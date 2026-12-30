@@ -398,8 +398,8 @@ impl LiveState {
         self.page = Openness::Opening;
     }
 
-    /// The shown page heard the server. What that changes is known when it took it in; what it
-    /// means for the other screens can be looked at already, unless it can be an echo.
+    /// The shown page heard the server. What that changes is known when it took it in, and what it
+    /// means for the other screens is looked at after that.
     fn server_heard(&mut self, words: Words) {
         let now = Instant::now();
         let is_repeated = words == Words::Repeated;

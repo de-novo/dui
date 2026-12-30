@@ -1,9 +1,10 @@
 //! An Angular project, whose own server compiles it. Its map comes from the routes of the router.
 
 use super::{
-    developer_server::{Server, Viewer, is_current},
-    routes::wait_until,
+    developer_server::{Server, Viewer, is_current, next},
+    routes::{open_with, part, wait_until},
 };
+use std::{thread, time::Duration};
 
 const PAGE: &str = r#"<!doctype html><html><head><title>Shop</title></head>
 <body><app-root></app-root><script type="module" src="/main.js"></script></body></html>"#;
@@ -68,4 +69,43 @@ fn the_pages_of_an_angular_server_are_drawn_and_a_new_route_joins_them() {
     let picture = viewer.picture(&new().expect("card"));
     assert!(picture.contains("page of /register"), "{picture}");
     assert_eq!(viewer.cards().len(), 3);
+}
+
+/// The server of Angular keeps the new template of a component and tells the open pages its name and
+/// the time. It drops all templates as soon as anybody asks for a document.
+#[test]
+fn a_saved_template_shows_although_a_question_for_a_document_drops_it() {
+    let server = Server::default();
+    server.give("/part.js", Some(part("three notes")));
+    let viewer = open_with(
+        &server,
+        r#"new EventSource("/events").onmessage = ({ data }) => {
+  const { id, timestamp } = JSON.parse(data);
+  import(`/@ng/component?c=${id}&t=${timestamp}`);
+};
+import("/part.js");"#,
+    );
+    let mut card = viewer.until_all("the map fills", is_current)["route:/"].clone();
+    server.wait_for_the_open_page();
+    for save in 1..=3 {
+        let update = format!("/@ng/component?c=Notes&t={save}");
+        let text = format!("template {save}");
+        server.give("/part.js", Some(part(&text)));
+        server.keep_update(&update, part(&text));
+        // The page asks for it and gets the answer late, as from a busy server.
+        server.hold(&[&update]);
+        let documents = server.questions("/");
+        server.tell(&format!(r#"{{"id":"Notes","timestamp":{save}}}"#));
+        wait_until("the page asks for the template", || {
+            server.worker_requests(&update) > 0
+        });
+        thread::sleep(Duration::from_secs(1));
+        assert_eq!(server.questions("/"), documents, "save {save}");
+        server.release(&update);
+        card = next(&viewer, "the template shows", &card);
+        assert!(viewer.picture(&card).contains(&text), "save {save}");
+        viewer.until_all("the other pages have it", |other| {
+            is_current(other) && viewer.picture(other).contains(&text)
+        });
+    }
 }

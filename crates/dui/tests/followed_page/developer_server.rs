@@ -42,6 +42,9 @@ pub struct Server {
     /// How long the answers for some paths take.
     delays: Arc<Mutex<BTreeMap<String, Duration>>>,
     gate: Arc<(Mutex<Gate>, Condvar)>,
+    /// The updates that it keeps for the open pages. It drops them when anybody asks for a
+    /// document, which has all of them already, and answers for a dropped one with an empty text.
+    kept: Arc<Mutex<BTreeSet<String>>>,
 }
 
 /// Where pages wait until one after another is let through. What dui itself asks for passes.
@@ -150,6 +153,11 @@ impl Server {
             return;
         }
         let file = self.files.lock().expect("files").get(&path).cloned();
+        if matches!(&file, Some(Some(text)) if text.starts_with("<!doctype html>")) {
+            for update in std::mem::take(&mut *self.kept.lock().expect("kept updates")) {
+                self.give(&update, Some(String::new()));
+            }
+        }
         let (status, text) = match file {
             Some(Some(text)) => ("200 OK", text),
             Some(None) => {
@@ -261,6 +269,13 @@ impl Server {
                 thread::sleep(Duration::from_millis(20));
             }
         }
+    }
+
+    /// Keeps `text` for the open pages until somebody asks for a document.
+    pub fn keep_update(&self, path: &str, text: String) {
+        self.give(path, Some(text));
+        let mut kept = self.kept.lock().expect("kept updates");
+        kept.insert(path.to_owned());
     }
 
     pub fn give(&self, path: &str, text: Option<String>) {

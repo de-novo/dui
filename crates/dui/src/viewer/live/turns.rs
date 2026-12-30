@@ -84,8 +84,13 @@ impl Turns {
         (self.words > self.looked).then_some(self.words)
     }
 
-    /// The same, or all words when an echo is old enough.
+    /// The same, or all words when an echo is old enough. Not while the shown page takes something
+    /// in: a server can keep an update only until somebody asks for a document, and the look asks
+    /// for all of them. The page would get nothing for it and stay as it was.
     pub(super) fn due(&self, now: Instant) -> Option<u64> {
+        if self.takes_in(now) {
+            return None;
+        }
         let is_old = |[first, _]: &[Instant; 2]| now.duration_since(*first) >= ECHO_WAIT;
         let echo = self.echoed.filter(is_old);
         self.asked().or(echo.map(|_| self.words))
@@ -101,8 +106,13 @@ impl Turns {
     /// Whether a screen may load that nobody waits for: what the server says now can make another
     /// one more important, or this one needless.
     pub(super) fn are_free(&self, now: Instant) -> bool {
-        let waits = |since: Instant| now.duration_since(since) < PATIENCE;
-        self.asked().is_none() && !self.taking_in.is_some_and(waits)
+        self.asked().is_none() && !self.takes_in(now)
+    }
+
+    /// Whether the shown page takes something in, and not for too long.
+    fn takes_in(&self, now: Instant) -> bool {
+        self.taking_in
+            .is_some_and(|since| now.duration_since(since) < PATIENCE)
     }
 }
 
@@ -168,6 +178,18 @@ mod tests {
         assert!(turns.covers_loads(after));
         turns.confirm_load();
         assert!(!turns.covers_loads(after));
+    }
+
+    #[test]
+    fn a_look_waits_until_the_shown_page_took_the_word_in() {
+        let start = Instant::now();
+        let mut turns = Turns::default();
+        turns.hear(start, false, false);
+        assert_eq!(turns.asked(), Some(1));
+        assert_eq!(turns.due(start), None);
+        assert_eq!(turns.due(start + PATIENCE), Some(1), "it hangs");
+        turns.rest();
+        assert_eq!(turns.due(start), Some(1));
     }
 
     #[test]
