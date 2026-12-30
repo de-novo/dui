@@ -323,7 +323,11 @@ for (const lazy of main.querySelectorAll('img')) {
     let root = directory.path();
     let out = root.join("lazy.json");
     let path = root.join("lazy-report.json");
-    let arguments = ["--execute", "--execution-report", path.to_str().expect("path")];
+    let arguments = [
+        "--execute",
+        "--execution-report",
+        path.to_str().expect("path"),
+    ];
     let (response, stderr) = run_expand_with_size(root, &out, 390, 844, &arguments);
     assert_eq!(
         response["execution"]["status"], "executed",

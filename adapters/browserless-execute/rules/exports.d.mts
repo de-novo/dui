@@ -608,6 +608,7 @@ export interface Rules {
   dui_idle_timeout(delay: number): number;
   dui_image_bytes(length: number): number;
   dui_image_header(local: boolean, density: number): number;
+  dui_image_lazy_loads(in_view: boolean, display_none: boolean, at_rest: boolean): number;
   dui_image_result(): number;
   dui_image_select(
     src_len: number,
