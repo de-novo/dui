@@ -616,3 +616,30 @@ fn a_flush_ellipsis_reserves_the_rounded_advances_of_the_runs_before_the_suffix(
     let tail = lines.last().expect("suffix");
     assert!((tail.x + tail.width - 50.0).abs() < 1e-9);
 }
+
+#[test]
+fn a_grid_places_its_only_text_item() {
+    use sm::StyleProperty as P;
+    for (display, properties, x, y) in [
+        ("grid", vec![P::AlignItems, P::JustifyItems], 44.8, 10.0),
+        ("grid", vec![P::AlignItems, P::JustifyContent], 44.8, 10.0),
+        ("grid", vec![P::AlignItems], 0.0, 10.0),
+        ("grid", vec![P::JustifyItems], 44.8, 0.0),
+        ("grid", vec![P::AlignContent], 0.0, 10.0),
+        ("inline-grid", vec![P::JustifyContent], 44.8, 0.0),
+    ] {
+        let mut root = sized_text_root("root", "aa", 100.0);
+        root.style.extend([
+            declaration(P::Display, keyword(display)),
+            declaration(P::Height, px(40.0)),
+            declaration(P::LineHeight, px(20.0)),
+        ]);
+        for property in &properties {
+            root.style.push(declaration(*property, keyword("center")));
+        }
+        let tree = layout_test_tree(root);
+        let line = &box_by_id(&tree, "root").text_lines[0];
+        assert!((line.x - x).abs() < 0.01, "{properties:?} {line:?}");
+        assert!((line.y - y).abs() < 0.01, "{properties:?} {line:?}");
+    }
+}
