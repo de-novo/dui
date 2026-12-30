@@ -61,7 +61,8 @@ jobs:
           PART: none
         run: true
   style:
-    # A draft has no check of this name: a missing name is not a pass.
+    # A draft has no check of this name, and a missing name is not a pass. GitHub shows the
+    # expression itself as the name of a job that is skipped.
     name: ${{ github.event.pull_request.draft && 'style (not run on a draft)' || 'style' }}
     needs: [style-source, style-native, style-tools, style-models]
     # Not `always()`: a superseded run would wait for a free runner just for this job.
@@ -116,7 +117,8 @@ jobs:
           PART: none
         run: true
   render-web:
-    # A draft has no check of this name: a missing name is not a pass.
+    # A draft has no check of this name, and a missing name is not a pass. GitHub shows the
+    # expression itself as the name of a job that is skipped.
     name: ${{ github.event.pull_request.draft && 'render-web (not run on a draft)' || 'render-web' }}
     needs: [render-web-filter, render-web-cells]
     # Not `always()`: a superseded run would wait for a free runner just for this job.
