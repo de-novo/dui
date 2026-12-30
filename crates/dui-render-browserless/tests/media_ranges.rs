@@ -96,6 +96,32 @@ return [window, frames[0]].map(page => {
     );
 }
 
+/// frigate's players read the codes while their module loads, so its page needs the class.
+#[test]
+fn each_window_has_the_codes_of_a_media_error() {
+    let observed = verified(
+        r#"
+if (MediaError === frames[0].MediaError) return 'shared constructor';
+return [window, frames[0]].map(page => {
+  const E = page.MediaError;
+  try { new E(); return 'constructed'; }
+  catch (e) { if (e.constructor !== page.TypeError) return 'wrong error'; }
+  return [E, E.prototype].map(owner => Object.keys(owner).map(name => {
+    const { value, writable, configurable } = Object.getOwnPropertyDescriptor(owner, name);
+    return [name, value, writable, configurable];
+  })).concat([document.createElement('video').error]);
+});"#,
+    );
+    let codes = json!([
+        ["MEDIA_ERR_ABORTED", 1, false, false],
+        ["MEDIA_ERR_NETWORK", 2, false, false],
+        ["MEDIA_ERR_DECODE", 3, false, false],
+        ["MEDIA_ERR_SRC_NOT_SUPPORTED", 4, false, false]
+    ]);
+    let page = json!([codes, codes, null]);
+    assert_eq!(observed, json!([page, page]));
+}
+
 #[test]
 fn borrowed_members_check_the_receiver_before_converting_an_argument() {
     let observed = verified(

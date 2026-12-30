@@ -26,7 +26,7 @@
 
 使用 `--execute-site-prefix` 运行文档时，分别比较每个原始元素在执行前后的 `hidden`、`inert` 和 `aria-hidden` 状态。将 `hidden` 替换为 `inert` 会使[文档绑定](../../crates/dui/tests/browserless_expand_cli/served_documents.rs)失效，即使另一个标志一直处于设置状态。
 
-对于没有来源或媒体提供者且已确认处于初始状态的音频和视频，每次读取 `buffered`、`played` 或 `seekable` 都会创建新的空 [TimeRanges](https://html.spec.whatwg.org/multipage/media.html#time-ranges) 快照。例如，`video.buffered.start(0)` 会抛出 `IndexSizeError`。[Rust 规则](../../adapters/browserless-execute/rules/media.rs)检查媒体状态，将数值索引转换为 unsigned long 并检查每个区间的边界。[Window 测试](../../crates/dui-render-browserless/tests/media_ranges.rs)涵盖参数转换和借用其他窗口的方法。
+对于没有来源或媒体提供者且已确认处于初始状态的音频和视频，每次读取 `buffered`、`played` 或 `seekable` 都会创建新的空 [TimeRanges](https://html.spec.whatwg.org/multipage/media.html#time-ranges) 快照。例如，`video.buffered.start(0)` 会抛出 `IndexSizeError`。[Rust 规则](../../adapters/browserless-execute/rules/media.rs)检查媒体状态，将数值索引转换为 unsigned long 并检查每个区间的边界。[Window 测试](../../crates/dui-render-browserless/tests/media_ranges.rs)涵盖参数转换和借用其他窗口的方法。页面中还有带四个代码的 `MediaError`，因为播放器可能在加载模块时读取它们。dui 不播放媒体，所以没有元素带有这种错误。
 
 如果时间范围未知，请在 `missingBrowserApis` 中查看对应的 `HTMLMediaElement` 访问器。读取该快照的长度或端点会抛出 `NotSupportedError`。之前取得的空快照仍然为空。将 [`media.empty-buffered-start`](../../fixtures/web-api/cases.json) 与 [CLI 示例](../../crates/dui/tests/browserless_expand_cli/media_ranges.rs)进行比较。解码、播放和非空区间仍需运行时证据。
 

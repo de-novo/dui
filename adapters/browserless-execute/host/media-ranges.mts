@@ -18,12 +18,31 @@ export function installMediaRanges(page: Window & typeof globalThis) {
   const illegal = (): never => {
     throw new Type("Illegal constructor");
   };
-  const TimeRanges = new Proxy(class TimeRanges {}, { apply: illegal, construct: illegal });
-  const prototype = TimeRanges.prototype;
-  Object.setPrototypeOf(TimeRanges, page.Function.prototype);
-  Object.setPrototypeOf(prototype, page.Object.prototype);
-  Object.defineProperty(prototype, "constructor", { value: TimeRanges });
-  define("TimeRanges", TimeRanges, page);
+  function install(name: string, Interface: new () => object) {
+    const Exposed = new Proxy(Interface, { apply: illegal, construct: illegal });
+    const prototype = Exposed.prototype;
+    Object.setPrototypeOf(Exposed, page.Function.prototype);
+    Object.setPrototypeOf(prototype, page.Object.prototype);
+    Object.defineProperty(prototype, "constructor", { value: Exposed });
+    define(name, Exposed, page);
+    return Exposed;
+  }
+  const { prototype } = install("TimeRanges", class TimeRanges {});
+
+  // A player reads these codes while its module loads. No element has such an error here,
+  // because the worker plays nothing.
+  const MediaError = install("MediaError", class MediaError {});
+  const codes = {
+    MEDIA_ERR_ABORTED: 1,
+    MEDIA_ERR_NETWORK: 2,
+    MEDIA_ERR_DECODE: 3,
+    MEDIA_ERR_SRC_NOT_SUPPORTED: 4,
+  };
+  for (const [name, value] of Object.entries(codes)) {
+    for (const owner of [MediaError, MediaError.prototype]) {
+      Object.defineProperty(owner, name, { value, enumerable: true });
+    }
+  }
 
   function members(target: object, properties: object) {
     for (const [key, descriptor] of Object.entries(Object.getOwnPropertyDescriptors(properties))) {

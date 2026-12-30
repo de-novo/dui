@@ -26,7 +26,7 @@
 
 `--execute-site-prefix`로 문서를 실행할 때는 원본 요소의 `hidden`, `inert`, `aria-hidden` 상태를 실행 전후에 각각 비교한다. `hidden`을 지우고 `inert`로 바꾸면 다른 상태가 그대로여도 [문서 연결 검사](../../crates/dui/tests/browserless_expand_cli/served_documents.rs)를 통과하지 못한다.
 
-소스나 미디어 제공자가 없고 초기 상태가 확인된 오디오 또는 비디오에서 `buffered`, `played`, `seekable`을 읽을 때마다 새로 비어 있는 [TimeRanges](https://html.spec.whatwg.org/multipage/media.html#time-ranges) 스냅샷을 만든다. 예를 들어 `video.buffered.start(0)`은 `IndexSizeError`를 던진다. [Rust 규칙](../../adapters/browserless-execute/rules/media.rs)은 미디어 상태를 확인하고 숫자 인덱스를 unsigned long으로 변환한 뒤 각 구간의 범위를 검사한다. [Window 테스트](../../crates/dui-render-browserless/tests/media_ranges.rs)에서 인자 변환과 다른 창의 메서드 호출을 확인한다.
+소스나 미디어 제공자가 없고 초기 상태가 확인된 오디오 또는 비디오에서 `buffered`, `played`, `seekable`을 읽을 때마다 새로 비어 있는 [TimeRanges](https://html.spec.whatwg.org/multipage/media.html#time-ranges) 스냅샷을 만든다. 예를 들어 `video.buffered.start(0)`은 `IndexSizeError`를 던진다. [Rust 규칙](../../adapters/browserless-execute/rules/media.rs)은 미디어 상태를 확인하고 숫자 인덱스를 unsigned long으로 변환한 뒤 각 구간의 범위를 검사한다. [Window 테스트](../../crates/dui-render-browserless/tests/media_ranges.rs)에서 인자 변환과 다른 창의 메서드 호출을 확인한다. 페이지에는 코드 네 개가 있는 `MediaError`도 있다. 플레이어가 모듈을 불러올 때 이 코드를 읽을 수 있기 때문이다. dui는 미디어를 재생하지 않으므로 이 오류를 가진 요소는 없다.
 
 시간 범위를 알 수 없다면 `missingBrowserApis`에서 해당 `HTMLMediaElement` 접근자를 확인한다. 이 스냅샷의 길이나 양 끝점을 읽으면 `NotSupportedError`가 발생한다. 이전에 얻은 빈 스냅샷은 그대로 비어 있다. [`media.empty-buffered-start`](../../fixtures/web-api/cases.json)와 [CLI 예제](../../crates/dui/tests/browserless_expand_cli/media_ranges.rs)를 비교한다. 디코딩, 재생, 비어 있지 않은 구간을 검증하려면 실행 증거가 더 필요하다.
 
