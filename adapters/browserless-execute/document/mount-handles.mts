@@ -42,7 +42,10 @@ function entry(node: Node, directInsertion: boolean) {
     provenance: isElement(node) ? provenanceFor(node) : null,
   };
 }
-let elements: ReturnType<typeof entry>[] = [];
+type Mounted = ReturnType<typeof entry>;
+/** An element that was gone when a report told of it is only its row there. Its node would keep
+ * all that it contains for as long as the page is open. */
+let elements: (Mounted | { told: ReturnType<typeof row> })[] = [];
 function recordRemoval(node: Node) {
   const shell = isElement(node) && shellElements.has(node);
   if (initialContent.has(node)) removedContent.add(node);
@@ -80,7 +83,7 @@ function record(records: HostRecord[]) {
       let next = action();
       if (next === dom.TRACK_TEXT) shellTexts.add(node);
       if (next === dom.COMPACT) {
-        elements = elements.filter(({ node }) => node.isConnected);
+        elements = elements.filter((one) => "node" in one && one.node.isConnected);
         anyRemoved = false;
         next = action();
       }
@@ -103,10 +106,30 @@ export function observeMount() {
   });
   observing = true;
 }
+function row({ node, parent, directInsertion, ...facts }: Mounted) {
+  const scriptContainer = Boolean(parent && (containers.get(parent) ?? 0) & dom.SCRIPT_ONLY);
+  const scriptOnly = rules.dui_dom_script_mount(
+    directInsertion,
+    scriptContainer,
+    node.parentElement === parent,
+    Boolean(document.body?.contains(node)),
+    content(node),
+    isElement(node) ? node.childElementCount : 0,
+    Boolean(node.textContent?.trim()),
+  );
+  const children = parent && facts.parentWasShell ? (initialChildren.get(parent) ?? []) : [];
+  const removed = children.filter((child) => removedContent.has(child) && !parent?.contains(child));
+  return {
+    ...facts,
+    ...(scriptOnly ? { parentInitiallyScriptOnly: true } : {}),
+    parentInitialMarkupReplaced: Boolean(rules.dui_dom_replaced(children.length, removed.length)),
+    presentAtSettle: document.documentElement.contains(node),
+  };
+}
 export function mountEvidence() {
   record(observer.takeRecords());
   const surviving = [...initialShell].filter((node) => document.body?.contains(node)).length;
-  const texts: typeof elements = [];
+  const texts: Mounted[] = [];
   for (const node of shellTexts) {
     if (!node.isConnected) shellTexts.delete(node);
     else if (
@@ -121,6 +144,10 @@ export function mountEvidence() {
     surviving,
     addedBodyElementCount,
     texts.length,
+  );
+  const added = elements.map((one) => ("told" in one ? one.told : row(one)));
+  elements = elements.map((one, at) =>
+    "node" in one && !one.node.isConnected ? { told: added[at] } : one,
   );
   return {
     initialBodyElementCount: initialBodyElements,
@@ -138,30 +165,7 @@ export function mountEvidence() {
     addedBodyElementCount,
     bodyCharacterDataMutations,
     clientMounted: Boolean(flags & dom.CLIENT_MOUNTED),
-    addedElements: [...elements, ...texts].map(({ node, parent, directInsertion, ...row }) => {
-      const scriptContainer = Boolean(parent && (containers.get(parent) ?? 0) & dom.SCRIPT_ONLY);
-      const scriptOnly = rules.dui_dom_script_mount(
-        directInsertion,
-        scriptContainer,
-        node.parentElement === parent,
-        Boolean(document.body?.contains(node)),
-        content(node),
-        isElement(node) ? node.childElementCount : 0,
-        Boolean(node.textContent?.trim()),
-      );
-      const children = parent && row.parentWasShell ? (initialChildren.get(parent) ?? []) : [];
-      const removed = children.filter(
-        (child) => removedContent.has(child) && !parent?.contains(child),
-      );
-      return {
-        ...row,
-        ...(scriptOnly ? { parentInitiallyScriptOnly: true } : {}),
-        parentInitialMarkupReplaced: Boolean(
-          rules.dui_dom_replaced(children.length, removed.length),
-        ),
-        presentAtSettle: document.documentElement.contains(node),
-      };
-    }),
+    addedElements: [...added, ...texts.map(row)],
   };
 }
 
