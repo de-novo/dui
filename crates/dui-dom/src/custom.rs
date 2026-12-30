@@ -212,6 +212,13 @@ fn change(
 pub fn reacting(run: impl FnOnce() -> Answer) -> Answer {
     let start = dom(|dom| dom.custom.queue.len());
     let answer = run();
+    // The host keeps only what the page threw last, and a callback can throw too. No member changes
+    // the tree itself and then gives on what the page threw, so nothing can wait here.
+    debug_assert!(
+        answer.as_ref().err().is_none_or(|error| error != THROWN)
+            || dom(|dom| dom.custom.queue.len()) == start,
+        "a reaction can replace what the page threw"
+    );
     let mut at = start;
     while let Some(id) = dom(|dom| dom.custom.queue.get(at).copied()) {
         at += 1;
