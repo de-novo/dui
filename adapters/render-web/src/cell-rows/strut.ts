@@ -53,17 +53,19 @@ function leadingShare(values: Record<string, Json>): number | undefined {
 
 /**
  * How far the text moves down from where CSS, which shares the leading out evenly, puts it:
- * the part of the leading above it past half, in pixels of a pixel strut font size.
+ * the part of the added line height above it past half, in pixels of a pixel strut font size.
  */
 function textShift(values: Record<string, Json>): number | undefined {
   const share = leadingShare(values);
   if (share === undefined) return undefined;
   if (share === 0.5) return 0;
-  const leading = values.lineStrutLeading;
-  if (leading?.kind !== "number") return undefined;
+  // Flutter shares out what the line height adds to the font, and halves the leading
+  // (`StrutStyle.leadingDistribution`). The scene's strut font is 1em high.
+  const height = values.lineStrutLineHeight;
+  if (height?.kind !== "number") return undefined;
   const size = set(values.lineStrutFontSize) ? values.lineStrutFontSize : values.fontSize;
   if (size?.kind !== "length" || size.unit !== "px") return undefined;
-  return (share - 0.5) * Number(leading.value) * Number(size.value);
+  return (share - 0.5) * (Number(height.value) - 1) * Number(size.value);
 }
 
 /**
@@ -188,13 +190,21 @@ export function strutRows(): Record<string, CellRow> {
       numbers: [1, 0],
       scene: strutScene({ ...sized, lineStrutLineHeight: 1 }),
     }),
-    // A font size of leading, shared evenly or put below the text.
+    // A line height of two font sizes, whose second one is shared evenly or put below the text.
     lineStrutLeadingDistribution: strutRow({
       value: 0.5,
       contrast: 0,
       numbers: [0.5, 0],
       keywordContrast: { auto: { kind: "number", value: 0 } },
-      scene: strutScene({ ...sized, lineStrutLineHeight: 1, lineStrutLeading: 1 }),
+      scene: () => ({
+        ...strutScene({
+          ...sized,
+          lineStrutFontFamily: '"DuiCellBoxes"',
+          lineStrutLineHeight: 2,
+          lineStrutLeading: 0,
+        })(),
+        fonts: [cellFont("cell-boxes.ttf", "DuiCellBoxes")],
+      }),
     }),
     // A strut of the font's own line height: 1.5em in DuiCellMath (ascent 1.1em, descent
     // 0.4em), 1em in DuiCellBoxes, and the system's in system-ui.

@@ -12,6 +12,7 @@
 //! `DUI_DRAW_FONT_UNITS` adds measured native font units for alternate-length proof runs.
 //! `DUI_DRAW_SNAPPED` adds device-snapped box evidence on an unzoomed card at the origin.
 //! `DUI_DRAW_RGBA` also saves the original RGBA bytes in `OUT.png.rgba` for comparison.
+//! With `DUI_OFFLINE` images of other sites come only from dui's cache.
 //! With `DUI_DRAW_STEPS` set a card is laid out with a rest after every step.
 //! With `DUI_DRAW_FRAMES=N` each model is painted `N` times more and the times are printed.
 
@@ -21,7 +22,7 @@ mod tests;
 use dui_core::source_model::{SourceModel, unshared_text};
 use dui_render_gpui::{
     Card, Pace, RenderEnv, Unfinished, begin_frame, card_env, flatten_layout_evidence,
-    know_font_files, painted_texts, register_text_system, weight_faces,
+    know_font_files, painted_texts, register_text_system, use_saved_images, weight_faces,
 };
 use gpui::prelude::*;
 use gpui::{
@@ -387,6 +388,9 @@ fn headless(fonts: Arc<dyn PlatformTextSystem>) -> HeadlessAppContext {
 }
 
 fn main() {
+    if dui_remote_cache::offline() {
+        use_saved_images(dui_remote_cache::held_image);
+    }
     let list = env::args().nth(1).unwrap_or_else(|| {
         eprintln!("usage: draw-models LIST");
         process::exit(2);

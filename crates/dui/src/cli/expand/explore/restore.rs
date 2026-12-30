@@ -290,6 +290,9 @@ fn verify<'a>(
     }
     let mut options = request.options.clone();
     options.keep_model = true;
+    if let Some(zone) = environment["timezone"].as_str() {
+        options.time_zone = dui_ports::TimeZone::Recorded(zone.to_owned());
+    }
     options.exploration = Some(
         expected.steps()[explicit..]
             .iter()

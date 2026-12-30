@@ -60,7 +60,8 @@ fn race(loader: Function, expired: &JsValue) -> Result<Promise, JsValue> {
     Ok(Promise::race(&Array::of2(&pending, &timer)))
 }
 
-pub(crate) async fn resolve() -> Result<(), JsValue> {
+/// The loaders of the captured routes that nobody has called yet, in route order.
+fn missing() -> Result<Array, JsValue> {
     let found = Set::new(&JsValue::UNDEFINED);
     for capture in state().captures.iter() {
         collect(
@@ -70,8 +71,48 @@ pub(crate) async fn resolve() -> Result<(), JsValue> {
             0,
         )?;
     }
-    let jobs = Array::new();
+    let missing = Array::new();
     for loader in Array::from(&found).iter() {
+        if !state().lazy_results.has(loader.unchecked_ref::<Object>()) {
+            missing.push(&loader);
+        }
+    }
+    Ok(missing)
+}
+
+/// Calls the loaders of routes that came after the first look, as those that a router component
+/// renders. The answer is whether there were any. Their results are there when the host has
+/// finished its tasks.
+pub(crate) fn begin() -> Result<bool, JsValue> {
+    let missing = missing()?;
+    if missing.length() == 0 {
+        return Ok(false);
+    }
+    // A loader whose call breaks has this answer, and nobody calls it again.
+    let unsettled = failed("lazy loader did not settle within the execution budget".into())?;
+    for loader in missing.iter() {
+        state()
+            .lazy_results
+            .set(loader.unchecked_ref::<Object>(), &unsettled);
+    }
+    drop(future_to_promise(async move {
+        load(missing).await?;
+        Ok(JsValue::UNDEFINED)
+    }));
+    Ok(true)
+}
+
+pub(crate) async fn resolve() -> Result<(), JsValue> {
+    load(missing()?).await
+}
+
+fn failed(error: JsValue) -> Result<JsValue, JsValue> {
+    object(&[("status", "error".into()), ("error", error)])
+}
+
+async fn load(loaders: Array) -> Result<(), JsValue> {
+    let jobs = Array::new();
+    for loader in loaders.iter() {
         // Schedule every race before awaiting any loader. The private token cannot
         // collide with a loader returning undefined, null, or its own object.
         let expired: JsValue = Object::new().into();
@@ -82,18 +123,11 @@ pub(crate) async fn resolve() -> Result<(), JsValue> {
                 Err(error) => Err(error),
             };
             let result = match outcome {
-                Ok(value) if value == expired => object(&[
-                    ("status", "error".into()),
-                    (
-                        "error",
-                        "lazy loader did not settle within the execution budget".into(),
-                    ),
-                ]),
+                Ok(value) if value == expired => {
+                    failed("lazy loader did not settle within the execution budget".into())
+                }
                 Ok(value) => object(&[("status", "ok".into()), ("value", value)]),
-                Err(error) => object(&[
-                    ("status", "error".into()),
-                    ("error", error_message(&error).into()),
-                ]),
+                Err(error) => failed(error_message(&error).into()),
             }?;
             state()
                 .lazy_results

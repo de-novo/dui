@@ -38,7 +38,7 @@
             "property": "width",
             "value": {
               "kind": "length",
-              "value": 160,
+              "value": 160.0,
               "unit": "px"
             },
             "from": {
@@ -57,7 +57,7 @@
             "property": "height",
             "value": {
               "kind": "length",
-              "value": 100,
+              "value": 100.0,
               "unit": "px"
             },
             "from": {
@@ -73,10 +73,28 @@
             }
           },
           {
+            "property": "background",
+            "value": {
+              "kind": "color",
+              "value": "#ffffff"
+            },
+            "from": {
+              "syntax": "inline",
+              "text": "background: fixture",
+              "location": {
+                "file": "src/Fixture.tsx",
+                "line": 1,
+                "column": 1,
+                "start": 0,
+                "end": 1
+              }
+            }
+          },
+          {
             "property": "fontSize",
             "value": {
               "kind": "length",
-              "value": 20,
+              "value": 20.0,
               "unit": "px"
             },
             "from": {
@@ -124,52 +142,34 @@
             },
             "style": [
               {
-                "property": "width",
-                "value": {
-                  "kind": "length",
-                  "value": 120,
-                  "unit": "px"
-                },
-                "from": {
-                  "syntax": "inline",
-                  "text": "width: fixture",
-                  "location": {
-                    "file": "src/Fixture.tsx",
-                    "line": 1,
-                    "column": 1,
-                    "start": 0,
-                    "end": 1
-                  }
-                }
-              },
-              {
-                "property": "background",
-                "value": {
-                  "kind": "color",
-                  "value": "#eeeeee"
-                },
-                "from": {
-                  "syntax": "inline",
-                  "text": "background: fixture",
-                  "location": {
-                    "file": "src/Fixture.tsx",
-                    "line": 1,
-                    "column": 1,
-                    "start": 0,
-                    "end": 1
-                  }
-                }
-              },
-              {
                 "property": "fontSize",
                 "value": {
                   "kind": "length",
-                  "value": 20,
+                  "value": 20.0,
                   "unit": "px"
                 },
                 "from": {
                   "syntax": "inline",
                   "text": "fontSize: fixture",
+                  "location": {
+                    "file": "src/Fixture.tsx",
+                    "line": 1,
+                    "column": 1,
+                    "start": 0,
+                    "end": 1
+                  }
+                }
+              },
+              {
+                "property": "width",
+                "value": {
+                  "kind": "length",
+                  "value": 150.0,
+                  "unit": "px"
+                },
+                "from": {
+                  "syntax": "inline",
+                  "text": "width: fixture",
                   "location": {
                     "file": "src/Fixture.tsx",
                     "line": 1,
@@ -198,10 +198,29 @@
                 }
               },
               {
+                "property": "textDecorationThickness",
+                "value": {
+                  "kind": "length",
+                  "value": 6.0,
+                  "unit": "px"
+                },
+                "from": {
+                  "syntax": "inline",
+                  "text": "textDecorationThickness: fixture",
+                  "location": {
+                    "file": "src/Fixture.tsx",
+                    "line": 1,
+                    "column": 1,
+                    "start": 0,
+                    "end": 1
+                  }
+                }
+              },
+              {
                 "property": "textUnderlinePosition",
                 "value": {
                   "kind": "keyword",
-                  "value": "auto"
+                  "value": "under"
                 },
                 "from": {
                   "syntax": "inline",
@@ -237,20 +256,20 @@
             "children": [
               {
                 "kind": "text",
-                "id": "target/text",
-                "parts": [
-                  {
-                    "kind": "literal",
-                    "value": "Ag jy\nMoon lines"
-                  }
-                ],
+                "id": "words",
                 "location": {
                   "file": "src/Fixture.tsx",
                   "line": 1,
                   "column": 1,
                   "start": 0,
                   "end": 1
-                }
+                },
+                "parts": [
+                  {
+                    "kind": "literal",
+                    "value": "gjpqy gjp"
+                  }
+                ]
               }
             ]
           }
