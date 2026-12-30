@@ -74,6 +74,11 @@ pub enum LiveNotice {
 }
 
 impl LiveNotice {
+    /// For a run that no server is followed for, whose screens show the archive.
+    pub fn cannot_follow(reason: &str) -> Self {
+        Self::NotShown(lines(reason))
+    }
+
     /// A few words, the ones that matter first: a small card has room for about 28 letters.
     pub fn title(&self) -> &'static str {
         match self {

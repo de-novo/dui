@@ -164,10 +164,10 @@ fn answered() -> std::sync::MutexGuard<'static, BTreeMap<u16, Answered>> {
     ANSWERED.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
-#[cfg(test)]
-mod tests {
+#[cfg(all(test, unix))]
+mod port_tests {
     use super::*;
-    use crate::get;
+    use crate::{get, held_port::HeldPort};
     use std::{
         io::{BufRead as _, BufReader, Write as _},
         net::TcpListener,
@@ -195,13 +195,32 @@ mod tests {
     }
 
     /// Two servers at one port. Nothing where the computer has no IPv6.
-    fn two_servers() -> Option<(u16, TcpListener, TcpListener)> {
-        (0..20).find_map(|_| {
-            let first = TcpListener::bind((V4, 0)).ok()?;
-            let port = first.local_addr().ok()?.port();
-            let second = TcpListener::bind((V6, port)).ok()?;
-            Some((port, first, second))
-        })
+    fn two_servers() -> Option<(HeldPort, TcpListener, TcpListener)> {
+        TcpListener::bind((V6, 0)).ok()?;
+        let port = HeldPort::at(&[V4, V6]);
+        let (first, second) = (port.listen(V4), port.listen(V6));
+        Some((port, first, second))
+    }
+
+    #[test]
+    fn a_held_port_refuses_connections_and_is_not_given_to_another() {
+        let port = HeldPort::at(&[V4]);
+        let address = (V4, port.number);
+        let refused = || {
+            let error = TcpStream::connect(address).expect_err("nobody listens");
+            assert_eq!(error.kind(), ErrorKind::ConnectionRefused);
+            let error = TcpListener::bind(address).expect_err("the port is held");
+            assert_eq!(error.kind(), ErrorKind::AddrInUse);
+        };
+        refused();
+        for _ in 0..3 {
+            let server = port.listen(V4);
+            let page = TcpStream::connect(address).expect("a server");
+            // The server closes first, so its side of the connection stays for a while.
+            drop(server.accept().expect("a page"));
+            drop((server, page));
+            refused();
+        }
     }
 
     fn text(host: &str, port: u16) -> String {
@@ -212,9 +231,10 @@ mod tests {
 
     #[test]
     fn each_address_of_a_port_has_its_own_server() {
-        let Some((port, first, second)) = two_servers() else {
+        let Some((held, first, second)) = two_servers() else {
             return;
         };
+        let port = held.number;
         serve("first", first);
         serve("second", second);
         assert_eq!(text("[::1]", port), format!("second as [::1]:{port}"));
@@ -226,9 +246,10 @@ mod tests {
 
     #[test]
     fn localhost_stays_with_the_address_that_answered() {
-        let Some((port, first, second)) = two_servers() else {
+        let Some((held, first, second)) = two_servers() else {
             return;
         };
+        let port = held.number;
         drop(first);
         serve("second", second);
         let server = Server::named("localhost", port).expect("this computer");
@@ -238,10 +259,7 @@ mod tests {
             format!("second as localhost:{port}")
         );
         assert_eq!(server.address(), Some(V6));
-        let Ok(first) = TcpListener::bind((V4, port)) else {
-            return;
-        };
-        serve("first", first);
+        serve("first", held.listen(V4));
         assert_eq!(
             text("localhost", port),
             format!("second as localhost:{port}")
@@ -254,9 +272,10 @@ mod tests {
 
     #[test]
     fn localhost_is_looked_for_again_once_its_server_is_gone_for_long() {
-        let Some((port, first, second)) = two_servers() else {
+        let Some((held, first, second)) = two_servers() else {
             return;
         };
+        let port = held.number;
         let localhost = Server::named("localhost", port).expect("this computer");
         let named = Server::named("127.0.0.1", port).expect("this computer");
         let start = Instant::now();
@@ -275,16 +294,17 @@ mod tests {
         // A short absence starts the time anew.
         drop(second);
         assert_eq!(connects(localhost, 13), None);
-        let (Ok(_first), Ok(second)) =
-            (TcpListener::bind((V4, port)), TcpListener::bind((V6, port)))
-        else {
-            return;
-        };
+        let (_first, second) = (held.listen(V4), held.listen(V6));
         assert_eq!(connects(localhost, 22), Some(Some(V6)));
         drop(second);
         assert_eq!(connects(localhost, 24), None);
         assert_eq!(connects(localhost, 34), Some(Some(V4)));
     }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
 
     #[test]
     fn a_redirect_stays_on_the_server() {

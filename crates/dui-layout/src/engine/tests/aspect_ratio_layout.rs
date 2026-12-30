@@ -295,3 +295,59 @@ fn grid_capture_frame_keeps_explicit_ratio_with_percentage_replaced_child() {
     assert!((image_box.width - 200.0).abs() < 0.01, "{image_box:?}");
     assert!((image_box.height - 100.0).abs() < 0.01, "{image_box:?}");
 }
+
+/// Sizes measured in Chrome: a block `<img width="700" height="500">` in a block of 583px, with
+/// a file of 700x443 and without one.
+#[test]
+fn an_automatic_side_of_a_block_picture_has_the_ratio_of_its_file() {
+    use sm::StyleProperty as P;
+    let wide = || (P::Width, length(100.0, sm::LengthUnit::Percent));
+    let auto = |side| (side, keyword("auto"));
+    let file = Some((700, 443));
+    for (name, style, file, expected) in [
+        ("full", vec![wide(), auto(P::Height)], file, (583.0, 368.95)),
+        ("height", vec![auto(P::Height)], file, (700.0, 443.0)),
+        ("width", vec![auto(P::Width)], file, (790.06, 500.0)),
+        (
+            "both",
+            vec![auto(P::Width), auto(P::Height)],
+            file,
+            (700.0, 443.0),
+        ),
+        ("neither", vec![], file, (700.0, 500.0)),
+        (
+            "full without a file",
+            vec![wide(), auto(P::Height)],
+            None,
+            (583.0, 416.42),
+        ),
+        (
+            "height without a file",
+            vec![auto(P::Height)],
+            None,
+            (700.0, 500.0),
+        ),
+    ] {
+        let mut picture = displayed(element("picture", "img", Vec::new()), "block");
+        let mut sides = vec![("width", 700), ("height", 500)];
+        if let Some((width, height)) = file {
+            sides.extend([("intrinsicWidth", width), ("intrinsicHeight", height)]);
+        }
+        for (side, value) in sides {
+            let value = serde_json::json!(value);
+            (picture.props).insert(side.to_owned(), sm::Expr::Literal { value });
+        }
+        let style = style.into_iter();
+        (picture.style).extend(style.map(|(side, value)| declaration(side, value)));
+        let mut around = element("around", "div", vec![sm::Node::Element(picture)]);
+        around.style.push(declaration(P::Width, px(583.0)));
+        let tree = layout_test_tree(around);
+        let shown = box_by_id(&tree, "picture");
+        assert!(
+            (shown.width - expected.0).abs() < 0.02 && (shown.height - expected.1).abs() < 0.02,
+            "{name}: {} x {}, not {expected:?}",
+            shown.width,
+            shown.height
+        );
+    }
+}

@@ -81,6 +81,7 @@ impl Mistakes {
             return None;
         };
         let strange = screen.picture.is_some()
+            && !screen.is_late
             && self.knows(reason)
             && self.is_strange(reason, &screen.inputs)
             && reach(&screen.inputs, now) == Reach::Same;

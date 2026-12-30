@@ -37,6 +37,8 @@ pub struct Event {
     unnamed: bool,
     trusted: bool,
     time: f64,
+    /// How far the page was scrolled when a mouse event was made.
+    scroll: [f64; 2],
     path: Vec<u32>,
     fields: BTreeMap<usize, Value>,
 }
@@ -78,6 +80,7 @@ impl Event {
             unnamed: _,
             trusted: _,
             time: _,
+            scroll: _,
         } = self;
         names.objects.extend(target);
         names.objects.extend(current);
@@ -224,12 +227,20 @@ impl Dom {
     }
 }
 
+fn scroll(interface: &str) -> Answer<[f64; 2]> {
+    if !inherits(interface, "MouseEvent") {
+        return Ok([0.0; 2]);
+    }
+    let host = host()?;
+    Ok([host.scroll(0), host.scroll(1)])
+}
 /// Makes an event for the page.
 pub fn create(interface: &'static str, a: &[Value]) -> Answer {
     let mut event = Event {
         interface,
         kind: a[0].text().to_owned(),
         time: host()?.now(),
+        scroll: scroll(interface)?,
         ..Event::default()
     };
     if let Value::Held(given) = a[1] {
@@ -571,7 +582,7 @@ pub fn fire(
     let Some(interface) = known(interface) else {
         return illegal();
     };
-    let time = host()?.now();
+    let (time, scroll) = (host()?.now(), scroll(interface)?);
     let id = dom(|dom| {
         let mut event = Event {
             interface,
@@ -580,6 +591,7 @@ pub fn fire(
             cancelable,
             composed: inherits(interface, "UIEvent"),
             time,
+            scroll,
             ..Event::default()
         };
         for (name, value) in fields {
@@ -706,15 +718,6 @@ pub fn activate(id: u32, event: u32) -> Answer {
     }
     Ok(Value::Undefined)
 }
-/// Attributes and input types that a form checks before it submits.
-const CHECKED: [&str; 6] = [
-    "required",
-    "pattern",
-    "min",
-    "max",
-    "minlength",
-    "maxlength",
-];
 fn submit(form: u32, submitter: Option<u32>) -> Answer<()> {
     if !dom(|dom| dom.is_connected(form)) {
         return Ok(());
@@ -722,15 +725,11 @@ fn submit(form: u32, submitter: Option<u32>) -> Answer<()> {
     let unchecked = dom(|dom| {
         dom.has(form, "novalidate") || submitter.is_some_and(|id| dom.has(id, "formnovalidate"))
     });
-    let checks = dom(|dom| {
-        let mut all = dom.controls(form).into_iter();
-        all.any(|id| {
-            CHECKED.iter().any(|name| dom.has(id, name))
-                || ["email", "url"].contains(&dom.input_type(id).as_str())
-        })
-    });
-    if checks && !unchecked {
-        return missing("validation of a form");
+    if !unchecked && !super::controls::validate_form(form)? {
+        return Ok(());
+    }
+    if !dom(|dom| dom.is_connected(form)) {
+        return Ok(());
     }
     if fire(
         form,
@@ -786,6 +785,11 @@ fn cancel(event: &mut Event) {
 /// The x or the y of the pointer. The page of this document does not scroll here.
 fn pointer(this: u32, name: &str) -> Answer {
     position("MouseEvent", name).map_or_else(illegal, |at| field(this, at))
+}
+/// The same place from the corner of the page instead of the window (CSSOM View, section 10).
+fn on_page(this: u32, name: &str, axis: usize) -> Answer {
+    let place = pointer(this, name)?.number();
+    dom(|dom| Ok((place + dom.event_of(this)?.scroll[axis]).into()))
 }
 fn which(this: u32) -> Answer {
     let of = |interface, name| position(interface, name).map_or_else(illegal, |at| field(this, at));
@@ -848,6 +852,8 @@ pub const MEMBERS: &[Member] = &[
     Member("UIEvent", "which", "", Get, |this, _| which(this)),
     Member("MouseEvent", "x", "", Get, |this, _| pointer(this, "clientX")),
     Member("MouseEvent", "y", "", Get, |this, _| pointer(this, "clientY")),
+    Member("MouseEvent", "pageX", "", Get, |this, _| on_page(this, "clientX", 0)),
+    Member("MouseEvent", "pageY", "", Get, |this, _| on_page(this, "clientY", 1)),
     Member("MouseEvent", "getModifierState", "s", Call, |this, a| modifier(this, a, "MouseEvent")),
     Member("KeyboardEvent", "getModifierState", "s", Call, |this, a| modifier(this, a, "KeyboardEvent")),
     Member("PointerEvent", "getCoalescedEvents", "", Call, |_, _| Ok(Value::Objects(Vec::new()))),
