@@ -61,9 +61,9 @@ The switch goes in three pull requests:
 
 - An object of the document has a number. **A number is never used again.** Asking for an object that has ended stops the run; it never gives another object.
 - V8 decides what the page still holds. `free.rs` decides what the document still needs: the tree, focus, waiting tasks, records, listeners. A new field does not compile until someone decides what it keeps.
-- A collection runs only at a memory checkpoint close to the cap, or when the document uses more than 32 MiB and twice as much as after the last collection. Both depend on the page only and never on time, so two runs collect at the same moments.
-- **A page that can see its garbage** makes a `WeakRef` or a `FinalizationRegistry`. Then nothing is freed, because a forced collection would change what the page sees. That stays.
-- **Abort signals.** Today a `Request` with a signal also turns freeing off, on both documents. On the document in Rust the signal is an object of our own, and `fetch` in Rust (#2930) can keep the link from request to signal in `dui-dom`. Then the page cannot see the collection, and the flag goes for these pages. This is a condition for the switch, because `AbortController` is in the build of all nine apps read here. `WeakRef` is in four, and whether their screens reach it has to be counted.
+- A collection runs only at a memory checkpoint close to the cap, or when the document uses more than 8 MiB and one and a half times as much as after the last collection ([#3094](https://github.com/de-novo/dui/pull/3094)). The second depends on the page only and never on time, so two runs collect at the same moments.
+- **A page that can see its garbage** makes a `WeakRef` or a `FinalizationRegistry`. Then only the second kind of collection runs, because the page sees it at the same moment in each run ([#3094](https://github.com/de-novo/dui/pull/3094)).
+- **Abort signals.** Today a `Request` with a signal counts as such a page too, on both documents, because a collection can lose its abort. On the document in Rust the signal is an object of our own, and `fetch` in Rust (#2930) can keep the link from request to signal in `dui-dom`. Then the page cannot see the collection, and the flag goes for these pages. This is a condition for the switch, because `AbortController` is in the build of all nine apps read here. `WeakRef` is in four, and whether their screens reach it has to be counted.
 
 ## 4. One module with the rules of #2930
 
@@ -173,7 +173,7 @@ An estimate of 2026-12-30, 18:00 KST. "Work" is the working time of an agent, "r
 |---|---|---|---:|
 | A | 1, 3 and 6 are open as [#3054](https://github.com/de-novo/dui/pull/3054), [#3060](https://github.com/de-novo/dui/pull/3060) and [#3072](https://github.com/de-novo/dui/pull/3072). Then 7 | 1 to 3 h | 4 |
 | B | 2, 4, 5 and 9 are open as [#3053](https://github.com/de-novo/dui/pull/3053), [#3055](https://github.com/de-novo/dui/pull/3055), [#3056](https://github.com/de-novo/dui/pull/3056), [#3071](https://github.com/de-novo/dui/pull/3071) and [#3079](https://github.com/de-novo/dui/pull/3079). Then `:modal`, `overflow` and what the comparison shows next | 2 to 4 h | 4 |
-| C | The omissions, the cost of a change, the memory of a page that stays open, pages without freeing, clicks, part 8, one module | 8 to 14 h | 9 |
+| C | The omissions, the cost of a change, the memory of a page that stays open, clicks, part 8, one module | 8 to 14 h | 9 |
 
 **The switch can be proposed on 2027-01-02 at the earliest.** Lane C is the longest and decides it. Three things can move the date by days, and none of them can be estimated yet: what the frameworks of section 8 and the web corpus still show, what comes after `:modal` in the two menus, and the decision on section 6.
 
@@ -231,18 +231,20 @@ Measured on one quiet machine, first screen alone, both documents in turn, at le
 |---|---:|---:|
 | jsdom on main | 344 MB | 41 MiB at first, then up to 200, never below 101 |
 | jsdom with [#3089](https://github.com/de-novo/dui/pull/3089) | 187 MB | 42 to 43 MiB |
-| Rust DOM with #3089 | 387 MB | 50 to 57 MiB at its lowest, at most 141 between two collections |
+| Rust DOM with #3089 | 380 MB | 50 to 57 MiB at its lowest, at most 141 between two collections |
+| Rust DOM with #3089 and [#3094](https://github.com/de-novo/dui/pull/3094) | 235 MB | 46 to 52 MiB at its lowest, at most 64 |
 
-**The Rust DOM needs twice the process memory of jsdom here.** The limit "not above jsdom" is not met on a page that stays open. Its first collection comes at 32 MiB of its own, and the memory of WebAssembly never shrinks. This is work for lane C.
+**The limit "not above jsdom" is still not met on a page that stays open.** It is about 50 MB: 18 in the memory of WebAssembly, which never shrinks, 26 in the heap of V8 and 10 in the rest. That is [#3093](https://github.com/de-novo/dui/issues/3093), for lane C.
 
-**The same page with a `WeakRef`, 500 saves.** Section 3 says that nothing is freed then.
+**The same page with a `WeakRef`, 500 saves.** At first the document freed nothing for such a page, and our own table of handles kept each replaced list.
 
 | | Saves on one open page | Measured | Process at the end |
 |---|---:|---:|---:|
 | jsdom with #3089 | 500 | 42 to 43 MiB | 187 MB |
 | Rust DOM with #3089 | 158, then the page is opened again | up to 302 MiB | 471 MB |
+| Rust DOM with #3089 and [#3094](https://github.com/de-novo/dui/pull/3094) | 500 | 46 to 73 MiB | 246 MB |
 
-The run on the Rust DOM does not fail: it ends with `{"follow":"reload","because":"memory"}`, and the page is opened again and says so. State that only the open page had is lost then. jsdom does not need that here, so this is a loss against jsdom, and the maintainer has to know it before the switch. A page test with 500 saves comes with the work of lane C.
+A page test with 500 saves holds this. A page that reaches the cap for another reason does not fail either: it ends with `{"follow":"reload","because":"memory"}`, is opened again and says so. State that only the open page had is lost then.
 
 ## 8. When the switch is proposed
 
@@ -252,7 +254,7 @@ All of these, with links, in #2749:
 2. A page of each supported framework does the same: React, Next.js, Vue, Svelte, Angular, Astro. So does the web corpus. Each stop is listed by the name of what is missing. The report counts three groups: compared with scripts, compared without, stopped.
 3. All page tests pass, except those the maintainer took out of the count.
 4. The limits of section 7 hold.
-5. The pages without freeing are counted. Each stays under its cap or is opened again, as section 7 says.
+5. The pages that can see their garbage are counted. Each stays under its cap or is opened again, as section 7 says.
 6. No screen that jsdom shows is lost through a decided omission.
 7. The memory, processor and time limits of the worker have passing tests on it.
 8. The live view, saving and replay run on it in the real viewer.
