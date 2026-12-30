@@ -1,0 +1,56 @@
+# Throwaway: the first full run of the picture check of #2903. Not for main.
+name: Trial web cells
+on:
+  push:
+    branches: [chore/trial-web-cells-4]
+permissions:
+  contents: read
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - run: rustup update stable --no-self-update && rustup default stable
+      - run: cargo test --locked -p dui-chromium
+      - run: "cargo test --locked -p dui-check --example gpui-pictures cells::"
+      - run: cargo clippy --locked -p dui-check --example gpui-pictures -- -D warnings
+      - run: cargo build --locked --manifest-path adapters/render-gpui/tools/real-apps/Cargo.toml
+  cells:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
+        lines: [fixed, normal]
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - name: Install GPUI Linux system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends build-essential fonts-dejavu-core fonts-liberation pkg-config libfontconfig-dev libwayland-dev libxkbcommon-dev libxcb1-dev libxkbcommon-x11-dev libvulkan1 mesa-vulkan-drivers
+      - run: rustup update stable --no-self-update && rustup default stable
+      - run: time cargo build --locked --manifest-path adapters/render-gpui/tools/draw-models/Cargo.toml
+      - if: matrix.lines == 'normal'
+        run: |
+          cd tools/check/examples/gpui-pictures/cells
+          sed -i '/("lineHeight", px(24)),/d' stage.rs
+          sed -i 's/;line-height:24px//g' page.rs
+          git diff --stat
+          test "$(git diff --numstat | wc -l)" = 2
+      - run: time cargo build --locked --release -p dui-check --example gpui-pictures
+      - name: Compare the cells
+        run: |
+          tool=$(find . -path '*/debug/draw-models' -type f | head -1)
+          export DUI_CHROME="$(command -v google-chrome)"; "$DUI_CHROME" --version; nproc
+          time target/release/examples/gpui-pictures cells --tool "$tool" --out target/web-cells --shard ${{ matrix.shard }}/3
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: cells-${{ matrix.lines }}-${{ matrix.shard }}
+          path: |
+            target/web-cells/rows.json
+            target/web-cells/table.json
+            target/web-cells/failed
+            !target/web-cells/failed/control-*
