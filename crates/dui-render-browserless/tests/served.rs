@@ -47,6 +47,8 @@ mod live;
 mod navigation;
 #[path = "served/page.rs"]
 mod page;
+#[path = "served/public_files.rs"]
+mod public_files;
 #[path = "served/renewal.rs"]
 mod renewal;
 #[path = "served/update_client.rs"]

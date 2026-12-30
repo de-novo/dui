@@ -138,8 +138,12 @@ impl Dom {
     ) -> Answer<()> {
         self.version += 1;
         if namespace.is_none() {
+            if name == "popovertarget" {
+                self.popovers.targets.remove(&id);
+            }
             self.attribute_changed(id, &name, old.as_deref())?;
         }
+        self.tell_changed(id, &name, namespace.as_deref(), old.as_deref());
         self.record(Change::attribute(id, name, namespace, old))
     }
     pub fn remove_attribute(&mut self, id: u32, name: &str) -> Answer<()> {

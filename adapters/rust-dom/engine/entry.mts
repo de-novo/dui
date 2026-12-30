@@ -19,6 +19,10 @@ type Options = {
   virtualConsole: VirtualConsole;
   resources: { interceptors: Load[] };
 };
+/** Each window gets an instance of its own, with its own memory. */
+const compiled = new WebAssembly.Module(wasm);
+// The module has a copy. Who takes the bytes over does not keep them, which ends four megabytes.
+structuredClone(wasm.buffer, { transfer: [wasm.buffer] });
 const DOCUMENT = 1;
 const NOTHING = 0xffffffff;
 
@@ -45,7 +49,7 @@ export class JSDOM {
     this.virtualConsole = virtualConsole;
     this.#source = Buffer.from(html);
     this.#realm = vm.createContext(vm.constants.DONT_CONTEXTIFY);
-    const page = createDocument(wasm, this.#realm, {
+    const page = createDocument(compiled, this.#realm, {
       report: (error) => reportException(this.window, error),
       refused: end,
       collect,
@@ -73,6 +77,7 @@ export class JSDOM {
         implForWrapper(page.global.history)._window._sessionHistory.traverseByDelta(delta);
       },
       scroll: (axis) => rules.dui_scroll_view(axis),
+      usedSize: (...args) => hooks.usedSize(...args),
       loseFocus: () => hooks.focusLost(),
       notImplemented: (what) => hooks.notImplemented(what),
     });
@@ -103,6 +108,11 @@ export class JSDOM {
   }
   getInternalVMContext() {
     return this.#realm;
+  }
+  /** The worker opened this dialog with `showModal`, or closed it. */
+  markModal(dialog: Element, modal: boolean) {
+    const page = current();
+    page.call("mark_modal", [page.handle(dialog)!, Number(modal)]);
   }
   /** Where the parser found an element. None for one that the page made. */
   nodeLocation(node: Element) {

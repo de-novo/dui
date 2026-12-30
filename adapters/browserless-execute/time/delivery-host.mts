@@ -13,7 +13,7 @@ import {
   stopTimeObservation,
 } from "../document/mutation-handles.mts";
 import { settleAfterQuiet, settleTime } from "./time-states.mts";
-import { detachTask, enterTask, leaveTask, readTaskPriorities } from "./timer-arguments.mts";
+import { detachTask, enterTask, leaveTask } from "./timer-arguments.mts";
 
 type Task = {
   source: number;
@@ -78,9 +78,6 @@ export async function deliverTimers(
       switch (command) {
         case effect.CHECKPOINT:
           await hostTaskBoundary();
-          break;
-        case effect.PRIORITIES:
-          readTaskPriorities();
           break;
         case effect.FOCUS:
           beginTimeObservation();

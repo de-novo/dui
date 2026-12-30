@@ -20,7 +20,7 @@ fn css_name(name: &str) -> String {
         return "float".into();
     }
     if name.contains('-') {
-        return name.to_owned();
+        return property(name);
     }
     let mut out = String::new();
     for c in name.chars() {
@@ -30,17 +30,15 @@ fn css_name(name: &str) -> String {
         out.push(c.to_ascii_lowercase());
     }
     if out.starts_with("webkit-") {
-        format!("-{out}")
-    } else {
-        out
+        out.insert(0, '-');
     }
+    canonical(out)
 }
 
-/// Lengths of zero get their unit and integers their limit, as a browser writes them. Other
-/// values stay as given.
+/// CSSOM serializes lengths with units and limits integer values.
 fn written(name: &str, value: &str) -> String {
     const LENGTHS: &str = " top right bottom left width height min-width min-height max-width \
-        max-height margin padding inset gap flex-basis outline outline-width ";
+        max-height margin padding inset gap flex-basis outline outline-width letter-spacing ";
     const BORDERS: &str = " border border-top border-right border-bottom border-left ";
     let is_length = [LENGTHS, BORDERS]
         .iter()
@@ -50,12 +48,53 @@ fn written(name: &str, value: &str) -> String {
             .any(|start| name.starts_with(start))
         || name.starts_with("border-") && (name.ends_with("-width") || name.ends_with("-radius"));
     match name {
+        "aspect-ratio" => ratio(value).unwrap_or_else(|| value.into()),
+        "color" | "background" | "background-color" if value.starts_with('#') => {
+            if let Some(StyleValue::Color { value: hex, .. }) = dui_css::value::color(value)
+                && let Some(text) = computed::rgb(&hex)
+            {
+                return text;
+            }
+            value.into()
+        }
+        "background-color" => computed::perceptual(value).unwrap_or_else(|| value.into()),
+        "grid-template-columns" | "grid-template-rows" if value.contains("minmax(") => {
+            tracks(value).unwrap_or_else(|| value.into())
+        }
+        // A transparent background resets every component to its initial value.
+        "background" if value.eq_ignore_ascii_case("transparent") => "none".into(),
+        "clip-path" | "fill" | "background-image" => {
+            url_text(value).unwrap_or_else(|| value.into())
+        }
+        "transform" => transform_text(value).unwrap_or_else(|| value.into()),
+        "translate" => lengths(value, 0),
         // The four lengths of a rectangle can come without commas. A calculation in it stays as given.
         "clip" if value.matches('(').count() == 1 => lengths(value, 1)
             .split([' ', ','])
             .filter(|length| !length.is_empty())
             .collect::<Vec<_>>()
             .join(", "),
+        _ if SIDES.contains(&name) || name == "border-radius" => {
+            let value = if is_length || matches!(name, "border-width" | "border-radius") {
+                lengths(value, 0)
+            } else {
+                value.to_owned()
+            };
+            // A substitution can expand to several sides. Keep it intact until then.
+            if value.contains('/') || value.contains("var(") || value.contains("env(") {
+                return value;
+            }
+            let mut sides: Vec<_> = dui_css::css_text::unquoted_words(&value)
+                .into_iter()
+                .map(str::to_owned)
+                .collect();
+            if (2..=4).contains(&sides.len()) {
+                shorten(&mut sides);
+                sides.join(" ")
+            } else {
+                value
+            }
+        }
         _ if is_length => lengths(value, 0),
         // An integer has 32 bits.
         "z-index" if value.parse::<f64>().is_ok_and(|n| n > f64::from(i32::MAX)) => {
@@ -64,6 +103,86 @@ fn written(name: &str, value: &str) -> String {
         _ => value.to_owned(),
     }
 }
+/// A single URL token with no CSS escapes, as in a reference to an SVG paint server.
+fn url_text(value: &str) -> Option<String> {
+    let inner = value.strip_prefix("url(")?;
+    if super::sheet::find(inner, ")") != inner.len().checked_sub(1)? {
+        return None;
+    }
+    let body = inner.strip_suffix(')')?.trim_ascii();
+    let target = match body.strip_prefix('\'') {
+        Some(text) => text.strip_suffix('\'')?,
+        None if !body.contains(['(', ')', '\'']) => body,
+        None => return None,
+    };
+    if target.contains(['"', '\\', '\n', '\r', '\x0c']) {
+        return None;
+    }
+    Some(format!(r#"url("{target}")"#))
+}
+
+/// The units of zero depend on the transform function, not just the property.
+fn transform_text(value: &str) -> Option<String> {
+    let (function, inner) = value.strip_suffix(')')?.split_once('(')?;
+    let zero = match function {
+        "translate" | "translateX" | "translateY" | "translateZ" | "translate3d"
+        | "perspective" => "0px",
+        "rotate" | "rotateX" | "rotateY" | "rotateZ" | "skew" | "skewX" | "skewY" => "0deg",
+        "matrix" | "scale" => "0",
+        _ => return None,
+    };
+    let mut args = dui_css::css_text::split_top_level_commas(inner)?;
+    for arg in &mut args {
+        if *arg == "0" {
+            *arg = zero;
+        }
+    }
+    Some(format!("{function}({})", args.join(", ")))
+}
+
+/// CSSOM keeps both terms of a ratio, even when the denominator was implicit.
+pub(super) fn ratio(value: &str) -> Option<String> {
+    let term = |text: &str| {
+        let text = text.trim_ascii();
+        let mut end = 0;
+        let value = dui_css::css_text::scan_number(text, &mut end)?;
+        (end == text.len() && value >= 0.0).then(|| number(value))
+    };
+    let (prefix, value) = match value.split_once(|c: char| c.is_ascii_whitespace()) {
+        Some((word, rest)) if word.eq_ignore_ascii_case("auto") => ("auto ", rest),
+        _ => ("", value),
+    };
+    let (width, height) = value.split_once('/').unwrap_or((value, "1"));
+    Some(format!("{prefix}{} / {}", term(width)?, term(height)?))
+}
+
+/// A specified track list keeps its repeat count. Only the bounds of minmax are lengths.
+fn tracks(value: &str) -> Option<String> {
+    fn pair<'a>(text: &'a str, start: &str) -> Option<(&'a str, &'a str)> {
+        let args = text.strip_prefix(start)?.strip_suffix(')')?;
+        let [first, second] = dui_css::css_text::split_top_level_commas(args)?
+            .try_into()
+            .ok()?;
+        Some((first.trim_ascii(), second.trim_ascii()))
+    }
+    let track = |text: &str| match pair(text, "minmax(") {
+        Some((min, max)) => format!("minmax({}, {})", lengths(min, 0), lengths(max, 0)),
+        None => text.to_owned(),
+    };
+    let items = dui_css::value::css_components(value)?;
+    let mut out = Vec::new();
+    for item in items {
+        if let Some((count, list)) = pair(item, "repeat(") {
+            let inner = dui_css::value::css_components(list)?;
+            let inner = inner.into_iter().map(track).collect::<Vec<_>>().join(" ");
+            out.push(format!("repeat({count}, {inner})"));
+        } else {
+            out.push(track(item));
+        }
+    }
+    Some(out.join(" "))
+}
+
 /// `0 auto` as `0px auto`. Only what stands inside of `depth` functions is a length: that of
 /// `rgb(0 0 0)` is not.
 fn lengths(value: &str, depth: u32) -> String {
@@ -71,9 +190,17 @@ fn lengths(value: &str, depth: u32) -> String {
     let mut now = 0u32;
     for part in value.split_inclusive([' ', ',', '(', ')', '/']) {
         let token = part.trim_end_matches([' ', ',', '(', ')', '/']);
-        out.push_str(token);
-        if token == "0" && now == depth {
-            out.push_str("px");
+        let mut end = 0;
+        if now == depth
+            && let Some(value) = dui_css::css_text::scan_number(token, &mut end)
+            && matches!(&token[end..], "%" | "px" | "em" | "rem")
+        {
+            out.push_str(&number(value));
+            out.push_str(&token[end..]);
+        } else if now == depth && token == "0" {
+            out.push_str("0px");
+        } else {
+            out.push_str(token);
         }
         let after = &part[token.len()..];
         now += after.matches('(').count() as u32;
@@ -141,12 +268,7 @@ pub fn parse(text: &str) -> Vec<Declaration> {
         let Some((name, value)) = part.split_once(':') else {
             continue;
         };
-        let name = name.trim_ascii();
-        let name = if name.starts_with("--") {
-            name.to_owned()
-        } else {
-            name.to_ascii_lowercase()
-        };
+        let name = property(name.trim_ascii());
         let value = value.trim_ascii();
         let (value, important) = important(value);
         let good = !name.is_empty() && !name.contains(|c: char| c.is_ascii_whitespace());
@@ -167,7 +289,33 @@ pub fn parse(text: &str) -> Vec<Declaration> {
             all.push((name, (value, important)));
         }
     }
+    combine_zero_border(&mut all);
     all
+}
+
+/// A zero width with the other parts still reset serializes as just "border: 0px".
+/// Preserve other border overrides, including logical sides, and mixed priorities.
+fn combine_zero_border(all: &mut Vec<Declaration>) {
+    let Some(width) = all
+        .iter()
+        .position(|(name, (v, _))| name == "border-width" && v == "0px")
+    else {
+        return;
+    };
+    let Some(border) = all[..width].iter().rposition(|(name, _)| name == "border") else {
+        return;
+    };
+    let (_, (value, priority)) = &all[border];
+    if !(value.eq_ignore_ascii_case("none") || value == "0px")
+        || *priority != all[width].1.1
+        || all[border + 1..]
+            .iter()
+            .any(|(name, _)| name == "all" || name.starts_with("border-") && name != "border-width")
+    {
+        return;
+    }
+    all.remove(width);
+    all[border].1.0 = "0px".into();
 }
 fn important(value: &str) -> (&str, bool) {
     let found = value.rsplit_once('!');
@@ -176,8 +324,58 @@ fn important(value: &str) -> (&str, bool) {
         None => (value, false),
     }
 }
+/// Serialize a complete group at its first declaration. Keep logical sides,
+/// pending substitutions and mixed priorities in their original positions.
+fn combined(all: &[Declaration], short: &str) -> Option<Vec<Declaration>> {
+    if !all
+        .iter()
+        .any(|(name, _)| name.starts_with(short) && name != short)
+    {
+        return None;
+    }
+    let parts = longhands(short);
+    let belongs = |name: &str| name == short || parts.contains(&name);
+    let mut indexes = all
+        .iter()
+        .enumerate()
+        .filter(|(_, (name, _))| belongs(name));
+    let (first, (_, (_, priority))) = indexes.next()?;
+    indexes.next()?;
+    for (name, (text, important)) in all {
+        if belongs(name) {
+            if important != priority || text.contains("var(") || text.contains("env(") {
+                return None;
+            }
+        } else if name == "all"
+            || name
+                .strip_prefix(short)
+                .is_some_and(|tail| tail.starts_with("-block") || tail.starts_with("-inline"))
+        {
+            return None;
+        }
+    }
+    let joined = value(all, short).ok()?;
+    if joined.is_empty() || is_dropped(short, &joined) {
+        return None;
+    }
+    let mut out = all[..first].to_vec();
+    out.push((short.to_owned(), (joined, *priority)));
+    out.extend(
+        all[first + 1..]
+            .iter()
+            .filter(|(name, _)| !belongs(name))
+            .cloned(),
+    );
+    Some(out)
+}
+
 pub fn text(all: &[Declaration]) -> String {
-    let all: Vec<_> = all
+    let overflow = combined(all, "overflow");
+    let all = overflow.as_deref().unwrap_or(all);
+    let margin = combined(all, "margin");
+    let all: Vec<_> = margin
+        .as_deref()
+        .unwrap_or(all)
         .iter()
         .map(|(name, (value, important))| {
             format!(
@@ -198,10 +396,13 @@ impl Dom {
         Ok(parse(self.attribute(element, "style")?.unwrap_or_default()))
     }
     fn declare(&mut self, element: u32, name: &str, value: &str, priority: bool) -> Answer<()> {
+        // An empty setter removes a custom property. Whitespace sets an empty
+        // token list, which still participates in var() substitution.
+        let remove = value.is_empty() || !name.starts_with("--") && value.trim_ascii().is_empty();
         let value = value.trim_ascii();
         let mut all = self.declarations(element)?;
         let parts = longhands(name);
-        if value.is_empty() {
+        if remove {
             let left = without(&all, name)?;
             if left == all {
                 return Ok(());
@@ -229,7 +430,10 @@ impl Dom {
             if all.iter().any(is_stronger) {
                 all = without(&all, name)?;
             }
-            all.retain(|(own, _)| !is_part(&parts, own));
+            // Keep the shorthand itself for the comparison below. Removing an override
+            // still changes the block even when the shorthand text stays the same.
+            let before = all.len();
+            all.retain(|(own, _)| own == name || !is_part(&parts, own));
             let mut at = all.iter().position(|(own, _)| own == name);
             // It has to come after each declaration that also sets a part of it.
             let shares = |(own, _): &Declaration| {
@@ -241,12 +445,21 @@ impl Dom {
                 at = None;
             }
             match at {
-                Some(at) if all[at].1 == new => return Ok(()),
+                Some(at) if all.len() == before && all[at].1 == new => return Ok(()),
                 Some(at) => all[at].1 = new,
                 None => all.push((name.to_owned(), new)),
             }
         }
-        self.set_style(element, text(&all))
+        if name == "border-width" {
+            combine_zero_border(&mut all);
+        }
+        let serialized = text(&all);
+        // Repeating an axis already supplied by a shorthand also leaves the block alone.
+        // The cssText setter goes directly to set_style and still writes unconditionally.
+        if self.attribute(element, "style").ok().flatten() == Some(serialized.as_str()) {
+            return Ok(());
+        }
+        self.set_style(element, serialized)
     }
     fn set_style(&mut self, owner: u32, text: String) -> Answer<()> {
         if self.rule(owner).is_ok() {
@@ -264,11 +477,11 @@ impl Dom {
         }
     }
     /// The value of a property in a style, which may be a computed one.
-    fn style_value(&self, style: u32, name: &str) -> Answer<String> {
+    fn style_value(&self, style: u32, name: &str) -> Answer<computed::Resolved> {
         if let Some(Object::Computed(own)) = self.object(style) {
             return self.resolved(own, name);
         }
-        value(&self.declarations(self.styled(style)?)?, name)
+        value(&self.declarations(self.styled(style)?)?, name).map(computed::Resolved::Text)
     }
     /// The sheet of a style element or a link, which it has in the document.
     pub fn sheet(&mut self, id: u32) -> Answer<Option<u32>> {
@@ -320,7 +533,12 @@ pub fn write(this: u32, name: &str, value: &str) -> Answer {
 }
 /// `style.name`.
 pub fn read(this: u32, name: &str) -> Answer {
-    dom(|dom| dom.style_value(this, &css_name(name)).map(Value::from))
+    property_value(this, &css_name(name))
+}
+fn property_value(this: u32, name: &str) -> Answer {
+    dom(|dom| dom.style_value(this, name))?
+        .read()
+        .map(Value::from)
 }
 /// Every single property that a shorthand sets. None for a property that is no shorthand.
 fn longhands(name: &str) -> Vec<&'static str> {
@@ -454,11 +672,21 @@ pub fn names(all: &[Declaration]) -> Vec<String> {
     }
     names
 }
+fn canonical(name: String) -> String {
+    match name.as_str() {
+        "-webkit-clip-path" | "-webkit-user-select" => {
+            dui_css::legacy::canonical_property_name(&name).to_owned()
+        }
+        "word-wrap" => "overflow-wrap".into(),
+        _ => name,
+    }
+}
+
 fn property(name: &str) -> String {
     if name.starts_with("--") {
         name.to_owned()
     } else {
-        name.to_ascii_lowercase()
+        canonical(name.to_ascii_lowercase())
     }
 }
 fn inline(this: u32) -> Answer {
@@ -511,6 +739,9 @@ fn owner(this: u32) -> Answer<u32> {
 }
 fn sheet_attribute(this: u32, name: &str) -> Answer {
     let owner = owner(this)?;
+    if owner == super::DOCUMENT {
+        return Ok(Value::Null);
+    }
     dom(|dom| {
         Ok(dom
             .attribute(owner, name)?
@@ -523,6 +754,9 @@ fn sheet_attribute(this: u32, name: &str) -> Answer {
 fn state<T>(this: u32, read: impl FnOnce(&mut tree::Sheet) -> T) -> Answer<T> {
     let owner = owner(this)?;
     dom(|dom| {
+        if let Some(sheet) = dom.styles.constructed.get_mut(&this) {
+            return Ok(read(&mut sheet.state));
+        }
         dom.element_mut(owner)?
             .sheet
             .as_mut()
@@ -535,7 +769,13 @@ fn media_list(this: u32) -> Answer {
         return Ok(Value::Object(list));
     }
     let owner = owner(this)?;
-    let list = dom(|dom| dom.add(Object::Media(owner)));
+    let list = dom(|dom| {
+        dom.add(Object::Media(if owner == super::DOCUMENT {
+            this
+        } else {
+            owner
+        }))
+    });
     state(this, |sheet| sheet.media = Some(list))?;
     Ok(Value::Object(list))
 }
@@ -557,6 +797,9 @@ impl Dom {
         let Some(Object::Media(owner)) = self.object(id) else {
             return None;
         };
+        if let Some(sheet) = self.styles.constructed.get(owner) {
+            return Some(queries(&sheet.media));
+        }
         let text = match self.rule(*owner) {
             Ok(rule) => Ok(Some(rule.head())),
             Err(_) => self.attribute(*owner, "media"),
@@ -613,7 +856,7 @@ pub const MEMBERS: &[Member] = &[
     Member(STYLE, "cssFloat", "z", Set, |this, a| write(this, "cssFloat", a[0].text())),
     Member(STYLE, "parentRule", "", Get, |this, _| dom(|dom| Ok(match dom.object(this) { Some(Object::Style(owner)) if dom.rule(*owner).is_ok() => Value::Object(*owner), _ => Value::Null }))),
     Member(STYLE, "item", "u", Call, |this, a| { let own = super::lists::at(this, a[0].number() as usize)?; Ok(if own == Value::Undefined { "".into() } else { own }) }),
-    Member(STYLE, "getPropertyValue", "s", Call, |this, a| dom(|dom| dom.style_value(this, &property(a[0].text())).map(Value::from))),
+    Member(STYLE, "getPropertyValue", "s", Call, |this, a| property_value(this, &property(a[0].text()))),
     Member(STYLE, "getPropertyPriority", "s", Call, |this, a| dom(|dom| {
         if matches!(dom.object(this), Some(Object::Computed(_))) { return Ok("".into()); }
         let all = dom.declarations(dom.styled(this)?)?;
@@ -639,14 +882,18 @@ pub const MEMBERS: &[Member] = &[
     Member("Window", "getComputedStyle", "oN", Call, computed),
     Member("HTMLStyleElement|HTMLLinkElement", "sheet", "", Get, |this, _| dom(|dom| Ok(dom.sheet(this)?.into()))),
     Member("StyleSheet", "disabled", "", Get, |this, _| state(this, |sheet| sheet.disabled.into())),
-    Member("StyleSheet", "disabled", "b", Set, |this, a| state(this, |sheet| { sheet.disabled = a[0].is_true(); Value::Undefined })),
+    Member("StyleSheet", "disabled", "b", Set, |this, a| {
+        state(this, |sheet| sheet.disabled = a[0].is_true())?;
+        dom(|dom| dom.version += 1);
+        Ok(Value::Undefined)
+    }),
     Member("StyleSheet", "media", "", Get, |this, _| media_list(this)),
     Member("MediaList", "mediaText", "", Get, |this, _| media_text(this)),
     Member("MediaList", "toString", "", Call, |this, _| media_text(this)),
     Member("MediaList", "mediaText", "s", Set, |this, a| set_media(this, &queries(a[0].text())?)),
     Member("MediaList", "appendMedium", "s", Call, |this, a| change_medium(this, a[0].text(), true)),
     Member("MediaList", "deleteMedium", "s", Call, |this, a| change_medium(this, a[0].text(), false)),
-    Member("StyleSheet", "ownerNode", "", Get, |this, _| owner(this).map(Value::Object)),
+    Member("StyleSheet", "ownerNode", "", Get, |this, _| owner(this).map(|owner| if owner == super::DOCUMENT { Value::Null } else { Value::Object(owner) })),
     Member("StyleSheet", "parentStyleSheet", "", Get, |_, _| Ok(Value::Null)),
     Member("StyleSheet", "type", "", Get, |_, _| Ok("text/css".into())),
     Member("StyleSheet", "title", "", Get, |this, _| sheet_attribute(this, "title")),
@@ -658,9 +905,84 @@ pub const MEMBERS: &[Member] = &[
 ];
 
 #[test]
-fn transparent_is_a_background_color() {
+fn transparent_background_serializes_as_the_initial_shorthand() {
+    assert_eq!(text(&parse("background: transparent")), "background: none;");
+}
+
+#[test]
+fn the_error_page_writes_the_shortest_margin() {
+    for (given, expected) in [
+        ("0 0 20px 0", "0px 0px 20px"),
+        ("1px 1px", "1px"),
+        ("1px 2px 1px 2px", "1px 2px"),
+        ("var(--gap) var(--gap)", "var(--gap) var(--gap)"),
+        ("env(left) env(left)", "env(left) env(left)"),
+    ] {
+        assert_eq!(written("margin", given), expected);
+    }
+}
+
+#[test]
+fn chart_widths_keep_six_significant_digits() {
+    for (given, expected) in [
+        ("13.710166968056894%", "13.7102%"),
+        ("123.456789px", "123.457px"),
+        ("1234567.89px", "1.23457e+06px"),
+        ("999999.9px", "1e+06px"),
+        ("0.0000001px", "1e-07px"),
+    ] {
+        assert_eq!(written("width", given), expected);
+    }
     assert_eq!(
-        text(&parse("background: transparent")),
-        "background: transparent;"
+        dui_css::value::length(&written("width", "1234567.89px")),
+        Some(StyleValue::Length {
+            value: 1_234_570.0,
+            unit: LengthUnit::Px
+        })
     );
+    assert_eq!(written("width", "1.23456789rem"), "1.23457rem");
+    assert_eq!(written("letter-spacing", "-.5em"), "-0.5em");
+    assert_eq!(written("z-index", "12345678"), "12345678");
+    assert_eq!(written("--chart", "1.23456789px"), "1.23456789px");
+}
+
+#[test]
+fn hex_swatches_use_rgb_in_cssom() {
+    assert_eq!(text(&parse("color:#335577")), "color: rgb(51, 85, 119);");
+    assert_eq!(
+        text(&parse("background-color:#d9eaea")),
+        "background-color: rgb(217, 234, 234);"
+    );
+    assert_eq!(written("background", "#26ab3c"), "rgb(38, 171, 60)");
+}
+
+#[test]
+fn chart_tracks_keep_the_repeat_and_supply_the_zero_length_unit() {
+    assert_eq!(
+        written("grid-template-columns", "2.25rem repeat(24,minmax(0,1fr))"),
+        "2.25rem repeat(24, minmax(0px, 1fr))"
+    );
+    let fill = "repeat(auto-fill, minmax(10rem, 1fr))";
+    assert_eq!(written("grid-template-columns", fill), fill);
+}
+
+#[test]
+fn appearance_swatches_keep_their_color_space() {
+    assert_eq!(
+        written("background-color", "oklch(0.550 0.077 299.7)"),
+        "oklch(0.55 0.077 299.7)"
+    );
+}
+
+#[test]
+fn calendar_ratios_keep_both_terms() {
+    for (input, expected) in [
+        ("1.35", "1.35 / 1"),
+        ("auto 16/9", "auto 16 / 9"),
+        ("auto", "auto"),
+        ("0", "0 / 1"),
+        ("1.23456789", "1.23457 / 1"),
+    ] {
+        assert_eq!(written("aspect-ratio", input), expected);
+    }
 }

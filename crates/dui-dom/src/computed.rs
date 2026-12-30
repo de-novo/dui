@@ -1,5 +1,5 @@
 //! Computed styles (CSS Cascade 5 and CSSOM §9). One property is worked out when it is read. A
-//! value that depends on layout, or on a rule that nothing here can decide, is refused by name.
+//! layout-dependent size asks the worker for its measured box after the document borrow ends.
 use super::sheet::{Condition, Registered, Rule, Rules};
 use super::tree::{HTML, MATHML, SVG};
 use super::value::Answer;
@@ -140,7 +140,7 @@ fn has_modern_color(text: &str) -> bool {
     all.iter().any(|own| text.contains(own))
 }
 /// `oklch()` and `oklab()` with plain numbers, as Chromium writes them.
-fn perceptual(text: &str) -> Option<String> {
+pub(super) fn perceptual(text: &str) -> Option<String> {
     let text = text.trim_ascii().to_ascii_lowercase();
     let (space, inner) = text.strip_suffix(')')?.split_once('(')?;
     let polar = match space {
@@ -197,6 +197,8 @@ struct Rank {
     /// The browser, an attribute, the page, and then the important ones of the page and of the
     /// browser.
     origin: u8,
+    /// Whether the rule wins over one of the other tree. A shadow tree has rules for its host.
+    tree: bool,
     inline: bool,
     layer: Vec<usize>,
     strength: [u32; 3],
@@ -229,6 +231,11 @@ pub struct Styled {
 /// The sheets and what is known from them, as long as the document stays the same.
 #[derive(Default)]
 pub struct Styles {
+    /// Script registrations take precedence over sheet rules and survive sheet changes.
+    pub lengths: BTreeMap<String, Registered>,
+    /// Constructed sheets have a constructor document instead of an owner element.
+    pub constructed: BTreeMap<u32, super::rules::Constructed>,
+    pub adopted: BTreeMap<u32, Vec<u32>>,
     /// The text of the sheet that came for a link. None if it failed.
     pub linked: BTreeMap<u32, Option<String>>,
     /// The rules of each sheet that a script asked for, by the sheet.
@@ -240,22 +247,32 @@ pub struct Styles {
     built_in: RefCell<Option<Rc<Rules>>>,
     seen: RefCell<Seen>,
 }
-#[derive(Default)]
-struct Seen {
-    at: Option<(u64, [u64; 2], Option<u32>)>,
+/// The version of the document, the size of the window and the focus.
+type Moment = (u64, [u64; 2], Option<u32>);
+struct Tree {
+    at: Moment,
     /// The text of each sheet with its media queries.
     sheets: Vec<(String, String)>,
     rules: Rc<Rules>,
+}
+#[derive(Default)]
+struct Seen {
+    at: Option<Moment>,
+    /// The rules of the document and of each shadow root.
+    trees: BTreeMap<u32, Tree>,
     matched: BTreeMap<Styled, Rc<Matched>>,
     values: BTreeMap<(Styled, String), Answer<String>>,
 }
 
 impl Styles {
     pub fn forget(&mut self, lost: impl Fn(&u32) -> bool) {
+        self.adopted.retain(|id, _| !lost(id));
+        self.constructed.retain(|id, _| !lost(id));
         self.linked.retain(|id, _| !lost(id));
         self.rules.retain(|id, _| !lost(id));
         self.changed.retain(|id| !lost(id));
         let mut seen = self.seen.borrow_mut();
+        seen.trees.retain(|id, _| !lost(id));
         seen.matched.retain(|own, _| !lost(&own.element));
         seen.values.retain(|(own, _), _| !lost(&own.element));
     }
@@ -290,7 +307,18 @@ pub fn number(value: f64) -> String {
     if value == 0.0 || !value.is_finite() {
         return "0".into();
     }
-    let digits = (5 - value.abs().log10().floor() as i32).clamp(0, 12) as usize;
+    if value.fract() == 0.0 && value.abs() < 1_000_000.0 {
+        return value.to_string();
+    }
+    // Choose the notation after rounding. Even 999999.9 becomes 1e+06.
+    let scientific = format!("{value:.5e}");
+    let (mantissa, power) = scientific.split_once('e').expect("finite exponential");
+    let exponent = power.parse::<i32>().expect("decimal exponent");
+    if !(-4..6).contains(&exponent) {
+        let short = mantissa.trim_end_matches('0').trim_end_matches('.');
+        return format!("{short}e{exponent:+03}");
+    }
+    let digits = (5 - exponent) as usize;
     let text = format!("{value:.digits$}");
     if text.contains('.') {
         text.trim_end_matches('0').trim_end_matches('.').to_owned()
@@ -302,7 +330,7 @@ fn pixels(text: &str) -> Option<f64> {
     text.strip_suffix("px")?.parse().ok()
 }
 /// `#rrggbbaa` as `rgba(…)`.
-fn rgb(hex: &str) -> Option<String> {
+pub(super) fn rgb(hex: &str) -> Option<String> {
     let byte = |at: usize| u8::from_str_radix(hex.get(at..at + 2)?, 16).ok();
     let (r, g, b) = (byte(1)?, byte(3)?, byte(5)?);
     let Some(alpha) = byte(7).filter(|alpha| *alpha != 255) else {
@@ -318,37 +346,70 @@ fn rgb(hex: &str) -> Option<String> {
     Some(format!("rgba({r}, {g}, {b}, {})", number(alpha)))
 }
 
+pub enum Resolved {
+    Text(String),
+    Size {
+        element: u32,
+        name: String,
+        border_box: bool,
+        computed: String,
+    },
+}
+
+impl Resolved {
+    pub fn read(self) -> Answer<String> {
+        match self {
+            Self::Text(text) => Ok(text),
+            Self::Size {
+                element,
+                name,
+                border_box,
+                computed,
+            } => match super::host()?.used_size(element, &name, border_box)? {
+                Some(size) if size.is_finite() && size >= 0.0 => Ok(format!("{}px", number(size))),
+                Some(_) => refuse(&name, "invalid layout size"),
+                None => Ok(computed),
+            },
+        }
+    }
+}
+
 impl Dom {
     /// `getComputedStyle(element, pseudo).getPropertyValue(name)`.
-    pub fn resolved(&self, own: &Styled, name: &str) -> Answer<String> {
+    pub fn resolved(&self, own: &Styled, name: &str) -> Answer<Resolved> {
         // An element outside of the document has no style.
-        if !self.is_connected(own.element) || self.root(own.element) != DOCUMENT {
-            return Ok(String::new());
+        if self.top(own.element) != DOCUMENT {
+            return Ok(Resolved::Text(String::new()));
         }
         let Some(name) = declaration_property_name(name) else {
-            return Ok(String::new());
+            return Ok(Resolved::Text(String::new()));
         };
         if name.starts_with("--") {
-            if self
-                .rules()?
-                .registered
-                .get(&name)
-                .is_some_and(|own| !own.any)
+            if !self.styles.lengths.contains_key(&name)
+                && self
+                    .rules()?
+                    .registered
+                    .get(&name)
+                    .is_some_and(|own| !own.any)
             {
                 return refuse(&name, "a registered type");
             }
-            return Ok(self
-                .custom(own, &name, &mut Vec::new())?
-                .unwrap_or_default());
+            return Ok(Resolved::Text(
+                self.custom(own, &name, &mut Vec::new())?
+                    .unwrap_or_default(),
+            ));
         }
         let name = dui_css::legacy::canonical_property_name(&name).to_owned();
         let name = self.physical(own, &name)?;
         let longhands = property_values::facts(&name).map(|facts| facts.longhands.as_slice());
         if let Some(all @ [_, ..]) = longhands.filter(|_| !WHOLE.contains(&name.as_str())) {
-            return self.shorthand(own, &name, all);
+            return self.shorthand(own, &name, all).map(Resolved::Text);
         }
         let value = self.computed(own, &name)?;
-        self.used(own, &name, value)
+        if matches!(name.as_str(), "width" | "height") && self.has_box(own)? {
+            return self.size_read(own, &name, value);
+        }
+        self.used(own, &name, value).map(Resolved::Text)
     }
     /// A shorthand of two or four sides. Others are not put together here.
     fn shorthand(&self, own: &Styled, name: &str, longhands: &[String]) -> Answer<String> {
@@ -368,23 +429,33 @@ impl Dom {
         }
         let mut all = Vec::new();
         for longhand in longhands {
-            all.push(self.resolved(own, longhand)?);
+            let Resolved::Text(value) = self.resolved(own, longhand)? else {
+                return refuse(name, "a shorthand with a layout-dependent size");
+            };
+            all.push(value);
         }
         shorten(&mut all);
         Ok(all.join(" "))
     }
 
+    /// The rules of the document. A property that it registers has its type in every tree.
     fn rules(&self) -> Answer<Rc<Rules>> {
+        self.rules_of(DOCUMENT)
+    }
+    /// The rules of the sheets in one tree.
+    fn rules_of(&self, root: u32) -> Answer<Rc<Rules>> {
         let at = (
             self.version,
             [self.width.to_bits(), self.height.to_bits()],
             self.focused,
         );
-        if self.styles.seen.borrow().at == Some(at) {
-            return Ok(self.styles.seen.borrow().rules.clone());
+        if let Some(known) = self.styles.seen.borrow().trees.get(&root)
+            && known.at == at
+        {
+            return Ok(known.rules.clone());
         }
         let mut sheets = Vec::new();
-        for id in self.elements_below(DOCUMENT) {
+        for id in self.elements_below(root) {
             let element = self.element(id)?;
             let style = element.name == "style";
             if !(style || self.is(id, "link")) || element.sheet.is_some_and(|sheet| sheet.disabled)
@@ -419,20 +490,35 @@ impl Dom {
                 self.attribute(id, "media")?.unwrap_or_default().to_owned(),
             ));
         }
+        for sheet in self.styles.adopted.get(&root).into_iter().flatten() {
+            let own = &self.styles.constructed[sheet];
+            if !own.state.disabled {
+                sheets.push((
+                    self.changed_text(*sheet)?.unwrap_or_default(),
+                    own.media.clone(),
+                ));
+            }
+        }
         let mut seen = self.styles.seen.borrow_mut();
-        if seen.sheets != sheets {
+        let known = seen.trees.remove(&root);
+        let known = known.filter(|known| known.sheets == sheets);
+        let rules = known.map(|known| known.rules).unwrap_or_else(|| {
             let mut rules = Rules::default();
             for (text, media) in &sheets {
                 let media =
                     (!media.trim_ascii().is_empty()).then(|| Condition::Media(media.clone()));
                 rules.read(text, media.into_iter().collect());
             }
-            (seen.sheets, seen.rules) = (sheets, Rc::new(rules));
+            Rc::new(rules)
+        });
+        if seen.at != Some(at) {
+            seen.matched.clear();
+            seen.values.clear();
+            seen.at = Some(at);
         }
-        seen.matched.clear();
-        seen.values.clear();
-        seen.at = Some(at);
-        Ok(seen.rules.clone())
+        let own = rules.clone();
+        seen.trees.insert(root, Tree { at, sheets, rules });
+        Ok(own)
     }
     fn built_in(&self) -> Rc<Rules> {
         let mut built_in = self.styles.built_in.borrow_mut();
@@ -448,14 +534,28 @@ impl Dom {
 
     /// Every declaration for an element by its property, the strongest first.
     fn matched(&self, own: &Styled) -> Answer<Rc<Matched>> {
-        let rules = self.rules()?;
+        self.rules()?;
         if let Some(known) = self.styles.seen.borrow().matched.get(own) {
             return Ok(known.clone());
         }
-        let built_in = self.built_in();
+        let root = self.root(own.element);
+        let shadow = self.shadow(own.element);
         let mut all = Matched::new();
-        for (order, rule) in built_in.all.iter().chain(&rules.all).enumerate() {
-            self.apply(own, rule, order, &mut all)?;
+        let mut order = 0;
+        let mut trees = vec![(self.built_in(), None), (self.rules_of(root)?, Some(root))];
+        if let Some(shadow) = shadow {
+            trees.push((self.rules_of(shadow)?, Some(shadow)));
+        }
+        for (rules, tree) in trees {
+            for rule in &rules.all {
+                self.apply(own, rule, order, tree, &mut all)?;
+                order += 1;
+            }
+        }
+        if let Some(slot) = self.assigned_slot(own.element)
+            && self.rules_of(self.root(slot))?.for_slotted()
+        {
+            return missing("::slotted() for an element in a slot");
         }
         let mut add = |origin, inline, order, name: &str, text: &str, parts: Option<Vec<_>>| {
             for (property, part) in parts.into_iter().flatten() {
@@ -463,6 +563,7 @@ impl Dom {
                 all.entry(property).or_default().push(Rc::new(Candidate {
                     rank: Rank {
                         origin,
+                        tree: origin != 3,
                         inline,
                         layer,
                         strength: [0; 3],
@@ -517,7 +618,16 @@ impl Dom {
             .insert(own.clone(), all.clone());
         Ok(all)
     }
-    fn apply(&self, own: &Styled, rule: &Rule, order: usize, all: &mut Matched) -> Answer<()> {
+    /// `tree` has the sheet of the rule.
+    fn apply(
+        &self,
+        own: &Styled,
+        rule: &Rule,
+        order: usize,
+        tree: Option<u32>,
+        all: &mut Matched,
+    ) -> Answer<()> {
+        let is_inside = tree.is_some() && tree == self.shadow(own.element);
         if rule.namespace.is_some_and(|name| {
             self.element(own.element)
                 .is_ok_and(|element| element.namespace != name)
@@ -526,7 +636,7 @@ impl Dom {
         }
         let mut unknown = None;
         let strength = match &rule.selectors {
-            Ok(list) => match list.strength(self, own.element, own.pseudo.as_deref()) {
+            Ok(list) => match list.strength(self, own.element, own.pseudo.as_deref(), tree) {
                 Ok(Some(strength)) => strength,
                 Ok(None) => return Ok(()),
                 Err(error) => {
@@ -572,6 +682,8 @@ impl Dom {
                 all.entry(property).or_default().push(Rc::new(Candidate {
                     rank: Rank {
                         origin,
+                        // The outer tree wins, but not over what is important inside.
+                        tree: is_inside == important,
                         inline: false,
                         layer: rule.layer.iter().map(turn).collect(),
                         strength,
@@ -605,7 +717,7 @@ impl Dom {
         let element = if own.pseudo.is_some() {
             Some(own.element)
         } else {
-            self.parent(own.element).filter(|id| self.is_element(*id))
+            self.around(own.element).filter(|id| self.is_element(*id))
         };
         element.map(|element| Styled {
             element,
@@ -618,7 +730,9 @@ impl Dom {
             return Ok(None);
         }
         let matched = self.matched(own)?;
-        let registered = self.rules()?.registered.get(name).cloned();
+        let rules = self.rules()?;
+        let script = self.styles.lengths.get(name);
+        let registered = script.or_else(|| rules.registered.get(name)).cloned();
         let registered = registered.unwrap_or(Registered {
             any: true,
             inherits: true,
@@ -649,6 +763,14 @@ impl Dom {
             open.push(name.to_owned());
             let text = self.replaced(own, &found.text, open)?;
             open.pop();
+            if script.is_some() {
+                if let Some(value) = text
+                    && let Some(px) = super::css::pixels(&value)?
+                {
+                    return Ok(Some(px));
+                }
+                break;
+            }
             return Ok(text.or(registered.initial));
         }
         if registered.inherits {
@@ -804,14 +926,25 @@ impl Dom {
     }
     /// Refuses a property that a running animation sets.
     fn is_still(&self, own: &Styled, name: &str) -> Answer<()> {
-        let rules = self.rules()?;
-        if name.starts_with("animation-") || rules.keyframes.is_empty() {
+        if name.starts_with("animation-") {
+            return Ok(());
+        }
+        // `:host` names keyframes of the element's own shadow tree, and a tree also finds those of
+        // the trees around it.
+        let around = self.outside(own.element);
+        let roots = around.filter(|id| self.parent(*id).is_none());
+        let mut all = Vec::new();
+        for root in self.shadow(own.element).into_iter().chain(roots) {
+            all.push(self.rules_of(root)?);
+        }
+        all.retain(|rules| !rules.keyframes.is_empty());
+        if all.is_empty() {
             return Ok(());
         }
         let running = self.computed(own, "animation-name")?;
         for one in running.split(", ") {
-            let sets = rules.keyframes.get(one);
-            if sets.is_some_and(|names| {
+            let mut sets = all.iter().filter_map(|rules| rules.keyframes.get(one));
+            if sets.any(|names| {
                 names.contains(name) || logical(name).iter().any(|name| names.contains(name))
             }) {
                 return refuse(name, &format!("the animation {one}"));
@@ -984,6 +1117,11 @@ impl Dom {
         value: &m::StyleValue,
         text: Option<&str>,
     ) -> Answer<String> {
+        if name == "aspect-ratio"
+            && let Some(ratio) = text.and_then(super::style::ratio)
+        {
+            return Ok(ratio);
+        }
         let keyword = match value {
             m::StyleValue::Keyword { value } => Some(value.as_str()),
             _ => None,
@@ -1344,9 +1482,8 @@ impl Dom {
             };
         }
         let sides = ["top", "right", "bottom", "left"];
-        let size = ["width", "height"].contains(&name);
         let edge = name.starts_with("margin-") || name.starts_with("padding-");
-        if !size && !(edge || sides.contains(&name)) || !self.has_box(own)? {
+        if !(edge || sides.contains(&name)) || !self.has_box(own)? {
             return Ok(value);
         }
         if sides.contains(&name) {
@@ -1365,23 +1502,36 @@ impl Dom {
             }
             return refuse(name, "it depends on the layout");
         }
-        if edge {
-            return if auto || part {
-                refuse(name, "it depends on the layout")
-            } else {
-                Ok(value)
-            };
+        if auto || part {
+            refuse(name, "it depends on the layout")
+        } else {
+            Ok(value)
         }
+    }
+
+    fn size_read(&self, own: &Styled, name: &str, value: String) -> Answer<Resolved> {
+        let of = |name: &str| self.computed(own, name);
+        let measure = |computed| {
+            if own.pseudo.is_some() {
+                return refuse(name, "it depends on the layout of a pseudo-element");
+            }
+            Ok(Resolved::Size {
+                element: own.element,
+                name: name.to_owned(),
+                border_box: of("box-sizing")? == "border-box",
+                computed,
+            })
+        };
         let display = of("display")?;
         let replaced = [
             "img", "video", "canvas", "iframe", "embed", "object", "svg", "audio", "input",
         ];
         let element = self.element(own.element)?;
         if display == "inline" && !replaced.contains(&element.name.as_str()) {
-            return Ok(value);
+            return Ok(Resolved::Text(value));
         }
         let Some(declared) = pixels(&value) else {
-            return refuse(name, "it depends on the layout");
+            return measure(value);
         };
         let container = match self.above(own) {
             Some(above) => self.computed(&above, "display")?,
@@ -1402,11 +1552,34 @@ impl Dom {
             pixels(&most)
         };
         match (least, most) {
-            (Some(least), Some(most)) if !moves && !display.starts_with("table") => {
-                Ok(format!("{}px", number(declared.min(most).max(least))))
-            }
-            _ => refuse(name, "it depends on the layout"),
+            (Some(least), Some(most)) if !moves && !display.starts_with("table") => Ok(
+                Resolved::Text(format!("{}px", number(declared.min(most).max(least)))),
+            ),
+            _ => measure(value),
         }
+    }
+    /// Resolve parents first so inherited visibility and display use cached values even
+    /// in a deep menu. A descendant may restore visibility, but cannot undo display:none.
+    pub fn shown_for_focus(&self, element: u32) -> Answer<bool> {
+        let path: Vec<_> = self
+            .ancestors(element)
+            .take_while(|id| self.is_element(*id))
+            .collect();
+        for id in path.into_iter().rev() {
+            let own = Styled {
+                element: id,
+                pseudo: None,
+            };
+            let display = self.computed(&own, "display")?;
+            if display == "none" || id == element && display == "contents" {
+                return Ok(false);
+            }
+            let visibility = self.computed(&own, "visibility")?;
+            if id == element {
+                return Ok(visibility == "visible");
+            }
+        }
+        Ok(false)
     }
     fn has_box(&self, own: &Styled) -> Answer<bool> {
         if self.computed(own, "display")? == "contents" {
@@ -1428,7 +1601,8 @@ fn is_below(limit: Option<&(Rank, bool)>, rank: &Rank) -> bool {
         if *whole {
             rank.is_built_in() == from.is_built_in()
         } else {
-            (rank.origin, rank.inline, &rank.layer) == (from.origin, from.inline, &from.layer)
+            (rank.origin, rank.tree, rank.inline, &rank.layer)
+                == (from.origin, from.tree, from.inline, &from.layer)
         }
     })
 }
