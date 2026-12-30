@@ -113,7 +113,9 @@ fn a_closed_tree_stays_hidden() {
     assert_eq!(get(host, "shadowRoot"), Value::Null);
     assert_eq!(get(root, "mode"), "closed".into());
     assert_eq!(get(find("#light"), "assignedSlot"), Value::Null);
-    [inside(root, "slot"), DOCUMENT].map(listen);
+    for target in [inside(root, "slot"), DOCUMENT] {
+        listen(target);
+    }
     send(find("#light"), ALL);
     // The document sees the light element, its host and what is around it.
     assert_eq!(calls(), "slot:light:3:8 document:light:3:6");
@@ -152,7 +154,9 @@ fn an_event_leaves_a_shadow_tree_only_if_it_is_composed() {
     let host = find("#host");
     let root = attach(host, OPEN, r#"<b id="b"><i id="i"></i></b>"#);
     let own = inside(root, "i");
-    [own, root, host, DOCUMENT, WINDOW].map(listen);
+    for target in [own, root, host, DOCUMENT, WINDOW] {
+        listen(target);
+    }
     send(own, ALL);
     assert_eq!(
         calls(),
