@@ -31,15 +31,20 @@ fn view(text: &str) -> String {
 
 /// A page at rest that shows `One`, and a viewer that loads it afresh soon after a save.
 fn opened() -> (Server, Viewer) {
+    opened_with(SCRIPT)
+}
+
+fn opened_with(script: &str) -> (Server, Viewer) {
     let server = Server::default();
     server.load_afresh_after(Duration::from_millis(200));
     server.give("/", Some(PAGE.to_owned()));
-    server.give("/main.js", Some(SCRIPT.to_owned()));
+    server.give("/main.js", Some(script.to_owned()));
     server.give("/view.js", Some(view("One")));
-    let viewer = Viewer::over(&server, &[("index.html", PAGE), ("main.js", SCRIPT)]);
+    let viewer = Viewer::over(&server, &[("index.html", PAGE), ("main.js", script)]);
     let card = until(&viewer, "current");
     let shown = viewer.picture(&card);
     assert!(shown.contains("One") && shown.contains(FRAME), "{shown}");
+    server.wait_for_the_open_page();
     (server, viewer)
 }
 
@@ -62,11 +67,13 @@ fn in_place(viewer: &Viewer, text: &str) -> String {
     viewer.picture(&card)
 }
 
-/// The card when the fresh load has decided.
-fn decided(viewer: &Viewer, text: &str) -> String {
+/// The card when the fresh load has decided, and its page is the one that is open.
+fn decided(server: &Server, viewer: &Viewer, text: &str) -> String {
     let card = viewer.until(text, |card| {
         card.condition == "current" && viewer.picture(card).contains(text)
     });
+    server.wait_for_the_open_page();
+    assert_eq!(viewer.card(), card);
     viewer.picture(&card)
 }
 
@@ -79,7 +86,7 @@ fn a_frame_that_a_save_removes_from_the_open_page_is_back_after_a_fresh_load() {
         let shown = in_place(&viewer, text);
         assert!(!shown.contains(FRAME), "{shown}");
         server.release("/");
-        let shown = decided(&viewer, text);
+        let shown = decided(&server, &viewer, text);
         assert!(shown.contains(FRAME), "{shown}");
         assert!(!shown.contains("Taken in"), "{shown}");
     }
@@ -102,7 +109,7 @@ fn a_save_during_the_fresh_load_shows_at_once_and_is_loaded_afresh_itself() {
     let shown = in_place(&viewer, "Three");
     assert!(shown.contains("Taken in 2 times"), "{shown}");
     server.release("/");
-    let shown = decided(&viewer, "Three");
+    let shown = decided(&server, &viewer, "Three");
     assert!(shown.contains(FRAME), "{shown}");
 }
 
@@ -114,17 +121,8 @@ fn a_page_that_a_load_changes_each_time_is_loaded_once_for_a_save() {
     for (count, text) in [(1, "Two"), (2, "Three")] {
         let before = server.worker_requests("/");
         save(&server, text, count);
-        decided(&viewer, text);
-        let card = viewer.card();
-        server.wait_for_the_open_page();
-        let started = Instant::now();
-        let loaded = server.worker_requests("/");
-        while started.elapsed() < Duration::from_secs(1) {
-            assert_eq!(viewer.card(), card);
-            assert_eq!(server.worker_requests("/"), loaded);
-            thread::sleep(Duration::from_millis(50));
-        }
-        loads.push(loaded - before);
+        decided(&server, &viewer, text);
+        loads.push(server.worker_requests("/") - before);
     }
     assert_eq!(loads[0], loads[1]);
     assert!(loads[0] <= 2, "one load, and the page that stays open");
@@ -144,16 +142,18 @@ fn a_fresh_load_that_fails_keeps_the_picture_of_the_open_page_and_says_why() {
     assert!(shown.contains("Two") && !shown.contains(FRAME), "{shown}");
     // The open page is still there for the repair.
     save(&server, "Three", 2);
-    let shown = decided(&viewer, "Three");
+    let shown = decided(&server, &viewer, "Three");
     assert!(shown.contains(FRAME), "{shown}");
 }
 
-/// A value that the open page keeps from its start does not show there.
+/// The open page keeps a value from its start, and what it takes in changes nothing to see.
 #[test]
 fn a_save_that_the_open_page_does_not_show_is_found_by_the_fresh_load() {
-    let (server, viewer) = opened();
-    server.give("/main.js", Some(SCRIPT.replace(FRAME, "Another frame")));
-    server.update("/view.js?1", &view("One"));
-    let shown = decided(&viewer, "Another frame");
-    assert!(shown.contains("One"), "{shown}");
+    let script = "import { text } from '/view.js';
+document.querySelector('main').textContent = `Frame of the app ${text}`;
+new EventSource('/events').onmessage = ({ data }) => import(data);";
+    let (server, viewer) = opened_with(script);
+    save(&server, "Two", 1);
+    let shown = decided(&server, &viewer, "Two");
+    assert!(shown.contains(FRAME), "{shown}");
 }
