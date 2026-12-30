@@ -647,13 +647,13 @@ body{margin:0}.outer{container-type:inline-size;width:300px}.small{width:200px}
     // Each read sees a container of another width, or another container at the same path.
     let script = r#"
 const root = document.querySelector('main');
-const card = (name, id) => {
+const card = (name) => {
   const outer = document.createElement('div');
   outer.className = name;
-  outer.innerHTML = `<div class="inner" id="${id}"></div>`;
+  outer.innerHTML = '<div class="inner"></div>';
   return outer;
 };
-const outer = root.appendChild(card('outer', 'one'));
+const outer = root.appendChild(card('outer'));
 const inner = outer.firstChild;
 const widths = [];
 const read = () => widths.push(inner.getBoundingClientRect().width);
@@ -662,11 +662,13 @@ outer.className = 'outer small';
 read();
 outer.className = 'outer';
 read();
-outer.before(card('outer small', 'two'));
+outer.before(card('outer small'));
 read();
 outer.previousSibling.className = 'outer';
 outer.className = 'outer small';
 read();
+// Only what is gone at the end is answered at the moment of its read.
+inner.replaceWith(card('outer'));
 root.dataset.values = widths.join(',');
 "#;
     let directory = tempfile::tempdir().expect("fixture");
