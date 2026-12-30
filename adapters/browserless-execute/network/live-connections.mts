@@ -274,7 +274,10 @@ export function liveConnections(PendingWebSocket: any, PendingEventSource: any) 
         response.setEncoding("utf8");
         response.on("data", (part: string) => {
           for (const event of this.#parser.push(part))
-            deliver(() => this.#received(event, target.origin), event.type === "message" ? event.data : `${event.type}\n${event.data}`);
+            deliver(
+              () => this.#received(event, target.origin),
+              event.type === "message" ? event.data : `${event.type}\n${event.data}`,
+            );
         });
         response.on("close", lostStream);
       });
