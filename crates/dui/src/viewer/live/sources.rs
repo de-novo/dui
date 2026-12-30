@@ -3,6 +3,7 @@
 use super::{Inner, LiveState, Openness};
 use crate::viewer::hot_reload::{ScreenMap, ServedPictures};
 use dui_core::source_model::SourceModel;
+use serde_json::Value;
 use std::{
     collections::BTreeSet,
     sync::{Arc, Weak},
@@ -18,6 +19,7 @@ pub(super) fn start(inner: &Arc<Inner>) {
         inner.take_sources(known.model.source(), known.map.as_deref());
         inner.hear_of_saves(&known.saved);
     }
+    inner.take_routes_note(session.routes_note().as_ref());
 }
 
 impl Inner {
@@ -43,6 +45,15 @@ impl ServedPictures for Inner {
 
     fn hear_of_saves(&self, files: &BTreeSet<String>) {
         self.change_sources(|state| state.screens.hear_of_saves(files, state.revision));
+    }
+
+    fn take_routes_note(&self, note: Option<&Value>) {
+        if self
+            .lock()
+            .is_some_and(|state| state.routes.as_ref() != note)
+        {
+            self.change_sources(|state| state.routes = note.cloned());
+        }
     }
 
     fn checking_routes(&self, checking: bool) {

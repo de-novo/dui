@@ -780,7 +780,7 @@
                     },
                     {
                       "property": "lineSpacing",
-                      "value": {"kind":"length","value":37,"unit":"rex"},
+                      "value": {"kind":"length","value":15,"unit":"rex"},
                       "from": {
                         "syntax": "inline",
                         "text": "lineSpacing: fixture",
@@ -789,7 +789,7 @@
                     },
                     {
                       "property": "lineSpacing",
-                      "value": {"kind":"length","value":24,"unit":"rex"},
+                      "value": {"kind":"length","value":2,"unit":"rex"},
                       "from": {
                         "syntax": "inline",
                         "text": "lineSpacing: fixture",
@@ -822,8 +822,8 @@
             "referenceStage": {"x":0,"y":128,"width":180,"height":120},
             "baselineStage": {"x":0,"y":256,"width":180,"height":120},
             "input": {"fontScale":1.5},
-            "referenceHtml": "<div style=\"width: 160px; height: 100px; font-size: 20px; color: #111111\"><div style=\"width: 120px; background-color: #eeeeee; font-size: 20px; line-height: calc(1em + 37rex); line-height: calc(1em + 24rex); color: #111111\">Ag jy\nMoon lines</div></div>",
-            "baselineHtml": "<div style=\"width: 160px; height: 100px; font-size: 20px; color: #111111\"><div style=\"width: 120px; background-color: #eeeeee; font-size: 20px; line-height: calc(1em + 37rex); color: #111111\">Ag jy\nMoon lines</div></div>",
+            "referenceHtml": "<div style=\"width: 160px; height: 100px; font-size: 20px; color: #111111\"><div style=\"width: 120px; background-color: #eeeeee; font-size: 20px; display: flow-root; display: flow-root; color: #111111\"><div style=\"margin-top: calc(-1 * 2rex)\"><span style=\"display: inline-block; margin-top: 2rex\">Ag</span> <span style=\"display: inline-block; margin-top: 2rex\">jy</span> <span style=\"display: inline-block; margin-top: 2rex\">Moon</span> <span style=\"display: inline-block; margin-top: 2rex\">lines</span></div></div></div>",
+            "baselineHtml": "<div style=\"width: 160px; height: 100px; font-size: 20px; color: #111111\"><div style=\"width: 120px; background-color: #eeeeee; font-size: 20px; display: flow-root; color: #111111\"><div style=\"margin-top: calc(-1 * 15rex)\"><span style=\"display: inline-block; margin-top: 15rex\">Ag</span> <span style=\"display: inline-block; margin-top: 15rex\">jy</span> <span style=\"display: inline-block; margin-top: 15rex\">Moon</span> <span style=\"display: inline-block; margin-top: 15rex\">lines</span></div></div></div>",
             "actions": [],
             "assertions": [
               {
@@ -841,8 +841,8 @@
             "referenceStage": {"x":0,"y":128,"width":180,"height":120},
             "baselineStage": {"x":0,"y":256,"width":180,"height":120},
             "input": {"fontScale":1.5},
-            "referenceHtml": "<div style=\"width: 160px; height: 100px; font-size: 20px; color: #111111\"><div style=\"width: 120px; background-color: #eeeeee; font-size: 20px; line-height: calc(1em + 37rex); line-height: calc(1em + 24rex); color: #111111\">Ag jy\nMoon lines</div></div>",
-            "baselineHtml": "<div style=\"width: 160px; height: 100px; font-size: 20px; color: #111111\"><div style=\"width: 120px; background-color: #eeeeee; font-size: 20px; line-height: calc(1em + 37rex); color: #111111\">Ag jy\nMoon lines</div></div>",
+            "referenceHtml": "<div style=\"width: 160px; height: 100px; font-size: 20px; color: #111111\"><div style=\"width: 120px; background-color: #eeeeee; font-size: 20px; display: flow-root; display: flow-root; color: #111111\"><div style=\"margin-top: calc(-1 * 2rex)\"><span style=\"display: inline-block; margin-top: 2rex\">Ag</span> <span style=\"display: inline-block; margin-top: 2rex\">jy</span> <span style=\"display: inline-block; margin-top: 2rex\">Moon</span> <span style=\"display: inline-block; margin-top: 2rex\">lines</span></div></div></div>",
+            "baselineHtml": "<div style=\"width: 160px; height: 100px; font-size: 20px; color: #111111\"><div style=\"width: 120px; background-color: #eeeeee; font-size: 20px; display: flow-root; color: #111111\"><div style=\"margin-top: calc(-1 * 15rex)\"><span style=\"display: inline-block; margin-top: 15rex\">Ag</span> <span style=\"display: inline-block; margin-top: 15rex\">jy</span> <span style=\"display: inline-block; margin-top: 15rex\">Moon</span> <span style=\"display: inline-block; margin-top: 15rex\">lines</span></div></div></div>",
             "actions": [],
             "assertions": [
               {
@@ -951,7 +951,7 @@
                     },
                     {
                       "property": "lineSpacing",
-                      "value": {"kind":"length","value":37,"unit":"rch"},
+                      "value": {"kind":"length","value":15,"unit":"rch"},
                       "from": {
                         "syntax": "inline",
                         "text": "lineSpacing: fixture",
@@ -960,7 +960,7 @@
                     },
                     {
                       "property": "lineSpacing",
-                      "value": {"kind":"length","value":24,"unit":"rch"},
+                      "value": {"kind":"length","value":2,"unit":"rch"},
                       "from": {
                         "syntax": "inline",
                         "text": "lineSpacing: fixture",
@@ -993,8 +993,8 @@
             "referenceStage": {"x":0,"y":128,"width":180,"height":120},
             "baselineStage": {"x":0,"y":256,"width":180,"height":120},
             "input": {"fontScale":1.5},
-            "referenceHtml": "<div style=\"width: 160px; height: 100px; font-size: 20px; color: #111111\"><div style=\"width: 120px; background-color: #eeeeee; font-size: 20px; line-height: calc(1em + 37rch); line-height: calc(1em + 24rch); color: #111111\">Ag jy\nMoon lines</div></div>",
-            "baselineHtml": "<div style=\"width: 160px; height: 100px; font-size: 20px; color: #111111\"><div style=\"width: 120px; background-color: #eeeeee; font-size: 20px; line-height: calc(1em + 37rch); color: #111111\">Ag jy\nMoon lines</div></div>",
+            "referenceHtml": "<div style=\"width: 160px; height: 100px; font-size: 20px; color: #111111\"><div style=\"width: 120px; background-color: #eeeeee; font-size: 20px; display: flow-root; display: flow-root; color: #111111\"><div style=\"margin-top: calc(-1 * 2rch)\"><span style=\"display: inline-block; margin-top: 2rch\">Ag</span> <span style=\"display: inline-block; margin-top: 2rch\">jy</span> <span style=\"display: inline-block; margin-top: 2rch\">Moon</span> <span style=\"display: inline-block; margin-top: 2rch\">lines</span></div></div></div>",
+            "baselineHtml": "<div style=\"width: 160px; height: 100px; font-size: 20px; color: #111111\"><div style=\"width: 120px; background-color: #eeeeee; font-size: 20px; display: flow-root; color: #111111\"><div style=\"margin-top: calc(-1 * 15rch)\"><span style=\"display: inline-block; margin-top: 15rch\">Ag</span> <span style=\"display: inline-block; margin-top: 15rch\">jy</span> <span style=\"display: inline-block; margin-top: 15rch\">Moon</span> <span style=\"display: inline-block; margin-top: 15rch\">lines</span></div></div></div>",
             "actions": [],
             "assertions": [
               {
@@ -1012,8 +1012,8 @@
             "referenceStage": {"x":0,"y":128,"width":180,"height":120},
             "baselineStage": {"x":0,"y":256,"width":180,"height":120},
             "input": {"fontScale":1.5},
-            "referenceHtml": "<div style=\"width: 160px; height: 100px; font-size: 20px; color: #111111\"><div style=\"width: 120px; background-color: #eeeeee; font-size: 20px; line-height: calc(1em + 37rch); line-height: calc(1em + 24rch); color: #111111\">Ag jy\nMoon lines</div></div>",
-            "baselineHtml": "<div style=\"width: 160px; height: 100px; font-size: 20px; color: #111111\"><div style=\"width: 120px; background-color: #eeeeee; font-size: 20px; line-height: calc(1em + 37rch); color: #111111\">Ag jy\nMoon lines</div></div>",
+            "referenceHtml": "<div style=\"width: 160px; height: 100px; font-size: 20px; color: #111111\"><div style=\"width: 120px; background-color: #eeeeee; font-size: 20px; display: flow-root; display: flow-root; color: #111111\"><div style=\"margin-top: calc(-1 * 2rch)\"><span style=\"display: inline-block; margin-top: 2rch\">Ag</span> <span style=\"display: inline-block; margin-top: 2rch\">jy</span> <span style=\"display: inline-block; margin-top: 2rch\">Moon</span> <span style=\"display: inline-block; margin-top: 2rch\">lines</span></div></div></div>",
+            "baselineHtml": "<div style=\"width: 160px; height: 100px; font-size: 20px; color: #111111\"><div style=\"width: 120px; background-color: #eeeeee; font-size: 20px; display: flow-root; color: #111111\"><div style=\"margin-top: calc(-1 * 15rch)\"><span style=\"display: inline-block; margin-top: 15rch\">Ag</span> <span style=\"display: inline-block; margin-top: 15rch\">jy</span> <span style=\"display: inline-block; margin-top: 15rch\">Moon</span> <span style=\"display: inline-block; margin-top: 15rch\">lines</span></div></div></div>",
             "actions": [],
             "assertions": [
               {
@@ -1122,7 +1122,7 @@
                     },
                     {
                       "property": "lineSpacing",
-                      "value": {"kind":"length","value":37,"unit":"rcap"},
+                      "value": {"kind":"length","value":15,"unit":"rcap"},
                       "from": {
                         "syntax": "inline",
                         "text": "lineSpacing: fixture",
@@ -1131,7 +1131,7 @@
                     },
                     {
                       "property": "lineSpacing",
-                      "value": {"kind":"length","value":24,"unit":"rcap"},
+                      "value": {"kind":"length","value":2,"unit":"rcap"},
                       "from": {
                         "syntax": "inline",
                         "text": "lineSpacing: fixture",
@@ -1164,8 +1164,8 @@
             "referenceStage": {"x":0,"y":128,"width":180,"height":120},
             "baselineStage": {"x":0,"y":256,"width":180,"height":120},
             "input": {"fontScale":1.5},
-            "referenceHtml": "<div style=\"width: 160px; height: 100px; font-size: 20px; color: #111111\"><div style=\"width: 120px; background-color: #eeeeee; font-size: 20px; line-height: calc(1em + 37rcap); line-height: calc(1em + 24rcap); color: #111111\">Ag jy\nMoon lines</div></div>",
-            "baselineHtml": "<div style=\"width: 160px; height: 100px; font-size: 20px; color: #111111\"><div style=\"width: 120px; background-color: #eeeeee; font-size: 20px; line-height: calc(1em + 37rcap); color: #111111\">Ag jy\nMoon lines</div></div>",
+            "referenceHtml": "<div style=\"width: 160px; height: 100px; font-size: 20px; color: #111111\"><div style=\"width: 120px; background-color: #eeeeee; font-size: 20px; display: flow-root; display: flow-root; color: #111111\"><div style=\"margin-top: calc(-1 * 2rcap)\"><span style=\"display: inline-block; margin-top: 2rcap\">Ag</span> <span style=\"display: inline-block; margin-top: 2rcap\">jy</span> <span style=\"display: inline-block; margin-top: 2rcap\">Moon</span> <span style=\"display: inline-block; margin-top: 2rcap\">lines</span></div></div></div>",
+            "baselineHtml": "<div style=\"width: 160px; height: 100px; font-size: 20px; color: #111111\"><div style=\"width: 120px; background-color: #eeeeee; font-size: 20px; display: flow-root; color: #111111\"><div style=\"margin-top: calc(-1 * 15rcap)\"><span style=\"display: inline-block; margin-top: 15rcap\">Ag</span> <span style=\"display: inline-block; margin-top: 15rcap\">jy</span> <span style=\"display: inline-block; margin-top: 15rcap\">Moon</span> <span style=\"display: inline-block; margin-top: 15rcap\">lines</span></div></div></div>",
             "actions": [],
             "assertions": [
               {
@@ -1183,8 +1183,8 @@
             "referenceStage": {"x":0,"y":128,"width":180,"height":120},
             "baselineStage": {"x":0,"y":256,"width":180,"height":120},
             "input": {"fontScale":1.5},
-            "referenceHtml": "<div style=\"width: 160px; height: 100px; font-size: 20px; color: #111111\"><div style=\"width: 120px; background-color: #eeeeee; font-size: 20px; line-height: calc(1em + 37rcap); line-height: calc(1em + 24rcap); color: #111111\">Ag jy\nMoon lines</div></div>",
-            "baselineHtml": "<div style=\"width: 160px; height: 100px; font-size: 20px; color: #111111\"><div style=\"width: 120px; background-color: #eeeeee; font-size: 20px; line-height: calc(1em + 37rcap); color: #111111\">Ag jy\nMoon lines</div></div>",
+            "referenceHtml": "<div style=\"width: 160px; height: 100px; font-size: 20px; color: #111111\"><div style=\"width: 120px; background-color: #eeeeee; font-size: 20px; display: flow-root; display: flow-root; color: #111111\"><div style=\"margin-top: calc(-1 * 2rcap)\"><span style=\"display: inline-block; margin-top: 2rcap\">Ag</span> <span style=\"display: inline-block; margin-top: 2rcap\">jy</span> <span style=\"display: inline-block; margin-top: 2rcap\">Moon</span> <span style=\"display: inline-block; margin-top: 2rcap\">lines</span></div></div></div>",
+            "baselineHtml": "<div style=\"width: 160px; height: 100px; font-size: 20px; color: #111111\"><div style=\"width: 120px; background-color: #eeeeee; font-size: 20px; display: flow-root; color: #111111\"><div style=\"margin-top: calc(-1 * 15rcap)\"><span style=\"display: inline-block; margin-top: 15rcap\">Ag</span> <span style=\"display: inline-block; margin-top: 15rcap\">jy</span> <span style=\"display: inline-block; margin-top: 15rcap\">Moon</span> <span style=\"display: inline-block; margin-top: 15rcap\">lines</span></div></div></div>",
             "actions": [],
             "assertions": [
               {
@@ -1293,7 +1293,7 @@
                     },
                     {
                       "property": "lineSpacing",
-                      "value": {"kind":"length","value":37,"unit":"ric"},
+                      "value": {"kind":"length","value":15,"unit":"ric"},
                       "from": {
                         "syntax": "inline",
                         "text": "lineSpacing: fixture",
@@ -1302,7 +1302,7 @@
                     },
                     {
                       "property": "lineSpacing",
-                      "value": {"kind":"length","value":24,"unit":"ric"},
+                      "value": {"kind":"length","value":2,"unit":"ric"},
                       "from": {
                         "syntax": "inline",
                         "text": "lineSpacing: fixture",
@@ -1335,8 +1335,8 @@
             "referenceStage": {"x":0,"y":128,"width":180,"height":120},
             "baselineStage": {"x":0,"y":256,"width":180,"height":120},
             "input": {"fontScale":1.5},
-            "referenceHtml": "<div style=\"width: 160px; height: 100px; font-size: 20px; color: #111111\"><div style=\"width: 120px; background-color: #eeeeee; font-size: 20px; line-height: calc(1em + 37ric); line-height: calc(1em + 24ric); color: #111111\">Ag jy\nMoon lines</div></div>",
-            "baselineHtml": "<div style=\"width: 160px; height: 100px; font-size: 20px; color: #111111\"><div style=\"width: 120px; background-color: #eeeeee; font-size: 20px; line-height: calc(1em + 37ric); color: #111111\">Ag jy\nMoon lines</div></div>",
+            "referenceHtml": "<div style=\"width: 160px; height: 100px; font-size: 20px; color: #111111\"><div style=\"width: 120px; background-color: #eeeeee; font-size: 20px; display: flow-root; display: flow-root; color: #111111\"><div style=\"margin-top: calc(-1 * 2ric)\"><span style=\"display: inline-block; margin-top: 2ric\">Ag</span> <span style=\"display: inline-block; margin-top: 2ric\">jy</span> <span style=\"display: inline-block; margin-top: 2ric\">Moon</span> <span style=\"display: inline-block; margin-top: 2ric\">lines</span></div></div></div>",
+            "baselineHtml": "<div style=\"width: 160px; height: 100px; font-size: 20px; color: #111111\"><div style=\"width: 120px; background-color: #eeeeee; font-size: 20px; display: flow-root; color: #111111\"><div style=\"margin-top: calc(-1 * 15ric)\"><span style=\"display: inline-block; margin-top: 15ric\">Ag</span> <span style=\"display: inline-block; margin-top: 15ric\">jy</span> <span style=\"display: inline-block; margin-top: 15ric\">Moon</span> <span style=\"display: inline-block; margin-top: 15ric\">lines</span></div></div></div>",
             "actions": [],
             "assertions": [
               {
@@ -1354,8 +1354,8 @@
             "referenceStage": {"x":0,"y":128,"width":180,"height":120},
             "baselineStage": {"x":0,"y":256,"width":180,"height":120},
             "input": {"fontScale":1.5},
-            "referenceHtml": "<div style=\"width: 160px; height: 100px; font-size: 20px; color: #111111\"><div style=\"width: 120px; background-color: #eeeeee; font-size: 20px; line-height: calc(1em + 37ric); line-height: calc(1em + 24ric); color: #111111\">Ag jy\nMoon lines</div></div>",
-            "baselineHtml": "<div style=\"width: 160px; height: 100px; font-size: 20px; color: #111111\"><div style=\"width: 120px; background-color: #eeeeee; font-size: 20px; line-height: calc(1em + 37ric); color: #111111\">Ag jy\nMoon lines</div></div>",
+            "referenceHtml": "<div style=\"width: 160px; height: 100px; font-size: 20px; color: #111111\"><div style=\"width: 120px; background-color: #eeeeee; font-size: 20px; display: flow-root; display: flow-root; color: #111111\"><div style=\"margin-top: calc(-1 * 2ric)\"><span style=\"display: inline-block; margin-top: 2ric\">Ag</span> <span style=\"display: inline-block; margin-top: 2ric\">jy</span> <span style=\"display: inline-block; margin-top: 2ric\">Moon</span> <span style=\"display: inline-block; margin-top: 2ric\">lines</span></div></div></div>",
+            "baselineHtml": "<div style=\"width: 160px; height: 100px; font-size: 20px; color: #111111\"><div style=\"width: 120px; background-color: #eeeeee; font-size: 20px; display: flow-root; color: #111111\"><div style=\"margin-top: calc(-1 * 15ric)\"><span style=\"display: inline-block; margin-top: 15ric\">Ag</span> <span style=\"display: inline-block; margin-top: 15ric\">jy</span> <span style=\"display: inline-block; margin-top: 15ric\">Moon</span> <span style=\"display: inline-block; margin-top: 15ric\">lines</span></div></div></div>",
             "actions": [],
             "assertions": [
               {

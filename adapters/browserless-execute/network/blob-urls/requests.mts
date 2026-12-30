@@ -256,7 +256,7 @@ export function bindRequests(scope: typeof globalThis, owner: Realm, main: boole
       if (signal.aborted) throw signal.reason;
       const file = localRequestFile(address.href, facts);
       if (file && insideRoot(file)) {
-        const fileAnswer = responseFor(file);
+        const fileAnswer = responseFor(file, address.href);
         const response = new NativeResponse(fileAnswer.body, { headers: fileAnswer.headers });
         network.answered.push({
           type: "fetch",

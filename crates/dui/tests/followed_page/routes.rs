@@ -11,7 +11,7 @@ pub(super) const PAGE: &str = r#"<!doctype html><html><head><title>Notes</title>
 <body><div id="root"></div><script type="module" src="/src/main.tsx"></script></body></html>"#;
 const MAIN: &str = "new EventSource('/events').onmessage = ({ data }) => import(data);
 import('/part.js');";
-const PACKAGE: &str = r#"{"name":"notes","dependencies":{"react":"19.0.0","react-dom":"19.0.0","react-router":"7.0.0"}}"#;
+pub(super) const PACKAGE: &str = r#"{"name":"notes","dependencies":{"react":"19.0.0","react-dom":"19.0.0","react-router":"7.0.0"}}"#;
 const ROUTES: &str = r#"import { createBrowserRouter, RouterProvider } from "react-router";
 import { createRoot } from "react-dom/client";
 import { Home, A, B, C, D } from "./pages";

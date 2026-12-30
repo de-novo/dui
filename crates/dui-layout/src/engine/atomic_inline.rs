@@ -2,5 +2,6 @@
 
 pub(super) mod contribution;
 pub(super) mod height_basis;
+pub(super) mod known;
 pub(super) mod probe;
 pub(super) mod replay;
