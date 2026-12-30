@@ -13,16 +13,20 @@ const VOID: [&str; 18] = [
     "area", "base", "basefont", "bgsound", "br", "col", "embed", "frame", "hr", "img", "input",
     "keygen", "link", "meta", "param", "source", "track", "wbr",
 ];
-/// Their text is written as it is.
-const RAW: [&str; 7] = [
+/// Their text is read and written as it is. Scripts run here, so that goes for `noscript` too.
+const RAW: [&str; 8] = [
     "style",
     "script",
     "xmp",
     "iframe",
     "noembed",
     "noframes",
+    "noscript",
     "plaintext",
 ];
+fn is_raw(name: &str) -> bool {
+    RAW.contains(&name)
+}
 
 fn uri(namespace: HtmlNamespace) -> &'static str {
     match namespace {
@@ -57,9 +61,18 @@ impl Dom {
     }
     /// The nodes of markup below an element with the name `context`, in a new fragment.
     pub fn fragment(&mut self, text: &str, context: &str, owner: u32) -> Answer<u32> {
+        let fragment = self.make(Kind::Fragment, owner);
+        // Nothing in such an element is markup, and the parser gives its text to no node.
+        if is_raw(context) {
+            if !text.is_empty() {
+                let text = text.replace("\r\n", "\n").replace('\r', "\n");
+                let text = self.make(Kind::Text(text), owner);
+                self.append_parsed(fragment, text)?;
+            }
+            return Ok(fragment);
+        }
         let (html, root) = parser::parse_fragment(text, context);
         let source = Source { text, html, owner };
-        let fragment = self.make(Kind::Fragment, owner);
         self.build(&source, root, fragment)?;
         Ok(fragment)
     }
@@ -137,15 +150,15 @@ impl Dom {
     }
     fn write(&self, id: u32, out: &mut String) -> Answer<()> {
         match &self.node(id)?.kind {
-            Kind::Document(_) | Kind::Fragment => out.push_str(&self.markup_of_children(id)?),
+            Kind::Document(_) | Kind::Fragment | Kind::Shadow(_) => {
+                out.push_str(&self.markup_of_children(id)?)
+            }
             Kind::Doctype([name, ..]) => *out += &format!("<!DOCTYPE {name}>"),
             Kind::Comment(text) => *out += &format!("<!--{text}-->"),
             Kind::Text(text) => {
                 let raw = |id| {
                     let parent = self.element(id);
-                    parent.is_ok_and(|e| {
-                        e.is_html() && (RAW.contains(&e.name.as_str()) || e.name == "noscript")
-                    })
+                    parent.is_ok_and(|e| e.is_html() && is_raw(&e.name))
                 };
                 if self.parent(id).is_some_and(raw) {
                     out.push_str(text);
@@ -194,7 +207,11 @@ impl Element {
             sheet: None,
             place: None,
             control: super::controls::Control::default(),
+            scroll: [0.0; 2],
             content: None,
+            custom: super::custom::State::default(),
+            internals: None,
+            shadow: None,
         }
     }
     pub fn qualified(&self) -> String {
@@ -205,16 +222,19 @@ impl Element {
     }
 }
 
-fn set_inner(this: u32, a: &[Value]) -> Answer {
+pub fn set_inner(this: u32, a: &[Value]) -> Answer {
     dom(|dom| {
         let owner = dom.node(this)?.owner;
-        let fragment = if dom.element(this)?.is_html() {
-            let context = dom.context(this)?;
+        // Markup of a shadow tree is read as markup of its host.
+        let element = dom.host(this).unwrap_or(this);
+        let fragment = if dom.element(element)?.is_html() {
+            let context = dom.context(element)?;
             dom.fragment(a[0].text(), &context, owner)?
         } else {
             dom.foreign_fragment(this, a[0].text(), owner)?
         };
-        let target = dom.element(this)?.content.unwrap_or(this);
+        let own = dom.element(this).ok();
+        let target = own.and_then(|own| own.content).unwrap_or(this);
         dom.replace_all(target, Some(fragment))?;
         Ok(Value::Undefined)
     })

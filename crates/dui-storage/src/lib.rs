@@ -1,6 +1,8 @@
 //! SQLite + content-addressed blob adapter implementing the five `dui-core::storage`
 //! repository ports behind `~/.dui/dui.db` and `~/.dui/blobs/`.
 
+#![deny(clippy::wildcard_enum_match_arm)]
+
 use std::os::unix::fs::DirBuilderExt;
 mod archive_import;
 mod archived_run;

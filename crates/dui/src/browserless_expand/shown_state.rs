@@ -12,7 +12,7 @@ use super::{
     probe_context::ProbeFailure,
     request::{ExecutionPreparation, PrepareModelRequest, PreparedExpansion},
     tree_validation::{MOUNT_UNPROVEN, left_nothing},
-    visible::{Page, draws_nothing, layout_draws_nothing},
+    visible::{Drawn, Page, drawn, layout_drawn},
 };
 use crate::source_inputs::{is_loading_state, with_generated_state};
 use dui_core::source_model::{ShownState, SourceModel};
@@ -22,6 +22,9 @@ use serde_json::{Value, json};
 
 /// The evidence that says why a page has nothing to see.
 const DRAWS_NOTHING: &str = "drawsNothing";
+/// The evidence of a page that shows only pieces at the edge of the window, with the requests it
+/// waits for.
+const DRAWS_EDGE_PIECES: &str = "drawsEdgePieces";
 
 type Prepared<'a> = Result<ExecutionPreparation<'a>, (u8, Value)>;
 
@@ -58,10 +61,9 @@ pub(super) fn first_that_draws<'a>(
 }
 
 impl ExecutionPreparation<'_> {
-    /// Whether the page ran and has nothing to see.
+    /// Whether the page ran and has nothing to see, or nothing yet.
     pub(crate) fn draws_nothing(&self) -> bool {
-        let evidence = self.evidence.as_ref();
-        evidence.is_some_and(|evidence| evidence[DRAWS_NOTHING].is_string())
+        self.evidence.as_ref().and_then(empty_reason).is_some()
     }
 }
 
@@ -75,7 +77,7 @@ impl EmptyPage {
     /// What `own` says about the other states, when it draws nothing and there are any.
     pub(super) fn of(own: &ExecutionPreparation<'_>) -> Option<Self> {
         let evidence = own.evidence.as_ref()?;
-        let reason = evidence[DRAWS_NOTHING].as_str()?.to_owned();
+        let reason = empty_reason(evidence)?;
         let others = others(evidence);
         (!others.is_empty()).then_some(Self { reason, others })
     }
@@ -92,7 +94,30 @@ impl EmptyPage {
 /// Whether there is something to see in `other`.
 pub(super) fn draws(other: &ExecutionPreparation<'_>) -> bool {
     let evidence = other.evidence.as_ref();
-    other.failure.is_none() && evidence.is_none_or(|evidence| evidence[DRAWS_NOTHING].is_null())
+    other.failure.is_none()
+        && evidence.is_none_or(|evidence| {
+            evidence[DRAWS_NOTHING].is_null() && evidence[DRAWS_EDGE_PIECES].is_null()
+        })
+}
+
+/// Why a page with this evidence counts as empty. One that shows only pieces at the edge of the
+/// window does so while it waits.
+fn empty_reason(evidence: &Value) -> Option<String> {
+    if let Some(reason) = evidence[DRAWS_NOTHING].as_str() {
+        return Some(reason.to_owned());
+    }
+    edge_reason(evidence)
+}
+
+fn edge_reason(evidence: &Value) -> Option<String> {
+    let waiting = evidence[DRAWS_EDGE_PIECES]["waitsFor"].as_array()?;
+    let waiting: Vec<_> = waiting.iter().filter_map(Value::as_str).collect();
+    (!waiting.is_empty()).then(|| {
+        format!(
+            "it draws only pieces at the edge of the window while it waits for {}",
+            waiting.join(", ")
+        )
+    })
 }
 
 /// Gives `run` the request for the state `name` of the same screen.
@@ -155,8 +180,8 @@ pub(super) fn label(
     other.evidence.get_or_insert_with(|| json!({}))["shownState"] = json!(shown);
 }
 
-/// Notes in a run that its page has nothing to see, and what it waits for. `layout` is the
-/// finished one of the page.
+/// Notes in a run that its page has nothing or only pieces at the edge of the window to see, and
+/// what it waits for. `layout` is the finished one of the page.
 pub(super) fn note_empty_page(
     output: &mut Value,
     model: &SourceModel,
@@ -164,32 +189,56 @@ pub(super) fn note_empty_page(
     layout: Option<&BoxTree>,
 ) {
     // A script that broke has its own reason.
-    if !threw(output) && is_empty_page(model, options, layout) {
-        let reason = empty_page_reason(output);
-        record_evidence(output, DRAWS_NOTHING, json!(reason));
+    if threw(output) {
+        return;
+    }
+    match drawn_of(model, options, layout) {
+        Drawn::Nothing => {
+            let reason = empty_page_reason(output);
+            record_evidence(output, DRAWS_NOTHING, json!(reason));
+        }
+        Drawn::EdgePieces => {
+            let waiting = json!({"waitsFor": waiting_requests(output)});
+            record_evidence(output, DRAWS_EDGE_PIECES, waiting);
+        }
+        Drawn::Page => {}
     }
 }
 
-/// Whether nothing of `model` can be seen.
+/// Whether [`note_empty_page`] would give the page of `output` a reason to count as empty.
 pub(super) fn is_empty_page(
+    output: &Value,
     model: &SourceModel,
     options: &ExpandOptions,
     layout: Option<&BoxTree>,
 ) -> bool {
+    match drawn_of(model, options, layout) {
+        Drawn::Nothing => true,
+        Drawn::EdgePieces => !waiting_requests(output).is_empty(),
+        Drawn::Page => false,
+    }
+}
+
+fn drawn_of(model: &SourceModel, options: &ExpandOptions, layout: Option<&BoxTree>) -> Drawn {
+    let page = Page::of(options);
     match layout {
-        Some(layout) => layout_draws_nothing(model, &options.component, layout),
-        None => draws_nothing(model, &Page::of(options)),
+        Some(layout) => layout_drawn(model, &page, layout),
+        None => drawn(model, &page),
     }
 }
 
 /// Why `request` gets no picture of a page that has nothing to see. A caller that asks for the
 /// model of a build gets it, because that says more than a blank picture.
 pub(super) fn blank_picture(output: &Value, request: &PrepareModelRequest<'_>) -> Option<String> {
-    let reason = output[DRAWS_NOTHING].as_str()?;
+    let reason = match output[DRAWS_NOTHING].as_str() {
+        Some(reason) => format!("nothing in the body can be seen; {reason}"),
+        // Such a piece can be all that a state asked for by its name shows, as a loading bar is.
+        None if request.state.is_none() => edge_reason(output)?,
+        None => return None,
+    };
     let is_picture = request.options.needs_picture || is_served(output);
     // A later step of a replay may come to an empty page, which is what the action did.
-    (is_picture && output["replay"].is_null())
-        .then(|| format!("{MOUNT_UNPROVEN}: nothing in the body can be seen; {reason}"))
+    (is_picture && output["replay"].is_null()).then(|| format!("{MOUNT_UNPROVEN}: {reason}"))
 }
 
 /// The same for a run that failed because its client drew nothing at all, with the states that

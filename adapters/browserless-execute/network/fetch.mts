@@ -7,6 +7,7 @@ import { corsDecision } from "../remote-rules.mjs";
 import { state } from "../host/artifacts.mjs";
 import { observingReplay } from "./replay-requests.mts";
 import { servedMode } from "../host/options.mts";
+import { publicFile } from "./public-files.mts";
 import { define, window } from "../host/sandbox.mjs";
 import { isWrittenAnswer } from "./declared-answer.mts";
 import { network } from "./ledger.mts";
@@ -48,9 +49,10 @@ const requestSignal = (input: Input, init?: RequestInit) =>
 // A static build serves same-origin files. withCredentials does not change
 // that request. Never use a directory, or count a failed read as an answer. A running server
 // is never asked: the page's own request has no destination that says what it loads, and the
-// server may pass it on to a real backend.
+// server may pass it on to a real backend. A file that the project ships as it is needs no server.
 export function localRequestFile(absolute: string, fact: RequestFacts) {
-  if (servedMode || incompatibleRequestReason(fact)) return null;
+  if (incompatibleRequestReason(fact)) return null;
+  if (servedMode) return publicFile(absolute);
   try {
     const file = resolveLocal(absolute);
     return file && statSync(file).isFile() ? file : null;
@@ -185,7 +187,7 @@ function answerFetch(
   }
   const local = localRequestFile(absolute, fact);
   if (local) {
-    const response = responseFor(local);
+    const response = responseFor(local, absolute);
     network.answered.push({ url: absolute, type: "fetch", source: "local-file", file: local });
     return response;
   }
