@@ -1,0 +1,51 @@
+# Trial for #2995. Never merged: counts what Clippy finds in the separate Cargo workspaces.
+name: Clippy trial
+on:
+  push:
+    branches: [chore/ci-clippy-other-trial]
+permissions:
+  contents: read
+env:
+  CARGO_PROFILE_DEV_DEBUG: "0"
+  RUSTUP_TOOLCHAIN: 1.101.0
+jobs:
+  other:
+    name: ${{ matrix.name }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: desktop, dirs: apps/desktop }
+          - { name: render-gpui, dirs: adapters/render-gpui }
+          - { name: gpui tools, dirs: adapters/render-gpui/tools/draw-models adapters/render-gpui/tools/real-apps fixtures/gpui-kit }
+          - { name: small, dirs: adapters/vite/route-bridge adapters/render-web/model-validator adapters/render-android/tools/model-validator adapters/render-gtk/tools/model-validator adapters/render-ios/validator adapters/render-macos/validator fixtures/web-api }
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - name: Install GPUI Linux system dependencies
+        if: matrix.name != 'small'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends build-essential fonts-dejavu-core pkg-config libfontconfig-dev libwayland-dev libxkbcommon-dev libxcb1-dev libxkbcommon-x11-dev libvulkan1
+      - run: rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal --component clippy --target wasm32-unknown-unknown
+      - name: Count the findings
+        shell: bash
+        env:
+          DIRS: ${{ matrix.dirs }}
+        run: |
+          bad=0
+          count() { # DIR NAME CARGO-ARGS: seconds, exit code and each kind of finding, every place once
+            dir="$1" name="$2"; shift 2; start=$SECONDS; code=0
+            target=(); [ "$dir" != fixtures/web-api ] || target=(--target wasm32-unknown-unknown)
+            cargo clippy --locked --manifest-path "$dir/Cargo.toml" "${target[@]}" --keep-going --message-format=json "$@" > "$RUNNER_TEMP/out.json" || code=$?
+            [ "$code" = 0 ] || bad=1
+            echo "SHOWN $dir $name: $((SECONDS-start)) s, exit $code"
+            jq -r 'select(.reason=="compiler-message" and .message.code!=null and (.message.level=="warning" or .message.level=="error")) | (.message.spans|map(select(.is_primary))[0]) as $s | "\(.manifest_path)\t\(.message.code.code)\t\($s.file_name):\($s.line_start):\($s.column_start)"' "$RUNNER_TEMP/out.json" | sort -u | tee "$RUNNER_TEMP/found" | cut -f2 | sort | uniq -c | sed "s|^|SHOWN $dir $name: |"
+            grep -v 'wildcard_enum_match_arm' "$RUNNER_TEMP/found" | cut -f2,3 | head -40 | sed "s|^|PLACE $dir $name: |" || true
+          }
+          for dir in $DIRS; do
+            count "$dir" product -- -W clippy::unwrap_used -W clippy::wildcard_enum_match_arm
+            count "$dir" all --all-targets
+          done
+          exit "$bad"
