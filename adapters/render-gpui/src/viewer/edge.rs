@@ -26,15 +26,18 @@ fn add_head(line: &mut PathBuilder, before: Point<Pixels>, tip: Point<Pixels>) {
     line.line_to(tip - point(head, px(-4.)));
 }
 
+/// The two ends of a straight line.
+type Stretch = (Point<Pixels>, Point<Pixels>);
+
 /// The dashed arrows of all links that nobody followed. A map of 40 screens can have a thousand of
 /// them, and most lie on each other in the gutters. Each stretch is painted once: painting every
 /// arrow by itself took seconds for one frame without a graphics card.
 #[derive(Default)]
 pub(super) struct Unfollowed {
     /// The stretches on each line along an axis, by its direction and its place across.
-    lines: BTreeMap<(bool, i64), Vec<(Point<Pixels>, Point<Pixels>)>>,
+    lines: BTreeMap<(bool, i64), Vec<Stretch>>,
     /// The last two corners of each arrow, by the place of its tip and its direction.
-    heads: BTreeMap<(i64, i64, bool), (Point<Pixels>, Point<Pixels>)>,
+    heads: BTreeMap<(i64, i64, bool), Stretch>,
 }
 
 impl Unfollowed {
@@ -54,9 +57,9 @@ impl Unfollowed {
     }
 
     /// The stretches without what lies on each other, as far as their lines cross `view`.
-    fn joined(mut self, view: Bounds<Pixels>) -> Vec<(Point<Pixels>, Point<Pixels>)> {
+    fn joined(mut self, view: Bounds<Pixels>) -> Vec<Stretch> {
         let view = view.dilate(px(1.));
-        let mut joined: Vec<(Point<Pixels>, Point<Pixels>)> = Vec::new();
+        let mut joined: Vec<Stretch> = Vec::new();
         for (&(across, _), stretches) in &mut self.lines {
             let along = |at: Point<Pixels>| if across { at.x } else { at.y };
             stretches.sort_by(|a, b| f32::from(along(a.0)).total_cmp(&f32::from(along(b.0))));
@@ -211,7 +214,7 @@ mod tests {
     }
 
     #[test]
-    fn links_on_each_other_are_painted_once_and_look_the_same() {
+    fn links_on_each_other_are_painted_once_in_the_same_places() {
         let at = |x: f32, y: f32| point(px(x), px(y));
         let view = Bounds::from_corners(at(0., 0.), at(900., 800.));
         let frames = || (0..24).map(|i| frame(i % 6, i / 6));
@@ -227,8 +230,14 @@ mod tests {
         for (low, high) in links.joined(view) {
             once.extend(dashes(&[low, high], (5., 4.), at(2., 3.), view));
         }
-        assert!(once.len() * 10 < each.len(), "{} {}", once.len(), each.len());
-        // The points that have ink, a quarter of a pixel apart.
+        assert!(
+            once.len() * 10 < each.len(),
+            "{} {}",
+            once.len(),
+            each.len()
+        );
+        // The points in the view that have ink, a quarter of a pixel apart. A line beside the view
+        // is not painted any more.
         let ink = |dashes: &[(_, _)]| {
             let mut ink = std::collections::BTreeSet::new();
             for &(start, end) in dashes {
@@ -237,6 +246,9 @@ mod tests {
                 for step in 0..=steps.round() as i32 {
                     let part = step as f32 / steps.round().max(1.);
                     let spot = start + (end - start) * part;
+                    if !view.contains(&spot) {
+                        continue;
+                    }
                     let round = |at: Pixels| (f32::from(at) * 4.).round() as i32;
                     ink.insert((round(spot.x), round(spot.y)));
                 }
