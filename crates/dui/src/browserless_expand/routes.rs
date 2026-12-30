@@ -299,8 +299,10 @@ fn made_up_address(template: &str) -> Result<String, String> {
 
 /// Where a running server is asked for `screen`, and whether dui made up a part of it. The address
 /// of the selected state counts when it leads to this screen: a state belongs to all screens.
+/// `screens` are all of the application.
 pub(crate) fn served_address(
     screen: &sm::Screen,
+    screens: &[sm::Screen],
     inputs: Option<&Value>,
     state: Option<&str>,
 ) -> Result<(String, bool), String> {
@@ -318,7 +320,8 @@ pub(crate) fn served_address(
         });
     match declared {
         Some(url) => Ok((url[url::Position::BeforePath..].to_owned(), false)),
-        None => made_up_address(template).map(|address| (address, true)),
+        None => address_of_template(screen, screens)
+            .ok_or_else(|| made_up_address(template).err().unwrap_or_default()),
     }
 }
 
@@ -442,7 +445,8 @@ mod tests {
         let mut model = screens_model(&[("/tag/x", "home.ts#Home")]);
         let screen = &mut model.screens[0];
         let address = |screen: &sm::Screen, inputs: Option<&Value>| {
-            served_address(screen, inputs, None).expect("address")
+            let screens = std::slice::from_ref(screen);
+            served_address(screen, screens, inputs, None).expect("address")
         };
         assert_eq!(address(screen, None), ("/tag/x".into(), false));
         screen.route = None;
@@ -455,9 +459,14 @@ mod tests {
         ] {
             assert_eq!(address(screen, Some(&state(url))), expected);
         }
-        screen.route_template = Some("/docs/*".into());
-        let missing = served_address(screen, None, None).expect_err("no value");
-        assert!(missing.contains("/docs/*"), "{missing}");
+        screen.route_template = Some("/docs/*rest".into());
+        assert_eq!(address(screen, None), ("/docs/mock".into(), true));
+        let named = state("/docs/start/install");
+        let own = ("/docs/start/install".to_owned(), false);
+        assert_eq!(address(screen, Some(&named)), own);
+        screen.route_template = Some("/docs/v[number]".into());
+        let missing = served_address(screen, &[], None, None).expect_err("no value");
+        assert!(missing.contains("/docs/v[number]"), "{missing}");
     }
 
     #[test]

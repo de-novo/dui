@@ -521,6 +521,7 @@ impl<'r> RoutedRequest<'r> {
             shell_classic_scripts: classic_scripts_in_document_order(&self.execution),
             served: self.options.served,
             served_address: self.options.served_address,
+            is_missing_page: self.options.is_missing_page,
             timeout: self.timeout,
             memory_cap_bytes: self.memory_cap_bytes,
             opened_with: self.options.opened_with.clone(),

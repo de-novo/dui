@@ -1,7 +1,7 @@
 //! Executes the page that the server has for a screen, once or as long as the screen is shown.
 
 use super::{
-    Condition, Inner, LiveState, Openness, Outcome, ended,
+    Condition, Inner, LiveState, News, Openness, Outcome, ended,
     follower::{Follower, Found, Refused},
     kept::Restylable,
     repair::{Ended, has_changed, unless_repaired, wait_for_repair},
@@ -25,13 +25,20 @@ use dui_ports::{FollowEnd, FollowRevision, Words};
 use serde_json::{Value, json};
 use std::{
     path::{Path, PathBuf},
-    sync::{Arc, atomic::AtomicBool},
+    sync::{
+        Arc, OnceLock,
+        atomic::{AtomicBool, Ordering},
+    },
     thread,
     time::{Duration, Instant, SystemTime},
 };
 use url::Url;
 
 const RETRY: Duration = Duration::from_secs(1);
+/// How long a server is asked for a page that it did not have. It can still be starting. After that
+/// it is asked again only for news: each question costs it a page and a line in its log.
+const RETRIES_END: Duration = Duration::from_secs(60);
+const CANCEL_CHECK: Duration = Duration::from_millis(50);
 /// What the page of a screen says while it is opened and stays open.
 pub(super) enum PageStep {
     Heard(Words),
@@ -144,6 +151,41 @@ pub(super) fn follow(inner: &Inner, screen: &str, cancel: &Arc<AtomicBool>) {
     }
 }
 
+/// When a server is asked again for a page that it did not have.
+struct Retries {
+    /// Since the page was opened, or since the last news.
+    since: Instant,
+    asked: Instant,
+    news: News,
+}
+
+impl Retries {
+    fn new(now: Instant, news: News) -> Self {
+        Self {
+            since: now,
+            asked: now,
+            news,
+        }
+    }
+
+    /// The questions begin again when there is other `news`.
+    fn hear(&mut self, now: Instant, news: News) {
+        if self.news != news {
+            *self = Self::new(now, news);
+        }
+    }
+
+    fn are_due(&mut self, now: Instant) -> bool {
+        let waited = now.duration_since(self.since);
+        let is_due =
+            waited <= RETRIES_END && now.duration_since(self.asked) >= RETRY.max(waited / 4);
+        if is_due {
+            self.asked = now;
+        }
+        is_due
+    }
+}
+
 fn say(inner: &Inner, screen: &str, condition: Condition, cancel: &AtomicBool) {
     inner.change(cancel, |state| {
         let revision = state.revision;
@@ -197,7 +239,7 @@ fn open(
     let end = match kept {
         Some((page, is_drawn)) => page.follow(stays, is_drawn, &mut take),
         None => inner.source.work(screen, &inner.frame).and_then(|work| {
-            Page::open(&inner.common.origin, work, cancel)?.follow(stays, &mut take)
+            Page::open(&inner.common.origin, work, cancel)?.follow(inner, stays, &mut take)
         }),
     };
     (follower.found, end)
@@ -241,6 +283,8 @@ pub(super) fn load(inner: &Inner, screen: &str, cancel: &Arc<AtomicBool>) -> Out
                 }
             },
         )?;
+        // A page in place of another one is asked for again when it is shown.
+        let document = document.filter(|_| !page.served.is_missing());
         Ok(document.map(|document| KeptPage { page, document }))
     });
     let (kept, reason) = match loaded {
@@ -307,7 +351,7 @@ struct Page {
     expand: ExpandOptions,
     execute: ExecuteOptions,
     /// The results name files in the folder of the page.
-    _served: ServedPage,
+    served: ServedPage,
 }
 
 impl Page {
@@ -319,6 +363,7 @@ impl Page {
             .find(|known| work.screen.as_ref() == Some(&known.id));
         let (address, is_made_up) = browserless_expand::served_address(
             screen.ok_or("screen-not-found")?,
+            screens,
             inputs.as_ref(),
             work.state.as_deref(),
         )?;
@@ -339,13 +384,69 @@ impl Page {
             inputs,
             expand,
             execute,
-            _served: served,
+            served,
         })
     }
 
-    /// Opens the page, draws it, and keeps it open.
-    fn follow(mut self, stays: StaysOpen, take: TakeStep<'_>) -> Result<FollowEnd, String> {
+    /// Opens the page, draws it, and keeps it open. One that says that the server has no such page
+    /// ends as soon as the server has it: nothing tells such a page so.
+    fn follow(
+        mut self,
+        inner: &Inner,
+        stays: StaysOpen,
+        take: TakeStep<'_>,
+    ) -> Result<FollowEnd, String> {
         self.execute.opened_with = stays.opened_with;
+        if !self.served.is_missing() {
+            return self.run(take);
+        }
+        let cancel = stays.cancellation;
+        let attempt = Arc::<AtomicBool>::default();
+        self.execute.cancellation = Some(Arc::clone(&attempt));
+        let [is_old, over] = <[AtomicBool; 2]>::default();
+        // What was known when the page closed.
+        let closed_with = OnceLock::<News>::new();
+        let served = &self.served;
+        let end = thread::scope(|scope| {
+            scope.spawn(|| {
+                while !ended(&cancel) && !ended(&over) && !ended(&is_old) {
+                    thread::sleep(CANCEL_CHECK);
+                }
+                attempt.store(true, Ordering::SeqCst);
+            });
+            scope.spawn(|| {
+                let mut retries = Retries::new(Instant::now(), inner.news());
+                while !ended(&attempt) && !ended(&is_old) {
+                    thread::sleep(CANCEL_CHECK);
+                    let news = inner.news();
+                    retries.hear(Instant::now(), news);
+                    // Nobody tells a page that is closed what a save changed.
+                    let is_stale = closed_with.get().is_some_and(|known| *known != news);
+                    if is_stale || retries.are_due(Instant::now()) && served.is_there(&attempt) {
+                        is_old.store(true, Ordering::SeqCst);
+                    }
+                }
+            });
+            let end = self.run(&mut |step| !ended(&is_old) && take(step));
+            if matches!(end, Ok(FollowEnd::Closed)) {
+                inner.change(&cancel, |state| {
+                    state.page_ended();
+                });
+                closed_with.get_or_init(|| inner.news());
+                while !ended(&attempt) {
+                    thread::sleep(CANCEL_CHECK);
+                }
+            }
+            over.store(true, Ordering::SeqCst);
+            end
+        });
+        if ended(&is_old) && !ended(&cancel) {
+            return Ok(FollowEnd::Reload);
+        }
+        end
+    }
+
+    fn run(&self, take: TakeStep<'_>) -> Result<FollowEnd, String> {
         let mut take = |step: ServedStep<'_>| take(self.step(step));
         browserless_expand::served_model(self.model(), &self.request(), &mut take)
     }
@@ -441,4 +542,34 @@ fn epoch_ms() -> f64 {
     SystemTime::now()
         .duration_since(SystemTime::UNIX_EPOCH)
         .map_or(0.0, |time| time.as_secs_f64() * 1000.0)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::Retries;
+    use std::time::{Duration, Instant};
+
+    #[test]
+    fn a_page_that_stays_missing_is_asked_for_only_after_news_once_a_minute_is_over() {
+        let start = Instant::now();
+        let at = |seconds| start + Duration::from_secs(seconds);
+        let mut retries = Retries::new(start, (None, 0));
+        let mut asked = |from: u64, news| -> Vec<u64> {
+            let mut due = Vec::new();
+            for second in from..from + 3600 {
+                retries.hear(at(second), news);
+                if retries.are_due(at(second)) {
+                    due.push(second - from);
+                }
+            }
+            due
+        };
+        let first = asked(0, (None, 0));
+        assert_eq!(first, [1, 2, 3, 4, 6, 8, 11, 15, 20, 27, 36, 48]);
+        assert_eq!(asked(3600, (None, 0)), []);
+        // A save, then a word of the server.
+        assert_eq!(asked(7200, (None, 1)), first);
+        assert_eq!(asked(10800, (Some(start), 1)), first);
+        assert_eq!(asked(14400, (Some(start), 1)), []);
+    }
 }

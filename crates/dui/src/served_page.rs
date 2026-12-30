@@ -26,6 +26,8 @@ pub(crate) struct ServedPage {
     directory: tempfile::TempDir,
     html: PathBuf,
     url: Url,
+    /// The server says with this page that it has none at the address.
+    is_missing: bool,
 }
 
 impl ServedPage {
@@ -57,8 +59,11 @@ impl ServedPage {
         }
         let target = &url[Position::BeforePath..Position::AfterQuery];
         let server = server_at(&url).ok_or("no server on this computer")?;
-        let page = loopback::get_with_cancellation(server, target, "document", limits, cancel)
-            .map_err(|error| error.to_string())?;
+        let page = match limits {
+            Some(_) => loopback::get_with_limits(server, target, "document", limits),
+            None => loopback::get_page(server, target, cancel),
+        };
+        let page = page.map_err(|error| error.to_string())?;
         let directory = tempfile::tempdir().map_err(|error| error.to_string())?;
         let html = directory.path().join("index.html");
         fs::write(&html, page.body).map_err(|error| error.to_string())?;
@@ -66,13 +71,27 @@ impl ServedPage {
             directory,
             html,
             url,
+            is_missing: page.status == 404,
         })
+    }
+
+    pub(crate) fn is_missing(&self) -> bool {
+        self.is_missing
+    }
+
+    /// Whether the server has a page at this address now.
+    pub(crate) fn is_there(&self, cancel: &AtomicBool) -> bool {
+        let target = &self.url[Position::BeforePath..Position::AfterQuery];
+        server_at(&self.url)
+            .and_then(|server| loopback::get_page(server, target, Some(cancel)).ok())
+            .is_some_and(|page| page.status != 404)
     }
 
     /// Makes the page the document that `options` execute.
     pub(crate) fn select(&self, options: &mut ExecuteOptions) {
         options.enabled = true;
         options.served = true;
+        options.is_missing_page = self.is_missing;
         options.served_address = server_at(&self.url).and_then(|server| server.address());
         options.artifact_root = Some(self.directory.path().to_owned());
         options.html = Some(self.html.clone());

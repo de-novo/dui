@@ -119,6 +119,8 @@ struct LiveState {
     last_word: Option<Instant>,
     /// The same without the echoes, which are answers to dui's own questions and no save.
     last_news: Option<Instant>,
+    /// How often saved source files were heard of.
+    saves: u64,
     /// Everything that the picture of the shown screen is made of was read after this.
     read_after: Option<Instant>,
     /// The shown screen, and what to say about a saved file that its page did not hear of.
@@ -138,6 +140,9 @@ enum Openness {
     Open,
     Listening,
 }
+
+/// The last news of the server, and how often saved source files were heard of.
+type News = (Option<Instant>, u64);
 
 /// Ends what holds a copy of its flag.
 struct Cancel(Arc<AtomicBool>);
@@ -369,6 +374,7 @@ impl LiveState {
             page: Openness::Opening,
             last_word: None,
             last_news: None,
+            saves: 0,
             read_after: None,
             silence: None,
             answers: ServedInputs::default(),
@@ -512,6 +518,12 @@ impl Inner {
                 state.silence = silence;
             });
         }
+    }
+
+    fn news(&self) -> News {
+        self.lock()
+            .map(|state| (state.last_news, state.saves))
+            .unwrap_or_default()
     }
 
     /// Changes what is known, unless `cancel` ended the work that found it out. A newer order
