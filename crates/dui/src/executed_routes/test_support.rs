@@ -150,7 +150,7 @@ fn copy_directory(source: &Path, target: &Path) {
     }
 }
 
-pub(super) fn write_router_fixture(root: &Path, vite_shim: bool) -> bool {
+pub(crate) fn write_router_fixture(root: &Path, vite_shim: bool) -> bool {
     write_named_router_fixture(root, "react-router-object", vite_shim)
 }
 

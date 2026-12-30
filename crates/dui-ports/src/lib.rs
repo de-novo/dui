@@ -30,7 +30,7 @@ use std::{
 pub use dui_core::page_requests;
 
 mod follow;
-pub use follow::{FollowQueue, FollowRevision, OpenLayout};
+pub use follow::{FOLLOW_PATIENCE, FOLLOW_QUIET, FollowQueue, FollowRevision, OpenLayout, Words};
 
 pub type Reply = Result<Value, (u8, Value)>;
 
@@ -272,7 +272,7 @@ pub struct BrowserlessExecutionOutput {
 #[derive(Clone, Debug)]
 pub enum FollowStep {
     /// The server said something, which the page takes in now.
-    Heard,
+    Heard(Words),
     /// A connection of the page to the server is open. What the server said before is lost.
     Listens,
     /// The page took the change and is at rest again.
@@ -293,6 +293,8 @@ pub enum FollowStep {
         output: Value,
         over: Arc<AtomicBool>,
     },
+    /// Nothing came for [`FOLLOW_QUIET`]. This comes once, until there is something else.
+    Quiet,
 }
 
 /// Why a followed document ended.

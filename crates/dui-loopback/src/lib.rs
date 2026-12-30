@@ -3,6 +3,8 @@
 
 #![deny(clippy::wildcard_enum_match_arm)]
 
+#[cfg(all(test, unix))]
+mod held_port;
 mod server;
 
 pub use server::Server;

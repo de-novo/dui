@@ -1,6 +1,10 @@
 //! Lists saved runs with their labels and default comparisons.
 
-use super::{json_file::read_optional_json, sessions::resolve_project_path, state::ViewerState};
+use super::{
+    json_file::read_optional_json,
+    sessions::{cannot_follow, resolve_project_path},
+    state::ViewerState,
+};
 use crate::{archive, sqlite_store::SqliteStore};
 use dui_core::storage::{RunFilter, RunRepository};
 use serde_json::{Value, json};
@@ -240,7 +244,16 @@ pub(super) fn list_archives(state: &ViewerState) -> Vec<ArchiveEntry> {
     for entry in entries.iter_mut().take(followed) {
         let has_project = entry.run["liveAvailable"] == true;
         let has_model = entry.root.join("source-model.json").is_file();
-        if has_model && (state.live.is_some() || has_project) {
+        if !has_model {
+            continue;
+        }
+        let obstacle = (state.live.is_some())
+            .then(|| cannot_follow(&entry.root))
+            .flatten();
+        if let Some(obstacle) = obstacle {
+            entry.run["liveAvailable"] = json!(false);
+            entry.run["cannotFollow"] = json!(obstacle);
+        } else if state.live.is_some() || has_project {
             entry.run["followsServer"] = json!(true);
         }
     }
