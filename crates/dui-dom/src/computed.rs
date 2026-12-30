@@ -246,6 +246,15 @@ struct Seen {
     values: BTreeMap<(Styled, String), Answer<String>>,
 }
 
+impl Styles {
+    pub fn forget(&mut self, lost: impl Fn(&u32) -> bool) {
+        self.linked.retain(|id, _| !lost(id));
+        let mut seen = self.seen.borrow_mut();
+        seen.matched.retain(|own, _| !lost(&own.element));
+        seen.values.retain(|(own, _), _| !lost(&own.element));
+    }
+}
+
 fn refuse<T>(property: &str, why: &str) -> Answer<T> {
     missing(&format!("computed {property} ({why})"))
 }
