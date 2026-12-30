@@ -72,12 +72,20 @@ fn a_grid_with_more_cells_than_the_limit_is_an_error() {
 }
 
 #[test]
-fn a_text_in_the_place_of_the_arguments_of_a_layout_is_named_and_not_dropped() {
-    let fact = serde_json::json!([{"platform":"GTK","path":"Widget.layout-manager",
-        "value":{"api":"Gtk.BoxLayout","args":"-0"}}]);
-    let made = scope(&[marked(&fact)], |args| {
-        around::facts(args[0], NONE).map(|made| written(&value(made)))
-    });
-    let reason = r#""problem":"The arguments of the layout are a text and no record""#;
-    assert!(made.is_ok_and(|made| made.contains(reason)));
+fn a_text_in_the_place_of_the_arguments_keeps_the_layout_and_stays_one_unread_argument() {
+    let layout = |args: &str| {
+        let fact = serde_json::json!([{"platform":"GTK","path":"Widget.layout-manager",
+            "value":{"api":"Gtk.BoxLayout","args":args}}]);
+        scope(&[marked(&fact)], |args| {
+            around::facts(args[0], NONE).map(|made| written(&value(made)))
+        })
+    };
+    let kept = r#""model":{"property":"display","value":{"kind":"keyword","value":"flex"}}"#;
+    let unread = r#""path":"BoxLayout.args","value":"-0""#;
+    for (args, named) in [("-0", true), ("", false)] {
+        let made = layout(args).unwrap_or_default();
+        assert!(made.contains(kept), "{made}");
+        assert_eq!(made.contains(unread), named, "{made}");
+        assert_eq!(made.contains("BoxLayout."), named, "{made}");
+    }
 }
