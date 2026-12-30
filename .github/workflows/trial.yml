@@ -48,7 +48,7 @@ jobs:
           save-if: false
       - name: Run the job
         run: |
-          export OUT="$HOME/out"; mkdir -p "$OUT"
+          set -o pipefail; export OUT="$HOME/out"; mkdir -p "$OUT"
           bash -eo pipefail "$RUNNER_TEMP/job.sh" 2>&1 | tee "$OUT/log.txt"
       - name: Keep the results
         if: always()
