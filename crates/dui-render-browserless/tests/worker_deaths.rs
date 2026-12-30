@@ -44,8 +44,8 @@ fn assert_short(reason: &str) {
 #[test]
 fn an_uncaught_error_is_told_with_its_message_and_stack() {
     let said = reason(
-        "process.removeAllListeners('uncaughtException');
-throw new TypeError('The cart is empty\\nat localhost:8080');",
+        "process.removeAllListeners('uncaughtException'); \
+         throw new TypeError('The cart is empty\\nat localhost:8080');",
     );
     assert_short(&said);
     let message = "worker exited with exit status: 1: TypeError: The cart is empty\nat localhost:8080\n    at ";
