@@ -29,5 +29,5 @@ pub use extraction::{
     Extraction, extract, extract_directory, extract_directory_with_scope, extract_with_assets,
     extract_with_assets_in_root, extract_with_assets_in_root_entries,
 };
-pub use media_assets::MediaAsset;
+pub use media_assets::{MediaAsset, shown_image_type};
 pub use paths::conventional_entry;
