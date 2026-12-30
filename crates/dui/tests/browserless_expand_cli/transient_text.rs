@@ -243,3 +243,43 @@ read('abcd');
     assert_eq!(evidence["lookups"].as_array().expect("lookups").len(), 4096);
     assert_eq!(evidence["nonFiniteAnswers"]["count"], 2);
 }
+
+fn rectangle_widths(report: &Value) -> Vec<f64> {
+    let reads = report["measurementReads"]["reads"].as_array();
+    let reads = reads.expect("reads").iter();
+    reads
+        .map(|read| read["answer"]["width"].as_f64().unwrap_or(f64::NAN))
+        .collect()
+}
+
+fn round_count(report: &Value) -> usize {
+    let bridge = &report["layoutBridge"];
+    assert_eq!(bridge["converged"], true, "{bridge}");
+    bridge["rounds"].as_array().expect("rounds").len()
+}
+
+#[test]
+fn a_run_that_measured_each_of_its_texts_is_the_last_one() {
+    // The element ends with another text than the run before left in it.
+    let report = transient_text_report("read('ab'); if (read('abcd') > 0) read('a');");
+    assert_eq!(rectangle_widths(&report), [11.055, 21.929, 5.439]);
+    assert_eq!(round_count(&report), 2, "{}", report["layoutBridge"]);
+}
+
+#[test]
+fn a_label_that_changes_with_a_box_beside_it_is_measured_with_its_last_text() {
+    let report = transient_text_report(
+        "const box = document.querySelector('main').appendChild(document.createElement('div'));
+read('ab');
+box.style.width = read('abcd') > 0 ? '100px' : '240px';
+read(box.getBoundingClientRect().width === 100 ? 'abc' : 'a');",
+    );
+    let widths = rectangle_widths(&report);
+    assert_eq!(
+        widths,
+        [11.055, 21.929, 100.0, 16.289],
+        "{}",
+        report["layoutBridge"]
+    );
+    assert!(round_count(&report) > 2, "{}", report["layoutBridge"]);
+}
