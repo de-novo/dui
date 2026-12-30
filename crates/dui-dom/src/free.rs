@@ -236,7 +236,11 @@ impl Object {
             | Self::Sheet(id)
             | Self::Media(id)
             | Self::Implementation(id) => names.objects.push(*id),
-            Self::Exception { .. } | Self::FormData(_) | Self::Storage(_) | Self::Plain(_) => {}
+            Self::Rect(_)
+            | Self::Exception { .. }
+            | Self::FormData(_)
+            | Self::Storage(_)
+            | Self::Plain(_) => {}
         }
     }
 }

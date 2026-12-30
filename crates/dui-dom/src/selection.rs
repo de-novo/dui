@@ -55,9 +55,25 @@ fn ancestor(this: u32, _: &[Value]) -> Answer {
     })
 }
 
+fn rect(id: u32, read: fn([f64; 4]) -> f64) -> Answer {
+    dom(|d| match d.object(id) {
+        Some(Object::Rect(values)) => Ok(read(*values).into()),
+        _ => Err("TypeError: Expected a DOMRect".into()),
+    })
+}
+
 const OWN: &str = "Selection";
 #[rustfmt::skip]
 pub const MEMBERS: &[Member] = &[
+    Member("DOMRect", "", "EEEE", New, |_, a| Ok(dom(|d| Value::Object(d.add(Object::Rect(std::array::from_fn(|i| a[i].number()))))))),
+    Member("DOMRect", "x", "", Get, |id,_|rect(id, |v|v[0])),
+    Member("DOMRect", "y", "", Get, |id,_|rect(id, |v|v[1])),
+    Member("DOMRect", "width", "", Get, |id,_|rect(id, |v|v[2])),
+    Member("DOMRect", "height", "", Get, |id,_|rect(id, |v|v[3])),
+    Member("DOMRectReadOnly", "left", "", Get, |id,_|rect(id, |[x,_,w,_]|if w<0.0{x+w}else{x})),
+    Member("DOMRectReadOnly", "right", "", Get, |id,_|rect(id, |[x,_,w,_]|if w<0.0{x}else{x+w})),
+    Member("DOMRectReadOnly", "top", "", Get, |id,_|rect(id, |[_,y,_,h]|if h<0.0{y+h}else{y})),
+    Member("DOMRectReadOnly", "bottom", "", Get, |id,_|rect(id, |[_,y,_,h]|if h<0.0{y}else{y+h})),
     Member("Document", "createRange", "", Call, |_, _| Ok(dom(|d| Value::Object(d.add(Object::Range(TextRange::default())))))),
     Member("Range", "setStart", "ou", Call, |this,a| boundary(this,a,true)),
     Member("Range", "setEnd", "ou", Call, |this,a| boundary(this,a,false)),

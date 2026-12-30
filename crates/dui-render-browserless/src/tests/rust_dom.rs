@@ -1193,3 +1193,20 @@ fn the_editor_measures_a_single_character() {
             .any(|r| r["api"] == "Range.getClientRects")
     );
 }
+
+#[test]
+fn editor_rectangles_keep_signed_dimensions() {
+    let result = page(
+        r#"
+        const r = new DOMRect(10, 20, -8, -6);
+        document.getElementById("root").textContent =
+            [r.x,r.y,r.width,r.height,r.left,r.top,r.right,r.bottom].join();
+    "#,
+        json!({}),
+    )
+    .expect("editor rectangle");
+    assert_eq!(
+        result["tree"]["children"][1]["children"][0]["children"][0]["value"],
+        "10,20,-8,-6,2,14,10,20"
+    );
+}
