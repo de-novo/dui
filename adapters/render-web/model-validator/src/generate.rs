@@ -4,6 +4,7 @@ mod fixture;
 mod motion;
 mod node;
 mod placeholder;
+mod scroll;
 use crate::{
     Result, adapter_root,
     cells::{self, Cell, Derived},
@@ -156,6 +157,7 @@ fn draw(plan: &Value, mut store: impl FnMut(Value) -> Result<()>) -> Result<()> 
             cell["group"].as_str(),
             Some("node" | "motion.trigger" | "motion.easing")
         ) || placeholder::handles(cell)
+            || scroll::handles(cell)
     };
     let pending: Vec<_> = cells.iter().filter(|cell| !native(cell)).collect();
     let request = json!({"cells":pending,"acceptance":plan["acceptance"]});
@@ -169,6 +171,8 @@ fn draw(plan: &Value, mut store: impl FnMut(Value) -> Result<()>) -> Result<()> 
                 node::draw(id)
             } else if placeholder::handles(cell) {
                 placeholder::draw(cell)?
+            } else if scroll::handles(cell) {
+                scroll::draw(cell)?
             } else {
                 motion::draw(id)?
             };

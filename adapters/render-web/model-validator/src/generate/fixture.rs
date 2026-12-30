@@ -43,7 +43,7 @@ pub(super) fn decl(property: &str, value: StyleValue) -> Value {
     json!({"property":property,"value":value,"from":source(&format!("{property}: fixture"))})
 }
 
-fn stage(y: u32) -> Value {
+pub(super) fn stage(y: u32) -> Value {
     json!({"x":0,"y":y,"width":180,"height":120})
 }
 pub(super) fn region_equal() -> Value {
