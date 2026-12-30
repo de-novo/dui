@@ -1,57 +1,14 @@
 # Routes of public apps on both documents of the worker. What comes back is the list of differences.
 export NEXT_TELEMETRY_DISABLED=1 ASTRO_TELEMETRY_DISABLED=1 NG_CLI_ANALYTICS=false npm_config_fund=false npm_config_audit=false COREPACK_ENABLE_STRICT=0 DUI_SKIP_CANVAS=1 npm_config_manage_package_manager_versions=false PNPM_CONFIG_MANAGE_PACKAGE_MANAGER_VERSIONS=false CARGO_PROFILE_DEV_DEBUG=0
-APPS="svelte-vite-takeka angular-coreui"; R=$PWD; W=$HOME/apps; export B=$HOME/r; export O=$B/run; mkdir -p $W $B/dist $O/w $O/h $OUT/logs; echo "head $(git rev-parse HEAD)"; nproc
+APPS="react-admin-demo solid-codeimage"; R=$PWD; W=$HOME/apps; export B=$HOME/r; export O=$B/run; mkdir -p $W $B/dist $O/w $O/h $OUT/logs; echo "head $(git rev-parse HEAD)"; nproc
 cat > $B/routes.tsv <<'T'
-0150	svelte-vite-takeka	/		index.html	file
-0237	svelte-vite-takeka	/auth/login-v3		index.html	file
-0239	angular-coreui	/#/authentication/check-email		index.html	file
-0240	angular-coreui	/#/authentication/login		index.html	file
-0241	angular-coreui	/#/authentication/password/change		index.html	file
-0242	angular-coreui	/#/authentication/password/changed		index.html	file
-0243	angular-coreui	/#/authentication/password/reset		index.html	file
-0244	angular-coreui	/#/authentication/register		index.html	file
-0245	angular-coreui	/#/charts		index.html	file
-0246	angular-coreui	/#/components/accordion		index.html	file
-0247	angular-coreui	/#/components/alerts		index.html	file
-0248	angular-coreui	/#/components/badge		index.html	file
-0249	angular-coreui	/#/components/breadcrumb		index.html	file
-0250	angular-coreui	/#/components/button-group		index.html	file
-0251	angular-coreui	/#/components/buttons		index.html	file
-0252	angular-coreui	/#/components/cards		index.html	file
-0253	angular-coreui	/#/components/carousel		index.html	file
-0254	angular-coreui	/#/components/chip		index.html	file
-0255	angular-coreui	/#/components/chip-set		index.html	file
-0256	angular-coreui	/#/components/collapse		index.html	file
-0257	angular-coreui	/#/components/dropdowns		index.html	file
-0258	angular-coreui	/#/components/list-group		index.html	file
-0259	angular-coreui	/#/components/modals		index.html	file
-0260	angular-coreui	/#/components/navs-tabs		index.html	file
-0261	angular-coreui	/#/components/pagination		index.html	file
-0262	angular-coreui	/#/components/placeholders		index.html	file
-0263	angular-coreui	/#/components/popovers		index.html	file
-0264	angular-coreui	/#/components/progress		index.html	file
-0265	angular-coreui	/#/components/search-button		index.html	file
-0266	angular-coreui	/#/components/spinners		index.html	file
-0267	angular-coreui	/#/components/tables		index.html	file
-0268	angular-coreui	/#/components/tabs		index.html	file
-0269	angular-coreui	/#/components/toasts		index.html	file
-0270	angular-coreui	/#/components/tooltips		index.html	file
-0271	angular-coreui	/#/dashboard		index.html	file
-0272	angular-coreui	/#/error-pages/404		index.html	file
-0273	angular-coreui	/#/error-pages/500		index.html	file
-0274	angular-coreui	/#/forms/checks-radios		index.html	file
-0275	angular-coreui	/#/forms/chip-input		index.html	file
-0276	angular-coreui	/#/forms/floating-labels		index.html	file
-0277	angular-coreui	/#/forms/form-control		index.html	file
-0278	angular-coreui	/#/forms/input-group		index.html	file
-0279	angular-coreui	/#/forms/layout		index.html	file
-0280	angular-coreui	/#/forms/range		index.html	file
-0281	angular-coreui	/#/forms/select		index.html	file
-0282	angular-coreui	/#/forms/validation		index.html	file
-0283	angular-coreui	/#/icons/brands		index.html	file
-0284	angular-coreui	/#/icons/coreui-icons		index.html	file
-0285	angular-coreui	/#/icons/flags		index.html	file
-0286	angular-coreui	/#/widgets		index.html	file
+0153	react-admin-demo	/		index.html	file
+0154	react-admin-demo	/stats		stats.html	file
+0155	react-admin-demo	/segments		index.html	file
+0238	react-admin-demo	/#/login		index.html	file
+0395	solid-codeimage	/assets/blank		assets/blank.html	file
+0396	solid-codeimage	/		index.html	file
+0397	solid-codeimage	/404		index.html	file
 T
 cat > $B/srv.mjs <<'T'
 // srv.mjs DIR PORT: a built static site at clean addresses
