@@ -500,6 +500,57 @@ export default {
         assert_eq!(executed_routes(root), expected);
     }
 
+    /// A compiler among the plugins can take most of the time of a build. The file list of the first
+    /// build is all that the second one adds.
+    #[test]
+    fn the_second_build_converts_no_file_again() {
+        let dir = tempfile::tempdir().expect("fixture");
+        let root = dir.path();
+        if !write_router_fixture(root, true) {
+            eprintln!("skipping router build test: repository Vite dependency is not installed");
+            return;
+        }
+        let expected = executed_routes(root);
+        std::fs::write(
+            root.join("vite.config.mjs"),
+            r#"import { Worker } from "node:worker_threads";
+const converted = globalThis.converted ??= new Set();
+const notes = new Map();
+export default { plugins: [
+  {
+    name: "slow-compiler",
+    enforce: "pre",
+    // Its last step would stop this thread.
+    buildStart() { this.worker = new Worker("setInterval(() => {}, 1000)", { eval: true }); },
+    closeBundle() { this.worker.terminate(); },
+    transform: { filter: { id: /[/]src[/]/ }, async handler(code, id) {
+      if (converted.has(id)) throw Error(`${id} was converted again`);
+      converted.add(id);
+      return { code: `${code}\n;`, map: null };
+    } },
+  },
+  {
+    name: "notes-what-it-loads",
+    enforce: "pre",
+    transform(code, id) {
+      if (!id.endsWith("/src/router.tsx")) return null;
+      notes.set("note", "export const note = true;");
+      return `import "virtual:note";\n${code}`;
+    },
+    resolveId: (id) => id === "virtual:note" ? "\0virtual:note" : null,
+    load(id) {
+      if (id !== "\0virtual:note") return null;
+      if (!notes.has("note")) throw Error("the note is missing");
+      return notes.get("note");
+    },
+  },
+] };
+"#,
+        )
+        .expect("config");
+        assert_eq!(executed_routes(root), expected);
+    }
+
     #[test]
     fn a_map_without_routes_names_the_source_that_only_the_build_writes() {
         let dir = tempfile::tempdir().expect("fixture");

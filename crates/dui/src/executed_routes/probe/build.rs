@@ -10,6 +10,9 @@ use std::{
 };
 
 pub(crate) const SCAN: &str = "--dui-route-inputs";
+/// The CPU time of both builds together. An application with a compiler among its plugins needs
+/// about half of it.
+const BUILD_TIME: Duration = Duration::from_secs(90);
 const COMPLETED: &[u8] = b"\x1edui:route-probe:completed";
 
 /// Run in the temporary directory. Publish the response only after a full scan.
@@ -62,7 +65,7 @@ pub(super) fn with_registrations(
         .env("PATH", std::env::var_os("PATH").unwrap_or_default())
         .env("HOME", directory);
     scanner_command(&mut command)?;
-    let output = run_bounded(&mut command, Duration::from_secs(20), "route probe build")?;
+    let output = run_bounded(&mut command, BUILD_TIME, "route probe build")?;
     if !output.status.success() {
         return Err(format!(
             "route probe build failed: {}",

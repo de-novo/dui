@@ -1,5 +1,9 @@
 //! Both Vite builds use one Node host. Preserve project module and plugin identity.
-use crate::{Output, bundle::bundle, call, compare_labels, error_message, get, object};
+use crate::{
+    Output,
+    bundle::{Conversions, bundle},
+    call, compare_labels, error_message, get, object,
+};
 use js_sys::{Array, JSON, Promise};
 use wasm_bindgen::prelude::*;
 use wasm_bindgen_futures::JsFuture;
@@ -131,20 +135,30 @@ async fn run(modules: JsValue, process: &JsValue) -> Result<(), JsValue> {
     let argv = get(process, "argv")?.dyn_into::<Array>()?;
     let project = call(&modules, "resolve", &[argv.get(2)])?;
     let source_root = JSON::parse(&argv.get(3).as_string().ok_or("missing source root")?)?;
+    let conversions = Conversions::new(&modules)?;
     let host = Host::new(modules, argv.get(4), argv.slice(5, argv.length()))?;
     let plan = host.read("probe-config.json")?;
     let paths = host.prepare(&project, &plan)?;
     let vite = host.vite(&project).await?;
     // A plugin may choose imports based on outDir. Route both passes through
     // the same plan. Registration isolates the first pass on disk.
-    bundle(&vite, &plan, &paths, &project).await?;
+    bundle(&vite, &plan, &paths, &project, &conversions).await?;
     host.register(source_root)?;
-    bundle(&vite, &plan, &paths, &project).await?;
+    let again = bundle(&vite, &plan, &paths, &project, &conversions).await;
+    if again.is_err() && !conversions.is_empty() {
+        // A plugin can need more of the first pass than its answers.
+        conversions.forget();
+        bundle(&vite, &plan, &paths, &project, &conversions).await?;
+    } else {
+        again?;
+    }
     call(
-        &get(process, "stdout")?,
-        "write",
-        &["\n\x1edui:route-probe:completed\n".into()],
+        &host.modules,
+        "writeFileSync",
+        &[1.into(), "\n\x1edui:route-probe:completed\n".into()],
     )?;
+    // A plugin whose last step is left out can have threads that wait for more files.
+    call(process, "exit", &[0.into()])?;
     Ok(())
 }
 
