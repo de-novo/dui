@@ -2,6 +2,7 @@
 // selects a snapshot, including when a framework detaches a mount.
 import { xpath } from "../host/paths.mts";
 import { hostObserver } from "../host/observers.mts";
+import type { HostObserver, HostRecord } from "../host/observers.mts";
 import { content, isElement, nodeKind } from "../host/node-type.mts";
 import { window } from "../host/sandbox.mjs";
 import { provenanceFor, shellElements } from "../provenance/elements.mjs";
@@ -62,7 +63,7 @@ function inShell(node: Node) {
   );
 }
 
-function record(records: MutationRecord[]) {
+function record(records: HostRecord[]) {
   for (const row of records) {
     if (row.type === "characterData") {
       if (document.body?.contains(row.target)) bodyCharacterDataMutations++;
@@ -88,7 +89,7 @@ function record(records: MutationRecord[]) {
   }
 }
 
-let observer: MutationObserver;
+let observer: HostObserver;
 export function installMountObserver() {
   observer = hostObserver(window, record);
 }

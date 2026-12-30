@@ -1,6 +1,7 @@
 // The objects that a page holds, in the page's own realm. Only JavaScript can define them. What a
 // member does is decided in `crates/dui-dom`: this file passes values both ways.
 import vm from "node:vm";
+import type { HostRecord } from "../browserless-execute/host/observers.mts";
 
 export type Realm = Record<PropertyKey, any>;
 type Rust = { memory: WebAssembly.Memory } & Record<string, (...values: number[]) => number>;
@@ -30,6 +31,7 @@ const [UNDEFINED, NULL, BOOLEAN, NUMBER, TEXT, OBJECT, HELD, FAILED, OBJECTS, TE
   0, 1, 2, 3, 4, 5, 6, 7, 8, 9,
 ];
 const NOTHING = 0xffffffff;
+const RECORD = [0, 1, 2, 3, 4, 5, 6];
 const SLOTS = 256;
 const LARGE = 1 << 16;
 /** A list of texts for Rust, or one of objects. */
@@ -783,6 +785,22 @@ export function createDocument(wasm: Uint8Array<ArrayBuffer>, realm: vm.Context,
     /** Calls one function of `wasm.rs` with values in the slots. */
     call: (name: string, handles: number[], ...values: unknown[]) =>
       ask(() => rust[name](...handles), ...values),
+    /** What an observer of the worker heard since the last time. No page holds these. */
+    heard: (observer: number): HostRecord[] =>
+      Array.from({ length: rust.hear(observer) }, () => {
+        rust.heard();
+        const [type, target, addedNodes, removedNodes, ...rest] = RECORD.map(read);
+        const [attributeName, attributeNamespace, oldValue] = rest;
+        return {
+          type,
+          target,
+          addedNodes,
+          removedNodes,
+          attributeName,
+          attributeNamespace,
+          oldValue,
+        };
+      }),
     /** Calls a member without the prototypes of the page. */
     member(owner: string, name: string, handle: number, ...values: unknown[]) {
       const key = `${owner}.${name}`;
