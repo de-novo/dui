@@ -10,6 +10,7 @@ use super::{
 use crate::{
     served_changes::ServedChanges,
     served_inputs::{ServedFacts, ServedInput, ServedInputs},
+    served_page::MissingPage,
 };
 use dui_ports::{FOLLOW_PATIENCE, FOLLOW_QUIET, FollowRevision, Words};
 use serde_json::{Value, json};
@@ -44,12 +45,16 @@ pub(super) struct Found {
     pub(super) refuted: Option<String>,
     /// A later picture than the one that it opened with was shown.
     pub(super) drew_later: bool,
+    /// The page that the server does not have, with this one in its place.
+    pub(super) missing: Option<MissingPage>,
+    /// It ended because the server has the real page or something new.
+    pub(super) is_answered: bool,
 }
 
 /// Only the latest prepared result is retained. A later update that makes no
 /// change can confirm the same picture without repeating layout or serialization.
 enum Update {
-    Picture(Outcome, Vec<Arc<str>>),
+    Picture(Box<Outcome>, Vec<Arc<str>>),
     Confirm(Option<Box<ServedFacts>>),
     Unchanged,
 }
@@ -334,7 +339,7 @@ impl<'a> Follower<'a> {
                         return true;
                     }
                 }
-                self.publish(revision, Update::Picture(outcome, sheets))
+                self.publish(revision, Update::Picture(Box::new(outcome), sheets))
             }
             PageStep::Early(model, times) => {
                 let screen = self.screen;
@@ -588,6 +593,9 @@ impl<'a> Follower<'a> {
                 state.screens.confirm(self.screen, state.revision);
             }
             Update::Picture(mut outcome, sheets) => {
+                if let Some(document) = outcome.document.take() {
+                    self.inner.texts.keep_loaded(document);
+                }
                 self.found.last = Some(Ended::of(&outcome));
                 self.loaded.extend(outcome.inputs.clone());
                 if outcome.picture.is_ok() {
@@ -601,7 +609,7 @@ impl<'a> Follower<'a> {
                     &mut outcome.inputs,
                     &state.answers,
                 );
-                let lost = state.screens.finish(self.screen, outcome, state.revision);
+                let lost = state.screens.finish(self.screen, *outcome, state.revision);
                 self.found.lost = lost.filter(|_| first);
                 if self.found.lost.is_none() {
                     self.found.drew_later |= self.draws_later;

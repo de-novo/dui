@@ -4,7 +4,7 @@
 
 use flate2::{Compression, read::GzDecoder, write::GzEncoder};
 use std::{
-    collections::BTreeMap,
+    collections::{BTreeMap, BTreeSet},
     io::{Read as _, Write as _},
     ops::Range,
 };
@@ -12,8 +12,13 @@ use tree_sitter::{Node, Parser};
 
 /// The texts by their digest.
 #[derive(Default)]
-pub(crate) struct ServedTexts(BTreeMap<String, PackedText>);
+pub(crate) struct ServedTexts {
+    kept: BTreeMap<String, PackedText>,
+    /// Those of screens that loaded since the last time that some were forgotten.
+    loaded: BTreeSet<String>,
+}
 
+#[derive(Clone)]
 pub(crate) struct PackedText(Vec<u8>);
 
 impl PackedText {
@@ -38,20 +43,29 @@ pub(crate) type Readdressed = Vec<(String, String)>;
 
 impl ServedTexts {
     pub(crate) fn knows(&self, digest: &str) -> bool {
-        self.0.contains_key(digest)
+        self.kept.contains_key(digest)
     }
 
     pub(crate) fn keep(&mut self, digest: String, text: PackedText) {
-        self.0.insert(digest, text);
+        self.kept.insert(digest, text);
+    }
+
+    /// Keeps what a screen loaded. A look at all screens that began before does not know it, so it
+    /// stays when that one forgets the others.
+    pub(crate) fn keep_loaded(&mut self, digest: String, text: PackedText) {
+        self.loaded.insert(digest.clone());
+        self.keep(digest, text);
     }
 
     pub(crate) fn text(&self, digest: &str) -> Option<String> {
-        self.0.get(digest)?.read()
+        self.kept.get(digest)?.read()
     }
 
     /// Forgets the texts that no screen was made of.
     pub(crate) fn retain(&mut self, wanted: impl Fn(&str) -> bool) {
-        self.0.retain(|digest, _| wanted(digest));
+        let loaded = std::mem::take(&mut self.loaded);
+        self.kept
+            .retain(|digest, _| wanted(digest) || loaded.contains(digest));
     }
 
     /// The addresses that the program `after` imports instead of those of `before`; nothing when

@@ -14,13 +14,13 @@ pub(super) struct Asking(Mutex<Questions>);
 
 #[derive(Default)]
 struct Questions {
-    /// How many looks and loads ask now.
+    /// How many looks, loads and other questions ask now.
     running: usize,
     /// When the last one ended.
     ended: Option<Instant>,
 }
 
-/// Lasts as long as the questions of one look or load.
+/// Lasts as long as the questions of one look or load, or as one question.
 pub(super) struct Running<'a>(&'a Asking);
 
 impl Asking {
@@ -31,6 +31,12 @@ impl Asking {
     pub(super) fn begin(&self) -> Running<'_> {
         self.lock().running += 1;
         Running(self)
+    }
+
+    /// Asks one `question`.
+    pub(super) fn during<T>(&self, question: impl FnOnce() -> T) -> T {
+        let _running = self.begin();
+        question()
     }
 
     /// Whether what the server says at `now` can be about a question of dui.
