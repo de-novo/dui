@@ -1,6 +1,7 @@
 //! Writes the fixtures of every cell and the web column `rules/render/web.json`.
-//! Rust draws nested layers. The remaining scenes still use dist/generate.js.
+//! Rust draws nested layers and motion. The remaining scenes still use dist/generate.js.
 mod fixture;
+mod motion;
 mod node;
 use crate::{
     Result, adapter_root,
@@ -133,10 +134,8 @@ fn plan(derived: &mut Derived, cells: &[Cell], drawn: &[&Cell]) -> Value {
 /// Send only the remaining scenes to TypeScript and interleave replies in plan order.
 fn draw(plan: &Value, mut store: impl FnMut(Value) -> Result<()>) -> Result<()> {
     let cells = plan["cells"].as_array().ok_or("missing cells")?;
-    let pending: Vec<_> = cells
-        .iter()
-        .filter(|cell| cell["group"] != "node")
-        .collect();
+    let native = |cell: &Value| matches!(cell["group"].as_str(), Some("node" | "motion.trigger"));
+    let pending: Vec<_> = cells.iter().filter(|cell| !native(cell)).collect();
     let request = json!({"cells":pending,"acceptance":plan["acceptance"]});
     let mut child = Command::new("node")
         .arg(adapter_root().join("dist/generate.js"))
@@ -154,8 +153,13 @@ fn draw(plan: &Value, mut store: impl FnMut(Value) -> Result<()>) -> Result<()> 
     let mut lines = lines.lines();
     for cell in cells {
         let id = cell["id"].as_str().ok_or("missing cell id")?;
-        if cell["group"] == "node" {
-            store(node::draw(id))?;
+        if native(cell) {
+            let row = if cell["group"] == "node" {
+                node::draw(id)
+            } else {
+                motion::draw(id)?
+            };
+            store(row)?;
         } else {
             let line = lines.next().ok_or_else(|| format!("no reply for {id}"))??;
             let row: Value = serde_json::from_str(&line)?;

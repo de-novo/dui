@@ -54,13 +54,14 @@ pub(super) fn standard_spec(
     reference: &str,
     baseline: &str,
     assertions: &[Value],
+    actions: &[Value],
 ) -> Value {
     let input = json!({"fontScale":1.5});
     let views = [(390, 844), (1440, 920)].map(|(width, height)| {
         json!({
            "width":width,"height":height,"targetStage":stage(0),"referenceStage":stage(128),
            "baselineStage":stage(256),"input":input,"referenceHtml":reference,
-           "baselineHtml":baseline,"actions":[],"assertions":assertions
+           "baselineHtml":baseline,"actions":actions,"assertions":assertions
         })
     });
     json!({"cell":id,"input":input,"views":views})
