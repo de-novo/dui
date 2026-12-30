@@ -80,14 +80,6 @@ export interface Rules {
   dui_clock_mutation(): number;
   dui_clock_now(): number;
   dui_clock_reads(): number;
-  dui_declared_answer(
-    backend: boolean,
-    wait: boolean,
-    fail: boolean,
-    failed: boolean,
-    unknown: boolean,
-    written: boolean,
-  ): number;
   dui_declared_match(
     request: boolean,
     valid: boolean,
@@ -283,7 +275,6 @@ export interface Rules {
   dui_effect_text(): number;
   dui_effect_track(length: number): number;
   dui_effect_values(): number;
-  dui_element_request(present: boolean, credentials: boolean): number;
   dui_email_resanitize(was_multiple: boolean, multiple: boolean, email: boolean): number;
   dui_email_sanitize(multiple: boolean): number;
   dui_email_valid(multiple: boolean): number;
@@ -331,17 +322,8 @@ export interface Rules {
   ): number;
   dui_event_relative(timestamp: number, origin: number): number;
   dui_exchange_action(status: number, located: boolean): number;
-  dui_exchange_admits(length: number): number;
-  dui_exchange_author_headers(init: number, inherited: number): number;
   dui_exchange_belongs(same_origin: boolean): number;
-  dui_exchange_body(kind: number): number;
-  dui_exchange_buffer(length: number): number;
-  dui_exchange_content_type(explicit: boolean, entity: boolean, specified: boolean): number;
-  dui_exchange_decode(): number;
-  dui_exchange_reads_clone(status: number, own_body: boolean): number;
-  dui_exchange_recorded(xhr: boolean, typed: boolean, named: boolean): number;
   dui_exchange_redirect(same_origin: boolean, userinfo: boolean, followed: number): number;
-  dui_exchange_release(): void;
   dui_exchange_result(): number;
   dui_exchange_retains(decoded: boolean): number;
   dui_exchange_update(
@@ -350,13 +332,6 @@ export interface Rules {
     has_server: boolean,
     get: boolean,
     has_body: boolean,
-  ): number;
-  dui_fetch_fallback(
-    ineligible: boolean,
-    fail: boolean,
-    same_only: boolean,
-    cross: boolean,
-    served: boolean,
   ): number;
   dui_focus_schedule(document: number): number;
   dui_follow_outcome(
@@ -590,7 +565,6 @@ export interface Rules {
   dui_host_completed(): void;
   dui_host_quiet(): number;
   dui_host_started(): void;
-  dui_http_entity(status: number, defined: boolean, head: boolean): number;
   dui_idb_advance(index: number, count: number): number;
   dui_idb_bound(order: number, lower: boolean, open: boolean): number;
   dui_idb_key_action(observation: number, available: boolean): number;
@@ -632,7 +606,6 @@ export interface Rules {
   dui_import_repaired(generation: number): number;
   dui_import_resolve(base_len: number, raw_len: number, protocol_len: number): number;
   dui_import_scope(): void;
-  dui_inline_request(get: boolean, body: boolean, integrity: boolean, bytes: number): number;
   dui_input_number(mode: number, value: number): number;
   dui_intersection_active(): number;
   dui_intersection_ancestors(margins: boolean, hidden: boolean): number;
@@ -960,15 +933,6 @@ export interface Rules {
   dui_priority_rank(priority: number, continuation: boolean): number;
   dui_priority_source(explicit: number, live: boolean): number;
   dui_probe_next(completed: number, event: number): number;
-  dui_query_error(
-    object: boolean,
-    present: boolean,
-    query: boolean,
-    operation: boolean,
-    variables: number,
-    extensions: number,
-    duplicates: number,
-  ): number;
   dui_range(
     operation: number,
     min: number,
@@ -1050,14 +1014,6 @@ export interface Rules {
     control: number,
   ): number;
   dui_replay_keyboard_target(focused: boolean): number;
-  dui_replay_reason(
-    http: boolean,
-    get: boolean,
-    body: boolean,
-    headers: boolean,
-    same: boolean,
-    credentials: boolean,
-  ): number;
   dui_replay_select(
     request: number,
     select: boolean,
@@ -1074,7 +1030,6 @@ export interface Rules {
   dui_replay_tab_check(active: boolean, index: number, disabled: boolean, hidden: boolean): number;
   dui_replay_tab_target(position: number, reverse: boolean): number;
   dui_replay_text_control(): number;
-  dui_request_body_limit(): number;
   dui_request_member(index: number): number;
   dui_resize_accept(limited: boolean): number;
   dui_resize_available(): number;
@@ -1124,15 +1079,11 @@ export interface Rules {
   dui_resize_saved(same_digest: boolean, same_element: boolean): number;
   dui_resize_target(id: number, client: boolean, same: boolean, connected: boolean): number;
   dui_resize_ticket(index: number): number;
-  dui_resource_abort(id: number, defer: boolean): number;
   dui_resource_address(): number;
   dui_resource_advance(): void;
-  dui_resource_decoded(valid: boolean): number;
   dui_resource_destination(module: boolean): number;
   dui_resource_family(): number;
-  dui_resource_fetch(written: boolean, failed: boolean, held: boolean, unknown: boolean): number;
   dui_resource_headers(): number;
-  dui_resource_inline(budget: number, failed: boolean, unknown: boolean, written: boolean): number;
   dui_resource_inputs(): number;
   dui_resource_keys(parsed: boolean, blob: boolean, query: boolean, same_origin: boolean): number;
   dui_resource_link(served: boolean, allowed: boolean, file: boolean, cross: boolean): number;
@@ -1140,13 +1091,10 @@ export interface Rules {
   dui_resource_observe(length: number, status: number): void;
   dui_resource_recording(blob: boolean): number;
   dui_resource_relative(): number;
-  dui_resource_remote(fail: boolean): number;
   dui_resource_result(): number;
-  dui_resource_scheme(): number;
   dui_resource_sheet(known: boolean, css: boolean): number;
   dui_resource_sheet_owner(): number;
   dui_resource_snapshot(): number;
-  dui_response_kind(cross: boolean, no_cors: boolean): number;
   dui_rest(count: number, settled: number, horizon: number): number;
   dui_scheduler_delay_valid(delay: number): number;
   dui_scheduler_step(stage: number, delay: number, abort: boolean): number;
