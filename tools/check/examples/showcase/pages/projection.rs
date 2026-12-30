@@ -416,6 +416,6 @@ fn projected(
             .to_string(),
     ]);
     check(&model, &private)?;
-    fs::write(output, serde_json::to_vec(&model)?)?;
+    fs::write(output, files::compact(&model)?)?;
     Ok(model)
 }

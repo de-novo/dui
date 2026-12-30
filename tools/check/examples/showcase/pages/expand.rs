@@ -142,10 +142,10 @@ pub(super) fn states(
         fs::copy(run.join("snapshot.json"), private.join("snapshot.json"))?;
         let mut selected = inputs.clone();
         selected["defaultState"] = state.into();
-        fs::write(private.join(INPUTS), serde_json::to_vec(&selected)?)?;
+        fs::write(private.join(INPUTS), files::compact(&selected)?)?;
         let input = private.join("source-model.json");
         let pruned = model::prune(source.clone(), &[id.to_owned()])?;
-        fs::write(&input, serde_json::to_vec(&pruned)?)?;
+        fs::write(&input, files::compact(&pruned)?)?;
         for (entry, size) in models.iter_mut().zip(VIEWPORTS) {
             let file = evidence::state_file(size[0].into(), state, id);
             let output = private.join(&file);

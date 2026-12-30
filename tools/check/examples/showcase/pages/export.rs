@@ -23,7 +23,7 @@ use std::{
 const AUDIT_LIMIT: u64 = 16 * 1024 * 1024;
 
 fn write(path: &Path, value: &Value) -> Result {
-    Ok(fs::write(path, serde_json::to_vec(value)?)?)
+    Ok(fs::write(path, files::compact(value)?)?)
 }
 
 fn write_graph(graph: &Value, destination: &Path, private: &[String]) -> Result {

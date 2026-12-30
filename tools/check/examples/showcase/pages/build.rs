@@ -509,7 +509,7 @@ impl Demo {
             .map_err(|error| format!("dui diff printed no report ({status}): {error}"))?;
         fs::write(
             diffs.join("dui-site-baseline__dui-site.json"),
-            serde_json::to_vec(&public_diff(diff)?)?,
+            files::compact(&public_diff(diff)?)?,
         )?;
         let branch = "Apache-2.0 · Zero-dep HTML";
         let mut run = entry("dui-site", "dui.sh", branch, "Current capture");
