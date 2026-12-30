@@ -121,7 +121,12 @@ fn run_once(
         renderer.watch_opening(watch.clone());
     }
     dui_ports::Renderer::execute_browserless_with_resize(&mut renderer, &job, measure)
-        .map(|result| result.output)
+        .map(|result| {
+            if context.served && super::action_replay::exploring(&context.state) {
+                context.build.note_asked(&result.output);
+            }
+            result.output
+        })
         .map_err(|error| {
             let reason = error.to_string();
             ProbeFailure {
