@@ -25,8 +25,10 @@ sub(f,'''            let started = Instant::now();
             let found_news = look_at_all(''','''            let started = Instant::now();
             let (diag_at, diag_before) = (crate::diag_now(), crate::diag_asked());
             let found_news = look_at_all(''')
-sub(f,'''            pause = pause_after(pause, found_news);
-''','''            eprintln!("DIAG {} look words={words} from={diag_at} requests={} found_news={found_news}", crate::diag_now(), crate::diag_asked() - diag_before);
+sub(f,'''&mut changes, words);
+            pause = pause_after(pause, found_news);
+''','''&mut changes, words);
+            eprintln!("DIAG {} look words={words} from={diag_at} requests={} found_news={found_news}", crate::diag_now(), crate::diag_asked() - diag_before);
             pause = pause_after(pause, found_news);
 ''')
 f='crates/dui/src/browserless_expand/prepare/open_layout.rs'
