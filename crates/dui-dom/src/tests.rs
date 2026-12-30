@@ -1891,3 +1891,20 @@ fn transition_times_keep_the_order_of_the_tracks() {
         &["0.15s, 0.35s", "0s, -0.02s"],
     );
 }
+
+#[test]
+fn an_arrow_acquires_the_popover_as_offset_parent_when_it_opens() {
+    start(
+        r#"<aside style="display:none;position:absolute"><div style="position:absolute"></div></aside>"#,
+    );
+    let popup = query("aside");
+    let arrow = query("div");
+    assert_eq!(get(arrow, "offsetParent"), Value::Null);
+    set(
+        get(popup, "style").object().expect("style"),
+        "display",
+        "block".into(),
+    );
+    assert_eq!(get(arrow, "offsetParent"), Value::Object(popup));
+    assert_eq!(get(popup, "offsetParent"), get(DOCUMENT, "body"));
+}

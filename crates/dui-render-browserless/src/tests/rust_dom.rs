@@ -1114,3 +1114,26 @@ fn a_collapsing_card_reads_the_transition_times() {
         "0.35s,0s"
     );
 }
+
+#[test]
+fn a_tooltip_arrow_uses_the_visible_tooltip_box() {
+    let result = page(
+        r#"
+        const tooltip = document.createElement("aside");
+        tooltip.style.cssText = "position:absolute; display:none";
+        const arrow = tooltip.appendChild(document.createElement("div"));
+        arrow.style.position = "absolute";
+        document.body.append(tooltip);
+        const hidden = arrow.offsetParent === null;
+        tooltip.style.display = "block";
+        document.getElementById("root").textContent = [hidden, arrow.offsetParent === tooltip,
+            tooltip.offsetParent === document.body].join();
+    "#,
+        json!({}),
+    )
+    .expect("tooltip");
+    assert_eq!(
+        result["tree"]["children"][1]["children"][0]["children"][0]["value"],
+        "true,true,true"
+    );
+}

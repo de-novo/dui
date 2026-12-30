@@ -848,6 +848,7 @@ fn change_medium(this: u32, given: &str, is_new: bool) -> Answer {
 const STYLE: &str = "CSSStyleDeclaration";
 #[rustfmt::skip]
 pub const MEMBERS: &[Member] = &[
+    Member("HTMLElement", "offsetParent", "", Get, |this, _| dom(|dom| dom.offset_parent(this).map(Value::from))),
     Member("HTMLElement|SVGElement", "style", "", Get, |this, _| inline(this)),
     Member("HTMLElement|SVGElement", "style", "s", Set, |this, a| set_text(this, a[0].text())),
     Member(STYLE, "cssText", "", Get, |this, _| dom(|dom| { if matches!(dom.object(this), Some(Object::Computed(_))) { return Ok("".into()); } let element = dom.styled(this)?; Ok(text(&dom.declarations(element)?).into()) })),

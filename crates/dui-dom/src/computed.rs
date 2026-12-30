@@ -1618,6 +1618,44 @@ impl Dom {
         }
         Ok(false)
     }
+    /// CSSOM View: a hidden popup has no offset parent. Its absolutely
+    /// positioned arrow uses the popup as soon as it has a box.
+    pub fn offset_parent(&self, element: u32) -> Answer<Option<u32>> {
+        let body = self.body(DOCUMENT);
+        let own = Styled {
+            element,
+            pseudo: None,
+        };
+        if self.top(element) != DOCUMENT
+            || body == Some(element)
+            || self.root_element(DOCUMENT) == Some(element)
+            || !self.has_box(&own)?
+        {
+            return Ok(None);
+        }
+        let position = self.computed(&own, "position")?;
+        let mut next = self.above(&own);
+        while let Some(parent) = next {
+            let id = parent.element;
+            next = self.above(&parent);
+            if !self.is_open_to(id, element) || self.computed(&parent, "display")? == "contents" {
+                continue;
+            }
+            if position != "fixed"
+                && (Some(id) == body
+                    || self.computed(&parent, "position")? != "static"
+                    || position == "static"
+                        && ["td", "th", "table"].iter().any(|tag| self.is(id, tag)))
+            {
+                return Ok(Some(id));
+            }
+            if self.computed(&parent, "transform")? != "none" {
+                return Ok(Some(id));
+            }
+        }
+        Ok(None)
+    }
+
     fn has_box(&self, own: &Styled) -> Answer<bool> {
         if self.computed(own, "display")? == "contents" {
             return Ok(false);
