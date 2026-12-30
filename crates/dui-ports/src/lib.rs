@@ -212,6 +212,18 @@ pub struct RenderBackJob<'a> {
     pub png: &'a Path,
 }
 
+/// The time zone of an executed page. The report of a run names the one that it had.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub enum TimeZone {
+    /// The same result on every computer.
+    #[default]
+    Utc,
+    /// That of this computer, which a server on it and the browser of its user have as well.
+    Computer,
+    /// The one that an earlier run recorded.
+    Recorded(String),
+}
+
 /// Input contract for one explicit browserless client-JavaScript execution. The artifact
 /// root is a read-only build-artifact view; all mutable worker files live outside it.
 #[derive(Clone, Debug)]
@@ -237,6 +249,8 @@ pub struct BrowserlessExecutionJob {
     pub served: bool,
     /// The address of that server. `base_url` can name it `localhost`, which has two.
     pub served_address: Option<IpAddr>,
+    /// The zone in which the page reads its local days and times.
+    pub time_zone: TimeZone,
     /// CPU-time work budget of the worker process tree; for a followed page, of its opening and
     /// again of what it does after each word of the server. The wall clock bounds only a worker
     /// that stops progressing, at a fixed multiple of this budget, so machine load does not
@@ -355,6 +369,7 @@ impl Default for BrowserlessExecutionJob {
             shell_classic_scripts: false,
             served: false,
             served_address: None,
+            time_zone: TimeZone::Utc,
             timeout: Duration::from_secs(10),
             wall_backstop: None,
             memory_cap_bytes: 384 * 1024 * 1024,

@@ -65,6 +65,7 @@ pub struct ExecuteOptions {
     pub served: bool,
     /// The address of that server, which can be named `localhost`.
     pub served_address: Option<IpAddr>,
+    pub time_zone: dui_ports::TimeZone,
     pub module: Option<String>,
     pub virtual_clock: bool,
     pub bootstrap_js: Option<PathBuf>,
