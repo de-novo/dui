@@ -109,8 +109,11 @@ struct Dom {
     history: window::History,
     observers: observers::Agent,
     custom: custom::Registry,
-    /// Whether there was an `<iframe>`.
-    has_frames: bool,
+    /// Whether there was an element that says when it loaded, an `<iframe>` or a `<style>`.
+    has_loads: bool,
+    /// Whether an element got a shadow tree.
+    has_shadows: bool,
+    slots: shadow::Slots,
     /// Changes with each write to the tree or to an attribute.
     version: u64,
     /// Each text that was the `id` or the `name` of an element. Not all of them still are.
