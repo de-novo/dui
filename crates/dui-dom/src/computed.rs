@@ -140,7 +140,7 @@ fn has_modern_color(text: &str) -> bool {
     all.iter().any(|own| text.contains(own))
 }
 /// `oklch()` and `oklab()` with plain numbers, as Chromium writes them.
-fn perceptual(text: &str) -> Option<String> {
+pub(super) fn perceptual(text: &str) -> Option<String> {
     let text = text.trim_ascii().to_ascii_lowercase();
     let (space, inner) = text.strip_suffix(')')?.split_once('(')?;
     let polar = match space {
@@ -305,7 +305,18 @@ pub fn number(value: f64) -> String {
     if value == 0.0 || !value.is_finite() {
         return "0".into();
     }
-    let digits = (5 - value.abs().log10().floor() as i32).clamp(0, 12) as usize;
+    if value.fract() == 0.0 && value.abs() < 1_000_000.0 {
+        return value.to_string();
+    }
+    // Choose the notation after rounding. Even 999999.9 becomes 1e+06.
+    let scientific = format!("{value:.5e}");
+    let (mantissa, power) = scientific.split_once('e').expect("finite exponential");
+    let exponent = power.parse::<i32>().expect("decimal exponent");
+    if !(-4..6).contains(&exponent) {
+        let short = mantissa.trim_end_matches('0').trim_end_matches('.');
+        return format!("{short}e{exponent:+03}");
+    }
+    let digits = (5 - exponent) as usize;
     let text = format!("{value:.digits$}");
     if text.contains('.') {
         text.trim_end_matches('0').trim_end_matches('.').to_owned()
@@ -317,7 +328,7 @@ fn pixels(text: &str) -> Option<f64> {
     text.strip_suffix("px")?.parse().ok()
 }
 /// `#rrggbbaa` as `rgba(…)`.
-fn rgb(hex: &str) -> Option<String> {
+pub(super) fn rgb(hex: &str) -> Option<String> {
     let byte = |at: usize| u8::from_str_radix(hex.get(at..at + 2)?, 16).ok();
     let (r, g, b) = (byte(1)?, byte(3)?, byte(5)?);
     let Some(alpha) = byte(7).filter(|alpha| *alpha != 255) else {
@@ -1093,6 +1104,11 @@ impl Dom {
         value: &m::StyleValue,
         text: Option<&str>,
     ) -> Answer<String> {
+        if name == "aspect-ratio"
+            && let Some(ratio) = text.and_then(super::style::ratio)
+        {
+            return Ok(ratio);
+        }
         let keyword = match value {
             m::StyleValue::Keyword { value } => Some(value.as_str()),
             _ => None,

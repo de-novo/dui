@@ -21,7 +21,6 @@ src/lib.rs: tests::fonts::shorthand_selects_the_live_face_and_keeps_syntax_error
 src/lib.rs: tests::fonts::source_hints_caps_and_repeated_network_observations_survive_loading
 src/lib.rs: tests::limits::an_observer_of_garbage_in_a_frame_or_a_worker_counts
 src/lib.rs: tests::limits::registries_of_frames_and_workers_call_back_in_the_same_order
-src/lib.rs: tests::limits::the_signal_of_a_request_fixes_the_later_checkpoints
 src/lib.rs: tests::rendered_text::fragment_offsets_preserve_surrogates
 src/lib.rs: tests::scheduling::messages::an_inherited_frame_origin_uses_the_surrounding_document_for_delivery
 src/lib.rs: tests::scheduling::queue::cancellation_checks_the_realm_and_task_kind
