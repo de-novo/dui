@@ -297,7 +297,7 @@ pub(super) fn draw(cell: &Value) -> Result<Value> {
         model["tokens"] = json!([{"id":TOKEN,"name":"cellToken","group":"other","value":row.sample,"syntax":"theme","location":location()}]);
     }
     let mapping = format!(
-        "adapter writes the model value as the CSS {} of the same meaning",
+        "reference page writes the model value as the CSS {} of the same meaning",
         css_name(property)
     );
     Ok(json!({"cell":id,"model":model,"spec":spec,"mapping":mapping}))

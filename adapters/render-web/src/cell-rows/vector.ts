@@ -114,7 +114,7 @@ function geometryRows(): Record<string, CellRow> {
         ]),
       css: () => [],
       attributes: viewBoxAttribute,
-      mapping: "adapter writes the model view box as the SVG viewBox attribute of the drawing",
+      mapping: "reference page writes the model view box as the SVG viewBox attribute of the drawing",
     }),
     transformReferenceBox: simple("transform-box", {
       value: "fillBox",

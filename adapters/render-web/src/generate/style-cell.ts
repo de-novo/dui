@@ -48,59 +48,59 @@ function tokenFor(value: Json): Json[] {
 export function mappingFor(property: string): string {
   const custom: Record<string, string> = {
     direction:
-      "adapter maps row/column/row-reverse/column-reverse to flex direction and overlay to a single-cell grid",
+      "reference page maps row/column/row-reverse/column-reverse to flex direction and overlay to a single-cell grid",
     gridColumnMinimum:
-      "adapter expands the neutral auto-fit minimum or single track to grid-template-columns",
-    dotRadius: "adapter composes the neutral dot pattern as a radial-gradient tile",
-    dotColor: "adapter composes the neutral dot pattern as a radial-gradient tile",
-    tileWidth: "adapter composes the neutral dot pattern as a radial-gradient tile",
-    tileHeight: "adapter composes the neutral dot pattern as a radial-gradient tile",
+      "reference page expands the neutral auto-fit minimum or single track to grid-template-columns",
+    dotRadius: "reference page composes the neutral dot pattern as a radial-gradient tile",
+    dotColor: "reference page composes the neutral dot pattern as a radial-gradient tile",
+    tileWidth: "reference page composes the neutral dot pattern as a radial-gradient tile",
+    tileHeight: "reference page composes the neutral dot pattern as a radial-gradient tile",
     shadowX:
-      "adapter composes the five neutral shadow fields into one CSS box-shadow layer when boxShadow is absent",
+      "reference page composes the five neutral shadow fields into one CSS box-shadow layer when boxShadow is absent",
     shadowY:
-      "adapter composes the five neutral shadow fields into one CSS box-shadow layer when boxShadow is absent",
+      "reference page composes the five neutral shadow fields into one CSS box-shadow layer when boxShadow is absent",
     shadowBlur:
-      "adapter composes the five neutral shadow fields into one CSS box-shadow layer when boxShadow is absent",
+      "reference page composes the five neutral shadow fields into one CSS box-shadow layer when boxShadow is absent",
     shadowSpread:
-      "adapter composes the five neutral shadow fields into one CSS box-shadow layer when boxShadow is absent",
+      "reference page composes the five neutral shadow fields into one CSS box-shadow layer when boxShadow is absent",
     shadowColor:
-      "adapter composes the five neutral shadow fields into one CSS box-shadow layer when boxShadow is absent",
-    writingDirection: "adapter maps the neutral writing direction to the CSS direction property",
+      "reference page composes the five neutral shadow fields into one CSS box-shadow layer when boxShadow is absent",
+    writingDirection: "reference page maps the neutral writing direction to the CSS direction property",
     listStyleType:
-      "adapter draws the expanded marker content and counter identity as a ::marker; cyclic symbolic identities use the browser's UA-chosen symbolic geometry rather than the source declaration",
+      "reference page draws the expanded marker content and counter identity as a ::marker; cyclic symbolic identities use the browser's UA-chosen symbolic geometry rather than the source declaration",
     listStylePosition:
-      "adapter positions the expanded ::marker inside or outside from marker evidence rather than passing through the source declaration",
+      "reference page positions the expanded ::marker inside or outside from marker evidence rather than passing through the source declaration",
     columnCount:
-      "adapter manually places proven whole block children in multi-column containers and leaves fragmentation unresolved",
+      "reference page manually places proven whole block children in multi-column containers and leaves fragmentation unresolved",
     columnWidth:
-      "adapter manually places proven whole block children in multi-column containers and leaves fragmentation unresolved",
+      "reference page manually places proven whole block children in multi-column containers and leaves fragmentation unresolved",
     columnFill:
-      "adapter manually places proven whole block children in multi-column containers and leaves fragmentation unresolved",
+      "reference page manually places proven whole block children in multi-column containers and leaves fragmentation unresolved",
     columnSpan:
-      "adapter exposes column spanning on children; span-all fragmentation stays explicitly unresolved",
+      "reference page exposes column spanning on children; span-all fragmentation stays explicitly unresolved",
     breakInside:
-      "adapter uses break avoidance as evidence that a multicol child is whole; breakable content stays explicitly unresolved",
+      "reference page uses break avoidance as evidence that a multicol child is whole; breakable content stays explicitly unresolved",
     maxLines:
-      "adapter draws maxLines with the legacy vertical -webkit-box clamp (CSS Overflow 4 §webkit-line-clamp) and clips block-axis overflow",
+      "reference page draws maxLines with the legacy vertical -webkit-box clamp (CSS Overflow 4 §webkit-line-clamp) and clips block-axis overflow",
     blockEllipsis:
-      "adapter draws an ellipsis with the legacy clamp, and a clamp without one with a block size of `maxLines` lines",
-    inlineTruncation: "adapter maps the neutral inline truncation mode to CSS text-overflow",
+      "reference page draws an ellipsis with the legacy clamp, and a clamp without one with a block size of `maxLines` lines",
+    inlineTruncation: "reference page maps the neutral inline truncation mode to CSS text-overflow",
     lineSpacing:
-      "adapter implements extra line spacing in addition to lineHeight when CSS has no separate property",
+      "reference page implements extra line spacing in addition to lineHeight when CSS has no separate property",
     transform:
-      "adapter emits transform operations in reverse CSS order so the model order is the visible operation order",
+      "reference page emits transform operations in reverse CSS order so the model order is the visible operation order",
     clipShape:
-      "adapter serializes the neutral clip shape back to the CSS clip-path basic shape it means; a multi-shape intersection is reported unsupported instead of drawn unclipped",
+      "reference page serializes the neutral clip shape back to the CSS clip-path basic shape it means; a multi-shape intersection is reported unsupported instead of drawn unclipped",
     fillPaint:
-      "adapter writes the model fill paint as the CSS fill property; markup presentation attributes never reach the reconstructed element",
+      "reference page writes the model fill paint as the CSS fill property; markup presentation attributes never reach the reconstructed element",
     strokePaint:
-      "adapter writes the model stroke paint as the CSS stroke property; markup presentation attributes never reach the reconstructed element",
+      "reference page writes the model stroke paint as the CSS stroke property; markup presentation attributes never reach the reconstructed element",
     strokeDashArray:
-      "adapter serializes the neutral dash pattern as the space-separated CSS stroke-dasharray list it means",
+      "reference page serializes the neutral dash pattern as the space-separated CSS stroke-dasharray list it means",
     replacedContentFit:
-      "adapter serializes the neutral replaced-content fit to object-fit only when the natural dimensions needed by the fit are proven; otherwise the fit is unresolved",
+      "reference page serializes the neutral replaced-content fit to object-fit only when the natural dimensions needed by the fit are proven; otherwise the fit is unresolved",
     replacedContentPosition:
-      "adapter serializes the neutral two-axis replaced-content position to object-position after the fit is proven",
+      "reference page serializes the neutral two-axis replaced-content position to object-position after the fit is proven",
   };
   return (
     custom[property] ??

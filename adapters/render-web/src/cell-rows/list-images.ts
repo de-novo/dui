@@ -32,7 +32,7 @@ export function listImageRows(): Record<string, CellRow> {
           return image ? [`list-style-image: ${image}`] : [];
         },
         mapping:
-          "adapter draws the model's list marker image as the CSS list-style-image of the same picture",
+          "reference page draws the model's list marker image as the CSS list-style-image of the same picture",
       },
       "list-style-image",
     ),

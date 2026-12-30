@@ -55704,196 +55704,6 @@
     },
     {
       "affectsGeometry": true,
-      "canonicalCssProperty": "text-orientation",
-      "cssInputNames": [
-        "-webkit-text-orientation",
-        "all",
-        "text-orientation"
-      ],
-      "directChromeCssInputNames": [
-        "text-orientation"
-      ],
-      "effectClasses": [
-        "conservative"
-      ],
-      "effectDetails": [
-        {
-          "affectsLayout": true,
-          "affectsPaint": true,
-          "category": "conservative",
-          "classified": false,
-          "cssProperty": "-webkit-text-orientation"
-        },
-        {
-          "affectsLayout": true,
-          "affectsPaint": true,
-          "category": "conservative",
-          "classified": false,
-          "cssProperty": "all"
-        },
-        {
-          "affectsLayout": true,
-          "affectsPaint": true,
-          "category": "conservative",
-          "classified": false,
-          "cssProperty": "text-orientation"
-        }
-      ],
-      "effectiveChromeCssInputNames": [
-        "-webkit-text-orientation",
-        "all",
-        "text-orientation"
-      ],
-      "gpuiExamples": {
-        "chrome": 5,
-        "concretePlaceholder": 0,
-        "nativeHost": 0,
-        "noOfficialProof": 0,
-        "otherUnsupported": 0,
-        "placeholder": 1,
-        "unattributed": 0,
-        "unresolved": 1
-      },
-      "hostComparisons": {},
-      "inherited": true,
-      "property": "verticalGlyphOrientation",
-      "renderers": {
-        "android": {
-          "supported": 0,
-          "total": 0
-        },
-        "gpui": {
-          "supported": 5,
-          "total": 6
-        },
-        "gtk": {
-          "supported": 0,
-          "total": 0
-        },
-        "ios": {
-          "supported": 0,
-          "total": 0
-        },
-        "macos-appkit": {
-          "supported": 0,
-          "total": 0
-        },
-        "macos-swiftui": {
-          "supported": 0,
-          "total": 0
-        },
-        "web": {
-          "supported": 5,
-          "total": 6
-        }
-      },
-      "sourceInputs": {
-        "Web": [
-          "-webkit-text-orientation",
-          "all",
-          "text-orientation"
-        ]
-      },
-      "viewerCssProperty": null,
-      "webResetOnly": false
-    },
-    {
-      "affectsGeometry": true,
-      "canonicalCssProperty": "text-combine-upright",
-      "cssInputNames": [
-        "-webkit-text-combine",
-        "all",
-        "text-combine-upright"
-      ],
-      "directChromeCssInputNames": [
-        "text-combine-upright"
-      ],
-      "effectClasses": [
-        "conservative"
-      ],
-      "effectDetails": [
-        {
-          "affectsLayout": true,
-          "affectsPaint": true,
-          "category": "conservative",
-          "classified": false,
-          "cssProperty": "-webkit-text-combine"
-        },
-        {
-          "affectsLayout": true,
-          "affectsPaint": true,
-          "category": "conservative",
-          "classified": false,
-          "cssProperty": "all"
-        },
-        {
-          "affectsLayout": true,
-          "affectsPaint": true,
-          "category": "conservative",
-          "classified": false,
-          "cssProperty": "text-combine-upright"
-        }
-      ],
-      "effectiveChromeCssInputNames": [
-        "-webkit-text-combine",
-        "all",
-        "text-combine-upright"
-      ],
-      "gpuiExamples": {
-        "chrome": 4,
-        "concretePlaceholder": 0,
-        "nativeHost": 0,
-        "noOfficialProof": 3,
-        "otherUnsupported": 0,
-        "placeholder": 1,
-        "unattributed": 0,
-        "unresolved": 1
-      },
-      "hostComparisons": {},
-      "inherited": true,
-      "property": "combinedUprightText",
-      "renderers": {
-        "android": {
-          "supported": 0,
-          "total": 0
-        },
-        "gpui": {
-          "supported": 4,
-          "total": 8
-        },
-        "gtk": {
-          "supported": 0,
-          "total": 0
-        },
-        "ios": {
-          "supported": 0,
-          "total": 0
-        },
-        "macos-appkit": {
-          "supported": 0,
-          "total": 0
-        },
-        "macos-swiftui": {
-          "supported": 0,
-          "total": 0
-        },
-        "web": {
-          "supported": 4,
-          "total": 8
-        }
-      },
-      "sourceInputs": {
-        "Web": [
-          "-webkit-text-combine",
-          "all",
-          "text-combine-upright"
-        ]
-      },
-      "viewerCssProperty": null,
-      "webResetOnly": false
-    },
-    {
-      "affectsGeometry": true,
       "canonicalCssProperty": "unicode-bidi",
       "cssInputNames": [
         "all",
@@ -56637,91 +56447,6 @@
     },
     {
       "affectsGeometry": true,
-      "canonicalCssProperty": "flex-line-count",
-      "cssInputNames": [
-        "all",
-        "flex-line-count"
-      ],
-      "directChromeCssInputNames": [
-        "flex-line-count"
-      ],
-      "effectClasses": [
-        "conservative"
-      ],
-      "effectDetails": [
-        {
-          "affectsLayout": true,
-          "affectsPaint": true,
-          "category": "conservative",
-          "classified": false,
-          "cssProperty": "all"
-        },
-        {
-          "affectsLayout": true,
-          "affectsPaint": true,
-          "category": "conservative",
-          "classified": false,
-          "cssProperty": "flex-line-count"
-        }
-      ],
-      "effectiveChromeCssInputNames": [
-        "all",
-        "flex-line-count"
-      ],
-      "gpuiExamples": {
-        "chrome": 3,
-        "concretePlaceholder": 0,
-        "nativeHost": 0,
-        "noOfficialProof": 0,
-        "otherUnsupported": 0,
-        "placeholder": 1,
-        "unattributed": 0,
-        "unresolved": 1
-      },
-      "hostComparisons": {},
-      "inherited": false,
-      "property": "balancedLineCount",
-      "renderers": {
-        "android": {
-          "supported": 0,
-          "total": 0
-        },
-        "gpui": {
-          "supported": 3,
-          "total": 4
-        },
-        "gtk": {
-          "supported": 0,
-          "total": 0
-        },
-        "ios": {
-          "supported": 0,
-          "total": 0
-        },
-        "macos-appkit": {
-          "supported": 0,
-          "total": 0
-        },
-        "macos-swiftui": {
-          "supported": 0,
-          "total": 0
-        },
-        "web": {
-          "supported": 3,
-          "total": 4
-        }
-      },
-      "sourceInputs": {
-        "Web": [
-          "all",
-          "flex-line-count"
-        ]
-      },
-      "viewerCssProperty": null,
-      "webResetOnly": false
-    },
-    {
-      "affectsGeometry": true,
       "canonicalCssProperty": "contain",
       "cssInputNames": [
         "all",
@@ -57137,461 +56862,6 @@
         "Web": [
           "all",
           "content-visibility"
-        ]
-      },
-      "viewerCssProperty": null,
-      "webResetOnly": false
-    },
-    {
-      "affectsGeometry": true,
-      "canonicalCssProperty": "frame-sizing",
-      "cssInputNames": [
-        "all",
-        "frame-sizing"
-      ],
-      "directChromeCssInputNames": [
-        "frame-sizing"
-      ],
-      "effectClasses": [
-        "conservative"
-      ],
-      "effectDetails": [
-        {
-          "affectsLayout": true,
-          "affectsPaint": true,
-          "category": "conservative",
-          "classified": false,
-          "cssProperty": "all"
-        },
-        {
-          "affectsLayout": true,
-          "affectsPaint": true,
-          "category": "conservative",
-          "classified": false,
-          "cssProperty": "frame-sizing"
-        }
-      ],
-      "effectiveChromeCssInputNames": [
-        "all",
-        "frame-sizing"
-      ],
-      "gpuiExamples": {
-        "chrome": 0,
-        "concretePlaceholder": 0,
-        "nativeHost": 0,
-        "noOfficialProof": 0,
-        "otherUnsupported": 7,
-        "placeholder": 1,
-        "unattributed": 0,
-        "unresolved": 1
-      },
-      "hostComparisons": {},
-      "inherited": false,
-      "property": "embeddedContentSizing",
-      "renderers": {
-        "android": {
-          "supported": 0,
-          "total": 0
-        },
-        "gpui": {
-          "supported": 0,
-          "total": 8
-        },
-        "gtk": {
-          "supported": 0,
-          "total": 0
-        },
-        "ios": {
-          "supported": 0,
-          "total": 0
-        },
-        "macos-appkit": {
-          "supported": 0,
-          "total": 0
-        },
-        "macos-swiftui": {
-          "supported": 0,
-          "total": 0
-        },
-        "web": {
-          "supported": 0,
-          "total": 8
-        }
-      },
-      "sourceInputs": {
-        "Web": [
-          "all",
-          "frame-sizing"
-        ]
-      },
-      "viewerCssProperty": null,
-      "webResetOnly": false
-    },
-    {
-      "affectsGeometry": true,
-      "canonicalCssProperty": "margin-trim",
-      "cssInputNames": [
-        "all",
-        "margin-trim"
-      ],
-      "directChromeCssInputNames": [
-        "margin-trim"
-      ],
-      "effectClasses": [
-        "conservative"
-      ],
-      "effectDetails": [
-        {
-          "affectsLayout": true,
-          "affectsPaint": true,
-          "category": "conservative",
-          "classified": false,
-          "cssProperty": "all"
-        },
-        {
-          "affectsLayout": true,
-          "affectsPaint": true,
-          "category": "conservative",
-          "classified": false,
-          "cssProperty": "margin-trim"
-        }
-      ],
-      "effectiveChromeCssInputNames": [
-        "all",
-        "margin-trim"
-      ],
-      "gpuiExamples": {
-        "chrome": 5,
-        "concretePlaceholder": 0,
-        "nativeHost": 0,
-        "noOfficialProof": 0,
-        "otherUnsupported": 0,
-        "placeholder": 1,
-        "unattributed": 0,
-        "unresolved": 1
-      },
-      "hostComparisons": {},
-      "inherited": false,
-      "property": "marginTrim",
-      "renderers": {
-        "android": {
-          "supported": 0,
-          "total": 0
-        },
-        "gpui": {
-          "supported": 5,
-          "total": 6
-        },
-        "gtk": {
-          "supported": 0,
-          "total": 0
-        },
-        "ios": {
-          "supported": 0,
-          "total": 0
-        },
-        "macos-appkit": {
-          "supported": 0,
-          "total": 0
-        },
-        "macos-swiftui": {
-          "supported": 0,
-          "total": 0
-        },
-        "web": {
-          "supported": 5,
-          "total": 6
-        }
-      },
-      "sourceInputs": {
-        "Web": [
-          "all",
-          "margin-trim"
-        ]
-      },
-      "viewerCssProperty": null,
-      "webResetOnly": false
-    },
-    {
-      "affectsGeometry": true,
-      "canonicalCssProperty": "shape-margin",
-      "cssInputNames": [
-        "-webkit-shape-margin",
-        "all",
-        "shape-margin"
-      ],
-      "directChromeCssInputNames": [
-        "shape-margin"
-      ],
-      "effectClasses": [
-        "conservative"
-      ],
-      "effectDetails": [
-        {
-          "affectsLayout": true,
-          "affectsPaint": true,
-          "category": "conservative",
-          "classified": false,
-          "cssProperty": "-webkit-shape-margin"
-        },
-        {
-          "affectsLayout": true,
-          "affectsPaint": true,
-          "category": "conservative",
-          "classified": false,
-          "cssProperty": "all"
-        },
-        {
-          "affectsLayout": true,
-          "affectsPaint": true,
-          "category": "conservative",
-          "classified": false,
-          "cssProperty": "shape-margin"
-        }
-      ],
-      "effectiveChromeCssInputNames": [
-        "-webkit-shape-margin",
-        "all",
-        "shape-margin"
-      ],
-      "gpuiExamples": {
-        "chrome": 4,
-        "concretePlaceholder": 0,
-        "nativeHost": 0,
-        "noOfficialProof": 0,
-        "otherUnsupported": 32,
-        "placeholder": 1,
-        "unattributed": 0,
-        "unresolved": 1
-      },
-      "hostComparisons": {},
-      "inherited": false,
-      "property": "wrapShapeMargin",
-      "renderers": {
-        "android": {
-          "supported": 0,
-          "total": 0
-        },
-        "gpui": {
-          "supported": 4,
-          "total": 37
-        },
-        "gtk": {
-          "supported": 0,
-          "total": 0
-        },
-        "ios": {
-          "supported": 0,
-          "total": 0
-        },
-        "macos-appkit": {
-          "supported": 0,
-          "total": 0
-        },
-        "macos-swiftui": {
-          "supported": 0,
-          "total": 0
-        },
-        "web": {
-          "supported": 4,
-          "total": 37
-        }
-      },
-      "sourceInputs": {
-        "Web": [
-          "-webkit-shape-margin",
-          "all",
-          "shape-margin"
-        ]
-      },
-      "viewerCssProperty": null,
-      "webResetOnly": false
-    },
-    {
-      "affectsGeometry": true,
-      "canonicalCssProperty": "shape-image-threshold",
-      "cssInputNames": [
-        "-webkit-shape-image-threshold",
-        "all",
-        "shape-image-threshold"
-      ],
-      "directChromeCssInputNames": [
-        "shape-image-threshold"
-      ],
-      "effectClasses": [
-        "conservative"
-      ],
-      "effectDetails": [
-        {
-          "affectsLayout": true,
-          "affectsPaint": true,
-          "category": "conservative",
-          "classified": false,
-          "cssProperty": "-webkit-shape-image-threshold"
-        },
-        {
-          "affectsLayout": true,
-          "affectsPaint": true,
-          "category": "conservative",
-          "classified": false,
-          "cssProperty": "all"
-        },
-        {
-          "affectsLayout": true,
-          "affectsPaint": true,
-          "category": "conservative",
-          "classified": false,
-          "cssProperty": "shape-image-threshold"
-        }
-      ],
-      "effectiveChromeCssInputNames": [
-        "-webkit-shape-image-threshold",
-        "all",
-        "shape-image-threshold"
-      ],
-      "gpuiExamples": {
-        "chrome": 0,
-        "concretePlaceholder": 0,
-        "nativeHost": 0,
-        "noOfficialProof": 0,
-        "otherUnsupported": 3,
-        "placeholder": 1,
-        "unattributed": 0,
-        "unresolved": 1
-      },
-      "hostComparisons": {},
-      "inherited": false,
-      "property": "wrapShapeImageThreshold",
-      "renderers": {
-        "android": {
-          "supported": 0,
-          "total": 0
-        },
-        "gpui": {
-          "supported": 0,
-          "total": 4
-        },
-        "gtk": {
-          "supported": 0,
-          "total": 0
-        },
-        "ios": {
-          "supported": 0,
-          "total": 0
-        },
-        "macos-appkit": {
-          "supported": 0,
-          "total": 0
-        },
-        "macos-swiftui": {
-          "supported": 0,
-          "total": 0
-        },
-        "web": {
-          "supported": 0,
-          "total": 4
-        }
-      },
-      "sourceInputs": {
-        "Web": [
-          "-webkit-shape-image-threshold",
-          "all",
-          "shape-image-threshold"
-        ]
-      },
-      "viewerCssProperty": null,
-      "webResetOnly": false
-    },
-    {
-      "affectsGeometry": true,
-      "canonicalCssProperty": "shape-outside",
-      "cssInputNames": [
-        "-webkit-shape-outside",
-        "all",
-        "shape-outside"
-      ],
-      "directChromeCssInputNames": [
-        "shape-outside"
-      ],
-      "effectClasses": [
-        "conservative"
-      ],
-      "effectDetails": [
-        {
-          "affectsLayout": true,
-          "affectsPaint": true,
-          "category": "conservative",
-          "classified": false,
-          "cssProperty": "-webkit-shape-outside"
-        },
-        {
-          "affectsLayout": true,
-          "affectsPaint": true,
-          "category": "conservative",
-          "classified": false,
-          "cssProperty": "all"
-        },
-        {
-          "affectsLayout": true,
-          "affectsPaint": true,
-          "category": "conservative",
-          "classified": false,
-          "cssProperty": "shape-outside"
-        }
-      ],
-      "effectiveChromeCssInputNames": [
-        "-webkit-shape-outside",
-        "all",
-        "shape-outside"
-      ],
-      "gpuiExamples": {
-        "chrome": 2,
-        "concretePlaceholder": 0,
-        "nativeHost": 0,
-        "noOfficialProof": 0,
-        "otherUnsupported": 13,
-        "placeholder": 1,
-        "unattributed": 0,
-        "unresolved": 1
-      },
-      "hostComparisons": {},
-      "inherited": false,
-      "property": "wrapShape",
-      "renderers": {
-        "android": {
-          "supported": 0,
-          "total": 0
-        },
-        "gpui": {
-          "supported": 2,
-          "total": 16
-        },
-        "gtk": {
-          "supported": 0,
-          "total": 0
-        },
-        "ios": {
-          "supported": 0,
-          "total": 0
-        },
-        "macos-appkit": {
-          "supported": 0,
-          "total": 0
-        },
-        "macos-swiftui": {
-          "supported": 0,
-          "total": 0
-        },
-        "web": {
-          "supported": 2,
-          "total": 16
-        }
-      },
-      "sourceInputs": {
-        "Web": [
-          "-webkit-shape-outside",
-          "all",
-          "shape-outside"
         ]
       },
       "viewerCssProperty": null,
@@ -62592,101 +61862,6 @@
     },
     {
       "affectsGeometry": true,
-      "canonicalCssProperty": "font-synthesis-small-caps",
-      "cssInputNames": [
-        "all",
-        "font-synthesis",
-        "font-synthesis-small-caps"
-      ],
-      "directChromeCssInputNames": [
-        "font-synthesis-small-caps"
-      ],
-      "effectClasses": [
-        "conservative"
-      ],
-      "effectDetails": [
-        {
-          "affectsLayout": true,
-          "affectsPaint": true,
-          "category": "conservative",
-          "classified": false,
-          "cssProperty": "all"
-        },
-        {
-          "affectsLayout": true,
-          "affectsPaint": true,
-          "category": "conservative",
-          "classified": false,
-          "cssProperty": "font-synthesis"
-        },
-        {
-          "affectsLayout": true,
-          "affectsPaint": true,
-          "category": "conservative",
-          "classified": false,
-          "cssProperty": "font-synthesis-small-caps"
-        }
-      ],
-      "effectiveChromeCssInputNames": [
-        "all",
-        "font-synthesis",
-        "font-synthesis-small-caps"
-      ],
-      "gpuiExamples": {
-        "chrome": 4,
-        "concretePlaceholder": 0,
-        "nativeHost": 0,
-        "noOfficialProof": 0,
-        "otherUnsupported": 0,
-        "placeholder": 1,
-        "unattributed": 0,
-        "unresolved": 1
-      },
-      "hostComparisons": {},
-      "inherited": true,
-      "property": "fontSynthesisSmallCaps",
-      "renderers": {
-        "android": {
-          "supported": 0,
-          "total": 0
-        },
-        "gpui": {
-          "supported": 4,
-          "total": 5
-        },
-        "gtk": {
-          "supported": 0,
-          "total": 0
-        },
-        "ios": {
-          "supported": 0,
-          "total": 0
-        },
-        "macos-appkit": {
-          "supported": 0,
-          "total": 0
-        },
-        "macos-swiftui": {
-          "supported": 0,
-          "total": 0
-        },
-        "web": {
-          "supported": 4,
-          "total": 5
-        }
-      },
-      "sourceInputs": {
-        "Web": [
-          "all",
-          "font-synthesis",
-          "font-synthesis-small-caps"
-        ]
-      },
-      "viewerCssProperty": null,
-      "webResetOnly": false
-    },
-    {
-      "affectsGeometry": true,
       "canonicalCssProperty": null,
       "cssInputNames": [
         "font",
@@ -62864,238 +62039,6 @@
         "Web": [
           "all",
           "font-synthesis"
-        ]
-      },
-      "viewerCssProperty": null,
-      "webResetOnly": false
-    },
-    {
-      "affectsGeometry": false,
-      "canonicalCssProperty": "font-palette",
-      "cssInputNames": [
-        "all",
-        "font-palette"
-      ],
-      "directChromeCssInputNames": [
-        "font-palette"
-      ],
-      "effectClasses": [
-        "conservative",
-        "paint"
-      ],
-      "effectDetails": [
-        {
-          "affectsLayout": true,
-          "affectsPaint": true,
-          "category": "conservative",
-          "classified": false,
-          "cssProperty": "all"
-        },
-        {
-          "affectsLayout": false,
-          "affectsPaint": true,
-          "category": "paint",
-          "classified": true,
-          "cssProperty": "font-palette"
-        }
-      ],
-      "effectiveChromeCssInputNames": [
-        "all",
-        "font-palette"
-      ],
-      "gpuiExamples": {
-        "chrome": 5,
-        "concretePlaceholder": 0,
-        "nativeHost": 0,
-        "noOfficialProof": 0,
-        "otherUnsupported": 0,
-        "placeholder": 1,
-        "unattributed": 0,
-        "unresolved": 1
-      },
-      "hostComparisons": {},
-      "inherited": true,
-      "property": "fontPalette",
-      "renderers": {
-        "android": {
-          "supported": 0,
-          "total": 0
-        },
-        "gpui": {
-          "supported": 5,
-          "total": 6
-        },
-        "gtk": {
-          "supported": 0,
-          "total": 0
-        },
-        "ios": {
-          "supported": 0,
-          "total": 0
-        },
-        "macos-appkit": {
-          "supported": 0,
-          "total": 0
-        },
-        "macos-swiftui": {
-          "supported": 0,
-          "total": 0
-        },
-        "web": {
-          "supported": 5,
-          "total": 6
-        }
-      },
-      "sourceInputs": {
-        "Web": [
-          "all",
-          "font-palette"
-        ]
-      },
-      "viewerCssProperty": null,
-      "webResetOnly": false
-    },
-    {
-      "affectsGeometry": true,
-      "canonicalCssProperty": null,
-      "cssInputNames": [
-        "font-size-adjust"
-      ],
-      "directChromeCssInputNames": [],
-      "effectClasses": [
-        "conservative"
-      ],
-      "effectDetails": [
-        {
-          "affectsLayout": true,
-          "affectsPaint": true,
-          "category": "conservative",
-          "classified": false,
-          "cssProperty": "font-size-adjust"
-        }
-      ],
-      "effectiveChromeCssInputNames": [
-        "font-size-adjust"
-      ],
-      "gpuiExamples": {
-        "chrome": 5,
-        "concretePlaceholder": 0,
-        "nativeHost": 0,
-        "noOfficialProof": 0,
-        "otherUnsupported": 0,
-        "placeholder": 1,
-        "unattributed": 0,
-        "unresolved": 1
-      },
-      "hostComparisons": {},
-      "inherited": true,
-      "property": "fontSizeAdjust",
-      "renderers": {
-        "android": {
-          "supported": 0,
-          "total": 0
-        },
-        "gpui": {
-          "supported": 5,
-          "total": 6
-        },
-        "gtk": {
-          "supported": 0,
-          "total": 0
-        },
-        "ios": {
-          "supported": 0,
-          "total": 0
-        },
-        "macos-appkit": {
-          "supported": 0,
-          "total": 0
-        },
-        "macos-swiftui": {
-          "supported": 0,
-          "total": 0
-        },
-        "web": {
-          "supported": 5,
-          "total": 6
-        }
-      },
-      "sourceInputs": {
-        "Web": [
-          "font-size-adjust"
-        ]
-      },
-      "viewerCssProperty": null,
-      "webResetOnly": false
-    },
-    {
-      "affectsGeometry": true,
-      "canonicalCssProperty": null,
-      "cssInputNames": [
-        "font-size-adjust"
-      ],
-      "directChromeCssInputNames": [],
-      "effectClasses": [
-        "conservative"
-      ],
-      "effectDetails": [
-        {
-          "affectsLayout": true,
-          "affectsPaint": true,
-          "category": "conservative",
-          "classified": false,
-          "cssProperty": "font-size-adjust"
-        }
-      ],
-      "effectiveChromeCssInputNames": [
-        "font-size-adjust"
-      ],
-      "gpuiExamples": {
-        "chrome": 7,
-        "concretePlaceholder": 0,
-        "nativeHost": 0,
-        "noOfficialProof": 0,
-        "otherUnsupported": 0,
-        "placeholder": 1,
-        "unattributed": 0,
-        "unresolved": 1
-      },
-      "hostComparisons": {},
-      "inherited": true,
-      "property": "fontSizeAdjustMetric",
-      "renderers": {
-        "android": {
-          "supported": 0,
-          "total": 0
-        },
-        "gpui": {
-          "supported": 7,
-          "total": 8
-        },
-        "gtk": {
-          "supported": 0,
-          "total": 0
-        },
-        "ios": {
-          "supported": 0,
-          "total": 0
-        },
-        "macos-appkit": {
-          "supported": 0,
-          "total": 0
-        },
-        "macos-swiftui": {
-          "supported": 0,
-          "total": 0
-        },
-        "web": {
-          "supported": 7,
-          "total": 8
-        }
-      },
-      "sourceInputs": {
-        "Web": [
-          "font-size-adjust"
         ]
       },
       "viewerCssProperty": null,
@@ -64187,91 +63130,6 @@
       "sourceInputs": {
         "Web": [
           "initial-letter"
-        ]
-      },
-      "viewerCssProperty": null,
-      "webResetOnly": false
-    },
-    {
-      "affectsGeometry": true,
-      "canonicalCssProperty": "baseline-source",
-      "cssInputNames": [
-        "all",
-        "baseline-source"
-      ],
-      "directChromeCssInputNames": [
-        "baseline-source"
-      ],
-      "effectClasses": [
-        "conservative"
-      ],
-      "effectDetails": [
-        {
-          "affectsLayout": true,
-          "affectsPaint": true,
-          "category": "conservative",
-          "classified": false,
-          "cssProperty": "all"
-        },
-        {
-          "affectsLayout": true,
-          "affectsPaint": true,
-          "category": "conservative",
-          "classified": false,
-          "cssProperty": "baseline-source"
-        }
-      ],
-      "effectiveChromeCssInputNames": [
-        "all",
-        "baseline-source"
-      ],
-      "gpuiExamples": {
-        "chrome": 0,
-        "concretePlaceholder": 0,
-        "nativeHost": 0,
-        "noOfficialProof": 0,
-        "otherUnsupported": 5,
-        "placeholder": 1,
-        "unattributed": 0,
-        "unresolved": 1
-      },
-      "hostComparisons": {},
-      "inherited": false,
-      "property": "baselineSource",
-      "renderers": {
-        "android": {
-          "supported": 0,
-          "total": 0
-        },
-        "gpui": {
-          "supported": 0,
-          "total": 6
-        },
-        "gtk": {
-          "supported": 0,
-          "total": 0
-        },
-        "ios": {
-          "supported": 0,
-          "total": 0
-        },
-        "macos-appkit": {
-          "supported": 0,
-          "total": 0
-        },
-        "macos-swiftui": {
-          "supported": 0,
-          "total": 0
-        },
-        "web": {
-          "supported": 0,
-          "total": 6
-        }
-      },
-      "sourceInputs": {
-        "Web": [
-          "all",
-          "baseline-source"
         ]
       },
       "viewerCssProperty": null,
@@ -85025,6 +83883,27 @@
       "cssProperty": "-webkit-rtl-ordering"
     },
     {
+      "affectsLayout": true,
+      "affectsPaint": true,
+      "category": "conservative",
+      "classified": false,
+      "cssProperty": "-webkit-shape-image-threshold"
+    },
+    {
+      "affectsLayout": true,
+      "affectsPaint": true,
+      "category": "conservative",
+      "classified": false,
+      "cssProperty": "-webkit-shape-margin"
+    },
+    {
+      "affectsLayout": true,
+      "affectsPaint": true,
+      "category": "conservative",
+      "classified": false,
+      "cssProperty": "-webkit-shape-outside"
+    },
+    {
       "affectsLayout": false,
       "affectsPaint": false,
       "category": "interaction",
@@ -85032,11 +83911,53 @@
       "cssProperty": "-webkit-tap-highlight-color"
     },
     {
+      "affectsLayout": true,
+      "affectsPaint": true,
+      "category": "conservative",
+      "classified": false,
+      "cssProperty": "-webkit-text-combine"
+    },
+    {
       "affectsLayout": false,
       "affectsPaint": false,
       "category": "engine-readout",
       "classified": true,
       "cssProperty": "-webkit-text-decorations-in-effect"
+    },
+    {
+      "affectsLayout": true,
+      "affectsPaint": true,
+      "category": "conservative",
+      "classified": false,
+      "cssProperty": "-webkit-text-emphasis"
+    },
+    {
+      "affectsLayout": true,
+      "affectsPaint": true,
+      "category": "conservative",
+      "classified": false,
+      "cssProperty": "-webkit-text-emphasis-color"
+    },
+    {
+      "affectsLayout": true,
+      "affectsPaint": true,
+      "category": "conservative",
+      "classified": false,
+      "cssProperty": "-webkit-text-emphasis-position"
+    },
+    {
+      "affectsLayout": true,
+      "affectsPaint": true,
+      "category": "conservative",
+      "classified": false,
+      "cssProperty": "-webkit-text-emphasis-style"
+    },
+    {
+      "affectsLayout": true,
+      "affectsPaint": true,
+      "category": "conservative",
+      "classified": false,
+      "cssProperty": "-webkit-text-orientation"
     },
     {
       "affectsLayout": false,
@@ -85221,6 +84142,13 @@
       "cssProperty": "baseline-shift"
     },
     {
+      "affectsLayout": true,
+      "affectsPaint": false,
+      "category": "retired",
+      "classified": true,
+      "cssProperty": "baseline-source"
+    },
+    {
       "affectsLayout": false,
       "affectsPaint": false,
       "category": "hint",
@@ -85285,10 +84213,45 @@
     },
     {
       "affectsLayout": true,
+      "affectsPaint": false,
+      "category": "retired",
+      "classified": true,
+      "cssProperty": "flex-line-count"
+    },
+    {
+      "affectsLayout": true,
       "affectsPaint": true,
       "category": "font-shaping",
       "classified": true,
       "cssProperty": "font-language-override"
+    },
+    {
+      "affectsLayout": false,
+      "affectsPaint": true,
+      "category": "paint",
+      "classified": true,
+      "cssProperty": "font-palette"
+    },
+    {
+      "affectsLayout": true,
+      "affectsPaint": true,
+      "category": "retired",
+      "classified": true,
+      "cssProperty": "font-size-adjust"
+    },
+    {
+      "affectsLayout": true,
+      "affectsPaint": true,
+      "category": "retired",
+      "classified": true,
+      "cssProperty": "font-synthesis-small-caps"
+    },
+    {
+      "affectsLayout": true,
+      "affectsPaint": false,
+      "category": "retired",
+      "classified": true,
+      "cssProperty": "frame-sizing"
     },
     {
       "affectsLayout": false,
@@ -85324,6 +84287,13 @@
       "category": "transition",
       "classified": true,
       "cssProperty": "interpolate-size"
+    },
+    {
+      "affectsLayout": true,
+      "affectsPaint": false,
+      "category": "retired",
+      "classified": true,
+      "cssProperty": "margin-trim"
     },
     {
       "affectsLayout": false,
@@ -85466,6 +84436,27 @@
       "cssProperty": "scroll-timeline-name"
     },
     {
+      "affectsLayout": true,
+      "affectsPaint": false,
+      "category": "retired",
+      "classified": true,
+      "cssProperty": "shape-image-threshold"
+    },
+    {
+      "affectsLayout": true,
+      "affectsPaint": false,
+      "category": "retired",
+      "classified": true,
+      "cssProperty": "shape-margin"
+    },
+    {
+      "affectsLayout": true,
+      "affectsPaint": false,
+      "category": "retired",
+      "classified": true,
+      "cssProperty": "shape-outside"
+    },
+    {
       "affectsLayout": false,
       "affectsPaint": false,
       "category": "print",
@@ -85478,6 +84469,55 @@
       "category": "aural",
       "classified": true,
       "cssProperty": "speak"
+    },
+    {
+      "affectsLayout": true,
+      "affectsPaint": true,
+      "category": "retired",
+      "classified": true,
+      "cssProperty": "text-combine-upright"
+    },
+    {
+      "affectsLayout": false,
+      "affectsPaint": true,
+      "category": "paint",
+      "classified": true,
+      "cssProperty": "text-decoration-inset"
+    },
+    {
+      "affectsLayout": true,
+      "affectsPaint": true,
+      "category": "conservative",
+      "classified": false,
+      "cssProperty": "text-emphasis"
+    },
+    {
+      "affectsLayout": false,
+      "affectsPaint": true,
+      "category": "paint",
+      "classified": true,
+      "cssProperty": "text-emphasis-color"
+    },
+    {
+      "affectsLayout": true,
+      "affectsPaint": true,
+      "category": "retired",
+      "classified": true,
+      "cssProperty": "text-emphasis-position"
+    },
+    {
+      "affectsLayout": true,
+      "affectsPaint": true,
+      "category": "retired",
+      "classified": true,
+      "cssProperty": "text-emphasis-style"
+    },
+    {
+      "affectsLayout": true,
+      "affectsPaint": true,
+      "category": "retired",
+      "classified": true,
+      "cssProperty": "text-orientation"
     },
     {
       "affectsLayout": true,
@@ -85698,21 +84738,21 @@
       "style.shadowY=length:percent"
     ],
     "gpuiChromeTestable": {
-      "noWebForm": 639,
-      "placeholder": 563,
+      "noWebForm": 636,
+      "placeholder": 545,
       "referenceCannotDraw": 47,
-      "supported": 7318,
-      "total": 7514
+      "supported": 7314,
+      "total": 7462
     },
     "gpuiExamples": {
-      "chrome": 5549,
+      "chrome": 5545,
       "concretePlaceholder": 10,
       "nativeHost": 1769,
-      "noOfficialProof": 685,
-      "otherUnsupported": 196,
-      "placeholder": 548,
+      "noOfficialProof": 683,
+      "otherUnsupported": 148,
+      "placeholder": 545,
       "unattributed": 0,
-      "unresolved": 553
+      "unresolved": 535
     },
     "hostComparisons": {
       "byPlatform": {
@@ -85786,16 +84826,16 @@
       "variants": 48
     },
     "inputConverterRegistryEntries": 19,
-    "modelProperties": 538,
-    "modelPropertiesWithoutRendererSupport": 62,
+    "modelProperties": 535,
+    "modelPropertiesWithoutRendererSupport": 61,
     "renderers": {
       "android": {
         "supported": 211,
         "total": 1623
       },
       "gpui": {
-        "supported": 7318,
-        "total": 8747
+        "supported": 7314,
+        "total": 8690
       },
       "gtk": {
         "supported": 448,
@@ -85814,8 +84854,8 @@
         "total": 1589
       },
       "web": {
-        "supported": 5560,
-        "total": 8747
+        "supported": 5554,
+        "total": 8690
       }
     },
     "sourcePlatforms": {
@@ -86047,27 +85087,27 @@
       "Web": {
         "aliases": 0,
         "bundles": 0,
-        "dedicatedProperties": 334,
+        "dedicatedProperties": 316,
         "gpuiExamples": {
-          "chrome": 4839,
+          "chrome": 4833,
           "concretePlaceholder": 10,
           "nativeHost": 18,
           "noOfficialProof": 183,
-          "otherUnsupported": 186,
-          "placeholder": 333,
+          "otherUnsupported": 138,
+          "placeholder": 330,
           "unattributed": 0,
-          "unresolved": 338
+          "unresolved": 320
         },
-        "linked": 617,
-        "mappedProperties": 338,
+        "linked": 591,
+        "mappedProperties": 320,
         "noGpuiData": 0,
         "noWrites": 0,
-        "noneSupportedGpui": 21,
-        "partialGpui": 52,
+        "noneSupportedGpui": 20,
+        "partialGpui": 50,
         "registered": 733,
         "resetOnly": 4,
-        "unconverted": 136,
-        "withoutGpuiExample": 25
+        "unconverted": 142,
+        "withoutGpuiExample": 24
       },
       "WinUI": {
         "aliases": 10,
@@ -86178,6 +85218,6 @@
         "withoutGpuiExample": 8
       }
     },
-    "unmappedChromeProperties": 116
+    "unmappedChromeProperties": 142
   }
 }

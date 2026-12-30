@@ -290,10 +290,10 @@ pub(super) fn draw(cell: &Value) -> Result<Value> {
         model["tokens"] = json!([{"id":TOKEN,"name":"cellToken","group":"other","value":scene.sample,"syntax":"theme","location":location()}]);
     }
     let css = word(&row["css"]);
-    let mapping = if css.starts_with("adapter ") {
+    let mapping = if css.starts_with("reference page ") {
         css.to_owned()
     } else {
-        format!("adapter writes the model value as the CSS {css} of the same meaning")
+        format!("reference page writes the model value as the CSS {css} of the same meaning")
     };
     Ok(json!({"cell":id,"model":model,"spec":spec,"mapping":mapping}))
 }

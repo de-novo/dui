@@ -129,7 +129,7 @@ function elevationCss(values: Record<string, Json>): string[] {
 
 function raisedRows(): Record<string, CellRow> {
   const raised = (style: Style) => card({ background: "#ffffff", borderRadius: "12px", ...style });
-  const mapping = "adapter writes the published Material elevation level as two CSS box shadows";
+  const mapping = "reference page writes the published Material elevation level as two CSS box shadows";
   return {
     elevation: row({
       value: "6px",

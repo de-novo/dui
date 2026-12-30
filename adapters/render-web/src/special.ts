@@ -598,12 +598,12 @@ export function buildSpecialCell(
     return {
       ...placeholderCell(cell, { kind: "length", value: 30, unit: "percent" }, boxScene()),
       mapping:
-        "adapter reports a percentage the property has no base for and draws a labelled placeholder",
+        "reference page reports a percentage the property has no base for and draws a labelled placeholder",
     };
   if (cell.group === "style" && cell.value?.kind === "unresolved") {
     return {
       ...unresolvedCell(cell),
-      mapping: "adapter draws an explicit labelled unresolved placeholder",
+      mapping: "reference page draws an explicit labelled unresolved placeholder",
     };
   }
   if (cell.group === "input") {
@@ -620,23 +620,23 @@ export function buildSpecialCell(
     return {
       ...whenCell(cell),
       mapping:
-        "adapter evaluates the source-model condition and applies the declaration only when it holds",
+        "reference page evaluates the source-model condition and applies the declaration only when it holds",
     };
   if (cell.group === "role")
     return {
       ...roleCell(cell),
-      mapping: "adapter maps the neutral role to the corresponding standard HTML element",
+      mapping: "reference page maps the neutral role to the corresponding standard HTML element",
     };
   if (cell.group === "node")
     return {
       ...layerCell(cell),
-      mapping: "adapter renders nested layer nodes as nested boxes in model order",
+      mapping: "reference page renders nested layer nodes as nested boxes in model order",
     };
   if (cell.group === "motion.trigger" || cell.group === "motion.easing") {
     return {
       ...motionCell(cell),
       mapping:
-        "adapter implements the motion trigger with Web Animations and fixture-controlled animation time",
+        "reference page implements the motion trigger with Web Animations and fixture-controlled animation time",
     };
   }
   return undefined;

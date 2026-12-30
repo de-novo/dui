@@ -5,7 +5,7 @@
 # GPUI 渲染器
 
 <!-- gpui-column:status:start -->
-> 状态：单元证明列为 实验实现（8776 个单元中 7347 个已证明：其中 5578 个 dui 绘制其模型与 Chrome 相同，1769 个与平台宿主的工具包相同；0 个与 Chrome 绘制其模型的图片不同，196 个与 Chrome 绘制其参考页面的图片不同；685 个无法用 Chrome 或宿主的图片证明，这与 dui 是否绘制它们无关；548 个是绘制为占位符的未解析值），同时提供已发布的 GPUI WebAssembly 查看器（`dui.sh/demo/`、`dui open`）。
+> 状态：单元证明列为 实验实现（8719 个单元中 7343 个已证明：其中 5574 个 dui 绘制其模型与 Chrome 绘制的参考页面相同，1769 个与平台宿主的工具包相同；148 个未通过与 Chrome 的比较；683 个无法用 Chrome 或宿主的图片证明，这与 dui 是否绘制它们无关；545 个是绘制为占位符的未解析值），同时提供已发布的 GPUI WebAssembly 查看器（`dui.sh/demo/`、`dui open`）。
 <!-- gpui-column:status:end -->
 
 GPUI 渲染器适配器是 [`adapters/render-gpui/`](../../adapters/render-gpui/) 中的独立 Rust crate。它读取 schema v1 源模型，并用 Zed 的官方 UI 框架 GPUI 绘制。其单线程 WebAssembly 构建是 `dui.sh/demo/` 和 `dui open` 的已发布浏览器查看器。证明单元的图片由 [`gpui-pictures`](../../tools/check/examples/gpui-pictures/main.rs) 生成，它不打开窗口即可绘制模型，也不属于默认 `dui` 渲染路径。
@@ -150,21 +150,20 @@ WASM SHA-256 `3a82b4702bfdab7991d6c03bfa9c2b8eeffe29176f74548c42cb31226e480a98`�
 ## 当前单元结果
 
 <!-- gpui-column:results:start -->
-清单与 Web column 相同：**8776 个单元**，由 [`adapters/render-web/model-validator`](../../adapters/render-web/model-validator/src/cells.rs) 从模型推导到 [`rules/render/web.json`](../../rules/render/web.json)。[`rules/render/gpui.json`](../../rules/render/gpui.json) 为每个单元给出 [`adapters/render-gpui/fixtures/picture-verdicts.json`](../../adapters/render-gpui/fixtures/picture-verdicts.json) 中已提交图片判定（Google Chrome for Testing 161.0.8219.4，`--line-height 24`）以及 [`adapters/render-gpui/fixtures/platform-verdicts.json`](../../adapters/render-gpui/fixtures/platform-verdicts.json) 中平台宿主证明的结果。
+清单与 Web column 相同：**8719 个单元**，由 [`adapters/render-web/model-validator`](../../adapters/render-web/model-validator/src/cells.rs) 从模型推导到 [`rules/render/web.json`](../../rules/render/web.json)。[`rules/render/gpui.json`](../../rules/render/gpui.json) 为每个单元给出对应 Web 单元的判定以及 [`adapters/render-gpui/fixtures/platform-verdicts.json`](../../adapters/render-gpui/fixtures/platform-verdicts.json) 中平台宿主证明的结果。
 
 | 结果 | 单元 |
 |---|---:|
-| 已证明：dui 绘制模型与 Chrome 相同 | 5578 |
+| 已证明：dui 绘制模型与 Chrome 绘制的参考页面相同 | 5574 |
 | 已证明：dui 的绘制结果与平台宿主相同 | 1769 |
-| 与 Chrome 的图片不同（`assertion-failed`） | 0 |
-| 与 Chrome 绘制的参考页面不同，或 dui 报告未绘制（`picture-check-failed`） | 196 |
-| 未证明：Chrome 无法绘制该值（`no-official-renderer-proof`） | 638 |
+| 与 Chrome 绘制的参考页面不同，或 dui 报告未绘制（`picture-check-failed`） | 148 |
+| 未证明：Chrome 无法绘制该值（`no-official-renderer-proof`） | 636 |
 | 未证明：Web 渲染器尚未绘制该值（`no-official-renderer-proof`） | 0 |
 | 未证明：Web 渲染器自身对该值的图片尚未证明（`no-official-renderer-proof`） | 47 |
-| 未解析的值，绘制为占位符（`placeholder-only`） | 548 |
-| **合计** | **8776** |
+| 未解析的值，绘制为占位符（`placeholder-only`） | 545 |
+| **合计** | **8719** |
 
-当 dui 绘制单元模型的结果与 Chrome 绘制其参考页面的相同、去掉该值后图片会改变，并且 dui 绘制同一模型也与 Chrome 经由 Web 渲染器绘制的相同时，单元即已证明。第一项比较由 `gpui-pictures cells` 进行，并决定 Web column 的判定。未由此证明的单元列在 [`picture-check.json`](../../adapters/render-web/model-validator/picture-check.json) 中。“未证明”表示没有图片证明该单元，并不表示 dui 什么都不画。Chrome 无法绘制的值改由平台宿主的图片证明（`gpui-pictures platform --proofs`）：dui 的图片必须与宿主的相同，模型必须声明该值，且去掉该值重新绘制时图片必须改变。以其他单位、`clamp`、令牌或继承写出的同一值，在用它重绘已证明的图片且逐字节相同时即已证明。其余此类单元的 detail 写明宿主的发现，或没有宿主图片使用该值。
+当 dui 绘制单元模型的结果与 Chrome 绘制其参考页面的相同，并且去掉该值后图片会改变时，单元即已证明。这项比较由 `gpui-pictures cells` 进行，并决定 Web column 的判定。未由此证明的单元列在 [`picture-check.json`](../../adapters/render-web/model-validator/picture-check.json) 中。“未证明”表示没有图片证明该单元，并不表示 dui 什么都不画。Chrome 无法绘制的值改由平台宿主的图片证明（`gpui-pictures platform --proofs`）：dui 的图片必须与宿主的相同，模型必须声明该值，且去掉该值重新绘制时图片必须改变。以其他单位、`clamp`、令牌或继承写出的同一值，在用它重绘已证明的图片且逐字节相同时即已证明。其余此类单元的 detail 写明宿主的发现，或没有宿主图片使用该值。
 
 常规 Chrome 比较允许最多 8 个像素在任一颜色通道上与另一张图片相邻像素取值范围的距离超过 24。通过比较的图片仍可能有抗锯齿或颜色差异。只有尺寸相同且每个坐标的所有通道值都相同，才算像素完全一致。[排版测量结果](../../.github/pr-evidence/web-type-controls/rgb.tsv)还列出同一坐标上任一 RGB 通道相差超过 2 的像素数量和百分比。数量为 0 时仍可能有更小的差异。每个 unsupported 行的 `detail` 用通俗的话说明原因以及 dui 对该模型的报告。`npm run check:column` 不绘制，逐行与 Web column 和宿主证明核对。
 
@@ -179,13 +178,8 @@ WASM SHA-256 `3a82b4702bfdab7991d6c03bfa9c2b8eeffe29176f74548c42cb31226e480a98`�
 | 属性 | 单元 |
 |---|---:|
 | `style.textStrokeWidth` | 35 |
-| `style.wrapShapeMargin` | 32 |
 | `style.textFitMinimumSize` | 25 |
-| `style.wrapShape` | 13 |
 | `style.fontSize` | 10 |
-| `style.embeddedContentSizing` | 7 |
-| `style.textEmphasisMark` | 6 |
-| `style.baselineSource` | 5 |
 | `style.containerType` | 5 |
 | `style.tabSize` | 5 |
 | `style.bidiMode` | 4 |
@@ -198,6 +192,11 @@ WASM SHA-256 `3a82b4702bfdab7991d6c03bfa9c2b8eeffe29176f74548c42cb31226e480a98`�
 | `style.scrollbarGutter` | 4 |
 | `style.scrollbarWidth` | 4 |
 | `style.textAutospace` | 4 |
+| `style.glyphScaleX` | 3 |
+| `style.initialLetterSink` | 3 |
+| `style.textStrokeColor` | 3 |
+| `style.borderBottomColor` | 1 |
+| `style.borderLeftColor` | 1 |
 <!-- gpui-column:results:end -->
 
 [未连接到窗口的 Mac Catalyst 对照样例](../../.github/pr-evidence/apple-arrows/README.md)直接在自定义 UIKit `Background` 上设置带符号的 `arrowOffset`。应用在黑色背景上绘制白色的 24×12 pt 三角形。在 390×844 和 1440×920 两种尺寸下，分别以 1× 和 2× 比较四条边，+14 pt、−18 pt 和省略值的结果均一致。35 种 `popoverArrowOffset` 形式只覆盖这一输入。存档保留了 56 个结果不同的直接对照样例，包括颜色和斜率差异以及省略宽度、高度和边的情况。验证边距所需的呈现容器缺失。这些结果不能证明自动定位、系统默认弹出框、iPhone 或 AppKit 的行为。
@@ -224,7 +223,6 @@ WASM SHA-256 `3a82b4702bfdab7991d6c03bfa9c2b8eeffe29176f74548c42cb31226e480a98`�
 | [`npm run check:column`](../../tools/check/src/column/mod.rs) | 根据 `rules/render/schema.json` 验证 column，检查缺失、重复或多余的单元，并在不绘制的情况下按 Web column 和宿主证明重新计算每一行。 |
 | [`tools/check/src/column/mod.rs`](../../tools/check/src/column/mod.rs) | 生成每个单元的行，并用通俗的话写明原因。 |
 | [`gpui-pictures`](../../tools/check/examples/gpui-pictures/main.rs) | 用 `tools/draw-models` 和经由 Web 渲染器的 Chrome 绘制单元模型并比较图片；`--verdicts` 记录判定。`gpui-pictures cells` 与参考页面比较，并决定 column 的判定。 |
-| [`adapters/render-gpui/fixtures/picture-verdicts.json`](../../adapters/render-gpui/fixtures/picture-verdicts.json) | 经由 Web 渲染器比较时记录的判定。column 不读取该文件。 |
 | [`gpui-pictures platform`](../../tools/check/examples/gpui-pictures/platform/proofs.rs) | 判断平台宿主的图片对 Chrome 无法绘制的值证明了什么（`gpui-pictures platform --proofs`）。 |
 | [`adapters/render-gpui/fixtures/platform-verdicts.json`](../../adapters/render-gpui/fixtures/platform-verdicts.json) | 已提交的平台宿主证明，以及每个宿主的版本和选项。 |
 | [`npm run docs:column`](../../tools/check/src/column/docs.rs) | 在 `gpui-column` 标记之间写入这些文档的生成部分；`--check` 在内容过期时失败。 |
@@ -250,7 +248,7 @@ cargo build --locked --manifest-path adapters/render-gpui/tools/draw-models/Carg
 cargo run --locked --release -q -p dui-check --example gpui-pictures -- cells
 
 # Compare one cell.
-cargo run --locked --release -q -p dui-check --example gpui-pictures -- cells --cell style.wrapShape=clipShape
+cargo run --locked --release -q -p dui-check --example gpui-pictures -- cells --cell style.clipShape=clipShape:circle
 
 # Record what a platform host's pictures prove of the values Chrome cannot draw
 # (a whole run in the host's own look; see gpui-pictures platform for each host).
