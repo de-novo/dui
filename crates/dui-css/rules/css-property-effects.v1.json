@@ -1701,6 +1701,14 @@
       "affectsLayout": false,
       "category": "paint",
       "spec": "lighting-color: it colors the light of a filter step (Filter Effects Module Level 1 §9.8)."
+    },
+    "margin-trim": {
+      "affectsPaint": false,
+      "affectsLayout": true,
+      "category": "retired",
+      "initialValue": ["keyword", "none"],
+      "inherited": false,
+      "spec": "CSS Box 4 §margin-trim: a container drops the margins of children at its edges, which moves boxes and paints nothing."
     }
   }
 }

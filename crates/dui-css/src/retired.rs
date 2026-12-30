@@ -13,6 +13,7 @@ use dui_core::source_model::StyleProperty as P;
 
 /// The CSS property of each retired style that CSS has.
 pub const RETIRED_CSS: &[(&str, P)] = &[
+    ("margin-trim", P::MarginTrim),
 ];
 
 /// What one declaration of a retired property asks for.
@@ -62,6 +63,7 @@ pub fn asks(css_property: &str, raw: &str) -> Option<Asks> {
     })
 }
 
+/// [`asks`] of a whole declaration such as `margin-trim: none;`. A shorthand does not say here
 /// what it gives the property.
 pub fn declaration_asks(css_property: &str, text: &str) -> Option<Asks> {
     match text.split_once(':') {
@@ -150,8 +152,10 @@ mod tests {
             }
         }
         assert_eq!(
+            declaration_asks("margin-trim", "margin-trim: none !important;"),
             Some(Asks::Nothing)
         );
+        assert_eq!(asks("margin-trim", "block"), Some(Asks::Value));
         assert_eq!(asks("width", "auto"), None);
     }
 }

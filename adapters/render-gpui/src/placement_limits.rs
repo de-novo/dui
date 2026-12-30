@@ -31,7 +31,6 @@ mod tests {
     #[test]
     fn unsupported_placement_styles_name_their_cause() {
         assert!(reason("scrollMarkerGroup").is_some_and(|text| text.contains("marker")));
-        assert_eq!(reason("marginTrim"), None);
         assert!(reason("topLayer").is_some_and(|text| text.contains("::backdrop")));
         assert_eq!(reason("edgeConstraint"), None);
         assert_eq!(reason("scrollbarInsetEnd"), None);

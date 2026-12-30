@@ -1405,6 +1405,7 @@ pub enum StyleProperty {
 /// found uses them. Version 1 of the schema only grows, so the names stay: a map written
 /// earlier still opens, and a value other than the initial one is reported as not applied.
 pub const RETIRED_STYLES: &[StyleProperty] = &[
+    StyleProperty::MarginTrim,
 ];
 
 impl StyleProperty {

@@ -391,7 +391,6 @@
 {"input":"margin-left","values":["1%","1px"],"properties":["marginStart"]}
 {"input":"margin-right","values":["1%","1px"],"properties":["marginEnd"]}
 {"input":"margin-top","values":["1%","1px"],"properties":["marginTop"]}
-{"input":"margin-trim","values":["none","block"],"properties":["marginTrim"]}
 {"input":"marker","values":["none","url(#a)"],"properties":["pathMarkerEnd","pathMarkerMid","pathMarkerStart"]}
 {"input":"marker-end","values":["none","url(#a)"],"properties":["pathMarkerEnd"]}
 {"input":"marker-mid","values":["none","url(#a)"],"properties":["pathMarkerMid"]}

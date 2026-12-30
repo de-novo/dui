@@ -217,17 +217,8 @@ const RAMP: Json = {
   },
 };
 
-// Margins dropped at a block container's edges (CSS Box 4 `margin-trim`) and the least
 // number of lines of a balanced flex row (CSS Flexbox 2 `flex-line-count`).
 function edgeRows(): Record<string, CellRow> {
-  const trimmed = () =>
-    stage([
-      target(
-        div({ display: "flow-root", width: "120px", background: "#ddddff" }, [
-          div({ height: "20px", marginTop: "16px", marginBottom: "24px", background: "#d04020" }),
-        ]),
-      ),
-    ]);
   // Five 40px items in 150px: two lines at least, balanced as three and two.
   const balanced = () =>
     stage([
@@ -241,12 +232,6 @@ function edgeRows(): Record<string, CellRow> {
       ),
     ]);
   return {
-    marginTrim: simple("margin-trim", {
-      value: "block-start block-end",
-      contrast: "none",
-      keywordContrast: { none: "block-start" },
-      scene: trimmed,
-    }),
     balancedLineCount: simple("flex-line-count", {
       value: 3,
       contrast: 2,

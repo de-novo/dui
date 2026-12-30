@@ -21,8 +21,8 @@ use super::{
     float_lines::{float_line_constraints, floats_on_lines, update_float_line_contexts},
     float_shape,
     inline::{items::TransformStyles, truncation_line::prepare_inline_truncations},
-    intrinsic_limits, lane_grid, leaf_baselines, line_clamp, margin_trim, math, max_items_per_line,
-    multicol, optical_insets, orthogonal,
+    intrinsic_limits, lane_grid, leaf_baselines, line_clamp, math, max_items_per_line, multicol,
+    optical_insets, orthogonal,
     out_of_flow::prepare_inline_out_of_flow,
     output::{BoxNode, BoxTree, LayoutError, LayoutFacts, LayoutInput, Size2},
     percentage_tracks, percentage_widths,
@@ -352,10 +352,6 @@ async fn solve_sizes(
     turn().await;
     builder.compute_layout(root, available)?;
     turn().await;
-    if margin_trim::apply(builder)? {
-        builder.compute_layout(root, available)?;
-        turn().await;
-    }
     if pass.outermost() && placement::join_root_margins(builder, root)? {
         builder.compute_layout(root, available)?;
         turn().await;

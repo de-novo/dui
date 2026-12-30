@@ -361,37 +361,6 @@ export function boxPictures(): void {
     );
   }
 
-  pictures(
-    "marginTrim",
-    ["none", "block-start", "block-end", "block-start block-end"],
-    (style) => [
-      div(
-        {
-          width: "120px",
-          borderWidth: "2px",
-          borderStyle: "solid",
-          background: "#ddddff",
-          ...style,
-        },
-        [
-          div({
-            marginTop: "14px",
-            marginBottom: "14px",
-            height: "20px",
-            background: "#8888cc",
-          }),
-          div({
-            marginTop: "10px",
-            marginBottom: "18px",
-            height: "20px",
-            background: "#8888cc",
-          }),
-        ],
-      ),
-    ],
-    false,
-  );
-
   {
     // Three anchored boxes: one that overflows its containing block, one whose anchor a scroll
     // container clips, and one whose default anchor is missing.
