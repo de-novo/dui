@@ -58,11 +58,10 @@ Rust builds AppKit segmented controls, split buttons and tab views from shared s
 
 The AppKit look builder derives drawer bevels, swipe actions and suggestion lists from the recorded cases. Compare the full table with `cargo run -p dui-native-map --example apple-looks -- appkit`.
 
-Compare native renderer bounds from the repository root. The Android and iOS HTML export and the GTK model export explicitly launch the Chrome reference host. Build it first with `npm --prefix adapters/render-web run build`. The SwiftUI comparison reads files only and reports differences over 2 pixels. These diagnostics do not establish pixel fidelity.
+Compare native renderer bounds from the repository root. Use `dui layout-boxes` for a model. The SwiftUI comparison reads files only and reports differences over 2 pixels. These diagnostics do not establish pixel fidelity.
 
 ```sh
-cargo run --locked -p dui-check --example platform-bounds -- html --html PAGE.html --width 390 --height 844 --color-scheme light --out web.json
-cargo run --locked -p dui-check --example platform-bounds -- model MODEL.json 390 844 light gtk-reference.json
+dui layout-boxes MODEL.json --component ID --width 390 --height 844 --color-scheme light --tree-out tree.json --out web.json
 cargo run --locked -p dui-check --example platform-bounds -- compare web.json SwiftUI.json --out report.json
 ```
 
@@ -128,7 +127,7 @@ cargo test --locked -p dui --bin dui -- astro_map
 
 Run `cargo test --locked -p dui-check --example worker-rules` to test the Rust decisions directly. Run `cargo test --locked -p dui-render-browserless` to check how the bundled workers apply them.
 
-**Document worker on a DOM in Rust.** `crates/dui-dom` is the start of a DOM in Rust for [#2749](https://github.com/de-novo/dui/issues/2749), and `adapters/rust-dom` is its JavaScript side. The shipped worker uses jsdom and contains none of it. Set `DUI_RUST_DOM=1` while building `dui-render-browserless` to run pages on it. That build uses the files of `adapters/browserless-execute` as they are, except those that work inside jsdom. The tables in `crates/dui-render-browserless/build.rs` name these files and what stands in for them. A page that uses an API that is not built fails with the name of that API. The build needs the Rust `wasm32-unknown-unknown` target.
+**Document worker on a DOM in Rust.** `crates/dui-dom` is the start of a DOM in Rust for [#2749](https://github.com/de-novo/dui/issues/2749), and `adapters/rust-dom` is its JavaScript side. [Its design](rust-dom.md) is binding. The shipped worker uses jsdom and contains none of it. Set `DUI_RUST_DOM=1` while building `dui-render-browserless` to run pages on it. That build uses the files of `adapters/browserless-execute` as they are, except those that work inside jsdom. The tables in `crates/dui-render-browserless/build.rs` name these files and what stands in for them. A page that uses an API that is not built fails with the name of that API. The build needs the Rust `wasm32-unknown-unknown` target.
 
 ```sh
 cargo test --locked -p dui-dom

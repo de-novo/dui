@@ -38,6 +38,27 @@ fn fails(script: &str, name: &str) {
 }
 
 #[test]
+fn a_click_has_its_place_on_the_scrolled_page() {
+    let text = PAGE.replace(
+        r#"<div id="root"></div>"#,
+        r#"<div id="root" style="height:3000px"></div>"#,
+    );
+    let script = r#"
+        const root = document.getElementById("root");
+        const seen = [];
+        root.addEventListener("click", (event) => seen.push(event.pageX, event.pageY));
+        const click = () => root.dispatchEvent(new MouseEvent("click", { clientX: 5, clientY: 20 }));
+        click();
+        scrollTo(0, 100);
+        click();
+        root.textContent = [...seen, scrollY].join();
+    "#;
+    let result = document(&text, script, json!({})).expect("a result");
+    let root = &result["tree"]["children"][1]["children"][0];
+    assert_eq!(root["children"][0]["value"], "5,20,5,120,100");
+}
+
+#[test]
 fn a_built_page_runs() {
     let script = r#"
         import address from "./b.js";
@@ -374,5 +395,61 @@ fn what_only_the_worker_keeps_is_there_after_a_collection() {
     let html = report["html"].as_str().expect("markup");
     for name in ["task", "signal", "focus", "sheet", "style"] {
         assert!(html.contains(&format!("data-{name}=")), "no {name}: {html}");
+    }
+}
+
+#[test]
+fn a_field_that_no_script_changed_keeps_the_value_of_its_markup() {
+    let script = r#"
+        const field = (value) => {
+            const input = document.createElement("input");
+            input.setAttribute("value", "a");
+            input.value = value;
+            document.getElementById("root").append(input);
+        };
+        field("a");
+        field("b");
+    "#;
+    let result = page(script, json!({})).expect("fields");
+    let text = result["tree"].to_string();
+    let found = text.split("\"source\":\"").skip(1);
+    let sources: Vec<_> = found.map(|rest| rest.split('"').next()).collect();
+    assert_eq!(sources, [Some("markup"), Some("property")], "{text}");
+}
+
+/// What the document does later comes among the timers of the page, at one place in each run.
+#[test]
+fn tasks_of_the_document_keep_their_order_with_the_timers_of_the_page() {
+    let script = r#"
+        root.innerHTML = "<details><summary>one</summary>two</details><input value=three>";
+        const [details, input] = root.children;
+        const heard = [];
+        const hear = (target, ...types) => {
+            for (const type of types) target.addEventListener(type, () => heard.push(type));
+        };
+        hear(details, "toggle");
+        hear(input, "select");
+        hear(window, "popstate", "hashchange");
+        const after = (at, change) => setTimeout(() => {
+            change();
+            setTimeout(() => heard.push("0"), 0);
+            setTimeout(() => heard.push("200"), 200);
+        }, at);
+        after(50, () => { details.open = true; });
+        after(500, () => input.select());
+        after(1000, () => { location.hash = "x"; });
+        after(1500, () => history.back());
+        setTimeout(() => { document.body.dataset.heard = heard.join(" "); }, 2000);"#;
+    let expected = [
+        "toggle 0 200",
+        "select 0 200",
+        "popstate hashchange 0 200",
+        "popstate hashchange 0 200",
+    ];
+    for _ in 0..3 {
+        let result = page(script, json!({})).expect("a report");
+        let html = result["html"].as_str().expect("HTML");
+        let heard = format!(r#"data-heard="{}""#, expected.join(" "));
+        assert!(html.contains(&heard), "{html}");
     }
 }
