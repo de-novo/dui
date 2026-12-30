@@ -1,42 +1,32 @@
-set -eu
-mkdir storage-comparison
-cd storage-comparison
-npm install --no-save --ignore-scripts playwright-core@1.56.1 pnpm@11.28.11
-git init app
-cd app
-git fetch --depth=1 https://github.com/Whbbit1999/shadcn-vue-admin.git 8979c8e0b454b72071dde2d5d304e917ac142234
-git checkout FETCH_HEAD
-../node_modules/.bin/pnpm install --frozen-lockfile --ignore-scripts
-VITE_SERVER_API_URL=http://127.0.0.1:4876 VITE_SERVER_API_PREFIX=/api ../node_modules/.bin/pnpm exec vite build
-node_modules/.bin/vite preview --host 127.0.0.1 --port 4876 &
-pid=$!
-trap 'kill "$pid"' EXIT
-sleep 2
-cat > ../compare.cjs <<'JS'
-const {chromium}=require('playwright-core'),fs=require('fs');
-(async()=>{
-const b=await chromium.launch({executablePath:process.env.CHROME,args:['--no-sandbox']});
-console.log(b.version());
-for(const fail of [false,true]){
-const page=await b.newPage({viewport:{width:1440,height:920},reducedMotion:'reduce',colorScheme:'light'});
-await page.route('**/*',r=>r.request().url().startsWith('http://127.0.0.1:4876/')?r.continue():r.abort());
-await page.addInitScript(fail=>{
-window.trace=[];
-const Original=StorageEvent;
-window.StorageEvent=class extends Original {constructor(type,init){if(init?.storageArea===localStorage){trace.push([init.key,init.oldValue,init.newValue]);if(fail)throw new TypeError('storageArea')}super(type,init)}}
-},fail);
-await page.goto('http://127.0.0.1:4876/settings/appearance');
-await page.waitForTimeout(1800);
-for(const step of ['load','dark','light']){
-if(step!=='load'){let el=page.getByText(step,{exact:true}).first();if(await el.count())await el.click({timeout:2000}).catch(()=>{});else await page.getByText(new RegExp('^'+step+'$','i')).first().click({timeout:2000}).catch(()=>{});await page.waitForTimeout(700)}
-const result=await page.evaluate(()=>({text:document.body.innerText,cls:document.documentElement.className,store:{...localStorage},trace,inputs:[...document.querySelectorAll('input,select,[aria-checked]')].map(e=>[e.value,e.checked,e.getAttribute('aria-checked')])}));
-console.log(step,fail,result.trace,result.cls,result.text.slice(-350));
-const target=process.env.OUT+'/'+step+fail;
-fs.writeFileSync(target+'.json',JSON.stringify(result));await page.screenshot({path:target+'.png',animations:'disabled'});
-}
-await page.close()
-}
-await b.close()
-})().catch(e=>{console.error(e);process.exit(1)})
-JS
-CHROME="$(which google-chrome)" node ../compare.cjs
+# Release build of one commit, then pictures of public apps followed from their dev servers. No times.
+set +e -uo pipefail; D=$PWD W=$HOME/work; mkdir -p $W $OUT/pic $OUT/bin; export CARGO_PROFILE_RELEASE_DEBUG=0 CARGO_INCREMENTAL=0 CARGO_TARGET_DIR=$D/target NEXT_TELEMETRY_DISABLED=1
+sudo apt-get install -y -q --no-install-recommends mesa-vulkan-drivers libvulkan1 fonts-noto-core fonts-noto-color-emoji > $OUT/apt.log 2>&1
+npm install --prefix $W/pnpm pnpm@11 > $OUT/pnpm.log 2>&1; export PATH=$W/pnpm/node_modules/.bin:$PATH
+get(){ mkdir -p $W/$1; cd $W/$1; git init -q; git fetch -q --depth 1 https://github.com/$2.git $3 && git checkout -q FETCH_HEAD; cd $W/$1/${4:-.}; if [ -f pnpm-lock.yaml ]; then pnpm install --frozen-lockfile; else npm ci --no-audit --no-fund; fi > $OUT/$1.install 2>&1; echo "$1 install $?"; }
+( get store shadcnstore/shadcn-dashboard-landing-template 148234476980e909d85cd857f4e25ad3407c01bc
+get admin satnaing/shadcn-admin e16c87f213a5ba5e45964e9b67c792105ec74d26
+get next arhamkhnz/next-shadcn-admin-dashboard 9a84df667f3b8f9e9bc5d150555f2fc83d8a5637
+get memos usememos/memos 953676f08144512d293696ce1828a09d568a6a61 web
+get vue Whbbit1999/shadcn-vue-admin 8979c8e0b454b72071dde2d5d304e917ac142234 ) & A=$!
+cd $D; echo "commit $(git rev-parse HEAD)"; cargo build --release --locked -q -p dui || exit 1; cargo build --release --locked -q --manifest-path apps/desktop/Cargo.toml || exit 1
+ls -la target/release/dui target/release/dui-desktop || exit 1; strip -o $OUT/bin/dui target/release/dui; X=$D/target/release/dui; wait $A
+P=4900
+app(){ n=$1 dir=$2 kind=$3; shift 3; P=$((P+1)); cd $W/$dir; H=$W/home-$n; mkdir -p $H; HOME=$H timeout 900 $X map . > $OUT/$n.map.json 2> $OUT/$n.map.err < /dev/null; echo "== $n map $?"
+ if [ $kind = next ]; then setsid node_modules/.bin/next dev -p $P -H localhost > $OUT/$n.dev 2>&1 < /dev/null & else BROWSER=none setsid node node_modules/vite/bin/vite.js --port $P --strictPort --host localhost > $OUT/$n.dev 2>&1 < /dev/null & fi; V=$!
+ for i in $(seq 120); do curl -s -m 60 -o /dev/null http://localhost:$P/ && break; sleep 1; done
+ for r in "$@"; do curl -s -m 120 -o /dev/null http://localhost:$P$r; for s in "1440 920" "390 844"; do w=${s% *} h=${s#* }; o=$OUT/pic/$n$(echo $r | tr / _).$w
+  for try in 1 2; do rm -rf $H/.dui/cache; HOME=$H timeout 200 $X desktop --home $H/.dui --server http://localhost:$P --screen $r --snapshot-pictures 1 --view detail --full-1x --card-width $w --width $((w+(w>1000?664:118))) --height $((h+240)) --snapshot-out $o.png > $o.json 2>&1 < /dev/null; c=$?; [ $c = 0 ] && break; done
+  echo "$n $r $w exit $c try $try $(python3 - $o.json <<'PY'
+import json,sys
+t=open(sys.argv[1]).read()
+try:
+    d=json.loads(t[t.index('{'):]); p=d['pictures'][0]; print(json.dumps(p.get('liveCard'))[:300],'| partial' if '"partial": true' in json.dumps(p) else '| final')
+except Exception as e: print('NO REPORT',t[-300:].replace('\n',' '))
+PY
+)"; done; done; kill -TERM -- -$V; sleep 1; }
+app store store next / /analytics /settings/profile
+app admin admin vite / /settings /tasks
+app next next next /dashboard/default /dashboard/default-v1
+app memos memos/web vite /
+app vue vue vite / /tasks
+( cd $OUT/pic; sha256sum *.png ); exit 0
