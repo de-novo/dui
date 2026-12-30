@@ -3,7 +3,7 @@
 use super::paths::{parent_directory, served_image_path, served_root_path};
 use super::remote::RemoteImages;
 use super::style_images::materialize_css_images;
-use super::{MaterializeOutcome, Materializer, read_image};
+use super::{FilesRead, MaterializeOutcome, Materializer, read_image};
 use dui_core::source_model as sm;
 use dui_core::source_model::{Node, SourceModel};
 use dui_lang_html::shown_image_type;
@@ -33,6 +33,7 @@ impl ExecutedImages {
             written_names: BTreeSet::new(),
             svg_bytes: BTreeMap::new(),
             remote: RemoteImages::default(),
+            files: FilesRead::default(),
         })
     }
 
