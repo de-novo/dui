@@ -135,7 +135,7 @@ On main alone it was 29 with scripts and 59 stopped. "Own content" is counted be
 | 4 | Values and validity of `email` and `range`, native validation before a submit | `email`: astrowind, memos, angular-realworld and four others. `range`: memos audio, frigate | sign-in forms after typing equal; the main-window cases of `email_input.rs` and `range_input.rs` | 350 | none |
 | 5 | `new FormData(form, submitter)`, its list and the `formdata` event | Form actions of React and Next.js, whose pending state is visible. Shoelace adds the values of its fields in the event | one page of that pattern | 200 | 4 |
 | 6 | Popovers: `popovertarget`, show and hide, `:popover-open`, `toggle` | astro-paper, the table of contents of a post | the click on it equal; the cases of `popover.rs` that it reaches | 300 | none |
-| 7 | `<iframe>` as an element with a box and no document. Its window is refused by name | astrowind and memos, a video after its click. dui has no answer for the foreign page | the click equal | 60 | none |
+| 7 | `<iframe>` as an element with a box and no document. Its window is refused by name | memos `/explore`, a memo with an embedded video. dui does not load the foreign page | that screen equal | 60 | none |
 | 8 | State of the observers in `dui-dom` | frigate's live page (`ResizeObserver`), astrowind (`IntersectionObserver`), frigate settings (`MutationObserver`) | those screens equal on the moved code | 500 | section 4 |
 | 9 | Sheets made by a script: `new CSSStyleSheet`, `replaceSync`, `adoptedStyleSheets` of the document and of a shadow tree | Vuetify and the packages below. No screen of the ten apps at rest | one page made with Vuetify equal | 150 | 3 for shadow trees |
 
@@ -197,7 +197,7 @@ Only an unknown gap stops the run. A decided omission is a line in one list in `
 
 | Member | What jsdom draws today and would be gone | Who has it | In place of it |
 |---|---|---|---|
-| `<iframe srcdoc>`, or a frame from the same server | Nothing. dui draws an empty box for a frame, today as well | No app writes `srcdoc`. In the packages it is only a name in lists of attributes | The box, part 7 |
+| The window of an `<iframe>` whose `src` is a screen of the same app, or that has a literal `srcdoc` in an HTML file | Nothing. dui runs the screen of the app on its own and draws it in the frame ([source model](source-model.md#embedded-documents)). This has to stay, and it does not need the window of the frame: the three tests of `frame_documents.rs` pass on both documents. `srcdoc` is drawn as long as the page has not run. After the run it is an empty box on both | No app writes `srcdoc`. In the packages it is only a name in lists of attributes | The same picture, with part 7 |
 | A script that reads the document of a frame | A text that it copied out of the frame into the page. The page around it stays | Video and slide libraries, saving a chart as a picture. React and focus helpers ask only when the focus is in a frame | `contentDocument` is null and `contentWindow` too, as for a frame that is not in a document |
 | `new Worker` | **Content that only the worker computes.** The page around it stays | frigate (configuration editor, 7 files), memos (2), astro-paper (search, 1). Of the packages mathjax (speech) and quasar | `error` event. Whether each of them then takes another way is not checked |
 | A worker made of a `Blob` | The same | maplibre-gl and hls.js, both after a click or with a network answer. A map also needs WebGL, which dui does not have, so no map is drawn today | The same |

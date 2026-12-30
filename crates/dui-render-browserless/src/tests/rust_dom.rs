@@ -856,6 +856,58 @@ fn a_popover_says_that_it_opened_before_a_later_timer_runs() {
     );
 }
 
+/// The memo of memos `/explore` that shows a video.
+const VIDEO: &str = r#"
+    const root = document.getElementById("root");
+    root.innerHTML = "<p>Watch this:</p><div></div><p>Later.</p>";
+    const block = root.children[1];
+    const part = document.createElement("div");
+    part.innerHTML = `<iframe width="560" height="315" src="https://www.youtube.com/embed/1" title="Video" allowfullscreen></iframe>`;
+    const frame = part.firstChild;
+    const heard = [];
+    frame.addEventListener("load", () => heard.push("load"));
+    const turn = () => new Promise((go) => setTimeout(go, 20));
+"#;
+
+#[test]
+fn a_memo_shows_the_box_of_its_video() {
+    let script = format!(
+        r#"{VIDEO}
+        await turn();
+        heard.push("in");
+        block.append(frame);
+        await turn();
+        await turn();
+        // Chrome 159 loads a frame again when it moves.
+        heard.push("moved");
+        root.append(frame);
+        await turn();
+        block.textContent = heard.join();"#
+    );
+    let result = page(&script, json!({})).expect("a memo");
+    let html = result["html"].as_str().expect("markup");
+    let shown = r#"<div>in,load,moved,load</div><p>Later.</p><iframe width="560" height="315" src="https://www.youtube.com/embed/1" title="Video" allowfullscreen=""></iframe></div>"#;
+    assert!(html.contains(shown), "{html}");
+    let root = &result["tree"]["children"][1]["children"][0];
+    let frame = &root["children"][3];
+    assert_eq!(frame["tag"], "iframe", "{root}");
+    assert_eq!(frame["attributes"]["width"], "560", "{frame}");
+    assert_eq!(frame["attributes"]["height"], "315", "{frame}");
+    assert!(frame["children"].as_array().is_none_or(Vec::is_empty));
+}
+
+#[test]
+fn a_page_that_reads_the_window_of_a_frame_ends_with_its_name() {
+    let script = format!("{VIDEO} block.append(frame); frame.contentWindow;");
+    fails(&script, "HTMLIFrameElement.contentWindow");
+}
+
+#[test]
+fn a_page_that_reads_the_document_of_a_frame_ends_with_its_name() {
+    let script = format!("{VIDEO} block.append(frame); frame.contentDocument;");
+    fails(&script, "HTMLIFrameElement.contentDocument");
+}
+
 #[test]
 fn menu_width_keeps_the_css_text_until_measured() {
     let script = "const menu = document.getElementById('root'); menu.style.width='50%'; menu.dataset.size=getComputedStyle(menu).width;";
