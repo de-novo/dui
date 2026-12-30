@@ -159,7 +159,6 @@ tests/range_input.rs: reactions_see_the_selected_value_and_only_authored_attribu
 tests/range_input.rs: type_changes_keep_other_value_modes_and_validity_flags_live
 tests/served.rs: interfaces::a_text_event_comes_from_create_event_and_is_filled_by_init_text_event
 tests/served.rs: modules::modules_and_script_order
-tests/served.rs: page::called_script
 tests/served.rs: page::named_modules
 tests/url_parameters.rs: coercion_cannot_be_repeated_through_a_replaced_window_string
 tests/url_parameters.rs: construction_errors_belong_to_the_interface_window
