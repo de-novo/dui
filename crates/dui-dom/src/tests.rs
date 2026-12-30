@@ -1967,3 +1967,31 @@ fn static_ancestors_can_hold_both_absolute_and_fixed_boxes() {
             .contains("will-change: color")
     );
 }
+
+#[test]
+fn editor_transforms_that_need_no_reference_box() {
+    let body = "<div id=a></div>";
+    for (input, expected) in [
+        ("none", "none"),
+        ("translate(0)", "matrix(1, 0, 0, 1, 0, 0)"),
+        (
+            "scale(2,3) translate(4px,-2px)",
+            "matrix(2, 0, 0, 3, 8, -6)",
+        ),
+        ("translate(4px,-2px) scale(2)", "matrix(2, 0, 0, 2, 4, -2)"),
+    ] {
+        has_style(
+            &format!("#a{{transform:{input}}}"),
+            body,
+            "transform",
+            &[expected],
+        );
+    }
+    for input in ["translate(50%)", "rotate(10deg)"] {
+        assert!(
+            styles(&format!("#a{{transform:{input}}}"), body, "#a", "transform")[0]
+                .as_ref()
+                .is_err_and(|e| e.contains("computed transform"))
+        );
+    }
+}

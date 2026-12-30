@@ -1154,3 +1154,20 @@ fn mail_and_the_error_page_serialize_flex_and_font_names() {
         r#"flex: 0 0 auto; flex-flow: row;/font-family: system-ui, "Segoe UI", Roboto;"#
     );
 }
+
+#[test]
+fn computed_editor_transform_keeps_an_identity_matrix() {
+    let result = page(
+        r#"
+        const root = document.getElementById("root");
+        root.style.transform = "translate(0)";
+        root.textContent = getComputedStyle(root).transform;
+    "#,
+        json!({}),
+    )
+    .expect("editor transform");
+    assert_eq!(
+        result["tree"]["children"][1]["children"][0]["children"][0]["value"],
+        "matrix(1, 0, 0, 1, 0, 0)"
+    );
+}
