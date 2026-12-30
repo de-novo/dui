@@ -201,6 +201,24 @@ pub(crate) fn serialize_svg_node(
     if depth > 0 && inline_svg::hidden_resource(tag, &declarations) {
         return Ok(());
     }
+    // Omitting just the attribute would let the rasterizer invent a black
+    // flood or a white light. Leave out the affected primitive instead.
+    let color = match tag {
+        "feFlood" | "feDropShadow" => Some("filterFloodColor"),
+        "feDiffuseLighting" | "feSpecularLighting" => Some("filterLightingColor"),
+        _ => None,
+    };
+    if let Some(property) = color
+        && let Some(winner) = declarations
+            .iter()
+            .rev()
+            .find(|d| d["property"] == property)
+        && let Some(dui_layout::SvgStyle::Unsupported(reason)) =
+            svg_declaration(tag, winner, font_size, env)
+    {
+        walk.issues.push((property.into(), reason.into()));
+        return Ok(());
+    }
     let mut attrs = literal_attributes(node)?;
     style_references(node, &mut attrs)?;
     let dom_id = svg_dom_id(node);

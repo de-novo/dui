@@ -729,6 +729,40 @@ mod tests {
             .collect()
     }
 
+    #[test]
+    fn unresolved_filter_colors_are_reported_without_default_paint() {
+        for (tag, property) in [
+            ("feDropShadow", "filterFloodColor"),
+            ("feFlood", "filterFloodColor"),
+            ("feDiffuseLighting", "filterLightingColor"),
+            ("feSpecularLighting", "filterLightingColor"),
+        ] {
+            let primitive = el(
+                tag,
+                json!({}),
+                json!({(property): {
+                    "kind":"unresolved", "reason":"missing color", "text":"var(--missing)"
+                }}),
+                vec![],
+            );
+            let node = drawing(vec![el(
+                "filter",
+                json!({"id":"f"}),
+                json!({}),
+                vec![primitive],
+            )]);
+            let svg = crate::serialized_inline_svg(&node, None, &crate::RenderEnv::default())
+                .expect("serialize");
+            assert!(!svg.contains(tag), "{svg}");
+            assert!(
+                issues(&node)
+                    .iter()
+                    .any(|issue| issue.starts_with(property)),
+                "{tag}"
+            );
+        }
+    }
+
     fn percent(value: f64) -> Value {
         json!({"kind":"length","value":value,"unit":"percent"})
     }
