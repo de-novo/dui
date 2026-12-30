@@ -15,6 +15,7 @@ use super::{
         step_times::{Step, StepTimes},
         verification::non_finite_layout_answers,
     },
+    answers::Refuted,
     bridge_report::{BridgeReport, MAX_ROUNDS},
     first_run::{ExecutedRun, RecoveredReads, layout_options},
     kept_answers::{self, KeptAnswers, StartingAnswers},
@@ -125,7 +126,7 @@ pub(super) struct KnownGeometry {
     /// The measurements that the execution was given, unless it needed none.
     pub(super) given: Option<Value>,
     /// The first of them that the layout does not confirm.
-    pub(super) refuted: Option<String>,
+    pub(super) refuted: Option<Refuted>,
     /// What live layouts answered while the document ran; none when it could not ask for any.
     pub(super) replies: Option<Arc<LiveReplies>>,
 }

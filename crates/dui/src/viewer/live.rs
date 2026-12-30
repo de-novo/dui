@@ -1,6 +1,7 @@
 //! Shows a run as the developer's running server has it. The page of the shown screen stays open
 //! in dui's runtime; the other screens that a change reaches are loaded afresh, one after another.
 
+mod asking;
 mod follower;
 mod kept;
 mod map;
@@ -23,6 +24,7 @@ use crate::{
     served_changes::SharedTexts,
     served_inputs::{ServedInput, ServedInputs},
 };
+use asking::Asking;
 use dui_ports::Words;
 use kept::Restylable;
 use map::Map;
@@ -80,6 +82,8 @@ struct Common {
     revision: AtomicU64,
     /// Sizes whose windows still need the background loaders.
     sizes: AtomicUsize,
+    /// Whether dui asks the server for much at once, in any size: the others hear it as well.
+    asking: Asking,
     /// The last complete, self-contained cascade. Each page still runs its own scripts.
     stylesheets: Arc<crate::browserless_expand::KnownStylesheets>,
 }
@@ -204,6 +208,7 @@ impl LiveServer {
                 revision: AtomicU64::new(0),
                 sizes: AtomicUsize::new(0),
                 stylesheets: Arc::default(),
+                asking: Asking::default(),
             }),
         }
     }
@@ -428,11 +433,15 @@ impl LiveState {
 
     /// The shown page heard the server. What that changes is known when it took it in, and what it
     /// means for the other screens is looked at after that.
-    fn server_heard(&mut self, words: Words) {
+    fn server_heard(&mut self, words: Words, dui_asks: bool) {
         let now = Instant::now();
+        if words == Words::Nothing {
+            self.turns.hear_nothing(now);
+            return;
+        }
         let is_repeated = words == Words::Repeated;
         let can_be_echo = is_repeated || self.screens.can_echo();
-        self.turns.hear(now, can_be_echo, is_repeated);
+        self.turns.hear(now, can_be_echo, is_repeated, dui_asks);
         self.take_as_word(now, !can_be_echo);
     }
 
@@ -440,12 +449,16 @@ impl LiveState {
     /// each question for a broken file makes it say the same to every open page.
     fn server_spoke(&mut self) {
         let now = Instant::now();
-        self.turns.rest();
         self.screens.set_computing(None, self.revision);
         let is_echo = self.screens.take_echo();
+        if self.turns.hears_nothing() {
+            self.turns.rest();
+            return;
+        }
         if is_echo {
-            self.turns.echo(now);
+            self.turns.end_echo(now);
         } else {
+            self.turns.rest();
             self.turns.ask();
         }
         self.take_as_word(now, !is_echo);
@@ -455,10 +468,22 @@ impl LiveState {
     /// the server would make it say that again, so this asks for no other one at once.
     fn server_repeated(&mut self) {
         let now = Instant::now();
-        self.turns.rest();
         self.screens.set_computing(None, self.revision);
-        self.turns.echo(now);
+        if self.turns.hears_nothing() {
+            self.turns.rest();
+            return;
+        }
+        self.turns.end_echo(now);
         self.take_as_word(now, false);
+    }
+
+    /// A file was saved, and it was still the old one at `after`. When the server says something new
+    /// about that, all screens are looked at for it. Otherwise they are looked at for the save itself:
+    /// the server can have repeated something, or tell nobody.
+    fn file_saved(&mut self, after: Instant, now: Instant) {
+        if self.last_news.is_none_or(|news| news < after) {
+            self.turns.echo(now);
+        }
     }
 
     /// The page of the shown screen takes nothing in any more. One that was open has everything

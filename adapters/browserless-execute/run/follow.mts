@@ -7,6 +7,7 @@ import { wallClockNow } from "../host/wall-clock.mts";
 import { endOpening, forgetPastReads } from "../layout/past-reads.mts";
 import {
   connections,
+  hasOnlyRefusals,
   hasQueuedMessage,
   serverLost,
   serverSpoke,
@@ -109,7 +110,7 @@ export async function followServer(progress: Progress, write: Write) {
     await serverSpoke();
     // The caller makes room before the page takes the change in. From here to the next result the
     // page computes, and whoever reads this limits that.
-    say({ follow: "heard" });
+    say({ follow: "heard", ...(hasOnlyRefusals() && { refused: true }) });
     const started = wallClockNow();
     const { waitedMs, requests, scripts } = servedStatistics;
     const failed = failures();
