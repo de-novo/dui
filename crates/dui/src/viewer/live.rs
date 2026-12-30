@@ -115,6 +115,8 @@ struct LiveState {
     revision: u64,
     /// The screen whose page stays open.
     shown: String,
+    /// The one that the viewers heard of last.
+    told_shown: String,
     /// The selected page may still be running while its size is paused.
     foreground: Weak<AtomicBool>,
     screens: Screens,
@@ -394,6 +396,7 @@ impl LiveState {
         Self {
             revision,
             shown: String::new(),
+            told_shown: String::new(),
             foreground: Weak::new(),
             screens: Screens::new(screens, revision),
             paused: false,
@@ -409,6 +412,24 @@ impl LiveState {
             silence: None,
             answers: ServedInputs::default(),
             sheets: Vec::new(),
+        }
+    }
+
+    /// Makes a `change` at `revision`. When a viewer would hear nothing new about it, such as a word of
+    /// the server that the page takes in, the revision stays and no viewer is answered: a busy
+    /// server says many each second.
+    fn update(&mut self, revision: u64, change: impl FnOnce(&mut Self)) {
+        let before = std::mem::replace(&mut self.revision, revision);
+        let routes = self.routes.clone();
+        change(self);
+        let is_told = self.screens.changed_at(revision)
+            || self.map.changed_at(revision)
+            || self.routes != routes
+            || self.shown != self.told_shown;
+        if is_told {
+            self.told_shown.clone_from(&self.shown);
+        } else {
+            self.revision = before;
         }
     }
 
@@ -618,8 +639,7 @@ impl Inner {
 
     /// The caller holds the viewer lock and has checked cancellation and any worker receipt.
     fn commit(&self, state: &mut LiveState, change: impl FnOnce(&mut LiveState)) {
-        state.revision = self.common.next_revision();
-        change(state);
+        state.update(self.common.next_revision(), change);
         if state.screens.take_need() {
             self.source.session.need_sources();
         }

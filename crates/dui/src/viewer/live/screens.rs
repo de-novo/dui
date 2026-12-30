@@ -291,6 +291,12 @@ impl Screens {
         }
     }
 
+    pub(super) fn changed_at(&self, revision: u64) -> bool {
+        self.known
+            .values()
+            .any(|screen| screen.revision >= revision)
+    }
+
     /// Everything that changed after `since`.
     pub(super) fn report(&self, since: Option<u64>) -> Vec<Value> {
         self.known

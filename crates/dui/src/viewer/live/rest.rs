@@ -679,6 +679,33 @@ mod tests {
     }
 
     #[test]
+    fn viewers_hear_only_of_what_changes_for_them() {
+        let mut state = at_rest();
+        state.update(10, |_| {});
+        assert_eq!(state.revision, 10, "another screen is open");
+        for revision in 11..20 {
+            state.update(revision, |state| state.server_heard(Words::Repeated, true));
+            state.update(revision, LiveState::server_repeated);
+        }
+        assert_eq!(state.revision, 10, "words that change no card");
+        assert!(
+            state
+                .turns
+                .due(Instant::now() + Duration::from_secs(9), false)
+                .is_some()
+        );
+        state.update(20, |state| {
+            let revision = state.revision;
+            let loading = Condition::Loading;
+            state.screens.set_condition("other", loading, revision);
+        });
+        assert_eq!(state.revision, 20);
+        let told = state.screens.report(Some(10));
+        assert_eq!(told.len(), 1);
+        assert_eq!(told[0]["screen"], "other");
+    }
+
+    #[test]
     fn a_save_while_the_map_fills_reaches_every_screen() {
         for count in [10, 40] {
             for saved_after in [1, count / 2, count - 1] {
