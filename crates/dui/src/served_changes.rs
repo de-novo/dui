@@ -4,7 +4,7 @@
 use crate::{
     restyle::{Restyle, SheetHistory},
     served_documents,
-    served_inputs::{ServedInput, ServedInputs, ask, digest},
+    served_inputs::{MayAsk, ServedInput, ServedInputs, ask, digest},
     served_texts::{PackedText, ServedTexts, as_before, imported},
     served_words::{Variation, compare},
 };
@@ -88,10 +88,17 @@ impl ServedAnswers {
 }
 
 /// Remembers what the server served, to tell what a new answer changes.
-#[derive(Default)]
-pub(crate) struct ServedChanges {
+pub(crate) struct ServedChanges<'a> {
     texts: SharedTexts,
     sheets: SheetHistory,
+    may_ask: MayAsk<'a>,
+}
+
+#[cfg(test)]
+impl Default for ServedChanges<'_> {
+    fn default() -> Self {
+        Self::with(&SharedTexts::default(), &crate::served_inputs::at_once)
+    }
 }
 
 /// The texts that several who ask one server know together. Nobody holds them while it asks: a
@@ -111,11 +118,12 @@ impl SharedTexts {
     }
 }
 
-impl ServedChanges {
-    pub(crate) fn with(texts: &SharedTexts) -> Self {
+impl<'a> ServedChanges<'a> {
+    pub(crate) fn with(texts: &SharedTexts, may_ask: MayAsk<'a>) -> Self {
         Self {
             texts: texts.clone(),
-            ..Self::default()
+            sheets: SheetHistory::default(),
+            may_ask,
         }
     }
 
@@ -298,7 +306,7 @@ impl ServedChanges {
     /// The digests of the answers now. Every new text gets kept.
     fn answers(&mut self, origin: &Url, wanted: BTreeSet<ServedInput>) -> Option<ServedInputs> {
         let texts = &self.texts;
-        let answers = ask(origin, wanted, |input, body| {
+        let answers = ask(origin, wanted, self.may_ask, |input, body| {
             let digest = digest(&body);
             let new = input.is_text() && !texts.lock().knows(&digest);
             let text = new.then(|| PackedText::new(&body)).flatten();

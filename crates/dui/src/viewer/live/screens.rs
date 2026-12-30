@@ -66,6 +66,8 @@ struct Screen {
     replaced: ServedInputs,
     /// What the last execution loaded, when it gave no picture.
     failed: Option<ServedInputs>,
+    /// The news that were there when it was loaded last.
+    tried: u64,
     /// The page that `inputs` were loaded for, and what happened to its stylesheets since.
     kept: Option<Arc<dyn Restylable>>,
     swaps: SheetSwaps,
@@ -86,6 +88,16 @@ fn discard_replaced(confirmed: &mut ServedInputs, inputs: &mut ServedInputs, now
 }
 
 impl Screen {
+    /// Something can be newer than the picture. False when it was not called current anyway.
+    fn doubt(&mut self, revision: u64) -> bool {
+        let is_current = self.condition == Condition::Current;
+        if is_current {
+            self.condition = Condition::Loading;
+            self.revision = revision;
+        }
+        is_current
+    }
+
     fn new(revision: u64) -> Self {
         Self {
             revision,
@@ -100,6 +112,7 @@ impl Screen {
             inputs: ServedInputs::default(),
             replaced: ServedInputs::new(),
             failed: None,
+            tried: 0,
             kept: None,
             swaps: SheetSwaps::default(),
             waiting: Vec::new(),
@@ -150,8 +163,8 @@ impl Screen {
             });
         }
         if let Some(failed) = &self.failed {
-            // An end that names nothing it loaded cannot be compared, so it is tried again.
-            if !failed.is_empty() && reach(failed, now) == Reach::Same {
+            // An end that names nothing it loaded cannot be compared: see `try_again`.
+            if failed.is_empty() || reach(failed, now) == Reach::Same {
                 return None;
             }
             if pictured.is_none() {
@@ -390,6 +403,22 @@ impl Screens {
         }
     }
 
+    /// The server announced a save, and only a look at all screens tells which ones it changes. Until
+    /// then none but the `shown` one, which hears of it itself, is called current.
+    pub(super) fn wait_for_look(&mut self, shown: &str, revision: u64) {
+        for (name, screen) in &mut self.known {
+            if name != shown {
+                screen.doubt(revision);
+            }
+        }
+    }
+
+    /// No longer calls `name` current. False when it was not.
+    pub(super) fn doubt(&mut self, name: &str, revision: u64) -> bool {
+        let screen = self.known.get_mut(name);
+        screen.is_some_and(|screen| screen.doubt(revision))
+    }
+
     /// Whether the page of `name` used up its processor time. When its scripts do end, the same page
     /// can do better while the computer has less to do.
     pub(super) fn ran_out_of_time(&self, name: &str) -> bool {
@@ -603,6 +632,26 @@ impl Screens {
             if (screen.condition.clone(), screen.is_unsure) != before {
                 screen.revision = revision;
             }
+        }
+    }
+
+    /// Lets those load again that failed and name nothing they loaded, when there are other `news`
+    /// than at their last load. Without any they would only fail again, and the end of each load
+    /// asks for another look at all screens.
+    pub(super) fn try_again(&mut self, shown: &str, news: u64, revision: u64) {
+        for (name, screen) in &mut self.known {
+            let is_nameless = screen.failed.as_ref().is_some_and(ServedInputs::is_empty);
+            if name != shown && is_nameless && screen.tried != news {
+                screen.condition = Condition::Loading;
+                screen.revision = revision;
+            }
+        }
+    }
+
+    /// The screen `name` is loaded now, after so many `news`.
+    pub(super) fn tries(&mut self, name: &str, news: u64) {
+        if let Some(screen) = self.known.get_mut(name) {
+            screen.tried = news;
         }
     }
 

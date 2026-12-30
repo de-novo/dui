@@ -45,19 +45,22 @@ pub fn open(server: &Server) -> Viewer {
 
 /// The same with `main` as what the server makes of the first script.
 pub fn open_with(server: &Server, main: &str) -> Viewer {
+    open_beside(server, main, &[])
+}
+
+/// The same for a project with `more` files.
+pub fn open_beside(server: &Server, main: &str, more: &[(&str, &str)]) -> Viewer {
     for page in ["/"].iter().chain(&OTHERS) {
         server.give(page, Some(PAGE.to_owned()));
     }
     server.give("/src/main.tsx", Some(main.to_owned()));
-    Viewer::over(
-        server,
-        &[
-            ("package.json", PACKAGE),
-            ("index.html", PAGE),
-            ("src/main.tsx", ROUTES),
-            ("src/pages.tsx", PAGES),
-        ],
-    )
+    let files = [
+        ("package.json", PACKAGE),
+        ("index.html", PAGE),
+        ("src/main.tsx", ROUTES),
+        ("src/pages.tsx", PAGES),
+    ];
+    Viewer::over(server, &[&files, more].concat())
 }
 
 pub fn wait_until(what: &str, done: impl Fn() -> bool) {

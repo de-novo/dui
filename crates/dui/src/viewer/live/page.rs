@@ -12,7 +12,7 @@ use crate::{
         PreparedExpansion, ServedStep, StaysOpen,
     },
     restyle::{Restyle, SheetSwaps},
-    served_inputs::{ServedFacts, ServedInputs, digest},
+    served_inputs::{ServedFacts, ServedInputs, digest, keeps_updates},
     served_page::ServedPage,
     served_texts::PackedText,
     viewer::{
@@ -26,11 +26,10 @@ use dui_ports::{FollowEnd, FollowRevision, Words};
 use serde_json::{Value, json};
 use std::{
     path::{Path, PathBuf},
-    sync::{Arc, Mutex, atomic::AtomicBool},
+    sync::{Arc, Mutex, MutexGuard, PoisonError, atomic::AtomicBool},
     thread,
     time::{Duration, Instant, SystemTime},
 };
-use url::Url;
 
 const RETRY: Duration = Duration::from_secs(1);
 /// What the page of a screen says while it is opened and stays open.
@@ -44,7 +43,7 @@ pub(super) enum PageStep {
     /// The page before its scripts know all sizes that they ask for. The final one follows.
     Early(Arc<[u8]>, Value),
     Opened(Option<Box<ServedFacts>>, FollowRevision),
-    Listens,
+    Listens(FollowRevision),
     /// Nothing to show or to say yet.
     Pending,
     /// It has loaded `inputs`, computes for long already and takes in nothing more until `over` is
@@ -245,10 +244,19 @@ fn open(
     let kept = opening.is_kept_right.then(|| follower.kept()).flatten();
     let mut take = |step: PageStep| follower.take(step, opening.known);
     let end = match kept {
-        Some((page, is_drawn)) => page.follow(stays, is_drawn, &mut take),
-        None => inner.source.work(screen, &inner.frame).and_then(|work| {
-            Page::open(&inner.common.origin, work, cancel)?.follow(stays, &mut take)
-        }),
+        Some((page, is_drawn)) => {
+            let is_ready = if inner.quiet.applies() {
+                inner.wait_for_quiet(&|| !ended(cancel));
+                page.renew(cancel)
+            } else {
+                Ok(())
+            };
+            is_ready.and_then(|()| page.follow(stays, is_drawn, &mut take))
+        }
+        None => inner
+            .source
+            .work(screen, &inner.frame)
+            .and_then(|work| Page::open(inner, work, cancel)?.follow(stays, &mut take)),
     };
     (follower.found, end)
 }
@@ -280,7 +288,7 @@ pub(super) fn load(inner: &Inner, screen: &str, cancel: &Arc<AtomicBool>) -> Out
     let mut end = None;
     let began = Instant::now();
     let loaded = inner.source.work(screen, &inner.frame).and_then(|work| {
-        let page = Page::open(&inner.common.origin, work, cancel)?;
+        let page = Page::open(inner, work, cancel)?;
         let request = page.request();
         let document = browserless_expand::load_served_model(
             page.model(),
@@ -321,6 +329,13 @@ struct KeptPage {
 }
 
 impl Restylable for KeptPage {
+    fn renew(&self, cancel: &AtomicBool) -> Result<(), String> {
+        let began = Instant::now();
+        self.page.served.renew(cancel)?;
+        *self.page.began() = began;
+        Ok(())
+    }
+
     fn reached_by(&self, restyle: &Restyle) -> bool {
         restyle.change.may_reach(self.document.elements())
     }
@@ -361,13 +376,14 @@ struct Page {
     execute: ExecuteOptions,
     /// The document that ran last, by its digest.
     document: Mutex<Option<(String, PackedText)>>,
-    began: Instant,
+    /// When the server was asked for the document.
+    began: Mutex<Instant>,
     /// The results name files in the folder of the page.
     served: ServedPage,
 }
 
 impl Page {
-    fn open(origin: &Url, work: ExecutionWork, cancel: &Arc<AtomicBool>) -> Result<Self, String> {
+    fn open(inner: &Inner, work: ExecutionWork, cancel: &Arc<AtomicBool>) -> Result<Self, String> {
         let (inputs, expand) = expansion_request(&work)?;
         let screens = &work.model.source().screens;
         let screen = screens
@@ -378,8 +394,13 @@ impl Page {
             inputs.as_ref(),
             work.state.as_deref(),
         )?;
+        // Right before the question: a save can come at any time.
+        inner.wait_for_quiet(&|| !ended(cancel));
         let began = Instant::now();
-        let served = ServedPage::open(origin, &address, cancel)?;
+        let served = ServedPage::open(&inner.common.origin, &address, cancel)?;
+        if inner.quiet.applies() {
+            served.give()?;
+        }
         let mut execute = ExecuteOptions {
             archive_navigation: true,
             needs_picture: true,
@@ -397,7 +418,7 @@ impl Page {
             expand,
             execute,
             document: Mutex::default(),
-            began,
+            began: Mutex::new(began),
             served,
         })
     }
@@ -405,8 +426,22 @@ impl Page {
     /// Opens the page, draws it, and keeps it open.
     fn follow(mut self, stays: StaysOpen, take: TakeStep<'_>) -> Result<FollowEnd, String> {
         self.execute.opened_with = stays.opened_with;
-        let mut take = |step: ServedStep<'_>| take(self.step(step));
-        browserless_expand::served_model(self.model(), &self.request(), &mut take)
+        let mut not_given = None;
+        let mut take = |step: ServedStep<'_>| {
+            let step = self.step(step);
+            // The first page of all began before that was known. It runs again to stay open, and
+            // its process is not to ask the server for the document.
+            if let PageStep::Settled(outcome, ..) = &step
+                && keeps_updates(&outcome.inputs)
+                && let Err(reason) = self.served.give()
+            {
+                not_given = Some(reason);
+                return false;
+            }
+            take(step)
+        };
+        let end = browserless_expand::served_model(self.model(), &self.request(), &mut take);
+        not_given.map_or(end, Err)
     }
 
     fn model(&self) -> &SourceModel {
@@ -431,7 +466,7 @@ impl Page {
         match step {
             ServedStep::Heard(words) => PageStep::Heard(words),
             ServedStep::Refused(reason) => PageStep::Refused(reason),
-            ServedStep::Listens => PageStep::Listens,
+            ServedStep::Listens(revision) => PageStep::Listens(revision),
             ServedStep::Quiet => PageStep::Quiet,
             ServedStep::Opened(facts, revision) => PageStep::Opened(facts, revision),
             ServedStep::Unchanged(revision) => PageStep::Unchanged(revision),
@@ -449,6 +484,10 @@ impl Page {
                 PageStep::Settled(outcome, sheets, revision)
             }
         }
+    }
+
+    fn began(&self) -> MutexGuard<'_, Instant> {
+        self.began.lock().unwrap_or_else(PoisonError::into_inner)
     }
 
     /// The document that the page is made of. Its process asks the server for it itself, so it is
@@ -496,7 +535,7 @@ impl Page {
             refused: served.refused,
             failed: served.failed,
             document: self.document(),
-            began: self.began,
+            began: *self.began(),
             kept: None,
         };
         (outcome, served.sheets)

@@ -5,6 +5,7 @@ use crate::{
     loopback::{self, Server},
 };
 use dui_ports::TimeZone;
+use serde_json::{Value, json};
 use std::{fs, path::PathBuf, sync::atomic::AtomicBool};
 use url::{Position, Url};
 
@@ -27,6 +28,8 @@ pub(crate) struct ServedPage {
     directory: tempfile::TempDir,
     html: PathBuf,
     url: Url,
+    /// The status of the document, where it came from after redirects, and its type.
+    answer: Value,
 }
 
 impl ServedPage {
@@ -56,23 +59,36 @@ impl ServedPage {
         if url.origin() != origin.origin() {
             return Err(format!("{route} is not a page of {origin}"));
         }
-        let target = &url[Position::BeforePath..Position::AfterQuery];
-        let server = server_at(&url).ok_or("no server on this computer")?;
-        let page = loopback::get_with_cancellation(server, target, "document", limits, cancel)
-            .map_err(|error| error.to_string())?;
+        let (body, answer) = ask(&url, limits, cancel)?;
         let directory = tempfile::tempdir().map_err(|error| error.to_string())?;
         let html = directory.path().join("index.html");
-        fs::write(&html, page.body).map_err(|error| error.to_string())?;
+        fs::write(&html, body).map_err(|error| error.to_string())?;
         Ok(Self {
             directory,
             html,
             url,
+            answer,
         })
     }
 
     /// The document as the last execution had it from the server, or the first answer before any.
     pub(crate) fn text(&self) -> Option<Vec<u8>> {
         fs::read(&self.html).ok()
+    }
+
+    /// Has the page run with this document. Without this, its process asks the server once more,
+    /// which not every server may be asked at that time.
+    pub(crate) fn give(&self) -> Result<(), String> {
+        let file = self.html.with_extension("html.answer");
+        fs::write(file, self.answer.to_string()).map_err(|error| error.to_string())
+    }
+
+    /// Gives the document that the server has by now.
+    pub(crate) fn renew(&self, cancel: &AtomicBool) -> Result<(), String> {
+        let (body, answer) = ask(&self.url, None, Some(cancel))?;
+        fs::write(&self.html, body).map_err(|error| error.to_string())?;
+        let file = self.html.with_extension("html.answer");
+        fs::write(file, answer.to_string()).map_err(|error| error.to_string())
     }
 
     /// Makes the page the document that `options` execute.
@@ -85,6 +101,21 @@ impl ServedPage {
         options.html = Some(self.html.clone());
         options.base_url = Some(self.url.to_string());
     }
+}
+
+/// The document at `url`, and how the server answered.
+fn ask(
+    url: &Url,
+    limits: Option<loopback::Limits>,
+    cancel: Option<&AtomicBool>,
+) -> Result<(Vec<u8>, Value), String> {
+    let target = &url[Position::BeforePath..Position::AfterQuery];
+    let server = server_at(url).ok_or("no server on this computer")?;
+    let page = loopback::get_with_cancellation(server, target, "document", limits, cancel)
+        .map_err(|error| error.to_string())?;
+    let address = url.join(&page.path).map_err(|error| error.to_string())?;
+    let answer = json!({ "status": page.status, "final": address.as_str(), "type": page.kind });
+    Ok((page.body, answer))
 }
 
 #[cfg(test)]

@@ -16,7 +16,7 @@ pub(super) fn start(inner: &Arc<Inner>, cancel: &Arc<AtomicBool>) {
         let Some(mut watch) = SaveWatch::open(&session.source_root(), Instant::now()) else {
             return;
         };
-        let mut last = None;
+        inner.change(&cancel, |state| state.turns.see_saves());
         while !ended(&cancel) {
             thread::sleep(LOOK);
             let Some((page, shown, loaded)) = inner.lock().map(|state| {
@@ -31,9 +31,8 @@ pub(super) fn start(inner: &Arc<Inner>, cancel: &Arc<AtomicBool>) {
                 return;
             };
             let unheard = watch.look(Instant::now(), page);
-            if watch.last() != last {
-                last = watch.last();
-                inner.change(&cancel, |state| state.saved(last));
+            if let Some(saved) = watch.take_save() {
+                inner.change(&cancel, |state| state.file_saved(saved));
             }
             let note = unheard.map(|unheard| match unheard {
                 Unheard::Opening(file) => Note::Opening(format!(

@@ -73,18 +73,15 @@ impl Screen {
 }
 
 impl Screens {
-    /// A file was `saved`. The server said its last news at `last_news`.
+    /// A file was `saved`. The server said `answered` when it had said something new since then.
     pub(in crate::viewer::live) fn saved(
         &mut self,
         shown: &str,
-        saved: Option<Saved>,
-        last_news: Option<Instant>,
+        saved: Saved,
+        answered: Option<Instant>,
         revision: u64,
     ) {
-        self.doubts.save = saved.map(|saved| Save {
-            saved,
-            answered: last_news.filter(|news| *news >= saved.after),
-        });
+        self.doubts.save = Some(Save { saved, answered });
         for (name, screen) in &mut self.known {
             let before = screen.condition.clone();
             if name != shown {

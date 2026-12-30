@@ -22,13 +22,14 @@ pub(crate) struct SaveWatch {
     files: ProjectFiles,
     looked: Instant,
     save: Option<Save>,
-    /// Between which looks the last save came, whoever heard of it.
-    last: Option<Saved>,
+    /// The newest save, whoever heard of it. Until somebody asks for it.
+    saved: Option<Saved>,
 }
 
 /// When a file was saved, as far as a look now and then can tell.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) struct Saved {
+    /// The file was still the old one at this time.
     pub(crate) after: Instant,
     pub(crate) before: Instant,
 }
@@ -73,14 +74,14 @@ impl SaveWatch {
             root,
             looked: now,
             save: None,
-            last: None,
+            saved: None,
         })
     }
 
     /// The file that the page did not hear of and that its picture does not have.
     pub(crate) fn look(&mut self, now: Instant, shown: Shown) -> Option<Unheard> {
-        if let Some(file) = self.files.newest_save(&self.root) {
-            self.last = Some(Saved {
+        if let Some(file) = self.files.newest_save() {
+            self.saved = Some(Saved {
                 after: self.looked,
                 before: now,
             });
@@ -104,8 +105,9 @@ impl SaveWatch {
         (now.duration_since(save.waits) >= PATIENCE).then(|| Unheard::Silent(save.file.clone()))
     }
 
-    pub(crate) fn last(&self) -> Option<Saved> {
-        self.last
+    /// When the save came that the last looks found. Told once for each.
+    pub(crate) fn take_save(&mut self) -> Option<Saved> {
+        self.saved.take()
     }
 
     /// One line about `file`, for a page of the application in `project` that loaded `urls`.
@@ -152,13 +154,25 @@ impl SaveWatch {
 /// When a file or folder was changed last, and its length.
 type Stamp = (SystemTime, u64);
 
-struct ProjectFiles {
+/// The files of a project that git does not ignore, as they were at the last look.
+pub(crate) struct ProjectFiles {
+    root: PathBuf,
     stamps: BTreeMap<String, Stamp>,
     /// A file that comes or goes changes its folder.
     folders: BTreeMap<PathBuf, Option<Stamp>>,
 }
 
 impl ProjectFiles {
+    /// Nothing when `root` is not in a git repository.
+    pub(crate) fn open(root: &Path) -> Option<Self> {
+        Self::read(&root.canonicalize().ok()?)
+    }
+
+    /// Whether a file was saved since the last call.
+    pub(crate) fn has_save(&mut self) -> bool {
+        self.newest_save().is_some()
+    }
+
     fn read(root: &Path) -> Option<Self> {
         let names = names(root)?;
         let folders = names
@@ -174,11 +188,16 @@ impl ProjectFiles {
             .into_iter()
             .filter_map(|name| Some((name.clone(), stamp(&root.join(name))?)))
             .collect();
-        Some(Self { stamps, folders })
+        Some(Self {
+            root: root.to_owned(),
+            stamps,
+            folders,
+        })
     }
 
     /// The file that was saved last since the last call, new ones included.
-    fn newest_save(&mut self, root: &Path) -> Option<String> {
+    fn newest_save(&mut self) -> Option<String> {
+        let root = &self.root;
         let now = if self
             .folders
             .iter()
@@ -188,6 +207,7 @@ impl ProjectFiles {
         } else {
             let names = self.stamps.keys();
             Self {
+                root: root.clone(),
                 stamps: names
                     .filter_map(|name| Some((name.clone(), stamp(&root.join(name))?)))
                     .collect(),

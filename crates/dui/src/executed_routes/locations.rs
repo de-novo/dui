@@ -21,11 +21,7 @@ pub(super) fn project_relative(project_root: &Path, file: &str) -> Option<String
 }
 
 /// A save can invalidate even offsets that still fall on character boundaries.
-pub(super) fn model_source(
-    model: &sm::SourceModel,
-    relative: &str,
-    root: &Path,
-) -> Option<String> {
+pub(super) fn model_source(model: &sm::SourceModel, relative: &str, root: &Path) -> Option<String> {
     let file = model.files.iter().find(|file| file.path == relative)?;
     let source = fs::read_to_string(root.join(relative)).ok()?;
     (crate::served_inputs::digest(source.as_bytes()) == file.sha256).then_some(source)

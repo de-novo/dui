@@ -288,6 +288,10 @@ impl Restylable for Page {
         self.1
     }
 
+    fn renew(&self, _: &std::sync::atomic::AtomicBool) -> Result<(), String> {
+        unreachable!("the tests open")
+    }
+
     fn follow(&self, _: StaysOpen, _: bool, _: TakeStep<'_>) -> Result<FollowEnd, String> {
         unreachable!("the tests open")
     }
@@ -747,7 +751,7 @@ fn a_document_that_varies_is_old_only_since_a_save() {
         after: start,
         before: start + Duration::from_millis(1),
     };
-    screens.saved("c", Some(saved), None, 6);
+    screens.saved("c", saved, None, 6);
     assert_eq!(said(&screens, "a"), "loading");
     assert_eq!(said(&screens, "b"), "unbuilt");
     assert_eq!(said(&screens, "c"), "current", "its page hears the server");
@@ -766,7 +770,7 @@ fn a_page_that_nobody_can_compare_is_drawn_once_after_the_first_word_of_the_serv
         after: after(1),
         before: after(2),
     };
-    screens.saved("c", Some(saved), Some(start), 4);
+    screens.saved("c", saved, None, 4);
     screens.server_answered(after(4));
     screens.server_answered(after(9));
     let mut read_at = |seconds| {
@@ -799,7 +803,7 @@ fn a_page_that_read_the_old_text_during_a_long_build_is_drawn_again() {
         after: start,
         before: after(1),
     };
-    screens.saved("c", Some(saved), None, 3);
+    screens.saved("c", saved, None, 3);
     let mut read_at = |seconds: u64, word: Option<u64>| {
         let document = ServedInput {
             url: "/a".to_owned(),
