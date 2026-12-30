@@ -195,7 +195,7 @@ fn prepare_executed<'a>(
         Some(options) => {
             let mut bridge = LayoutBridge::new(model, request, &plan, &active, options, &recovered);
             let expanded = bridge
-                .settle(&mut run, &recovered)
+                .settle(&mut run, &recovered, None)
                 .map_err(|stop| stopped_bridge(request, stop, &run.output, observed_redirect))?;
             layout = bridge.take_layout();
             expanded

@@ -351,8 +351,9 @@ pub fn read(this: u32, rule: &Rule) -> Answer {
         }
         Unsigned(other) => {
             let found = integer(&text()).filter(|n| (0.0..=f64::from(i32::MAX)).contains(n));
+            // Canvas dimensions allow zero even though the defaults are positive.
             found
-                .filter(|n| other == 0 || *n > 0.0)
+                .filter(|n| other == 0 || *n > 0.0 || rule.interface == "HTMLCanvasElement")
                 .unwrap_or(f64::from(other))
                 .into()
         }

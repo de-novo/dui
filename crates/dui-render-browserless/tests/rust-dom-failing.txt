@@ -21,12 +21,6 @@ src/lib.rs: tests::fonts::shorthand_selects_the_live_face_and_keeps_syntax_error
 src/lib.rs: tests::fonts::source_hints_caps_and_repeated_network_observations_survive_loading
 src/lib.rs: tests::limits::an_observer_of_garbage_in_a_frame_or_a_worker_counts
 src/lib.rs: tests::limits::registries_of_frames_and_workers_call_back_in_the_same_order
-src/lib.rs: tests::limits::the_signal_of_a_request_fixes_the_later_checkpoints
-src/lib.rs: tests::popover::auto_manual_and_hint_ancestry
-src/lib.rs: tests::popover::autofocus_restoration_and_reentrant_show_are_visible_at_both_sizes
-src/lib.rs: tests::popover::button_and_input_activation
-src/lib.rs: tests::popover::changing_mode_during_stack_cleanup_aborts_only_the_pending_open
-src/lib.rs: tests::popover::validity_force_cancel_and_reflection
 src/lib.rs: tests::rendered_text::fragment_offsets_preserve_surrogates
 src/lib.rs: tests::scheduling::messages::an_inherited_frame_origin_uses_the_surrounding_document_for_delivery
 src/lib.rs: tests::scheduling::queue::cancellation_checks_the_realm_and_task_kind
@@ -133,7 +127,6 @@ tests/form_data.rs: guard_each_form_across_windows_after_validating_its_submitte
 tests/form_data.rs: handler_replacement_retains_order_and_removal_frees_the_slot
 tests/form_data.rs: inline_handlers_wait_for_a_browsing_context_and_keep_their_initial_order
 tests/form_data.rs: listener_edits_reach_the_multipart_encoder_but_no_network_destination
-tests/form_data.rs: preserve_subclasses_without_calling_public_collection_or_dispatch_methods
 tests/form_data.rs: synthetic_event_converts_in_web_idl_order_and_retains_the_given_object
 tests/html_reflection.rs: accessors_validate_the_receiver_before_conversion_in_each_window
 tests/html_reflection.rs: form_and_select_wrappers_retain_their_identity_across_windows
@@ -208,3 +201,5 @@ src/lib.rs: tests::rust_dom::an_api_that_is_not_built_fails_with_its_name
 src/lib.rs: tests::rust_dom::form_data_defers_the_gap_until_a_file_value_is_read
 src/lib.rs: tests::rust_dom::form_data_names_binary_writes_instead_of_coercing_them
 src/lib.rs: tests::rust_dom::form_data_request_bodies_are_not_strings
+src/lib.rs: tests::rust_dom::a_page_that_reads_the_document_of_a_frame_ends_with_its_name
+src/lib.rs: tests::rust_dom::a_page_that_reads_the_window_of_a_frame_ends_with_its_name
