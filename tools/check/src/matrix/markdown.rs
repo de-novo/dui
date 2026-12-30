@@ -251,6 +251,7 @@ pub(super) fn render(matrix: &Value) -> Result<String> {
     let mut header = vec!["Cell".to_owned()];
     header.extend(names.iter().copied().cloned());
     let mut others = vec![row(header), row(vec!["---".into(); names.len() + 1])];
+    let mut notes = vec![];
     for entry in matrix["nonStyleCells"]
         .as_array()
         .ok_or("missing non-style cells")?
@@ -263,6 +264,19 @@ pub(super) fn render(matrix: &Value) -> Result<String> {
                 .to_owned()
         }));
         others.push(row(cells));
+        if let Some(note) = names
+            .iter()
+            .find_map(|n| entry["renderers"][*n]["note"].as_str())
+        {
+            let cell = entry["cell"].as_str().unwrap_or_default();
+            notes.push(format!("- {}: {note}", code(cell)));
+        }
+    }
+    if !notes.is_empty() {
+        others.push(format!(
+            "\nSupported, although no picture can show them:\n\n{}",
+            notes.join("\n")
+        ));
     }
     let registry = if s["inputConverterRegistryEntries"] == 0 {
         "- Native input converters: no files match `rules/input/*.json`. No native style converter exists yet: the Swift and Flutter map adapters emit no styles, so this matrix has no native input rows.".to_owned()

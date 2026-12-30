@@ -171,6 +171,8 @@ mod tests {
             dui_client_covers(390., 844.5, frame)
         };
         for (style, result) in [
+            ("block absolute auto auto auto auto auto auto", LOOK_INSIDE),
+            ("block fixed 10px 10px 10px 10px auto auto", COVERING),
             ("none fixed 0 0 0 0 auto auto", NOT_COVERING),
             ("block fixed 0px 0px 0px 0px auto auto", COVERING),
             ("block absolute auto auto auto auto 390px 844.5px", COVERING),
