@@ -8,7 +8,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::sync::OnceLock;
 
 pub const SUPPORT_ENGINE: &str = "chromium";
-pub const SUPPORT_DATA_VERSION: &str = "chromium-support-v1.2026-12-29";
+pub const SUPPORT_DATA_VERSION: &str = "chromium-support-v1.2026-12-30";
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum SupportFact {
@@ -575,6 +575,26 @@ mod tests {
         ] {
             assert_eq!(evaluate_supports(query), fact, "{query}");
         }
+    }
+
+    #[test]
+    fn the_measured_scroll_timeline_is_decided_in_both_forms() {
+        assert_eq!(
+            evaluate_supports("(animation-timeline: scroll())"),
+            SupportFact::Yes
+        );
+        assert_eq!(
+            declaration_support("animation-timeline", "scroll()"),
+            SupportFact::Yes
+        );
+        assert_eq!(
+            evaluate_supports("not (animation-timeline:scroll())"),
+            SupportFact::No
+        );
+        assert_eq!(
+            evaluate_supports("(animation-timeline: scroll(self inline))"),
+            SupportFact::Unknown
+        );
     }
 
     #[test]

@@ -173,6 +173,8 @@ fn validity_force_cancel_and_reflection() {
       element.showPopover();
     });
     result.nullOptions = errorName(() => p.showPopover(null));
+    p.hidePopover();
+    result.textOptions = errorName(() => p.showPopover('text'));
     result.badSource = errorName(() => p.showPopover({ source: document.createElementNS('http://www.w3.org/2000/svg', 'svg') }));
     result.undefinedSource = errorName(() => p.showPopover({ source: undefined }));
     result.openAfterUndefinedSource = p.matches(':popover-open');
@@ -208,7 +210,8 @@ fn validity_force_cancel_and_reflection() {
         &json!({
           "noPopover": "NotSupportedError",
           "detached": "InvalidStateError",
-          "nullOptions": "TypeError",
+          "nullOptions": null,
+          "textOptions": "TypeError",
           "badSource": "TypeError",
           "undefinedSource": null,
           "openAfterUndefinedSource": true,
