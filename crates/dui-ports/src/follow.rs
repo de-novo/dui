@@ -179,7 +179,12 @@ fn collect(value: &serde_json::Value, path: String, facts: &mut Vec<String>) {
                 collect(item, format!("{path}/"), facts);
             }
         }
-        single => facts.push(format!("{path}={single}")),
+        single @ (serde_json::Value::Object(_)
+        | serde_json::Value::Array(_)
+        | serde_json::Value::String(_)
+        | serde_json::Value::Number(_)
+        | serde_json::Value::Bool(_)
+        | serde_json::Value::Null) => facts.push(format!("{path}={single}")),
     }
 }
 
