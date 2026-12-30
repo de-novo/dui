@@ -254,6 +254,14 @@ impl<'a> Follower<'a> {
     /// False when the page has to end. A page for which `known` answers were missed before ends
     /// only for others: the server can answer it and dui differently.
     pub(super) fn take(&mut self, step: PageStep, known: &ServedInputs) -> bool {
+        super::asking::diag(&format!(
+            "step {} listens {} opened {} behind {} current {}",
+            step.name(),
+            self.listens,
+            self.has_opened,
+            self.behind.is_some(),
+            self.current().is_some()
+        ));
         let mut heard_news = false;
         if matches!(step, PageStep::Settled(..) | PageStep::Unchanged(_)) {
             heard_news = std::mem::take(&mut self.hears);

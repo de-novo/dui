@@ -64,6 +64,27 @@ pub(super) enum PageStep {
     Quiet,
 }
 
+impl PageStep {
+    pub(super) fn name(&self) -> String {
+        match self {
+            Self::Heard(Words::New) => "heard new".into(),
+            Self::Heard(_) => "heard other".into(),
+            Self::Refused(reason) => format!("refused {reason}"),
+            Self::Unchanged(_) => "unchanged".into(),
+            Self::Settled(outcome, ..) => match &outcome.picture {
+                Ok((_, times)) => format!("settled {times}"),
+                Err(reason) => format!("settled without a picture: {reason}"),
+            },
+            Self::Early(..) => "early".into(),
+            Self::Opened(..) => "opened".into(),
+            Self::Listens(_) => "listens".into(),
+            Self::Pending => "pending".into(),
+            Self::Computing { .. } => "computing".into(),
+            Self::Quiet => "quiet".into(),
+        }
+    }
+}
+
 pub(super) type TakeStep<'t> = &'t mut dyn FnMut(PageStep) -> bool;
 
 /// Follows the page of `screen` until `cancel`, over reloads and restarts of the server.
@@ -100,6 +121,11 @@ pub(super) fn follow(inner: &Inner, screen: &str, cancel: &Arc<AtomicBool>) {
         let run = |attempt: &Arc<AtomicBool>, at_rest: &AtomicBool| {
             open(inner, screen, opening, attempt, at_rest)
         };
+        super::asking::diag(&format!(
+            "OPENS {screen} {} from {origin} at {}",
+            inner.frame.width,
+            thread::current().name().unwrap_or_default()
+        ));
         let end = unless_repaired(inner, screen, before.as_ref(), cancel, run);
         is_kept_right = false;
         // A page that ended takes nothing in any more.
@@ -108,6 +134,20 @@ pub(super) fn follow(inner: &Inner, screen: &str, cancel: &Arc<AtomicBool>) {
         let Some((mut found, end)) = end else {
             continue;
         };
+        super::asking::diag(&format!(
+            "ENDS {end:?} was_open {} refused {:?} refuted {:?} lost {} overtaken {} missed {:?} answered {} took_in {took_in} cancelled {}",
+            found.was_open,
+            found.refused,
+            found.refuted,
+            found.lost.is_some(),
+            found.overtaken.is_some(),
+            found
+                .missed
+                .as_ref()
+                .map(|it| it.keys().map(|input| input.url.clone()).collect::<Vec<_>>()),
+            found.is_answered,
+            ended(cancel)
+        ));
         let is_overtaken = found.overtaken.is_some();
         if is_overtaken || found.is_whole {
             overtaken = found.overtaken.take();

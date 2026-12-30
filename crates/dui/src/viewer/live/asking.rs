@@ -20,7 +20,7 @@ pub(super) fn diag(text: &str) {
             .append(true)
             .open(format!("{path}.{}", std::process::id()))
         {
-            let _ = writeln!(file, "{} {text}", now.as_millis());
+            let _ = file.write_all(format!("{} {text}\n", now.as_millis()).as_bytes());
         }
     }
 }
