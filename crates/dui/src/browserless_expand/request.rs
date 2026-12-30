@@ -42,8 +42,9 @@ pub struct ExecuteOptions {
     pub exploration: Option<Vec<dui_core::state_machine::recorded::Action>>,
     /// The caller expands the executed model itself, so a stored expansion does not do.
     pub keep_model: bool,
-    /// The seed's confirmed target geometry, scoped to a single search.
-    pub exploration_boxes: Option<Arc<std::sync::OnceLock<Value>>>,
+    /// The first run of an explored path measures its targets in the document of each visit.
+    /// One search shares this. It turns false once that did not do for a path.
+    pub measure_targets: Option<Arc<AtomicBool>>,
     /// Preserve a default navigation as the result of its requested archive card.
     pub archive_navigation: bool,
     /// The caller shows the picture, so a page that draws nothing fails with that reason. Without

@@ -19,10 +19,15 @@ use dui_core::{
 };
 use serde::Deserialize;
 use serde_json::{Value, json};
-use std::{fs, io::Read, path::Path};
+use std::{
+    fs,
+    io::Read,
+    path::Path,
+    sync::{Arc, atomic::AtomicBool},
+};
 
 const MAX_GRAPH_BYTES: u64 = 64 * 1024 * 1024;
-const MISMATCH: &str = "replay-mismatch: the selected path no longer matches the model, inputs, environment or observed build";
+const MISMATCH: &str = "replay-mismatch: the selected path no longer matches the model, inputs, environment or observed build; search again with --explore";
 
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -291,6 +296,7 @@ fn verify<'a>(
             .map(Action::from)
             .collect(),
     );
+    options.measure_targets = Some(Arc::new(AtomicBool::new(true)));
     let mut run = browserless_expand::prepare_model(
         model,
         &PrepareModelRequest {

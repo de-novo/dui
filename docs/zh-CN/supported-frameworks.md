@@ -32,6 +32,8 @@
 
 设计以官方 TypeScript 7 为目标。当前 CLI 也为官方稳定版 6.x 项目提供兼容路径。运行 `dui check-ts PROJECT` 可检查项目的编译器。TypeScript 扫描会检查已安装的 React 和 React DOM 稳定版 18+、Vite 7+，在使用 Next 宿主且已安装 Next.js 时检查 16+。规则所用库的版本可能产生诊断提示，扫描会继续。[编译器检查](../../crates/dui/src/cli.rs) · [扫描版本检查](../../crates/dui/src/typescript/versions.rs)
 
+dui 用项目的 `node` 运行的内容需要 Node 22.20 或更高版本，或 24.4 或更高版本，包括无浏览器的页面执行、`dui map` 的路由构建和类型事实。页面 worker 读取 `vm` 模块的 `moduleRequests`，它在 22.20 和 24.4 中加入，Node 23 没有。项目自身的工具可能要求更高：Vite 8 标明 22.12，页面 worker 所含的 jsdom 31 标明 22.22.2 和 24.15。版本过旧时，原因会写明所需版本和找到的版本。[版本规则](../../crates/dui-render-browserless/src/node.rs)
+
 `dui check-ts PROJECT` 通过 Rust 读取已安装的软件包清单并选择编译器，查找过程无需启动 Node。随后运行选定软件包的 `tsc --version`，并与安装信息核对。编译器启动程序可能需要 Node。TypeScript 6 包装程序仍用 Node 验证底层 API 版本。事实提取、语义、Vite 和原生适配器仍使用 Node 查找模块。若未安装编译器，命令会返回 `unsupported`，不会下载编译器。[查找代码](../../crates/dui-lang-typescript/src/discovery.rs) · [CLI 测试](../../crates/dui/tests/check_ts_cli.rs)
 
 `dui toolchains` 报告已安装的 `tsc`、`rustc`、`go`、`swiftc`、`kotlinc`、`dart` 版本。探测成功说明工具可用。上表分别列出了事实提取、界面发现和渲染的验证依据。后续工作见路线图。[工具链探测](../../crates/dui-app/src/compiler_oracle.rs) · [路线图](roadmap.md)
