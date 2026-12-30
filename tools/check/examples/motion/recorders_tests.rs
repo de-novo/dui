@@ -242,11 +242,6 @@ esac
         ] {
             fs::create_dir_all(at(path)).expect(path);
         }
-        for tool in ["xcrun", "codesign", "xcodebuild"] {
-            let path = at("bin").join(tool);
-            fs::write(&path, TOOL).expect("tool");
-            fs::set_permissions(path, fs::Permissions::from_mode(0o755)).expect("mode");
-        }
         fs::write(at("reply"), reply).expect("reply");
         let path = env::var("PATH").expect("PATH");
         let status = Command::new(env::current_exe().expect("test program"))
@@ -282,6 +277,13 @@ esac
     fn one_recorder() {
         let name = env::var("DUI_RECORDER").expect("a recorder");
         let root = env::current_dir().expect("folder");
+        // Create executable files in this isolated child. A sibling test spawning
+        // while the parent writes a tool can inherit the writer and block exec on Linux.
+        for tool in ["xcrun", "codesign", "xcodebuild"] {
+            let path = root.join("bin").join(tool);
+            fs::write(&path, TOOL).expect("tool");
+            fs::set_permissions(path, fs::Permissions::from_mode(0o755)).expect("mode");
+        }
         record(&root, &[name, "--write".into()]).expect("record");
     }
 
