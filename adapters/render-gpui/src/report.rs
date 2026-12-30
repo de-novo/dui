@@ -472,7 +472,7 @@ fn report_element(
     if let Some(item) = shared::content_limits::issue(node) {
         report.push(item);
     }
-    if let Some(item) = shared::content_limits::formula(node, parent_values) {
+    if let Some(item) = shared::content_limits::formula(node, parent_values, env) {
         report.push(item);
     }
     for (name, reason) in shared::drawing::issues(node) {
