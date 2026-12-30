@@ -128,7 +128,6 @@ fn url_text(value: &str) -> Option<String> {
     Some(format!(r#"url("{target}")"#))
 }
 
-/// The units of zero depend on the transform function, not just the property.
 fn gradient(value: &str) -> Option<String> {
     let inner = value.strip_prefix("linear-gradient(")?.strip_suffix(')')?;
     let mut stops = Vec::new();
@@ -146,6 +145,7 @@ fn gradient(value: &str) -> Option<String> {
     Some(format!("linear-gradient({})", stops.join(", ")))
 }
 
+/// The units of zero depend on the transform function, not just the property.
 fn transform_text(value: &str) -> Option<String> {
     let (function, inner) = value.strip_suffix(')')?.split_once('(')?;
     let zero = match function {
