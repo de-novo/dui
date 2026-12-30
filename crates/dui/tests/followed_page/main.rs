@@ -2,6 +2,7 @@
 
 mod action_replay;
 mod addresses;
+mod angular;
 mod broken_while_running;
 mod build;
 mod burst;

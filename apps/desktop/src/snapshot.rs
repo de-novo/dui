@@ -173,7 +173,7 @@ enum SnapshotFrame {
 
 impl SnapshotFrame {
     fn shown(view: &DuiDesktopView) -> Option<Self> {
-        if view.built_preview_only() {
+        if view.preview_only() {
             Some(Self::Preview)
         } else {
             view.settled_picture()

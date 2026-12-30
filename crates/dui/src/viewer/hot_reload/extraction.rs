@@ -59,6 +59,9 @@ pub(super) fn projected_model(
     if has_html_map(model, entries) {
         return crate::html_map::project_model(model);
     }
+    if discovery["kind"] == crate::route_inventory::DISCOVERY {
+        return crate::route_inventory::project_model(model, discovery);
+    }
     tsx_map::project_model(model)
 }
 
@@ -140,7 +143,7 @@ impl SourceExtractor {
         self.extract_changed(changed, oracle)
     }
 
-    /// HTML and Vue sources, which have no incremental extraction.
+    /// HTML, Vue and the frameworks with a route inventory, which have no incremental extraction.
     fn extract_whole(&self, previous: &SourceModel) -> Result<Option<SourceModel>, String> {
         if let Some(directory) = html_directory(previous, &self.discovery)? {
             return dui_lang_html::extract_directory_with_scope(
@@ -153,18 +156,22 @@ impl SourceExtractor {
         if let Some(entry) = html_entry(&self.entries) {
             return dui_lang_html::extract(&self.project, entry).map(Some);
         }
-        if !crate::vue::is_vue_project(&self.project) {
+        let failed = |(_, error): (u8, Value)| {
+            let reason = error["reason"].as_str();
+            let reason = reason.or_else(|| error["message"].as_str());
+            reason.unwrap_or("source extraction failed").to_owned()
+        };
+        if crate::vue::is_vue_project(&self.project) {
+            return crate::vue::extract_source_model(&self.project)
+                .map(Some)
+                .map_err(failed);
+        }
+        if self.discovery["kind"] != crate::route_inventory::DISCOVERY {
             return Ok(None);
         }
-        crate::vue::extract_source_model(&self.project)
-            .map(Some)
-            .map_err(|(_, error)| {
-                error["reason"]
-                    .as_str()
-                    .or_else(|| error["message"].as_str())
-                    .unwrap_or("Vue source extraction failed")
-                    .to_owned()
-            })
+        let inventory =
+            crate::route_inventory::extract_for_project(&self.project).map_err(failed)?;
+        Ok(inventory.map(|inventory| inventory.model))
     }
 
     fn extract_changed<'o>(
