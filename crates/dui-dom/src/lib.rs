@@ -21,6 +21,7 @@ mod nodes;
 pub mod observers;
 mod reflect;
 mod rules;
+mod selection;
 mod selector;
 mod sheet;
 mod storage;
@@ -44,7 +45,7 @@ use value::{Answer, Host, Value};
 pub const WINDOW: u32 = 0;
 pub const DOCUMENT: u32 = 1;
 /// How many objects are there from the start. They never end.
-const FIXED: u32 = 9;
+const FIXED: u32 = 10;
 const LOCATION: u32 = 2;
 const HISTORY: u32 = 3;
 const SESSION: u32 = 4;
@@ -52,6 +53,7 @@ const LOCAL: u32 = 5;
 const PERFORMANCE: u32 = 6;
 const NAVIGATOR: u32 = 7;
 const SCREEN: u32 = 8;
+const SELECTION: u32 = 9;
 
 /// One object that the page can hold.
 enum Object {
@@ -219,6 +221,7 @@ pub fn open(html: &str, address: &str, width: f64, height: f64) -> Answer {
                 plain("Performance"),
                 plain("Navigator"),
                 plain("Screen"),
+                plain("Selection"),
             ]
             .into(),
             ..Dom::default()
