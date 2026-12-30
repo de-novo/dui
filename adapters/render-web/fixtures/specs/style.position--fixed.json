@@ -28,8 +28,8 @@
       "input": {
         "fontScale": 1.5
       },
-      "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111\"><div style=\"width: 60px; height: 30px; flex-shrink: 0; background-color: #cc0000\"></div><div style=\"width: 40px; height: 24px; flex-shrink: 0; background-color: #0000cc; position: static; position: fixed\"></div><div style=\"width: 80px; height: 40px; flex-shrink: 0; background-color: #bbbbbb\"></div></div>",
-      "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111\"><div style=\"width: 60px; height: 30px; flex-shrink: 0; background-color: #cc0000\"></div><div style=\"width: 40px; height: 24px; flex-shrink: 0; background-color: #0000cc; position: static\"></div><div style=\"width: 80px; height: 40px; flex-shrink: 0; background-color: #bbbbbb\"></div></div>",
+      "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div style=\"width: 60px; height: 30px; flex-shrink: 0; background-color: #cc0000\"></div><div style=\"width: 10%; height: 24px; background-color: #0000cc; position: static; position: fixed\"></div><div style=\"width: 80px; height: 40px; flex-shrink: 0; background-color: #bbbbbb\"></div></div>",
+      "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div style=\"width: 60px; height: 30px; flex-shrink: 0; background-color: #cc0000\"></div><div style=\"width: 10%; height: 24px; background-color: #0000cc; position: static\"></div><div style=\"width: 80px; height: 40px; flex-shrink: 0; background-color: #bbbbbb\"></div></div>",
       "actions": [],
       "assertions": [
         {
@@ -89,8 +89,8 @@
       "input": {
         "fontScale": 1.5
       },
-      "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111\"><div style=\"width: 60px; height: 30px; flex-shrink: 0; background-color: #cc0000\"></div><div style=\"width: 40px; height: 24px; flex-shrink: 0; background-color: #0000cc; position: static; position: fixed\"></div><div style=\"width: 80px; height: 40px; flex-shrink: 0; background-color: #bbbbbb\"></div></div>",
-      "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111\"><div style=\"width: 60px; height: 30px; flex-shrink: 0; background-color: #cc0000\"></div><div style=\"width: 40px; height: 24px; flex-shrink: 0; background-color: #0000cc; position: static\"></div><div style=\"width: 80px; height: 40px; flex-shrink: 0; background-color: #bbbbbb\"></div></div>",
+      "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div style=\"width: 60px; height: 30px; flex-shrink: 0; background-color: #cc0000\"></div><div style=\"width: 10%; height: 24px; background-color: #0000cc; position: static; position: fixed\"></div><div style=\"width: 80px; height: 40px; flex-shrink: 0; background-color: #bbbbbb\"></div></div>",
+      "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div style=\"width: 60px; height: 30px; flex-shrink: 0; background-color: #cc0000\"></div><div style=\"width: 10%; height: 24px; background-color: #0000cc; position: static\"></div><div style=\"width: 80px; height: 40px; flex-shrink: 0; background-color: #bbbbbb\"></div></div>",
       "actions": [],
       "assertions": [
         {

@@ -1,6 +1,6 @@
 //! The surroundings in which a value moves or changes something large. No part of them is text
 //! where the property does not need text.
-use super::{Decl, Node, Val, color, css, font, number, px, word};
+use super::{Decl, Node, Val, color, css, font, length, number, px, word};
 
 fn decls<const N: usize>(style: [(&'static str, Val); N]) -> Vec<Decl> {
     let of = |(property, value)| Decl { property, value };
@@ -666,14 +666,23 @@ pub fn moved() -> Node {
     root(vec![], vec![block("before", 60.0, 30.0, RED), target])
 }
 
-/// The last box moves under the target when that leaves the flow.
+/// The last box moves under the target when that leaves the flow. The width of the target is
+/// 16px in the root, which holds an absolute box, and 39px or 144px in the page.
 pub fn out_of_flow() -> Node {
+    let target = node(
+        "target",
+        [
+            ("width", length(10.0, "percent")),
+            ("height", px(24.0)),
+            ("background", color(BLUE)),
+        ],
+    );
     let boxes = vec![
         block("before", 60.0, 30.0, RED),
-        block("target", 40.0, 24.0, BLUE),
+        target,
         block("after", 80.0, 40.0, GREY),
     ];
-    root(vec![], boxes)
+    root(decls([("position", word("relative"))]), boxes)
 }
 
 /// The offsets start at the right edge of the root.
