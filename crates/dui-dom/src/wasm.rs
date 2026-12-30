@@ -587,6 +587,11 @@ extern "C" fn focus_on(element: u32) {
 extern "C" fn fix_focus() {
     answer(focus::fix());
 }
+#[unsafe(no_mangle)]
+extern "C" fn mark_modal(dialog: u32, is_modal: bool) {
+    dom(|dom| dom.mark_modal(dialog, is_modal));
+    answer(Ok(Value::Undefined));
+}
 /// The root of the shadow tree of an element, also of a closed one.
 #[unsafe(no_mangle)]
 extern "C" fn shadow(id: u32) {

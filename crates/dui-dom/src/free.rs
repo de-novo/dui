@@ -168,6 +168,7 @@ impl Dom {
             observers,
             custom,
             focused,
+            modal,
             event,
             tasks,
             popovers,
@@ -184,6 +185,7 @@ impl Dom {
         names.objects.extend(0..super::FIXED);
         names.objects.extend(clicked);
         names.objects.extend(focused);
+        names.objects.extend(modal);
         names.objects.extend(event);
         history.names(&mut names);
         observers.names(&mut names);

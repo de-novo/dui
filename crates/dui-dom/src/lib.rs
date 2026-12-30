@@ -114,6 +114,8 @@ struct Dom {
     implementations: BTreeMap<u32, u32>,
     /// The element with the focus, unless that is the body.
     focused: Option<u32>,
+    /// The dialog that `showModal` opened. The worker has that method, for one dialog of a page.
+    modal: Option<u32>,
     /// The version of the document when the element with the focus was looked at.
     checked: u64,
     /// A change may hide the current focus target at the next frame.
