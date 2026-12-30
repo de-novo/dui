@@ -86,7 +86,9 @@ fn next_words(inner: &Inner, cancel: &AtomicBool, earliest: Instant) -> Option<u
         // Until the shown page has asked for its update, a look would take that away.
         let takes_it_in = inner.quiet.applies() && state.turns.takes_in(now);
         let is_free = now >= earliest && inner.quiet.is_quiet() && !takes_it_in;
-        state.turns.due(now).filter(|_| is_free)
+        let words = state.turns.due(now).filter(|_| is_free)?;
+        state.turns.begin_look();
+        Some(words)
     })
 }
 
@@ -276,6 +278,7 @@ fn take_turn(state: &mut LiveState) -> Option<Turn> {
     state.taken.insert(screen.clone(), mine);
     let first = state.screens.first_load(&screen);
     state.screens.tries(&screen, state.turns.news());
+    state.turns.begin_load();
     Some(Turn {
         screen,
         job,
@@ -399,13 +402,16 @@ mod tests {
         let file = |screen: &str| inputs(&format!("/{screen}.js"), Some("1"));
         for _ in 0..50 {
             if let Some(words) = state.turns.due(now) {
+                state.turns.begin_look();
                 let mut answers = ServedInputs::new();
                 for screen in CARDS {
                     answers.extend(file(screen));
                 }
+                // The server speaks during the look, and `now` jumps ahead of its words.
+                let started = Instant::now();
                 speaks(state);
                 take_answers(state, "shown", ServedAnswers::of(answers), words);
-                state.turns.look(words, now);
+                state.turns.look(words, started);
                 asked.looks += 1;
             } else if let Some(turn) = take_turn(state) {
                 let is_refused = refused == Some(turn.screen.as_str());
@@ -488,17 +494,21 @@ mod tests {
             state.turns.see_saves();
             let asked = until_rest(&mut state, refused, echo);
             assert_eq!(asked, Asked::default());
+            // An answer that came late: a save can hide behind it, but nothing failed loads again.
+            echo(&mut state);
+            let asked = until_rest(&mut state, refused, echo);
+            assert_eq!((asked.looks, asked.loads.len()), (1, 0), "{asked:?}");
             // Somebody else asked the server, or it repeats itself for a save.
             state.server_heard(Words::Repeated, false);
             state.server_repeated();
             let asked = until_rest(&mut state, refused, echo);
-            assert!((1..=3).contains(&asked.looks), "{asked:?}");
+            assert!((1..=4).contains(&asked.looks), "{asked:?}");
             // The words of a save hide behind an answer.
             echo(&mut state);
             let now = Instant::now();
             state.file_saved(now, now);
             let asked = until_rest(&mut state, refused, echo);
-            assert!((1..=3).contains(&asked.looks), "{asked:?}");
+            assert!((1..=4).contains(&asked.looks), "{asked:?}");
         }
     }
 
@@ -512,7 +522,8 @@ mod tests {
             state.server_heard(Words::Repeated, true);
             state.server_repeated();
             let asked = until_rest(&mut state, Some("broken"), |_| {});
-            assert_eq!(asked.looks > 0, !sees_saves, "{asked:?}");
+            assert!(asked.looks > 0, "{asked:?}");
+            assert_eq!(asked.loads.is_empty(), sees_saves, "{asked:?}");
         }
     }
 

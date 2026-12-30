@@ -185,11 +185,13 @@ fn dui_asks_for_nothing_at_rest_also_with_a_page_that_the_server_refuses() {
     wait_until("dui asks for nothing any more", rests);
     assert!(rests(), "it stays like that");
 
-    // The repair is announced as any save is.
+    // The repair is announced as any save is. The shown page does nothing with its messages.
     server.give(REFUSED, Some(PAGE.to_owned()));
-    server.give("/part.js", Some(part("four notes")));
+    let own = part("few notes").replace("few", "${name === 'Home' ? 'three' : 'four'}");
+    server.give("/part.js", Some(own));
     server.tell("saved");
-    viewer.until_all("all show the save", |card| {
-        is_current(card) && viewer.picture(card).contains("four notes")
+    let shown = |card: &&Card| is_current(card) && viewer.picture(card).contains("four notes");
+    wait_until("the others show the save", || {
+        viewer.cards().values().filter(shown).count() == OTHERS.len()
     });
 }
