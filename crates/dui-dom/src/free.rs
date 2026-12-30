@@ -302,6 +302,7 @@ impl Dom {
             address: _,
             cookies: _,
             version: _,
+            called: _,
             checked: _,
             focus_style_changed: _,
             name: _,

@@ -90,6 +90,7 @@ impl Pace {
 /// What a card drew from its boxes, and what the picture depends on besides its place.
 struct Picture {
     recording: Recording,
+    deferred_image: bool,
     device: f32,
     /// The part of the window that showed.
     shown: Bounds<Pixels>,
@@ -146,6 +147,7 @@ enum Way {
 impl Picture {
     fn new(look: &Look, area: Bounds<Pixels>) -> Self {
         Self {
+            deferred_image: false,
             recording: Recording::new(look.place, area),
             device: look.device,
             shown: look.shown,
@@ -268,7 +270,13 @@ impl Card {
         let moves = kept.last.replace(look.place) != Some(look.place);
         let way = |picture: &Option<Picture>| {
             let picture = picture.as_ref();
-            picture.map_or(Way::Anew, |picture| picture.way(&look, moves))
+            picture.map_or(Way::Anew, |picture| {
+                if !moves && picture.deferred_image {
+                    Way::Anew
+                } else {
+                    picture.way(&look, moves)
+                }
+            })
         };
         let next = kept.take_next(&look, moves);
         if way(&kept.picture) == Way::Anew {
@@ -359,6 +367,7 @@ impl Card {
                 })
             })
         });
+        picture.deferred_image |= crate::shared::downsample::take_deferred();
         for failure in refused {
             if !picture.refused.contains(&failure) {
                 picture.refused.push(failure);
