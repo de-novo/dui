@@ -476,6 +476,7 @@ pub(super) fn execution_job(
         shell_classic_scripts: context.shell_classic_scripts,
         served: context.served,
         served_address: context.served_address,
+        time_zone: context.time_zone.clone(),
         timeout: limits.cpu,
         wall_backstop: Some(limits.wall_backstop),
         memory_cap_bytes: context.memory_cap_bytes,
