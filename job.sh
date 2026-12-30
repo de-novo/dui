@@ -1,57 +1,45 @@
-B=92e3dddc9b8fe6886fca91876656fe8c3b868f4f A=0b18bfdeddc7bc53b18e347c37fc8cf4c3d575a9; export W=$HOME/work; mkdir -p $W $OUT; export CARGO_PROFILE_RELEASE_LTO=off CARGO_PROFILE_RELEASE_CODEGEN_UNITS=16
-sudo apt-get install -y -q --no-install-recommends mesa-vulkan-drivers > /dev/null
-one(){ git checkout -q -f --detach $2; test "$(git rev-parse HEAD)" = $2; git diff --quiet $A $2 -- package-lock.json || npm ci --no-audit --no-fund >/dev/null; cargo build --release --locked -p dui > $OUT/build-$1.log 2>&1 || { tail -30 $OUT/build-$1.log; exit 1; }; cp target/release/dui $W/dui-$1; echo "built $1 $2"; }
-one before $B; one after $A
-cargo build --release --locked --manifest-path adapters/render-gpui/tools/draw-models/Cargo.toml --target-dir $W/draw --bin draw-models > $OUT/build-draw.log 2>&1 || { tail -30 $OUT/build-draw.log; exit 1; }
-git clone -q https://github.com/satnaing/astro-paper.git $W/app; git -C $W/app checkout -q 217c4e3362aa481951a6e1cc8ebde4a468f1074c
-( cd $W/app; npx -y pnpm@11 install --frozen-lockfile --ignore-scripts > $OUT/app.log 2>&1 || npx -y pnpm@10 install --frozen-lockfile --ignore-scripts >> $OUT/app.log 2>&1; ASTRO_TELEMETRY_DISABLED=1 npx astro build >> $OUT/app.log 2>&1 ) || { tail -20 $OUT/app.log; exit 1; }
-echo "app built, $(find $W/app/dist/posts -name index.html | wc -l) pages under posts" 
-cd $W/app; HOME=$W/home $W/dui-before map . > $W/map.json 2> $OUT/map.err || { tail -5 $OUT/map.err; exit 1; }
-export RUN=$(python3 -c "import json,os;print(json.load(open(os.environ['W']+'/map.json'))['output'])"); cd $W
-ex(){ which=$1 tag=$2 s=$3 w=$4 h=$5; n=$(echo "${s#route:/posts/}" | tr '/' '_')-$w; mkdir -p $W/$tag
- HOME=$W/home-$tag-$n timeout 200 $W/dui-$which expand $RUN/source-model.json --screen "$s" --width $w --height $h --execute --execute-root $W/app/dist --out $W/$tag/$n.json > $W/$tag/$n.log 2>&1 || { echo "$tag $n exit $?"; tail -c 300 $W/$tag/$n.log; }; rm -rf $W/home-$tag-$n; }
-export -f ex
-python3 - > $W/list <<'P'
-import json,os
-m=json.load(open(os.environ['RUN']+'/source-model.json'))
-for x in m['screens']:
-    i=x['id']
-    if '/posts/' in i and not i.split('/')[-1].isdigit():
-        for w,h in((1440,920),(390,844)):
-            for a,t in(('before','before'),('after','after'),('before','control')): print(a,t,i,w,h)
-P
-wc -l < $W/list; xargs -P 4 -a $W/list -L1 bash -c 'ex "$@"' _ || true
-# Assets of the run belong beside each model for the drawing.
-for t in before after; do ln -s $RUN/asset-* $W/$t/ 2>/dev/null || true; done
-python3 - > $W/draw.tsv <<'P'
-import json,os,glob
-W=os.environ['W']; os.makedirs(W+'/png',exist_ok=True)
-for t in('before','after'):
-    for f in sorted(glob.glob(f'{W}/{t}/*.json')):
-        n=os.path.basename(f)[:-5]; w=int(n.rsplit('-',1)[1]); print(f'{f}\t{W}/png/{t}-{n}.png\t{w}\t{920 if w==1440 else 844}')
-P
-r=0; DUI_DRAW_BOXES=1 DUI_DRAW_RGBA=1 $W/draw/release/draw-models $W/draw.tsv > $OUT/draw.log 2>&1 || r=$?; echo "draw $r"; tail -3 $OUT/draw.log | cut -c1-300
-python3 - <<'P'
-import json,os,glob,shutil
-W=os.environ['W'];O=os.environ['OUT']; bad=0; seen=0
-def load(t,n):
-    m=json.load(open(f'{W}/{t}/{n}.json')); m.pop('diagnostics',None); return m
-def ran(t,n):
-    try: e=json.JSONDecoder().raw_decode(open(f'{W}/{t}/{n}.log').read())[0]['execution']; return 'ran' if 'evidence' in e and not e.get('fallback') else 'NOT RUN '+str(e.get('status'))+' '+str(e.get('reason'))[:120]
-    except Exception as x: return 'NOT READ '+repr(x)[:80]
-s=lambda m:json.dumps(m,sort_keys=True)
-for l in sorted({(x.split()[2],x.split()[3]) for x in open(W+'/list')}):
-    n=l[0].removeprefix('route:/posts/').replace('/','_')+'-'+l[1]; seen+=1
-    try: b,a,c=(load(t,n) for t in('before','after','control'))
-    except Exception as e: print(n,'MISSING',repr(e)[:100]); bad+=1; continue
-    pb,pa=(f'{W}/png/{t}-{n}.png' for t in('before','after'))
-    try:
-        x,y=(open(p+'.rgba','rb').read() for p in(pb,pa)); d=sum(x[i:i+4]!=y[i:i+4] for i in range(0,len(x),4)) if x!=y else 0; pic=f'{d} pixels differ of {len(x)//4}, {len(set(x[:400000:4]))} levels'
-        if len(x)!=len(y): pic='SIZE DIFFERS'
-    except Exception as e: pic='NO PICTURE '+repr(e)[:80]; bad+=1; d=0
-    bars=[json.dumps(m['components']).count('myBar') for m in(b,a)]
-    print(n,'|',ran('before',n),'/',ran('after',n),'| bar',bars,'| control','same' if s(b)==s(c) else 'DIFFERS','| model','same' if s(b)==s(a) else 'DIFFERS '+str([k for k in b if s(b[k])!=s(a.get(k))]),'|',pic)
-    if d or 'astro-paper-v5' in n:
-        for p in(pb,pa): shutil.copy(p,O)
-print('pairs',seen,'without a result',bad)
-P
+export NEXT_TELEMETRY_DISABLED=1 npm_config_fund=false npm_config_audit=false
+R=$PWD; W=$HOME/dev; mkdir -p $W $OUT/logs; echo "head $(git rev-parse HEAD)"
+get(){ [ -d $W/$1/.git ] || git init -q $W/$1; cd $W/$1; git fetch -q --depth=1 $2 $3 && git checkout -q -f FETCH_HEAD; }
+(get next https://github.com/arhamkhnz/next-shadcn-admin-dashboard.git 9a84df667f3b8f9e9bc5d150555f2fc83d8a5637; [ -x node_modules/.bin/next ] || npm ci; rm -rf .next) > $OUT/logs/next-i.log 2>&1 & A=$!
+(mkdir -p $HOME/cft; cd $HOME/cft; ls -d chrome-headless-shell/*/*/chrome-headless-shell 2>/dev/null || npx -y @puppeteer/browsers install chrome-headless-shell@stable) > $OUT/logs/chrome.log 2>&1 & C=$!
+cd $R; command -v trunk || cargo install trunk --version '=0.22.2' --locked > $OUT/logs/trunk.log 2>&1
+cargo build --locked --release -p dui > $OUT/logs/dui.log 2>&1; cargo run --locked -p dui-check -- gpui-web-build --viewer > $OUT/logs/web.log 2>&1
+wait $A; wait $C; export CHROME=$(ls -d $HOME/cft/chrome-headless-shell/*/*/chrome-headless-shell | tail -1); $CHROME --version; date +%T
+cat > $W/look.mjs <<'J'
+// look.mjs OUT VIEWER APP FILE: the card of a screen whose page is opened while its build error is there
+import {spawn} from 'node:child_process';import fs from 'node:fs';import os from 'node:os';
+const [,,out,viewer,app,file]=process.argv,sleep=ms=>new Promise(r=>setTimeout(r,ms));fs.mkdirSync(out,{recursive:true});
+const dir=fs.mkdtempSync(os.tmpdir()+'/look-'),b=spawn(process.env.CHROME,['--headless','--remote-debugging-port=0',`--user-data-dir=${dir}`,'--no-sandbox','--enable-unsafe-swiftshader','--use-angle=swiftshader','--hide-scrollbars','about:blank'],{stdio:['ignore','ignore','pipe']});
+const ws=await new Promise(ok=>{let t='';b.stderr.on('data',d=>{t+=d;const m=t.match(/ws:\S+/);if(m)ok(m[0])})}),sock=new WebSocket(ws);await new Promise(r=>sock.onopen=r);let id=0;const wait=new Map();
+sock.onmessage=e=>{const m=JSON.parse(e.data);if(m.id){wait.get(m.id)?.(m);wait.delete(m.id)}};process.on('exit',()=>b.kill());
+const call=(method,params={},sessionId)=>new Promise((ok,no)=>{wait.set(++id,m=>m.error?no(Error(method+m.error.message)):ok(m.result));sock.send(JSON.stringify({id,method,params,sessionId}))});
+const tab=async(url,w,h)=>{const {targetId}=await call('Target.createTarget',{url:'about:blank'}),{sessionId:s}=await call('Target.attachToTarget',{targetId,flatten:true});await call('Page.enable',{},s);await call('Emulation.setDeviceMetricsOverride',{width:w,height:h,deviceScaleFactor:1,mobile:false},s);await call('Page.navigate',{url},s);return s};
+const shot=async(s,name)=>fs.writeFileSync(`${out}/${name}.png`,Buffer.from((await call('Page.captureScreenshot',{format:'png'},s)).data,'base64'));
+const t0=Date.now(),T=()=>((Date.now()-t0)/1000).toFixed(1),src=fs.readFileSync(file,'utf8'),bad='const broken = (;\n'+src,main='route:/dashboard/default',other='route:/dashboard/analytics';
+const page='/dashboard/default',code=async()=>(await fetch(app+page)).status;let n=0,last='',v;
+const state=async()=>JSON.parse((await call('Runtime.evaluate',{expression:"document.documentElement?.dataset.duiGpui||'{}'"},v)).result.value??'{}');
+const rows=s=>s.live?.screens??s.live??[];
+const watch=async(what,secs,over=()=>false)=>{const end=Date.now()+secs*1000;let ok=0;while(Date.now()<end){const s=await state(),r=rows(s).find?.(x=>x.screen===main),k=r&&JSON.stringify({condition:r.condition,reason:r.reason,number:r.number??r.picture?.number,painted:r.painted});if(k&&k!==last){last=k;const f=String(n++).padStart(2,'0')+'-'+what;console.log(T(),what,f,k.slice(0,1500));await sleep(300);await shot(v,f)}if(r&&over(r)){if(++ok>12)break}else ok=0;await sleep(250)}console.log(T(),what,'over',last.slice(0,300));await shot(v,String(n++).padStart(2,'0')+'-'+what+'-end')};
+const pick=async(name)=>{for(let i=0;i<120;i++){const s=await state(),p=s.mapPlaces?.find(x=>x.screen===name)?.bounds;if(s.ready&&p){const x=p[0]+p[2]/2,y=p[1]+Math.min(p[3]/2,200);if(x>0&&x<1440&&y>40&&y<920){for(const type of ['mousePressed','mouseReleased'])await call('Input.dispatchMouseEvent',{type,x,y,button:'left',clickCount:1},v);console.log(T(),'picked',name);return true}if(i%20===0)console.log('outside',name,JSON.stringify(p),s.zoom)}await sleep(500)}console.log('NOT picked',name);return false};
+const good=r=>r.condition==='current'&&(r.number===undefined||r.painted===r.number);
+const chrome=async name=>{const s=await tab(app+page,1440,920);await sleep(6000);await shot(s,name);console.log(T(),name,'text',JSON.stringify((await call('Runtime.evaluate',{expression:"[document.body.innerText,...[...document.querySelectorAll('*')].filter(e=>e.shadowRoot).map(e=>e.shadowRoot.textContent.replace(/[^{}]*\\{[^{}]*\\}/g,''))].join(' | ').slice(0,500)"},s)).result.value));return s};
+console.log('before',await code());
+// A: the viewer never saw the page without the error
+fs.writeFileSync(file,bad);await sleep(4000);console.log('A error, server',await code());const c=await chrome('chrome-error');
+v=await tab(viewer,1440,920);await pick(main);await watch('A-error',60);
+fs.writeFileSync(file,src);console.log(T(),'A repaired');await watch('A-repair',60,good);await shot(c,'chrome-repaired');console.log('server',await code());
+// B: a good picture is there, another screen is open while the error comes, then the page is opened
+await pick(other);await sleep(15000);fs.writeFileSync(file,bad);console.log(T(),'B error');await watch('B-other-open',20);await pick(main);await watch('B-error',45);
+fs.writeFileSync(file,src);console.log(T(),'B repaired');await watch('B-repair',60,good);
+process.exit();
+J
+set +e
+cd $W/next; echo '{"widths":[1440]}' > dui.json; export HOME=$HOME/duihome; rm -rf $HOME; mkdir -p $HOME
+D=$R/target/release/dui; $D map . > $OUT/logs/map.json 2> $OUT/logs/map.err; echo "map $?"; run=$(python3 -I -c 'import json,sys;print(json.load(open(sys.argv[1]))["output"])' $OUT/logs/map.json)
+node_modules/.bin/next dev -H 127.0.0.1 -p 5981 > $OUT/logs/next.log 2>&1 & N=$!
+curl -s -o /dev/null -w "page %{http_code}\n" --retry 60 --retry-connrefused --retry-delay 1 http://localhost:5981/dashboard/default
+DUI_GPUI_WEB_DIR=$R/adapters/render-gpui/target/web $D serve "$run" --port 5976 --server http://localhost:5981 > $OUT/logs/serve.log 2>&1 < /dev/null & V=$!
+curl -s -o /dev/null --retry 40 --retry-connrefused --retry-delay 1 http://127.0.0.1:5976/
+timeout 900 node $W/look.mjs $OUT/pic "http://127.0.0.1:5976/?reports=all" http://localhost:5981 "$W/next/src/app/(main)/dashboard/default/_components/performance-overview.tsx"
+kill $V $N; tail -n 5 $OUT/logs/serve.log; rm -f dui.json; true
