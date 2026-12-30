@@ -42,6 +42,8 @@ pub struct Server {
     /// How long the answers for some paths take.
     delays: Arc<Mutex<BTreeMap<String, Duration>>>,
     gate: Arc<(Mutex<Gate>, Condvar)>,
+    /// What it says to each page as soon as that listens.
+    pub greeting: Arc<Mutex<Vec<String>>>,
 }
 
 /// Where pages wait until one after another is let through. What dui itself asks for passes.
@@ -144,6 +146,10 @@ impl Server {
                 return;
             }
             stream.write_all(head.as_bytes()).unwrap_or_default();
+            for word in self.greeting.lock().expect("greeting").iter() {
+                let message = format!("data: {word}\n\n");
+                stream.write_all(message.as_bytes()).unwrap_or_default();
+            }
             streams.push(stream);
             return;
         }

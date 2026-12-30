@@ -44,6 +44,8 @@ struct Screen {
     silence: Option<Note>,
     /// Its page took something in and is not at rest for long already.
     computes: bool,
+    /// What is missing for a page that no script took over.
+    unstarted: Option<String>,
     picture: Option<Picture>,
     /// The picture is of a save before the last one, and `inputs` are of an earlier picture.
     is_late: bool,
@@ -79,6 +81,7 @@ impl Screen {
             condition: Condition::Loading,
             silence: None,
             computes: false,
+            unstarted: None,
             picture: None,
             is_late: false,
             inputs: ServedInputs::default(),
@@ -268,7 +271,10 @@ impl Screens {
                     (Condition::Current, _) if screen.computes => ("computing", None),
                     (Condition::Current, Some(Note::Opening(note))) => ("opening", Some(note)),
                     (Condition::Current, Some(Note::Silent(note))) => ("silent", Some(note)),
-                    (Condition::Current, None) => ("current", None),
+                    (Condition::Current, None) => match &screen.unstarted {
+                        Some(reason) => ("unstarted", Some(reason)),
+                        None => ("current", None),
+                    },
                 };
                 json!({
                     "screen": name,
@@ -319,6 +325,16 @@ impl Screens {
         let page = screen.kept.as_ref().filter(|_| is_right)?;
         let is_drawn = screen.swaps.is_empty();
         (!page.is_refuted()).then(|| (Arc::clone(page), is_drawn))
+    }
+
+    /// Whether the page that stays open started, which has the picture of `name` as well.
+    pub(super) fn set_unstarted(&mut self, name: &str, reason: Option<String>, revision: u64) {
+        if let Some(screen) = self.known.get_mut(name)
+            && screen.unstarted != reason
+        {
+            screen.unstarted = reason;
+            screen.revision = revision;
+        }
     }
 
     /// A page that was opened just now came to the picture of `name`.
@@ -428,6 +444,7 @@ impl Screens {
                 screen.inputs = outcome.inputs;
                 screen.failed = None;
                 screen.kept = outcome.kept;
+                screen.unstarted = outcome.unstarted;
                 screen.swaps = SheetSwaps::default();
                 screen.waiting.clear();
                 screen.unconfirmed = false;

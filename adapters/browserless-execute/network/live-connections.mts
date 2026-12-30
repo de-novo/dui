@@ -1,9 +1,11 @@
 // WebSocket and EventSource of a page of a running local server, to that one origin only. A
 // message waits in line until the document takes it: the page never runs in the middle of a drain.
 import http from "node:http";
+import { setImmediate as nextTurn, setTimeout as nextTask } from "node:timers/promises";
 import { sha256Hex } from "../host/digest.mjs";
 import { followMode, servedMode } from "../host/options.mts";
 import { window } from "../host/sandbox.mjs";
+import { wallClockNow } from "../host/wall-clock.mts";
 import { noteServerWords } from "../run/server-words.mts";
 import { noteUpdateClient } from "../run/update-client.mts";
 import { EventStreamParser, type StreamEvent } from "./event-stream.mts";
@@ -11,6 +13,7 @@ import { network } from "./ledger.mts";
 import { signInAttempt } from "./sign-in-attempt.mts";
 import { pinLocalhost, sameAddress } from "./served-address.mts";
 import { servedOrigin } from "./served-origin.mts";
+import { rules } from "../worker-rules.mts";
 import { takingServerEvent } from "./update-requests.mts";
 
 // How long a browser waits before it connects to a stream again, unless the stream says it.
@@ -19,6 +22,23 @@ const RECONNECTION_MS = 3000;
 type Delivery = () => void;
 const waiting: { delivery: Delivery; message: boolean }[] = [];
 let wake: (() => void) | null = null;
+/** Connections that the server has not answered yet, and when it was heard last. */
+const unanswered = new Set<string>();
+let latest = "";
+let lastWord = 0;
+/** Counts one connection until its first answer, whatever that is. */
+function awaitAnswer(url: string): () => void {
+  const connection = `${connections.opened} ${url}`;
+  unanswered.add(connection);
+  latest = connection;
+  return () => unanswered.delete(connection);
+}
+/** The address of a connection that has no answer yet, or whose messages the page has not got. */
+export function awaitedConnection(): string | null {
+  const [connection] = unanswered;
+  const found = connection ?? (hasQueuedMessage() ? latest : null);
+  return found && found.slice(found.indexOf(" ") + 1);
+}
 /** How many connections to the server the page has opened. */
 export const connections = { opened: 0, open: 0, messages: 0 };
 let lost = false;
@@ -36,6 +56,7 @@ function ended(byPage: boolean) {
 function deliver(delivery: Delivery, said?: string | ArrayBuffer) {
   const message = said !== undefined;
   waiting.push({ delivery, message });
+  lastWord = wallClockNow();
   // The host alone sees arrival. Rust pairs these receipts with the next batch's "heard", and finds
   // out what the server says once more. A long message or one of bytes counts as a whole.
   if (message && followMode) {
@@ -58,6 +79,22 @@ export function serverSpoke(): Promise<void> {
       resolve();
     };
   });
+}
+/** Whether the server has something for a page that opens, for which it may have to wait. */
+export async function serverGreets(waited: number, batches: number): Promise<boolean> {
+  const silent = wallClockNow() - lastWord;
+  const listens = connections.open > 0;
+  const patience = rules.dui_follow_patience(unanswered.size > 0, listens, silent, waited, batches);
+  if (patience < 0) return false;
+  // What has arrived gets its turn before the time is up.
+  if (patience > 0) {
+    const heard = new AbortController();
+    const silence = nextTask(patience, undefined, { signal: heard.signal }).catch(() => {});
+    await Promise.race([serverSpoke(), silence]);
+    heard.abort();
+  }
+  await nextTurn();
+  return waiting.length > 0;
 }
 /** Runs what the server sent so far, in order. Returns how many events that were. */
 export async function takeServerEvents(): Promise<number> {
@@ -126,6 +163,8 @@ export function liveConnections(PendingWebSocket: any, PendingEventSource: any) 
         headers: { origin: servedOrigin },
       });
       this.#socket.binaryType = "arraybuffer";
+      const answered = awaitAnswer(target.href);
+      for (const name of ["open", "error", "close"]) this.#socket.addEventListener(name, answered);
       this.#socket.addEventListener("open", () =>
         deliver(() => {
           this.readyState = 1;
@@ -216,9 +255,9 @@ export function liveConnections(PendingWebSocket: any, PendingEventSource: any) 
       connections.opened += 1;
       noteUpdateClient();
       network.answered.push({ url: target.href, type: "EventSource", source: "local-server" });
-      this.#connect(target);
+      this.#connect(target, awaitAnswer(target.href));
     }
-    #connect(target: URL) {
+    #connect(target: URL, answered?: () => void) {
       const id = this.#parser.lastEventId;
       const headers = {
         accept: "text/event-stream",
@@ -229,6 +268,7 @@ export function liveConnections(PendingWebSocket: any, PendingEventSource: any) 
         if (this.readyState !== 2) deliver(() => this.#lost(target));
       };
       this.#request = http.get(target, { headers }, (response) => {
+        answered?.();
         const type = (response.headers["content-type"] ?? "").split(";")[0].trim().toLowerCase();
         if (response.statusCode !== 200 || type !== "text/event-stream") {
           response.destroy();
@@ -247,6 +287,7 @@ export function liveConnections(PendingWebSocket: any, PendingEventSource: any) 
         response.on("close", lostStream);
       });
       this.#request.on("error", () => {
+        answered?.();
         if (this.readyState === 0) lostStream();
       });
     }

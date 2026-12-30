@@ -274,6 +274,7 @@ mod tests {
             inputs: inputs("/bad.js", None),
             refused: Vec::new(),
             failed: Vec::new(),
+            unstarted: None,
             kept: None,
         };
         state.screens.finish("shown", outcome, 2);

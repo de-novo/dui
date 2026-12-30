@@ -88,14 +88,15 @@ fn busy_pages_keep_the_first_localhost_connection() {
         })
         .collect();
     for page in pages {
-        page.expect("opened");
-        assert_eq!(text(&page, &page.next()), "first open");
+        assert_eq!(text(&page, &page.expect("opened")), "first open");
     }
 }
 #[test]
 fn refused_websocket_reports_error_before_close() {
-    let (_server, page) = hosted(pages::REFUSED, true, 20);
-    assert_eq!(text(&page, &page.next()), "first error close 1006 false 3");
+    let server = Server::new(LOCAL, pages::REFUSED, "");
+    let page = Page::start(&server.origin(LOCAL), None, true, json!({}), 20);
+    let opened = page.expect("opened");
+    assert_eq!(text(&page, &opened), "first error close 1006 false 3");
 }
 
 #[test]
@@ -113,7 +114,6 @@ fn only_the_document_address_receives_requests() {
         let own = Server::at(&port, address, pages::ADDRESS, "own");
         let second = Server::at(&port, other, pages::ADDRESS, "other");
         let page = Page::start(&own.origin(name), Some(address), true, json!({}), 20);
-        page.expect("opened");
         let shown = loop {
             let fact = page.next();
             if fact["result"].is_string() {
@@ -138,7 +138,6 @@ fn lost_once_until_server_returns_without_a_request() {
     let mut server = Server::at(&port, LOCAL, pages::RECONNECT, "");
     let page = Page::start(&server.origin(LOCAL), None, true, json!({}), 20);
     page.expect("opened");
-    page.expect("unchanged");
     let before = server.requests();
     server.stop();
     page.expect("lost");
@@ -158,7 +157,6 @@ fn only_localhost_can_return_at_another_address() {
         let mut server = Server::at(&port, LOCAL, pages::RECONNECT, "");
         let page = Page::start(&server.origin(name), Some(LOCAL), true, json!({}), 20);
         page.expect("opened");
-        page.expect("unchanged");
         server.stop();
         page.expect("lost");
         let _again = Server::at(&port, "::1", pages::RECONNECT, "");
@@ -172,7 +170,6 @@ fn only_localhost_can_return_at_another_address() {
 #[test]
 fn deliberate_stream_close_ends_following() {
     let (server, mut page) = hosted(pages::RECONNECT, true, 20);
-    page.expect("unchanged");
     server.send("close");
     page.expect("changed");
     page.ended();
@@ -180,7 +177,6 @@ fn deliberate_stream_close_ends_following() {
 #[test]
 fn closing_after_socket_failure_still_reports_loss() {
     let (server, page) = hosted(pages::FAILED_SOCKET, true, 20);
-    page.expect("unchanged");
     server.disconnect();
     page.expect("lost");
     page.expect("reload");
@@ -189,7 +185,6 @@ fn closing_after_socket_failure_still_reports_loss() {
 fn hanging_up_interrupts_a_synchronous_wait() {
     let start = Instant::now();
     let (server, mut page) = hosted(pages::WAIT, true, 12);
-    page.next();
     server.send("change");
     while !server
         .requests()
@@ -235,7 +230,6 @@ fn slow_progress_survives_a_stalled_resource() {
 #[test]
 fn idle_stream_survives_an_unanswered_update() {
     let (server, page) = hosted(pages::UPDATE, true, 50);
-    page.expect("unchanged");
     server.send("start");
     let fact = page.expect("changed");
     assert_eq!(text(&page, &fact), "failed");

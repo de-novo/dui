@@ -474,6 +474,10 @@ impl<'a> Follower<'a> {
                     self.loaded = facts.inputs;
                     state.read_after = Some(self.started);
                     state.sheets = facts.sheets;
+                    let revision = state.revision;
+                    state
+                        .screens
+                        .set_unstarted(self.screen, facts.unstarted, revision);
                 }
                 state.screens.confirm(self.screen, state.revision);
             }

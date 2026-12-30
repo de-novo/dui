@@ -63,6 +63,8 @@ pub enum LiveNotice {
     Computing,
     /// Nobody knows whether a saved file changes the picture.
     Silent(Vec<String>),
+    /// No script took over the page, and one failed or waits. What scripts draw can be missing.
+    Unstarted(Vec<String>),
     /// The last change does not show.
     Old(Vec<String>),
     /// The saved preview stands in for a local execution that is unavailable.
@@ -86,6 +88,7 @@ impl LiveNotice {
             Self::Opening(_) => "Still opening",
             Self::Computing => "Still computing, maybe old",
             Self::Silent(_) => "Maybe old: server silent",
+            Self::Unstarted(_) => "Page may be incomplete",
             Self::Old(_) => "Old: last change not shown",
             Self::Preview(_) => "Saved preview",
             Self::NotShown(_) => "Current page not drawn",
@@ -105,6 +108,7 @@ impl LiveNotice {
             Self::Loading | Self::Computing => &[],
             Self::Opening(reason)
             | Self::Silent(reason)
+            | Self::Unstarted(reason)
             | Self::Old(reason)
             | Self::Preview(reason)
             | Self::NotShown(reason)
@@ -243,7 +247,7 @@ impl LiveScreens {
             LiveCondition::Loading | LiveCondition::Opening(_) | LiveCondition::Computing => {
                 return None;
             }
-            LiveCondition::Current | LiveCondition::Silent(_) => true,
+            LiveCondition::Current | LiveCondition::Silent(_) | LiveCondition::Unstarted(_) => true,
             LiveCondition::Failed(_) | LiveCondition::Unbuilt(_) => false,
         };
         live.number.map(|number| (number, current))
@@ -281,6 +285,7 @@ impl LiveScreen {
             | LiveCondition::Opening(_)
             | LiveCondition::Computing
             | LiveCondition::Silent(_)
+            | LiveCondition::Unstarted(_)
                 if self.awaited =>
             {
                 LiveCondition::Loading
@@ -288,7 +293,8 @@ impl LiveScreen {
             LiveCondition::Current
             | LiveCondition::Opening(_)
             | LiveCondition::Computing
-            | LiveCondition::Silent(_) => {
+            | LiveCondition::Silent(_)
+            | LiveCondition::Unstarted(_) => {
                 let refused = self.refused.clone().map(LiveCondition::Failed);
                 refused.unwrap_or_else(|| self.said.clone())
             }
@@ -332,6 +338,7 @@ impl LiveScreen {
             LiveCondition::Failed(reason)
             | LiveCondition::Opening(reason)
             | LiveCondition::Silent(reason)
+            | LiveCondition::Unstarted(reason)
             | LiveCondition::Unbuilt(reason) => Some(reason),
             LiveCondition::Loading | LiveCondition::Computing | LiveCondition::Current => None,
         };
@@ -359,6 +366,7 @@ impl LiveScreen {
             LiveCondition::Opening(reason) => Some(LiveNotice::Opening(lines(&reason))),
             LiveCondition::Computing => Some(LiveNotice::Computing),
             LiveCondition::Silent(reason) => Some(LiveNotice::Silent(lines(&reason))),
+            LiveCondition::Unstarted(reason) => Some(LiveNotice::Unstarted(lines(&reason))),
             LiveCondition::Failed(reason) | LiveCondition::Unbuilt(reason)
                 if self.built && self.number.is_none() =>
             {
@@ -389,6 +397,7 @@ mod tests {
             LiveNotice::Opening(Vec::new()),
             LiveNotice::Computing,
             LiveNotice::Silent(Vec::new()),
+            LiveNotice::Unstarted(Vec::new()),
             LiveNotice::Old(Vec::new()),
             LiveNotice::Preview(Vec::new()),
             LiveNotice::NotShown(Vec::new()),
@@ -431,6 +440,13 @@ mod tests {
         assert_eq!(
             picture(silent, Some(4)).notice(),
             Some(LiveNotice::Silent(vec!["a.css was saved".to_owned()]))
+        );
+        let unstarted = LiveCondition::Unstarted("The script /a.js reported an error.".to_owned());
+        assert_eq!(
+            picture(unstarted, Some(4)).notice(),
+            Some(LiveNotice::Unstarted(vec![
+                "The script /a.js reported an error.".to_owned()
+            ]))
         );
         let unbuilt = LiveCondition::Unbuilt("a.css was saved after the last build".to_owned());
         assert_eq!(

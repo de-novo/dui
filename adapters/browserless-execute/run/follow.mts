@@ -10,20 +10,18 @@ import {
   hasQueuedMessage,
   serverLost,
   serverSpoke,
-  takeServerEvents,
 } from "../network/live-connections.mts";
 import { serverReturned } from "../network/lost-server.mts";
 import { servedStatistics } from "../network/served-origin.mts";
 import { failures } from "../report/page-errors.mts";
 import { controlStateRevision, scrollStyleRevision } from "../style/cssom-writes.mjs";
-import { noteStyleInputChange } from "../time/instant-host.mts";
-import { allowAnimationsAgain } from "../time/opacity.mts";
-import { settleAgain } from "../time/time-states.mts";
 import { page, rules } from "../worker-rules.mts";
 import { forgetReload, nextDocument } from "./navigation.mts";
 import { repairOfOpening } from "./opened-broken.mts";
+import { serverReloads, takeWords } from "./opening-words.mts";
 import { needsRenewal } from "./renewal.mts";
 import { settleDocument, type Progress } from "./replay-observations.mts";
+import { awaitedStart } from "./unstarted.mts";
 import { serverMessage } from "./update-client.mts";
 
 type Write = (file: string) => Promise<void>;
@@ -50,7 +48,7 @@ export async function followServer(progress: Progress, write: Write) {
     await write(file);
     say({ result: file, ...facts, reportMs: wallClockNow() - started });
   };
-  forgetReload();
+  if (!serverReloads()) forgetReload();
   const elsewhere = nextDocument();
   if (elsewhere) return say({ follow: "reload", ...elsewhere });
   await publish({
@@ -59,36 +57,33 @@ export async function followServer(progress: Progress, write: Write) {
     fetchMs: servedStatistics.waitedMs,
   });
   endOpening();
+  // What the server said before the page connected reached nobody here.
+  if (connections.open > 0) say({ follow: "listens" });
   // A page that worked first takes in the repair itself, and keeps its state, as an open tab does.
   const isRepaired = repairOfOpening();
   let renewal: "memory" | "errors" | undefined;
   for (;;) {
+    if (serverLost()) {
+      say({ follow: "lost", connections });
+      await serverReturned();
+      return say({ follow: "reload" });
+    }
     // A fresh document cannot replay a message this host already received.
     // Check after the await, in the same turn as the decision to close.
     if (!renewal && (await needsRenewal(serverSpoke))) renewal = "memory";
     if (renewal && !hasQueuedMessage()) return say({ follow: "reload", because: renewal });
     await serverSpoke();
-    // The caller makes room before the page takes the change in. From here to the next result the
-    // page computes, and whoever reads this limits that.
-    say({ follow: "heard" });
     const started = wallClockNow();
     const { waitedMs, requests, scripts } = servedStatistics;
     const failed = failures();
-    settleAgain();
-    allowAnimationsAgain();
-    noteStyleInputChange();
     changed = false;
+    const waited = awaitedStart() !== null;
     const style = scrollStyleRevision;
     const controls = controlStateRevision;
     const open = connections.open;
-    const events = await takeServerEvents();
-    // What the server said before that reached nobody here.
+    const events = await takeWords();
     if (connections.open > open) say({ follow: "listens" });
-    if (serverLost()) {
-      say({ follow: "lost", events, connections });
-      await serverReturned();
-      return say({ follow: "reload" });
-    }
+    if (serverLost()) continue;
     await settleDocument(progress);
     const facts = {
       events,
@@ -101,9 +96,11 @@ export async function followServer(progress: Progress, write: Write) {
     const next = nextDocument();
     const fails = failures();
     const isRedrawn = changed || style !== scrollStyleRevision || controls !== controlStateRevision;
+    // What the card says of the page can be over without another look.
+    const begins = waited && awaitedStart() === null;
     const outcome = rules.dui_follow_outcome(
       !!next,
-      isRedrawn,
+      isRedrawn || begins,
       failed.length,
       fails.length,
       fails.every((error, at) => error === failed[at]),

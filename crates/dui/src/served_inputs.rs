@@ -111,6 +111,28 @@ pub struct ServedFacts {
     pub(crate) sheets: Vec<Arc<str>>,
     /// Requests of the page itself that the server answered while it applied an update.
     pub(crate) asked: Vec<String>,
+    /// No script took over what the server sent, and this is missing. The page can be whole all the
+    /// same: a static page with a broken script beside it looks like this too.
+    pub(crate) unstarted: Option<String>,
+}
+
+/// What the page waits for, in the words of its card.
+fn unstarted(awaited: &Value) -> Option<String> {
+    let url = |name: &str| awaited[name].as_str().map(without_origin);
+    let connection = |url| format!("The connection {url} was not ready in time.");
+    let script = |url| format!("The script {url} reported an error.");
+    let missing = url("connection")
+        .map(connection)
+        .or_else(|| url("script").map(script))?;
+    Some(format!("No script took over the server's HTML.\n{missing}"))
+}
+
+/// The page's own server needs no name on its card. A query can be long and says nothing here.
+fn without_origin(address: &str) -> String {
+    match url::Url::parse(address) {
+        Ok(url) => url.path().to_owned(),
+        Err(_) => address.to_owned(),
+    }
 }
 
 impl ServedFacts {
@@ -142,6 +164,7 @@ impl ServedFacts {
             refused,
             failed,
             message: output["served"]["message"].as_str().map(str::to_owned),
+            unstarted: unstarted(&output["served"]["awaited"]),
             inputs: answers
                 .into_iter()
                 .map(|answer| (answer.input, answer.sha256))
@@ -160,6 +183,27 @@ impl ServedFacts {
                 .collect(),
         }
     }
+}
+
+/// What the document loaded only because of what its server said while it opened.
+pub(crate) fn loaded_by_words(output: &Value) -> BTreeSet<ServedInput> {
+    let served = &output["served"];
+    let inputs = |name: &str| Vec::<ServedInput>::deserialize(&served[name]).ok();
+    let Some(before) = inputs("inputsBeforeWords") else {
+        return BTreeSet::new();
+    };
+    let loaded = inputs("inputs").unwrap_or_default();
+    let new = loaded.into_iter().filter(|input| !before.contains(input));
+    new.collect()
+}
+
+/// Whether the server answers for each of these what the page has of it.
+pub(crate) fn are_as_loaded(inputs: &ServedInputs) -> bool {
+    let Some(origin) = inputs.keys().next().and_then(|it| Url::parse(&it.url).ok()) else {
+        return inputs.is_empty();
+    };
+    let wanted = inputs.keys().cloned().collect();
+    ask(&origin, wanted, |_, body| digest(&body)).as_ref() == Some(inputs)
 }
 
 /// What a newer state of the server means for a screen.

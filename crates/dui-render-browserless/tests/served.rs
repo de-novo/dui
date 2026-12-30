@@ -39,6 +39,8 @@ use server::Server;
 mod errors;
 #[path = "served/follow.rs"]
 mod follow;
+#[path = "served/greeting.rs"]
+mod greeting;
 #[path = "served/interfaces.rs"]
 mod interfaces;
 #[path = "served/live.rs"]
@@ -49,6 +51,8 @@ mod navigation;
 mod page;
 #[path = "served/renewal.rs"]
 mod renewal;
+#[path = "served/unstarted.rs"]
+mod unstarted;
 #[path = "served/update_client.rs"]
 mod update_client;
 

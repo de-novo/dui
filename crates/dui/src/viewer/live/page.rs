@@ -253,6 +253,7 @@ pub(super) fn load(inner: &Inner, screen: &str, cancel: &Arc<AtomicBool>) -> Out
             inputs: ServedInputs::default(),
             refused: Vec::new(),
             failed: Vec::new(),
+            unstarted: None,
             kept: None,
         },
         |(outcome, _)| outcome,
@@ -405,6 +406,7 @@ impl Page {
             inputs: served.inputs,
             refused: served.refused,
             failed: served.failed,
+            unstarted: served.unstarted,
             kept: None,
         };
         (outcome, served.sheets)

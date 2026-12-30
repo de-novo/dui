@@ -18,6 +18,7 @@ fn picture(text: &str) -> Update {
             inputs: ServedInputs::new(),
             refused: vec![],
             failed: vec![],
+            unstarted: None,
             kept: None,
         },
         vec![Arc::from("p {color: red}")],
