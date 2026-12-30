@@ -6,6 +6,7 @@
 //! dui reports as not drawable fails. The exceptions are data, in `cells/known.json`.
 
 mod controls;
+mod inherit;
 mod page;
 mod stage;
 #[cfg(test)]
@@ -25,6 +26,8 @@ use std::{
     thread,
 };
 use verdicts::{Known, table};
+
+pub use inherit::{USAGE as INHERIT_USAGE, run as inherit};
 
 pub const USAGE: &str =
     "gpui-pictures cells --tool FILE [--out DIR] [--shard N/M] [--cell NAME]...";
@@ -315,22 +318,9 @@ fn picture(out: &Path, view: &View) -> PathBuf {
 
 pub fn run(repo: &Path, args: &[OsString]) -> Result<()> {
     let options = options(repo, args)?;
-    let out = &options.out;
-    for name in ["models", "dui", "assets", "failed", "staged"] {
-        if out.join(name).exists() {
-            fs::remove_dir_all(out.join(name))?;
-        }
-    }
     let views = selected(repo, &options)?;
-    // The reference page reads `assets`. `models::prepare` takes them from `staged`.
-    stage::assets(repo, &views, &[&out.join("assets"), &out.join("staged")])?;
-    let (drawn, shots) = thread::scope(|scope| {
-        let drawn = scope.spawn(|| draw(repo, &options, &views));
-        let shots = Browser::start(&jobs::browser()?, out)?.shoot_all(&views);
-        let drawn = drawn.join().map_err(|_| "the painter panicked")?;
-        Ok::<_, Box<dyn std::error::Error + Send + Sync>>((drawn, shots))
-    })?;
-    drawn?;
+    let shots = pictures(repo, &options, &views)?;
+    let out = &options.out;
     let rows: Vec<Row> = views
         .iter()
         .zip(&shots)
@@ -344,6 +334,28 @@ pub fn run(repo: &Path, args: &[OsString]) -> Result<()> {
         println!("{name}: {}", cells.len());
     }
     finish(&rows, &table)
+}
+
+type Shots = Vec<std::result::Result<Shot, String>>;
+
+/// Draws every view with dui and its two pages with Chrome.
+fn pictures(repo: &Path, options: &Options, views: &[View]) -> Result<Shots> {
+    let out = &options.out;
+    for name in ["models", "dui", "assets", "failed", "staged"] {
+        if out.join(name).exists() {
+            fs::remove_dir_all(out.join(name))?;
+        }
+    }
+    // The reference page reads `assets`. `models::prepare` takes them from `staged`.
+    stage::assets(repo, views, &[&out.join("assets"), &out.join("staged")])?;
+    let (drawn, shots) = thread::scope(|scope| {
+        let drawn = scope.spawn(|| draw(repo, options, views));
+        let shots = Browser::start(&jobs::browser()?, out)?.shoot_all(views);
+        let drawn = drawn.join().map_err(|_| "the painter panicked")?;
+        Ok::<_, Box<dyn std::error::Error + Send + Sync>>((drawn, shots))
+    })?;
+    drawn?;
+    Ok(shots)
 }
 
 fn keep_failed(

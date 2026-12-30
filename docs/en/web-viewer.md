@@ -169,7 +169,9 @@ For an offline check, run `dui desktop --draw-cards LIST`. Each line is `MODEL<T
 
 `dui desktop --server ORIGIN` shows the newest saved run (or the one that `--run` or `--project` names) as the project's running local server has it, as `dui open --server` does in the browser. The command follows the server and the window asks it over `/api/live`, through the same code as the map viewer (`viewer/live` in `adapters/render-gpui`). A changed picture replaces only its own card. When a change does not show, the last picture stays with the reason over it.
 
-**A server that dui cannot follow.** dui needs to know which files of the project lead to its screens. When it finds no entry file in the project, or the project folder is gone, both viewers keep the saved preview, say so with the reason over every card and do not ask for a current page. As with every notice, a card that is too small for text shows it once it is enlarged. In the run list of `dui serve`, such a run has `cannotFollow` with the reason, `liveAvailable` is `false` and `followsServer` is absent.
+**A screen whose address has a parameter.** With `--server`, dui opens such a screen at the address that the selected state gives for it. Without one it fills each parameter with `mock`: `/tag/:tag` is opened as `/tag/mock`. The caption in the browser viewer then says `mock data`, and its Inspect tab names the address. In `dui desktop` the badge on the card says `Mock data`. The page can be the application's own "not found". An address that ends in any number of segments, such as `/docs/*`, has no such value, and the card says that it needs one.
+
+**A server that dui cannot follow.** dui needs to know which files of the project lead to its screens. When it finds no entry file in the project, or the project folder is gone, both viewers keep the saved preview, say so with the reason over every card and do not ask for a current page. As with every notice, a card that is too small for text shows it once it is enlarged. In the run list of `dui serve`, such a run has `cannotFollow` with the reason, `liveAvailable` is `false` and `followsServer` is absent. The map of an Angular project names routes and no entry file. dui then reads the routes again after a save and opens each one on the server, so a new route gets a card.
 
 **Next.js without a build.** With `--server`, each page comes from the running server alone, so the app needs no production build. A Next.js app that only runs `next dev` shows its screens, and one with an older build shows what the server has. Without `--server`, dui draws what `next build` made.
 
@@ -642,6 +644,22 @@ cargo run --locked -p dui-check --example chrome-oracle -- geometry \
   --model expanded.json --component COMPONENT --chrome chrome.json \
   --boxes boxes.json --out geometry.json
 ```
+
+`dui layout-boxes` makes these boxes without a browser. Give it the viewport and the `scroll` position of the reference:
+
+```sh
+dui layout-boxes expanded.json --component COMPONENT --width PX --height PX \
+  --scroll-x PX --scroll-y PX --tree-out tree.json --out boxes.json
+```
+
+With `--scroll-x` or `--scroll-y`, the boxes in `--out` are where the scrolled page shows them, after transforms, as `getBoundingClientRect()` gives them. Without these options they stay in layout coordinates. Fixed boxes keep their place, sticky boxes stay in view, and the position stops at the end of the content. The options serve this comparison only. The viewers move their pages themselves.
+
+The comparison reads what these boxes leave open from the model: uncertain positions, font faces of unknown applicability and placeholders. It compares a background only when the model has a plain resolved color. The report names every other background as not comparable: images, gradients, unresolved values and the browser’s own background of a control. These differences from the boxes of the web renderer remain:
+
+- Content that a scroll container inside an inline-level box hides still counts for the length of the page.
+- A fixed or sticky box inside an inline-level box that is laid out on its own moves with that box.
+- The scrollbars of the viewport take no room, and a right-to-left page does not scroll to negative positions.
+- A box with an unresolved transform has no place. The report keeps it as unverified.
 
 1. Freeze the complete production output used for expansion and the output served during reference capture. Record each immutable archive’s SHA-256 at collection time and pass the two digests as `--model-build-sha256 HEX --chrome-build-sha256 HEX`. The tools trust these records. Leave unknown digests out. A source revision, a stylesheet hash or a shared directory name cannot identify both builds.
 2. Pass the recorded expansion size as `--model-width PX --model-height PX`. For `--boxes`, confirm the saved boxes came from that same expansion and viewport. The Chrome dump supplies `viewport` and final `url`. Check the final route against `executedDocument.url` or the component’s unique screen route. Query and fragment differences count.

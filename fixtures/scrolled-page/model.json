@@ -1,0 +1,1418 @@
+{
+ "schemaVersion": 1,
+ "extractor": {
+  "name": "fixture",
+  "version": "0"
+ },
+ "files": [
+  {
+   "path": "page.html",
+   "language": "html",
+   "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+  }
+ ],
+ "screens": [],
+ "components": [
+  {
+   "id": "page",
+   "name": "Page",
+   "location": {
+    "file": "page.html",
+    "line": 1,
+    "column": 1,
+    "start": 0,
+    "end": 1
+   },
+   "root": {
+    "kind": "element",
+    "id": "html",
+    "tag": "html",
+    "props": {
+     "id": {
+      "kind": "literal",
+      "value": "html"
+     }
+    },
+    "style": [],
+    "children": [
+     {
+      "kind": "element",
+      "id": "body",
+      "tag": "body",
+      "props": {
+       "id": {
+        "kind": "literal",
+        "value": "body"
+       }
+      },
+      "style": [
+       {
+        "property": "marginTop",
+        "value": {
+         "kind": "length",
+         "value": 0,
+         "unit": "px"
+        },
+        "from": {
+         "syntax": "inline",
+         "text": "marginTop",
+         "location": {
+          "file": "page.html",
+          "line": 1,
+          "column": 1,
+          "start": 0,
+          "end": 1
+         }
+        }
+       },
+       {
+        "property": "marginEnd",
+        "value": {
+         "kind": "length",
+         "value": 0,
+         "unit": "px"
+        },
+        "from": {
+         "syntax": "inline",
+         "text": "marginEnd",
+         "location": {
+          "file": "page.html",
+          "line": 1,
+          "column": 1,
+          "start": 0,
+          "end": 1
+         }
+        }
+       },
+       {
+        "property": "marginBottom",
+        "value": {
+         "kind": "length",
+         "value": 0,
+         "unit": "px"
+        },
+        "from": {
+         "syntax": "inline",
+         "text": "marginBottom",
+         "location": {
+          "file": "page.html",
+          "line": 1,
+          "column": 1,
+          "start": 0,
+          "end": 1
+         }
+        }
+       },
+       {
+        "property": "marginStart",
+        "value": {
+         "kind": "length",
+         "value": 0,
+         "unit": "px"
+        },
+        "from": {
+         "syntax": "inline",
+         "text": "marginStart",
+         "location": {
+          "file": "page.html",
+          "line": 1,
+          "column": 1,
+          "start": 0,
+          "end": 1
+         }
+        }
+       }
+      ],
+      "children": [
+       {
+        "kind": "element",
+        "id": "head",
+        "tag": "header",
+        "props": {
+         "id": {
+          "kind": "literal",
+          "value": "head"
+         }
+        },
+        "style": [
+         {
+          "property": "position",
+          "value": {
+           "kind": "keyword",
+           "value": "sticky"
+          },
+          "from": {
+           "syntax": "inline",
+           "text": "position",
+           "location": {
+            "file": "page.html",
+            "line": 1,
+            "column": 1,
+            "start": 0,
+            "end": 1
+           }
+          }
+         },
+         {
+          "property": "top",
+          "value": {
+           "kind": "length",
+           "value": 0,
+           "unit": "px"
+          },
+          "from": {
+           "syntax": "inline",
+           "text": "top",
+           "location": {
+            "file": "page.html",
+            "line": 1,
+            "column": 1,
+            "start": 0,
+            "end": 1
+           }
+          }
+         },
+         {
+          "property": "height",
+          "value": {
+           "kind": "length",
+           "value": 60,
+           "unit": "px"
+          },
+          "from": {
+           "syntax": "inline",
+           "text": "height",
+           "location": {
+            "file": "page.html",
+            "line": 1,
+            "column": 1,
+            "start": 0,
+            "end": 1
+           }
+          }
+         },
+         {
+          "property": "background",
+          "value": {
+           "kind": "color",
+           "value": "#336699ff"
+          },
+          "from": {
+           "syntax": "inline",
+           "text": "background",
+           "location": {
+            "file": "page.html",
+            "line": 1,
+            "column": 1,
+            "start": 0,
+            "end": 1
+           }
+          }
+         }
+        ],
+        "children": [],
+        "location": {
+         "file": "page.html",
+         "line": 1,
+         "column": 1,
+         "start": 0,
+         "end": 1
+        }
+       },
+       {
+        "kind": "element",
+        "id": "part",
+        "tag": "section",
+        "props": {
+         "id": {
+          "kind": "literal",
+          "value": "part"
+         }
+        },
+        "style": [
+         {
+          "property": "height",
+          "value": {
+           "kind": "length",
+           "value": 500,
+           "unit": "px"
+          },
+          "from": {
+           "syntax": "inline",
+           "text": "height",
+           "location": {
+            "file": "page.html",
+            "line": 1,
+            "column": 1,
+            "start": 0,
+            "end": 1
+           }
+          }
+         },
+         {
+          "property": "background",
+          "value": {
+           "kind": "color",
+           "value": "#eeeeeeff"
+          },
+          "from": {
+           "syntax": "inline",
+           "text": "background",
+           "location": {
+            "file": "page.html",
+            "line": 1,
+            "column": 1,
+            "start": 0,
+            "end": 1
+           }
+          }
+         }
+        ],
+        "children": [
+         {
+          "kind": "element",
+          "id": "aside",
+          "tag": "div",
+          "props": {
+           "id": {
+            "kind": "literal",
+            "value": "aside"
+           }
+          },
+          "style": [
+           {
+            "property": "position",
+            "value": {
+             "kind": "keyword",
+             "value": "sticky"
+            },
+            "from": {
+             "syntax": "inline",
+             "text": "position",
+             "location": {
+              "file": "page.html",
+              "line": 1,
+              "column": 1,
+              "start": 0,
+              "end": 1
+             }
+            }
+           },
+           {
+            "property": "top",
+            "value": {
+             "kind": "length",
+             "value": 80,
+             "unit": "px"
+            },
+            "from": {
+             "syntax": "inline",
+             "text": "top",
+             "location": {
+              "file": "page.html",
+              "line": 1,
+              "column": 1,
+              "start": 0,
+              "end": 1
+             }
+            }
+           },
+           {
+            "property": "width",
+            "value": {
+             "kind": "length",
+             "value": 120,
+             "unit": "px"
+            },
+            "from": {
+             "syntax": "inline",
+             "text": "width",
+             "location": {
+              "file": "page.html",
+              "line": 1,
+              "column": 1,
+              "start": 0,
+              "end": 1
+             }
+            }
+           },
+           {
+            "property": "height",
+            "value": {
+             "kind": "length",
+             "value": 50,
+             "unit": "px"
+            },
+            "from": {
+             "syntax": "inline",
+             "text": "height",
+             "location": {
+              "file": "page.html",
+              "line": 1,
+              "column": 1,
+              "start": 0,
+              "end": 1
+             }
+            }
+           },
+           {
+            "property": "background",
+            "value": {
+             "kind": "color",
+             "value": "#00800080"
+            },
+            "from": {
+             "syntax": "inline",
+             "text": "background",
+             "location": {
+              "file": "page.html",
+              "line": 1,
+              "column": 1,
+              "start": 0,
+              "end": 1
+             }
+            }
+           }
+          ],
+          "children": [],
+          "location": {
+           "file": "page.html",
+           "line": 1,
+           "column": 1,
+           "start": 0,
+           "end": 1
+          }
+         },
+         {
+          "kind": "element",
+          "id": "plain",
+          "tag": "div",
+          "props": {
+           "id": {
+            "kind": "literal",
+            "value": "plain"
+           }
+          },
+          "style": [
+           {
+            "property": "width",
+            "value": {
+             "kind": "length",
+             "value": 200,
+             "unit": "px"
+            },
+            "from": {
+             "syntax": "inline",
+             "text": "width",
+             "location": {
+              "file": "page.html",
+              "line": 1,
+              "column": 1,
+              "start": 0,
+              "end": 1
+             }
+            }
+           },
+           {
+            "property": "height",
+            "value": {
+             "kind": "length",
+             "value": 70,
+             "unit": "px"
+            },
+            "from": {
+             "syntax": "inline",
+             "text": "height",
+             "location": {
+              "file": "page.html",
+              "line": 1,
+              "column": 1,
+              "start": 0,
+              "end": 1
+             }
+            }
+           },
+           {
+            "property": "marginTop",
+            "value": {
+             "kind": "length",
+             "value": 30,
+             "unit": "px"
+            },
+            "from": {
+             "syntax": "inline",
+             "text": "marginTop",
+             "location": {
+              "file": "page.html",
+              "line": 1,
+              "column": 1,
+              "start": 0,
+              "end": 1
+             }
+            }
+           }
+          ],
+          "children": [],
+          "location": {
+           "file": "page.html",
+           "line": 1,
+           "column": 1,
+           "start": 0,
+           "end": 1
+          }
+         }
+        ],
+        "location": {
+         "file": "page.html",
+         "line": 1,
+         "column": 1,
+         "start": 0,
+         "end": 1
+        }
+       },
+       {
+        "kind": "element",
+        "id": "turned",
+        "tag": "section",
+        "props": {
+         "id": {
+          "kind": "literal",
+          "value": "turned"
+         }
+        },
+        "style": [
+         {
+          "property": "width",
+          "value": {
+           "kind": "length",
+           "value": 200,
+           "unit": "px"
+          },
+          "from": {
+           "syntax": "inline",
+           "text": "width",
+           "location": {
+            "file": "page.html",
+            "line": 1,
+            "column": 1,
+            "start": 0,
+            "end": 1
+           }
+          }
+         },
+         {
+          "property": "height",
+          "value": {
+           "kind": "length",
+           "value": 100,
+           "unit": "px"
+          },
+          "from": {
+           "syntax": "inline",
+           "text": "height",
+           "location": {
+            "file": "page.html",
+            "line": 1,
+            "column": 1,
+            "start": 0,
+            "end": 1
+           }
+          }
+         },
+         {
+          "property": "background",
+          "value": {
+           "kind": "color",
+           "value": "#ffcc00ff"
+          },
+          "from": {
+           "syntax": "inline",
+           "text": "background",
+           "location": {
+            "file": "page.html",
+            "line": 1,
+            "column": 1,
+            "start": 0,
+            "end": 1
+           }
+          }
+         },
+         {
+          "property": "transform",
+          "value": {
+           "kind": "transforms",
+           "operations": [
+            {
+             "translate": {
+              "x": {
+               "value": 30,
+               "unit": "px"
+              },
+              "y": {
+               "value": -20,
+               "unit": "px"
+              }
+             }
+            },
+            {
+             "rotate": {
+              "degrees": 30
+             }
+            }
+           ]
+          },
+          "from": {
+           "syntax": "inline",
+           "text": "transform",
+           "location": {
+            "file": "page.html",
+            "line": 1,
+            "column": 1,
+            "start": 0,
+            "end": 1
+           }
+          }
+         },
+         {
+          "property": "transformOriginX",
+          "value": {
+           "kind": "length",
+           "value": 50,
+           "unit": "percent"
+          },
+          "from": {
+           "syntax": "inline",
+           "text": "transformOriginX",
+           "location": {
+            "file": "page.html",
+            "line": 1,
+            "column": 1,
+            "start": 0,
+            "end": 1
+           }
+          }
+         },
+         {
+          "property": "transformOriginY",
+          "value": {
+           "kind": "length",
+           "value": 50,
+           "unit": "percent"
+          },
+          "from": {
+           "syntax": "inline",
+           "text": "transformOriginY",
+           "location": {
+            "file": "page.html",
+            "line": 1,
+            "column": 1,
+            "start": 0,
+            "end": 1
+           }
+          }
+         }
+        ],
+        "children": [
+         {
+          "kind": "element",
+          "id": "in-turned",
+          "tag": "div",
+          "props": {
+           "id": {
+            "kind": "literal",
+            "value": "in-turned"
+           }
+          },
+          "style": [
+           {
+            "property": "width",
+            "value": {
+             "kind": "length",
+             "value": 50,
+             "unit": "px"
+            },
+            "from": {
+             "syntax": "inline",
+             "text": "width",
+             "location": {
+              "file": "page.html",
+              "line": 1,
+              "column": 1,
+              "start": 0,
+              "end": 1
+             }
+            }
+           },
+           {
+            "property": "height",
+            "value": {
+             "kind": "length",
+             "value": 20,
+             "unit": "px"
+            },
+            "from": {
+             "syntax": "inline",
+             "text": "height",
+             "location": {
+              "file": "page.html",
+              "line": 1,
+              "column": 1,
+              "start": 0,
+              "end": 1
+             }
+            }
+           }
+          ],
+          "children": [],
+          "location": {
+           "file": "page.html",
+           "line": 1,
+           "column": 1,
+           "start": 0,
+           "end": 1
+          }
+         }
+        ],
+        "location": {
+         "file": "page.html",
+         "line": 1,
+         "column": 1,
+         "start": 0,
+         "end": 1
+        }
+       },
+       {
+        "kind": "element",
+        "id": "holder",
+        "tag": "section",
+        "props": {
+         "id": {
+          "kind": "literal",
+          "value": "holder"
+         }
+        },
+        "style": [
+         {
+          "property": "position",
+          "value": {
+           "kind": "keyword",
+           "value": "relative"
+          },
+          "from": {
+           "syntax": "inline",
+           "text": "position",
+           "location": {
+            "file": "page.html",
+            "line": 1,
+            "column": 1,
+            "start": 0,
+            "end": 1
+           }
+          }
+         },
+         {
+          "property": "height",
+          "value": {
+           "kind": "length",
+           "value": 300,
+           "unit": "px"
+          },
+          "from": {
+           "syntax": "inline",
+           "text": "height",
+           "location": {
+            "file": "page.html",
+            "line": 1,
+            "column": 1,
+            "start": 0,
+            "end": 1
+           }
+          }
+         }
+        ],
+        "children": [
+         {
+          "kind": "element",
+          "id": "corner",
+          "tag": "div",
+          "props": {
+           "id": {
+            "kind": "literal",
+            "value": "corner"
+           }
+          },
+          "style": [
+           {
+            "property": "position",
+            "value": {
+             "kind": "keyword",
+             "value": "absolute"
+            },
+            "from": {
+             "syntax": "inline",
+             "text": "position",
+             "location": {
+              "file": "page.html",
+              "line": 1,
+              "column": 1,
+              "start": 0,
+              "end": 1
+             }
+            }
+           },
+           {
+            "property": "top",
+            "value": {
+             "kind": "length",
+             "value": 40,
+             "unit": "px"
+            },
+            "from": {
+             "syntax": "inline",
+             "text": "top",
+             "location": {
+              "file": "page.html",
+              "line": 1,
+              "column": 1,
+              "start": 0,
+              "end": 1
+             }
+            }
+           },
+           {
+            "property": "left",
+            "value": {
+             "kind": "length",
+             "value": 150,
+             "unit": "px"
+            },
+            "from": {
+             "syntax": "inline",
+             "text": "left",
+             "location": {
+              "file": "page.html",
+              "line": 1,
+              "column": 1,
+              "start": 0,
+              "end": 1
+             }
+            }
+           },
+           {
+            "property": "width",
+            "value": {
+             "kind": "length",
+             "value": 80,
+             "unit": "px"
+            },
+            "from": {
+             "syntax": "inline",
+             "text": "width",
+             "location": {
+              "file": "page.html",
+              "line": 1,
+              "column": 1,
+              "start": 0,
+              "end": 1
+             }
+            }
+           },
+           {
+            "property": "height",
+            "value": {
+             "kind": "length",
+             "value": 30,
+             "unit": "px"
+            },
+            "from": {
+             "syntax": "inline",
+             "text": "height",
+             "location": {
+              "file": "page.html",
+              "line": 1,
+              "column": 1,
+              "start": 0,
+              "end": 1
+             }
+            }
+           }
+          ],
+          "children": [],
+          "location": {
+           "file": "page.html",
+           "line": 1,
+           "column": 1,
+           "start": 0,
+           "end": 1
+          }
+         },
+         {
+          "kind": "element",
+          "id": "picture",
+          "tag": "div",
+          "props": {
+           "id": {
+            "kind": "literal",
+            "value": "picture"
+           }
+          },
+          "style": [
+           {
+            "property": "width",
+            "value": {
+             "kind": "length",
+             "value": 90,
+             "unit": "px"
+            },
+            "from": {
+             "syntax": "inline",
+             "text": "width",
+             "location": {
+              "file": "page.html",
+              "line": 1,
+              "column": 1,
+              "start": 0,
+              "end": 1
+             }
+            }
+           },
+           {
+            "property": "height",
+            "value": {
+             "kind": "length",
+             "value": 90,
+             "unit": "px"
+            },
+            "from": {
+             "syntax": "inline",
+             "text": "height",
+             "location": {
+              "file": "page.html",
+              "line": 1,
+              "column": 1,
+              "start": 0,
+              "end": 1
+             }
+            }
+           },
+           {
+            "property": "fillLayers",
+            "value": {
+             "kind": "fillLayers",
+             "layers": [
+              {
+               "paint": {
+                "kind": "linearGradient",
+                "angle": 180,
+                "stops": [
+                 {
+                  "color": "#ff0000ff"
+                 },
+                 {
+                  "color": "#0000ffff"
+                 }
+                ]
+               }
+              }
+             ]
+            },
+            "from": {
+             "syntax": "inline",
+             "text": "fillLayers",
+             "location": {
+              "file": "page.html",
+              "line": 1,
+              "column": 1,
+              "start": 0,
+              "end": 1
+             }
+            }
+           }
+          ],
+          "children": [],
+          "location": {
+           "file": "page.html",
+           "line": 1,
+           "column": 1,
+           "start": 0,
+           "end": 1
+          }
+         }
+        ],
+        "location": {
+         "file": "page.html",
+         "line": 1,
+         "column": 1,
+         "start": 0,
+         "end": 1
+        }
+       },
+       {
+        "kind": "element",
+        "id": "open",
+        "tag": "section",
+        "props": {
+         "id": {
+          "kind": "literal",
+          "value": "open"
+         }
+        },
+        "style": [
+         {
+          "property": "height",
+          "value": {
+           "kind": "length",
+           "value": 400,
+           "unit": "px"
+          },
+          "from": {
+           "syntax": "inline",
+           "text": "height",
+           "location": {
+            "file": "page.html",
+            "line": 1,
+            "column": 1,
+            "start": 0,
+            "end": 1
+           }
+          }
+         }
+        ],
+        "children": [
+         {
+          "kind": "element",
+          "id": "open-inset",
+          "tag": "div",
+          "props": {
+           "id": {
+            "kind": "literal",
+            "value": "open-inset"
+           }
+          },
+          "style": [
+           {
+            "property": "position",
+            "value": {
+             "kind": "keyword",
+             "value": "sticky"
+            },
+            "from": {
+             "syntax": "inline",
+             "text": "position",
+             "location": {
+              "file": "page.html",
+              "line": 1,
+              "column": 1,
+              "start": 0,
+              "end": 1
+             }
+            }
+           },
+           {
+            "property": "width",
+            "value": {
+             "kind": "length",
+             "value": 100,
+             "unit": "px"
+            },
+            "from": {
+             "syntax": "inline",
+             "text": "width",
+             "location": {
+              "file": "page.html",
+              "line": 1,
+              "column": 1,
+              "start": 0,
+              "end": 1
+             }
+            }
+           },
+           {
+            "property": "height",
+            "value": {
+             "kind": "length",
+             "value": 40,
+             "unit": "px"
+            },
+            "from": {
+             "syntax": "inline",
+             "text": "height",
+             "location": {
+              "file": "page.html",
+              "line": 1,
+              "column": 1,
+              "start": 0,
+              "end": 1
+             }
+            }
+           },
+           {
+            "property": "top",
+            "value": {
+             "kind": "unresolved",
+             "text": "var(--top)",
+             "reason": "fixture"
+            },
+            "from": {
+             "syntax": "inline",
+             "text": "top",
+             "location": {
+              "file": "page.html",
+              "line": 1,
+              "column": 1,
+              "start": 0,
+              "end": 1
+             }
+            }
+           }
+          ],
+          "children": [
+           {
+            "kind": "element",
+            "id": "in-open",
+            "tag": "div",
+            "props": {
+             "id": {
+              "kind": "literal",
+              "value": "in-open"
+             }
+            },
+            "style": [
+             {
+              "property": "width",
+              "value": {
+               "kind": "length",
+               "value": 60,
+               "unit": "px"
+              },
+              "from": {
+               "syntax": "inline",
+               "text": "width",
+               "location": {
+                "file": "page.html",
+                "line": 1,
+                "column": 1,
+                "start": 0,
+                "end": 1
+               }
+              }
+             },
+             {
+              "property": "height",
+              "value": {
+               "kind": "length",
+               "value": 20,
+               "unit": "px"
+              },
+              "from": {
+               "syntax": "inline",
+               "text": "height",
+               "location": {
+                "file": "page.html",
+                "line": 1,
+                "column": 1,
+                "start": 0,
+                "end": 1
+               }
+              }
+             }
+            ],
+            "children": [],
+            "location": {
+             "file": "page.html",
+             "line": 1,
+             "column": 1,
+             "start": 0,
+             "end": 1
+            }
+           }
+          ],
+          "location": {
+           "file": "page.html",
+           "line": 1,
+           "column": 1,
+           "start": 0,
+           "end": 1
+          }
+         }
+        ],
+        "location": {
+         "file": "page.html",
+         "line": 1,
+         "column": 1,
+         "start": 0,
+         "end": 1
+        }
+       },
+       {
+        "kind": "element",
+        "id": "rest",
+        "tag": "section",
+        "props": {
+         "id": {
+          "kind": "literal",
+          "value": "rest"
+         }
+        },
+        "style": [
+         {
+          "property": "height",
+          "value": {
+           "kind": "length",
+           "value": 900,
+           "unit": "px"
+          },
+          "from": {
+           "syntax": "inline",
+           "text": "height",
+           "location": {
+            "file": "page.html",
+            "line": 1,
+            "column": 1,
+            "start": 0,
+            "end": 1
+           }
+          }
+         },
+         {
+          "property": "background",
+          "value": {
+           "kind": "color",
+           "value": "#123456ff"
+          },
+          "from": {
+           "syntax": "inline",
+           "text": "background",
+           "location": {
+            "file": "page.html",
+            "line": 1,
+            "column": 1,
+            "start": 0,
+            "end": 1
+           }
+          }
+         }
+        ],
+        "children": [],
+        "location": {
+         "file": "page.html",
+         "line": 1,
+         "column": 1,
+         "start": 0,
+         "end": 1
+        }
+       },
+       {
+        "kind": "element",
+        "id": "badge",
+        "tag": "div",
+        "props": {
+         "id": {
+          "kind": "literal",
+          "value": "badge"
+         }
+        },
+        "style": [
+         {
+          "property": "position",
+          "value": {
+           "kind": "keyword",
+           "value": "fixed"
+          },
+          "from": {
+           "syntax": "inline",
+           "text": "position",
+           "location": {
+            "file": "page.html",
+            "line": 1,
+            "column": 1,
+            "start": 0,
+            "end": 1
+           }
+          }
+         },
+         {
+          "property": "bottom",
+          "value": {
+           "kind": "length",
+           "value": 16,
+           "unit": "px"
+          },
+          "from": {
+           "syntax": "inline",
+           "text": "bottom",
+           "location": {
+            "file": "page.html",
+            "line": 1,
+            "column": 1,
+            "start": 0,
+            "end": 1
+           }
+          }
+         },
+         {
+          "property": "left",
+          "value": {
+           "kind": "length",
+           "value": 300,
+           "unit": "px"
+          },
+          "from": {
+           "syntax": "inline",
+           "text": "left",
+           "location": {
+            "file": "page.html",
+            "line": 1,
+            "column": 1,
+            "start": 0,
+            "end": 1
+           }
+          }
+         },
+         {
+          "property": "width",
+          "value": {
+           "kind": "length",
+           "value": 60,
+           "unit": "px"
+          },
+          "from": {
+           "syntax": "inline",
+           "text": "width",
+           "location": {
+            "file": "page.html",
+            "line": 1,
+            "column": 1,
+            "start": 0,
+            "end": 1
+           }
+          }
+         },
+         {
+          "property": "height",
+          "value": {
+           "kind": "length",
+           "value": 60,
+           "unit": "px"
+          },
+          "from": {
+           "syntax": "inline",
+           "text": "height",
+           "location": {
+            "file": "page.html",
+            "line": 1,
+            "column": 1,
+            "start": 0,
+            "end": 1
+           }
+          }
+         },
+         {
+          "property": "background",
+          "value": {
+           "kind": "color",
+           "value": "#cc0000ff"
+          },
+          "from": {
+           "syntax": "inline",
+           "text": "background",
+           "location": {
+            "file": "page.html",
+            "line": 1,
+            "column": 1,
+            "start": 0,
+            "end": 1
+           }
+          }
+         }
+        ],
+        "children": [
+         {
+          "kind": "element",
+          "id": "in-badge",
+          "tag": "div",
+          "props": {
+           "id": {
+            "kind": "literal",
+            "value": "in-badge"
+           }
+          },
+          "style": [
+           {
+            "property": "width",
+            "value": {
+             "kind": "length",
+             "value": 20,
+             "unit": "px"
+            },
+            "from": {
+             "syntax": "inline",
+             "text": "width",
+             "location": {
+              "file": "page.html",
+              "line": 1,
+              "column": 1,
+              "start": 0,
+              "end": 1
+             }
+            }
+           },
+           {
+            "property": "height",
+            "value": {
+             "kind": "length",
+             "value": 20,
+             "unit": "px"
+            },
+            "from": {
+             "syntax": "inline",
+             "text": "height",
+             "location": {
+              "file": "page.html",
+              "line": 1,
+              "column": 1,
+              "start": 0,
+              "end": 1
+             }
+            }
+           }
+          ],
+          "children": [],
+          "location": {
+           "file": "page.html",
+           "line": 1,
+           "column": 1,
+           "start": 0,
+           "end": 1
+          }
+         }
+        ],
+        "location": {
+         "file": "page.html",
+         "line": 1,
+         "column": 1,
+         "start": 0,
+         "end": 1
+        }
+       }
+      ],
+      "location": {
+       "file": "page.html",
+       "line": 1,
+       "column": 1,
+       "start": 0,
+       "end": 1
+      }
+     }
+    ],
+    "location": {
+     "file": "page.html",
+     "line": 1,
+     "column": 1,
+     "start": 0,
+     "end": 1
+    }
+   }
+  }
+ ]
+}

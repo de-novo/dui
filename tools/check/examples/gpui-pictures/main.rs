@@ -39,6 +39,7 @@ fn main() -> Result<ExitCode> {
         println!("gpui-pictures platform --metric-lengths [--host NAME] [OPTIONS]");
         println!("gpui-pictures sizes MODELS");
         println!("{}", cells::USAGE);
+        println!("{}", cells::INHERIT_USAGE);
         println!("{}", unparsed::USAGE);
         return Ok(ExitCode::SUCCESS);
     }
@@ -51,6 +52,12 @@ fn main() -> Result<ExitCode> {
         && mode == "cells"
     {
         cells::run(&repo, options)?;
+        return Ok(ExitCode::SUCCESS);
+    }
+    if let [mode, options @ ..] = args.as_slice()
+        && mode == "inherit"
+    {
+        cells::inherit(&repo, options)?;
         return Ok(ExitCode::SUCCESS);
     }
     if args.len() == 1 && args[0] == "unparsed" {

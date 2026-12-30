@@ -1,6 +1,7 @@
 // The objects that a page holds, in the page's own realm. Only JavaScript can define them. What a
 // member does is decided in `crates/dui-dom`: this file passes values both ways.
 import vm from "node:vm";
+import type { HostRecord } from "../browserless-execute/host/observers.mts";
 
 export type Realm = Record<PropertyKey, any>;
 type Rust = { memory: WebAssembly.Memory } & Record<string, (...values: number[]) => number>;
@@ -10,10 +11,14 @@ export type Worker = {
   report(error: unknown): void;
   /** Calls `part`, and `end` in a later turn. No script may run at that moment. */
   collect(): void;
+  /** Runs a task of the document after those of the page that are due already. */
+  later(run: () => void): void;
   /** The page used an API that is not built. It can catch the error and go on. */
   refused(error: Error): void;
   /** Does what a click on this element does. */
   activate(element: object, event: object): void;
+  /** A measured box dimension, if the worker has one. */
+  usedSize(element: Element, name: string, borderBox: boolean): number | undefined;
   /** Whether a list of keywords in this attribute knows this one. */
   supports(element: object, attribute: string, keyword: string): boolean;
   notImplemented(what: string): void;
@@ -22,6 +27,8 @@ export type Worker = {
   reload(): void;
   /** Moves in the history. `go_by` of the document does it. */
   traverse(delta: number): void;
+  /** How far the page is scrolled, to the right for 0 and down for 1. */
+  scroll(axis: number): number;
   /** Calls `fix_focus` in a later task. */
   loseFocus(): void;
 };
@@ -30,6 +37,7 @@ const [UNDEFINED, NULL, BOOLEAN, NUMBER, TEXT, OBJECT, HELD, FAILED, OBJECTS, TE
   0, 1, 2, 3, 4, 5, 6, 7, 8, 9,
 ];
 const NOTHING = 0xffffffff;
+const RECORD = [0, 1, 2, 3, 4, 5, 6];
 const SLOTS = 256;
 const LARGE = 1 << 16;
 /** A list of texts for Rust, or one of objects. */
@@ -55,6 +63,7 @@ const LISTS: Record<string, boolean> = {
   Storage: true,
   StyleSheetList: false,
 };
+const PAIRS = ["FormData"];
 /** These have all methods of an array that only read. */
 const ITERABLE = ["DOMTokenList", "NodeList"];
 const PARTS = [
@@ -107,6 +116,10 @@ export function createDocument(wasm: Uint8Array<ArrayBuffer>, realm: vm.Context,
     TypeError: inRealm("TypeError") as TypeErrorConstructor,
     Function: inRealm("Function.prototype") as object,
     Object: inRealm("Object.prototype") as object,
+    Iterator: inRealm(
+      "Object.getPrototypeOf(Object.getPrototypeOf([][Symbol.iterator]()))",
+    ) as object,
+    promise: inRealm("Promise.withResolvers.bind(Promise)") as () => object,
     values: inRealm("Array.prototype") as Realm,
   };
   // Rust names an object of the document by its handle, and a value of the page by its place in
@@ -169,7 +182,9 @@ export function createDocument(wasm: Uint8Array<ArrayBuffer>, realm: vm.Context,
   const rust = new WebAssembly.Instance(module, {
     ...laterCalls(module),
     host: {
-      call(fn: number, self: number, count: number) {
+      call(fn: number, handle: number, count: number) {
+        // An import gets its numbers with a sign.
+        const self = handle >>> 0;
         const values = Array.from({ length: count }, (_, slot) => read(slot));
         const target = heldAt(fn) as Realm;
         guarded(() => {
@@ -182,6 +197,9 @@ export function createDocument(wasm: Uint8Array<ArrayBuffer>, realm: vm.Context,
           return Reflect.apply(run, target, values);
         });
       },
+      construct: (fn: number) =>
+        guarded(() => Reflect.construct(heldAt(fn) as new () => object, [])),
+      promise: () => guarded(page.promise),
       property(target: number, kind: number) {
         const name = read() as string;
         guarded(() => {
@@ -201,9 +219,26 @@ export function createDocument(wasm: Uint8Array<ArrayBuffer>, realm: vm.Context,
       reload: () => guarded(() => worker.reload()),
       traverse: (delta: number) => guarded(() => worker.traverse(delta)),
       now: () => performance.now(),
+      scroll: (axis: number) => worker.scroll(axis),
       date: () => performance.timeOrigin + performance.now(),
       activate(element: number, event: number) {
         guarded(() => worker.activate(object(element), object(event)));
+      },
+      matches_pattern() {
+        const pattern = read(0) as string;
+        const value = read(1) as string;
+        try {
+          // Check the pattern alone before grouping it (HTML, the pattern attribute).
+          const expression = new RegExp(pattern, "v");
+          return new RegExp(`^(?:${expression.source})$`, "v").test(value);
+        } catch (error) {
+          if (error instanceof SyntaxError) return true;
+          throw error;
+        }
+      },
+      used_size(element: number, border: number) {
+        const name = read() as string;
+        guarded(() => worker.usedSize(object(element) as Element, name, !!border));
       },
       supports(element: number) {
         const [attribute, keyword] = [read(0), read(1)] as string[];
@@ -217,7 +252,7 @@ export function createDocument(wasm: Uint8Array<ArrayBuffer>, realm: vm.Context,
       queue(task: number, delay: number) {
         const run = () => void ask(() => rust.run(task));
         if (delay) global.setTimeout(run, delay);
-        else setTimeout(run, 0);
+        else worker.later(run);
       },
       throw: () => void (thrown = read()),
       lose_focus: () => worker.loseFocus(),
@@ -453,7 +488,12 @@ export function createDocument(wasm: Uint8Array<ArrayBuffer>, realm: vm.Context,
     start();
     let at = 0;
     for (let i = 0; i < values.length; i++) at = put(i, values[i], at);
-    run(values.length);
+    try {
+      run(values.length);
+    } catch (error) {
+      // Rust stopped in the middle, so its document can be half changed. No page can go on with it.
+      worker.refused(error as Error);
+    }
     return read();
   }
 
@@ -461,6 +501,8 @@ export function createDocument(wasm: Uint8Array<ArrayBuffer>, realm: vm.Context,
   function traps(handle: number, kind: number, named: boolean): ProxyHandler<object> {
     const isMap = names[kind] === "DOMStringMap";
     const writes = isMap || names[kind] === "Storage";
+    // A control with the name of a member hides it.
+    const hides = isMap || names[kind] === "HTMLFormElement";
     const index = (key: PropertyKey) =>
       typeof key === "string" && /^(0|[1-9]\d{0,9})$/.test(key) ? Number(key) : -1;
     const own = (target: object, key: PropertyKey): PropertyDescriptor | undefined => {
@@ -468,7 +510,7 @@ export function createDocument(wasm: Uint8Array<ArrayBuffer>, realm: vm.Context,
       const at = writes ? -1 : index(key);
       let value;
       if (at >= 0) value = ask(() => rust.at(handle, at));
-      else if (named && (isMap || !(key in target))) {
+      else if (named && (hides || !(key in target))) {
         value = ask(() => rust.named(handle), String(key));
       }
       if (value === undefined) return undefined;
@@ -548,6 +590,8 @@ export function createDocument(wasm: Uint8Array<ArrayBuffer>, realm: vm.Context,
         return Number(value) | 0;
       case "u":
         return Number(value) >>> 0;
+      case "e":
+        return Number(value);
       case "d": {
         const number = Number(value);
         if (!Number.isFinite(number)) {
@@ -568,6 +612,8 @@ export function createDocument(wasm: Uint8Array<ArrayBuffer>, realm: vm.Context,
         if (!all.every((item) => handles.has(item))) throw wrong(what, "sequence");
         return new List(all, false);
       }
+      case "x":
+        return value instanceof Blob ? value : text(value);
       case "m":
         return handles.has(value) ? value : text(value);
       case "v":
@@ -620,7 +666,8 @@ export function createDocument(wasm: Uint8Array<ArrayBuffer>, realm: vm.Context,
         if (values.length < least) {
           throw new page.TypeError(`Failed to construct '${name}': ${least} argument required.`);
         }
-        const made = invoke(index, NOTHING, form, values, name) as object;
+        const given = form === "T" ? [new.target] : values;
+        const made = invoke(index, NOTHING, form, given, name) as object;
         if ((new.target as unknown) !== make && new.target.prototype) {
           Object.setPrototypeOf(made, new.target.prototype as object);
         }
@@ -686,11 +733,74 @@ export function createDocument(wasm: Uint8Array<ArrayBuffer>, realm: vm.Context,
       const { values } = page.values;
       define(prototype, Symbol.iterator, { value: values, writable: true, enumerable: false });
     }
+    if (PAIRS.includes(name)) definePairs(prototype, kind);
     if (ITERABLE.includes(name)) {
       for (const method of ["entries", "forEach", "keys", "values"]) {
         define(prototype, method, { value: page.values[method], writable: true });
       }
     }
+  }
+  /** V8 owns the iterator. Rust supplies one current entry at a time. */
+  function definePairs(prototype: object, kind: number) {
+    function owner(self: object) {
+      const id = handleOf(self);
+      if (rust.interface(id) !== kind) throw new page.TypeError("Illegal invocation");
+      return id;
+    }
+    const cursors = new WeakMap<object, { self: object; index: number; method: string }>();
+    const iterator = Object.create(page.Iterator) as object;
+    const next = {
+      next(this: object) {
+        const cursor = cursors.get(this);
+        if (!cursor) throw new page.TypeError("Illegal invocation");
+        if (cursor.index >= 0) {
+          rust.pair(owner(cursor.self), cursor.index);
+          const key = read(0) as string | undefined;
+          if (key !== undefined) {
+            cursor.index++;
+            const item = read(1) as string;
+            const value =
+              cursor.method === "keys"
+                ? key
+                : cursor.method === "values"
+                  ? item
+                  : new page.Array(key, item);
+            return asPage({ value, done: false }, page.Object);
+          }
+          cursor.index = -1;
+        }
+        return asPage({ value: undefined, done: true }, page.Object);
+      },
+    }.next;
+    define(iterator, "next", { value: asPage(next), writable: true });
+    for (const method of ["entries", "keys", "values"]) {
+      const run = asPage(
+        {
+          [method](this: object) {
+            owner(this);
+            const result = Object.create(iterator) as object;
+            cursors.set(result, { self: this, index: 0, method });
+            return result;
+          },
+        }[method],
+      );
+      define(prototype, method, { value: run, writable: true });
+      if (method === "entries")
+        define(prototype, Symbol.iterator, { value: run, writable: true, enumerable: false });
+    }
+    const forEach = {
+      forEach(this: object, callback: unknown, ...args: unknown[]) {
+        const id = owner(this);
+        if (typeof callback !== "function") throw new page.TypeError("Expected a callback");
+        for (let index = 0; ; index++) {
+          rust.pair(id, index);
+          const key = read(0) as string | undefined;
+          if (key === undefined) return;
+          Reflect.apply(callback, args[0], [read(1), key, this]);
+        }
+      },
+    }.forEach;
+    define(prototype, "forEach", { value: asPage(forEach), writable: true });
   }
   /** Window members are on the global itself. */
   const holder = (name: string) => (name === "Window" ? global : prototypes[kinds.get(name)!]);
@@ -698,7 +808,11 @@ export function createDocument(wasm: Uint8Array<ArrayBuffer>, realm: vm.Context,
     const own = name.replace("^", "");
     const target = own !== name || owner === "CSS" ? global[owner] : holder(owner);
     // An array of the page iterates over a list.
-    if (ITERABLE.includes(owner) && ["entries", "forEach", "keys", "values"].includes(own)) return;
+    if (
+      (ITERABLE.includes(owner) || PAIRS.includes(owner)) &&
+      ["entries", "forEach", "keys", "values"].includes(own)
+    )
+      return;
     if (owner === "Window" && own in given) return;
     const full = `${owner}.${own}`;
     const run = {
@@ -716,6 +830,44 @@ export function createDocument(wasm: Uint8Array<ArrayBuffer>, realm: vm.Context,
     define(run, "length", { value: count, enumerable: false, writable: false });
     define(target, own, { value: asPage(run), writable: true });
   }
+  // Web IDL observable arrays keep their identity across assignment. Only Rust
+  // validates the proposed list and updates the cascade.
+  const adopted = new WeakMap<object, { target: object[]; view: object[] }>();
+  function observable(root: object, target: object[], assign: (next: object[]) => void) {
+    const view = new Proxy(target, {
+      set(list, key, value) {
+        if (typeof key !== "string" || (key !== "length" && !/^(0|[1-9]\d*)$/.test(key))) {
+          return Reflect.set(list, key, value);
+        }
+        if (key !== "length" && Number(key) > list.length) return false;
+        if (key === "length") {
+          value = Number(value);
+          if (value > list.length) return false;
+        }
+        const next = [...list];
+        if (!Reflect.set(next, key, value)) return false;
+        assign(next);
+        return Reflect.set(list, key, value);
+      },
+      deleteProperty(list, key) {
+        if (typeof key !== "string" || !/^(0|[1-9]\d*)$/.test(key))
+          return Reflect.deleteProperty(list, key);
+        if (Number(key) !== list.length - 1) return false;
+        assign(list.slice(0, -1));
+        list.length--;
+        return true;
+      },
+      defineProperty(list, key, descriptor) {
+        if (typeof key === "string" && (key === "length" || /^(0|[1-9]\d*)$/.test(key)))
+          return false;
+        return Reflect.defineProperty(list, key, descriptor);
+      },
+      preventExtensions: () => false,
+    });
+    adopted.set(root, { target, view });
+    return view;
+  }
+
   function defineAccessor(owner: string, name: string, rest: string[]) {
     const [get, set, writable] = [Number(rest[0]), Number(rest[1]), rest[3] === "1"];
     const target = holder(owner);
@@ -724,11 +876,26 @@ export function createDocument(wasm: Uint8Array<ArrayBuffer>, realm: vm.Context,
       get [name]() {
         const handle = handleOf(this);
         if (get < 0) throw refuse(full);
-        return ask(() => rust.invoke(get, handle, 0));
+        const read = () => ask(() => rust.invoke(get, handle, 0));
+        if (name !== "adoptedStyleSheets") return read();
+        return (
+          adopted.get(this)?.view ??
+          observable(this, read() as object[], (next) => {
+            invoke(set, handleOf(this), rest[2], [next], name);
+          })
+        );
       },
       set [name](value: unknown) {
         const handle = handleOf(this);
-        if (set >= 0) invoke(set, handle, rest[2], [value], name);
+        if (set >= 0) {
+          invoke(set, handle, rest[2], [value], name);
+          const live = name === "adoptedStyleSheets" && adopted.get(this);
+          if (live) {
+            const sheets = ask(() => rust.invoke(get, handle, 0)) as object[];
+            live.target.length = 0;
+            for (const sheet of sheets) live.target.push(sheet);
+          }
+        }
         // Web IDL lets a page replace these properties of its window.
         else if (owner === "Window") define(global, name, { value, writable: true });
         else throw refuse(`${full} to write`);
@@ -807,6 +974,22 @@ export function createDocument(wasm: Uint8Array<ArrayBuffer>, realm: vm.Context,
     /** Calls one function of `wasm.rs` with values in the slots. */
     call: (name: string, handles: number[], ...values: unknown[]) =>
       ask(() => rust[name](...handles), ...values),
+    /** What an observer of the worker heard since the last time. No page holds these. */
+    heard: (observer: number): HostRecord[] =>
+      Array.from({ length: rust.hear(observer) }, () => {
+        rust.heard();
+        const [type, target, addedNodes, removedNodes, ...rest] = RECORD.map(read);
+        const [attributeName, attributeNamespace, oldValue] = rest;
+        return {
+          type,
+          target,
+          addedNodes,
+          removedNodes,
+          attributeName,
+          attributeNamespace,
+          oldValue,
+        };
+      }),
     /** Calls a member without the prototypes of the page. */
     member(owner: string, name: string, handle: number, ...values: unknown[]) {
       const key = `${owner}.${name}`;
