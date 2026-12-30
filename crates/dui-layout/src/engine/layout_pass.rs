@@ -202,14 +202,6 @@ async fn layout_pass(
     let whole_root = whole_root.as_ref();
     turn().await;
     let scope = document_scope(model, whole_root, input, root_sizing.outer, measurer);
-    // The parts are already in the model of an independent layout inside this one.
-    let formulas = pass
-        .outermost()
-        .then(|| math::prepare(whole_root, &scope, measurer))
-        .flatten();
-    let whole_root = formulas
-        .as_ref()
-        .map_or(whole_root, |formulas| &formulas.root);
     let broken = pass
         .outermost()
         .then(|| split_inline::split(whole_root, &scope.inherited, scope.env))
@@ -289,9 +281,6 @@ async fn layout_pass(
     turn().await;
     apply_to_boxes(&builder, &mut root_box, pass)?;
     let transforms = transform_styles(&builder, !pass.outermost());
-    if let Some(formulas) = formulas {
-        math::join(&mut root_box, &mut facts, formulas);
-    }
     Ok(Layout {
         tree: BoxTree {
             component: input.component.clone(),

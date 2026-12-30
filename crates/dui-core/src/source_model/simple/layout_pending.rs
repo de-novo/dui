@@ -1,6 +1,6 @@
 //! Styles that the model keeps and the layout does not apply yet.
 
-use super::super::property::StyleProperty;
+use super::super::property::{StyleProperty, retired_keyword};
 use super::super::tab_stops;
 use super::super::tree::StyleDeclaration;
 use super::super::value::StyleValue;
@@ -167,6 +167,9 @@ pub fn layout_pending(property: StyleProperty) -> bool {
 /// a part of their values.
 pub fn layout_pending_style(style: &StyleDeclaration) -> bool {
     use StyleProperty as P;
+    if retired_keyword(style.property, &style.value) {
+        return true;
+    }
     if !layout_pending(style.property) {
         return false;
     }

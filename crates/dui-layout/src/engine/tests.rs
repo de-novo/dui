@@ -37,7 +37,6 @@ mod float_layout;
 mod float_width_layout;
 mod font_leading_layout;
 mod font_size_layout;
-mod formula_layout;
 mod frame_size_layout;
 mod generated_image_layout;
 mod grid_layout;

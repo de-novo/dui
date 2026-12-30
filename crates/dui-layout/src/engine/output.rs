@@ -7,7 +7,6 @@ use super::{
 };
 use crate::{
     containing_block::PositionedContainer,
-    math_sign::PlacedGlyph,
     measure::{TextMeasurer, TextStyle},
     pixel_snapping::PixelSnapping,
     style::QueryContainers,
@@ -76,10 +75,6 @@ pub struct TextLineFragment {
     /// rectangle is the scaled one.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub squeeze: Option<f64>,
-    /// The glyphs drawn in place of those of the text, from its left edge and its baseline: a
-    /// form of a sign that a formula has at another size.
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub glyphs: Vec<PlacedGlyph>,
     pub x: f64,
     pub y: f64,
     pub width: f64,
@@ -264,10 +259,6 @@ pub struct BoxNode {
     /// and borders are drawn per fragment, sliced or cloned by `boxDecorationBreak`.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub block_fragments: Vec<BoxArea>,
-    /// The lines that belong to a formula, relative to the box and drawn in its text color:
-    /// the bar of a fraction (MathML Core §3.3.2).
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub formula_lines: Vec<BoxArea>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub children: Vec<BoxNode>,
     /// The paint transform of a transformed box. Its layout position above stays the
@@ -308,7 +299,6 @@ impl BoxNode {
             decoration_area: None,
             image_view_box: None,
             block_fragments: Vec::new(),
-            formula_lines: Vec::new(),
             edge_fade: None,
             edge_cutout: None,
             contains_positioned: PositionedContainer::default(),

@@ -1755,6 +1755,29 @@
       "category": "retired",
       "inherited": false,
       "spec": "CSS Shapes 1 §shape-image-threshold: the alpha above which a pixel belongs to a float shape."
+    },
+    "math-depth": {
+      "affectsPaint": false,
+      "affectsLayout": true,
+      "category": "retired",
+      "inherited": true,
+      "spec": "MathML Core §math-depth: how many script levels deep a part of a formula is."
+    },
+    "math-style": {
+      "affectsPaint": false,
+      "affectsLayout": true,
+      "category": "retired",
+      "initialValue": ["keyword", "normal"],
+      "inherited": true,
+      "spec": "MathML Core §math-style: whether formulas are laid out tall or compact."
+    },
+    "math-shift": {
+      "affectsPaint": false,
+      "affectsLayout": true,
+      "category": "retired",
+      "initialValue": ["keyword", "normal"],
+      "inherited": true,
+      "spec": "MathML Core §math-shift: how far superscripts are raised."
     }
   }
 }

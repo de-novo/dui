@@ -36,7 +36,6 @@ const FONT_SIZE_KEYWORDS: [&str; 11] = [
     "xxx-large",
     "larger",
     "smaller",
-    "math",
 ];
 
 /// Whether one of these properties is drawn. `None` for other properties.

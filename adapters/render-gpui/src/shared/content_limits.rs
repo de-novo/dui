@@ -1,7 +1,5 @@
 //! Element content the shared layout cannot place yet, and the properties it follows although
 //! GPUI has no API of its own for them.
-//!
-//! What a formula still misses (MathML Core §3) is named by `dui-layout` on the part itself.
 
 use crate::RenderIssue;
 use serde_json::Value;
@@ -34,6 +32,27 @@ pub(crate) fn issue(node: &Value) -> Option<RenderIssue> {
         property: property.to_owned(),
         text: tag,
         reason: reason.to_owned(),
+        unrenderable: true,
+    })
+}
+
+/// The issue for a formula of MathML that the page shows. KaTeX and MathJax draw a formula with
+/// other elements and keep the MathML for screen readers in a clipped box of one pixel.
+pub(crate) fn formula(node: &Value, parent: &super::style_values::Values) -> Option<RenderIssue> {
+    if node.get("tag").and_then(Value::as_str) != Some("math") {
+        return None;
+    }
+    let one_pixel = |side: &str| matches!(parent.get(side), Some(crate::RValue::Length(crate::LengthValue::Px(px))) if *px <= 1.0);
+    let clipped = super::style_values::keyword(parent, "overflowX")
+        .or_else(|| super::style_values::keyword(parent, "overflow"))
+        .is_some_and(|word| matches!(word, "hidden" | "clip"));
+    if clipped && one_pixel("width") && one_pixel("height") {
+        return None;
+    }
+    Some(RenderIssue {
+        property: "formula".to_owned(),
+        text: "math".to_owned(),
+        reason: "dui does not lay out formulas; the text of this one stands in a line".to_owned(),
         unrenderable: true,
     })
 }
@@ -74,8 +93,6 @@ pub(crate) fn follows(values: &super::style_values::Values, property: &str) -> b
                     | "table-column-group"
                     | "ruby"
                     | "ruby-text"
-                    | "math"
-                    | "block math"
             )
         }),
         "appearance" => word.is_some_and(|word| matches!(word, "auto" | "none")),
@@ -90,10 +107,19 @@ mod tests {
     use serde_json::json;
 
     #[test]
-    fn a_formula_is_not_reported_as_a_whole() {
-        for tag in ["math", "ruby", "span"] {
-            assert!(issue(&json!({"kind": "element", "tag": tag})).is_none());
-        }
+    fn a_formula_is_reported_unless_it_is_only_for_screen_readers() {
+        use crate::{LengthValue, RValue};
+        let math = json!({"kind": "element", "tag": "math"});
+        let shown = crate::shared::style_values::Values::new();
+        let found = formula(&math, &shown).map(|issue| issue.property);
+        assert_eq!(found.as_deref(), Some("formula"));
+        assert!(formula(&json!({"kind": "element", "tag": "span"}), &shown).is_none());
+        let clipped = crate::shared::style_values::Values::from([
+            ("overflowX".to_owned(), RValue::Keyword("hidden".to_owned())),
+            ("width".to_owned(), RValue::Length(LengthValue::Px(1.0))),
+            ("height".to_owned(), RValue::Length(LengthValue::Px(1.0))),
+        ]);
+        assert!(formula(&math, &clipped).is_none());
     }
 
     #[test]
@@ -124,7 +150,7 @@ mod tests {
             )])
         };
         assert!(follows(&values("display", "inline-block"), "display"));
-        assert!(follows(&values("display", "block math"), "display"));
+        assert!(!follows(&values("display", "block math"), "display"));
         assert!(!follows(&values("display", "run-in"), "display"));
         assert!(follows(&values("appearance", "none"), "appearance"));
         assert!(!follows(

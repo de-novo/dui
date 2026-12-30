@@ -472,6 +472,9 @@ fn report_element(
     if let Some(item) = shared::content_limits::issue(node) {
         report.push(item);
     }
+    if let Some(item) = shared::content_limits::formula(node, parent_values) {
+        report.push(item);
+    }
     for (name, reason) in shared::drawing::issues(node) {
         report.push(issue("drawing", &name, reason, true));
     }
