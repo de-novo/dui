@@ -920,7 +920,7 @@ impl Dom {
                 None => {}
             }
             if found.rank.origin < 3 {
-                self.is_still(own, name)?;
+                self.is_still(own, name, Some(&found.text))?;
             }
             return match part {
                 Part::Value(value, text) => self.value(own, name, value, text.as_deref()),
@@ -931,11 +931,11 @@ impl Dom {
         if self.has_hint(own, name)? {
             return refuse(name, "an attribute that sets it");
         }
-        self.is_still(own, name)?;
+        self.is_still(own, name, None)?;
         self.unset(own, name)
     }
     /// Refuses a property that a running animation sets.
-    fn is_still(&self, own: &Styled, name: &str) -> Answer<()> {
+    fn is_still(&self, own: &Styled, name: &str, base: Option<&str>) -> Answer<()> {
         if name.starts_with("animation-") {
             return Ok(());
         }
@@ -954,7 +954,16 @@ impl Dom {
         let running = self.computed(own, "animation-name")?;
         for one in running.split(", ") {
             let mut sets = all.iter().filter_map(|rules| rules.keyframes.get(one));
-            if sets.any(|names| {
+            if sets.any(|frames| {
+                // A display value that agrees at every stop needs no animation clock.
+                if name == "display"
+                    && let Some(base) = base
+                    && is_css_ident(base)
+                    && frames.displays.iter().all(|v| v.eq_ignore_ascii_case(base))
+                {
+                    return false;
+                }
+                let names = &frames.properties;
                 names.contains(name) || logical(name).iter().any(|name| names.contains(name))
             }) {
                 return refuse(name, &format!("the animation {one}"));

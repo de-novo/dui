@@ -1864,3 +1864,20 @@ fn a_link_added_by_script_applies_only_when_loaded() {
     });
     assert_eq!(read(), Ok("17px".into()));
 }
+
+#[test]
+fn display_needs_a_clock_only_when_a_keyframe_changes_it() {
+    let input = "<input id=a>";
+    has_style(
+        "@keyframes reset{from{display:block}} #a{display:block;animation:reset 10ms}",
+        input,
+        "display",
+        &["block"],
+    );
+    has_style(
+        "@keyframes reset{from{display:block}to{display:none}} #a{display:block;animation:reset 10ms}",
+        input,
+        "display",
+        &["the Rust DOM has no computed display (the animation reset)"],
+    );
+}

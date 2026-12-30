@@ -1081,3 +1081,18 @@ fn a_script_reads_the_gap_before_and_after_its_sheet_loads() {
         "3px/17px"
     );
 }
+
+#[test]
+fn an_autofill_animation_preserves_the_display_of_the_login_field() {
+    let result = page(r#"
+        const sheet = document.createElement("style");
+        sheet.textContent = "@keyframes reset { from { display: block } } input { display:block; animation: reset 10ms }";
+        document.head.append(sheet);
+        const field = document.body.appendChild(document.createElement("input"));
+        document.getElementById("root").textContent = getComputedStyle(field).display;
+    "#, json!({})).expect("login field");
+    assert_eq!(
+        result["tree"]["children"][1]["children"][0]["children"][0]["value"],
+        "block"
+    );
+}
