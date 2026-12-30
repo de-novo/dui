@@ -12,6 +12,7 @@ mod map_of_routes;
 mod measured_again;
 mod order_of_work;
 mod plain_site;
+mod public_files;
 mod routes;
 mod same_twice;
 mod saved_sources;
