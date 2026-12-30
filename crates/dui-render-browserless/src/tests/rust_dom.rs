@@ -492,3 +492,30 @@ fn a_field_that_no_script_changed_keeps_the_value_of_its_markup() {
     let sources: Vec<_> = found.map(|rest| rest.split('"').next()).collect();
     assert_eq!(sources, [Some("markup"), Some("property")], "{text}");
 }
+
+#[test]
+fn a_popover_says_that_it_opened_before_a_later_timer_runs() {
+    let script = r#"
+        const root = document.getElementById("root");
+        root.innerHTML = "<p></p><div popover>Text</div>";
+        const [line, popover] = root.children;
+        const heard = [];
+        popover.addEventListener("toggle", (event) => heard.push(event.newState));
+        const turn = (time) => new Promise((go) => setTimeout(go, time));
+        popover.showPopover();
+        await turn(0);
+        heard.push("timer");
+        popover.hidePopover();
+        await turn(20);
+        heard.push("timer");
+        popover.showPopover();
+        await turn(200);
+        line.textContent = heard.join();
+    "#;
+    let result = page(script, json!({})).expect("a popover");
+    let html = result["html"].as_str().expect("markup");
+    assert!(
+        html.contains("<p>open,timer,closed,timer,open</p>"),
+        "{html}"
+    );
+}
