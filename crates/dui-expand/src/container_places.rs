@@ -65,6 +65,14 @@ pub fn sizes_by_place(root: &sm::Node, sizes: &BTreeMap<String, f64>) -> BTreeMa
         .collect()
 }
 
+/// Those of `sizes` whose place `root` has. One by an id stays.
+pub fn sizes_of_places_in(root: &sm::Node, sizes: &BTreeMap<String, f64>) -> BTreeMap<String, f64> {
+    let ids = ids_by_place(root);
+    let has = |key: &str| !key.starts_with('/') || ids.contains_key(key);
+    let found = sizes.iter().filter(|(key, _)| has(key));
+    found.map(|(key, size)| (key.clone(), *size)).collect()
+}
+
 /// `sizes` by place or id, as sizes by id. A place that `root` does not have names no element.
 pub(crate) fn sizes_by_id(root: &sm::Node, sizes: &BTreeMap<String, f64>) -> BTreeMap<String, f64> {
     let is_place = |key: &str| key.starts_with('/');

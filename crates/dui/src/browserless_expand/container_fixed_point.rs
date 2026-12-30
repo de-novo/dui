@@ -190,6 +190,42 @@ pub(super) fn expand_container_query_fixed_point_with(
     })
 }
 
+/// The sizes of the query containers in one state of a document after another. Each expansion
+/// starts with those that the states before left, under the same rule as any known size: they
+/// count only when its own layout proves all of them again.
+#[derive(Default)]
+pub(super) struct SeenContainers(BTreeMap<String, f64>);
+
+impl SeenContainers {
+    /// Adds `sizes` by place, from a layout elsewhere.
+    pub(super) fn note(&mut self, sizes: &BTreeMap<String, f64>) {
+        self.0
+            .extend(sizes.iter().map(|(place, size)| (place.clone(), *size)));
+    }
+
+    /// Expands `model`, the next state.
+    pub(super) fn expand(
+        &mut self,
+        fonts: &mut crate::archive_text::FontSession<'_>,
+        model: &sm::SourceModel,
+        options: &dui_expand::ExpandOptions,
+    ) -> Result<ContainerFixedPointExpansion, ExpandError> {
+        // A document that is still being built has some of the containers only.
+        let mut components = model.components.iter();
+        let known = components
+            .find(|component| component.id == options.component)
+            .map(|component| dui_expand::sizes_of_places_in(&component.root, &self.0))
+            .unwrap_or_default();
+        let expand = dui_expand::expand_model;
+        let expansion =
+            expand_container_query_fixed_point_with(fonts, model, options, expand, &known)?;
+        // What this state does not prove any more is not offered to the next one.
+        self.0.retain(|place, _| !known.contains_key(place));
+        self.note(&expansion.sizes_by_place);
+        Ok(expansion)
+    }
+}
+
 struct ContainerRounds<'a> {
     model: &'a sm::SourceModel,
     options: &'a dui_expand::ExpandOptions,
@@ -342,11 +378,8 @@ mod tests {
         document(&root, STYLES)
     }
 
-    fn expand_with(
-        model: &sm::SourceModel,
-        known: &BTreeMap<String, f64>,
-    ) -> ContainerFixedPointExpansion {
-        let options = dui_expand::ExpandOptions {
+    fn options() -> dui_expand::ExpandOptions {
+        dui_expand::ExpandOptions {
             component: "page".to_owned(),
             values: Default::default(),
             viewport: Some(dui_expand::Viewport {
@@ -359,10 +392,16 @@ mod tests {
             root_font_size: Some(16.0),
             settled_execution: true,
             proven_container_inline_sizes: BTreeMap::new(),
-        };
+        }
+    }
+
+    fn expand_with(
+        model: &sm::SourceModel,
+        known: &BTreeMap<String, f64>,
+    ) -> ContainerFixedPointExpansion {
         let mut fonts = FontSession::new(std::path::Path::new("model.json"));
         let expand = dui_expand::expand_model;
-        expand_container_query_fixed_point_with(&mut fonts, model, &options, expand, known)
+        expand_container_query_fixed_point_with(&mut fonts, model, &options(), expand, known)
             .expect("expansion")
     }
 
@@ -419,6 +458,34 @@ mod tests {
             );
             assert_eq!(again.sizes_by_place, afresh.sizes_by_place);
             assert_eq!(again.expanded.model, afresh.expanded.model);
+        }
+    }
+
+    #[test]
+    fn each_state_of_a_document_starts_with_the_sizes_of_the_states_before() {
+        let mut seen = SeenContainers::default();
+        let mut fonts = FontSession::new(std::path::Path::new("model.json"));
+        for (containers, one_pass) in [
+            (&[("outer", FIRST), ("outer small", SECOND)][..], false),
+            (&[("outer", FIRST), ("outer small", SECOND)], true),
+            // The document is built again, and has one of them only.
+            (&[("outer", FIRST)], true),
+            (&[("outer", FIRST), ("outer small", SECOND)], true),
+            // The first one got smaller.
+            (&[("outer small", FIRST), ("outer small", SECOND)], false),
+            (&[("outer small", FIRST), ("outer small", SECOND)], true),
+            // The second one is no container any more.
+            (&[("outer small", FIRST), ("", SECOND)], false),
+            (&[("outer small", FIRST), ("", SECOND)], true),
+        ] {
+            let page = row(0, containers);
+            let afresh = expand_with(&page, &BTreeMap::new());
+            let next = seen
+                .expand(&mut fonts, &page, &options())
+                .expect("expansion");
+            assert_eq!(style_passes(&next) == 1, one_pass, "{containers:?}");
+            assert_eq!(next.sizes_by_place, afresh.sizes_by_place);
+            assert_eq!(next.expanded.model, afresh.expanded.model);
         }
     }
 

@@ -273,6 +273,7 @@ impl<'a> LayoutBridge<'a> {
     ) -> Result<(), BridgeStop> {
         self.start = None;
         self.schedule = MeasurementSchedule::new(recovered);
+        self.answered = AnsweredPages::default();
         self.replies = LiveReplies::new();
         self.has_live_answers = false;
         self.given = GivenMeasurements::default();
@@ -365,6 +366,7 @@ impl<'a> LayoutBridge<'a> {
         // rectangles can also change the execution sequence.
         let live = !self.schedule.wants_read_time_sample() || self.schedule.has_rectangles();
         self.has_live_answers = live;
+        self.answered.containers.note(&self.known.containers);
         let mut layout = LiveLayout {
             context: self.context,
             source: self.source,

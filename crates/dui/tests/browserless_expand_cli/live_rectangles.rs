@@ -637,3 +637,57 @@ host.dataset.result = [a.width,b.width].join(',');
         }
     }
 }
+
+#[test]
+fn a_read_after_a_container_changed_its_width_gets_no_size_of_the_old_one() {
+    let html = r#"<!doctype html><html><head><style>
+body{margin:0}.outer{container-type:inline-size;width:300px}.small{width:200px}
+.inner{width:40px;height:20px}@container (min-width:250px){.inner{width:90px}}
+</style></head><body><main></main><script type="module" src="/assets/index.js"></script></body></html>"#;
+    // Each read sees a container of another width, or another container at the same path.
+    let script = r#"
+const root = document.querySelector('main');
+const card = (name, id) => {
+  const outer = document.createElement('div');
+  outer.className = name;
+  outer.innerHTML = `<div class="inner" id="${id}"></div>`;
+  return outer;
+};
+const outer = root.appendChild(card('outer', 'one'));
+const inner = outer.firstChild;
+const widths = [];
+const read = () => widths.push(inner.getBoundingClientRect().width);
+read();
+outer.className = 'outer small';
+read();
+outer.className = 'outer';
+read();
+outer.before(card('outer small', 'two'));
+read();
+outer.previousSibling.className = 'outer';
+outer.className = 'outer small';
+read();
+root.dataset.values = widths.join(',');
+"#;
+    let directory = tempfile::tempdir().expect("fixture");
+    let root = directory.path();
+    write_document_app_fixture(root, html, html, script, &[]);
+    let path = root.join("report.json");
+    let (response, stderr) = run_document_app_expand(
+        root,
+        "index.html#document",
+        &root.join("expanded.json"),
+        &["--execution-report", path.to_str().expect("report")],
+    );
+    assert_eq!(
+        response["execution"]["status"], "executed",
+        "{stderr} {response}"
+    );
+    let report = report_json(&path);
+    let document = report["html"].as_str().expect("html");
+    assert!(
+        document.contains("data-values=\"90,40,90,90,40\""),
+        "{document}"
+    );
+    assert_eq!(report["layoutBridge"]["converged"], true);
+}
