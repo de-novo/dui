@@ -92,6 +92,17 @@ pub fn set(new: Option<u32>) -> Answer {
     }
     Ok(Value::Undefined)
 }
+impl Dom {
+    /// Notes that a dialog got modal, or that it closed.
+    pub fn mark_modal(&mut self, dialog: u32, is_modal: bool) {
+        if is_modal {
+            self.modal = Some(dialog);
+        } else if self.modal == Some(dialog) {
+            self.modal = None;
+        }
+        self.version += 1;
+    }
+}
 /// The host coalesces changes into one check per document at the next frame.
 /// In particular, never resolve style inside a setter.
 pub fn check() -> Answer<()> {

@@ -1,6 +1,6 @@
 # The tests of the document worker that still fail on the DOM in Rust. All others must pass there.
 # A line goes when its test passes. A new line needs its reason in the pull request.
-# Tests that start a page, at least: 647
+# Tests that start a page, at least: 662
 src/lib.rs: tests::bodies::boundary_collision
 src/lib.rs: tests::bodies::multipart_bytes
 src/lib.rs: tests::bodies::realm_and_body_reuse
@@ -26,7 +26,6 @@ src/lib.rs: tests::popover::auto_manual_and_hint_ancestry
 src/lib.rs: tests::popover::autofocus_restoration_and_reentrant_show_are_visible_at_both_sizes
 src/lib.rs: tests::popover::button_and_input_activation
 src/lib.rs: tests::popover::changing_mode_during_stack_cleanup_aborts_only_the_pending_open
-src/lib.rs: tests::popover::coalesced_toggle_tasks
 src/lib.rs: tests::popover::validity_force_cancel_and_reflection
 src/lib.rs: tests::rendered_text::fragment_offsets_preserve_surrogates
 src/lib.rs: tests::scheduling::messages::an_inherited_frame_origin_uses_the_surrounding_document_for_delivery
@@ -129,7 +128,6 @@ tests/email_input.rs: the_end_of_a_long_list_and_unpaired_utf16_units_survive_th
 tests/form_data.rs: attribute_scans_leave_the_current_formdata_slot_alone
 tests/form_data.rs: bind_detached_and_framed_content_handlers_before_the_next_listener
 tests/form_data.rs: copy_the_edited_list_after_synchronous_dispatch_preserving_files
-tests/form_data.rs: fire_a_trusted_bubbling_event_and_respect_shadow_boundaries
 tests/form_data.rs: foreign_getters_require_a_genuine_event_and_throw_in_their_own_window
 tests/form_data.rs: guard_each_form_across_windows_after_validating_its_submitter
 tests/form_data.rs: handler_replacement_retains_order_and_removal_frees_the_slot
@@ -174,7 +172,6 @@ tests/served.rs: interfaces::a_text_event_comes_from_create_event_and_is_filled_
 tests/served.rs: modules::modules_and_script_order
 tests/served.rs: page::called_script
 tests/served.rs: page::named_modules
-tests/served.rs: page::shadow_overlay
 tests/url_parameters.rs: coercion_cannot_be_repeated_through_a_replaced_window_string
 tests/url_parameters.rs: construction_errors_belong_to_the_interface_window
 tests/url_parameters.rs: omitted_arguments_do_not_read_inherited_array_indices

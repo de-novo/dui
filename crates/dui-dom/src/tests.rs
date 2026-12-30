@@ -498,18 +498,52 @@ fn an_api_that_is_not_built_has_no_number() {
     assert_eq!(error, "the Rust DOM has no Document.createRange");
 }
 
+/// The answers of Chrome 159 for the same steps.
 #[test]
-fn a_modal_probe_needs_worker_state_only_for_an_open_dialog() {
-    start("<div open></div><dialog></dialog>");
-    let matches = |id| call(id, "matches", &[":modal".into()]);
-    assert_eq!(matches(query("div")), Ok(false.into()));
+fn a_dialog_is_modal_from_show_modal_until_it_closes_or_leaves() {
+    start("<main><dialog></dialog></main><dialog open></dialog>");
+    let dialog = query("main dialog");
+    let is_modal =
+        || call(dialog, "matches", &[":modal".into()]).expect("an answer") == true.into();
+    let mark = |on| dom(|dom| dom.mark_modal(dialog, on));
+    let open = |on: bool| set(dialog, "open", on.into());
+    assert!(!is_modal());
+    // `show()` and the attribute alone.
+    open(true);
+    assert!(!is_modal());
+    mark(true);
+    assert!(is_modal());
+    assert_eq!(query("dialog:modal"), dialog);
+    open(false);
+    assert!(is_modal());
+    open(true);
+    mark(false);
+    assert!(!is_modal());
+    mark(true);
+    let copy = id(call(dialog, "cloneNode", &[false.into()]));
+    assert_eq!(call(copy, "matches", &[":modal".into()]), Ok(false.into()));
+    let parent = query("main");
+    call(parent, "remove", &[]).expect("removed");
+    assert!(!is_modal());
+    call(query("body"), "append", &[Value::Object(parent)]).expect("back");
+    assert!(!is_modal());
+    mark(true);
+    call(query("body"), "append", &[Value::Object(dialog)]).expect("moved");
+    assert!(!is_modal());
+}
+
+#[test]
+fn a_rule_for_a_modal_dialog_counts_as_soon_as_it_is_modal() {
+    start("<style>dialog:modal{position:fixed}</style><dialog open></dialog>");
     let dialog = query("dialog");
-    assert_eq!(matches(dialog), Ok(false.into()));
-    set(dialog, "open", true.into());
-    assert_eq!(
-        matches(dialog),
-        Err("the Rust DOM has no :modal of an open dialog".into())
-    );
+    let style = id(call(
+        WINDOW,
+        "getComputedStyle",
+        &[Value::Object(dialog), Value::Undefined],
+    ));
+    assert_eq!(get(style, "position"), "absolute".into());
+    dom(|dom| dom.mark_modal(dialog, true));
+    assert_eq!(get(style, "position"), "fixed".into());
 }
 
 #[test]

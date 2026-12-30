@@ -418,11 +418,16 @@ impl Dom {
         (node.parent, node.previous, node.next) = (Some(parent), previous, before);
         Ok(())
     }
-    /// The focus goes back to the body with a removed element, without an event.
+    /// The focus goes back to the body with a removed element, without an event. A removed dialog
+    /// is modal no more.
     fn lose_focus(&mut self, node: u32) {
         let inside = |id: u32| self.outside(id).any(|id| id == node);
-        if self.focused.is_some_and(inside) {
+        let [focused, modal] = [self.focused, self.modal].map(|id| id.is_some_and(inside));
+        if focused {
             self.focused = None;
+        }
+        if modal {
+            self.modal = None;
         }
     }
     fn unlink(&mut self, node: u32) -> Answer<()> {

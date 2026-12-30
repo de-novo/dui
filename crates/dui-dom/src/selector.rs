@@ -902,11 +902,8 @@ fn state(dom: &Dom, id: u32, name: &str, scope: Option<u32>) -> Answer<bool> {
         // No pointer is over this page, nothing was visited and nothing was filled in for a user.
         "active" | "autofill" | "fullscreen" | "hover" | "picture-in-picture" | "visited" => false,
         "popover-open" => dom.is_shown(id),
-        // Only the worker knows whether a mapped dialog was shown modally.
-        "modal" if html(&["dialog"]) && dom.has(id, "open") => {
-            return missing(":modal of an open dialog");
-        }
-        "modal" => false,
+        // Chrome 159 keeps it without the attribute `open`, which also shows a dialog plainly.
+        "modal" => dom.modal == Some(id),
         "defined" => {
             !element.is_html()
                 || !element.name.contains('-')
