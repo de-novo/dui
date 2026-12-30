@@ -417,14 +417,16 @@ export default { plugins: [{
         }
     }
 
-    /// The routes of the fixture in `root`, which has to execute.
+    /// The routes of the fixture in `root`, which has to execute, each with its component.
     fn executed_routes(root: &Path) -> Vec<String> {
         let entry = Path::new("src/main.tsx");
         let mut model = dui_lang_typescript::extract(root, entry).expect("static extraction");
         let report = apply(root, root, entry, &mut model);
         assert!(report.executed, "execution failed: {:?}", report.reason);
         let screens = model.screens.into_iter();
-        let mut routes: Vec<_> = screens.filter_map(|screen| screen.route).collect();
+        let mut routes: Vec<_> = screens
+            .filter_map(|screen| Some(format!("{} {:?}", screen.route?, screen.component)))
+            .collect();
         routes.sort_unstable();
         routes
     }
@@ -494,6 +496,36 @@ export default {
   ],
   build: { rollupOptions: { plugins: [{ name: "late", closeBundle: missing("a late closeBundle") }] } },
 };
+"#,
+        )
+        .expect("config");
+        assert_eq!(executed_routes(root), expected);
+    }
+
+    /// A plugin can build a file of the project that never runs in the page, such as a service
+    /// worker. The lazy routes are read after all files.
+    #[test]
+    fn a_file_that_cannot_run_in_the_page_keeps_the_lazy_routes() {
+        let dir = tempfile::tempdir().expect("fixture");
+        let root = dir.path();
+        if !write_router_fixture(root, true) {
+            eprintln!("skipping router build test: repository Vite dependency is not installed");
+            return;
+        }
+        let expected = executed_routes(root);
+        std::fs::write(
+            root.join("src/worker.ts"),
+            "export const cache = caches.of.the.worker;\n",
+        )
+        .expect("worker");
+        std::fs::write(
+            root.join("vite.config.mjs"),
+            r#"export default { plugins: [{
+  name: "service-worker",
+  buildStart() {
+    this.emitFile({ type: "chunk", id: "./src/worker.ts", fileName: "worker.js" });
+  },
+}] };
 "#,
         )
         .expect("config");
