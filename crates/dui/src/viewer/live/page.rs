@@ -505,6 +505,9 @@ impl Page {
                 )
                 .and_then(|card| sent_model(card.model))
                 .map(|model| {
+                    if times["layoutAgrees"] == false {
+                        times["partial"] = json!(true);
+                    }
                     times["fileMs"] = json!(started.elapsed().as_secs_f64() * 1000.0);
                     times["atMs"] = json!(epoch_ms());
                     times["asked"] = json!(served.asked);

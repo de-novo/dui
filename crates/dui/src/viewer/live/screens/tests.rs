@@ -398,6 +398,40 @@ fn a_save_without_a_word_of_the_server_stands_over_the_shown_screen_only() {
 }
 
 #[test]
+fn a_picture_whose_sizes_did_not_agree_is_shown_and_never_called_current() {
+    let picture = |times: Value| Outcome {
+        picture: Ok((Arc::from(&b"{}"[..]), times)),
+        ..outcome(Ok(()), &[("/a", Some("1"))])
+    };
+    let said = |screens: &Screens| {
+        let said = screens.report(None).swap_remove(0);
+        (said["condition"].clone(), said["picture"]["number"].clone())
+    };
+    let open = json!({"partial": true, "layoutRefutes": "told clientWidth 10.0"});
+    let mut screens = Screens::new(vec!["a".to_owned()], 1);
+    screens.finish("a", picture(open.clone()), 2);
+    assert_eq!(said(&screens), (json!("failed"), json!(2)));
+    let reason = screens.report(None)[0]["reason"].clone();
+    let reason = reason.as_str().expect("a reason");
+    assert!(reason.contains("did not agree"), "{reason}");
+    assert!(reason.contains("told clientWidth 10.0"), "{reason}");
+    // An open page and the same files say nothing about its sizes.
+    screens.set_condition("a", Condition::Loading, 3);
+    assert_eq!(said(&screens), (json!("loading"), json!(2)));
+    screens.confirm("a", 4);
+    screens.compare("b", &answers(&[("/a", Some("1"))]), 5);
+    assert_eq!(said(&screens), (json!("failed"), json!(2)));
+
+    // The same picture is final once its sizes agreed. A viewer asks again for another number.
+    screens.finish("a", picture(json!({})), 6);
+    assert_eq!(said(&screens), (json!("current"), json!(6)));
+    screens.finish("a", picture(json!({})), 7);
+    assert_eq!(said(&screens), (json!("current"), json!(6)));
+    screens.finish("a", picture(open), 8);
+    assert_eq!(said(&screens), (json!("failed"), json!(8)));
+}
+
+#[test]
 fn a_page_without_its_sizes_stands_there_only_until_the_first_picture() {
     let early = || (Arc::from(&b"early"[..]), json!({"partial": true}));
     let said = |screens: &Screens| {

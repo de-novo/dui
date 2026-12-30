@@ -28,6 +28,22 @@ pub(super) struct Picture {
     pub(super) times: Value,
 }
 
+impl Picture {
+    /// Why this is not what the page comes to, when the sizes that its scripts were told are not
+    /// those that it has with them.
+    fn unsettled(&self) -> Option<String> {
+        is_partial(&self.times).then(|| {
+            let differs = self.times["layoutRefutes"].as_str();
+            let differs = differs.map_or_else(String::new, |differs| format!("\n{differs}"));
+            format!("The sizes that its scripts asked for did not agree with its layout{differs}")
+        })
+    }
+}
+
+fn is_partial(times: &Value) -> bool {
+    times["partial"] == true
+}
+
 /// What to say about a saved file that the page of a screen did not hear of.
 #[derive(Clone, Debug, PartialEq)]
 pub(super) enum Note {
@@ -204,7 +220,10 @@ impl Screen {
     fn draw(&mut self, model: Arc<[u8]>, times: Value, revision: u64) -> bool {
         self.early = None;
         match &mut self.picture {
-            Some(known) if known.model == model => {
+            // The same one can turn out to be final, which a viewer hears with a new number.
+            Some(known)
+                if known.model == model && is_partial(&known.times) == is_partial(&times) =>
+            {
                 // It shows a later save as well.
                 if let Some(updates) = times.get("updates") {
                     known.times["updates"] = updates.clone();
@@ -284,6 +303,7 @@ impl Screens {
             .iter()
             .filter(|(_, screen)| since.is_none_or(|since| screen.revision > since))
             .map(|(name, screen)| {
+                let unsettled = screen.picture.as_ref().and_then(Picture::unsettled);
                 let (condition, reason) = match (&screen.condition, &screen.silence) {
                     // Both say already that the picture is old.
                     (Condition::Loading, _) => ("loading", None),
@@ -291,7 +311,10 @@ impl Screens {
                     (Condition::Current, _) if screen.computes => ("computing", None),
                     (Condition::Current, Some(Note::Opening(note))) => ("opening", Some(note)),
                     (Condition::Current, Some(Note::Silent(note))) => ("silent", Some(note)),
-                    (Condition::Current, None) => ("current", None),
+                    (Condition::Current, None) => match &unsettled {
+                        Some(reason) => ("failed", Some(reason)),
+                        None => ("current", None),
+                    },
                 };
                 json!({
                     "screen": name,
