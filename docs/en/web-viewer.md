@@ -893,9 +893,10 @@ The gallery links to reviewed [comparison files](../../fixtures/showcase/preact-
 
 The percentage counts pixels where any RGB channel differs by more than 12 out of 255. Clocks, animations, fonts and missing network responses can change it even across captures of the same app. It cannot establish accuracy or runtime equivalence. See the linked metadata for hashes, unknown layout reads, unresolved nodes and placeholders. The optional multi-route canvas is a separate capture.
 
-To add a project, review the upstream build commands and MIT notice, then add its full commit, license hash, production build, local route and unique port in [the catalog](../../scripts/showcase-projects.json). Only add `archive` for a supported multi-route capture. Use a clean, isolated checkout without credentials. Build the release CLI and `adapters/render-web` first. With Node 26, Chromium and the project package manager installed, replace the key below to refresh one project.
+To add a project, review the upstream build commands and MIT notice, then add its full commit, license hash, production build, local route and unique port in [the catalog](../../scripts/showcase-projects.json). Only add `archive` for a supported multi-route capture. Use a clean, isolated checkout without credentials. Build the release CLI first. The command below also builds [`draw-models`](../../adapters/render-gpui/tools/draw-models/src/main.rs), which draws the pictures. With Node 26, Chromium and the project package manager installed, replace the key below to refresh one project.
 
 ```sh
+cargo build --locked --release --manifest-path adapters/render-gpui/tools/draw-models/Cargo.toml --target-dir adapters/render-gpui/target
 work=$(mktemp -d)
 key=preact-www
 cargo run --locked -p dui-check --example showcase -- prepare --root "$work/projects" --build "$key"
@@ -908,7 +909,7 @@ node --test scripts/*showcase*.test.mts
 cargo run --locked -p dui-check --example showcase -- site --check
 ```
 
-Set `chartCount` on a comparison entry to require 1–8 Canvas 2D surfaces. The original capture waits for that count and brings the first chart into view if necessary. Reconstruction relies on default bounded Canvas 2D frame recording, opts into `--execute-virtual-clock`, and refuses a missing recorded chart. A gallery extract labelled as chart only compares the two canvas bitmaps at their original sizes. It does not certify the surrounding page or replace the full-screen capture gate.
+Set `chartCount` on a comparison entry to require 1–8 Canvas 2D surfaces. The original capture waits for that count and brings the first chart into view if necessary. Reconstruction relies on default bounded Canvas 2D frame recording, opts into `--execute-virtual-clock`, and refuses a missing recorded chart or a first chart that is not fully on screen. A gallery extract labelled as chart only compares the two canvas bitmaps at their original sizes. It does not certify the surrounding page or replace the full-screen capture gate.
 
 Inspect both widths for private data, missing content and license restrictions before publishing. A tracked change blocks packaging unless its exact diff has been reviewed and approved with `--accept-tracked-diff`. Keep the work directory outside the repository. Pages copies only the approved PNGs, comparison metadata and license for each comparison. Run `npm run build:pages-demo` and `npm run verify:pages-demo` in a clean checkout. The gate verifies the stored pairs and exercises both sizes without rebuilding comparison-only applications.
 
