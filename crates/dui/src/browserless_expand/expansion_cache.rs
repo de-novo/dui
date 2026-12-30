@@ -161,7 +161,7 @@ pub(super) fn read_executed_cache(path: &Path, key: &Value) -> Option<ExecutedEx
         execution_output,
         dependencies,
     };
-    if !build_evidence::current(&entry.dependencies) {
+    if !build_evidence::current(&entry.dependencies) || !holds_remote_files(&entry.expanded_model) {
         return None;
     }
     // Mark the entry as recently used so eviction removes colder entries first.
@@ -169,6 +169,16 @@ pub(super) fn read_executed_cache(path: &Path, key: &Value) -> Option<ExecutedEx
         let _ = file.set_modified(std::time::SystemTime::now());
     }
     Some(entry)
+}
+
+/// Whether the files of other origins that this expansion names are still kept. It holds only
+/// their digests, so without them its pictures and fonts would be missing without a word.
+fn holds_remote_files(expanded_model: &Value) -> bool {
+    let files = expanded_model["executedDocument"]["remoteResources"].as_array();
+    files.into_iter().flatten().all(|file| {
+        let digest = file["sha256"].as_str();
+        digest.is_some_and(dui_built_css::remote::holds_blob)
+    })
 }
 
 pub(super) fn write_executed_cache(
@@ -208,7 +218,8 @@ pub(super) fn write_executed_cache(
 
 #[cfg(test)]
 mod tests {
-    use super::{executable_identity, prune_executed_cache};
+    use super::{executable_identity, holds_remote_files, prune_executed_cache};
+    use serde_json::json;
     use std::{fs, time::Duration};
 
     #[test]
@@ -219,6 +230,13 @@ mod tests {
         assert_eq!(identity["duiVersion"].as_str(), Some(env!("DUI_VERSION")));
         assert!(identity["bytes"].as_u64().is_some_and(|bytes| bytes > 0));
         assert!(identity["modifiedNanos"].as_str().is_some());
+    }
+
+    #[test]
+    fn an_expansion_whose_files_of_other_origins_are_gone_is_a_miss() {
+        assert!(holds_remote_files(&json!({"executedDocument": {}})));
+        let gone = json!({"remoteResources": [{"sha256": "0".repeat(64)}]});
+        assert!(!holds_remote_files(&json!({"executedDocument": gone})));
     }
 
     #[test]

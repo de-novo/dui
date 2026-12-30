@@ -382,6 +382,7 @@ fn followed() -> Live {
         comments: None,
         writable_comments: false,
         follows_server: true,
+        cannot_follow: None,
         built_execution: false,
         glyph_fonts: false,
     })

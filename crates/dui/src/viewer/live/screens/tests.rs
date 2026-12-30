@@ -375,6 +375,35 @@ fn a_save_without_a_word_of_the_server_stands_over_the_shown_screen_only() {
 }
 
 #[test]
+fn a_page_without_its_sizes_stands_there_only_until_the_first_picture() {
+    let early = || (Arc::from(&b"early"[..]), json!({"partial": true}));
+    let said = |screens: &Screens| {
+        let said = screens.report(None).swap_remove(0);
+        (said["condition"].clone(), said["picture"]["number"].clone())
+    };
+    let mut screens = Screens::new(vec!["a".to_owned()], 1);
+    let (model, times) = early();
+    screens.show_early("a", model, times, 2);
+    assert_eq!(said(&screens), (json!("loading"), json!(2)));
+    assert_eq!(screens.model(2).as_deref(), Some(&b"early"[..]));
+    // Neither a word of the server nor the open page makes it current.
+    screens.compare("b", &answers(&[("/a", Some("1"))]), 3);
+    screens.confirm("a", 3);
+    assert_eq!(said(&screens), (json!("loading"), json!(2)));
+    screens.finish("a", outcome(Err("broken"), &[("/a", Some("1"))]), 4);
+    assert_eq!(said(&screens), (json!("failed"), json!(2)));
+
+    screens.finish("a", outcome(Ok(()), &[("/a", Some("2"))]), 5);
+    assert_eq!(said(&screens), (json!("current"), json!(5)));
+    assert!(screens.model(2).is_none());
+    // A page that opens again never puts it in the place of a complete picture.
+    screens.set_condition("a", Condition::Loading, 6);
+    let (model, times) = early();
+    screens.show_early("a", model, times, 7);
+    assert_eq!(said(&screens), (json!("loading"), json!(5)));
+}
+
+#[test]
 fn a_page_that_computes_for_long_is_not_called_current() {
     let mut screens = screens();
     screens.set_condition("b", Condition::Current, 4);
@@ -615,4 +644,41 @@ fn the_confirmation_of_a_replaced_address_can_follow_the_picture() {
     let mut next = inputs(&different);
     screens.current_inputs("a", false, &mut next, &ServedInputs::new());
     assert_eq!(next, inputs(&different));
+}
+
+#[test]
+fn a_late_picture_stays_old_until_the_last_one_is_there() {
+    let mut screens = screens();
+    let number = |screens: &Screens| screens.known["a"].picture.as_ref().map(|it| it.number);
+    let old = |screens: &Screens| screens.known["a"].condition == Condition::Loading;
+    let late: Arc<[u8]> = Arc::from(&b"late"[..]);
+    screens.show_late(
+        "a",
+        (Arc::clone(&late), json!({"updates": {"newer": 1}})),
+        5,
+    );
+    assert_eq!(number(&screens), Some(5));
+    assert!(old(&screens));
+    // The server answers as it did for the picture before, which says nothing about this one.
+    let same = answers(&[("/a", Some("1")), ("/shared", Some("1"))]);
+    for shown in ["a", "b"] {
+        screens.compare(shown, &same, 6);
+        assert!(old(&screens), "{shown} is shown");
+    }
+    screens.confirm("a", 7);
+    assert!(old(&screens), "another page confirmed it");
+    assert_eq!(
+        screens.loaded("a"),
+        inputs(&[("/a", Some("1")), ("/shared", Some("1"))])
+    );
+    assert_eq!(next(&screens, "b", &[]), Some(("a".to_owned(), true)));
+
+    // It turns out to be the last one as well.
+    let mut last = outcome(Ok(()), &[("/a", Some("2"))]);
+    last.picture = Ok((late, json!({"updates": {"newer": 0}})));
+    screens.finish("a", last, 8);
+    assert!(!old(&screens));
+    assert_eq!(number(&screens), Some(5), "it is no other picture");
+    let picture = screens.known["a"].picture.as_ref().expect("picture");
+    assert_eq!(picture.times["updates"]["newer"], 0);
 }

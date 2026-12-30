@@ -679,69 +679,6 @@ mod tests {
         }
     }
 
-    fn debug_text(text: &str) -> &str {
-        &text[..text.floor_char_boundary(40)]
-    }
-
-    #[test]
-    fn debug_text_truncates_at_a_utf8_boundary() {
-        assert_eq!(debug_text(&"가".repeat(14)), "가".repeat(13));
-        assert_eq!(debug_text(&"a".repeat(42)), "a".repeat(40));
-        assert_eq!(debug_text("짧은 글"), "짧은 글");
-    }
-
-    #[test]
-    fn debug_dump_model_candidates() {
-        let path = std::env::var("DUI_DEBUG_MODEL").unwrap_or_default();
-        if path.is_empty() {
-            return;
-        }
-        let text = std::fs::read_to_string(&path).expect("read model");
-        let model: SourceModel = serde_json::from_str(&text).expect("parse model");
-        let components: BTreeMap<&str, &Component> = model
-            .components
-            .iter()
-            .map(|c| (c.id.as_str(), c))
-            .collect();
-        let derived = derive_assertions(&model);
-        for (i, screen) in model.screens.iter().enumerate() {
-            let Some(route) = &screen.route else { continue };
-            let cands = screen_candidates(&model, &components, i);
-            let got = derived.get(route);
-            eprintln!(
-                "ROUTE {} cands={} derived={}",
-                route,
-                cands.len(),
-                if got.is_some() { "YES" } else { "no" }
-            );
-            for c in cands.iter().take(6) {
-                eprintln!(
-                    "   cand score={} fact={}",
-                    c.score,
-                    match &c.fact {
-                        AssertionFact::Text { text, source } =>
-                            format!("text {:?} @{}", debug_text(text), source.component),
-                        AssertionFact::Attribute {
-                            name,
-                            value,
-                            source,
-                        } => format!("attr {}={:?} @{}", name, value, source.component),
-                    }
-                );
-            }
-            if let Some(g) = got {
-                eprintln!(
-                    "   PICKED: {}",
-                    match &g.fact {
-                        AssertionFact::Text { text, .. } => format!("text {:?}", text),
-                        AssertionFact::Attribute { name, value, .. } =>
-                            format!("attr {}={:?}", name, value),
-                    }
-                );
-            }
-        }
-    }
-
     #[test]
     fn follows_node_children_through_nested_component_outlets() {
         let node_slot = |component: &str| json!({"id":format!("{component}.children"),"name":"children","kind":"prop","type":{"kind":"node"},"origin":"syntax","location":loc("src/x.tsx")});

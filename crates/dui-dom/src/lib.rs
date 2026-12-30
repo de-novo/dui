@@ -9,9 +9,11 @@ mod computed;
 mod controls;
 mod cookies;
 mod css;
+mod custom;
 mod document;
 pub mod events;
 pub mod focus;
+mod forms;
 pub mod free;
 pub mod lists;
 mod markup;
@@ -19,9 +21,12 @@ pub mod media;
 pub mod members;
 mod nodes;
 pub mod observers;
+mod popover;
 mod reflect;
 mod rules;
+mod selection;
 mod selector;
+mod shadow;
 mod sheet;
 mod storage;
 mod style;
@@ -44,7 +49,7 @@ use value::{Answer, Host, Value};
 pub const WINDOW: u32 = 0;
 pub const DOCUMENT: u32 = 1;
 /// How many objects are there from the start. They never end.
-const FIXED: u32 = 9;
+const FIXED: u32 = 11;
 const LOCATION: u32 = 2;
 const HISTORY: u32 = 3;
 const SESSION: u32 = 4;
@@ -52,6 +57,9 @@ const LOCAL: u32 = 5;
 const PERFORMANCE: u32 = 6;
 const NAVIGATOR: u32 = 7;
 const SCREEN: u32 = 8;
+/// `customElements`.
+const ELEMENTS: u32 = 9;
+const SELECTION: u32 = 10;
 
 /// One object that the page can hold.
 enum Object {
@@ -63,12 +71,15 @@ enum Object {
     List(lists::List),
     Signal(abort::Signal),
     Controller(u32),
+    Validity(u32),
+    FormData(forms::Entries),
     Walker(walker::Walker),
     Exception {
         name: String,
         message: String,
     },
     Storage(Vec<(String, String)>),
+    Internals(custom::Internals),
     /// The inline style of an element or the style of a rule.
     Style(u32),
     /// The computed style of an element or of its pseudo-element.
@@ -94,6 +105,9 @@ struct Dom {
     cookies: Vec<cookies::Cookie>,
     history: window::History,
     observers: observers::Agent,
+    custom: custom::Registry,
+    /// Whether there was an `<iframe>`.
+    has_frames: bool,
     /// Changes with each write to the tree or to an attribute.
     version: u64,
     /// The lists that stay the same object, by their node and what they hold.
@@ -102,11 +116,16 @@ struct Dom {
     implementations: BTreeMap<u32, u32>,
     /// The element with the focus, unless that is the body.
     focused: Option<u32>,
+    /// The dialog that `showModal` opened. The worker has that method, for one dialog of a page.
+    modal: Option<u32>,
     /// The version of the document when the element with the focus was looked at.
     checked: u64,
+    /// A change may hide the current focus target at the next frame.
+    focus_style_changed: bool,
     /// The event that the page handles now.
     event: Option<u32>,
     tasks: Vec<Option<window::Task>>,
+    popovers: popover::Popovers,
     /// Every `NodeIterator`.
     iterators: Vec<u32>,
     /// How many objects there were when a collection began.
@@ -158,8 +177,7 @@ pub fn interface_of(id: u32) -> u32 {
 
 impl Dom {
     fn add(&mut self, object: Object) -> u32 {
-        self.objects.push(object);
-        self.objects.len() as u32 - 1
+        self.objects.push(object)
     }
     fn object(&self, id: u32) -> Option<&Object> {
         self.objects.get(id as usize)
@@ -174,6 +192,7 @@ impl Dom {
                 Kind::Text(_) => "Text",
                 Kind::Comment(_) => "Comment",
                 Kind::Fragment => "DocumentFragment",
+                Kind::Shadow(_) => "ShadowRoot",
             },
             Some(Object::Attribute(_)) => "Attr",
             Some(Object::Event(event)) => event.interface,
@@ -181,10 +200,13 @@ impl Dom {
             Some(Object::Record(_)) => "MutationRecord",
             Some(Object::List(list)) => list.interface(),
             Some(Object::Signal(_)) => "AbortSignal",
+            Some(Object::Validity(_)) => "ValidityState",
+            Some(Object::FormData(_)) => "FormData",
             Some(Object::Controller(_)) => "AbortController",
             Some(Object::Walker(walker)) => walker.interface,
             Some(Object::Exception { .. }) => "DOMException",
             Some(Object::Storage(_)) => "Storage",
+            Some(Object::Internals(_)) => "ElementInternals",
             Some(Object::Style(_) | Object::Computed(_)) => "CSSStyleProperties",
             Some(Object::Sheet(_)) => "CSSStyleSheet",
             Some(Object::Rule(rule)) => rule.interface(),
@@ -217,6 +239,8 @@ pub fn open(html: &str, address: &str, width: f64, height: f64) -> Answer {
                 plain("Performance"),
                 plain("Navigator"),
                 plain("Screen"),
+                plain("CustomElementRegistry"),
+                plain("Selection"),
             ]
             .into(),
             ..Dom::default()

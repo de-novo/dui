@@ -102,6 +102,57 @@ impl LiveCondition {
     }
 }
 
+/// Why the list of the screens may be older than the sources of the app. The pictures of the
+/// screens have their own notices.
+#[derive(Clone, Debug, PartialEq)]
+pub enum RoutesNote {
+    /// The routes are those of the saved map, and the router did not run since.
+    Unconfirmed,
+    /// Something was saved after the router ran.
+    Old,
+    /// The router ran again without success, and why.
+    Failed(String),
+    /// A limit ended the router, and which. The next save alone brings no new run.
+    Limited(String),
+}
+
+impl RoutesNote {
+    pub fn parse(note: &Value) -> Option<Self> {
+        let reason = || note["reason"].as_str().unwrap_or("unknown").to_owned();
+        match note["status"].as_str()? {
+            "unconfirmed" => Some(Self::Unconfirmed),
+            "old" => Some(Self::Old),
+            "failed" => Some(Self::Failed(reason())),
+            "limited" => Some(Self::Limited(reason())),
+            _ => None,
+        }
+    }
+
+    pub fn text(&self) -> String {
+        match self {
+            Self::Unconfirmed => "Routes from the saved map".to_owned(),
+            Self::Old => "Routes may be old: a file changed".to_owned(),
+            Self::Limited(reason) => {
+                let line = reason.lines().next().unwrap_or("");
+                let line: String = line.chars().take(120).collect();
+                format!(
+                    "Routes may be old: the router reached a limit ({line}). dui tries again when a \
+                     route file changes or you open the viewer again"
+                )
+            }
+            Self::Failed(reason) => {
+                // A build can answer with pages of text, and warnings can come before its error.
+                let is_error = |line: &&str| {
+                    line.to_lowercase().contains("error:") && !line.trim_end().ends_with(':')
+                };
+                let line = (reason.lines().find(is_error)).or_else(|| reason.lines().next());
+                let line: String = line.unwrap_or("").trim().chars().take(120).collect();
+                format!("Routes may be old: the router failed ({line})")
+            }
+        }
+    }
+}
+
 impl LiveView for Viewer {
     type Picture = Archive;
 
@@ -172,6 +223,14 @@ impl LiveView for Viewer {
         changes
     }
 
+    fn hear_routes_note(&mut self, note: &Value, cx: &mut Context<Self>) {
+        let note = RoutesNote::parse(note);
+        if self.routes_note != note {
+            self.routes_note = note;
+            cx.notify();
+        }
+    }
+
     fn hear_live(&mut self, news: Vec<LiveNews>, cx: &mut Context<Self>) {
         if self.projects[self.active_project].entry.built_execution {
             let archive = &mut self.archive;
@@ -240,8 +299,20 @@ impl LiveView for Viewer {
 }
 
 impl Viewer {
+    fn notice_on(&self, card: &Card) -> Option<LiveNotice> {
+        let entry = &self.projects[self.active_project].entry;
+        match &entry.cannot_follow {
+            Some(reason) => Some(LiveNotice::cannot_follow(reason)),
+            None => {
+                let frame = card.frame.as_ref().ok();
+                let live = self.live.notice(card.id());
+                live.or_else(|| LiveNotice::no_component(frame?))
+            }
+        }
+    }
+
     pub(super) fn live_notice(&self, card: &Card) -> Vec<String> {
-        let Some(notice) = self.live.notice(card.id()) else {
+        let Some(notice) = self.notice_on(card) else {
             return Vec::new();
         };
         let reason = notice.reason_on_card().iter().cloned();
@@ -250,9 +321,14 @@ impl Viewer {
             .collect()
     }
 
+    /// The words for `card` while it is too narrow for its notice.
+    pub(super) fn short_notice(&self, card: &Card) -> Option<&'static str> {
+        self.live.notice(card.id())?.short_title()
+    }
+
     /// The title of the notice on `card`, and all lines of its reason.
     pub(super) fn live_reason(&self, card: &Card) -> Option<(&'static str, Vec<String>)> {
-        let notice = self.live.notice(card.id())?;
+        let notice = self.notice_on(card)?;
         Some((notice.title(), notice.reason().to_vec()))
     }
 
@@ -275,5 +351,44 @@ impl Viewer {
 
     pub(super) fn live_report(&self) -> Value {
         self.live.report()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::RoutesNote;
+    use serde_json::{Value, json};
+
+    #[test]
+    fn a_note_about_the_routes_says_why_they_may_be_old() {
+        let text = |note: Value| RoutesNote::parse(&note).map(|note| note.text());
+        assert_eq!(text(Value::Null), None);
+        assert_eq!(
+            text(json!({"status":"unconfirmed","reason":"routes-from-the-saved-map"})).as_deref(),
+            Some("Routes from the saved map")
+        );
+        assert_eq!(
+            text(json!({"status":"failed","reason":"wall-timeout"})).as_deref(),
+            Some("Routes may be old: the router failed (wall-timeout)")
+        );
+        assert_eq!(
+            text(json!({"status":"limited","reason":"timeout-exceeded: 90s"})).as_deref(),
+            Some(
+                "Routes may be old: the router reached a limit (timeout-exceeded: 90s). dui tries \
+                 again when a route file changes or you open the viewer again"
+            )
+        );
+        let long = format!("{}\nsecond line", "x".repeat(500));
+        let long = text(json!({"status":"failed","reason":long})).expect("a text");
+        assert!(long.contains(&"x".repeat(120)) && long.len() < 200);
+        assert!(!long.contains("second"));
+        let build = "route probe build failed: warn - no content\nBuild failed with 1 error:\n\n\
+                     CssSyntaxError: app.css:9:1: no such class\n    at Input.error (input.js:135)";
+        assert_eq!(
+            text(json!({"status":"failed","reason":build})).as_deref(),
+            Some(
+                "Routes may be old: the router failed (CssSyntaxError: app.css:9:1: no such class)"
+            )
+        );
     }
 }

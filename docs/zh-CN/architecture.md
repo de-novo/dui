@@ -56,6 +56,14 @@ cargo run --locked -p dui-check --example text-data -- hyphenation --from DIR --
 
 [决策](../en/architecture.md#4-finalized-decisions-2026-11-20) · [依赖与检查](../en/architecture.md#6-dependency-direction-and-enforcement) · [工作流程](workflow.md)
 
+<a id="62-automated-checks-ci-fails-on-any-violation"></a>
+### 6.2 自动检查中的 lint 与核心纯度
+
+完整的检查列表见[英文原文](../en/architecture.md#62-automated-checks-ci-fails-on-any-violation)。
+
+- **Lint**（`Source style` 的 `style-lints` 作业）：Clippy 检查工作区的所有 crate，包括测试和示例，任何警告都会失败。所有产品代码禁止 `unwrap_used`，`dui-core` 禁止 `iter_over_hash_type`。`wildcard_enum_match_arm` 只在根文件写明的 crate 中禁止。目前尚未强制的有：[#2996](https://github.com/de-novo/dui/issues/2996) 所列 crate 中的这一 lint，以及 `apps/desktop`、`adapters/render-gpui` 等独立 Cargo 工作区的所有 lint。Rust 版本固定，只通过 PR 升级。本地运行 `cargo clippy --locked --workspace -- -D warnings -D clippy::unwrap_used` 和 `cargo clippy --locked --workspace --all-targets -- -D warnings`。
+- **核心纯度**（`npm run check:deps`）：`dui-core` 的源码（包括单元测试）不得使用 `std::fs`、`std::io`、`std::net`、`std::process`、`std::env`、`SystemTime`、`Instant::now`、`thread_rng` 或 `rand::`。该检查只读取文本，无法发现经由其他 crate 的调用。
+
 <a id="63-project-owned-design-audit"></a>
 ### 6.3 项目提供的设计检查
 

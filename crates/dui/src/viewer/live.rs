@@ -22,6 +22,7 @@ use crate::{
     served_changes::SharedTexts,
     served_inputs::{ServedInput, ServedInputs},
 };
+use dui_ports::Words;
 use kept::Restylable;
 use map::Map;
 use screens::{Note, Screens};
@@ -82,7 +83,6 @@ struct Drawn {
     selections: Selections,
     /// Keeps the page of the shown screen open.
     page: Cancel,
-    #[expect(dead_code, reason = "ends the loading of the other screens with this")]
     rest: Cancel,
 }
 
@@ -109,6 +109,8 @@ struct LiveState {
     checking_routes: bool,
     taken: rest::Taken,
     map: Map,
+    /// Why the list of the routes may be old.
+    routes: Option<Value>,
     turns: Turns,
     /// How far the page of the shown screen is.
     page: Openness,
@@ -238,6 +240,11 @@ impl LiveServer {
         let is_first = views.len() == 0;
         views.add(shown.frame.clone(), now, drawn);
         self.show_in(&mut views, shown);
+        // Only now is it known which screen has a page of its own. Before, that one could be loaded
+        // beside it as one of the others.
+        if let Some(drawn) = views.ask(&shown.frame, now) {
+            rest::start(&drawn.inner, &drawn.rest.0);
+        }
         if is_first {
             let live = self.clone();
             thread::spawn(move || live.end_after_the_last_viewer());
@@ -291,7 +298,6 @@ impl Drawn {
         });
         let rest = Cancel::new();
         sources::start(&inner);
-        rest::start(&inner, &rest.0);
         saves::start(&inner, &rest.0);
         let page = Cancel::new();
         Self {
@@ -361,6 +367,7 @@ impl LiveState {
             checking_routes: false,
             taken: rest::Taken::default(),
             map: Map::default(),
+            routes: None,
             turns: Turns::default(),
             page: Openness::Opening,
             last_word: None,
@@ -393,10 +400,11 @@ impl LiveState {
 
     /// The shown page heard the server. What that changes is known when it took it in; what it
     /// means for the other screens can be looked at already, unless it can be an echo.
-    fn server_heard(&mut self) {
+    fn server_heard(&mut self, words: Words) {
         let now = Instant::now();
-        let can_be_echo = self.screens.can_echo();
-        self.turns.hear(now, can_be_echo);
+        let is_repeated = words == Words::Repeated;
+        let can_be_echo = is_repeated || self.screens.can_echo();
+        self.turns.hear(now, can_be_echo, is_repeated);
         self.take_as_word(now, !can_be_echo);
     }
 
@@ -413,6 +421,16 @@ impl LiveState {
             self.turns.ask();
         }
         self.take_as_word(now, !is_echo);
+    }
+
+    /// The server said only what it had said before, and the page is the same. The next question to
+    /// the server would make it say that again, so this asks for no other one at once.
+    fn server_repeated(&mut self) {
+        let now = Instant::now();
+        self.turns.rest();
+        self.screens.set_computing(None, self.revision);
+        self.turns.echo(now);
+        self.take_as_word(now, false);
     }
 
     /// The page of the shown screen takes nothing in any more. One that was open has everything
@@ -484,6 +502,7 @@ impl Inner {
             "shown": state.shown,
             "screens": state.screens.report(since),
             "map": state.map.report(since),
+            "routes": state.routes,
         }))
     }
 

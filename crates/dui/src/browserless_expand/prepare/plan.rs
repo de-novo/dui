@@ -3,6 +3,7 @@
 use super::{
     super::{
         artifacts::{path_in_project, project_app_root_near_model, project_snapshot},
+        backend_requests::made_up_address,
         build_evidence, dialog,
         mapped_page::static_document_component,
         probe_context::ProbeContext,
@@ -44,6 +45,8 @@ pub(super) struct ExecutionPlan {
     pub(super) selected_state: String,
     /// Whether the selected state names its own document URL.
     pub(super) state_url: bool,
+    /// Whether dui filled a parameter of the address.
+    pub(super) mock_route_input: bool,
     pub(super) input_provenance: &'static str,
     pub(super) color_scheme: sm::ColorScheme,
     pub(super) detect_hash_routing: bool,
@@ -56,6 +59,12 @@ pub(super) struct ExecutionPlan {
 impl ExecutionPlan {
     pub(super) fn requested_route(&self) -> Option<String> {
         route_from_url(&self.context.base_url)
+    }
+
+    /// The address as a mocked value, when dui filled a parameter of it.
+    pub(super) fn made_up_address(&self) -> Option<Value> {
+        let route = self.requested_route().filter(|_| self.mock_route_input)?;
+        Some(made_up_address(&route))
     }
 }
 
@@ -115,6 +124,7 @@ pub(super) fn plan_screen(
         options: routed.options,
         selected_state,
         state_url: routed.state_url,
+        mock_route_input: routed.mock_route_input,
         input_provenance: input.provenance,
         color_scheme: input.color_scheme,
         detect_hash_routing,
@@ -253,8 +263,8 @@ impl<'r> RoutedRequest<'r> {
             redirect,
             shell,
             base_url,
-            mock_route_input,
-            timeout: Duration::from_millis(options.timeout_ms.unwrap_or(10_000).max(1)),
+            mock_route_input: mock_route_input || options.made_up_address,
+            timeout: options.cpu_limit(),
             memory_cap_bytes: options
                 .memory_mebibytes
                 .unwrap_or(384)

@@ -1,8 +1,11 @@
 //! Exercise real HTTP, event streams and WebSockets using loopback fixtures.
+#[path = "../../../../dui-loopback/src/held_port.rs"]
+mod held_port;
 mod page;
 mod pages;
 mod server;
 
+use held_port::HeldPort;
 use page::Page;
 use serde_json::{Value, json};
 use server::Server;
@@ -11,8 +14,16 @@ use std::time::{Duration, Instant};
 
 const LOCAL: &str = "127.0.0.1";
 
+fn held(hosts: &[&str]) -> HeldPort {
+    let addresses: Vec<_> = hosts
+        .iter()
+        .map(|host| host.parse().expect("address"))
+        .collect();
+    HeldPort::at(&addresses)
+}
+
 fn hosted(html: &str, follow: bool, seconds: u64) -> (Server, Page) {
-    let server = Server::new(LOCAL, 0, html, "");
+    let server = Server::new(LOCAL, html, "");
     let page = Page::start(&server.origin(LOCAL), None, follow, json!({}), seconds);
     if follow {
         page.expect("opened");
@@ -33,7 +44,7 @@ fn text(page: &Page, fact: &Value) -> String {
 #[test]
 fn public_asset_does_not_answer_script_requests() {
     let url = "https://cdn.example/image";
-    let server = Server::new(LOCAL, 0, pages::ASSET, "");
+    let server = Server::new(LOCAL, pages::ASSET, "");
     let mut page = Page::start(
         &server.origin(LOCAL),
         None,
@@ -64,7 +75,7 @@ fn busy_pages_keep_the_first_localhost_connection() {
         return;
     }
     let host = addresses[0].ip().to_string();
-    let server = Server::new(&host, 0, pages::BUSY, "");
+    let server = Server::new(&host, pages::BUSY, "");
     let pages: Vec<_> = (0..4)
         .map(|_| {
             Page::start(
@@ -98,8 +109,9 @@ fn only_the_document_address_receives_requests() {
         ("[::1]", "::1", LOCAL),
         (LOCAL, LOCAL, "::1"),
     ] {
-        let own = Server::new(address, 0, pages::ADDRESS, "own");
-        let second = Server::new(other, own.port, pages::ADDRESS, "other");
+        let port = held(&[address, other]);
+        let own = Server::at(&port, address, pages::ADDRESS, "own");
+        let second = Server::at(&port, other, pages::ADDRESS, "other");
         let page = Page::start(&own.origin(name), Some(address), true, json!({}), 20);
         page.expect("opened");
         let shown = loop {
@@ -122,13 +134,16 @@ fn only_the_document_address_receives_requests() {
 
 #[test]
 fn lost_once_until_server_returns_without_a_request() {
-    let (mut server, page) = hosted(pages::RECONNECT, true, 20);
+    let port = held(&[LOCAL]);
+    let mut server = Server::at(&port, LOCAL, pages::RECONNECT, "");
+    let page = Page::start(&server.origin(LOCAL), None, true, json!({}), 20);
+    page.expect("opened");
     page.expect("unchanged");
     let before = server.requests();
     server.stop();
     page.expect("lost");
     assert_eq!(page.within(1500), None);
-    let again = Server::new(LOCAL, server.port, pages::RECONNECT, "");
+    let again = Server::at(&port, LOCAL, pages::RECONNECT, "");
     page.expect("reload");
     assert_eq!(server.requests(), before);
     assert!(again.requests().is_empty());
@@ -139,13 +154,14 @@ fn only_localhost_can_return_at_another_address() {
         return;
     }
     for name in ["localhost", LOCAL] {
-        let mut server = Server::new(LOCAL, 0, pages::RECONNECT, "");
+        let port = held(&[LOCAL, "::1"]);
+        let mut server = Server::at(&port, LOCAL, pages::RECONNECT, "");
         let page = Page::start(&server.origin(name), Some(LOCAL), true, json!({}), 20);
         page.expect("opened");
         page.expect("unchanged");
         server.stop();
         page.expect("lost");
-        let _again = Server::new("::1", server.port, pages::RECONNECT, "");
+        let _again = Server::at(&port, "::1", pages::RECONNECT, "");
         let later = page.within(2500);
         assert_eq!(
             later.as_ref().and_then(|v| v["follow"].as_str()),

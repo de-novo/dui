@@ -1,6 +1,10 @@
 //! The HTTP client for servers on this computer. It asks nobody else: the address is always the
 //! loopback one, and a redirect to another origin is an error.
 
+#![deny(clippy::wildcard_enum_match_arm)]
+
+#[cfg(all(test, unix))]
+mod held_port;
 mod server;
 
 pub use server::Server;

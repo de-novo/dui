@@ -13,6 +13,7 @@ use super::{
     routes::{
         RedirectExpectation, screen_matches_route, settled_route_from_execution, url_with_route,
     },
+    screen_limits, served_pictures,
     session_evidence::{attach_session_evidence, confirmed_fixture},
     tree_validation::{
         ExecutedTreeValidation, MOUNT_UNPROVEN, validate_executed_tree,
@@ -210,6 +211,9 @@ pub(super) fn converted_output(
         && let Some(end) = other_end(context, opened_address(&output))
     {
         output["metrics"]["endsAt"] = json!(end);
+    }
+    if context.served {
+        served_pictures::keep(&mut output, &context.artifact_root, &context.base_url);
     }
     match model_of_output(context, model, component, &output, &proven.url) {
         Ok(converted) => Ok((output, converted)),
@@ -455,6 +459,7 @@ pub(super) fn execution_job(
     context: &ProbeContext,
     measurement_feedback: Option<PathBuf>,
 ) -> BrowserlessExecutionJob {
+    let limits = screen_limits(context.timeout);
     BrowserlessExecutionJob {
         artifact_root: context.artifact_root.clone(),
         html: context.html.clone(),
@@ -471,8 +476,8 @@ pub(super) fn execution_job(
         shell_classic_scripts: context.shell_classic_scripts,
         served: context.served,
         served_address: context.served_address,
-        timeout: context.timeout,
-        wall_backstop: None,
+        timeout: limits.cpu,
+        wall_backstop: Some(limits.wall_backstop),
         memory_cap_bytes: context.memory_cap_bytes,
         output_size_cap_bytes: 64 * 1024 * 1024,
         opened_with: context.opened_with.clone(),

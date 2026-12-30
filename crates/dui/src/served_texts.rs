@@ -30,6 +30,9 @@ impl PackedText {
     }
 }
 
+/// How many texts are tried for one that nobody kept.
+const TRIES: usize = 64;
+
 /// Two addresses that stand at the same place of a program.
 pub(crate) type Readdressed = Vec<(String, String)>;
 
@@ -67,6 +70,40 @@ impl ServedTexts {
                 .collect(),
         )
     }
+}
+
+/// Where the script `text` has the addresses that it imports.
+pub(crate) fn imported(text: &str) -> Option<Vec<Range<usize>>> {
+    Some(Module::parse(text.to_owned())?.imports)
+}
+
+/// The text `now` as it was with other addresses in the places `addresses`, each with those that
+/// can have been there. `is_it` knows the text that is looked for.
+pub(crate) fn as_before(
+    now: &str,
+    mut addresses: Vec<(Range<usize>, Vec<String>)>,
+    is_it: impl Fn(&str) -> bool,
+) -> Option<String> {
+    addresses.sort_by_key(|(address, _)| address.start);
+    let mut texts = vec![String::new()];
+    let mut end = 0;
+    for (address, mut choices) in addresses {
+        choices.insert(0, now[address.clone()].to_owned());
+        if texts.len() * choices.len() > TRIES {
+            return None;
+        }
+        let between = &now[end..address.start];
+        texts = texts
+            .iter()
+            .flat_map(|text| {
+                let choices = choices.iter();
+                choices.map(move |choice| [text, between, choice].concat())
+            })
+            .collect();
+        end = address.end;
+    }
+    let mut texts = texts.into_iter().map(|text| text + &now[end..]);
+    texts.find(|text| is_it(text))
 }
 
 /// A script, cut at the addresses it imports.
