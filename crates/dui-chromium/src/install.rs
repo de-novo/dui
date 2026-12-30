@@ -14,6 +14,15 @@ pub fn executable() -> PathBuf {
         .unwrap_or_default()
 }
 
+/// The browser for a check that cannot go on without one.
+pub fn installed() -> Result<String, String> {
+    let path = executable();
+    match path.to_str() {
+        Some(path) if !path.is_empty() => Ok(path.to_owned()),
+        _ => Err(missing_detail()),
+    }
+}
+
 /// Every location `executable()` checks, in order. `DUI_CHROMIUM` replaces the search.
 pub fn candidates() -> Vec<PathBuf> {
     if let Some(path) = std::env::var_os("DUI_CHROMIUM") {
@@ -138,7 +147,7 @@ pub fn version_tag(executable: &Path) -> Option<Value> {
 
 #[cfg(test)]
 mod tests {
-    use crate::chromium::install::playwright_candidates;
+    use super::playwright_candidates;
 
     #[test]
     fn playwright_cache_prefers_the_newest_full_chromium_over_headless_shells() {

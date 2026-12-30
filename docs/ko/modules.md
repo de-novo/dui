@@ -14,6 +14,7 @@
 | 레이아웃 엔진 | `dui-layout`, `dui-layout-reads` | 배치와 글자 위치를 계산한다. 측정값을 처음부터 실행한 결과와 비교한다. |
 | 렌더러 | `adapters/render-gpui` | 재배치 없이 모델 좌표에 그린다. 픽셀을 비교하고 그릴 수 없는 항목을 기록한다. |
 | 플랫폼 어댑터 | `dui-native-map`, `dui-loopback`, `adapters/native-map` | 네이티브 입력을 변환하거나 로컬 응답을 얻는다. 출처와 호스트 제한을 확인한다. |
+| 브라우저 연결 | `dui-chromium` | 명시적으로 켠 캡처와 개발 검사를 위해 Chromium을 찾아 시작하고 명령을 보낸다. 끊긴 연결, 잘린 응답, 거부된 명령을 검사한다. |
 | 뷰어 | `apps/desktop`, `adapters/render-gpui/src/viewer`, `crates/dui/src/viewer` | 선택과 리비전을 관리한다. 데스크톱과 WebAssembly에서 최신 화면을 각각 검증한다. |
 | 저장소 | `dui-storage` | 실행 결과와 캐시를 저장한다. 업그레이드와 과거 실행 다시 열기를 검사한다. |
 | CLI / MCP | `dui`, `dui-app` | CLI가 어댑터를 연결하고 앱이 실행 절차를 조율한다. 명령과 도구 출력을 검사한다. |

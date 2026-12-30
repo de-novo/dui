@@ -1,6 +1,5 @@
 //! Owns writing DevTools commands and reading messages, with their timeouts and errors.
 
-use super::Result;
 use serde_json::{Value, json};
 use std::{
     io::{BufRead, Write},
@@ -9,7 +8,7 @@ use std::{
 };
 
 /// How long one Chrome DevTools command may wait for its answer.
-pub(super) const CDP_TIMEOUT: Duration = Duration::from_secs(15);
+pub const CDP_TIMEOUT: Duration = Duration::from_secs(15);
 
 fn is_cdp_timeout_error(error: &std::io::Error) -> bool {
     matches!(
@@ -45,7 +44,7 @@ fn format_cdp_io_error(method: &str, timeout: Duration, error: &std::io::Error) 
     }
 }
 
-pub(super) fn cdp_read_timeout(stream: &UnixStream) -> Duration {
+pub fn cdp_read_timeout(stream: &UnixStream) -> Duration {
     stream.read_timeout().ok().flatten().unwrap_or(CDP_TIMEOUT)
 }
 
@@ -53,19 +52,26 @@ fn cdp_write_timeout(stream: &UnixStream) -> Duration {
     stream.write_timeout().ok().flatten().unwrap_or(CDP_TIMEOUT)
 }
 
-pub(super) fn is_cdp_timeout_for(method: &str, message: &str) -> bool {
+pub fn is_cdp_timeout_for(method: &str, message: &str) -> bool {
     message.starts_with(&format!("Chromium did not answer {method} within "))
         && message.ends_with(" s")
 }
 
 /// CDP commands are written from the capture loop and from live proxy workers.
-pub(super) struct CdpWriter {
-    pub(super) stream: std::sync::Mutex<UnixStream>,
-    pub(super) next_id: std::sync::atomic::AtomicU64,
+pub struct CdpWriter {
+    stream: std::sync::Mutex<UnixStream>,
+    next_id: std::sync::atomic::AtomicU64,
 }
 
 impl CdpWriter {
-    pub(super) fn send(&self, session: Option<&str>, method: &str, params: Value) -> Result<u64> {
+    pub fn new(stream: UnixStream) -> Self {
+        Self {
+            stream: std::sync::Mutex::new(stream),
+            next_id: std::sync::atomic::AtomicU64::default(),
+        }
+    }
+
+    pub fn send(&self, session: Option<&str>, method: &str, params: Value) -> Result<u64, String> {
         let id = self
             .next_id
             .fetch_add(1, std::sync::atomic::Ordering::Relaxed)
@@ -117,28 +123,25 @@ fn read_cdp_frame<R: BufRead>(reader: &mut R, pending: &mut Vec<u8>) -> std::io:
     }
 }
 
-pub(super) fn read_cdp_message<R: BufRead>(
+pub fn read_cdp_message<R: BufRead>(
     method: &str,
     timeout: Duration,
     reader: &mut R,
     pending: &mut Vec<u8>,
-) -> Result<Value> {
+) -> Result<Value, String> {
     let bytes =
         read_cdp_frame(reader, pending).map_err(|e| format_cdp_io_error(method, timeout, &e))?;
     if bytes.is_empty() {
-        return Err(format_cdp_disconnect(method).into());
+        return Err(format_cdp_disconnect(method));
     }
-    serde_json::from_slice(&bytes).map_err(|e| format!("{method}: {e}").into())
+    serde_json::from_slice(&bytes).map_err(|e| format!("{method}: {e}"))
 }
 
 #[cfg(test)]
 mod tests {
-    use crate::chromium::{
-        cdp::{
-            CDP_TIMEOUT, CdpWriter, cdp_read_timeout, is_cdp_timeout_for, read_cdp_frame,
-            read_cdp_message,
-        },
-        startup::CDP_STARTUP_TIMEOUT,
+    use super::{
+        CDP_TIMEOUT, CdpWriter, cdp_read_timeout, is_cdp_timeout_for, read_cdp_frame,
+        read_cdp_message,
     };
     use serde_json::json;
 
@@ -263,7 +266,7 @@ mod tests {
         ))]);
         let err = read_cdp_message(
             "Browser.getVersion",
-            CDP_STARTUP_TIMEOUT,
+            std::time::Duration::from_secs(5),
             &mut timed_out,
             &mut pending,
         )
@@ -331,10 +334,7 @@ mod tests {
 
         let (peer, socket) = std::os::unix::net::UnixStream::pair().expect("socket pair");
         drop(peer);
-        let writer = CdpWriter {
-            stream: std::sync::Mutex::new(socket),
-            next_id: Default::default(),
-        };
+        let writer = CdpWriter::new(socket);
         let err = writer
             .send(None, "Page.navigate", json!({"url": "about:blank"}))
             .expect_err("write to closed pipe disconnects")
