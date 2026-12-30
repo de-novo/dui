@@ -126,3 +126,35 @@ fn a_page_that_asks_for_no_size_has_only_its_final_picture() {
     assert!(!is_partial(&viewer));
     server.set_gate(None);
 }
+
+#[test]
+fn a_page_that_waits_with_only_a_button_in_a_corner_has_no_picture_of_that() {
+    let (server, viewer) = waiting(
+        "new EventSource('/events').onmessage = () => location.reload();
+const { notes } = await import('/part.js');
+const button = document.body.appendChild(document.createElement('button'));
+button.style.cssText = 'position: fixed; right: 12px; bottom: 12px; width: 40px; height: 40px';
+button.title = 'Drawn at ' + button.getBoundingClientRect().width;
+const main = document.querySelector('main');
+fetch('/api/me').then(() => {}, () => { main.textContent = notes; });",
+    );
+    // The run with the size comes to the gate after the moment of an early picture.
+    let started = Instant::now();
+    while server.arrived() < 2 {
+        let waits = started.elapsed() < PATIENCE;
+        assert!(waits, "no second run: {}", server.gate_report());
+        thread::sleep(Duration::from_millis(50));
+    }
+    let started = Instant::now();
+    while started.elapsed() < Duration::from_secs(1) {
+        let card = viewer.card();
+        assert_eq!(card.picture, None, "{card:?}");
+        thread::sleep(Duration::from_millis(50));
+    }
+
+    server.set_gate(None);
+    let last = viewer.until("the screen without a server shows", is_current);
+    let shown = viewer.picture(&last);
+    assert!(shown.contains("three notes"), "{shown}");
+    assert!(shown.contains("Drawn at 40"), "{shown}");
+}

@@ -133,6 +133,9 @@ impl<'a> Check<'a> {
 
 impl super::Server {
     pub(super) fn hash(&self, input: &ServedInput, limits: loopback::Limits) -> Option<String> {
+        if let Some(body) = input.in_project() {
+            return Some(digest(&body));
+        }
         let server = server_at(&self.document)?;
         let url = Url::parse(&input.url).ok()?;
         if url.origin() != self.document.origin() {

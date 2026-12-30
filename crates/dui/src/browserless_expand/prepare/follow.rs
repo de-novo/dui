@@ -474,7 +474,9 @@ impl<'a> ServedDocument<'a> {
             let loaded = times.clone();
             let mut early = early.map(|take| {
                 move |run: &ExecutedRun, expanded: ExpandedModel, layout: Option<&BoxTree>| {
-                    if !threw(&run.output) && !is_empty_page(&expanded.model, options, layout) {
+                    if !threw(&run.output)
+                        && !is_empty_page(&run.output, &expanded.model, options, layout)
+                    {
                         // An opening that is over ends at its next step as well.
                         take(early_picture(run, expanded, loaded.clone()));
                     }
