@@ -205,4 +205,22 @@ mod tests {
         };
         assert_eq!(place_on(&card, false, 9, 0.1), four);
     }
+
+    /// Layouts can stand around the page of a route whose component nobody found.
+    #[test]
+    fn a_card_without_a_component_knows_why() {
+        let gap = |subject: &str| {
+            json!({"kind": "placeholder", "id": "gap", "location": place(),
+                "reason": "the module is not there", "subject": subject})
+        };
+        let layout = |child: Value| {
+            json!({"kind": "element", "id": "layout", "tag": "div", "location": place(),
+                "style": [], "children": [words("menu"), child]})
+        };
+        let reason = |child| card(CARDS[0].0, &[child]).no_component;
+        let why = Some("the module is not there".to_owned());
+        assert_eq!(reason(gap("unresolved route")), why);
+        assert_eq!(reason(layout(gap("unresolved route"))), why);
+        assert_eq!(reason(layout(gap("a list"))), None, "one part of a page");
+    }
 }

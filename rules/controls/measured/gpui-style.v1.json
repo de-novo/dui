@@ -84,14 +84,14 @@
     "adapters/render-gpui/src/paint_order.rs": "751bf3e165d59e882c9251cc73fe20591071f224bfcd7d34eac8940882ab62b4",
     "adapters/render-gpui/src/shared/box_paint.rs": "dee6375c8841dc00865b7802152758104750c878f87b86bd0ba398178e014e59",
     "adapters/render-gpui/src/shared/foreground.rs": "1a7a4ea3f79b6c29943ef011d925e1b39c3c409117ed00898a48973fa7aa8533",
-    "adapters/render-gpui/tools/draw-models/Cargo.lock": "a6e4074b334db00db1b7c4083d5bf5d68deb6fe3125fa0fbd4531e258bec8b52",
+    "adapters/render-gpui/tools/draw-models/Cargo.lock": "56740f5a998d5267082fee382499a990cdc0fd12414d3b07bef7f2dc7de5e8dd",
     "adapters/render-gpui/tools/draw-models/examples/gpui-style/main.rs": "e449ec032289500d8df6afdb0d98709610c139566a12083814e2a5d1b59d553c",
     "adapters/render-gpui/tools/draw-models/examples/gpui-style/model.rs": "6dd9918fe9a7375a01b4df7ed5cf8e3d94637b0f26be3f12f18289a8b53ffbf5",
     "adapters/render-gpui/tools/draw-models/examples/gpui-style/native.rs": "46c5de2421f111218df9d9f2869ac34c1973c18b3ce725160df46f4a63858445",
     "adapters/render-gpui/tools/draw-models/examples/gpui-style/overlap.rs": "e9c169d63a62dfd881baeabcc34dc46989b97728ebac328cb48815f73628cb79",
     "adapters/render-gpui/tools/draw-models/examples/gpui-style/scene.rs": "5d9fccc3bff1ed194734f52ce8e1017984850d80877691259b16a582aa7af0d5",
     "adapters/render-gpui/tools/draw-models/examples/gpui-style/score.rs": "ebeeefe3eb38c3fc3022df35355be8bd29ffef86871fb23f39dcd7f110118bca",
-    "adapters/render-gpui/tools/draw-models/src/main.rs": "fdd29c27499447cc726132c19594731b5b71f6e342c9b5ac9b077bbd824bc9c8"
+    "adapters/render-gpui/tools/draw-models/src/main.rs": "40b14ff0a664f5d0b52e222b56aee8e0bf2227db61ee9f2c49d40f1d7b8e7f45"
   },
   "platform": "linux",
   "schemaVersion": 1

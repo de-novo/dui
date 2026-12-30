@@ -65,12 +65,7 @@ impl Parser {
 
     pub(super) fn ensure_open_head_element(&mut self, at: usize) {
         let html = self.ensure_html_element(at);
-        if let Some(head) = self.head_index {
-            if !self.stack_contains(head) {
-                // Late metadata is reinserted through the standard's head-element pointer.
-                // That relocation outside source order is outside the supported subset.
-                self.note_error(at);
-            }
+        if self.head_index.is_some() {
             return;
         }
         let head = self.insert_synthetic_html_element("head", html, at, true);
@@ -164,7 +159,7 @@ impl Parser {
             return;
         }
 
-        self.ensure_html_element(at);
+        let html = self.ensure_html_element(at);
         if matches!(tag, "body" | "frameset") {
             if self.body_index.is_some() {
                 self.note_error(at);
@@ -181,9 +176,21 @@ impl Parser {
                 self.ensure_open_head_element(at);
                 return;
             }
-            // Metadata after a closed explicit head is inserted through the head-element
-            // pointer in the standard. That is relocation outside the implemented subset.
-            self.note_error(at);
+            // HTML Standard §13.2.6.4.6: the head is open again for this one element. A
+            // `noscript` is not in that list and begins the body.
+            if let Some(head) = self.head_index
+                && self.current_parent() == html
+                && tag != "noscript"
+            {
+                self.stack.push(StackEntry {
+                    index: head,
+                    tag: "head".into(),
+                    namespace: Namespace::Html,
+                    html_integration_point: false,
+                });
+                self.late_head = true;
+                return;
+            }
         }
         self.ensure_open_body_element(at);
     }

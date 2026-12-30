@@ -125,7 +125,7 @@ coverage(&[Verification]) -> Coverage
 - **Newtypes** for IDs and units: `CellId`, `SymbolId`, `StateId`, `Width(u32)`.
 - **Smart constructors**: outside input is parsed once with `TryFrom` / `Result` at the boundary (parse, don't validate). Private fields make invalid values impossible to build.
 - **Algebraic data types** for statuses: `Evidence = Extracted | Inferred`; `CellStatus = Verified | Unverified(reason) | Unrenderable(reason)`; project-level `Support = Supported | Unsupported(reason)`. Every `match` on our own enums is exhaustive.
-- **Workspace lints** (root `Cargo.toml`, `[workspace.lints.clippy]`): `unwrap_used = "deny"`, `wildcard_enum_match_arm = "deny"`. The wildcard lint protects our internal enums; a match on a foreign `#[non_exhaustive]` enum at a port boundary may use a local `#[expect(clippy::wildcard_enum_match_arm, reason = "…")]`.
+- **Lints**: `unwrap_used` and `wildcard_enum_match_arm` are not allowed in product code. [6.2](#62-automated-checks-ci-fails-on-any-violation) says where CI enforces this. The wildcard lint protects our internal enums; a match on a foreign `#[non_exhaustive]` enum at a port boundary may use a local `#[expect(clippy::wildcard_enum_match_arm, reason = "…")]`.
 
 ### 2.4 Deterministic transforms
 
@@ -245,15 +245,16 @@ Maintainer decision (2026-12-03): `dui-layout` is the shared platform-neutral la
 
 ### 6.2 Automated checks (CI fails on any violation)
 
-1. **Workspace lints**: `unwrap_used` and `wildcard_enum_match_arm` denied everywhere; `iter_over_hash_type` denied in `dui-core`.
-2. **Core purity**: `clippy.toml` `disallowed-methods` / `disallowed-types` block `std::fs`, `std::net`, `std::process`, `std::env`, `SystemTime::now`, `Instant::now` and similar in `dui-core`.
+1. **Lints** (job `style-lints` of `Source style`): Clippy checks every crate of the workspace with its tests and examples, and every warning fails. `unwrap_used` is denied in all product code, and `iter_over_hash_type` in `dui-core`. `wildcard_enum_match_arm` is denied in the crates whose root names it. Not enforced yet: this lint in the crates of [#2996](https://github.com/de-novo/dui/issues/2996), and any lint in the separate Cargo workspaces such as `apps/desktop` and `adapters/render-gpui`. The job uses a written-down Rust version, which a pull request raises. Locally, run `cargo clippy --locked --workspace -- -D warnings -D clippy::unwrap_used` and `cargo clippy --locked --workspace --all-targets -- -D warnings`.
+2. **Core purity** (`npm run check:deps`): the sources of `dui-core` must not name `std::fs`, `std::io`, `std::net`, `std::process`, `std::env`, `SystemTime`, `Instant::now`, `thread_rng` or `rand::`, also not in unit tests. The check reads the text, so it does not see a call through another crate.
 3. **Dependency graph** (`npm run check:deps`, reading `cargo metadata`):
    - `dui-core` has no workspace dependencies and no async / I/O crates (e.g. async runtimes, HTTP, process, file-watching crates) — checked against an allowlist of pure crates;
    - `dui-css` depends only on `dui-core` inside the workspace, has only pure parsing/hashing direct dependencies, and uses no filesystem, network, process, environment, clock, or randomness APIs. Its feature `sheets`, on by default, reads whole style sheets with tree-sitter, which is C code. Without the feature, the crate has only the rules for values, properties, selectors and conditions, and it builds for `wasm32-unknown-unknown`;
    - `dui-dom` depends only on `dui-core` and on `dui-css` without its feature `sheets`, has no other direct dependency, and follows the same purity rule. It holds the web document that a JavaScript engine drives through a caller-supplied trait. Only a developer build of the document worker uses it;
    - `dui-loopback` depends on nothing inside the workspace;
+   - `dui-remote-cache` depends on nothing inside the workspace. It holds the cached bodies of remote resources and has no network client, so that a program which only shows a saved run links none;
    - `dui-chromium` depends on nothing inside the workspace. It finds, starts and commands a Chromium. Only the opt-in captures of the CLI and the development checks call it, never the default path;
-   - `dui-built-css` depends only on `dui-core` and `dui-css` inside the workspace; it is the imperative filesystem shell for built stylesheet evidence and does not replace the pure parser;
+   - `dui-built-css` depends only on `dui-core`, `dui-css` and `dui-remote-cache` inside the workspace; it is the imperative filesystem shell for built stylesheet evidence and does not replace the pure parser;
    - `dui-layout` depends only on `dui-core` inside the workspace, has only pure layout/serialization direct dependencies, and uses no filesystem, network, process, environment, clock, or randomness APIs. Text measurement is a caller-supplied trait, not a fourth port; see [layout](layout.md);
    - `dui-layout-reads` depends only on `dui-core`, `dui-css` and `dui-layout` inside the workspace, has no other direct dependency than `serde_json`, and follows the same purity rule. It receives the cascade's decisions as plain input and does not know expansion or execution;
    - `dui-ports` depends only on `dui-core` inside the workspace;

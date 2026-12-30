@@ -26,6 +26,11 @@ const NOTICE_LINE: f32 = 20.0;
 /// The least width with room for the dot.
 const DOT_WIDTH: f32 = 20.0;
 
+/// The size of the letters that makes the short words of a notice fit a narrow card.
+fn short_notice_size(width: f32) -> f32 {
+    ((width - 8.0) / 4.5).clamp(6.0, 12.0)
+}
+
 /// A round mark on a card of a width: its words, shortened to the card, or a dot of the same
 /// color that carries them for a screen reader.
 pub(super) fn badge(
@@ -140,15 +145,48 @@ impl DuiDesktopView {
         card
     }
 
+    /// Why nobody found the component of a screen, from its card at any height.
+    pub(super) fn no_component(
+        &self,
+        run: &RunItem,
+        screen: &ScreenItem,
+        width: u32,
+    ) -> Option<LiveNotice> {
+        let from = (run.id.clone(), screen.id.clone(), width, 0);
+        let mut cards = (self.model_cards.range(from..))
+            .take_while(|((of, id, wide, _), _)| (of, id, *wide) == (&run.id, &screen.id, width));
+        cards.find_map(|(_, card)| match card {
+            CardModel::Painted(painted) => LiveNotice::no_component(&painted.card),
+            CardModel::Unrenderable(_) => None,
+        })
+    }
+
     /// Why the picture is not what the developer's running server has, over the top of a card
     /// that has room for words, or over the status badge at its bottom.
     fn notice_band(&self, notice: &LiveNotice, width: f32, place: WordsPlace) -> Option<Seen<Div>> {
-        if width < WORDS_WIDTH {
-            return None;
-        }
         let p = self.pal();
+        if width < WORDS_WIDTH {
+            let text = self.lang.short_notice(notice)?;
+            let band = div()
+                .id("live-notice")
+                .absolute()
+                .top_0()
+                .left_0()
+                .right_0()
+                .pl(px(3.0))
+                .border_l_2()
+                .border_color(p.removed)
+                .bg(p.background)
+                .text_color(p.foreground)
+                .text_size(px(short_notice_size(width)))
+                .whitespace_nowrap()
+                .overflow_hidden()
+                .child(text);
+            return Some(band.test_support());
+        }
         let title = self.lang.live_notice(notice);
-        let reason = notice.reason_on_card().iter().take(place.lines - 1);
+        let reason = self.lang.live_reason(notice).into_iter();
+        let reason = reason.take(place.lines - 1);
         let band = div()
             .id("live-notice")
             .absolute()
@@ -167,7 +205,7 @@ impl DuiDesktopView {
             .border_color(p.removed)
             .bg(p.background)
             .child(short(title, p.foreground).font_semibold())
-            .children(reason.map(|line| short(line.clone(), p.foreground)));
+            .children(reason.map(|line| short(line, p.foreground)));
         Some(band.test_support())
     }
 
@@ -219,6 +257,10 @@ impl DuiDesktopView {
         let has_link = in_detail && self.chosen_link().is_some();
         let words = self.live_notice(run, screen, width);
         let model = self.model_card(run, screen, width, height);
+        let words = words.or_else(|| match &model {
+            CardModel::Painted(painted) => LiveNotice::no_component(&painted.card),
+            CardModel::Unrenderable(_) => None,
+        });
         let notice = words.and_then(|notice| {
             let lines = 1 + notice.reason_on_card().len();
             let place = match &model {

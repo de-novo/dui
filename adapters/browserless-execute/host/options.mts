@@ -48,7 +48,7 @@ const project = argument(key.project);
 export const projectRoot = project ? path.resolve(project) : null;
 export const started = wallClockNow();
 const layoutOffered = flag(key.resize);
-// A page that stays open begins with what the execution before it was told.
+// A page that stays open repeats an execution, which may have been told everything beforehand.
 export let liveResizeEnabled = layoutOffered && !followMode;
 /** From now on the caller lays out the document whenever it is asked to, if it does that at all. */
 export function askForLayouts() {
