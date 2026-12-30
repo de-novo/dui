@@ -1,0 +1,109 @@
+//! Popovers.
+use super::*;
+
+const NOTES: u32 = 40;
+const SHOWN: &str = r#"<button id="open" popovertarget="list">Contents</button>
+    <div id="list" popover><a id="link" href="/a">A</a>
+    <button id="more" popovertarget="inner">More</button><p id="inner" popover>Inner</p></div>
+    <p id="other" popover="AUTO">Other</p><p id="fixed" popover="manual">Fixed</p>"#;
+
+/// The ids of the open popovers.
+fn open() -> String {
+    let all = call(DOCUMENT, "querySelectorAll", &[":popover-open".into()]);
+    let all = id(all);
+    let length = get(all, "length").number() as usize;
+    let item = |at: usize| id(call(all, "item", &[at.into()]));
+    let ids: Vec<_> = (0..length).map(|at| get(item(at), "id")).collect();
+    ids.iter().map(Value::text).collect::<Vec<_>>().join(" ")
+}
+fn click(selector: &str) {
+    call(query(selector), "click", &[]).expect("a click");
+}
+fn method(selector: &str, name: &str) -> Answer {
+    call(query(selector), name, &[Value::Undefined])
+}
+
+#[test]
+fn a_button_shows_and_hides_its_popover() {
+    start(SHOWN);
+    assert_eq!(open(), "");
+    click("#open");
+    assert_eq!(open(), "list");
+    click("#more");
+    assert_eq!(open(), "list inner");
+    // It closes what opened inside of it.
+    click("#open");
+    assert_eq!(open(), "");
+}
+
+#[test]
+fn an_automatic_popover_closes_the_others_and_a_manual_one_stays() {
+    start(SHOWN);
+    method("#fixed", "showPopover").expect("shown");
+    method("#list", "showPopover").expect("shown");
+    method("#other", "showPopover").expect("shown");
+    assert_eq!(open(), "other fixed");
+    assert_eq!(get(query("#other"), "popover"), "auto".into());
+    let hidden = method("#fixed", "togglePopover").expect("an answer");
+    assert_eq!((hidden, open()), (false.into(), "other".into()));
+    let error = method("#open", "showPopover").expect_err("an error");
+    assert!(error.starts_with("NotSupportedError"), "{error}");
+}
+
+#[test]
+fn one_event_tells_of_several_changes() {
+    start(SHOWN);
+    let list = query("#list");
+    listen(list, "toggle", NOTES, Value::Undefined);
+    calls();
+    method("#list", "showPopover").expect("shown");
+    method("#list", "hidePopover").expect("hidden");
+    let tasks: Vec<_> = calls()
+        .split(' ')
+        .filter_map(|call| call.strip_prefix("queue:")?.parse().ok())
+        .collect();
+    for task in tasks {
+        window::run(task).expect("a task");
+    }
+    assert_eq!(calls(), format!("{NOTES}:toggle"));
+}
+
+#[test]
+fn a_listener_can_keep_a_popover_closed_but_not_open() {
+    start(SHOWN);
+    listen(query("#other"), "beforetoggle", PREVENTS, Value::Undefined);
+    click("#open");
+    method("#other", "showPopover").expect("an answer");
+    assert_eq!(open(), "list");
+    listen(query("#list"), "beforetoggle", PREVENTS, Value::Undefined);
+    click("#open");
+    assert_eq!(open(), "");
+}
+
+#[test]
+fn a_removed_popover_is_closed() {
+    start(SHOWN);
+    click("#open");
+    click("#more");
+    let list = query("#list");
+    call(list, "remove", &[]).expect("removed");
+    call(
+        id(Ok(get(DOCUMENT, "body"))),
+        "append",
+        &[Value::Object(list)],
+    )
+    .expect("added");
+    assert_eq!(open(), "");
+}
+
+#[test]
+fn the_focus_goes_in_and_comes_back() {
+    start(SHOWN);
+    let (first, link) = (query("#open"), query("#link"));
+    call(link, "setAttribute", &["autofocus".into(), "".into()]).expect("set");
+    call(first, "focus", &[Value::Undefined]).expect("focus");
+    click("#open");
+    assert_eq!(get(DOCUMENT, "activeElement"), Value::Object(link));
+    method("#list", "hidePopover").expect("hidden");
+    assert_eq!(get(DOCUMENT, "activeElement"), Value::Object(first));
+}

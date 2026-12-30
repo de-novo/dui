@@ -3,6 +3,8 @@
 //!
 //! `dui-ports` depends only on `dui-core` and holds zero concrete adapter implementations.
 
+#![deny(clippy::wildcard_enum_match_arm)]
+
 use dui_core::{
     model::{
         BlobId, CacheInputs, CellId, Comment, EdgeId, ProjectId, RunId, ScreenId, StateId, Width,
