@@ -10,8 +10,8 @@ use std::{
     time::{Duration, Instant},
 };
 
-#[test]
-fn a_handler_only_edit_replays_the_case_from_its_start() {
+/// A page whose replay clicks its only button, over a server that has it already.
+fn replayed(server: &Server) -> (Viewer, &'static str) {
     let page = r#"<!doctype html><html><head><title>Orders</title></head>
 <body><main></main><script type="module" src="/main.js"></script></body></html>"#;
     let script = r#"
@@ -25,19 +25,46 @@ new EventSource('/events').onmessage = ({data}) => { if (data !== 'heartbeat') i
     let inputs = json!({"defaultState":"default","states":{"default":{"execution":{
         "replay":{"id":"check-retry","steps":[{"kind":"click","targetId":"retry"}]}
     }}}});
-    let server = Server::default();
     server.give("/", Some(page.to_owned()));
     server.give("/main.js", Some(script.to_owned()));
     let profile = json!({"sourceInputs": inputs}).to_string();
-    let viewer = Viewer::over(
-        &server,
-        &[
-            ("index.html", page),
-            ("main.js", script),
-            ("main.ts", ""),
-            ("dui.json", &profile),
-        ],
+    let files = [
+        ("index.html", page),
+        ("main.js", script),
+        ("main.ts", ""),
+        ("dui.json", profile.as_str()),
+    ];
+    (Viewer::over(server, &files), script)
+}
+
+/// A page takes in what its server says while it opens. The page that it is compared with later
+/// hears nothing of that, and comes to the same all the same.
+#[test]
+fn a_word_of_the_opening_does_not_open_a_replayed_page_again() {
+    let server = Server::default();
+    server.give("/hello.js?t=1", Some(String::new()));
+    *server.greeting.lock().expect("greeting") = vec!["/hello.js?t=1".to_owned()];
+    let (viewer, _) = replayed(&server);
+    let first = viewer.until("the first replay", is_current);
+    assert!(viewer.picture(&first).contains("Plum"));
+    server.wait_for_the_open_page();
+    assert!(
+        server.questions("/hello.js?t=1") > 0,
+        "nobody heard the word"
     );
+    server.greeting.lock().expect("greeting").clear();
+    let before = server.openings();
+    server.tell("heartbeat");
+    wait_until("the heartbeat is compared", || server.openings() > before);
+    server.wait_for_the_open_page();
+    assert_eq!(server.openings(), before + 1, "the page opened again");
+    assert_eq!(viewer.card().picture, first.picture);
+}
+
+#[test]
+fn a_handler_only_edit_replays_the_case_from_its_start() {
+    let server = Server::default();
+    let (viewer, script) = replayed(&server);
     let first = viewer.until("the first replay", is_current);
     let original = viewer.picture(&first);
     assert!(original.contains("Plum"), "{original}");
