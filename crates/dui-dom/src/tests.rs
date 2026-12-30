@@ -1808,3 +1808,162 @@ fn canvas_defaults_apply_only_to_missing_or_invalid_sizes() {
         assert_eq!(get(canvas, name), 0.0.into());
     }
 }
+
+#[test]
+fn a_failed_import_leaves_the_enclosing_sheet_in_the_cascade() {
+    let url = "https://static.test/a.css";
+    let css = format!("@import\"{url}\";p{{color:red}}");
+    assert_eq!(super::sheet::imports(&css), [url]);
+    assert!(super::sheet::imports("@import 'https://static.test/a.css' print;").is_empty());
+    start(&format!("<style>{css}</style><p>x"));
+    let style = call(
+        WINDOW,
+        "getComputedStyle",
+        &[Value::Object(query("p")), Value::Null],
+    )
+    .expect("style")
+    .object()
+    .expect("object");
+    let read = || call(style, "getPropertyValue", &["color".into()]);
+    assert!(read().expect_err("unresolved import").contains(url));
+    dom(|dom| {
+        dom.styles.failed_imports.insert(url.to_owned());
+        dom.version += 1;
+    });
+    assert_eq!(read(), Ok("rgb(255, 0, 0)".into()));
+}
+
+#[test]
+fn a_link_added_by_script_applies_only_when_loaded() {
+    start("<p>x");
+    let link = call(DOCUMENT, "createElement", &["link".into()])
+        .expect("link")
+        .object()
+        .expect("object");
+    set(link, "rel", "stylesheet".into());
+    set(link, "href", "late.css".into());
+    call(query("head"), "appendChild", &[Value::Object(link)]).expect("append");
+    let read = || {
+        let style = call(
+            WINDOW,
+            "getComputedStyle",
+            &[Value::Object(query("p")), Value::Null],
+        )
+        .expect("style")
+        .object()
+        .expect("object");
+        call(style, "getPropertyValue", &["row-gap".into()])
+    };
+    assert_eq!(read(), Ok("normal".into()));
+    dom(|dom| {
+        dom.styles
+            .linked
+            .insert(link, Some("p{row-gap:17px}".into()));
+        dom.renew_sheet(link);
+        dom.version += 1;
+    });
+    assert_eq!(read(), Ok("17px".into()));
+}
+
+#[test]
+fn display_needs_a_clock_only_when_a_keyframe_changes_it() {
+    let input = "<input id=a>";
+    has_style(
+        "@keyframes reset{from{display:block}} #a{display:block;animation:reset 10ms}",
+        input,
+        "display",
+        &["block"],
+    );
+    has_style(
+        "@keyframes reset{from{display:block}to{display:none}} #a{display:block;animation:reset 10ms}",
+        input,
+        "display",
+        &["the Rust DOM has no computed display (the animation reset)"],
+    );
+}
+
+#[test]
+fn transition_times_keep_the_order_of_the_tracks() {
+    has_style(
+        "#a{transition:height .15s,margin 350ms ease -20ms}",
+        "<div id=a>",
+        "transition-duration transition-delay",
+        &["0.15s, 0.35s", "0s, -0.02s"],
+    );
+}
+
+#[test]
+fn an_arrow_acquires_the_popover_as_offset_parent_when_it_opens() {
+    start(
+        r#"<aside style="display:none;position:absolute"><div style="position:absolute"></div></aside>"#,
+    );
+    let popup = query("aside");
+    let arrow = query("div");
+    assert_eq!(get(arrow, "offsetParent"), Value::Null);
+    set(
+        get(popup, "style").object().expect("style"),
+        "display",
+        "block".into(),
+    );
+    assert_eq!(get(arrow, "offsetParent"), Value::Object(popup));
+    assert_eq!(get(popup, "offsetParent"), get(DOCUMENT, "body"));
+}
+
+#[test]
+fn static_ancestors_can_hold_both_absolute_and_fixed_boxes() {
+    for position in ["absolute", "fixed"] {
+        for (style, holds) in [
+            ("translate:10px", true),
+            ("rotate:0deg", true),
+            ("scale:1", true),
+            ("filter:blur(0px)", true),
+            ("backdrop-filter:blur(1px)", true),
+            ("perspective:20px", true),
+            ("content-visibility:auto", true),
+            ("transform-style:preserve-3d", true),
+            ("container-type:inline-size", false),
+            ("contain:paint", true),
+            ("contain:layout", true),
+            ("contain:content", true),
+            ("contain:size", false),
+            ("contain:style", false),
+            ("contain:inline-size", false),
+            ("will-change:opacity", false),
+            ("will-change:scroll-position", false),
+            ("will-change:contents", false),
+            ("will-change:top", false),
+            ("will-change:width", false),
+            ("will-change:filter", true),
+            ("will-change:opacity,transform", true),
+            ("will-change:position", position == "absolute"),
+            ("opacity:.5", false),
+            ("isolation:isolate", false),
+            ("clip-path:inset(0)", false),
+            ("mix-blend-mode:multiply", false),
+        ] {
+            start(&format!(
+                "<aside style='{style}'><div style='position:{position}'></div></aside>"
+            ));
+            let child = query("div");
+            let expected = if holds {
+                Some(query("aside"))
+            } else if position == "fixed" {
+                None
+            } else {
+                Some(query("body"))
+            };
+            assert_eq!(
+                dom(|d| d.offset_parent(child)).expect(style),
+                expected,
+                "{style} {position}"
+            );
+        }
+    }
+    start("<aside style='will-change:color'><div style='position:absolute'></div></aside>");
+    let child = query("div");
+    assert!(
+        dom(|d| d.offset_parent(child))
+            .expect_err("unmeasured")
+            .contains("will-change: color")
+    );
+}

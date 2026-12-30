@@ -16,6 +16,7 @@ xxhash-rust = { path = "file-hash" }
 [dependencies]
 dui-core = { path = "../../crates/dui-core" }
 dui-loopback = { path = "../../crates/dui-loopback" }
+dui-remote-cache = { path = "../../crates/dui-remote-cache" }
 dui-render-gpui = { path = "../../adapters/render-gpui" }
 futures-channel = "0.3"
 gpui-kit = { version = "1.1.0", features = ["test-support"] }
