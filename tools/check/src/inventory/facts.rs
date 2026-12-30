@@ -15,7 +15,6 @@ pub const SAMPLES: &str = "fixtures/native-styles/samples.json";
 pub const PAIRS: &str = "fixtures/compiled-styles/inputs.jsonl";
 pub const GPUI: &str = "rules/render/gpui.json";
 pub const WEB: &str = "rules/render/web.json";
-pub const PICTURES: &str = "adapters/render-gpui/fixtures/picture-verdicts.json";
 pub const HOSTS: &str = "adapters/render-gpui/fixtures/platform-verdicts.json";
 
 #[derive(Debug, Deserialize, Serialize)]
@@ -150,7 +149,7 @@ pub fn file_hash(file: &Path) -> Result<String> {
 }
 
 pub fn provenance() -> Result<Map<String, String>> {
-    [MATRIX, SAMPLES, PAIRS, GPUI, WEB, PICTURES, HOSTS]
+    [MATRIX, SAMPLES, PAIRS, GPUI, WEB, HOSTS]
         .into_iter()
         .map(|file| Ok((file.to_string(), file_hash(Path::new(file))?)))
         .collect()

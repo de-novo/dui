@@ -346,6 +346,7 @@ impl Builder<'_> {
             border_box: keyword(&style.values, sm::StyleProperty::BoxSizing) == Some("border-box"),
             scrollbar: scrollbars.edges,
             scrollbar_content_shift: scrollbars.content_shift,
+            vertical_bar_open: scrollbars.inline_unknown && scrollbars.vertical_by_overflow,
             overflow_x: keyword(&style.values, sm::StyleProperty::OverflowX).map(str::to_owned),
             overflow_y: keyword(&style.values, sm::StyleProperty::OverflowY).map(str::to_owned),
             container_type: keyword(&style.values, sm::StyleProperty::ContainerType)

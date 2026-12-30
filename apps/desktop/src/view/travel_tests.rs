@@ -6,11 +6,12 @@ use super::{
     viewer_links_tests::{SAVED, app, departed, replayed},
 };
 use crate::{
-    model_card::load_run_model,
+    model_card::{load_run_model, read_screen},
     options::{LaunchOptions, ViewMode},
     snapshot,
     store::{EdgeItem, RunItem, ScreenItem},
 };
+use dui_core::source_model::Diagnostic;
 use dui_render_gpui::viewer::{
     ProjectEntry,
     live::{LiveCondition, LiveNews, LivePicture, LiveView as _},
@@ -243,6 +244,61 @@ fn a_click_on_a_link_goes_and_one_that_inspects_does_not() {
             assert_eq!(desk.label(), label);
             assert_eq!(desk.press("enter"), (0, (0, 1)));
         }
+    }
+}
+
+/// The first link of the page is in front of a later box, and the picture is marked as one of a
+/// missing page at a made-up address.
+#[test]
+fn a_marked_card_gives_a_click_to_the_box_in_front() {
+    let mut model: Value = serde_json::from_str(&app()).expect("a model");
+    model["mockValues"] = json!([{"expression": "execution.url", "value": "/mock",
+        "provenance": "mock: dui made up the value in /mock"}]);
+    // In the form that `dui` writes it.
+    let note = Diagnostic {
+        code: "page-not-found".to_owned(),
+        message: "The server answered with status 404.".to_owned(),
+        location: None,
+    };
+    model["diagnostics"] = serde_json::to_value([note]).expect("a note");
+    let rows = &mut model["components"][0]["root"]["children"];
+    let height = rows[0]["style"][0].clone();
+    let with = |property: &str, value: Value| {
+        let mut style = height.clone();
+        style["property"] = property.into();
+        style["value"] = value;
+        style
+    };
+    let mut cover = rows[0].clone();
+    cover["id"] = "cover".into();
+    cover["tag"] = "div".into();
+    cover["props"] = json!({});
+    let relative = with("position", json!({"kind": "keyword", "value": "relative"}));
+    let up = json!({"kind": "length", "value": -60, "unit": "px"});
+    let front = with("zIndex", json!({"kind": "number", "value": 40}));
+    let link = rows[0]["style"].as_array_mut().expect("styles");
+    link.extend([relative.clone(), front]);
+    let covering = cover["style"].as_array_mut().expect("styles");
+    covering.extend([relative, with("marginTop", up)]);
+    rows.as_array_mut().expect("rows").insert(1, cover);
+    for full in [false, true] {
+        let mut desk = Desk::of(&model.to_string(), full, (1440, 920));
+        let said = desk.cx.update_window(desk.handle, |_, window, _| {
+            let all = texts(window).into_iter();
+            all.map(|text| text.text().to_string()).collect::<Vec<_>>()
+        });
+        let said = said.expect("window");
+        let dir = desk._home.path().join("run");
+        let refused = read_screen(&load_run_model(Some(&dir)), "route:/", "/").err();
+        let refused = refused.map(|reason| reason.to_string());
+        let badge = "Mock data · Not found";
+        assert!(
+            said.iter().any(|one| one.starts_with(badge)),
+            "{refused:?} {said:?}"
+        );
+        desk.press("l");
+        assert_eq!(desk.label(), "/orders · Discovered");
+        assert_eq!(desk.click(Modifiers::default()), (1, (1, 0)), "1:1 {full}");
     }
 }
 

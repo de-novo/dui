@@ -16,6 +16,7 @@ use super::{
         shown_state::{blank_picture, is_empty_page, note_empty_page, note_unmounted_page},
     },
     BridgeStop, ExecutedRun, LayoutBridge, PreparedExpansion,
+    answers::Refuted,
     bridge_report::MAX_ROUNDS,
     document_files,
     first_run::{FirstRun, RecoveredReads, layout_options},
@@ -60,7 +61,8 @@ pub enum ServedStep<'a> {
     /// The page that stays open is open, and what it loaded, when it says so. What it came to is
     /// the last settled document.
     Opened(Option<Box<ServedFacts>>, FollowRevision),
-    /// The page that was opened to stay open is no such page, for this reason. Another one follows.
+    /// The page that was opened to stay open is no such page, for this reason, or what it came to
+    /// later lacks something that it asked for. Another one follows.
     Refused(String),
     /// The open page hears the server from now on. What the server said before is lost.
     Listens(FollowRevision),
@@ -253,7 +255,10 @@ impl<'a> ServedDocument<'a> {
                     waits_for_sizes = false;
                     if !same_fonts {
                         let reason = "the page loaded a font after it measured itself";
-                        self.known().refuted.get_or_insert_with(|| reason.to_owned());
+                        self.known().refuted.get_or_insert_with(|| Refuted {
+                            reason: reason.to_owned(),
+                            is_unanswered: false,
+                        });
                     }
                     let size = self.known().outdated.take().filter(|_| !waits_for_repair);
                     if let Some(size) = size
@@ -271,18 +276,26 @@ impl<'a> ServedDocument<'a> {
                             return rounds > 1 || take(step);
                         }
                         let limit = if rounds < MAX_ROUNDS { "" } else { "round-limit: " };
-                        self.known().refuted = Some(format!("{limit}{}", size.reason));
+                        self.known().refuted = Some(Refuted {
+                            reason: format!("{limit}{}", size.reason),
+                            is_unanswered: false,
+                        });
                     }
                     if let ServedStep::Settled(_, times, _) = &mut step {
-                        times["layoutRefutes"] = json!(self.known().refuted);
+                        times["layoutRefutes"] = json!(self.known().refuted.as_ref().map(|it| &it.reason));
                         times["sizeRounds"] = json!(rounds);
                     }
-                    refuted = self.known().refuted.is_some() && !waits_for_repair;
+                    let why = self.known().refuted.clone().filter(|_| !waits_for_repair);
+                    refuted = why.is_some();
                     // A save can reach the opening page before it listens. If the sizes it
                     // reused no longer fit, only the fresh execution can confirm the picture.
-                    if opening && refuted && matches!(&step, ServedStep::Settled(page, _, _) if page.failure.is_none()) {
-                        let reason = self.known().refuted.clone().unwrap_or_default();
-                        take(ServedStep::Refused(reason));
+                    // Later, a picture with other sizes shows at once, but not one that lacks what
+                    // the page got no answer for.
+                    if let Some(why) = why
+                        && (opening || why.is_unanswered)
+                        && matches!(&step, ServedStep::Settled(page, _, _) if page.failure.is_none())
+                    {
+                        take(ServedStep::Refused(why.reason));
                         return false;
                     }
                     take(step) && !refuted
@@ -542,7 +555,7 @@ impl<'a> ServedDocument<'a> {
         });
         times["expandMs"] = json!(milliseconds(started));
         times["layoutAgrees"] = run.output["layoutBridge"]["converged"].clone();
-        times["layoutRefutes"] = json!(self.known().refuted);
+        times["layoutRefutes"] = json!(self.known().refuted.as_ref().map(|it| &it.reason));
         let expanded = match expanded.transpose() {
             Ok(expanded) => expanded.flatten(),
             Err(stop) => {

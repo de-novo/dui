@@ -1,7 +1,9 @@
 //! Takes in what the page of the shown screen says while it is opened and stays open.
 
 use super::{
-    Condition, Inner, LiveState, Openness, Outcome, ended,
+    Condition, Inner, LiveState, Openness, Outcome,
+    asking::Running,
+    ended,
     kept::Restylable,
     missed::missed_answers,
     page::PageStep,
@@ -11,6 +13,7 @@ use super::{
 use crate::{
     served_changes::ServedChanges,
     served_inputs::{ServedFacts, ServedInput, ServedInputs},
+    served_page::MissingPage,
 };
 use dui_ports::{FOLLOW_PATIENCE, FOLLOW_QUIET, FollowRevision, Words};
 use serde_json::{Value, json};
@@ -41,12 +44,16 @@ pub(super) struct Found {
     pub(super) was_open: bool,
     /// Why it could not stay open.
     pub(super) refused: Option<String>,
+    /// The page that the server does not have, with this one in its place.
+    pub(super) missing: Option<MissingPage>,
+    /// It ended because the server has the real page or something new.
+    pub(super) is_answered: bool,
 }
 
 /// Only the latest prepared result is retained. A later update that makes no
 /// change can confirm the same picture without repeating layout or serialization.
 enum Update {
-    Picture(Outcome, Vec<Arc<str>>),
+    Picture(Box<Outcome>, Vec<Arc<str>>),
     Confirm(Option<Box<ServedFacts>>),
     /// Whether the page loaded something for it.
     Unchanged {
@@ -194,14 +201,15 @@ pub(super) struct Follower<'a> {
     words: Option<FollowRevision>,
     has_opened: bool,
     /// It opens beside the page that is open, and takes its place when it is open itself.
-    beside: Option<Beside>,
+    beside: Option<Beside<'a>>,
     pub(super) found: Found,
 }
 
 /// What a page came to before it is open.
-#[derive(Default)]
-struct Beside {
+struct Beside<'a> {
     settled: Option<(Outcome, Vec<Arc<str>>)>,
+    /// The open page can hear of what this one asks the server.
+    _asking: Running<'a>,
 }
 
 impl<'a> Follower<'a> {
@@ -238,7 +246,10 @@ impl<'a> Follower<'a> {
 
     /// Has the page say nothing until it is open. The one that is open still takes the saves in.
     pub(super) fn open_beside(&mut self) {
-        self.beside = Some(Beside::default());
+        self.beside = Some(Beside {
+            settled: None,
+            _asking: self.inner.common.asking.begin(),
+        });
     }
 
     /// Whether the page is the one that is open.
@@ -292,12 +303,17 @@ impl<'a> Follower<'a> {
                 true
             }
             PageStep::Heard(words) => {
+                if words == Words::Nothing {
+                    return self.change(|state| state.server_heard(words, false));
+                }
                 self.hears |= words == Words::New;
                 let said = self.words.as_ref().and_then(FollowRevision::last_word);
-                self.inner.quiet.hear(said.unwrap_or_else(Instant::now));
+                let said = said.unwrap_or_else(Instant::now);
+                self.inner.quiet.hear(said);
                 let is_kept = self.inner.quiet.applies();
+                let dui_asks = self.inner.common.asking.is_recent(said);
                 self.change(|state| {
-                    state.server_heard(words);
+                    state.server_heard(words, dui_asks);
                     if is_kept && state.turns.asked().is_some() {
                         // The look that tells which of them changed has to wait.
                         state.screens.wait_for_look(&state.shown, state.revision);
@@ -344,7 +360,7 @@ impl<'a> Follower<'a> {
                         return true;
                     }
                 }
-                self.publish(revision, Update::Picture(outcome, sheets))
+                self.publish(revision, Update::Picture(Box::new(outcome), sheets))
             }
             PageStep::Early(model, times) => {
                 let screen = self.screen;
@@ -449,7 +465,7 @@ impl<'a> Follower<'a> {
 
     /// Keeps what the page says until it is open. Then it takes the place of the open one, with its
     /// picture first, and gives the step back. Otherwise it tells whether the page goes on.
-    fn take_beside(&mut self, mut beside: Beside, step: PageStep) -> Result<PageStep, bool> {
+    fn take_beside(&mut self, mut beside: Beside<'a>, step: PageStep) -> Result<PageStep, bool> {
         match step {
             PageStep::Opened(..) | PageStep::Listens(_) => {}
             PageStep::Settled(outcome, sheets, _) => {
@@ -645,6 +661,9 @@ impl<'a> Follower<'a> {
                 state.screens.confirm(self.screen, state.revision);
             }
             Update::Picture(mut outcome, sheets) => {
+                if let Some(document) = outcome.document.take() {
+                    self.inner.texts.keep_loaded(document);
+                }
                 self.found.last = Some(Ended::of(&outcome));
                 self.loaded.extend(outcome.inputs.clone());
                 let is_drawn = outcome.picture.is_ok();
@@ -659,7 +678,7 @@ impl<'a> Follower<'a> {
                     &mut outcome.inputs,
                     &state.answers,
                 );
-                let lost = state.screens.finish(self.screen, outcome, state.revision);
+                let lost = state.screens.finish(self.screen, *outcome, state.revision);
                 self.found.lost = lost.filter(|_| first);
                 if self.found.lost.is_none() {
                     state.sheets = sheets;

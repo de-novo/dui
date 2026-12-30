@@ -188,3 +188,43 @@ new EventSource('/events').onmessage = ({ data }) => import(data);";
     let shown = decided(&server, &viewer, "Two");
     assert!(shown.contains(FRAME), "{shown}");
 }
+
+/// The fresh page has read the saved file already when it is saved once more, and the server then
+/// says something new or only what it said before. The open page shows neither, and dui asks the
+/// server at that time, so the word could pass for an answer.
+#[test]
+fn a_save_after_the_fresh_load_read_the_file_is_in_the_next_current_picture() {
+    let script = "import { text } from '/view.js';
+await import('/last.js');
+document.querySelector('main').textContent = `Frame of the app ${text}`;
+new EventSource('/events').onmessage = ({ data }) => import(data);";
+    for word in ["/view.js?2", "/view.js?1"] {
+        let server = Server::default();
+        server.load_afresh_after(Duration::from_secs(1));
+        server.give("/", Some(PAGE.to_owned()));
+        server.give("/main.js", Some(script.to_owned()));
+        server.give("/last.js", Some(String::new()));
+        server.give("/view.js", Some(view("One")));
+        let viewer = Viewer::over(&server, &[("index.html", PAGE), ("view.js", &view("One"))]);
+        until(&viewer, "current");
+        listen(&server, &viewer);
+        let before = server.arrived();
+        server.set_gate(Some("/last.js"));
+        viewer.save_file("view.js", &view("Two"));
+        save(&server, "Two", 1);
+        let started = Instant::now();
+        while server.arrived() == before {
+            assert!(started.elapsed() < PATIENCE, "no fresh load");
+            thread::sleep(Duration::from_millis(20));
+        }
+        assert_ne!(viewer.card().condition, "current");
+        server.give("/view.js", Some(view("Three")));
+        server.give(word, Some(view("Three")));
+        viewer.save_file("view.js", &view("Three"));
+        server.tell(word);
+        server.set_gate(None);
+        let card = until(&viewer, "current");
+        let shown = viewer.picture(&card);
+        assert!(shown.contains("Three"), "{word}: {shown}");
+    }
+}

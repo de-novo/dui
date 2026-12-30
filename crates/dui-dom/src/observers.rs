@@ -276,17 +276,22 @@ fn observe(this: Id, arguments: &[Value]) -> Answer {
             options.filter = names.iter().map(|n| n.encode_utf16().collect()).collect();
             present |= ATTRIBUTE_FILTER;
         }
-        for (name, flag) in FLAGS {
-            let value = host()?.property(given, name, 'B')?;
-            if value != Value::Undefined {
+        let values = host()?.flags(given, &FLAGS.map(|(name, _)| name))?;
+        for ((_, flag), value) in FLAGS.iter().zip(values) {
+            if value.is_some() {
                 present |= flag;
             }
-            if value.is_true() {
+            if value == Some(true) {
                 flags |= flag;
             }
         }
     }
-    if !options.configure(present, flags | (present & ATTRIBUTE_FILTER)) {
+    flags |= present & ATTRIBUTE_FILTER;
+    register(this, target, options, [present, flags])
+}
+/// `given` has the options that are there, and those of them that say yes.
+fn register(this: Id, target: Id, mut options: Options, given: [u32; 2]) -> Answer {
+    if !options.configure(given[0], given[1]) {
         return Err("TypeError: The options of the observer say nothing to observe.".into());
     }
     dom(|dom| {
@@ -333,6 +338,15 @@ pub fn own(this: Id) -> Answer {
         dom.observer(this)?.own = Some(Vec::new());
         Ok(Value::Undefined)
     })
+}
+/// `observe` for an observer of the worker, which starts at each timer. It gives its options as
+/// `flags` and no object that must be read. `names` has the attributes if it wants only some.
+pub fn watch(this: Id, target: Id, flags: u32, names: &Value) -> Answer {
+    let mut options = Options::default();
+    if let Value::Texts(names) = names {
+        options.filter = names.iter().map(|n| n.encode_utf16().collect()).collect();
+    }
+    register(this, target, options, [flags; 2])
 }
 /// Takes all that an observer of the worker heard, and gives each record as its kind, its target,
 /// the nodes that came and went, the name and the namespace of the attribute and the old text.

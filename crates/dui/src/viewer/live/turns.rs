@@ -15,6 +15,9 @@ const ECHO_WAIT: Duration = Duration::from_secs(5);
 pub(super) struct Turns {
     /// Counts what asks for a look at all screens: words of the server and ends of loading.
     words: u64,
+    /// Counts what can come from outside: words of the server that are none of its answers to dui, and
+    /// saved files. Only these give a screen that failed another turn.
+    news: u64,
     /// The words that were there when all screens were looked at last.
     looked: u64,
     /// The latest request to confirm a load that finished during a save.
@@ -27,20 +30,73 @@ pub(super) struct Turns {
     is_unclear: bool,
     /// Whether the server had said all of it before.
     is_repeated: bool,
+    /// Whether no server said anything: the page only learned that it cannot connect.
+    is_nothing: bool,
+    /// Whether it is only an answer to dui's own questions.
+    is_own: bool,
+    /// Whether all of it came while dui asked the server something. New words count as well here,
+    /// other than for `is_own`.
+    is_answer: bool,
+    /// When the last echo came that is no such answer.
+    outside: Option<Instant>,
+    /// Whether the last look was only for such answers, and nothing loaded since. What the server
+    /// repeats then asks for no look any more, or this would never end.
+    is_confirming: bool,
+    /// Whether saved files are noticed. Without that a save can only be known by a word, which can
+    /// hide behind an answer.
+    sees_saves: bool,
 }
 
 impl Turns {
+    /// From now on each saved file is told as well.
+    pub(super) fn see_saves(&mut self) {
+        self.sees_saves = true;
+    }
+
     /// The shown page heard something from the server and takes it in from now on. When that can be
-    /// an echo, it is known only then what was said.
-    pub(super) fn hear(&mut self, now: Instant, can_be_echo: bool, is_repeated: bool) {
-        self.is_repeated = is_repeated && (self.is_repeated || self.taking_in.is_none());
-        if can_be_echo {
+    /// an echo, it is known only then what was said. What the server repeats while dui itself asks is
+    /// most likely an answer. One more look is enough for all answers: see `end_echo`. That holds
+    /// only where a save is seen by itself.
+    pub(super) fn hear(
+        &mut self,
+        now: Instant,
+        can_be_echo: bool,
+        is_repeated: bool,
+        dui_asks: bool,
+    ) {
+        // What follows nothing is the first word.
+        let is_first = self.taking_in.is_none() || self.is_nothing;
+        self.is_nothing = false;
+        self.is_repeated = is_repeated && (self.is_repeated || is_first);
+        self.is_answer = dui_asks && (self.is_answer || is_first);
+        let is_own = is_repeated && dui_asks && self.sees_saves;
+        self.is_own = is_own && (self.is_own || is_first);
+        if is_own {
+            self.answer(now);
+        } else if can_be_echo {
             self.echo(now);
         } else {
             self.ask();
         }
         self.taking_in = Some(now);
         self.is_unclear = can_be_echo;
+    }
+
+    /// The shown page learned that it cannot connect, and takes that in. No other screen changes for
+    /// that, however often the page tries.
+    pub(super) fn hear_nothing(&mut self, now: Instant) {
+        if self.taking_in.is_none() {
+            self.is_nothing = true;
+            self.is_repeated = true;
+            self.is_unclear = false;
+            self.is_own = false;
+            self.is_answer = false;
+        }
+        self.taking_in = Some(now);
+    }
+
+    pub(super) fn hears_nothing(&self) -> bool {
+        self.taking_in.is_some() && self.is_nothing
     }
 
     /// Whether the shown page takes in something that can be an echo, and can be news as well.
@@ -53,10 +109,41 @@ impl Turns {
         self.taking_in.is_some() && self.is_repeated
     }
 
-    /// The server said again what it had said before.
-    pub(super) fn echo(&mut self, now: Instant) {
+    /// Whether the shown page takes in only what the server said while dui asked it something.
+    pub(super) fn hears_only_answers(&self) -> bool {
+        self.taking_in.is_some() && self.is_answer
+    }
+
+    /// The shown page took in an echo, and has all of it.
+    pub(super) fn end_echo(&mut self, now: Instant) {
+        let is_own = std::mem::take(&mut self.is_own);
+        self.rest();
+        if is_own {
+            self.answer(now);
+        } else {
+            self.echo(now);
+        }
+    }
+
+    /// The server repeated something that is most likely an answer to dui. A save can hide behind it,
+    /// so all screens are looked at once more, and the answers to that look count as nothing.
+    fn answer(&mut self, now: Instant) {
+        if !self.is_confirming {
+            self.wait_to_look(now);
+        }
+    }
+
+    fn wait_to_look(&mut self, now: Instant) {
         let [first, _] = self.echoed.unwrap_or([now; 2]);
         self.echoed = Some([first, now]);
+    }
+
+    /// The server said again what it had said before, or a file was saved that it said nothing new
+    /// about.
+    pub(super) fn echo(&mut self, now: Instant) {
+        self.news += 1;
+        self.outside = Some(now);
+        self.wait_to_look(now);
     }
 
     /// The shown page is at rest again, or no longer there. Whether it was taking something in.
@@ -64,14 +151,24 @@ impl Turns {
         self.taking_in.take().is_some()
     }
 
-    /// All screens have to be looked at again.
+    /// All screens have to be looked at again: something came from outside.
     pub(super) fn ask(&mut self) {
+        self.news += 1;
+        self.look_again();
+    }
+
+    /// The same because of what dui did itself.
+    pub(super) fn look_again(&mut self) {
         self.words += 1;
+    }
+
+    pub(super) fn news(&self) -> u64 {
+        self.news
     }
 
     /// A check already in flight may never have asked for this page's inputs.
     pub(super) fn confirm_load(&mut self) {
-        self.ask();
+        self.look_again();
         self.confirm_after = self.words;
     }
 
@@ -89,6 +186,17 @@ impl Turns {
         let is_old = |[first, _]: &[Instant; 2]| now.duration_since(*first) >= ECHO_WAIT;
         let echo = self.echoed.filter(is_old);
         self.asked().or(echo.map(|_| self.words))
+    }
+
+    /// All screens are looked at from now on.
+    pub(super) fn begin_look(&mut self) {
+        let is_answer = |[first, _]: [Instant; 2]| self.outside.is_none_or(|it| it < first);
+        self.is_confirming = self.asked().is_none() && self.echoed.is_some_and(is_answer);
+    }
+
+    /// Another screen loads, which can make the server speak as well.
+    pub(super) fn begin_load(&mut self) {
+        self.is_confirming = false;
     }
 
     /// All screens were looked at for so many `words`, from `started` on.
@@ -120,7 +228,7 @@ mod tests {
         let start = Instant::now();
         let mut turns = Turns::default();
         assert!(turns.are_free(start));
-        turns.hear(start, false, false);
+        turns.hear(start, false, false, false);
         assert_eq!(turns.asked(), Some(1));
         turns.look(1, start);
         assert_eq!(turns.asked(), None);
@@ -137,7 +245,7 @@ mod tests {
         let start = Instant::now();
         let mut turns = Turns::default();
         let mut hear = |is_repeated| {
-            turns.hear(start, is_repeated, is_repeated);
+            turns.hear(start, is_repeated, is_repeated, false);
             turns.hears_only_repeats()
         };
         assert!(hear(true));
@@ -146,7 +254,7 @@ mod tests {
         assert!(!hear(true), "the page takes the new word in still");
         turns.rest();
         assert!(!turns.hears_only_repeats());
-        turns.hear(start, true, true);
+        turns.hear(start, true, true, false);
         assert!(turns.hears_only_repeats());
     }
 
@@ -179,7 +287,7 @@ mod tests {
     fn a_shown_page_that_hangs_holds_nobody_back_for_long() {
         let start = Instant::now();
         let mut turns = Turns::default();
-        turns.hear(start, false, false);
+        turns.hear(start, false, false, false);
         turns.look(1, start);
         assert!(!turns.are_free(start + PATIENCE / 2));
         assert!(turns.are_free(start + PATIENCE));
@@ -189,7 +297,7 @@ mod tests {
     fn an_echo_asks_for_a_look_later_and_holds_nobody_back() {
         let start = Instant::now();
         let mut turns = Turns::default();
-        turns.hear(start, true, false);
+        turns.hear(start, true, false, false);
         turns.rest();
         assert!(turns.are_free(start));
         assert_eq!(turns.due(start + ECHO_WAIT / 2), None);
@@ -205,5 +313,64 @@ mod tests {
         assert_eq!(turns.due(look + ECHO_WAIT), Some(0));
         turns.ask();
         assert_eq!(turns.due(look), Some(1), "news does not wait");
+    }
+
+    #[test]
+    fn what_the_server_repeats_to_dui_asks_for_one_look() {
+        let start = Instant::now();
+        let mut turns = Turns::default();
+        turns.see_saves();
+        turns.hear(start, true, true, true);
+        assert!(!turns.are_free(start), "the shown page takes it in");
+        turns.end_echo(start);
+        assert_eq!(turns.news(), 0, "no screen that failed gets a turn");
+        let look = start + ECHO_WAIT;
+        assert!(turns.due(look).is_some(), "a save can hide behind it");
+        turns.begin_look();
+        turns.hear(look, true, true, true);
+        turns.end_echo(look);
+        turns.look(0, look);
+        assert_eq!(turns.due(look + ECHO_WAIT * 100), None, "that was enough");
+        // What changed loads, and a save can hide behind the answers to that.
+        turns.begin_load();
+        turns.hear(look, true, true, true);
+        turns.end_echo(look);
+        assert!(turns.due(look + ECHO_WAIT).is_some());
+        // Something else at the same time can be a save.
+        for is_repeated in [true, false] {
+            let mut turns = Turns::default();
+            turns.see_saves();
+            turns.hear(start, true, true, true);
+            turns.hear(start, is_repeated, is_repeated, false);
+            turns.end_echo(start);
+            assert!(turns.due(start + ECHO_WAIT).is_some());
+            assert!(turns.news() > 0);
+            turns.begin_look();
+            assert!(!turns.is_confirming);
+        }
+    }
+
+    #[test]
+    fn a_page_that_cannot_connect_asks_for_nothing() {
+        let start = Instant::now();
+        let mut turns = Turns::default();
+        turns.hear_nothing(start);
+        assert!(turns.hears_nothing());
+        assert!(turns.takes_in(start));
+        turns.rest();
+        assert_eq!(turns.due(start + ECHO_WAIT * 100), None);
+        assert_eq!(turns.news(), 0);
+        // A word beside it counts, whichever comes first.
+        for is_first in [true, false] {
+            let mut turns = Turns::default();
+            if is_first {
+                turns.hear_nothing(start);
+            }
+            turns.hear(start, false, false, false);
+            turns.hear_nothing(start);
+            assert!(!turns.hears_nothing());
+            assert!(!turns.hears_only_repeats());
+            assert!(turns.asked().is_some());
+        }
     }
 }

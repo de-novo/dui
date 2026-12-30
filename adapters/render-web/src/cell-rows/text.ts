@@ -252,25 +252,6 @@ function emphasisRows(): Record<string, CellRow> {
       contrast: "text text",
       scene: words({ lineHeight: "60px", background: "#ddddff", textBoxTrim: "both" }, "Agx jy"),
     }),
-    // `first` first: an inline block's `auto` baseline is its last.
-    baselineSource: simple("baseline-source", {
-      value: "first",
-      contrast: "last",
-      scene: () =>
-        stage([
-          div({ background: "#eeeeee" }, [
-            span({}, "A "),
-            target(
-              el(
-                "span",
-                { display: "inline-block", width: "50px", background: "#ddddff" },
-                "one two",
-              ),
-            ),
-            span({}, " B"),
-          ]),
-        ]),
-    }),
   };
 }
 

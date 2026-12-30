@@ -73,13 +73,15 @@ struct Said {
     arrived: Option<Words>,
 }
 
-/// Whether the server said something for the first time.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+/// Whether the server said something for the first time. The later one counts for several batches.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub enum Words {
-    New,
+    /// The page only learned that it cannot connect. No server said anything.
+    Nothing,
     /// Only facts that this document had heard before, in any selection and order. A server says
     /// such things of each question, also of one that follows from what it said.
     Repeated,
+    New,
 }
 
 impl FollowQueue {
@@ -113,9 +115,14 @@ impl FollowQueue {
         said.arrived.get_or_insert(Words::Repeated);
     }
 
-    /// What came since this was asked for the last time. A connection that opens counts as new.
-    pub fn arrived(&self) -> Words {
-        lock(&self.said).arrived.take().unwrap_or(Words::New)
+    /// What came since this was asked for the last time. A connection that opens counts as new, and
+    /// one that `is_refused` as nothing.
+    pub fn arrived(&self, is_refused: bool) -> Words {
+        let wordless = match is_refused {
+            true => Words::Nothing,
+            false => Words::New,
+        };
+        lock(&self.said).arrived.take().unwrap_or(wordless)
     }
 
     /// The document starts processing everything received up to this point.
@@ -244,7 +251,7 @@ mod tests {
         let queue = FollowQueue::default();
         let hear = |word: &str| {
             queue.said(word);
-            queue.arrived()
+            queue.arrived(false)
         };
         assert_eq!(hear("built"), Words::New);
         for save in 0..100 {
@@ -258,7 +265,8 @@ mod tests {
     #[test]
     fn a_batch_says_nothing_new_when_all_of_it_was_said_before() {
         let queue = FollowQueue::default();
-        assert_eq!(queue.arrived(), Words::New, "a connection opens");
+        assert_eq!(queue.arrived(false), Words::New, "a connection opens");
+        assert_eq!(queue.arrived(true), Words::Nothing, "none could open");
         for (words, arrived) in [
             (&["built"][..], Words::New),
             (&["built", "built"], Words::Repeated),
@@ -277,8 +285,10 @@ mod tests {
             for word in words {
                 queue.said(word);
             }
-            assert_eq!(queue.arrived(), arrived, "{words:?}");
+            assert_eq!(queue.arrived(false), arrived, "{words:?}");
         }
+        queue.said("built");
+        assert_eq!(queue.arrived(true), Words::Repeated, "both at once");
     }
 
     #[test]

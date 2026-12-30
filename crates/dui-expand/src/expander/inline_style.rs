@@ -309,7 +309,7 @@ impl InlineWriter<'_> {
         if css_key.is_empty() {
             return;
         }
-        let effect = dui_css::property_effects::classify(css_key);
+        let effect = dui_css::retired::declaration_effect(css_key, &string.text);
         if !(self.target.unmodeled.iter()).any(|entry| entry.css_property == css_key) {
             self.target.unmodeled.push(sm::UnmodeledStyle {
                 substituted_value: None,
