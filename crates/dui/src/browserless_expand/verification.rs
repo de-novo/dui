@@ -4,31 +4,12 @@ use super::{backend_requests::MOCKED_ANSWERS, evidence_props::literal};
 use dui_core::source_model::{self as sm};
 use serde_json::{Value, json};
 
-pub(super) const SHADOW_ROOT_UNRESOLVED: &str = "shadow-root-unresolved";
+pub(super) use super::verification_codes::*;
 
 /// Per-element marker for the layout-read taint (#922). Declarations stay as observed, so the
 /// executed screen is still drawn styled; the screen-level `layout-read-unknown` diagnostic makes
 /// it `unverified`, and the oracle audit and geometry comparison exclude every row of it.
 const LAYOUT_READ_TAINT_ATTRIBUTE: &str = "data-dui-layout-read";
-/// Diagnostic code and `unverified` reason of a layout-read-tainted settled screen.
-pub(super) const LAYOUT_READ_UNKNOWN: &str = "layout-read-unknown";
-/// Diagnostic code and `unverified` reason of an execution that used random values no seed
-/// reaches. Such a value can decide any branch, so another run may draw another screen.
-pub(super) const RANDOM_VALUES_UNSEEDED: &str = "random-values-unseeded";
-/// Two runs of a static document with the same input that do not give the same page.
-pub(super) const EXECUTED_RUNS_DIFFER: &str = "executed-runs-differ";
-pub(super) const SCRIPT_ANIMATION_UNVERIFIED: &str = "script-animation-unverified";
-/// Diagnostic code and `unverified` reason of the combined output of an execution that never
-/// reached the quiet-settle condition. The per-element `time-dependent` markers still explain
-/// which observed mutations participate, but timer chains can change text, attributes, structure,
-/// and styles; the model has no per-value unresolved form for all of those facts, so the whole
-/// screen is not verification evidence.
-pub(super) const NEVER_SETTLED_TIME_DEPENDENT: &str = "never-settled-time-dependent";
-/// #1479: a drain bound stopped a settled execution while virtual work due inside the time-state
-/// horizon was still pending. Such work never ran, so the combined document carries no
-/// `time-dependent` mark for the values it would change. Work due only past the horizon is the
-/// explicit `beyondHorizon` limit instead.
-pub(super) const TIMER_DRAIN_INCOMPLETE: &str = "timer-drain-incomplete";
 
 pub(super) fn never_settled_time_dependent(execution: &Value) -> bool {
     execution.get("settled") == Some(&Value::Bool(false))
@@ -131,20 +112,6 @@ pub(super) fn layout_read_taint_message(taint: &LayoutReadTaint) -> String {
         taint.count
     )
 }
-
-/// The diagnostics that make an executed screen unverified. The page that draws a model and the
-/// comparisons with Chrome read the same codes from
-/// `adapters/render-web/src/browser/unverified-executions.ts`.
-const UNVERIFIED_EXECUTIONS: [&str; 8] = [
-    LAYOUT_READ_UNKNOWN,
-    NEVER_SETTLED_TIME_DEPENDENT,
-    TIMER_DRAIN_INCOMPLETE,
-    SCRIPT_ANIMATION_UNVERIFIED,
-    RANDOM_VALUES_UNSEEDED,
-    SHADOW_ROOT_UNRESOLVED,
-    EXECUTED_RUNS_DIFFER,
-    "dialog-presentation-unverified",
-];
 
 /// Screen verification of an executed expansion: `unverified` when execution evidence cannot
 /// bound the values it drew (#922 layout reads, #1001 never-settled combined output, #1479
@@ -316,13 +283,14 @@ mod tests {
     use serde_json::json;
 
     #[test]
-    fn the_page_and_the_comparisons_know_every_unverified_execution() {
-        let shared =
-            include_str!("../../../../adapters/render-web/src/browser/unverified-executions.ts");
-        let codes: Vec<_> = shared
-            .lines()
-            .filter_map(|line| line.trim().strip_prefix('"')?.strip_suffix("\","))
-            .collect();
+    fn oracle_recognizes_every_unverified_execution() {
+        mod oracle {
+            include!("../../../../tools/check/examples/chrome-oracle/audit/unverified/codes.rs");
+        }
+        let codes = oracle::UNVERIFIED.each_ref().map(|entry| {
+            assert!(!entry.reason.is_empty() && !entry.count.is_empty());
+            entry.code
+        });
         assert_eq!(codes, super::UNVERIFIED_EXECUTIONS);
     }
 

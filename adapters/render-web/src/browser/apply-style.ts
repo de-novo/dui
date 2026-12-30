@@ -65,25 +65,37 @@ export function clearSolidPaint(element: HTMLElement): void {
 }
 
 /**
- * The model's line spacing lies between two lines only. A taller CSS line also adds half of it
- * above the first line and below the last one, so a block of text takes those halves back.
+ * The model's line spacing lies between two lines only. A taller CSS line also adds about half
+ * of it above the first line and the rest below the last one, so a block of text takes both
+ * back. Chrome rounds the part above, so it is measured.
  */
 export function applyLineSpacing(element: HTMLElement, base: string, spacing: string): void {
   const { style } = element;
   const computed = getComputedStyle(element);
   style.lineHeight = base;
   const lineHeight = Number.parseFloat(computed.lineHeight);
+  const text = [...element.childNodes].find((node) => node.nodeType === Node.TEXT_NODE);
+  const firstLine = (): number => {
+    if (!text) return 0;
+    const range = document.createRange();
+    range.selectNodeContents(text);
+    const [line] = range.getClientRects();
+    return line ? line.top - element.getBoundingClientRect().top : 0;
+  };
+  const top = firstLine();
+  style.setProperty("--dui-line-height", `${lineHeight}px`);
   style.lineHeight = `calc(${base} + ${spacing})`;
-  const half = (Number.parseFloat(computed.lineHeight) - lineHeight) / 2;
-  const text = [...element.childNodes].some((node) => node.nodeType === Node.TEXT_NODE);
+  const added = Number.parseFloat(computed.lineHeight) - lineHeight;
   if (
-    !half ||
+    !added ||
     !text ||
     !["block", "inline-block", "list-item", "flow-root"].includes(computed.display)
   )
     return;
   element.dataset.duiLineSpacing = "";
-  style.setProperty("--dui-half-line-spacing", `${-half}px`);
+  const above = firstLine() - top;
+  style.setProperty("--dui-line-spacing-above", `${-above}px`);
+  style.setProperty("--dui-line-spacing-below", `${above - added}px`);
 }
 
 /** A model elevation of zero, or a keyword: nothing to draw. */
@@ -334,9 +346,9 @@ export function applyResolvedStyle(
       const base =
         lineHeight?.kind === "number"
           ? `${lineHeight.value}em`
-          : (scalarCss(lineHeight, input) ?? "1em");
-      style.lineHeight = `calc(${base} + ${spacing})`;
-      if (input.spacingBetweenLines) applyLineSpacing(element, base, spacing);
+          : // The inherited line height without the spacing of an outer element.
+            (scalarCss(lineHeight, input) ?? "var(--dui-line-height, 1lh)");
+      applyLineSpacing(element, base, spacing);
     }
   } else if (lineHeight?.kind === "number") {
     style.lineHeight = String(lineHeight.value);

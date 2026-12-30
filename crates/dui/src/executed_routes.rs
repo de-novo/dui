@@ -14,7 +14,7 @@ pub(crate) use probe::build::{SCAN as SCAN_INPUTS, scan as scan_inputs};
 mod route_paths;
 mod route_table;
 #[cfg(test)]
-mod test_support;
+pub(crate) mod test_support;
 
 use candidates::{reachable_router_candidates, router_candidates};
 use dui_core::source_model as sm;

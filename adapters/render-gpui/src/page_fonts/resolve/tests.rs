@@ -120,6 +120,26 @@ fn italic_is_faked_only_for_an_upright_font() {
 }
 
 #[test]
+fn a_face_declared_italic_is_not_slanted_once_more() {
+    // Italic text in an upright file, measured in Chrome 159: a rule that says italic, or
+    // oblique up to 14 degrees or more, keeps the file as it is. Every other rule slants it.
+    let slant = |style: Option<&str>| {
+        let (mut rule, file) = face("DuiTestSans-Regular.ttf", None);
+        rule.planned.ranges = FaceRanges::parse(None, None, style, None).expect("ranges");
+        changes_of(&rule, &file, &request(400.0, true, 40.0))
+            .shape
+            .slant
+    };
+    for style in ["italic", "oblique", "oblique 14deg", "oblique 0deg 14deg"] {
+        assert_eq!(slant(Some(style)), 0.0, "{style}");
+    }
+    for style in ["normal", "oblique 13deg", "oblique 0deg 10deg"] {
+        assert_eq!(slant(Some(style)), SYNTHETIC_SLANT, "{style}");
+    }
+    assert_eq!(slant(None), SYNTHETIC_SLANT);
+}
+
+#[test]
 fn font_synthesis_none_keeps_the_face_as_it_is() {
     // Chrome 161 draws `font-synthesis: none` bold and italic text in the regular face.
     let (rule, file) = face("DuiTestSans-Regular.ttf", None);
