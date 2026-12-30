@@ -5,6 +5,7 @@ use crate::{
     loopback::{self, Server},
 };
 use dui_ports::TimeZone;
+use serde_json::{Value, json};
 use std::{fs, path::PathBuf, sync::atomic::AtomicBool};
 use url::{Position, Url};
 
@@ -27,7 +28,8 @@ pub(crate) struct ServedPage {
     directory: tempfile::TempDir,
     html: PathBuf,
     url: Url,
-    missing: Option<MissingPage>,
+    /// The status of the document, where it came from after redirects, and its type.
+    answer: Value,
 }
 
 /// The address of a page that the server answered with status 404.
@@ -35,7 +37,7 @@ pub(crate) struct ServedPage {
 pub(crate) struct MissingPage(Url);
 
 impl MissingPage {
-    /// Whether the server has the page now.
+    /// Whether the server has the page now. This asks for a document: see `Inner::wait_for_quiet`.
     pub(crate) fn is_there(&self, cancel: &AtomicBool) -> bool {
         let target = &self.0[Position::BeforePath..Position::AfterQuery];
         server_at(&self.0)
@@ -71,27 +73,36 @@ impl ServedPage {
         if url.origin() != origin.origin() {
             return Err(format!("{route} is not a page of {origin}"));
         }
-        let target = &url[Position::BeforePath..Position::AfterQuery];
-        let server = server_at(&url).ok_or("no server on this computer")?;
-        let page = match limits {
-            Some(_) => loopback::get_with_limits(server, target, "document", limits),
-            None => loopback::get_page(server, target, cancel),
-        };
-        let page = page.map_err(|error| error.to_string())?;
+        let (body, answer) = ask(&url, limits, cancel)?;
         let directory = tempfile::tempdir().map_err(|error| error.to_string())?;
         let html = directory.path().join("index.html");
-        fs::write(&html, page.body).map_err(|error| error.to_string())?;
+        fs::write(&html, body).map_err(|error| error.to_string())?;
         Ok(Self {
             directory,
             html,
-            missing: (page.status == 404).then(|| MissingPage(url.clone())),
             url,
+            answer,
         })
     }
 
     /// The page that the server does not have, when this one only says so.
-    pub(crate) fn missing(&self) -> Option<&MissingPage> {
-        self.missing.as_ref()
+    pub(crate) fn missing(&self) -> Option<MissingPage> {
+        (self.answer["status"] == 404).then(|| MissingPage(self.url.clone()))
+    }
+
+    /// Has the page run with this document. Without this, its process asks the server once more,
+    /// which not every server may be asked at that time.
+    pub(crate) fn give(&self) -> Result<(), String> {
+        let file = self.html.with_extension("html.answer");
+        fs::write(file, self.answer.to_string()).map_err(|error| error.to_string())
+    }
+
+    /// Gives the document that the server has by now.
+    pub(crate) fn renew(&self, cancel: &AtomicBool) -> Result<(), String> {
+        let (body, answer) = ask(&self.url, None, Some(cancel))?;
+        fs::write(&self.html, body).map_err(|error| error.to_string())?;
+        let file = self.html.with_extension("html.answer");
+        fs::write(file, answer.to_string()).map_err(|error| error.to_string())
     }
 
     /// Makes the page the document that `options` execute.
@@ -104,6 +115,24 @@ impl ServedPage {
         options.html = Some(self.html.clone());
         options.base_url = Some(self.url.to_string());
     }
+}
+
+/// The document at `url`, and how the server answered.
+fn ask(
+    url: &Url,
+    limits: Option<loopback::Limits>,
+    cancel: Option<&AtomicBool>,
+) -> Result<(Vec<u8>, Value), String> {
+    let target = &url[Position::BeforePath..Position::AfterQuery];
+    let server = server_at(url).ok_or("no server on this computer")?;
+    let page = match limits {
+        Some(_) => loopback::get_with_limits(server, target, "document", limits),
+        None => loopback::get_page(server, target, cancel),
+    };
+    let page = page.map_err(|error| error.to_string())?;
+    let address = url.join(&page.path).map_err(|error| error.to_string())?;
+    let answer = json!({ "status": page.status, "final": address.as_str(), "type": page.kind });
+    Ok((page.body, answer))
 }
 
 #[cfg(test)]

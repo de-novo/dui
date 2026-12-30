@@ -12,7 +12,7 @@ use crate::{
         PreparedExpansion, ServedStep, StaysOpen,
     },
     restyle::{Restyle, SheetSwaps},
-    served_inputs::{ServedFacts, ServedInputs},
+    served_inputs::{ServedFacts, ServedInputs, keeps_updates},
     served_page::{MissingPage, ServedPage},
     viewer::{
         executed_card::{executed_card, expansion_request},
@@ -32,7 +32,6 @@ use std::{
     thread,
     time::{Duration, Instant, SystemTime},
 };
-use url::Url;
 
 const RETRY: Duration = Duration::from_secs(1);
 /// How long a server is asked for a page that it did not have. It can still be starting. After that
@@ -50,7 +49,7 @@ pub(super) enum PageStep {
     /// The page before its scripts know all sizes that they ask for. The final one follows.
     Early(Arc<[u8]>, Value),
     Opened(Option<Box<ServedFacts>>, FollowRevision),
-    Listens,
+    Listens(FollowRevision),
     /// Nothing to show or to say yet.
     Pending,
     /// It has loaded `inputs`, computes for long already and takes in nothing more until `over` is
@@ -197,7 +196,7 @@ fn is_refusal(found: &Found, end: &Result<FollowEnd, String>) -> bool {
 fn wait_for_page(inner: &Inner, missing: &MissingPage, cancel: &AtomicBool) {
     let known = inner.news();
     let mut retries = Retries::new(Instant::now(), known);
-    while !ended(cancel) && inner.news() == known && !retries.find(known, missing, cancel) {
+    while !ended(cancel) && inner.news() == known && !retries.find(inner, missing, cancel) {
         thread::sleep(CANCEL_CHECK);
     }
 }
@@ -220,10 +219,10 @@ impl Retries {
     }
 
     /// Asks when it is time to, and says whether the server has the page now.
-    fn find(&mut self, news: News, missing: &MissingPage, cancel: &AtomicBool) -> bool {
+    fn find(&mut self, inner: &Inner, missing: &MissingPage, cancel: &AtomicBool) -> bool {
         let now = Instant::now();
-        self.hear(now, news);
-        self.are_due(now) && missing.is_there(cancel)
+        self.hear(now, inner.news());
+        self.are_due(now) && inner.wait_for_quiet(&|| !ended(cancel)) && missing.is_there(cancel)
     }
 
     /// The questions begin again when there is other `news`.
@@ -318,10 +317,18 @@ fn open(
     let mut take = |step: PageStep| follower.take(step, opening.known);
     let (mut missing, mut is_answered) = (None, false);
     let end = match kept {
-        Some((page, is_drawn)) => page.follow(stays, is_drawn, &mut take),
+        Some((page, is_drawn)) => {
+            let is_ready = if inner.quiet.applies() {
+                inner.wait_for_quiet(&|| !ended(cancel));
+                page.renew(cancel)
+            } else {
+                Ok(())
+            };
+            is_ready.and_then(|()| page.follow(stays, is_drawn, &mut take))
+        }
         None => inner.source.work(screen, &inner.frame).and_then(|work| {
-            let page = Page::open(&inner.common.origin, work, cancel)?;
-            missing = page.served.missing().cloned();
+            let page = Page::open(inner, work, cancel)?;
+            missing = page.served.missing();
             page.follow(inner, stays, &mut take, &mut is_answered)
         }),
     };
@@ -356,7 +363,7 @@ fn after_the_end(inner: &Inner, screen: &str, last: Option<Ended>, cancel: &Atom
 pub(super) fn load(inner: &Inner, screen: &str, cancel: &Arc<AtomicBool>) -> Outcome {
     let mut end = None;
     let loaded = inner.source.work(screen, &inner.frame).and_then(|work| {
-        let page = Page::open(&inner.common.origin, work, cancel)?;
+        let page = Page::open(inner, work, cancel)?;
         let request = page.request();
         let document = browserless_expand::load_served_model(
             page.model(),
@@ -397,6 +404,10 @@ struct KeptPage {
 }
 
 impl Restylable for KeptPage {
+    fn renew(&self, cancel: &AtomicBool) -> Result<(), String> {
+        self.page.served.renew(cancel)
+    }
+
     fn reached_by(&self, restyle: &Restyle) -> bool {
         restyle.change.may_reach(self.document.elements())
     }
@@ -440,7 +451,7 @@ struct Page {
 }
 
 impl Page {
-    fn open(origin: &Url, work: ExecutionWork, cancel: &Arc<AtomicBool>) -> Result<Self, String> {
+    fn open(inner: &Inner, work: ExecutionWork, cancel: &Arc<AtomicBool>) -> Result<Self, String> {
         let (inputs, expand) = expansion_request(&work)?;
         let screens = &work.model.source().screens;
         let screen = screens
@@ -452,7 +463,12 @@ impl Page {
             inputs.as_ref(),
             work.state.as_deref(),
         )?;
-        let served = ServedPage::open(origin, &address, cancel)?;
+        // Right before the question: a save can come at any time.
+        inner.wait_for_quiet(&|| !ended(cancel));
+        let served = ServedPage::open(&inner.common.origin, &address, cancel)?;
+        if inner.quiet.applies() {
+            served.give()?;
+        }
         let mut execute = ExecuteOptions {
             archive_navigation: true,
             needs_picture: true,
@@ -483,7 +499,7 @@ impl Page {
         is_answered: &mut bool,
     ) -> Result<FollowEnd, String> {
         self.execute.opened_with = stays.opened_with;
-        let Some(missing) = self.served.missing().cloned() else {
+        let Some(missing) = self.served.missing() else {
             return self.run(take);
         };
         let cancel = stays.cancellation;
@@ -506,7 +522,7 @@ impl Page {
                     let news = inner.news();
                     // Nobody tells a page that is closed what a save changed.
                     let is_stale = closed_with.get().is_some_and(|known| *known != news);
-                    if is_stale || retries.find(news, &missing, &attempt) {
+                    if is_stale || retries.find(inner, &missing, &attempt) {
                         is_old.store(true, Ordering::SeqCst);
                     }
                 }
@@ -532,8 +548,22 @@ impl Page {
     }
 
     fn run(&self, take: TakeStep<'_>) -> Result<FollowEnd, String> {
-        let mut take = |step: ServedStep<'_>| take(self.step(step));
-        browserless_expand::served_model(self.model(), &self.request(), &mut take)
+        let mut not_given = None;
+        let mut take = |step: ServedStep<'_>| {
+            let step = self.step(step);
+            // The first page of all began before that was known. It runs again to stay open, and
+            // its process is not to ask the server for the document.
+            if let PageStep::Settled(outcome, ..) = &step
+                && keeps_updates(&outcome.inputs)
+                && let Err(reason) = self.served.give()
+            {
+                not_given = Some(reason);
+                return false;
+            }
+            take(step)
+        };
+        let end = browserless_expand::served_model(self.model(), &self.request(), &mut take);
+        not_given.map_or(end, Err)
     }
 
     fn model(&self) -> &SourceModel {
@@ -558,7 +588,7 @@ impl Page {
         match step {
             ServedStep::Heard(words) => PageStep::Heard(words),
             ServedStep::Refused(reason) => PageStep::Refused(reason),
-            ServedStep::Listens => PageStep::Listens,
+            ServedStep::Listens(revision) => PageStep::Listens(revision),
             ServedStep::Quiet => PageStep::Quiet,
             ServedStep::Opened(facts, revision) => PageStep::Opened(facts, revision),
             ServedStep::Unchanged(revision) => PageStep::Unchanged(revision),
