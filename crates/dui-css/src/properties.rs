@@ -21,7 +21,6 @@ const DIRECT: &[(&str, P)] = &[
     ("zoom", P::Zoom),
     ("clip-path", P::ClipShape),
     ("clip", P::ClipShape),
-    ("shape-outside", P::WrapShape),
     ("object-view-box", P::ImageCrop),
     ("border-shape", P::BoxShape),
     ("fill", P::FillPaint),

@@ -1420,6 +1420,9 @@ pub const RETIRED_STYLES: &[StyleProperty] = &[
     StyleProperty::FontSizeAdjust,
     StyleProperty::FontSizeAdjustMetric,
     StyleProperty::FontSynthesisSmallCaps,
+    StyleProperty::WrapShape,
+    StyleProperty::WrapShapeMargin,
+    StyleProperty::WrapShapeImageThreshold,
 ];
 
 impl StyleProperty {

@@ -10,7 +10,7 @@ use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 
 /// The names of the values that [`super::style_images`] publishes with their natural size.
-const WITH_NATURAL_SIZE: [&str; 2] = ["listStyleImage", "wrapShape"];
+const WITH_NATURAL_SIZE: [&str; 1] = ["listStyleImage"];
 
 /// Whether a style of the element paints with a picture.
 pub(crate) fn paints_with_a_picture(element: &sm::Element) -> bool {
