@@ -710,4 +710,4 @@ JSON Schema 检查形状、枚举、模式和必填字段。Rust 读取器（`So
 
 对于在 Lingo i18n.json 中声明单个 JSON 目录路径模板的项目，TypeScript 适配器可预览 i18next 字面量键。推断的 $previewLocale 上下文插槽将 locale.source 用作静态预览的默认语言。可通过 sourceInputs 提供已知的请求语言。缺失键、插值和动态键会显示在卡片诊断中。
 
-运行 `cargo run --locked -p dui-check --example compare-chrome-motion`，将 `adapters/render-gpui/fixtures/motion-cases.json` 中的页面与 Chrome 比较。可用 `--filter` 筛选，或用 `--cases` 指定 JSON 列表或导出 `CASES` 和 `page` 的可信 Node 模块。
+运行 `cargo run --locked -p dui-check --example compare-chrome-motion`，将 `adapters/render-gpui/fixtures/motion-cases.json` 中的页面与 Chrome 比较。可用 `--filter` 筛选，或用 `--cases` 指定 包含测试用例数组的 JSON 文件。

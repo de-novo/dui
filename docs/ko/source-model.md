@@ -754,4 +754,4 @@ JSON Schema는 모양, enum, 패턴, 필수 필드를 검사한다. Rust 리더(
 
 Lingo i18n.json에 JSON 카탈로그 경로 패턴 하나가 선언된 프로젝트에서는 리터럴 i18next 키를 미리 볼 수 있습니다. 추론된 $previewLocale 컨텍스트 슬롯은 locale.source를 정적 미리보기 기본값으로 사용합니다. 확인한 요청 언어는 sourceInputs 슬롯에 지정할 수 있습니다. 누락된 키, 보간 및 동적 키는 카드 진단에 표시됩니다.
 
-`cargo run --locked -p dui-check --example compare-chrome-motion` 명령으로 `adapters/render-gpui/fixtures/motion-cases.json`의 페이지를 Chrome과 비교한다. `--filter`로 일부를 선택하고 `--cases`로 JSON 목록이나 `CASES`와 `page`를 내보내는 신뢰할 수 있는 Node 모듈을 지정할 수 있다.
+`cargo run --locked -p dui-check --example compare-chrome-motion` 명령으로 `adapters/render-gpui/fixtures/motion-cases.json`의 페이지를 Chrome과 비교한다. `--filter`로 일부를 선택하고 `--cases`로 테스트 사례가 담긴 JSON 배열 파일을 지정할 수 있다.
