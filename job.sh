@@ -78,25 +78,33 @@ for f,o in((card,'/tmp/a.png'),(chrome,'/tmp/b.png')): run('convert',f,'-backgro
 for fuzz in('0%','10%'): print('   different at',fuzz,run('compare','-metric','AE','-fuzz',fuzz,'/tmp/a.png','/tmp/b.png','null:').stderr,'of',int(w)*tall)
 run('convert','/tmp/a.png','/tmp/b.png','+append',card.replace('.card.','.pair.'))
 PY
-(get nsa arhamkhnz/next-shadcn-admin-dashboard 9a84df667f3b8f9e9bc5d150555f2fc83d8a5637; get paper satnaing/astro-paper 217c4e3362aa481951a6e1cc8ebde4a468f1074c && timeout 900 node_modules/.bin/astro build > $OUT/paper.build 2>&1; echo "paper build $?"
- get wind onwidget/astrowind 14e1a691f80548dcc36370847b1a02c0d0b12821 && timeout 900 node_modules/.bin/astro build > $OUT/wind.build 2>&1; echo "wind build $?") & apps=$!
-build; wait $apps
-app(){ local n=$1 port=$2 route=$3 screen=$4 save=$5 size w h H dev view R; shift 5; cd $W/$n; H=$W/home-$n; mkdir -p $H; echo "== $n"
- BROWSER=none NEXT_TELEMETRY_DISABLED=1 ASTRO_TELEMETRY_DISABLED=1 "$@" > $OUT/$n.dev.log 2>&1 </dev/null & dev=$!
- HOME=$H timeout 900 $X map . > $OUT/$n.map.json 2> $OUT/$n.map.err </dev/null; echo "map $?"; R=$(python3 -c "import json;print(json.load(open('$OUT/$n.map.json'))['output'])")
- up http://localhost:$port/; for i in 1 2; do echo "$n $route $(curl -s -m 120 -o /dev/null -w '%{http_code} %{content_type}' http://localhost:$port$route)"; done
- for size in "1440 920" "390 844"; do w=${size% *} h=${size#* }
-  timeout 200 node $W/chrome.mjs page $OUT/$n.chrome.$w $w $h http://localhost:$port$route
-  HOME=$H timeout 400 $X desktop --home $H/.dui --server http://localhost:$port --screen "$screen" --snapshot-pictures 1 --view detail --full-1x --card-width $w --width $((w+(w>1000?664:118))) --height $((h+240)) --snapshot-out $OUT/$n.card.$w.png > $OUT/$n.card.$w.json 2>&1 </dev/null; echo "desktop card $w exit $? $(grep -o '"notFound"[^,}]*\|"madeUpAddress"[^,}]*' $OUT/$n.card.$w.json | head -3 | tr '\n' ' ')"
-  HOME=$H timeout 400 $X desktop --home $H/.dui --server http://localhost:$port --screen "$screen" --snapshot-pictures 1 --width $w --height $h --snapshot-out $OUT/$n.desktop.$w.png > $OUT/$n.desktop.$w.json 2>&1 </dev/null; echo "desktop view $w exit $?"
-  [ -f $OUT/$n.card.$w.png ] || tail -5 $OUT/$n.card.$w.json | cut -c1-400
+get memos usememos/memos 953676f08144512d293696ce1828a09d568a6a61 web & apps=$!
+build; wait $apps; cd $W/memos/web; H=$W/home; mkdir -p $H
+grep -n '"react-router' package.json
+BROWSER=none node node_modules/vite/bin/vite.js --port 4875 --strictPort --host localhost > $OUT/dev.log 2>&1 </dev/null & dev=$!
+HOME=$H timeout 900 $X map . > $OUT/map.json 2> $OUT/map.err </dev/null; echo "map $?"; tail -5 $OUT/map.err | cut -c1-600; R=$(python3 -c "import json;print(json.load(open('$OUT/map.json'))['output'])")
+python3 - $H <<'PY' > $W/routes
+import glob,json,sys
+f=[p for p in glob.glob(sys.argv[1]+'/.dui/projects/**/source-model.json',recursive=True)]
+for s in json.load(open(sorted(f)[0]))['screens']: print(s.get('route') or s.get('component'))
+PY
+echo "$(wc -l < $W/routes) screens in the map"; cat $W/routes | tr '\n' ' '; echo
+up http://localhost:4875/; HOME=$H $X serve $R --port 4877 --server http://localhost:4875 > $OUT/serve.log 2>&1 </dev/null & view=$!; up http://127.0.0.1:4877/
+for size in "1440 920" "390 844"; do w=${size% *} h=${size#* }; for route in / /explore; do n=root; [ $route = / ] || n=explore
+  timeout 200 node $W/chrome.mjs page $OUT/$n.chrome.$w $w $h http://localhost:4875$route
+  HOME=$H timeout 400 $X desktop --home $H/.dui --server http://localhost:4875 --screen $route --snapshot-pictures 1 --view detail --full-1x --card-width $w --width $((w+(w>1000?664:118))) --height $((h+240)) --snapshot-out $OUT/$n.card.$w.png > $OUT/$n.card.$w.json 2>&1 </dev/null; echo "desktop card $n $w exit $?"
   python3 $W/pair.py $OUT/$n.card.$w.png $OUT/$n.chrome.$w.png $w $h; done
- HOME=$H $X serve $R --port $((port+100)) --server http://localhost:$port > $OUT/$n.serve.log 2>&1 </dev/null & view=$!; up http://127.0.0.1:$((port+100))/
- timeout 2700 node $W/chrome.mjs all $OUT/$n.browser.1440 1440 920 http://127.0.0.1:$((port+100))/ "$screen" ${save:+"$save"}
- timeout 1500 node $W/chrome.mjs view $OUT/$n.browser.390 390 844 http://127.0.0.1:$((port+100))/ "$screen" ${save:+"$save"}
- for w in 1440 390; do [ -f $FRAMES/$n.browser.$w/list ] && ffmpeg -y -loglevel error -f concat -i $FRAMES/$n.browser.$w/list -vf "fps=10,scale=trunc(iw/2)*2:trunc(ih/2)*2,format=yuv420p" $OUT/$n.$w.mp4; done
- kill $view $dev; wait $view $dev 2>/dev/null; }
-app nsa 4162 /dashboard/mock '/dashboard/*not-found' "$(find $W/nsa/src/app -path '*dashboard/*not-found*' -name page.tsx | head -1)" node node_modules/next/dist/bin/next dev -p 4162
-app paper 4913 /404 /404 "" node node_modules/astro/bin/astro.mjs dev --host localhost --port 4913
-app wind 4914 /404 /404 "" node node_modules/astro/bin/astro.mjs dev --host localhost --port 4914
-ls $OUT; echo done; exit 0
+ timeout 2700 node $W/chrome.mjs all $OUT/browser.$w $w $h http://127.0.0.1:4877/ /; done
+kill $view; wait $view 2>/dev/null
+echo "== dui desktop, each screen opened by itself"
+while read -r route; do s=$(echo "$route" | tr -c 'a-zA-Z0-9\n' _); HOME=$H timeout 200 $X desktop --home $H/.dui --server http://localhost:4875 --screen "$route" --snapshot-pictures 1 --width 1440 --height 920 --snapshot-out $OUT/desk$s.png > $OUT/desk$s.json 2>&1 </dev/null; c=$?
+ echo "$route exit $c $(python3 - $OUT/desk$s.json <<'PY'
+import json,sys
+t=open(sys.argv[1]).read()
+try:
+    d=json.loads(t[t.index('{'):]); m=d.get('modelCards',{})
+    print('painted',m.get('paintedFrom'),'of this screen',[(c['screen'],c['model'],str(c['unverified'])[:80]) for c in m.get('cards',[])][:2],'not drawn',str(m.get('unrenderable'))[:250], 'live',str(d.get('live'))[:400])
+except Exception as e: print(t[-400:].replace('\n',' '))
+PY
+)"; done < $W/routes
+kill $dev; ls $OUT; echo done; exit 0
