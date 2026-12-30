@@ -166,9 +166,15 @@ impl OpenPage {
 
     /// Ends the page and gives the flag of the next one.
     fn renew(&self) -> Arc<AtomicBool> {
-        let mut page = self.0.lock().unwrap_or_else(PoisonError::into_inner);
-        *page = Cancel::new();
-        Arc::clone(&page.0)
+        let next = Cancel::new();
+        let flag = Arc::clone(&next.0);
+        self.replace(next);
+        flag
+    }
+
+    /// Ends the page for one that is open already.
+    fn replace(&self, next: Cancel) {
+        *self.0.lock().unwrap_or_else(PoisonError::into_inner) = next;
     }
 }
 

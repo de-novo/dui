@@ -2,8 +2,7 @@
 //! lack something that a load of the saved files has. When the saves pause, one fresh load of the
 //! shown screen decides what the card says.
 
-use super::{Inner, LiveState, Openness, Outcome, page, screens::Verdict};
-use crate::served_inputs::ServedInputs;
+use super::{Cancel, Inner, LiveState, Openness, page, screens::Verdict};
 use std::{
     env,
     sync::Arc,
@@ -85,53 +84,46 @@ impl LiveState {
             && !self.taken.contains_key(&self.shown)
             && self.check.as_ref().is_some_and(|check| check.is_due(now))
     }
-}
 
-/// The fresh load that began at `started` came to `outcome`. Its page takes the place of the open
-/// one, also when both show the same. Without a picture the open one stays.
-pub(super) fn decide(
-    inner: &Arc<Inner>,
-    state: &mut LiveState,
-    outcome: Outcome,
-    started: Instant,
-) {
-    if state.check.take().is_none() {
-        return;
+    /// Opens the fresh page beside the open one.
+    pub(super) fn start_check(&mut self, inner: &Arc<Inner>) {
+        let mine = Cancel::new();
+        let (inner, screen, flag) = (Arc::clone(inner), self.shown.clone(), Arc::clone(&mine.0));
+        self.taken.insert(self.shown.clone(), mine);
+        thread::spawn(move || page::follow_afresh(&inner, &screen, &flag));
     }
-    let screen = state.shown.clone();
-    let revision = state.revision;
-    if let Err(reason) = &outcome.picture {
-        let verdict =
-            Verdict::Unchecked(format!("Updated in place. A fresh load failed: {reason}"));
-        state.screens.set_verdict(&screen, verdict, revision);
-        return;
-    }
-    let is_newer = is_other(&state.answers, &outcome.inputs);
-    if state.screens.finish(&screen, outcome, revision).is_some() {
-        return;
-    }
-    if is_newer {
-        state.turns.ask();
-    }
-    state.stop_hearing();
-    state.page = Openness::Opening;
-    state.read_after = Some(started);
-    let Some(open) = state.foreground.upgrade() else {
-        return;
-    };
-    let cancel = open.renew();
-    let inner = Arc::clone(inner);
-    thread::spawn(move || page::follow(&inner, &screen, &cancel));
-}
 
-fn is_other(known: &ServedInputs, loaded: &ServedInputs) -> bool {
-    super::rest::differs(known, loaded)
+    /// The fresh page is open and takes the place of the other one, also when both show the same.
+    /// False when nobody waits for it any more.
+    pub(super) fn take_place(&mut self) -> bool {
+        let Some(open) = self.check.take().and_then(|_| self.foreground.upgrade()) else {
+            return false;
+        };
+        let Some(mine) = self.taken.remove(&self.shown) else {
+            return false;
+        };
+        self.stop_hearing();
+        open.replace(mine);
+        true
+    }
+
+    /// The fresh page has no picture, so the one of the open page stays.
+    pub(super) fn fail_check(&mut self, reason: &str) {
+        if self.check.take().is_some() {
+            self.taken.remove(&self.shown);
+            let verdict =
+                Verdict::Unchecked(format!("Updated in place. A fresh load failed: {reason}"));
+            let revision = self.revision;
+            self.screens.set_verdict(&self.shown, verdict, revision);
+        }
+    }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::viewer::live::Cancel;
+    use crate::viewer::live::OpenPage;
+    use std::sync::atomic::Ordering;
 
     /// A page that is open and took a save in at `now`.
     fn open_page(now: Instant) -> LiveState {
@@ -176,6 +168,28 @@ mod tests {
         // A save that changes the page ends it all the same.
         state.took_in_place(Instant::now());
         assert!(state.taken.is_empty());
+    }
+
+    #[test]
+    fn a_fresh_page_ends_the_open_one_and_only_when_it_is_still_waited_for() {
+        let now = Instant::now();
+        let mut state = open_page(now);
+        let open = OpenPage::new();
+        let before = open.renew();
+        state.foreground = Arc::downgrade(&open);
+        load(&mut state);
+        let mine = Arc::clone(&state.taken["shown"].0);
+        assert!(state.take_place());
+        assert!(before.load(Ordering::SeqCst) && !mine.load(Ordering::SeqCst));
+        assert!(!state.is_check_due(now + PAUSE));
+        assert!(!state.take_place());
+        // One without a picture ends itself.
+        state.took_in_place(now);
+        load(&mut state);
+        let failed = Arc::clone(&state.taken["shown"].0);
+        state.fail_check("no session");
+        assert!(failed.load(Ordering::SeqCst) && !mine.load(Ordering::SeqCst));
+        assert!(!state.is_check_due(now + PAUSE));
     }
 
     #[test]

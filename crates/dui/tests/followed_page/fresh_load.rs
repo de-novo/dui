@@ -24,6 +24,7 @@ new EventSource('/events').onmessage = async ({ data }) => {
   count.textContent = `Taken in ${updates} times`;
 };";
 const FRAME: &str = "Frame of the app";
+const PATIENCE: Duration = Duration::from_secs(60);
 
 fn view(text: &str) -> String {
     format!("export const text = '{text}';")
@@ -36,7 +37,7 @@ fn opened() -> (Server, Viewer) {
 
 fn opened_with(script: &str) -> (Server, Viewer) {
     let server = Server::default();
-    server.load_afresh_after(Duration::from_millis(200));
+    server.load_afresh_after(Duration::from_secs(1));
     server.give("/", Some(PAGE.to_owned()));
     server.give("/main.js", Some(script.to_owned()));
     server.give("/view.js", Some(view("One")));
@@ -44,8 +45,25 @@ fn opened_with(script: &str) -> (Server, Viewer) {
     let card = until(&viewer, "current");
     let shown = viewer.picture(&card);
     assert!(shown.contains("One") && shown.contains(FRAME), "{shown}");
-    server.wait_for_the_open_page();
+    listen(&server, &viewer);
     (server, viewer)
+}
+
+/// Goes on when the page that stays open takes updates in. Nobody sees from outside when that
+/// begins, so it is told again until the card shows that it did.
+fn listen(server: &Server, viewer: &Viewer) {
+    server.give("/listens.js", Some(view("One")));
+    let started = Instant::now();
+    let mut told = 0;
+    while viewer.card().condition != "checking" {
+        assert!(started.elapsed() < PATIENCE, "told {told} times");
+        if started.elapsed() >= Duration::from_secs(told) {
+            server.tell("/listens.js");
+            told += 1;
+        }
+        thread::sleep(Duration::from_millis(20));
+    }
+    until(viewer, "current");
 }
 
 fn until(viewer: &Viewer, condition: &str) -> Card {
@@ -68,12 +86,10 @@ fn in_place(viewer: &Viewer, text: &str) -> String {
 }
 
 /// The card when the fresh load has decided, and its page is the one that is open.
-fn decided(server: &Server, viewer: &Viewer, text: &str) -> String {
+fn decided(viewer: &Viewer, text: &str) -> String {
     let card = viewer.until(text, |card| {
         card.condition == "current" && viewer.picture(card).contains(text)
     });
-    server.wait_for_the_open_page();
-    assert_eq!(viewer.card(), card);
     viewer.picture(&card)
 }
 
@@ -81,12 +97,12 @@ fn decided(server: &Server, viewer: &Viewer, text: &str) -> String {
 fn a_frame_that_a_save_removes_from_the_open_page_is_back_after_a_fresh_load() {
     let (server, viewer) = opened();
     for (count, text) in [(1, "Two"), (2, "Three")] {
-        server.hold(&["/"]);
+        server.set_gate(Some("/"));
         save(&server, text, count);
         let shown = in_place(&viewer, text);
         assert!(!shown.contains(FRAME), "{shown}");
-        server.release("/");
-        let shown = decided(&server, &viewer, text);
+        server.set_gate(None);
+        let shown = decided(&viewer, text);
         assert!(shown.contains(FRAME), "{shown}");
         assert!(!shown.contains("Taken in"), "{shown}");
     }
@@ -95,21 +111,21 @@ fn a_frame_that_a_save_removes_from_the_open_page_is_back_after_a_fresh_load() {
 #[test]
 fn a_save_during_the_fresh_load_shows_at_once_and_is_loaded_afresh_itself() {
     let (server, viewer) = opened();
-    let before = server.questions("/");
-    server.hold(&["/"]);
+    let before = server.arrived();
+    server.set_gate(Some("/"));
     save(&server, "Two", 1);
     in_place(&viewer, "Two");
     let started = Instant::now();
-    while server.questions("/") == before {
-        assert!(started.elapsed() < Duration::from_secs(60), "no fresh load");
+    while server.arrived() == before {
+        assert!(started.elapsed() < PATIENCE, "no fresh load");
         thread::sleep(Duration::from_millis(20));
     }
-    // The fresh load has no answer yet, and the open page still takes this in.
+    // The fresh page has no answer yet, and the open page still takes this in.
     save(&server, "Three", 2);
     let shown = in_place(&viewer, "Three");
     assert!(shown.contains("Taken in 2 times"), "{shown}");
-    server.release("/");
-    let shown = decided(&server, &viewer, "Three");
+    server.set_gate(None);
+    let shown = decided(&viewer, "Three");
     assert!(shown.contains(FRAME), "{shown}");
 }
 
@@ -121,11 +137,11 @@ fn a_page_that_a_load_changes_each_time_is_loaded_once_for_a_save() {
     for (count, text) in [(1, "Two"), (2, "Three")] {
         let before = server.worker_requests("/");
         save(&server, text, count);
-        decided(&server, &viewer, text);
+        decided(&viewer, text);
         loads.push(server.worker_requests("/") - before);
     }
-    assert_eq!(loads[0], loads[1]);
-    assert!(loads[0] <= 2, "one load, and the page that stays open");
+    // A second load for the first save would be among those of the second one.
+    assert_eq!(loads, [1, 1]);
 }
 
 #[test]
@@ -142,7 +158,7 @@ fn a_fresh_load_that_fails_keeps_the_picture_of_the_open_page_and_says_why() {
     assert!(shown.contains("Two") && !shown.contains(FRAME), "{shown}");
     // The open page is still there for the repair.
     save(&server, "Three", 2);
-    let shown = decided(&server, &viewer, "Three");
+    let shown = decided(&viewer, "Three");
     assert!(shown.contains(FRAME), "{shown}");
 }
 
@@ -154,6 +170,6 @@ document.querySelector('main').textContent = `Frame of the app ${text}`;
 new EventSource('/events').onmessage = ({ data }) => import(data);";
     let (server, viewer) = opened_with(script);
     save(&server, "Two", 1);
-    let shown = decided(&server, &viewer, "Two");
+    let shown = decided(&viewer, "Two");
     assert!(shown.contains(FRAME), "{shown}");
 }

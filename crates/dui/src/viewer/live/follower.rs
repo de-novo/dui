@@ -191,7 +191,15 @@ pub(super) struct Follower<'a> {
     /// It takes in something that the server said.
     hears: bool,
     has_opened: bool,
+    /// It opens beside the page that is open, and takes its place when it is open itself.
+    beside: Option<Beside>,
     pub(super) found: Found,
+}
+
+/// What a page came to before it is open.
+#[derive(Default)]
+struct Beside {
+    settled: Option<(Outcome, Vec<Arc<str>>)>,
 }
 
 impl<'a> Follower<'a> {
@@ -220,8 +228,19 @@ impl<'a> Follower<'a> {
             behind: None,
             hears: false,
             has_opened: false,
+            beside: None,
             found: Found::default(),
         }
+    }
+
+    /// Has the page say nothing until it is open. The one that is open still takes the saves in.
+    pub(super) fn open_beside(&mut self) {
+        self.beside = Some(Beside::default());
+    }
+
+    /// Whether the page is the one that is open.
+    pub(super) fn is_open_page(&self) -> bool {
+        self.beside.is_none()
     }
 
     /// Has the page come to its end beside newer saves. While they keep coming, each page would end
@@ -244,6 +263,13 @@ impl<'a> Follower<'a> {
     /// False when the page has to end. A page for which `known` answers were missed before ends
     /// only for others: the server can answer it and dui differently.
     pub(super) fn take(&mut self, step: PageStep, known: &ServedInputs) -> bool {
+        let step = match self.beside.take() {
+            None => step,
+            Some(beside) => match self.take_beside(beside, step) {
+                Ok(step) => step,
+                Err(goes_on) => return goes_on,
+            },
+        };
         if matches!(step, PageStep::Settled(..) | PageStep::Unchanged { .. }) {
             self.hears = false;
         }
@@ -352,6 +378,44 @@ impl<'a> Follower<'a> {
     fn hears_all(&mut self) {
         self.listens = true;
         self.found.is_whole = true;
+    }
+
+    /// Keeps what the page says until it is open. Then it takes the place of the open one, with its
+    /// picture first, and gives the step back. Otherwise it tells whether the page goes on.
+    fn take_beside(&mut self, mut beside: Beside, step: PageStep) -> Result<PageStep, bool> {
+        match step {
+            PageStep::Opened(..) | PageStep::Listens => {}
+            PageStep::Settled(outcome, sheets, _) => {
+                let is_drawn = outcome.picture.is_ok();
+                self.found.last = Some(Ended::of(&outcome));
+                if let Err(reason) = &outcome.picture {
+                    self.found.refused = Some(reason.clone());
+                }
+                beside.settled = Some((outcome, sheets));
+                self.beside = Some(beside);
+                return Err(is_drawn);
+            }
+            PageStep::Refused(reason) => {
+                self.found.refused = Some(reason);
+                self.beside = Some(beside);
+                return Err(false);
+            }
+            // The open page hears the same.
+            PageStep::Heard(_)
+            | PageStep::Unchanged { .. }
+            | PageStep::Early(..)
+            | PageStep::Pending
+            | PageStep::Computing { .. }
+            | PageStep::Quiet => {
+                self.beside = Some(beside);
+                return Err(true);
+            }
+        }
+        let (outcome, sheets) = beside.settled.take().ok_or(false)?;
+        let mut took_place = false;
+        self.change(|state| took_place = state.take_place());
+        let goes_on = took_place && self.publish(None, Update::Picture(outcome, sheets));
+        if goes_on { Ok(step) } else { Err(false) }
     }
 
     /// The page took in what the server said, and it was not all that it missed. It is not waited

@@ -1,6 +1,6 @@
 //! Loads the screens that are not shown: first all of them, later those that a change reaches.
 
-use super::{Cancel, Inner, LiveState, check, ended, kept::Job, page};
+use super::{Cancel, Inner, LiveState, ended, kept::Job, page};
 use crate::{
     served_changes::ServedChanges,
     served_inputs::{ServedInputs, confirmed},
@@ -159,7 +159,7 @@ fn look_at_all(
     found_news
 }
 
-pub(super) fn differs(before: &ServedInputs, now: &ServedInputs) -> bool {
+fn differs(before: &ServedInputs, now: &ServedInputs) -> bool {
     before
         .iter()
         .any(|(input, answer)| now.get(input).is_some_and(|new| new != answer))
@@ -189,11 +189,13 @@ fn load_next(inner: &Arc<Inner>, loader: usize, cancel: &AtomicBool) -> bool {
         let (screen, job) = {
             let is_busy = state.checking_routes || !may_load(state);
             let screens = &state.screens;
+            // The fresh load of the shown one goes first.
             if !is_busy && state.is_check_due(Instant::now()) {
-                (state.shown.clone(), Job::Load)
-            } else {
-                screens.next(&state.shown, &state.answers, &state.taken, is_busy)?
+                state.start_check(inner);
+                return None;
             }
+            let is_busy = is_busy || state.taken.contains_key(&state.shown);
+            screens.next(&state.shown, &state.answers, &state.taken, is_busy)?
         };
         let mine = Cancel::new();
         let flag = Arc::clone(&mine.0);
@@ -221,13 +223,9 @@ fn load_next(inner: &Arc<Inner>, loader: usize, cancel: &AtomicBool) -> bool {
             });
         }
         Job::Load => {
-            let started = Instant::now();
             let outcome = page::load(inner, &screen, &flag);
             inner.change(&flag, |state| {
                 state.taken.remove(&screen);
-                if is_shown(state) && state.check.is_some() {
-                    return check::decide(inner, state, outcome, started);
-                }
                 if is_shown(state)
                     || !state.screens.contains(&screen)
                     || first != state.screens.first_load(&screen)
