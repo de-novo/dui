@@ -127,10 +127,22 @@ pub(crate) fn equal(a: &V, b: &V) -> bool {
             let within = |a: &Map<String, V>, b: &Map<String, V>| {
                 a.iter().all(|(k, v)| equal(v, b.get(k).unwrap_or(&NULL)))
             };
-            within(a, b) && within(b, a)
+            // Each pair once: comparing it from both sides doubles the work at every level.
+            within(a, b) && b.iter().all(|(k, v)| a.contains_key(k) || !known(v))
         }
         (a, b) => a == b,
     }
+}
+
+#[test]
+fn deeply_nested_objects_compare_each_shared_field_once() {
+    let nested = |leaf: V| (0..40).fold(leaf, |value, _| json!({"child": value}));
+    let left = nested(json!({"n": 4}));
+    assert!(equal(&left, &nested(json!({"n": 4.0}))));
+    assert!(!equal(&left, &nested(json!({"n": 5}))));
+    assert!(!equal(&left, &nested(json!({"n": 4, "extra": false}))));
+    assert!(equal(&left, &nested(json!({"n": 4, "extra": null}))));
+    assert!(equal(&left, &nested(json!({"n": 4, "extra": undef()}))));
 }
 
 #[track_caller]

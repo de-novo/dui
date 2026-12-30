@@ -29,9 +29,10 @@ fn uses(trees: impl Js, values: impl Js) -> V {
     let trees = preset(trees, read("fixtures/native-core-image/calls.json"));
     let values = preset(values, json!({}));
     object(
-        &list(&script(
-            "core-image-calls.mjs#coreImageUses",
-            json!([&trees, json!({"platform": "macOS", "values": values}),]),
+        &list(&swift::uses(
+            &trees,
+            &json!({"platform":"macOS","values":values}),
+            rules(),
         ))
         .iter()
         .enumerate()
@@ -165,7 +166,8 @@ fn the_rules_name_each_symbol_once_and_only_filters_and_inputs_of_the() {
 fn the_recorded_tree_is_what_the_compiler_of_this_mac_writes() {
     let source = root().join(FIXTURES).join("calls.swift");
     let given = json!({"sources": [source], "platform": "macOS"});
-    let trees = script("swift-ast.mjs#typedTrees", json!([given]));
+    let trees = swift::trees(&given).expect("Swift typed tree");
+    same!(trees, script("swift-ast.mjs#typedTrees", json!([given])));
     same!(uses(trees, undef()), uses(undef(), undef()));
 }
 
