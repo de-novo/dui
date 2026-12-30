@@ -96,10 +96,10 @@ pub fn sorted(
     let mut table = BTreeMap::<_, Vec<_>>::new();
     for (cell, rows) in cells {
         let mut faults: Vec<_> = rows.iter().flat_map(|row| row.faults.clone()).collect();
-        let shows = rows.iter().any(|row| row.shown > 0);
+        let shows = rows.iter().any(|row| row.shows());
         let equality_only = known.equality_only.contains(cell);
         if faults.is_empty() && !shows && !equality_only {
-            faults.push("the reference looks like its baseline at every size".to_owned());
+            faults.push("no size shows an effect of the value".to_owned());
         }
         let passes = faults.is_empty();
         let reason = known.undecided.get(cell);
