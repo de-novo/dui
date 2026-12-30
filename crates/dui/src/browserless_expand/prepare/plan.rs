@@ -18,7 +18,9 @@ use super::{
     route_document::{RouteChoice, RouteShell, apply_route_shell, choose_route},
     server_forward::plan_where_the_server_sends,
     stop::Stop,
-    worker_settings::{add_document_resources, bind_document, select_environment},
+    worker_settings::{
+        add_document_resources, bind_document, bind_public_folder, select_environment,
+    },
 };
 use crate::{
     remote_resources::{
@@ -373,6 +375,8 @@ impl<'r> RoutedRequest<'r> {
             asset_prefix,
             static_files,
         )?;
+        let app_root = opened.app_root.as_deref().filter(|_| self.options.served);
+        bind_public_folder(&mut state, app_root);
         super::super::action_replay::bind_path(
             &mut state,
             state_name.as_deref().unwrap_or("default"),

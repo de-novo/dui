@@ -1,5 +1,5 @@
 //! Computed styles (CSS Cascade 5 and CSSOM §9). One property is worked out when it is read. A
-//! value that depends on layout, or on a rule that nothing here can decide, is refused by name.
+//! layout-dependent size asks the worker for its measured box after the document borrow ends.
 use super::sheet::{Condition, Registered, Rule, Rules};
 use super::tree::{HTML, MATHML, SVG};
 use super::value::Answer;
@@ -333,15 +333,43 @@ fn rgb(hex: &str) -> Option<String> {
     Some(format!("rgba({r}, {g}, {b}, {})", number(alpha)))
 }
 
+pub enum Resolved {
+    Text(String),
+    Size {
+        element: u32,
+        name: String,
+        border_box: bool,
+        computed: String,
+    },
+}
+
+impl Resolved {
+    pub fn read(self) -> Answer<String> {
+        match self {
+            Self::Text(text) => Ok(text),
+            Self::Size {
+                element,
+                name,
+                border_box,
+                computed,
+            } => match super::host()?.used_size(element, &name, border_box)? {
+                Some(size) if size.is_finite() && size >= 0.0 => Ok(format!("{}px", number(size))),
+                Some(_) => refuse(&name, "invalid layout size"),
+                None => Ok(computed),
+            },
+        }
+    }
+}
+
 impl Dom {
     /// `getComputedStyle(element, pseudo).getPropertyValue(name)`.
-    pub fn resolved(&self, own: &Styled, name: &str) -> Answer<String> {
+    pub fn resolved(&self, own: &Styled, name: &str) -> Answer<Resolved> {
         // An element outside of the document has no style.
         if self.top(own.element) != DOCUMENT {
-            return Ok(String::new());
+            return Ok(Resolved::Text(String::new()));
         }
         let Some(name) = declaration_property_name(name) else {
-            return Ok(String::new());
+            return Ok(Resolved::Text(String::new()));
         };
         if name.starts_with("--") {
             if self
@@ -352,18 +380,22 @@ impl Dom {
             {
                 return refuse(&name, "a registered type");
             }
-            return Ok(self
-                .custom(own, &name, &mut Vec::new())?
-                .unwrap_or_default());
+            return Ok(Resolved::Text(
+                self.custom(own, &name, &mut Vec::new())?
+                    .unwrap_or_default(),
+            ));
         }
         let name = dui_css::legacy::canonical_property_name(&name).to_owned();
         let name = self.physical(own, &name)?;
         let longhands = property_values::facts(&name).map(|facts| facts.longhands.as_slice());
         if let Some(all @ [_, ..]) = longhands.filter(|_| !WHOLE.contains(&name.as_str())) {
-            return self.shorthand(own, &name, all);
+            return self.shorthand(own, &name, all).map(Resolved::Text);
         }
         let value = self.computed(own, &name)?;
-        self.used(own, &name, value)
+        if matches!(name.as_str(), "width" | "height") && self.has_box(own)? {
+            return self.size_read(own, &name, value);
+        }
+        self.used(own, &name, value).map(Resolved::Text)
     }
     /// A shorthand of two or four sides. Others are not put together here.
     fn shorthand(&self, own: &Styled, name: &str, longhands: &[String]) -> Answer<String> {
@@ -383,7 +415,10 @@ impl Dom {
         }
         let mut all = Vec::new();
         for longhand in longhands {
-            all.push(self.resolved(own, longhand)?);
+            let Resolved::Text(value) = self.resolved(own, longhand)? else {
+                return refuse(name, "a shorthand with a layout-dependent size");
+            };
+            all.push(value);
         }
         shorten(&mut all);
         Ok(all.join(" "))
@@ -1418,9 +1453,8 @@ impl Dom {
             };
         }
         let sides = ["top", "right", "bottom", "left"];
-        let size = ["width", "height"].contains(&name);
         let edge = name.starts_with("margin-") || name.starts_with("padding-");
-        if !size && !(edge || sides.contains(&name)) || !self.has_box(own)? {
+        if !(edge || sides.contains(&name)) || !self.has_box(own)? {
             return Ok(value);
         }
         if sides.contains(&name) {
@@ -1439,23 +1473,36 @@ impl Dom {
             }
             return refuse(name, "it depends on the layout");
         }
-        if edge {
-            return if auto || part {
-                refuse(name, "it depends on the layout")
-            } else {
-                Ok(value)
-            };
+        if auto || part {
+            refuse(name, "it depends on the layout")
+        } else {
+            Ok(value)
         }
+    }
+
+    fn size_read(&self, own: &Styled, name: &str, value: String) -> Answer<Resolved> {
+        let of = |name: &str| self.computed(own, name);
+        let measure = |computed| {
+            if own.pseudo.is_some() {
+                return refuse(name, "it depends on the layout of a pseudo-element");
+            }
+            Ok(Resolved::Size {
+                element: own.element,
+                name: name.to_owned(),
+                border_box: of("box-sizing")? == "border-box",
+                computed,
+            })
+        };
         let display = of("display")?;
         let replaced = [
             "img", "video", "canvas", "iframe", "embed", "object", "svg", "audio", "input",
         ];
         let element = self.element(own.element)?;
         if display == "inline" && !replaced.contains(&element.name.as_str()) {
-            return Ok(value);
+            return Ok(Resolved::Text(value));
         }
         let Some(declared) = pixels(&value) else {
-            return refuse(name, "it depends on the layout");
+            return measure(value);
         };
         let container = match self.above(own) {
             Some(above) => self.computed(&above, "display")?,
@@ -1476,10 +1523,10 @@ impl Dom {
             pixels(&most)
         };
         match (least, most) {
-            (Some(least), Some(most)) if !moves && !display.starts_with("table") => {
-                Ok(format!("{}px", number(declared.min(most).max(least))))
-            }
-            _ => refuse(name, "it depends on the layout"),
+            (Some(least), Some(most)) if !moves && !display.starts_with("table") => Ok(
+                Resolved::Text(format!("{}px", number(declared.min(most).max(least)))),
+            ),
+            _ => measure(value),
         }
     }
     /// Resolve parents first so inherited visibility and display use cached values even

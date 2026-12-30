@@ -60,6 +60,8 @@ pub trait Host {
     fn activate(&self, element: u32, event: u32) -> Answer<()>;
     /// Test one nonempty value against the HTML pattern in the host engine.
     fn matches_pattern(&self, pattern: &str, text: &str) -> bool;
+    /// A measured CSS box dimension, or None after a recorded unresolved read.
+    fn used_size(&self, element: u32, name: &str, border_box: bool) -> Answer<Option<f64>>;
     /// Whether the list of keywords in this attribute knows this one.
     fn supports(&self, element: u32, attribute: &str, keyword: &str) -> Answer;
     /// The parts of an address, in the order of `address::PARTS`. None if it is no address.

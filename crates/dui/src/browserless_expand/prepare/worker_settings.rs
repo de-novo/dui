@@ -8,6 +8,7 @@ use super::{
 use crate::{browserless_execution::bind_media, remote_resources::RemoteDocumentResources};
 use dui_core::source_model as sm;
 use serde_json::{Map, Value, json};
+use std::path::Path;
 
 #[cfg(test)]
 mod media_tests;
@@ -58,6 +59,20 @@ fn replace_field(fields: &mut Map<String, Value>, name: &str, value: Option<Valu
     fields.remove(name);
     if let Some(value) = value {
         fields.insert(name.into(), value);
+    }
+}
+
+/// Tells the page of a running server where the application in `app_root` keeps the files that it
+/// ships as they are. Vite, Next.js, Astro, Nuxt and Angular name this folder alike.
+pub(super) fn bind_public_folder(worker_state: &mut Value, app_root: Option<&Path>) {
+    let folder = app_root.map(|root| root.join("public"));
+    if let Some(fields) = worker_state.as_object_mut() {
+        let folder = folder.filter(|folder| folder.is_dir());
+        replace_field(
+            fields,
+            "_duiPublicFolder",
+            folder.map(|folder| json!(folder)),
+        );
     }
 }
 

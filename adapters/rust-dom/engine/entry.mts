@@ -73,6 +73,7 @@ export class JSDOM {
         implForWrapper(page.global.history)._window._sessionHistory.traverseByDelta(delta);
       },
       scroll: (axis) => rules.dui_scroll_view(axis),
+      usedSize: (...args) => hooks.usedSize(...args),
       loseFocus: () => hooks.focusLost(),
       notImplemented: (what) => hooks.notImplemented(what),
     });

@@ -17,6 +17,8 @@ export type Worker = {
   refused(error: Error): void;
   /** Does what a click on this element does. */
   activate(element: object, event: object): void;
+  /** A measured box dimension, if the worker has one. */
+  usedSize(element: Element, name: string, borderBox: boolean): number | undefined;
   /** Whether a list of keywords in this attribute knows this one. */
   supports(element: object, attribute: string, keyword: string): boolean;
   notImplemented(what: string): void;
@@ -210,6 +212,10 @@ export function createDocument(wasm: Uint8Array<ArrayBuffer>, realm: vm.Context,
           if (error instanceof SyntaxError) return true;
           throw error;
         }
+      },
+      used_size(element: number, border: number) {
+        const name = read() as string;
+        guarded(() => worker.usedSize(object(element) as Element, name, !!border));
       },
       supports(element: number) {
         const [attribute, keyword] = [read(0), read(1)] as string[];
