@@ -5,10 +5,11 @@ use crate::{
     restyle::{Restyle, SheetHistory},
     served_documents,
     served_inputs::{ServedInput, ServedInputs, ask, digest},
-    served_texts::{PackedText, ServedTexts},
+    served_texts::{PackedText, ServedTexts, as_before, imported},
 };
 use std::{
     collections::{BTreeMap, BTreeSet},
+    ops::Range,
     sync::{Arc, Mutex, MutexGuard, PoisonError},
 };
 use url::Url;
@@ -168,37 +169,23 @@ impl ServedChanges {
     }
 
     /// Finds the texts that a page `loaded` before anybody else looked at them. When such a file
-    /// differs from its answer in `now` only in the addresses that it imports, those of the page
+    /// differs from its answer in `now` only in the addresses that it names, those of the page
     /// give the text with the digest that the page had.
     fn keep_as_loaded(&self, loaded: &ServedInputs, now: &ServedInputs) {
-        fn file(input: &ServedInput) -> &str {
-            input.url.split('?').next().unwrap_or_default()
-        }
-        let mut texts = self.texts.lock();
         for (input, now) in now {
             let (Some(Some(before)), Some(now)) = (loaded.get(input), now) else {
                 continue;
             };
-            if input.destination != "script" || before == now || texts.knows(before) {
-                continue;
-            }
-            let others = |written: &str| -> Vec<String> {
-                let Some(import) = input.import(written) else {
-                    return Vec::new();
-                };
-                let path = written.split('?').next().unwrap_or_default();
-                let versions = loaded.keys().filter(|it| {
-                    it.destination == import.destination
-                        && it.url != import.url
-                        && file(it) == file(&import)
-                });
-                versions
-                    .map(|it| format!("{path}{}", &it.url[file(it).len()..]))
-                    .collect()
+            let now = {
+                let texts = self.texts.lock();
+                texts.text(now).filter(|_| !texts.knows(before))
             };
-            let text = texts.as_before(now, others, |text| digest(text.as_bytes()) == *before);
+            let text = now.and_then(|now| {
+                let addresses = addresses(input, &now, loaded)?;
+                as_before(&now, addresses, |text| digest(text.as_bytes()) == *before)
+            });
             if let Some(text) = text.and_then(|text| PackedText::new(text.as_bytes())) {
-                texts.keep(before.clone(), text);
+                self.texts.lock().keep(before.clone(), text);
             }
         }
     }
@@ -324,6 +311,46 @@ impl ServedChanges {
             _ => None,
         }
     }
+}
+
+/// Where the `text` of `input` names other files, and how it would name what was `loaded` of each
+/// by another address.
+fn addresses(
+    input: &ServedInput,
+    text: &str,
+    loaded: &ServedInputs,
+) -> Option<Vec<(Range<usize>, Vec<String>)>> {
+    let named: Vec<_> = match input.destination.as_str() {
+        "script" => {
+            let places = imported(text)?.into_iter();
+            places
+                .map(|at| (at.clone(), input.import(&text[at])))
+                .collect()
+        }
+        "document" => {
+            let links = served_documents::addresses(text)?.into_iter();
+            links.map(|(at, link)| (at, input.linked(&link))).collect()
+        }
+        _ => return None,
+    };
+    let file = |url: &str| url.split('?').next().map_or(0, str::len);
+    let others = |at: &Range<usize>, named: ServedInput| -> Vec<String> {
+        let written = &text[at.clone()];
+        let path = &written[..file(written)];
+        let versions = loaded.keys().filter(|it| {
+            it.destination == named.destination
+                && it.url != named.url
+                && it.url[..file(&it.url)] == named.url[..file(&named.url)]
+        });
+        versions
+            .map(|it| format!("{path}{}", &it.url[file(&it.url)..]))
+            .collect()
+    };
+    let named = named.into_iter().map(|(at, named)| {
+        let others = named.map_or_else(Vec::new, |named| others(&at, named));
+        (at, others)
+    });
+    Some(named.collect())
 }
 
 #[cfg(test)]

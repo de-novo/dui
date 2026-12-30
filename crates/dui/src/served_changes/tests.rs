@@ -262,6 +262,33 @@ fn a_file_that_only_names_another_version_is_known_by_what_the_page_loaded() {
 }
 
 #[test]
+fn a_document_that_only_names_another_version_is_known_by_what_the_page_loaded() {
+    let document = |version: &str, text: &str| {
+        format!("<!doctype html><script type=module src=\"/main.js{version}\"></script>{text}")
+    };
+    let server = Server::new(&[("/", &document("?t=3", "")), ("/main.js", "start()")]);
+    let is_new = |text: &str| {
+        let page = ServedInput {
+            url: server.origin.to_string(),
+            destination: "document".to_owned(),
+        };
+        let digest = |text: &str| Some(digest(text.as_bytes()));
+        let loaded = ServedInputs::from([
+            (page.clone(), digest(text)),
+            (server.script("/main.js"), digest("start()")),
+        ]);
+        let mut changes = ServedChanges::default();
+        let mut now = changes.now(&server.origin, &loaded).expect("answers");
+        now.retain(|input, _| *input == page);
+        let new = changes.new_programs(&server.origin, &loaded, now);
+        !new.expect("answers").is_empty()
+    };
+    assert!(!is_new(&document("", "")));
+    assert!(is_new(&document("", "<p>more</p>")));
+    assert!(is_new(&document("?t=1", "")), "the page did not load that");
+}
+
+#[test]
 fn an_import_of_something_else_is_a_change() {
     let server = Server::new(&[
         ("/main.js", "import \"/a.js\""),
