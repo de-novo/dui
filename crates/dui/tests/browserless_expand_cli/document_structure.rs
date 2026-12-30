@@ -32,10 +32,8 @@ const PAGES: [(&str, Result<[&str; 3], &str>); 9] = [
         "script-order",
         Ok(["order: head, body", "state: interactive", "folder: /"]),
     ),
-    (
-        "head-only",
-        Err("the static document has no shipped body markup"),
-    ),
+    // Its script finds a body here already, unlike in Chrome (#2812).
+    ("head-only", Ok(["order: ", "state: loading", "folder: /"])),
     ("cut-short", Err("cannot parse HTML document completely")),
     ("repeated-src", Err("cannot parse HTML document completely")),
 ];

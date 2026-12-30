@@ -215,3 +215,42 @@ fn a_denied_link_keeps_the_visit_that_led_to_it() {
     assert_eq!(graph["gaps"][0]["at"]["visit"], 1);
     assert_eq!(graph["gaps"][1]["reason"], "unvisited");
 }
+
+/// After the address changes, no layout of the page can be asked for. The checks of these visits
+/// get the settled boxes from a second run, as on a page from a server.
+#[test]
+fn a_path_that_changes_the_address_has_the_visits_of_the_page_from_a_server() {
+    let mut app = App::entry("history.html", "history.ts");
+    let mut input = plan();
+    input["states"]["default"]["execution"]["replay"]["steps"]
+        .as_array_mut()
+        .expect("steps")
+        .truncate(3);
+    #[cfg(unix)]
+    app.count_workers();
+    let built = app.explore(&input, 1, 1);
+    #[cfg(unix)]
+    assert_eq!(app.workers(), 3);
+    let root = app.root.path();
+    fs::write(root.join("case.json"), input.to_string()).expect("inputs");
+    let server = live::Server::start(&app, None);
+    let explored = [
+        "--explore",
+        "--explore-depth",
+        "1",
+        "--explore-runs",
+        "1",
+        "--out",
+        "graph.json",
+    ];
+    live::success(live::expand(&app, &server.origin, (390, 844), &explored));
+    let served = report_json(&root.join("graph.json"));
+    assert_eq!(built["transitions"].as_array().expect("moves").len(), 3);
+    for part in ["configurations", "transitions", "failed", "gaps"] {
+        assert_eq!(built[part], served[part], "{part}");
+    }
+    assert_eq!(
+        built["replays"][0]["trace"]["pages"],
+        served["replays"][0]["trace"]["pages"]
+    );
+}

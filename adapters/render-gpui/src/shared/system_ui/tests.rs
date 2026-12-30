@@ -139,7 +139,7 @@ fn an_explicit_face_or_an_earlier_generic_keeps_its_advance() {
             "-apple-system",
             "",
         ] {
-            let (_, _, used) = shape(system, "ABC", &style(stack), true, None);
+            let (_, _, used) = shape(system, "ABC", (&style(stack), 1.0), true, None);
             assert_eq!(used, Substitution::None, "{stack}");
         }
         for stack in [
@@ -147,12 +147,12 @@ fn an_explicit_face_or_an_earlier_generic_keeps_its_advance() {
             "missing, SYSTEM-UI",
             "ui-sans-serif, system-ui",
         ] {
-            let (_, _, used) = shape(system, "ABC", &style(stack), true, None);
+            let (_, _, used) = shape(system, "ABC", (&style(stack), 1.0), true, None);
             assert_eq!(used, Substitution::PackagedAdvance, "{stack}");
         }
-        let (_, _, native) = shape(system, "ABC", &style("system-ui"), false, None);
+        let (_, _, native) = shape(system, "ABC", (&style("system-ui"), 1.0), false, None);
         assert_eq!(native, Substitution::None);
-        let (_, _, cjk) = shape(system, "水", &style("system-ui"), true, None);
+        let (_, _, cjk) = shape(system, "水", (&style("system-ui"), 1.0), true, None);
         assert_eq!(cjk, Substitution::None);
     });
 }
@@ -171,11 +171,13 @@ fn a_measured_keyword_can_change_the_break_without_changing_the_packaged_face() 
             let mut line = web_line::shape(system, text, 16.0, &runs);
             let original = line.clone();
             assert_eq!(
-                apply(&mut line, &ranges, id, &request.font, |_| Some(width)),
+                apply(&mut line, &ranges.keyword, id, &request.font, |_| Some(
+                    width
+                )),
                 Substitution::HostAdvance
             );
             assert_eq!(line.width, px(width));
-            let (_, named, used) = shape(system, text, &style("Roboto"), true, None);
+            let (_, named, used) = shape(system, text, (&style("Roboto"), 1.0), true, None);
             assert_eq!(named.width, original.width);
             assert_eq!(used, Substitution::None);
             assert_eq!(line.runs[0].font_id, original.runs[0].font_id);
@@ -202,7 +204,7 @@ fn missing_or_mixed_measurements_keep_the_shaped_width_and_one_reason() {
             Some(f32::NAN),
             Some(f32::INFINITY),
         ] {
-            let reason = apply(&mut line, &ranges, id, &request.font, |_| value);
+            let reason = apply(&mut line, &ranges.keyword, id, &request.font, |_| value);
             assert_eq!(reason, Substitution::PackagedAdvance);
             reason.report(&mut report);
         }
@@ -227,7 +229,7 @@ fn missing_or_mixed_measurements_keep_the_shaped_width_and_one_reason() {
         let mut styled = request.font.clone();
         styled.variant_numeric = Some("tabular-nums".into());
         assert_eq!(
-            apply(&mut line, &ranges, id, &styled, |_| panic!(
+            apply(&mut line, &ranges.keyword, id, &styled, |_| panic!(
                 "numeric feature"
             )),
             Substitution::PackagedAdvance
@@ -235,7 +237,7 @@ fn missing_or_mixed_measurements_keep_the_shaped_width_and_one_reason() {
         assert_eq!(
             apply(
                 &mut line,
-                &ranges,
+                &ranges.keyword,
                 gpui::FontId(usize::MAX),
                 &request.font,
                 |_| panic!("fallback")
@@ -243,5 +245,49 @@ fn missing_or_mixed_measurements_keep_the_shaped_width_and_one_reason() {
             Substitution::None
         );
         assert_eq!(line.width, before);
+    });
+}
+
+/// The painter gives the size on the card. The host spaces a small text of its own wider, so
+/// it has to be asked for the size of the page.
+#[test]
+fn a_zoomed_line_keeps_the_places_of_its_glyphs() {
+    use dui_core::source_model::{FontVariationAxis, FontVariationAxisOrigin as Origin};
+    with_system(true, |system| {
+        let mut page = style("system-ui");
+        page.font.variation_axes = vec![FontVariationAxis {
+            tag: "opsz".into(),
+            value: 16.0,
+            origin: Origin::OpticalSizing,
+        }];
+        let line_at = |style: &TextStyle, zoom: f32| {
+            let mut style = style.clone();
+            style.font.size *= f64::from(zoom);
+            shape(&system, "Search", (&style, zoom), true, None)
+        };
+        let near = |one: gpui::Pixels, other: gpui::Pixels| f32::from(one - other).abs() < 1e-3;
+        for zoom in [0.25, 0.61, 0.74, 0.89, 1.0, 1.5] {
+            let (_, line, used) = line_at(&page, zoom);
+            assert_eq!(used, Substitution::HostAdvance, "{zoom}");
+            assert!(near(line.width, px(50.515625 * zoom)), "{zoom}: {line:?}");
+            assert!(near(line.font_size, px(16.0 * zoom)), "{zoom}: {line:?}");
+            let (_, whole, _) = line_at(&page, 1.0);
+            assert!(near(line.ascent, whole.ascent * zoom), "{zoom}: {line:?}");
+            for at in 0..6 {
+                let place = whole.x_for_index(at) * zoom;
+                assert!(near(line.x_for_index(at), place), "{zoom}: {line:?}");
+            }
+            // Another font is shaped at the size on the card, as before.
+            let named = style("Roboto");
+            let (runs, line, _) = line_at(&named, zoom);
+            let mut painted = named.clone();
+            painted.font.size *= f64::from(zoom);
+            let size = text_font::glyph_size(&painted, true);
+            let plain = web_line::shape(&system, "Search", size, &runs);
+            assert_eq!(line.width, plain.width, "{zoom}");
+            for at in 0..6 {
+                assert_eq!(line.x_for_index(at), plain.x_for_index(at), "{zoom}");
+            }
+        }
     });
 }

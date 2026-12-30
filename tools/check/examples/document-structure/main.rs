@@ -32,20 +32,20 @@ const PAGES: [(&str, Option<&str>); 9] = [
     ("base-first", None),
     ("base-after-script", None),
     ("script-order", None),
-    (
-        "head-only",
-        Some("the static document has no shipped body markup"),
-    ),
+    ("head-only", None),
     ("cut-short", Some(UNREADABLE)),
     ("repeated-src", Some(UNREADABLE)),
 ];
 
 /// Pages whose document after loading is known to differ from Chrome, with the issue. An entry
 /// goes when the difference is gone.
-const KNOWN: [(&str, &str); 1] = [(
-    "base-after-script",
-    "https://github.com/de-novo/dui/issues/2812",
-)];
+const KNOWN: [(&str, &str); 2] = [
+    (
+        "base-after-script",
+        "https://github.com/de-novo/dui/issues/2812",
+    ),
+    ("head-only", "https://github.com/de-novo/dui/issues/2812"),
+];
 
 /// The elements below `node` with their attributes, as `outline` of the pages writes them.
 const OUTLINE: &str = r#"(() => {

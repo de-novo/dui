@@ -1,74 +1,20 @@
-// Source maps of the build, decoded lazily for provenance.
+// Source maps of the build, decoded lazily for provenance. Rust holds the decoded places.
 import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { insideRoot, readArtifact } from '../host/artifacts.mjs';
 import { projectRoot } from '../host/options.mts';
 import { servedAt } from '../network/served-origin.mts';
+import { putUnits, readUnits, rules } from '../worker-rules.mts';
 
 const sourceMapCache = new Map();
-const BASE64_CHARS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
-const VLQ_SHIFTS = BASE64_CHARS.split('').reduce((out, char, index) => {
-  out.set(char, index);
-  return out;
-}, new Map());
-function decodeVlq(text, position, end) {
-  let result = 0;
-  let shift = 0;
-  let continuation = true;
-  while (continuation && position.index < end) {
-    const digit = VLQ_SHIFTS.get(text[position.index++]);
-    if (digit === undefined) throw new Error('invalid source-map VLQ digit');
-    continuation = Boolean(digit & 32);
-    result += (digit & 31) << shift;
-    shift += 5;
-  }
-  const negative = result & 1;
-  result >>= 1;
-  return negative ? -result : result;
-}
-// Minified bundles can have millions of segments on the same generated line.
-// Store four numbers per segment, without splitting the row into strings or
-// allocating a growing JS array for every entry. NaN marks an unmapped span.
-const mappingStride = 4;
+const encodeInto = TextEncoder.prototype.encodeInto.bind(new TextEncoder());
 function decodeMappings(mappings) {
-  const lines = [];
-  let source = 0;
-  let originalLine = 0;
-  let originalColumn = 0;
-  const position = { index: 0 };
-  for (const lineText of mappings.split(';')) {
-    let generatedColumn = 0;
-    if (!lineText) {
-      lines.push(null);
-      continue;
-    }
-    let count = 1;
-    for (let i = 0; i < lineText.length; i++) {
-      if (lineText[i] === ',') count++;
-    }
-    const line = new Float64Array(count * mappingStride);
-    position.index = 0;
-    for (let i = 0; i < line.length; i += mappingStride) {
-      const comma = lineText.indexOf(',', position.index);
-      const end = comma < 0 ? lineText.length : comma;
-      generatedColumn += decodeVlq(lineText, position, end);
-      line[i] = generatedColumn;
-      if (position.index < end) {
-        source += decodeVlq(lineText, position, end);
-        originalLine += decodeVlq(lineText, position, end);
-        originalColumn += decodeVlq(lineText, position, end);
-        line[i + 1] = source;
-        line[i + 2] = originalLine;
-        line[i + 3] = originalColumn;
-      } else {
-        line[i + 1] = NaN;
-      }
-      position.index = end + 1; // Skip the optional name field.
-    }
-    lines.push(line);
-  }
-  return lines;
+  const length = Buffer.byteLength(mappings);
+  const address = rules.dui_source_map_input(length);
+  if (!address) return -1;
+  encodeInto(mappings, new Uint8Array(rules.memory.buffer, address, length));
+  return rules.dui_source_map_decode();
 }
 // ECMA-426 resolves a source against the address of its map. A server that serves the project by
 // the paths of its files, as development servers do, so names the file.
@@ -96,29 +42,23 @@ function normalizeMappedSource(sourceRoot, source, mapFile, address) {
       text = text.replace(/^[a-z][a-z0-9+.-]*:\/\//i, '');
     }
   }
-  if (rootText && !rootText.endsWith('/') && /^[^/]/.test(text) && !rootText.endsWith(':')) {
-    text = `/${text}`;
+  const folder = path.dirname(mapFile);
+  let first;
+  for (let index = 0; ; index += 1) {
+    putUnits(rootText + text + folder + (projectRoot ?? ''));
+    const length = rules.dui_source_path(index, rootText.length, text.length, folder.length);
+    if (!length) return first;
+    const candidate = readUnits(rules.dui_source_answer(), length);
+    if (existsSync(candidate)) return candidate;
+    first ??= candidate;
   }
-  const combined = rootText && !/^[a-z][a-z0-9+.-]*:/i.test(text)
-    ? `${rootText}${text}`
-    : text;
-  const cleaned = combined
-    .replace(/^webpack:\/\/\/(?:\.\/)?/, '')
-    .replace(/^webpack:\/\/(?:\.\/)?/, '')
-    .replace(/^vite:\/\/(?:\.\/)?/, '')
-    .replace(/^\.\//, '');
-  const candidates = [];
-  if (cleaned.startsWith('/')) candidates.push(path.normalize(cleaned));
-  candidates.push(path.resolve(path.dirname(mapFile), cleaned));
-  if (projectRoot) {
-    candidates.push(path.resolve(projectRoot, cleaned.replace(/^\/+/, '')));
-    const sourceIndex = cleaned.indexOf('/src/');
-    if (sourceIndex >= 0) candidates.push(path.resolve(projectRoot, cleaned.slice(sourceIndex + 1)));
-  }
-  for (const candidate of candidates) {
-    if (existsSync(candidate)) return path.normalize(candidate);
-  }
-  return path.normalize(candidates[0] ?? cleaned);
+}
+/** The path of `file` when the developer of this project wrote it, or null. */
+export function ownFile(file) {
+  if (!projectRoot) return null;
+  putUnits(projectRoot + file);
+  const length = rules.dui_source_own(projectRoot.length);
+  return length ? readUnits(rules.dui_source_answer(), length) : null;
 }
 function loadSourceMap(file) {
   const known = sourceMapCache.get(file);
@@ -151,8 +91,9 @@ function loadSourceMap(file) {
     if (mapText) {
       const map = JSON.parse(mapText);
       if (typeof map.mappings === 'string' && Array.isArray(map.sources)) {
-        decoded = {
-          lines: decodeMappings(map.mappings),
+        const id = decodeMappings(map.mappings);
+        if (id >= 0) decoded = {
+          id,
           sources: map.sources.map((sourceName) => normalizeMappedSource(map.sourceRoot ?? '', sourceName, mapFile, servedAt(key)?.url)),
         };
       }
@@ -165,27 +106,9 @@ function loadSourceMap(file) {
 }
 export function lookupOriginal(file, line, column) {
   const map = loadSourceMap(file);
-  const row = map?.lines?.[Math.max(0, line - 1)];
-  if (!row?.length) return null;
-  const generatedColumn = Math.max(0, column - 1);
-  let low = 0;
-  let high = row.length / mappingStride - 1;
-  let answer = -1;
-  while (low <= high) {
-    const middle = (low + high) >> 1;
-    if (row[middle * mappingStride] <= generatedColumn) {
-      answer = middle;
-      low = middle + 1;
-    } else {
-      high = middle - 1;
-    }
-  }
-  const offset = Math.max(0, answer) * mappingStride;
-  const source = row[offset + 1];
-  if (Number.isNaN(source)) return null;
-  return {
-    file: map.sources[source],
-    line: row[offset + 2] + 1,
-    column: row[offset + 3] + 1,
-  };
+  if (!map) return null;
+  const address = rules.dui_source_map_find(map.id, line, column);
+  if (!address) return null;
+  const [source, originalLine, originalColumn] = new Int32Array(rules.memory.buffer, address, 3);
+  return { file: map.sources[source], line: originalLine + 1, column: originalColumn + 1 };
 }
