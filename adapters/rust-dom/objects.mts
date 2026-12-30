@@ -1,6 +1,7 @@
 // The objects that a page holds, in the page's own realm. Only JavaScript can define them. What a
 // member does is decided in `crates/dui-dom`: this file passes values both ways.
 import vm from "node:vm";
+import type { HostRecord } from "../browserless-execute/host/observers.mts";
 
 export type Realm = Record<PropertyKey, any>;
 type Rust = { memory: WebAssembly.Memory } & Record<string, (...values: number[]) => number>;
@@ -10,6 +11,8 @@ export type Worker = {
   report(error: unknown): void;
   /** Calls `part`, and `end` in a later turn. No script may run at that moment. */
   collect(): void;
+  /** Runs a task of the document after those of the page that are due already. */
+  later(run: () => void): void;
   /** The page used an API that is not built. It can catch the error and go on. */
   refused(error: Error): void;
   /** Does what a click on this element does. */
@@ -22,6 +25,8 @@ export type Worker = {
   reload(): void;
   /** Moves in the history. `go_by` of the document does it. */
   traverse(delta: number): void;
+  /** How far the page is scrolled, to the right for 0 and down for 1. */
+  scroll(axis: number): number;
   /** Calls `fix_focus` in a later task. */
   loseFocus(): void;
 };
@@ -30,6 +35,7 @@ const [UNDEFINED, NULL, BOOLEAN, NUMBER, TEXT, OBJECT, HELD, FAILED, OBJECTS, TE
   0, 1, 2, 3, 4, 5, 6, 7, 8, 9,
 ];
 const NOTHING = 0xffffffff;
+const RECORD = [0, 1, 2, 3, 4, 5, 6];
 const SLOTS = 256;
 const LARGE = 1 << 16;
 /** A list of texts for Rust, or one of objects. */
@@ -146,7 +152,9 @@ export function createDocument(wasm: Uint8Array<ArrayBuffer>, realm: vm.Context,
 
   const rust = new WebAssembly.Instance(new WebAssembly.Module(wasm), {
     host: {
-      call(fn: number, self: number, count: number) {
+      call(fn: number, handle: number, count: number) {
+        // An import gets its numbers with a sign.
+        const self = handle >>> 0;
         const values = Array.from({ length: count }, (_, slot) => read(slot));
         const target = heldAt(fn) as Realm;
         guarded(() => {
@@ -178,9 +186,22 @@ export function createDocument(wasm: Uint8Array<ArrayBuffer>, realm: vm.Context,
       reload: () => guarded(() => worker.reload()),
       traverse: (delta: number) => guarded(() => worker.traverse(delta)),
       now: () => performance.now(),
+      scroll: (axis: number) => worker.scroll(axis),
       date: () => performance.timeOrigin + performance.now(),
       activate(element: number, event: number) {
         guarded(() => worker.activate(object(element), object(event)));
+      },
+      matches_pattern() {
+        const pattern = read(0) as string;
+        const value = read(1) as string;
+        try {
+          // Check the pattern alone before grouping it (HTML, the pattern attribute).
+          const expression = new RegExp(pattern, "v");
+          return new RegExp(`^(?:${expression.source})$`, "v").test(value);
+        } catch (error) {
+          if (error instanceof SyntaxError) return true;
+          throw error;
+        }
       },
       supports(element: number) {
         const [attribute, keyword] = [read(0), read(1)] as string[];
@@ -194,7 +215,7 @@ export function createDocument(wasm: Uint8Array<ArrayBuffer>, realm: vm.Context,
       queue(task: number, delay: number) {
         const run = () => void ask(() => rust.run(task));
         if (delay) global.setTimeout(run, delay);
-        else setTimeout(run, 0);
+        else worker.later(run);
       },
       throw: () => void (thrown = read()),
       lose_focus: () => worker.loseFocus(),
@@ -429,7 +450,12 @@ export function createDocument(wasm: Uint8Array<ArrayBuffer>, realm: vm.Context,
     start();
     let at = 0;
     for (let i = 0; i < values.length; i++) at = put(i, values[i], at);
-    run(values.length);
+    try {
+      run(values.length);
+    } catch (error) {
+      // Rust stopped in the middle, so its document can be half changed. No page can go on with it.
+      worker.refused(error as Error);
+    }
     return read();
   }
 
@@ -437,6 +463,8 @@ export function createDocument(wasm: Uint8Array<ArrayBuffer>, realm: vm.Context,
   function traps(handle: number, kind: number, named: boolean): ProxyHandler<object> {
     const isMap = names[kind] === "DOMStringMap";
     const writes = isMap || names[kind] === "Storage";
+    // A control with the name of a member hides it.
+    const hides = isMap || names[kind] === "HTMLFormElement";
     const index = (key: PropertyKey) =>
       typeof key === "string" && /^(0|[1-9]\d{0,9})$/.test(key) ? Number(key) : -1;
     const own = (target: object, key: PropertyKey): PropertyDescriptor | undefined => {
@@ -444,7 +472,7 @@ export function createDocument(wasm: Uint8Array<ArrayBuffer>, realm: vm.Context,
       const at = writes ? -1 : index(key);
       let value;
       if (at >= 0) value = ask(() => rust.at(handle, at));
-      else if (named && (isMap || !(key in target))) {
+      else if (named && (hides || !(key in target))) {
         value = ask(() => rust.named(handle), String(key));
       }
       if (value === undefined) return undefined;
@@ -524,6 +552,8 @@ export function createDocument(wasm: Uint8Array<ArrayBuffer>, realm: vm.Context,
         return Number(value) | 0;
       case "u":
         return Number(value) >>> 0;
+      case "e":
+        return Number(value);
       case "d": {
         const number = Number(value);
         if (!Number.isFinite(number)) {
@@ -783,6 +813,22 @@ export function createDocument(wasm: Uint8Array<ArrayBuffer>, realm: vm.Context,
     /** Calls one function of `wasm.rs` with values in the slots. */
     call: (name: string, handles: number[], ...values: unknown[]) =>
       ask(() => rust[name](...handles), ...values),
+    /** What an observer of the worker heard since the last time. No page holds these. */
+    heard: (observer: number): HostRecord[] =>
+      Array.from({ length: rust.hear(observer) }, () => {
+        rust.heard();
+        const [type, target, addedNodes, removedNodes, ...rest] = RECORD.map(read);
+        const [attributeName, attributeNamespace, oldValue] = rest;
+        return {
+          type,
+          target,
+          addedNodes,
+          removedNodes,
+          attributeName,
+          attributeNamespace,
+          oldValue,
+        };
+      }),
     /** Calls a member without the prototypes of the page. */
     member(owner: string, name: string, handle: number, ...values: unknown[]) {
       const key = `${owner}.${name}`;

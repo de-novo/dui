@@ -201,7 +201,7 @@ struct Placed {
 
 impl Placed {
     /// The glyphs of a line whose baseline starts at `(start, baseline)` in device pixels, or
-    /// `None` when the outlines of one are not known.
+    /// `None` when the outlines of one are not known. Emoji are pictures and are left out.
     fn new(
         line: &ShapedLine,
         fonts: &[(FontId, Font)],
@@ -218,14 +218,12 @@ impl Placed {
                 .and_then(|forms| forms.get(index))
                 .copied()
                 .unwrap_or_default();
-            let Some(found) = face(run, fonts, cx) else {
-                if run.glyphs.is_empty() {
-                    continue;
-                }
-                return None;
-            };
+            if run.glyphs.iter().all(|glyph| glyph.is_emoji) {
+                continue;
+            }
+            let found = face(run, fonts, cx)?;
             key.push_str(&format!("|{:?}{form:?}", run.font_id));
-            for glyph in &run.glyphs {
+            for glyph in run.glyphs.iter().filter(|glyph| !glyph.is_emoji) {
                 let x = start + f32::from(glyph.position.x) * device;
                 // Chrome starts a glyph at a quarter of a pixel.
                 let x = if exact {
@@ -407,7 +405,7 @@ fn row(exact: f32, free: bool) -> f32 {
 
 /// Draw the glyphs of a line in one color, those of [`Ink::Text`] exactly at their places and
 /// all others at the quarters of a pixel. Returns `false`, and draws nothing, when the
-/// outlines of a glyph are not known.
+/// outlines of a glyph are not known. The emoji of the line are left to the caller.
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn paint(
     line: &ShapedLine,

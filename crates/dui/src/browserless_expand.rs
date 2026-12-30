@@ -53,6 +53,7 @@ mod node_conversion;
 mod observed_redirect;
 mod page_errors;
 mod page_layout;
+mod page_rects;
 mod pending_requests;
 mod placed_files;
 mod prepare;
@@ -86,6 +87,7 @@ mod test_support;
 mod time_diagnostics;
 mod tree_validation;
 mod verification;
+mod verification_codes;
 mod visible;
 mod visual_rects;
 
@@ -95,13 +97,14 @@ pub(crate) use evidence_props::{
     EXECUTED_ASSET_PREFIX_PROP, EXECUTED_IMAGE_DIGEST_PROP, EXECUTED_IMAGE_PATH_PROP,
     EXECUTED_IMAGE_URL_PROP,
 };
+pub(crate) use page_rects::shown_rects;
 pub use prepare::{KeptDocument, ServedStep, prepare_model, served_model};
-pub(crate) use prepare::{StaysOpen, load_served_model};
+pub(crate) use prepare::{StaysOpen, build_changed, load_served_model};
 pub use request::{
     ExecuteOptions, ExecuteTimeSelection, ExecutionPreparation, PrepareModelRequest,
     PreparedExpansion,
 };
-pub(crate) use routes::normalize_route_path;
+pub(crate) use routes::{normalize_route_path, served_address};
 pub(crate) use runtime_stylesheets::KnownStylesheets;
 pub(crate) use selected_state::{layered_values, selected_state_name};
 pub use verification::{executed_verification, label_fallback, label_success};

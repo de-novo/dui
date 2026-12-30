@@ -10,6 +10,7 @@ mod models;
 mod output;
 mod platform;
 mod report;
+mod unparsed;
 mod verdicts;
 
 use args::Options;
@@ -38,6 +39,8 @@ fn main() -> Result<ExitCode> {
         println!("gpui-pictures platform --metric-lengths [--host NAME] [OPTIONS]");
         println!("gpui-pictures sizes MODELS");
         println!("{}", cells::USAGE);
+        println!("{}", cells::INHERIT_USAGE);
+        println!("{}", unparsed::USAGE);
         return Ok(ExitCode::SUCCESS);
     }
     if let [mode, options @ ..] = args.as_slice()
@@ -49,6 +52,16 @@ fn main() -> Result<ExitCode> {
         && mode == "cells"
     {
         cells::run(&repo, options)?;
+        return Ok(ExitCode::SUCCESS);
+    }
+    if let [mode, options @ ..] = args.as_slice()
+        && mode == "inherit"
+    {
+        cells::inherit(&repo, options)?;
+        return Ok(ExitCode::SUCCESS);
+    }
+    if args.len() == 1 && args[0] == "unparsed" {
+        unparsed::run()?;
         return Ok(ExitCode::SUCCESS);
     }
     if let [mode, models] = args.as_slice()
