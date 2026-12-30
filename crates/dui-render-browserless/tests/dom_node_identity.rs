@@ -417,9 +417,11 @@ setTimeout(() => {
             "log"
         ]
     );
-    assert_eq!(
-        result["tree"]["children"][1]["children"][6]["children"][0]["value"],
-        "before:title | attribute:title,#text:characterData,parent:childList,below:title | \
-         message:title | late:childList"
+    let html = result["html"].as_str().expect("html");
+    let log = "before:title | attribute:title,#text:characterData,parent:childList,below:title | \
+               message:title | late:childList";
+    assert!(
+        html.contains(&format!(r#"<pre id="log">{log}</pre>"#)),
+        "{html}"
     );
 }
