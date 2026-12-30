@@ -341,6 +341,7 @@ impl<'a> ServedDocument<'a> {
             model_path,
             loaded,
             repeated: Cell::new(known.replies.clone()),
+            has_heard: false,
             compact: (given.as_ref()).is_some_and(|given| given["compactFeedback"] == true),
             work: Work::new(model_path),
         })

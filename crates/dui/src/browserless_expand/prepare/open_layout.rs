@@ -63,6 +63,8 @@ pub(super) struct OpenDocument<'a> {
     pub(super) loaded: &'a LoadedFonts,
     /// The answers of the execution that the opening page repeats; none any more once it is open.
     pub(super) repeated: Cell<Option<Arc<LiveReplies>>>,
+    /// The server said something since the opening began, so the page may be another one.
+    pub(super) has_heard: bool,
     /// The worker may ask for more, smaller documents.
     pub(super) compact: bool,
     pub(super) work: Work<'a>,
@@ -104,7 +106,7 @@ impl<'a> Work<'a> {
 
 impl OpenLayout for OpenDocument<'_> {
     fn begin(&mut self) {
-        self.repeated.set(None);
+        self.has_heard = true;
         let work = &mut self.work;
         work.replies = LiveReplies::new();
         work.spent = Duration::ZERO;
@@ -114,7 +116,17 @@ impl OpenLayout for OpenDocument<'_> {
 
     fn measure(&mut self, snapshot: &Value) -> Option<Value> {
         if let Some(repeated) = self.repeated.get_mut() {
-            return repeated.known(snapshot);
+            if !self.has_heard {
+                return repeated.known(snapshot);
+            }
+            // A server speaks of much that is no change, and a word may not cost the page a
+            // size that is still right.
+            if !repeated.files_are_unchanged() {
+                self.repeated.set(None);
+            } else if let Some(answer) = repeated.known(snapshot) {
+                self.loaded.lock().used = true;
+                return Some(answer);
+            }
         }
         if let Some(limit) = self.work.limit(self.context.is_cancelled()) {
             self.work.refused = Some(limit);

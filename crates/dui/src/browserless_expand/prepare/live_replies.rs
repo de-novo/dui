@@ -6,7 +6,7 @@ use super::super::{
     },
     probe_context::ProbeContext,
 };
-use crate::archive_text::FontSession;
+use crate::{archive_text::FontSession, expand_image_assets::FilesRead};
 use dui_core::source_model::SourceModel;
 use dui_expand::ExpandOptions;
 use serde_json::{Value, json};
@@ -63,6 +63,8 @@ pub(super) struct LiveReplies {
     rectangles: BTreeMap<[u8; 32], Option<Value>>,
     deliveries: BTreeMap<[u8; 32], Value>,
     shown_scripts: ShownScripts,
+    /// The files that the layouts took sizes from. Nothing when two of them saw different ones.
+    files: Option<FilesRead>,
     pub(super) compact_documents: bool,
 }
 
@@ -72,6 +74,7 @@ impl LiveReplies {
             rectangles: BTreeMap::new(),
             deliveries: BTreeMap::new(),
             shown_scripts: BTreeMap::new(),
+            files: Some(FilesRead::default()),
             compact_documents: true,
         }
     }
@@ -95,7 +98,8 @@ impl LiveReplies {
                 return None;
             }
             self.compact_documents &= compact;
-            let reply = measure();
+            let mut reply = measure();
+            self.remember_files(reply.as_mut());
             let key = keys.of_reply(&mut self.shown_scripts, reply.as_ref());
             let reply = reply.map(|reply| reply.boxes);
             self.rectangles.insert(key, reply.clone());
@@ -104,12 +108,26 @@ impl LiveReplies {
         if let Some(boxes) = keys.find(&self.shown_scripts, &self.deliveries) {
             return Some(boxes.clone());
         }
-        let reply = measure()?;
+        let mut reply = measure()?;
+        self.remember_files(Some(&mut reply));
         if self.deliveries.len() < DELIVERIES {
             let key = keys.of_reply(&mut self.shown_scripts, Some(&reply));
             self.deliveries.insert(key, reply.boxes.clone());
         }
         Some(reply.boxes)
+    }
+
+    fn remember_files(&mut self, reply: Option<&mut SnapshotBoxes>) {
+        if let Some(reply) = reply {
+            let read = std::mem::take(&mut reply.files);
+            self.files.take_if(|files| !files.add(read));
+        }
+    }
+
+    /// Whether no picture or font file changed since its layout. The key of a document says
+    /// nothing about them.
+    pub(super) fn files_are_unchanged(&self) -> bool {
+        self.files.as_ref().is_some_and(FilesRead::are_unchanged)
     }
 
     /// What a document with the same layout was answered. A page that repeats an execution gets
@@ -212,6 +230,7 @@ mod tests {
         SnapshotBoxes {
             boxes: json!({"/html[1]": {"width": 40.0}}),
             shown_scripts: Some(paths.collect()),
+            files: FilesRead::default(),
         }
     }
 
@@ -280,5 +299,27 @@ mod tests {
         );
         let other = replies.reply(&page(true, "a", "id=2"), false, || Some(laid_out(&[])));
         assert_eq!(other, Some(laid_out(&[]).boxes));
+    }
+
+    #[test]
+    fn a_changed_file_makes_the_answers_worthless() {
+        let folder = tempfile::tempdir().expect("a folder");
+        let font = folder.path().join("a.woff2");
+        let reads_the_font = || {
+            let mut reply = laid_out(&[]);
+            reply.files.remember(font.clone());
+            Some(reply)
+        };
+        for rectangle in [true, false] {
+            std::fs::write(&font, "first").expect("a font");
+            let mut replies = LiveReplies::new();
+            replies.reply(&page(rectangle, "a", ""), false, reads_the_font);
+            assert!(replies.files_are_unchanged());
+            std::fs::write(&font, "another").expect("a font");
+            assert!(!replies.files_are_unchanged());
+            // One more layout does not hide what the first one saw.
+            replies.reply(&page(rectangle, "b", ""), false, reads_the_font);
+            assert!(!replies.files_are_unchanged());
+        }
     }
 }

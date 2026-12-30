@@ -29,6 +29,8 @@ pub const PATIENCE: Duration = Duration::from_secs(60);
 #[derive(Clone, Default)]
 pub struct Server {
     files: Arc<Mutex<BTreeMap<String, Option<String>>>>,
+    /// The files that are no text.
+    bytes: Arc<Mutex<BTreeMap<String, Vec<u8>>>>,
     streams: Arc<Mutex<Vec<TcpStream>>>,
     /// Whether it tells all open pages of a file that it refuses, each time it is asked for.
     pub is_loud: Arc<AtomicBool>,
@@ -153,6 +155,16 @@ impl Server {
             streams.push(stream);
             return;
         }
+        let bytes = self.bytes.lock().expect("files").get(&path).cloned();
+        if let Some(bytes) = bytes {
+            let head = format!(
+                "HTTP/1.1 200 OK\r\ncontent-type: font/ttf\r\ncontent-length: {}\r\nconnection: close\r\n\r\n",
+                bytes.len()
+            );
+            let answer = [head.as_bytes(), &bytes].concat();
+            stream.write_all(&answer).unwrap_or_default();
+            return;
+        }
         let file = self.files.lock().expect("files").get(&path).cloned();
         let (status, text) = match file {
             Some(Some(text)) => ("200 OK", text.replace(EACH_LOAD, &load)),
@@ -270,6 +282,11 @@ impl Server {
     pub fn give(&self, path: &str, text: Option<String>) {
         let mut files = self.files.lock().expect("files");
         files.insert(path.to_owned(), text);
+    }
+
+    pub fn give_bytes(&self, path: &str, bytes: Vec<u8>) {
+        let mut files = self.bytes.lock().expect("files");
+        files.insert(path.to_owned(), bytes);
     }
 
     /// Lets everyone who asks for one of `paths` wait for the answer.
