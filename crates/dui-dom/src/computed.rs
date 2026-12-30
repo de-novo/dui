@@ -868,7 +868,7 @@ impl Dom {
         if let Some(known) = self.styles.seen.borrow().values.get(&key) {
             return known.clone();
         }
-        let value = self.work_out(own, name);
+        let value = self.work_out(own, name, false);
         self.styles
             .seen
             .borrow_mut()
@@ -876,7 +876,7 @@ impl Dom {
             .insert(key, value.clone());
         value
     }
-    fn work_out(&self, own: &Styled, name: &str) -> Answer<String> {
+    fn work_out(&self, own: &Styled, name: &str, for_offset: bool) -> Answer<String> {
         let matched = self.matched(own)?;
         let mut found = self.candidates(&matched, name);
         for logical in logical(name) {
@@ -940,6 +940,11 @@ impl Dom {
                 self.is_still(own, name, Some(&found.text))?;
             }
             return match part {
+                // Offset parents depend on whether a transform is present, even
+                // when its matrix is the identity. No used length is needed.
+                Part::Value(_, Some(text)) if for_offset => {
+                    Ok(text.trim_ascii().to_ascii_lowercase())
+                }
                 Part::Value(value, text) => self.value(own, name, value, text.as_deref()),
                 Part::Text(text) => Ok(text.clone()),
                 Part::Pending | Part::Unread => refuse(name, "a part of a shorthand"),
@@ -1649,11 +1654,53 @@ impl Dom {
             {
                 return Ok(Some(id));
             }
-            if self.computed(&parent, "transform")? != "none" {
+            if self.holds_positioned(&parent, position == "fixed")? {
                 return Ok(Some(id));
             }
         }
         Ok(None)
+    }
+
+    /// These containing blocks apply to fixed descendants as well as absolute ones.
+    fn holds_positioned(&self, parent: &Styled, fixed: bool) -> Answer<bool> {
+        const EFFECTS: &[&str] = &[
+            "transform",
+            "translate",
+            "rotate",
+            "scale",
+            "perspective",
+            "filter",
+            "backdrop-filter",
+        ];
+        for name in EFFECTS {
+            if self.work_out(parent, name, true)? != "none" {
+                return Ok(true);
+            }
+        }
+        if self.work_out(parent, "transform-style", true)? == "preserve-3d"
+            || self.work_out(parent, "content-visibility", true)? != "visible"
+        {
+            return Ok(true);
+        }
+        let contain = self.work_out(parent, "contain", true)?;
+        for word in contain.split_ascii_whitespace() {
+            match word {
+                "layout" | "paint" | "strict" | "content" => return Ok(true),
+                "none" | "size" | "style" | "inline-size" => {}
+                _ => return refuse("offsetParent", &format!("contain: {word}")),
+            }
+        }
+        let change = self.work_out(parent, "will-change", true)?;
+        for word in change.split(',').map(str::trim_ascii) {
+            match word {
+                "position" if !fixed => return Ok(true),
+                "position" | "auto" | "opacity" | "scroll-position" | "contents" | "top"
+                | "width" => {}
+                _ if EFFECTS.contains(&word) => return Ok(true),
+                _ => return refuse("offsetParent", &format!("will-change: {word}")),
+            }
+        }
+        Ok(false)
     }
 
     fn has_box(&self, own: &Styled) -> Answer<bool> {

@@ -1908,3 +1908,62 @@ fn an_arrow_acquires_the_popover_as_offset_parent_when_it_opens() {
     assert_eq!(get(arrow, "offsetParent"), Value::Object(popup));
     assert_eq!(get(popup, "offsetParent"), get(DOCUMENT, "body"));
 }
+
+#[test]
+fn static_ancestors_can_hold_both_absolute_and_fixed_boxes() {
+    for position in ["absolute", "fixed"] {
+        for (style, holds) in [
+            ("translate:10px", true),
+            ("rotate:0deg", true),
+            ("scale:1", true),
+            ("filter:blur(0px)", true),
+            ("backdrop-filter:blur(1px)", true),
+            ("perspective:20px", true),
+            ("content-visibility:auto", true),
+            ("transform-style:preserve-3d", true),
+            ("container-type:inline-size", false),
+            ("contain:paint", true),
+            ("contain:layout", true),
+            ("contain:content", true),
+            ("contain:size", false),
+            ("contain:style", false),
+            ("contain:inline-size", false),
+            ("will-change:opacity", false),
+            ("will-change:scroll-position", false),
+            ("will-change:contents", false),
+            ("will-change:top", false),
+            ("will-change:width", false),
+            ("will-change:filter", true),
+            ("will-change:opacity,transform", true),
+            ("will-change:position", position == "absolute"),
+            ("opacity:.5", false),
+            ("isolation:isolate", false),
+            ("clip-path:inset(0)", false),
+            ("mix-blend-mode:multiply", false),
+        ] {
+            start(&format!(
+                "<aside style='{style}'><div style='position:{position}'></div></aside>"
+            ));
+            let child = query("div");
+            let expected = if holds {
+                Some(query("aside"))
+            } else if position == "fixed" {
+                None
+            } else {
+                Some(query("body"))
+            };
+            assert_eq!(
+                dom(|d| d.offset_parent(child)).expect(style),
+                expected,
+                "{style} {position}"
+            );
+        }
+    }
+    start("<aside style='will-change:color'><div style='position:absolute'></div></aside>");
+    let child = query("div");
+    assert!(
+        dom(|d| d.offset_parent(child))
+            .expect_err("unmeasured")
+            .contains("will-change: color")
+    );
+}
