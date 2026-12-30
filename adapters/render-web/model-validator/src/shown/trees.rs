@@ -1,6 +1,6 @@
 //! The surroundings in which a value moves or changes something large. No part of them is text
 //! where the property does not need text.
-use super::{Decl, Node, Val, color, css, font, number, px, word};
+use super::{Decl, Node, Val, color, css, font, length, number, px, word};
 
 fn decls<const N: usize>(style: [(&'static str, Val); N]) -> Vec<Decl> {
     let of = |(property, value)| Decl { property, value };
@@ -462,8 +462,9 @@ pub fn field() -> Node {
             ("paddingStart", px(0.0)),
             ("paddingEnd", px(0.0)),
             ("fontSize", px(20.0)),
-            // The browser resets the line height of a field, which the model of a cell lacks.
+            // The browser resets both in a field, which the model of a cell lacks.
             ("lineHeight", px(24.0)),
+            ("color", color("#111111")),
             ("background", color(GREY)),
         ],
     );
@@ -675,6 +676,25 @@ pub fn moved() -> Node {
     root(vec![], vec![block("before", 60.0, 30.0, RED), target])
 }
 
+/// The last box moves under the target when that leaves the flow. The width of the target is
+/// 16px in the root, which holds an absolute box, and 39px or 144px in the page.
+pub fn out_of_flow() -> Node {
+    let target = node(
+        "target",
+        [
+            ("width", length(10.0, "percent")),
+            ("height", px(24.0)),
+            ("background", color(BLUE)),
+        ],
+    );
+    let boxes = vec![
+        block("before", 60.0, 30.0, RED),
+        target,
+        block("after", 80.0, 40.0, GREY),
+    ];
+    root(decls([("position", word("relative"))]), boxes)
+}
+
 /// The offsets start at the right edge of the root.
 pub fn from_right() -> Node {
     let target = with(
@@ -748,7 +768,7 @@ pub fn behind() -> Node {
         "target",
         [
             ("position", word("absolute")),
-            ("top", px(0.0)),
+            ("top", px(20.0)),
             ("left", px(0.0)),
             ("width", px(120.0)),
             ("height", px(60.0)),
@@ -759,7 +779,9 @@ pub fn behind() -> Node {
         block("second", 60.0, 30.0, BLUE),
         target,
     ];
-    root(decls([("position", word("relative"))]), boxes)
+    // Chrome blurs a box at the top edge of the page differently, so it lies below that edge.
+    let place = decls([("position", word("relative")), ("paddingTop", px(20.0))]);
+    root(place, boxes)
 }
 
 pub fn magnified() -> Node {
@@ -862,6 +884,10 @@ pub fn underline() -> Node {
 }
 
 pub fn cut_off() -> Node {
-    let more = decls([("overflowY", word("hidden")), ("maxLines", number(1.0))]);
+    let more = decls([
+        ("display", word("block")),
+        ("overflowY", word("hidden")),
+        ("maxLines", number(1.0)),
+    ]);
     words(more, "aaaa bbbb cccc dddd eee ff g")
 }

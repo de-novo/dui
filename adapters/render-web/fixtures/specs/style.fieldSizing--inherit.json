@@ -28,8 +28,8 @@
       "input": {
         "fontScale": 1.5
       },
-      "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; field-sizing: content\"><input value=\"Ag\" style=\"border-width: 0px; padding-top: 0px; padding-bottom: 0px; padding-inline-start: 0px; padding-inline-end: 0px; font-size: 20px; line-height: 24px; background-color: #bbbbbb; field-sizing: fixed; field-sizing: inherit\"></input></div>",
-      "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; field-sizing: content\"><input value=\"Ag\" style=\"border-width: 0px; padding-top: 0px; padding-bottom: 0px; padding-inline-start: 0px; padding-inline-end: 0px; font-size: 20px; line-height: 24px; background-color: #bbbbbb; field-sizing: fixed\"></input></div>",
+      "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; field-sizing: content\"><input value=\"Ag\" style=\"border-width: 0px; padding-top: 0px; padding-bottom: 0px; padding-inline-start: 0px; padding-inline-end: 0px; font-size: 20px; line-height: 24px; color: #111111; background-color: #bbbbbb; field-sizing: fixed; field-sizing: inherit\"></input></div>",
+      "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; field-sizing: content\"><input value=\"Ag\" style=\"border-width: 0px; padding-top: 0px; padding-bottom: 0px; padding-inline-start: 0px; padding-inline-end: 0px; font-size: 20px; line-height: 24px; color: #111111; background-color: #bbbbbb; field-sizing: fixed\"></input></div>",
       "actions": [],
       "assertions": [
         {
@@ -89,8 +89,8 @@
       "input": {
         "fontScale": 1.5
       },
-      "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; field-sizing: content\"><input value=\"Ag\" style=\"border-width: 0px; padding-top: 0px; padding-bottom: 0px; padding-inline-start: 0px; padding-inline-end: 0px; font-size: 20px; line-height: 24px; background-color: #bbbbbb; field-sizing: fixed; field-sizing: inherit\"></input></div>",
-      "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; field-sizing: content\"><input value=\"Ag\" style=\"border-width: 0px; padding-top: 0px; padding-bottom: 0px; padding-inline-start: 0px; padding-inline-end: 0px; font-size: 20px; line-height: 24px; background-color: #bbbbbb; field-sizing: fixed\"></input></div>",
+      "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; field-sizing: content\"><input value=\"Ag\" style=\"border-width: 0px; padding-top: 0px; padding-bottom: 0px; padding-inline-start: 0px; padding-inline-end: 0px; font-size: 20px; line-height: 24px; color: #111111; background-color: #bbbbbb; field-sizing: fixed; field-sizing: inherit\"></input></div>",
+      "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; field-sizing: content\"><input value=\"Ag\" style=\"border-width: 0px; padding-top: 0px; padding-bottom: 0px; padding-inline-start: 0px; padding-inline-end: 0px; font-size: 20px; line-height: 24px; color: #111111; background-color: #bbbbbb; field-sizing: fixed\"></input></div>",
       "actions": [],
       "assertions": [
         {

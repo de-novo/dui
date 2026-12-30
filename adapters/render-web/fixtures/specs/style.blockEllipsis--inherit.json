@@ -28,8 +28,8 @@
       "input": {
         "fontScale": 1.5
       },
-      "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111\"><div style=\"font-size: 20px; width: 150px; overflow-y: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 1\">aaaa bbbb cccc dddd eee ff g</div></div>",
-      "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111\"><div style=\"font-size: 20px; width: 150px; overflow-y: hidden; overflow-y: clip; max-height: calc(1 * 1lh)\">aaaa bbbb cccc dddd eee ff g</div></div>",
+      "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111\"><div style=\"font-size: 20px; width: 150px; display: block; overflow-y: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 1\">aaaa bbbb cccc dddd eee ff g</div></div>",
+      "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111\"><div style=\"font-size: 20px; width: 150px; display: block; overflow-y: hidden; overflow-y: clip; max-height: calc(1 * 1lh)\">aaaa bbbb cccc dddd eee ff g</div></div>",
       "actions": [],
       "assertions": [
         {
@@ -89,8 +89,8 @@
       "input": {
         "fontScale": 1.5
       },
-      "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111\"><div style=\"font-size: 20px; width: 150px; overflow-y: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 1\">aaaa bbbb cccc dddd eee ff g</div></div>",
-      "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111\"><div style=\"font-size: 20px; width: 150px; overflow-y: hidden; overflow-y: clip; max-height: calc(1 * 1lh)\">aaaa bbbb cccc dddd eee ff g</div></div>",
+      "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111\"><div style=\"font-size: 20px; width: 150px; display: block; overflow-y: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 1\">aaaa bbbb cccc dddd eee ff g</div></div>",
+      "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111\"><div style=\"font-size: 20px; width: 150px; display: block; overflow-y: hidden; overflow-y: clip; max-height: calc(1 * 1lh)\">aaaa bbbb cccc dddd eee ff g</div></div>",
       "actions": [],
       "assertions": [
         {

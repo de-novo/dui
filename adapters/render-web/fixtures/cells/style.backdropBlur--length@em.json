@@ -144,6 +144,25 @@
                 "end": 1
               }
             }
+          },
+          {
+            "property": "paddingTop",
+            "value": {
+              "kind": "length",
+              "value": 20.0,
+              "unit": "px"
+            },
+            "from": {
+              "syntax": "inline",
+              "text": "paddingTop: fixture",
+              "location": {
+                "file": "src/Fixture.tsx",
+                "line": 1,
+                "column": 1,
+                "start": 0,
+                "end": 1
+              }
+            }
           }
         ],
         "children": [
@@ -357,7 +376,7 @@
                 "property": "top",
                 "value": {
                   "kind": "length",
-                  "value": 0.0,
+                  "value": 20.0,
                   "unit": "px"
                 },
                 "from": {

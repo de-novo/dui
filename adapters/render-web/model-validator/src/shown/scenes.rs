@@ -215,6 +215,10 @@ fn boxes() -> Vec<Scene> {
             .only(&["auto", "hidden", "inherit", "scroll", "token"]),
         worded("overflowY", "visible", "hidden", trees::overflowing)
             .only(&["auto", "hidden", "inherit", "scroll", "token"]),
+        // The old check has every stage in one page, where an offset takes a fixed box out of
+        // its stage. Without one it stays there and still differs from `static`, as the next
+        // box moves up, and from `absolute`, as its width is a part of the page.
+        worded("position", "static", "relative", trees::out_of_flow).only(&["fixed"]),
         worded("position", "static", "relative", trees::moved),
         worded("visibility", "visible", "hidden", trees::plain).only(&["collapse", "inherit"]),
         scene("zIndex", number(0.0), number(3.0), trees::stacked)
