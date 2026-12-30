@@ -1,100 +1,99 @@
 # Routes of public apps on both documents of the worker. What comes back is the list of differences.
 export NEXT_TELEMETRY_DISABLED=1 ASTRO_TELEMETRY_DISABLED=1 NG_CLI_ANALYTICS=false npm_config_fund=false npm_config_audit=false COREPACK_ENABLE_STRICT=0 DUI_SKIP_CANVAS=1 npm_config_manage_package_manager_versions=false PNPM_CONFIG_MANAGE_PACKAGE_MANAGER_VERSIONS=false CARGO_PROFILE_DEV_DEBUG=0
-APPS="preact-www react-admin-demo solid-codeimage hoppscotch angular-realworld"; R=$PWD; W=$HOME/apps; export B=$HOME/r; export O=$B/run; mkdir -p $W $B/dist $O/w $O/h $OUT/logs; echo "head $(git rev-parse HEAD)"; nproc
+APPS="svelte-vite-takeka angular-coreui sveltekit-admin excalidraw frigate"; R=$PWD; W=$HOME/apps; export B=$HOME/r; export O=$B/run; mkdir -p $W $B/dist $O/w $O/h $OUT/logs; echo "head $(git rev-parse HEAD)"; nproc
 cat > $B/routes.tsv <<'T'
-0153	react-admin-demo	/		index.html	file
-0154	react-admin-demo	/stats		stats.html	file
-0155	react-admin-demo	/segments		index.html	file
-0156	hoppscotch	/		index.html	file
-0157	preact-www	/404/		404/index.html	served
-0158	preact-www	/about/project-goals/		about/project-goals/index.html	served
-0159	preact-www	/about/we-are-using/		about/we-are-using/index.html	served
-0160	preact-www	/blog/		blog/index.html	served
-0161	preact-www	/blog/introducing-signals/		blog/introducing-signals/index.html	served
-0162	preact-www	/blog/preact-11/		blog/preact-11/index.html	served
-0163	preact-www	/blog/preact-x/		blog/preact-x/index.html	served
-0164	preact-www	/blog/prerendering-preset-vite/		blog/prerendering-preset-vite/index.html	served
-0165	preact-www	/blog/signal-boosting/		blog/signal-boosting/index.html	served
-0166	preact-www	/blog/simplifying-islands-arch/		blog/simplifying-islands-arch/index.html	served
-0167	preact-www	/blog/website-redesign-competition/		blog/website-redesign-competition/index.html	served
-0168	preact-www	/blog/website-redesign-competition-winners/		blog/website-redesign-competition-winners/index.html	served
-0169	preact-www	/branding/		branding/index.html	served
-0170	preact-www	/guide/v10/api-reference/		guide/v10/api-reference/index.html	served
-0171	preact-www	/guide/v10/components/		guide/v10/components/index.html	served
-0172	preact-www	/guide/v10/context/		guide/v10/context/index.html	served
-0173	preact-www	/guide/v10/debugging/		guide/v10/debugging/index.html	served
-0174	preact-www	/guide/v10/differences-to-react/		guide/v10/differences-to-react/index.html	served
-0175	preact-www	/guide/v10/forms/		guide/v10/forms/index.html	served
-0176	preact-www	/guide/v10/getting-started/		guide/v10/getting-started/index.html	served
-0177	preact-www	/guide/v10/hooks/		guide/v10/hooks/index.html	served
-0178	preact-www	/guide/v10/no-build-workflows/		guide/v10/no-build-workflows/index.html	served
-0179	preact-www	/guide/v10/options/		guide/v10/options/index.html	served
-0180	preact-www	/guide/v10/preact-custom-element/		guide/v10/preact-custom-element/index.html	served
-0181	preact-www	/guide/v10/preact-iso/		guide/v10/preact-iso/index.html	served
-0182	preact-www	/guide/v10/preact-root-fragment/		guide/v10/preact-root-fragment/index.html	served
-0183	preact-www	/guide/v10/preact-testing-library/		guide/v10/preact-testing-library/index.html	served
-0184	preact-www	/guide/v10/refs/		guide/v10/refs/index.html	served
-0185	preact-www	/guide/v10/server-side-rendering/		guide/v10/server-side-rendering/index.html	served
-0186	preact-www	/guide/v10/signals/		guide/v10/signals/index.html	served
-0187	preact-www	/guide/v10/typescript/		guide/v10/typescript/index.html	served
-0188	preact-www	/guide/v10/unit-testing-with-enzyme/		guide/v10/unit-testing-with-enzyme/index.html	served
-0189	preact-www	/guide/v10/upgrade-guide/		guide/v10/upgrade-guide/index.html	served
-0190	preact-www	/guide/v10/web-components/		guide/v10/web-components/index.html	served
-0191	preact-www	/guide/v10/whats-new/		guide/v10/whats-new/index.html	served
-0192	preact-www	/guide/v11/api-reference/		guide/v11/api-reference/index.html	served
-0193	preact-www	/guide/v11/components/		guide/v11/components/index.html	served
-0194	preact-www	/guide/v11/context/		guide/v11/context/index.html	served
-0195	preact-www	/guide/v11/debugging/		guide/v11/debugging/index.html	served
-0196	preact-www	/guide/v11/differences-to-react/		guide/v11/differences-to-react/index.html	served
-0197	preact-www	/guide/v11/forms/		guide/v11/forms/index.html	served
-0198	preact-www	/guide/v11/getting-started/		guide/v11/getting-started/index.html	served
-0199	preact-www	/guide/v11/hooks/		guide/v11/hooks/index.html	served
-0200	preact-www	/guide/v11/no-build-workflows/		guide/v11/no-build-workflows/index.html	served
-0201	preact-www	/guide/v11/options/		guide/v11/options/index.html	served
-0202	preact-www	/guide/v11/preact-custom-element/		guide/v11/preact-custom-element/index.html	served
-0203	preact-www	/guide/v11/preact-iso/		guide/v11/preact-iso/index.html	served
-0204	preact-www	/guide/v11/preact-root-fragment/		guide/v11/preact-root-fragment/index.html	served
-0205	preact-www	/guide/v11/preact-testing-library/		guide/v11/preact-testing-library/index.html	served
-0206	preact-www	/guide/v11/refs/		guide/v11/refs/index.html	served
-0207	preact-www	/guide/v11/server-side-rendering/		guide/v11/server-side-rendering/index.html	served
-0208	preact-www	/guide/v11/signals/		guide/v11/signals/index.html	served
-0209	preact-www	/guide/v11/typescript/		guide/v11/typescript/index.html	served
-0210	preact-www	/guide/v11/upgrade-guide/		guide/v11/upgrade-guide/index.html	served
-0211	preact-www	/guide/v11/web-components/		guide/v11/web-components/index.html	served
-0212	preact-www	/guide/v8/api-reference/		guide/v8/api-reference/index.html	served
-0213	preact-www	/guide/v8/differences-to-react/		guide/v8/differences-to-react/index.html	served
-0214	preact-www	/guide/v8/extending-component/		guide/v8/extending-component/index.html	served
-0215	preact-www	/guide/v8/external-dom-mutations/		guide/v8/external-dom-mutations/index.html	served
-0216	preact-www	/guide/v8/forms/		guide/v8/forms/index.html	served
-0217	preact-www	/guide/v8/getting-started/		guide/v8/getting-started/index.html	served
-0218	preact-www	/guide/v8/linked-state/		guide/v8/linked-state/index.html	served
-0219	preact-www	/guide/v8/progressive-web-apps/		guide/v8/progressive-web-apps/index.html	served
-0220	preact-www	/guide/v8/switching-to-preact/		guide/v8/switching-to-preact/index.html	served
-0221	preact-www	/guide/v8/types-of-components/		guide/v8/types-of-components/index.html	served
-0222	preact-www	/guide/v8/unit-testing-with-enzyme/		guide/v8/unit-testing-with-enzyme/index.html	served
-0223	preact-www	/		index.html	served
-0224	preact-www	/repl/		repl/index.html	served
-0225	preact-www	/translation-score-table/		translation-score-table/index.html	served
-0226	preact-www	/tutorial/01-vdom/		tutorial/01-vdom/index.html	served
-0227	preact-www	/tutorial/02-events/		tutorial/02-events/index.html	served
-0228	preact-www	/tutorial/03-components/		tutorial/03-components/index.html	served
-0229	preact-www	/tutorial/04-state/		tutorial/04-state/index.html	served
-0230	preact-www	/tutorial/05-refs/		tutorial/05-refs/index.html	served
-0231	preact-www	/tutorial/06-context/		tutorial/06-context/index.html	served
-0232	preact-www	/tutorial/07-side-effects/		tutorial/07-side-effects/index.html	served
-0233	preact-www	/tutorial/08-keys/		tutorial/08-keys/index.html	served
-0234	preact-www	/tutorial/09-error-handling/		tutorial/09-error-handling/index.html	served
-0235	preact-www	/tutorial/10-links/		tutorial/10-links/index.html	served
-0236	preact-www	/tutorial/		tutorial/index.html	served
-0238	react-admin-demo	/#/login		index.html	file
-0395	solid-codeimage	/assets/blank		assets/blank.html	file
-0396	solid-codeimage	/		index.html	file
-0397	solid-codeimage	/404		index.html	file
-0402	angular-realworld	/		index.html	file
-0403	angular-realworld	/login		index.html	file
-0404	angular-realworld	/register		index.html	file
-0405	angular-realworld	/editor		index.html	file
-0406	angular-realworld	/settings		index.html	file
+0150	svelte-vite-takeka	/		index.html	file
+0151	excalidraw	/404		404.html	file
+0152	excalidraw	/		index.html	file
+0237	svelte-vite-takeka	/auth/login-v3		index.html	file
+0239	angular-coreui	/#/authentication/check-email		index.html	file
+0240	angular-coreui	/#/authentication/login		index.html	file
+0241	angular-coreui	/#/authentication/password/change		index.html	file
+0242	angular-coreui	/#/authentication/password/changed		index.html	file
+0243	angular-coreui	/#/authentication/password/reset		index.html	file
+0244	angular-coreui	/#/authentication/register		index.html	file
+0245	angular-coreui	/#/charts		index.html	file
+0246	angular-coreui	/#/components/accordion		index.html	file
+0247	angular-coreui	/#/components/alerts		index.html	file
+0248	angular-coreui	/#/components/badge		index.html	file
+0249	angular-coreui	/#/components/breadcrumb		index.html	file
+0250	angular-coreui	/#/components/button-group		index.html	file
+0251	angular-coreui	/#/components/buttons		index.html	file
+0252	angular-coreui	/#/components/cards		index.html	file
+0253	angular-coreui	/#/components/carousel		index.html	file
+0254	angular-coreui	/#/components/chip		index.html	file
+0255	angular-coreui	/#/components/chip-set		index.html	file
+0256	angular-coreui	/#/components/collapse		index.html	file
+0257	angular-coreui	/#/components/dropdowns		index.html	file
+0258	angular-coreui	/#/components/list-group		index.html	file
+0259	angular-coreui	/#/components/modals		index.html	file
+0260	angular-coreui	/#/components/navs-tabs		index.html	file
+0261	angular-coreui	/#/components/pagination		index.html	file
+0262	angular-coreui	/#/components/placeholders		index.html	file
+0263	angular-coreui	/#/components/popovers		index.html	file
+0264	angular-coreui	/#/components/progress		index.html	file
+0265	angular-coreui	/#/components/search-button		index.html	file
+0266	angular-coreui	/#/components/spinners		index.html	file
+0267	angular-coreui	/#/components/tables		index.html	file
+0268	angular-coreui	/#/components/tabs		index.html	file
+0269	angular-coreui	/#/components/toasts		index.html	file
+0270	angular-coreui	/#/components/tooltips		index.html	file
+0271	angular-coreui	/#/dashboard		index.html	file
+0272	angular-coreui	/#/error-pages/404		index.html	file
+0273	angular-coreui	/#/error-pages/500		index.html	file
+0274	angular-coreui	/#/forms/checks-radios		index.html	file
+0275	angular-coreui	/#/forms/chip-input		index.html	file
+0276	angular-coreui	/#/forms/floating-labels		index.html	file
+0277	angular-coreui	/#/forms/form-control		index.html	file
+0278	angular-coreui	/#/forms/input-group		index.html	file
+0279	angular-coreui	/#/forms/layout		index.html	file
+0280	angular-coreui	/#/forms/range		index.html	file
+0281	angular-coreui	/#/forms/select		index.html	file
+0282	angular-coreui	/#/forms/validation		index.html	file
+0283	angular-coreui	/#/icons/brands		index.html	file
+0284	angular-coreui	/#/icons/coreui-icons		index.html	file
+0285	angular-coreui	/#/icons/flags		index.html	file
+0286	angular-coreui	/#/widgets		index.html	file
+0287	sveltekit-admin	/billing	/client	billing/index.html	served
+0288	sveltekit-admin	/calendar	/client	calendar/index.html	served
+0289	sveltekit-admin	/cart	/client	cart/index.html	served
+0290	sveltekit-admin	/charts	/client	charts/index.html	served
+0291	sveltekit-admin	/components	/client	components/index.html	served
+0292	sveltekit-admin	/dashboard	/client	dashboard/index.html	served
+0293	sveltekit-admin	/forgot-password	/client	forgot-password/index.html	served
+0294	sveltekit-admin	/forms	/client	forms/index.html	served
+0295	sveltekit-admin	/icons	/client	icons/index.html	served
+0296	sveltekit-admin	/inbox	/client	inbox/index.html	served
+0297	sveltekit-admin	/kanban	/client	kanban/index.html	served
+0298	sveltekit-admin	/login	/client	login/index.html	served
+0299	sveltekit-admin	/orders	/client	orders/index.html	served
+0300	sveltekit-admin	/pricing	/client	pricing/index.html	served
+0301	sveltekit-admin	/profile	/client	profile/index.html	served
+0302	sveltekit-admin	/register	/client	register/index.html	served
+0303	sveltekit-admin	/settings	/client	settings/index.html	served
+0304	sveltekit-admin	/settings/appearance	/client	settings/appearance/index.html	served
+0305	sveltekit-admin	/settings/notifications	/client	settings/notifications/index.html	served
+0306	sveltekit-admin	/tables	/client	tables/index.html	served
+0307	sveltekit-admin	/tables/actions	/client	tables/actions/index.html	served
+0308	sveltekit-admin	/tables/basic	/client	tables/basic/index.html	served
+0309	sveltekit-admin	/tables/filters	/client	tables/filters/index.html	served
+0310	sveltekit-admin	/tables/pagination	/client	tables/pagination/index.html	served
+0311	sveltekit-admin	/tables/search	/client	tables/search/index.html	served
+0312	sveltekit-admin	/tables/selection	/client	tables/selection/index.html	served
+0313	sveltekit-admin	/tables/server	/client	tables/server/index.html	served
+0314	sveltekit-admin	/tables/states	/client	tables/states/index.html	served
+0315	sveltekit-admin	/templates	/client	templates/index.html	served
+0316	sveltekit-admin	/templates/dashboard	/client	templates/dashboard/index.html	served
+0317	sveltekit-admin	/templates/detail	/client	templates/detail/index.html	served
+0318	sveltekit-admin	/templates/form	/client	templates/form/index.html	served
+0319	sveltekit-admin	/templates/list	/client	templates/list/index.html	served
+0320	sveltekit-admin	/templates/settings	/client	templates/settings/index.html	served
+0321	sveltekit-admin	/users	/client	users/index.html	served
+0407	frigate	/		index.html	file
+0408	frigate	/review		index.html	file
+0409	frigate	/export		index.html	file
+0410	frigate	/settings		index.html	file
+0411	frigate	/login		login.html	file
 T
 cat > $B/srv.mjs <<'T'
 // srv.mjs DIR PORT: a built static site at clean addresses
