@@ -8,6 +8,7 @@ struct Counts {
     proven: usize,
     host_proven: usize,
     differs: usize,
+    failed: usize,
     chrome: usize,
     web_not_drawn: usize,
     web_unproven: usize,
@@ -42,6 +43,7 @@ fn counts(cells: &[Value]) -> Result<Counts> {
             {
                 c.host_proven += 1
             }
+            (_, Some("picture-check-failed")) => c.failed += 1,
             (_, Some("assertion-failed")) => {
                 c.differs += 1;
                 let id = cell["cell"].as_str().ok_or("missing cell")?;
@@ -85,6 +87,7 @@ pub fn update(check: bool) -> Result {
         proven,
         host_proven,
         differs,
+        failed,
         chrome,
         web_not_drawn,
         web_unproven,
@@ -121,6 +124,7 @@ pub fn update(check: bool) -> Result {
                     host_proven = host_proven,
                     all_proven = all_proven,
                     differs = differs,
+                    failed = failed,
                     not_proven = not_proven,
                     placeholder = placeholder,
                     chrome = chrome,

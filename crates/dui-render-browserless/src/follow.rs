@@ -288,7 +288,7 @@ fn take_facts(
             Some((Fact::Renewed, _)) => return Ok(FollowEnd::Renewed),
             Some((Fact::Heard(_) | Fact::Listens | Fact::Resizes, _)) | None => None,
         };
-        let listens = said.listens.then_some(FollowStep::Listens);
+        let listens = said.listens.map(FollowStep::Listens);
         let heard = said.heard.map(FollowStep::Heard);
         let computing = said.computing.filter(|over| !over.load(Ordering::SeqCst));
         let computing = computing.map(|over| FollowStep::Computing {
@@ -320,7 +320,7 @@ fn take_facts(
 struct Said {
     last: Option<(Fact, FollowRevision)>,
     /// The page listens since then. Nothing that comes later makes that old.
-    listens: bool,
+    listens: Option<FollowRevision>,
     /// The page takes in something that came after it.
     heard: Option<Words>,
     /// It computes for long over that, until the flag is set.
@@ -371,7 +371,7 @@ impl Said {
             Notice::Worker(fact, revision) => (fact, revision),
         };
         match fact {
-            Fact::Listens => self.listens = true,
+            Fact::Listens => self.listens = Some(revision),
             Fact::Resizes => {}
             Fact::Heard(words) => {
                 // Two batches without a result between them say something new when one does.
@@ -991,7 +991,11 @@ mod tests {
             facts
                 .into_iter()
                 .for_each(|fact| said.add(Notice::Worker(fact, queue.batch())));
-            (said.last.is_some(), said.listens, said.heard.is_some())
+            (
+                said.last.is_some(),
+                said.listens.is_some(),
+                said.heard.is_some(),
+            )
         };
         assert_eq!(said(vec![HEARD]), (false, false, true));
         assert_eq!(said(vec![HEARD, Fact::Listens]), (false, true, true));

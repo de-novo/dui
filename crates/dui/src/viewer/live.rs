@@ -7,6 +7,7 @@ mod kept;
 mod map;
 mod missed;
 mod page;
+mod quiet;
 mod repair;
 mod rest;
 mod saves;
@@ -26,6 +27,7 @@ use crate::{
 use dui_ports::Words;
 use kept::Restylable;
 use map::Map;
+use quiet::Quiet;
 use screens::{Note, Screens};
 use selections::Selections;
 use serde_json::{Value, json};
@@ -44,6 +46,9 @@ use views::Views;
 const LONG_POLL: Duration = Duration::from_secs(8);
 /// How often to look whether a viewer is still there.
 const VIEWER_CHECK: Duration = Duration::from_secs(10);
+
+/// How often to look whether a document may be asked for.
+const QUIET_CHECK: Duration = Duration::from_millis(100);
 
 /// The run and the size that a viewer shows.
 #[derive(Clone, Debug, PartialEq)]
@@ -97,6 +102,7 @@ struct Inner {
     changed: Condvar,
     /// What the server gave before.
     texts: SharedTexts,
+    quiet: Quiet,
 }
 
 struct LiveState {
@@ -318,7 +324,10 @@ impl LiveServer {
 impl Drawn {
     fn new(common: &Arc<Common>, frame: Frame, source: ScreenSource) -> Self {
         let state = LiveState::new(source.names(), common.next_revision());
+        let session = &source.session;
+        let quiet = Quiet::expecting(session.project(), &session.source_root());
         let inner = Arc::new(Inner {
+            quiet,
             common: Arc::clone(common),
             frame,
             source,
@@ -438,8 +447,8 @@ impl LiveState {
         self.page = Openness::Opening;
     }
 
-    /// The shown page heard the server. What that changes is known when it took it in; what it
-    /// means for the other screens can be looked at already, unless it can be an echo.
+    /// The shown page heard the server. What that changes is known when it took it in, and what it
+    /// means for the other screens is looked at after that.
     fn server_heard(&mut self, words: Words) {
         let now = Instant::now();
         let is_repeated = words == Words::Repeated;
@@ -547,6 +556,24 @@ impl Inner {
             "map": state.map.report(since),
             "routes": state.routes,
         }))
+    }
+
+    /// Takes in what a page `loaded`, for what it says about the server.
+    fn learn(&self, loaded: &ServedInputs) {
+        let session = &self.source.session;
+        self.quiet
+            .learn(loaded, || session.source_root().into_boxed_path());
+    }
+
+    /// Waits until a document may be asked for. False when that is not wanted any more.
+    fn wait_for_quiet(&self, is_wanted: &dyn Fn() -> bool) -> bool {
+        while is_wanted() {
+            if self.quiet.may_ask() {
+                return true;
+            }
+            thread::sleep(QUIET_CHECK);
+        }
+        false
     }
 
     /// Says from now on what the shown page did not hear. Only something else is news for the

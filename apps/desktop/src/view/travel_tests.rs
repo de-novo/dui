@@ -114,12 +114,8 @@ impl Desk {
 
     fn frame(&mut self) {
         self.cx.run_until_parked();
-        self.cx
-            .update_window(self.handle, |_, window, cx| {
-                window.render_frame(cx);
-                window.render_frame(cx);
-            })
-            .expect("frame");
+        snapshot::settle(&mut self.cx, self.handle, &self.view).expect("cards");
+        snapshot::render_frame(&mut self.cx, self.handle).expect("frame");
     }
 
     fn press(&mut self, keys: &str) -> (usize, (usize, usize)) {

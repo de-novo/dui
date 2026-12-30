@@ -282,6 +282,10 @@ impl Restylable for Page {
         self.1
     }
 
+    fn renew(&self, _: &std::sync::atomic::AtomicBool) -> Result<(), String> {
+        unreachable!("the tests open")
+    }
+
     fn follow(&self, _: StaysOpen, _: bool, _: TakeStep<'_>) -> Result<FollowEnd, String> {
         unreachable!("the tests open")
     }

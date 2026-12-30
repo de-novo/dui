@@ -44,6 +44,16 @@ pub struct Server {
     gate: Arc<(Mutex<Gate>, Condvar)>,
     /// How long dui waits after a save before it loads the page afresh.
     fresh_load_after: Arc<Mutex<Option<Duration>>>,
+    /// The updates that it keeps for the open pages. It drops them when anybody asks for a
+    /// document, which has all of them already, and answers for a dropped one with an empty text.
+    kept: Arc<Mutex<Kept>>,
+}
+
+#[derive(Default)]
+struct Kept {
+    updates: BTreeSet<String>,
+    announced: Option<Instant>,
+    soonest: Option<Duration>,
 }
 
 /// Where pages wait until one after another is let through. What dui itself asks for passes.
@@ -152,6 +162,16 @@ impl Server {
             return;
         }
         let file = self.files.lock().expect("files").get(&path).cloned();
+        if matches!(&file, Some(Some(text)) if text.starts_with("<!doctype html>")) {
+            let mut kept = self.kept.lock().expect("kept updates");
+            let since = kept.announced.map(|announced| announced.elapsed());
+            kept.soonest = kept.soonest.into_iter().chain(since).min();
+            let dropped = std::mem::take(&mut kept.updates);
+            drop(kept);
+            for update in dropped {
+                self.give(&update, Some(String::new()));
+            }
+        }
         let (status, text) = match file {
             Some(Some(text)) => ("200 OK", text),
             Some(None) => {
@@ -269,6 +289,22 @@ impl Server {
                 thread::sleep(Duration::from_millis(20));
             }
         }
+    }
+
+    /// Keeps `text` for the open pages until somebody asks for a document, and tells them of it
+    /// with `word`.
+    pub fn announce_update(&self, path: &str, text: String, word: &str) {
+        self.give(path, Some(text));
+        let mut kept = self.kept.lock().expect("kept updates");
+        kept.updates.insert(path.to_owned());
+        kept.announced = Some(Instant::now());
+        drop(kept);
+        self.tell(word);
+    }
+
+    /// The shortest time from the word of an update to the next question for a document.
+    pub fn soonest_document(&self) -> Option<Duration> {
+        self.kept.lock().expect("kept updates").soonest
     }
 
     pub fn give(&self, path: &str, text: Option<String>) {

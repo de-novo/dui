@@ -9,6 +9,7 @@ use crate::{
     read_json, repo_root, shown,
     store::FixtureWriter,
     unproven::Unproven,
+    verdicts::Verdicts,
 };
 use serde_json::{Map, Value, json};
 use std::{
@@ -155,6 +156,16 @@ fn draw(plan: &Value, mut store: impl FnMut(Value) -> Result<()>) -> Result<()> 
     Ok(())
 }
 
+/// A cell name as one word of a shell command.
+fn quoted(cell: &str) -> String {
+    let plain = |byte: u8| byte.is_ascii_alphanumeric() || b"._=:-".contains(&byte);
+    if cell.bytes().all(plain) {
+        cell.to_owned()
+    } else {
+        format!("'{}'", cell.replace('\'', "'\\''"))
+    }
+}
+
 pub fn run(args: &[String]) -> Result<()> {
     let (dropped, refresh) = options(args)?;
     let column_path = repo_root().join("rules/render/web.json");
@@ -172,6 +183,10 @@ pub fn run(args: &[String]) -> Result<()> {
     let mut derived = cells::derive()?;
     let cells = column_cells(std::mem::take(&mut derived.cells), &order, &dropped)?;
     let unproven = Unproven::load()?;
+    let pictures = Verdicts::load()?;
+    if let Some(cell) = pictures.unknown(&cells).first() {
+        return Err(format!("picture-check.json: the column has no cell {cell}").into());
+    }
     let takes_inherit = |cell: &Cell| {
         cell.property
             .as_ref()
@@ -229,21 +244,26 @@ pub fn run(args: &[String]) -> Result<()> {
         .zip(verdicts)
         .map(|(cell, (reason, _))| {
             let mut row = json!({ "cell": cell.id });
-            row["status"] = json!(if reason.is_some() {
-                "unsupported"
-            } else {
-                "supported"
-            });
+            row["status"] = json!("supported");
             if let Some(reason) = reason {
                 unsupported += 1;
+                row["status"] = json!("unsupported");
                 row["reason"] = json!(reason);
+            } else if let Some(detail) = pictures.failure(cell) {
+                unsupported += 1;
+                row["status"] = json!("unsupported");
+                row["reason"] = json!("picture-check-failed");
+                row["detail"] = json!(detail);
+            } else if let Some(detail) = pictures.cannot_show(cell) {
+                row["detail"] = json!(detail);
             }
             if let Some((mapping, fixture)) = proofs.remove(&cell.id) {
                 row["mapping"] = mapping;
                 row["fixture"] = json!(fixture);
                 row["check"] = json!(format!(
-                    "npm --prefix adapters/render-web run check -- --cell {}",
-                    cell.id
+                    "cargo run --locked --release -q -p dui-check --example gpui-pictures -- \
+                     cells --cell {}",
+                    quoted(&cell.id)
                 ));
             }
             row
@@ -266,7 +286,11 @@ pub fn run(args: &[String]) -> Result<()> {
     )?;
     println!(
         "{}",
-        json!({ "cells": cells.len(), "generated": generated, "unsupported": unsupported })
+        json!({
+            "cells": cells.len(),
+            "generated": generated,
+            "unsupported": unsupported,
+        })
     );
     Ok(())
 }

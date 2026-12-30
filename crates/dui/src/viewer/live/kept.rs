@@ -7,7 +7,7 @@ use crate::{
 };
 use dui_ports::FollowEnd;
 use serde_json::Value;
-use std::sync::Arc;
+use std::sync::{Arc, atomic::AtomicBool};
 
 /// A page that was loaded once, to be drawn again with other stylesheets or to be opened again.
 pub(super) trait Restylable: Send + Sync {
@@ -17,6 +17,9 @@ pub(super) trait Restylable: Send + Sync {
     /// Whether the last picture has another size of something than the page was told: its
     /// scripts may do something else.
     fn is_refuted(&self) -> bool;
+
+    /// Reads the document again, for a server that is not to be asked for it at another time.
+    fn renew(&self, cancel: &AtomicBool) -> Result<(), String>;
 
     /// Opens the page again and keeps it open. A picture that `is_drawn` of it needs no other one
     /// while the server has nothing else.

@@ -292,3 +292,41 @@ fn called_script() {
     assert!(broken.get("result").is_none());
     assert_eq!(broken["reason"], "main.js:1 missing bracket");
 }
+
+#[test]
+fn a_client_wrapper_only_covers_the_page_while_the_dialog_is_open() {
+    let page = Page::start(
+        Server::new(
+            r#"<!doctype html><p>first</p><script src="/client.js"></script>"#,
+            &[(
+                "/client.js",
+                "text/javascript",
+                r#"
+        const events = new EventSource('/events');
+        const holder = document.createElement('script');
+        holder.type = 'text/plain';
+        holder.style.cssText = 'position:absolute;display:block';
+        const portal = holder.appendChild(document.createElement('div'));
+        const root = portal.attachShadow({mode:'open'});
+        root.innerHTML = '<style>aside {display:none} aside.open {display:block;position:fixed;inset:0}</style><aside></aside>';
+        const dialog = root.querySelector('aside');
+        document.body.append(holder);
+        const style = getComputedStyle(holder);
+        for (const obj of [window,document,holder,style]) {
+          if ('clientStyle' in obj || 'client_style' in obj) throw Error('host method on page');
+        }
+        events.onmessage = ({data}) => {
+          dialog.className = data === 'closed' ? '' : 'open';
+          dialog.textContent = data;
+          holder.title = data;
+        };"#,
+            )],
+        ),
+        json!({}),
+        None,
+    );
+    page.opened();
+    page.server.send("main.js:1 missing bracket");
+    assert_eq!(page.expect("broken")["reason"], "main.js:1 missing bracket");
+    page.change("closed");
+}
