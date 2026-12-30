@@ -108,6 +108,7 @@ impl Object {
             Self::Signal(signal) => signal.names(names),
             Self::Walker(walker) => walker.names(names),
             Self::Rule(rule) => rule.names(names),
+            Self::Internals(own) => own.names(names),
             Self::Computed(own) => names.objects.push(own.element),
             Self::Controller(id)
             | Self::Style(id)

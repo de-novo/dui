@@ -187,6 +187,11 @@ fn attach(this: u32, a: &[Value]) -> Answer {
                 "NotSupportedError: <{name}> cannot have a shadow tree."
             ));
         }
+        if dom.is_disabled_by_class(this, "shadow") {
+            return Err(
+                "NotSupportedError: The class of the element allows no shadow tree.".into(),
+            );
+        }
         if element.shadow.is_some() {
             return Err("NotSupportedError: The element has a shadow tree already.".into());
         }

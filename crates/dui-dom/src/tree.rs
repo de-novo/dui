@@ -62,6 +62,8 @@ pub struct Element {
     /// The content of a `template`.
     pub content: Option<u32>,
     pub custom: super::custom::State,
+    /// What its class got from `attachInternals`.
+    pub internals: Option<u32>,
     /// The root of its shadow tree.
     pub shadow: Option<u32>,
 }
@@ -99,7 +101,9 @@ impl Node {
             place: _,
             control: _,
             custom: _,
+            internals,
         } = &**element;
+        names.objects.extend(internals);
         names
             .objects
             .extend(attributes.iter().filter_map(|a| a.node));
@@ -536,6 +540,7 @@ impl Dom {
                 control: element.control.clone(),
                 content: None,
                 custom: super::custom::State::default(),
+                internals: None,
                 shadow: None,
             })),
         };
