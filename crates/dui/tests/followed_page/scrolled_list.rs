@@ -5,7 +5,9 @@ use serde_json::Value;
 
 const SCRIPT: &str = r#"
 const list = document.createElement('div');
-list.style.cssText = 'position:relative;width:300px;height:200px;overflow:auto';
+// The width of a scroll bar is not known, so a list that shows one has no proven size.
+list.style.cssText =
+  'position:relative;width:300px;height:200px;overflow:auto;scrollbar-width:none';
 document.querySelector('main').appendChild(list);
 globalThis.add = (count) => {
   for (let at = 0; at < count; at++) {
