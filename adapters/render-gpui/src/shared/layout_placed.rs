@@ -139,7 +139,6 @@ pub(super) const PROPERTIES: &[&str] = &[
     "lineStrutLeading",
     "lineStrutLeadingDistribution",
     "lineStrutMode",
-    "balancedLineCount",
     "containedIntrinsicWidth",
     "containedIntrinsicHeight",
     // Layout and paint order apply the containing blocks and stacking contexts it makes.

@@ -308,7 +308,6 @@ pub const SIMPLE_CSS: &[SimpleCss] = &[
     row("break-after", P::BreakAfter, CssInput::Same),
     row("column-height", P::ColumnHeight, CssInput::Same),
     row("column-wrap", P::ColumnWrap, CssInput::Same),
-    row("flex-line-count", P::BalancedLineCount, CssInput::Same),
     row("contain", P::Containment, CssInput::With(containment)),
     row(
         "contain-intrinsic-width",

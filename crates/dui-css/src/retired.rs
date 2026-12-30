@@ -13,6 +13,7 @@ use dui_core::source_model::StyleProperty as P;
 
 /// The CSS property of each retired style that CSS has.
 pub const RETIRED_CSS: &[(&str, P)] = &[
+    ("flex-line-count", P::BalancedLineCount),
     ("margin-trim", P::MarginTrim),
 ];
 

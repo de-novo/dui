@@ -452,29 +452,5 @@ export function boxPictures(): void {
     );
   }
 
-  pictures(
-    "balancedLineCount",
-    [1, 2, 3],
-    (style) => [
-      div(
-        {
-          display: "flex",
-          wrap: "balance",
-          width: "220px",
-          background: "#eeeeee",
-          ...style,
-        },
-        [60, 80, 40, 90, 50].map((width, index) =>
-          div({
-            width: `${width}px`,
-            height: "20px",
-            background: index % 2 ? "#8888cc" : "#cc8888",
-          }),
-        ),
-      ),
-    ],
-    false,
-  );
-
   // ---- Columns and dividers --------------------------------------------------------------
 }

@@ -48,7 +48,6 @@ pub fn layout_pending(property: StyleProperty) -> bool {
                 | P::LineStrutLeading
                 | P::LineStrutLeadingDistribution
                 | P::LineStrutMode
-                | P::BalancedLineCount
                 | P::WillChange
                 | P::InitialScrollTarget
                 | P::InitialScrollPosition

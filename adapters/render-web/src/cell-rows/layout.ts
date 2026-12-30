@@ -217,30 +217,6 @@ const RAMP: Json = {
   },
 };
 
-// number of lines of a balanced flex row (CSS Flexbox 2 `flex-line-count`).
-function edgeRows(): Record<string, CellRow> {
-  // Five 40px items in 150px: two lines at least, balanced as three and two.
-  const balanced = () =>
-    stage([
-      target(
-        div(
-          { display: "flex", wrap: "balance", width: "150px", background: "#ddddff" },
-          Array.from({ length: 5 }, (_, index) =>
-            div({ width: "40px", height: "16px", background: index % 2 ? "#2060d0" : "#d04020" }),
-          ),
-        ),
-      ),
-    ]);
-  return {
-    balancedLineCount: simple("flex-line-count", {
-      value: 3,
-      contrast: 2,
-      numbers: [3, 2],
-      scene: balanced,
-    }),
-  };
-}
-
 /**
  * Lengths of a frame larger than the 20px box and smaller than the 100px page in both views
  * and every unit: 48px in absolute and font units, a fraction of the views' sides otherwise.
@@ -300,7 +276,6 @@ export function layoutRows(): Record<string, CellRow> {
     ...columnRows(),
     ...lineRows(),
     ...shapeRows(),
-    ...edgeRows(),
     ...interactiveRows(),
   };
 }

@@ -1709,6 +1709,13 @@
       "initialValue": ["keyword", "none"],
       "inherited": false,
       "spec": "CSS Box 4 §margin-trim: a container drops the margins of children at its edges, which moves boxes and paints nothing."
+    },
+    "flex-line-count": {
+      "affectsPaint": false,
+      "affectsLayout": true,
+      "category": "retired",
+      "inherited": false,
+      "spec": "CSS Flexbox 2 §flex-line-count: the least number of lines of a balanced flex container, which places its items."
     }
   }
 }

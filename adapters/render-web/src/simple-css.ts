@@ -132,7 +132,6 @@ export function simpleCss(
     breakAfter: ["break-after", same],
     columnHeight: ["column-height", same],
     columnWrap: ["column-wrap", same],
-    balancedLineCount: ["flex-line-count", same],
     containment: ["contain", same],
     containedIntrinsicWidth: ["contain-intrinsic-width", same],
     containedIntrinsicHeight: ["contain-intrinsic-height", same],
