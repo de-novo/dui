@@ -8,8 +8,12 @@ use crate::{Result, canvas, catalog, files, json_schema::Schema, pack, pixels, r
 use serde_json::{Value, json};
 use std::{
     collections::{BTreeMap, BTreeSet},
+    fs,
     path::Path,
 };
+
+/// The map of a run, which must exist, and the reports that may.
+const REPORTS: [&str; 4] = ["graph.json", "capture.json", "audit.json", "overview.json"];
 
 pub(super) struct Archive {
     pub runs: Vec<Value>,
@@ -43,6 +47,26 @@ pub(super) fn manifest(dir: &Path) -> Result<Vec<Value>> {
     Ok(runs)
 }
 
+/// Reads a published file that holds no private path and no script.
+pub(super) fn public(dir: &Path, file: &str, private: &[String]) -> Result<Value> {
+    let value = files::json(&dir.join(file))?;
+    projection::check_file(file, &value, private)?;
+    Ok(value)
+}
+
+/// Checks the published files that [`verify`] does not read itself, such as state models and
+/// comparison results.
+pub(super) fn others(dir: &Path, key: &str, read: &[&str], private: &[String]) -> Result {
+    for entry in fs::read_dir(dir.join(key))? {
+        let name = entry?.file_name();
+        let name = name.to_string_lossy();
+        if name.ends_with(".json") && !read.contains(&name.as_ref()) {
+            public(dir, &format!("{key}/{name}"), private)?;
+        }
+    }
+    Ok(())
+}
+
 pub(super) fn verify(dir: &Path) -> Result<Archive> {
     let runs = manifest(dir)?;
     let specs = catalog::projects()?;
@@ -54,6 +78,7 @@ pub(super) fn verify(dir: &Path) -> Result<Archive> {
     let mut summary = vec![];
     let mut plans = BTreeMap::new();
     let private = projection::roots()?;
+    public(dir, "runs.json", &private)?;
     let schema = files::json(&repository().join("schemas/source-model.v1.schema.json"))?;
     let schema = Schema::new(schema, true)?;
     for run in &runs {
@@ -61,6 +86,12 @@ pub(super) fn verify(dir: &Path) -> Result<Archive> {
         let path = dir.join(key);
         let capture = run["captureOnly"] == true;
         let comparison = run["comparisonOnly"] == true;
+        let read: &[_] = match (comparison, capture) {
+            (true, _) => &[],
+            (false, true) => &REPORTS,
+            (false, false) => &[&REPORTS[..], &["source-model.json"], &MODELS].concat(),
+        };
+        others(dir, key, read, &private)?;
         let mut row = json!({"key":key,"cells":0,"populated":0,"readyPreviews":0});
         if let Some(spec) = specs.iter().find(|p| p.key == key) {
             if spec.canvas_sha256.is_some() {
@@ -103,14 +134,12 @@ pub(super) fn verify(dir: &Path) -> Result<Archive> {
                 "Unexpected comparison for {key}"
             );
         }
-        let graph: Value = files::json(&path.join("graph.json"))?;
-        projection::check(&graph, &private)?;
+        let graph = public(dir, &format!("{key}/graph.json"), &private)?;
         let mut captured = None;
-        for name in ["capture.json", "audit.json", "overview.json"] {
+        for name in &REPORTS[1..] {
             if path.join(name).exists() {
-                let value = files::json(&path.join(name))?;
-                projection::check(&value, &private)?;
-                if name == "capture.json" {
+                let value = public(dir, &format!("{key}/{name}"), &private)?;
+                if *name == "capture.json" {
                     captured = Some(value);
                 }
             }
@@ -147,14 +176,13 @@ pub(super) fn verify(dir: &Path) -> Result<Archive> {
                 (MODELS[0], 390),
                 (MODELS[1], 1440),
             ] {
-                let model: Value = files::json(&path.join(name))?;
                 let label = format!("{key}/{name}");
+                let model = public(dir, &label, &private)?;
                 ensure!(
                     !required(&model, "screens")?.is_empty()
                         && !required(&model, "components")?.is_empty(),
                     "{label}"
                 );
-                projection::check(&model, &private)?;
                 let problems = schema.problems("", &model)?;
                 ensure!(problems.is_empty(), "{label}: {}", problems.join(", "));
                 if width == 0 {

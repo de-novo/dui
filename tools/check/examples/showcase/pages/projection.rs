@@ -1,5 +1,5 @@
 //! Project private model documents into public, self-contained evidence.
-use super::{MODELS, text};
+use super::{MODELS, private::Homes, text};
 use crate::{Result, files, repository};
 use regex::Regex;
 use serde_json::{Value, json};
@@ -74,19 +74,25 @@ impl std::fmt::Display for At<'_> {
 struct Policy<'a> {
     roots: &'a [String],
     private: Regex,
+    homes: Homes,
     script: Regex,
     component: Regex,
 }
 impl Policy<'_> {
+    fn names_a_home(&self, text: &str) -> bool {
+        self.homes.found(text)
+            || self
+                .roots
+                .iter()
+                .any(|root| root.len() > 1 && text.contains(root))
+    }
+
     fn inspect(&self, v: &Value, path: At<'_>, ctx: Context) -> Result {
         match v {
             Value::String(s) => ensure!(
                 !self.private.is_match(s)
                     && (ctx == Context::Token || !self.script.is_match(s))
-                    && !self
-                        .roots
-                        .iter()
-                        .any(|root| root.len() > 1 && s.contains(root)),
+                    && !self.names_a_home(s),
                 "Private path or script in Pages model at {path}"
             ),
             Value::Array(a) => {
@@ -110,6 +116,10 @@ impl Policy<'_> {
                 );
                 for (k, child) in o {
                     let key = k.as_str();
+                    ensure!(
+                        !key.contains(['/', '\\']) || !self.names_a_home(key),
+                        "Private path in a field name in Pages model at {path}"
+                    );
                     ensure!(
                         !matches!(
                             key,
@@ -148,9 +158,7 @@ impl Policy<'_> {
                         Context::Plain
                     };
                     let field = match key {
-                        "cells" | "renderTree" | "text" | "attributes" | "nodes" | "components"
-                        | "root" | "children" | "props" | "propSources" | "parts" | "value"
-                        | "tag" | "location" | "file" => key,
+                        _ if is_plain_name(key) => key,
                         _ => "*",
                     };
                     self.inspect(child, At::Field(&path, field), next)?;
@@ -162,10 +170,24 @@ impl Policy<'_> {
     }
 }
 
+/// A field name that an error may show. Any other name may itself be private.
+fn is_plain_name(key: &str) -> bool {
+    key.len() <= 40
+        && key.starts_with(|c: char| c.is_ascii_lowercase())
+        && key.chars().all(|c| c.is_ascii_alphanumeric())
+}
+
+/// Refuses a published file that holds a private path or a script. The error names the file and
+/// the field, never the value.
+pub(super) fn check_file(file: &str, v: &Value, roots: &[String]) -> Result {
+    check(v, roots).map_err(|error| format!("{file}: {error}").into())
+}
+
 pub(super) fn check(v: &Value, roots: &[String]) -> Result {
     Policy {
         roots,
         private: Regex::new(r"(?i)file:///|^/(private|tmp|var/folders)/")?,
+        homes: Homes::new()?,
         script: Regex::new(r"(?i-u:<script\b)")?,
         component: Regex::new(r"^\$\.components\[\]\.root(\.children\[\])*$")?,
     }
@@ -389,7 +411,8 @@ pub(super) fn publish(
             .display()
             .to_string(),
     ]);
-    check(&model, &private)?;
+    let file = output.file_name().ok_or("Missing file name")?;
+    check_file(&file.to_string_lossy(), &model, &private)?;
     fs::write(output, serde_json::to_vec(&model)?)?;
     Ok(model)
 }

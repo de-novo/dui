@@ -205,7 +205,7 @@ fn audit(binary: &Path, run: &Path, destination: &Path, home: &str, private: &[S
     let mut audit: Value = serde_json::from_str(&text)?;
     // The absolute path of the temporary run.
     audit.as_object_mut().ok_or("Invalid audit")?.remove("run");
-    projection::check(&audit, private)?;
+    projection::check_file("audit.json", &audit, private)?;
     write(&destination.join("audit.json"), &audit)
 }
 
@@ -251,7 +251,7 @@ fn export(binary: &Path, run: &Path, destination: &Path, home: &str) -> Result<V
         projection::stage(run, destination)?;
     }
     let private = [home.to_owned(), run.display().to_string()];
-    projection::check(&graph, &private)?;
+    projection::check_file("graph.json", &graph, &private)?;
     write(&destination.join("graph.json"), &graph)?;
     write(
         &destination.join("overview.json"),

@@ -4,6 +4,7 @@ mod browser;
 mod demo;
 mod evidence;
 pub(crate) mod export;
+mod private;
 mod projection;
 mod screens;
 mod server;
