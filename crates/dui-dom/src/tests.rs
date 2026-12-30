@@ -198,6 +198,14 @@ fn observers_of_the_worker_wait_apart_from_those_of_the_page() {
     assert_eq!(calls().split(' ').next(), Some("71:"));
     observers::notify(true).expect("records");
     assert_eq!(calls(), "70:");
+    let heard = observers::heard(own).expect("an observer of the worker");
+    let nodes = |at: usize| heard[0][at].clone();
+    let children = ["i", "b"].map(query).to_vec();
+    assert_eq!(heard.len(), 1);
+    assert_eq!(
+        [nodes(1), nodes(2)],
+        [Value::Object(body), Value::Objects(children)]
+    );
     call(body, "replaceChildren", &[]).expect("no children");
     assert!(!calls().is_empty());
     call(body, "replaceChildren", &[]).expect("no children");

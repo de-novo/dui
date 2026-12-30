@@ -30,6 +30,7 @@ const [UNDEFINED, NULL, BOOLEAN, NUMBER, TEXT, OBJECT, HELD, FAILED, OBJECTS, TE
   0, 1, 2, 3, 4, 5, 6, 7, 8, 9,
 ];
 const NOTHING = 0xffffffff;
+const SIX = [0, 1, 2, 3, 4, 5];
 const SLOTS = 256;
 const LARGE = 1 << 16;
 /** A list of texts for Rust, or one of objects. */
@@ -783,6 +784,13 @@ export function createDocument(wasm: Uint8Array<ArrayBuffer>, realm: vm.Context,
     /** Calls one function of `wasm.rs` with values in the slots. */
     call: (name: string, handles: number[], ...values: unknown[]) =>
       ask(() => rust[name](...handles), ...values),
+    /** What an observer of the worker heard since the last time. No page holds these. */
+    heard: (observer: number) =>
+      Array.from({ length: rust.hear(observer) }, () => {
+        rust.heard();
+        const [type, target, addedNodes, removedNodes, attributeName, oldValue] = SIX.map(read);
+        return { type, target, addedNodes, removedNodes, attributeName, oldValue };
+      }),
     /** Calls a member without the prototypes of the page. */
     member(owner: string, name: string, handle: number, ...values: unknown[]) {
       const key = `${owner}.${name}`;

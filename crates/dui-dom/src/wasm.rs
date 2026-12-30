@@ -430,6 +430,23 @@ extern "C" fn notify(own: bool) {
 extern "C" fn own_observer(id: u32) {
     answer(observers::own(id));
 }
+thread_local! {
+    static HEARD: RefCell<std::vec::IntoIter<[Value; 6]>> = RefCell::default();
+}
+/// How many records `heard` gives, one after the other. See `observers::heard`.
+#[unsafe(no_mangle)]
+extern "C" fn hear(id: u32) -> usize {
+    let all = observers::heard(id).unwrap_or_default();
+    let count = all.len();
+    HEARD.set(all.into_iter());
+    count
+}
+#[unsafe(no_mangle)]
+extern "C" fn heard() {
+    if let Some(record) = HEARD.with_borrow_mut(Iterator::next) {
+        give(&record);
+    }
+}
 /// Slot 0 has a function that runs when the signal aborts, before the page hears of it.
 #[unsafe(no_mangle)]
 extern "C" fn on_abort(signal: u32) {

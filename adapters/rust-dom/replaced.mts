@@ -51,7 +51,9 @@ export function installFrames() {
 /** An observer of the worker itself. The page cannot replace its methods. */
 export function hostObserver(_page: object, callback: MutationCallback): MutationObserver {
   const page = current();
-  const observer = page.member("MutationObserver", "", NOTHING, callback) as MutationObserver;
+  const take = () => page.heard(handle) as unknown as MutationRecord[];
+  const run = () => callback(take(), observer);
+  const observer = page.member("MutationObserver", "", NOTHING, run) as MutationObserver;
   const handle = page.handle(observer)!;
   page.call("own_observer", [handle]);
   const own = (name: string) => ({
@@ -60,7 +62,7 @@ export function hostObserver(_page: object, callback: MutationCallback): Mutatio
   return Object.defineProperties(observer, {
     disconnect: own("disconnect"),
     observe: own("observe"),
-    takeRecords: own("takeRecords"),
+    takeRecords: { value: take },
   });
 }
 
