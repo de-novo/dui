@@ -436,8 +436,8 @@ pub(crate) const EMOJI_REASON: &str =
 /// Why the painter cannot read one fill or mask layer, if it cannot.
 pub(crate) fn unreadable(layer: &Value, env: &RenderEnv) -> Option<&'static str> {
     let wrapped = serde_json::json!({ "layers": [layer] });
-    if crate::fill_layers::validate(&wrapped, env).is_some() {
-        return Some("a mask layer has a paint the painter cannot read");
+    if let Some(reason) = crate::fill_layers::unsupported_layer(&wrapped, env) {
+        return Some(reason);
     }
     let paint = layer.get("paint")?;
     (paint.get("kind").and_then(Value::as_str) == Some("image")

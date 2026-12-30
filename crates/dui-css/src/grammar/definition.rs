@@ -278,7 +278,8 @@ fn parse_type_ref(inner: &str) -> Option<Node> {
             if text == "-∞" {
                 return Some(f64::NEG_INFINITY);
             }
-            text.parse().ok()
+            // `match_primitive` compares angles in degrees.
+            text.strip_suffix("deg").unwrap_or(text).parse().ok()
         };
         let min = parse_bound(parts.next()?);
         let max = parts.next().and_then(parse_bound);

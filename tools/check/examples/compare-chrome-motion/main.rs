@@ -1,6 +1,9 @@
 //! Opt-in comparison of motion fixtures with Chrome.
 #![deny(clippy::unwrap_used, clippy::wildcard_enum_match_arm)]
 mod browser;
+#[path = "../compare-html-defaults/comparison.rs"]
+mod comparison;
+use comparison::{ROOT, Result, Run, copy_tree, option, path};
 mod expand;
 #[path = "../gpui-pictures"]
 pub mod pictures {
@@ -10,13 +13,10 @@ use pictures::image;
 use serde::Deserialize;
 use serde_json::{Value, json};
 use std::{
-    env, fs,
+    fs,
     path::{Path, PathBuf},
     process::Command,
 };
-
-type Result<T = ()> = std::result::Result<T, Box<dyn std::error::Error + Send + Sync>>;
-const ROOT: &str = "adapters/render-gpui";
 
 #[derive(Default, Deserialize)]
 #[serde(default)]
@@ -50,41 +50,12 @@ body {{ margin: 0 }}
     }
 }
 
-struct Run {
-    out: PathBuf,
-    dui: PathBuf,
-    width: u32,
-    height: u32,
-}
 struct Frame {
     name: String,
     model: PathBuf,
     page: String,
     time: u64,
     notes: Vec<String>,
-}
-
-fn option(key: &str) -> Option<String> {
-    env::args().skip_while(|s| s != key).nth(1)
-}
-fn path(key: &str, default: &str) -> Result<PathBuf> {
-    Ok(std::path::absolute(
-        option(key).as_deref().unwrap_or(default),
-    )?)
-}
-
-fn copy_tree(from: &Path, to: &Path) -> Result {
-    fs::create_dir_all(to)?;
-    for entry in fs::read_dir(from)? {
-        let entry = entry?;
-        let target = to.join(entry.file_name());
-        if entry.file_type()?.is_dir() {
-            copy_tree(&entry.path(), &target)?;
-        } else {
-            fs::copy(entry.path(), target)?;
-        }
-    }
-    Ok(())
 }
 
 fn main() -> Result {
@@ -125,27 +96,32 @@ fn main() -> Result {
         fs::create_dir_all(file.parent().ok_or("missing parent")?)?;
         fs::write(file, page.source())?;
     }
-    let frames = run.expand(work.path(), &pages)?;
-    let jobs = frames
-        .iter()
-        .filter(|f| f.model.exists())
-        .map(|f| {
-            format!(
-                "{}\t{}\t{}\t{}",
-                f.model.display(),
-                work.path().join(format!("dui/{}.png", f.name)).display(),
-                run.width,
-                run.height
-            )
-        })
-        .collect::<Vec<_>>()
-        .join("\n");
-    let list = work.path().join("dui.tsv");
-    fs::write(&list, jobs)?;
-    if !Command::new(tool).arg(list).status()?.success() {
-        return Err("draw-models failed".into());
-    }
-    run.capture(work.path(), &pages)?;
+    let frames = comparison::compare_in_parallel(
+        || run.capture(work.path(), &pages),
+        || {
+            let frames = run.expand(work.path(), &pages)?;
+            let jobs = frames
+                .iter()
+                .filter(|f| f.model.exists())
+                .map(|f| {
+                    format!(
+                        "{}\t{}\t{}\t{}",
+                        f.model.display(),
+                        work.path().join(format!("dui/{}.png", f.name)).display(),
+                        run.width,
+                        run.height
+                    )
+                })
+                .collect::<Vec<_>>()
+                .join("\n");
+            let list = work.path().join("dui.tsv");
+            fs::write(&list, jobs)?;
+            if !Command::new(tool).arg(list).status()?.success() {
+                return Err("draw-models failed".into());
+            }
+            Ok(frames)
+        },
+    )?;
     let rows = frames
         .iter()
         .map(|f| f.compare(work.path(), color, pixels))
