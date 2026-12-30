@@ -1,6 +1,6 @@
 //! The surroundings in which a value moves or changes something large. No part of them is text
 //! where the property does not need text.
-use super::{Decl, Node, Val, color, css, number, px, word};
+use super::{Decl, Node, Val, color, css, font, number, px, word};
 
 fn decls<const N: usize>(style: [(&'static str, Val); N]) -> Vec<Decl> {
     let of = |(property, value)| Decl { property, value };
@@ -96,6 +96,16 @@ pub fn line() -> Node {
         .extend(decls([("display", word("inline-block"))]));
     let children = vec![text("before", "Ag"), target, text("after", "xg")];
     root(vec![], children)
+}
+
+/// A box of 14px in a line of 60px, whose font has known metrics.
+pub fn high_line() -> Node {
+    let mut root = line();
+    root.style.extend(decls([
+        ("fontFamily", word(font::BOXES.family)),
+        ("lineHeight", px(60.0)),
+    ]));
+    root
 }
 
 pub fn dots(radius: f64, width: f64, height: f64) -> Node {
@@ -785,11 +795,11 @@ pub fn sentence() -> Node {
 }
 
 pub fn lettered() -> Node {
-    let font = decls([
-        ("fontFamily", word(super::font::FAMILY)),
+    let style = decls([
+        ("fontFamily", word(font::OPTICAL.family)),
         ("lineHeight", px(30.0)),
     ]);
-    words(font, "Ag jy")
+    words(style, "Ag jy")
 }
 
 pub fn indented() -> Node {

@@ -1,5 +1,6 @@
 //! One row for each property: what is below the value of the cell, the other value that a token
 //! stands for or that the parent has, and the surroundings.
+use super::font::{BOXES, Font, OPTICAL};
 use super::{Node, Scene, Val, color, css, number, px, trees, word};
 
 /// How the web adapter writes the property.
@@ -44,7 +45,7 @@ fn scene(property: &'static str, contrast: Val, other: Val, tree: fn() -> Node) 
         value: None,
         only: &[],
         alike: &[],
-        font: false,
+        font: None,
     }
 }
 
@@ -75,8 +76,11 @@ impl Scene {
         Scene { alike, ..self }
     }
 
-    fn font(self) -> Scene {
-        Scene { font: true, ..self }
+    fn font(self, font: Font) -> Scene {
+        Scene {
+            font: Some(font),
+            ..self
+        }
     }
 }
 
@@ -88,8 +92,12 @@ pub fn all() -> Vec<Scene> {
     [spacing(), boxes(), edges(), paint(), text()].concat()
 }
 
-pub fn of(property: &str) -> Option<Scene> {
-    all().into_iter().find(|scene| scene.property == property)
+/// The scene of a cell. `name` is its text after `=`.
+pub fn of(property: &str, name: &str) -> Option<Scene> {
+    let has = |scene: &Scene| scene.only.is_empty() || scene.only.contains(&name);
+    all()
+        .into_iter()
+        .find(|scene| scene.property == property && has(scene))
 }
 
 fn spacing() -> Vec<Scene> {
@@ -289,6 +297,16 @@ fn paint() -> Vec<Scene> {
 
 fn text() -> Vec<Scene> {
     vec![
+        // The middle of the font is (0.9 - 0.1) * 20px / 2 = 8px above the baseline, and the one
+        // of the box 7px.
+        sized("verticalAlign", 10.0, 15.0, trees::high_line)
+            .valued(css::by_hand("text-middle", "1px"))
+            .only(&["text-middle"])
+            .font(BOXES),
+        sized("verticalAlign", 10.0, 15.0, trees::high_line)
+            .valued(css::by_hand("line-middle", "top; margin-top: 23px"))
+            .only(&["line-middle"])
+            .font(BOXES),
         sized("verticalAlign", 10.0, 15.0, trees::line),
         worded("lineBreakStrategy", "balance", "greedy", trees::sentence).alike(&["pretty"]),
         worded("textAlign", "right", "center", trees::indented).only(&["-webkit-left", "start"]),
@@ -317,7 +335,7 @@ fn text() -> Vec<Scene> {
             trees::lettered,
         )
         .valued(css::axes(20.0, 700.0))
-        .font(),
+        .font(OPTICAL),
         scene(
             "fontOpticalSize",
             css::optical(400.0),
@@ -325,7 +343,7 @@ fn text() -> Vec<Scene> {
             trees::lettered,
         )
         .only(&["auto", "inherit"])
-        .font(),
+        .font(OPTICAL),
         worded("textDecorationSkipInk", "none", "auto", trees::underlined).only(INHERIT),
         worded("textUnderlinePosition", "under", "auto", trees::underlined).only(&[
             "auto",

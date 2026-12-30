@@ -53,14 +53,14 @@ struct Scene {
     /// The tree, whose `target` gets the values. It inherits from the node `parent`, or from
     /// the root when there is none.
     tree: fn() -> Node,
-    /// The value of a cell that names only a kind, such as a number.
+    /// The value of a cell that names only a kind, such as a number, or a word that CSS lacks.
     value: Option<Val>,
     /// The cells this scene is for, by the text after `=`. Empty when it is for all.
     only: &'static [&'static str],
     /// The cells whose value looks like the contrast, so that the other value is below it.
     alike: &'static [&'static str],
     /// The test font that the scene draws with.
-    font: bool,
+    font: Option<font::Font>,
 }
 
 fn length(value: f64, unit: &str) -> Val {
@@ -117,13 +117,16 @@ fn amount(unit: &str) -> f64 {
 /// The value that the cell tests, or `None` for a kind that no scene here has.
 fn tested(cell: &Cell, scene: &Scene) -> Option<Val> {
     let word_of = |key: &str| cell.value[key].as_str();
+    if let Some(own) = &scene.value
+        && own.model["kind"] == cell.kind()
+    {
+        return Some(own.clone());
+    }
     Some(match cell.kind() {
         "length" => {
             let unit = word_of("unit")?;
             length(amount(unit), unit)
         }
-        // CSS has no word for these. The shared scene places their reference by hand.
-        "keyword" if matches!(word_of("keyword")?, "text-middle" | "line-middle") => return None,
         "keyword" => word(word_of("keyword")?),
         "inherit" => word("inherit"),
         "clamp" => {
@@ -139,9 +142,7 @@ fn tested(cell: &Cell, scene: &Scene) -> Option<Val> {
             model: json!({ "kind": "token", "token": TOKEN, "resolved": scene.other.model }),
             css: scene.other.css.clone(),
         },
-        // It shows a placeholder, which is not the value of a scene.
-        "unresolved" => return None,
-        _ => scene.value.clone()?,
+        _ => return None,
     })
 }
 
@@ -150,13 +151,10 @@ pub fn draw(cell: &Cell) -> Result<Option<Value>> {
     let Some(property) = cell.property.as_deref() else {
         return Ok(None);
     };
-    let Some(scene) = scenes::of(property) else {
+    let name = cell.id.split_once('=').map_or("", |(_, name)| name);
+    let Some(scene) = scenes::of(property, name) else {
         return Ok(None);
     };
-    let name = cell.id.split_once('=').map_or("", |(_, name)| name);
-    if !scene.only.is_empty() && !scene.only.contains(&name) {
-        return Ok(None);
-    }
     let Some(value) = tested(cell, &scene) else {
         return Ok(None);
     };
@@ -189,8 +187,8 @@ pub fn draw(cell: &Cell) -> Result<Option<Value>> {
         .push(of(&value));
     let mut model = model(&shown, (cell.kind() == "token").then_some(&scene.other));
     let mut face = String::new();
-    if scene.font {
-        (model["documentStyle"], face) = font::face()?;
+    if let Some(font) = &scene.font {
+        (model["documentStyle"], face) = font.face()?;
     }
     let html = |root: &Node| face.clone() + &css::html(root);
     Ok(Some(json!({

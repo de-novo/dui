@@ -20,7 +20,8 @@ fn value<'a>(property: &str, value: &'a str) -> &'a str {
         "auto" if property.starts_with("max") => "none",
         "auto" if property == "fontOpticalSize" => "normal",
         "greedy" => "auto",
-        font::FAMILY => font::REFERENCE,
+        name if name == font::OPTICAL.family => font::OPTICAL.reference,
+        name if name == font::BOXES.family => font::BOXES.reference,
         other => other,
     }
 }
@@ -280,5 +281,13 @@ pub fn optical(size: f64) -> Val {
     Val {
         css: format!("'opsz' {size}"),
         ..px(size)
+    }
+}
+
+/// A word that CSS lacks, with what places the box there by hand.
+pub fn by_hand(model: &str, css: &str) -> Val {
+    Val {
+        css: css.to_owned(),
+        ..word(model)
     }
 }
