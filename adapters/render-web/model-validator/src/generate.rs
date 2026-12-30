@@ -1,8 +1,9 @@
 //! Writes the fixtures of every cell and the web column `rules/render/web.json`.
-//! Rust draws nested layers and motion. The remaining scenes still use dist/generate.js.
+//! Rust draws nested layers, motion and placeholders. The remaining scenes still use dist/generate.js.
 mod fixture;
 mod motion;
 mod node;
+mod placeholder;
 use crate::{
     Result, adapter_root,
     cells::{self, Cell, Derived},
@@ -154,7 +155,7 @@ fn draw(plan: &Value, mut store: impl FnMut(Value) -> Result<()>) -> Result<()> 
         matches!(
             cell["group"].as_str(),
             Some("node" | "motion.trigger" | "motion.easing")
-        )
+        ) || placeholder::handles(cell)
     };
     let pending: Vec<_> = cells.iter().filter(|cell| !native(cell)).collect();
     let request = json!({"cells":pending,"acceptance":plan["acceptance"]});
@@ -166,6 +167,8 @@ fn draw(plan: &Value, mut store: impl FnMut(Value) -> Result<()>) -> Result<()> 
         if native(cell) {
             let row = if cell["group"] == "node" {
                 node::draw(id)
+            } else if placeholder::handles(cell) {
+                placeholder::draw(cell)?
             } else {
                 motion::draw(id)?
             };

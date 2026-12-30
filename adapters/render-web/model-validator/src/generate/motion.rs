@@ -1,48 +1,25 @@
 //! Motion cells use the empty-text box of src/fixture/scenes.ts. The HTML reference
 //! follows src/fixture/reference-html.ts, including both original width declarations
 //! in the baseline and just the sampled width in the reference.
-use super::fixture::{color, decl, location, model, px, region_equal, standard_spec};
+use super::fixture::{
+    box_scene, color, decl, keyword, location, px, region_equal, standard_spec, text,
+};
 use crate::Result;
-use dui_core::source_model::{MotionEasing, StyleValue, animation::Easing};
+use dui_core::source_model::{MotionEasing, animation::Easing};
 use serde_json::{Value, json};
 
-fn keyword(value: &str) -> StyleValue {
-    StyleValue::Keyword {
-        value: value.into(),
-    }
-}
-
 fn scene(scroll: bool) -> Value {
-    let root = [
-        decl("width", px(160.)),
-        decl("height", px(100.)),
-        decl("background", color("#ffffff")),
-        decl("fontSize", px(20.)),
-        decl("color", color("#111111")),
-        decl("position", keyword("relative")),
-    ];
     let mut style = vec![
-        decl("width", px(80.)),
-        decl("height", px(50.)),
-        decl("background", color("#dddddd")),
-        decl("borderWidth", px(2.)),
-        decl("borderStyle", keyword("solid")),
-        decl("borderColor", color("#111111")),
         decl("width", px(20.)),
         decl("height", px(30.)),
         decl("background", color("#0000ff")),
     ];
-    let mut children = vec![
-        json!({"kind":"text","id":"target/text","parts":[{"kind":"literal","value":""}],"location":location()}),
-    ];
+    let mut children = vec![text("target", "")];
     if scroll {
         style.push(decl("overflowY", keyword("scroll")));
         children.push(json!({"kind":"element","id":"tall","tag":"div","location":location(),"style":[decl("height",px(120.))]}));
     }
-    let target = json!({"kind":"element","id":"target","tag":"div","location":location(),"style":style,"children":children});
-    model(
-        json!({"kind":"element","id":"root","tag":"div","location":location(),"style":root,"children":[target]}),
-    )
+    box_scene(style, children)
 }
 
 fn html(scroll: bool, width: Option<f64>) -> String {

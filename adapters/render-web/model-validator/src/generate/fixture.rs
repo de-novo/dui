@@ -66,3 +66,38 @@ pub(super) fn standard_spec(
     });
     json!({"cell":id,"input":input,"views":views})
 }
+
+// The same box as src/fixture/scenes.ts, shared by motion and placeholder cells.
+pub(super) fn keyword(value: &str) -> StyleValue {
+    StyleValue::Keyword {
+        value: value.into(),
+    }
+}
+
+pub(super) fn box_scene(extra: Vec<Value>, children: Vec<Value>) -> Value {
+    let root = [
+        decl("width", px(160.)),
+        decl("height", px(100.)),
+        decl("background", color("#ffffff")),
+        decl("fontSize", px(20.)),
+        decl("color", color("#111111")),
+        decl("position", keyword("relative")),
+    ];
+    let mut style = vec![
+        decl("width", px(80.)),
+        decl("height", px(50.)),
+        decl("background", color("#dddddd")),
+        decl("borderWidth", px(2.)),
+        decl("borderStyle", keyword("solid")),
+        decl("borderColor", color("#111111")),
+    ];
+    style.extend(extra);
+    let target = json!({"kind":"element","id":"target","tag":"div","location":location(),"style":style,"children":children});
+    model(
+        json!({"kind":"element","id":"root","tag":"div","location":location(),"style":root,"children":[target]}),
+    )
+}
+
+pub(super) fn text(id: &str, value: &str) -> Value {
+    json!({"kind":"text","id":format!("{id}/text"),"parts":[{"kind":"literal","value":value}],"location":location()})
+}
