@@ -290,6 +290,9 @@ fn insert_image_props(props: &mut Map<String, Value>, image: &Value, base_url: &
     if let Some(digest) = text(super::served_pictures::DIGEST) {
         insert_text(props, EXECUTED_IMAGE_DIGEST_PROP, digest);
     }
+    if let Some(reason) = text(super::served_pictures::NOT_KEPT) {
+        insert_text(props, "data-dui-image-not-kept", reason);
+    }
     // The executor resolved and loaded this URL against the document base;
     // a same-origin one is a path into the served build output.
     let served_path = if let Some(prefix) = image.get("assetPrefix") {
