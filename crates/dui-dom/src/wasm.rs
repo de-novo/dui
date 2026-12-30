@@ -449,6 +449,16 @@ extern "C" fn length(id: u32) {
 extern "C" fn at(id: u32, index: usize) {
     answer(own(lists::at(id, index)));
 }
+/// All objects of a list, for a walk through it.
+#[unsafe(no_mangle)]
+extern "C" fn items(id: u32) {
+    answer(own(lists::items(id)));
+}
+/// Two equal answers say that no list changed in between.
+#[unsafe(no_mangle)]
+extern "C" fn version() -> f64 {
+    crate::dom(|dom| dom.version as f64)
+}
 /// Slot 0 has the name of a property that is no member.
 #[unsafe(no_mangle)]
 extern "C" fn named(id: u32) {

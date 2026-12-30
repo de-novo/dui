@@ -276,3 +276,43 @@ p.textContent = "";
     let p = &result["tree"]["children"][1]["children"][0];
     assert_eq!(p["attributes"]["title"], "wrong: ");
 }
+
+#[test]
+fn a_walk_through_a_list_sees_each_change_of_the_document() {
+    let result = execute(
+        "<ul><li>0</li><li>1</li><li>2</li><li>3</li></ul><p b=1 a=2 c=3></p>",
+        r#"
+const ul = document.querySelector("ul"), p = document.querySelector("p");
+const seen = [];
+const walk = (name, list, step) => {
+  const all = [];
+  for (const one of list) { all.push(one.name ?? one.textContent); step?.(one); }
+  seen.push(name + " " + all);
+};
+walk("all", ul.childNodes);
+walk("again", ul.children);
+walk("removed", ul.childNodes, (one) => one.textContent === "1" && one.remove());
+walk("added", ul.children, (one) => {
+  if (one.textContent === "2") ul.append(document.createElement("li"), "end");
+});
+const children = ul.childNodes;
+for (const one of children) break;
+ul.firstChild.remove();
+seen.push("left " + children.length + " " + children[0].textContent);
+const own = "http://own.example/";
+p.setAttributeNS(own, "x:b", "4");
+p.setAttributeNS("http://other.example/", "x:b", "5");
+walk("attributes", p.attributes, (one) => one.name === "a" && p.removeAttribute("b"));
+seen.push([...p.attributes].map((one) => one.name + "=" + one.value).join());
+seen.push(p.attributes[Symbol.iterator] === Array.prototype[Symbol.iterator]);
+p.title = seen.join("; ");
+"#,
+    );
+    let p = &result["tree"]["children"][1]["children"][1];
+    assert_eq!(
+        p["attributes"]["title"],
+        "all 0,1,2,3; again 0,1,2,3; removed 0,1,3; added 0,2,3,; left 3 2; \
+         attributes b,a,x:b,x:b; a=2,c=3,x:b=4,x:b=5; true"
+    );
+    assert_eq!(p["attributes"]["x:b"], "5");
+}

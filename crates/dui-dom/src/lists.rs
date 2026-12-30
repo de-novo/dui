@@ -353,6 +353,9 @@ pub fn length(id: u32) -> Answer<usize> {
         }
     })
 }
+pub fn items(id: u32) -> Answer {
+    dom(|dom| Ok(Value::Objects(dom.items(id)?.to_vec())))
+}
 pub fn at(id: u32, index: usize) -> Answer {
     dom(|dom| {
         let text =
