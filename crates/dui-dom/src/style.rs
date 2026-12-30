@@ -301,7 +301,7 @@ fn state<T>(this: u32, read: impl FnOnce(&mut tree::Sheet) -> T) -> Answer<T> {
     let owner = owner(this)?;
     dom(|dom| {
         if let Some(sheet) = dom.styles.constructed.get_mut(&this) {
-            return Ok(read(sheet));
+            return Ok(read(&mut sheet.state));
         }
         dom.element_mut(owner)?
             .sheet
@@ -343,8 +343,8 @@ impl Dom {
         let Some(Object::Media(owner)) = self.object(id) else {
             return None;
         };
-        if self.styles.constructed.contains_key(owner) {
-            return Some(Ok(Vec::new()));
+        if let Some(sheet) = self.styles.constructed.get(owner) {
+            return Some(queries(&sheet.media));
         }
         let text = match self.rule(*owner) {
             Ok(rule) => Ok(Some(rule.head())),

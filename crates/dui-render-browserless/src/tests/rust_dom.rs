@@ -456,6 +456,8 @@ const app = document.getElementById("root");
 app.className = "v-application";
 app.innerHTML = '<button class="v-btn">Save</button>';
 const button = app.firstChild;
+const print = new CSSStyleSheet({media:"print", disabled:true});
+if (!print.disabled || print.media.mediaText !== "print") throw Error("lost options");
 const theme = new CSSStyleSheet();
 theme.replaceSync(".v-application { --v-theme-primary: blue } .v-btn { color: var(--v-theme-primary) }");
 const sheets = document.adoptedStyleSheets;
@@ -479,6 +481,16 @@ theme.replace(".v-btn { color: green }").then(sheet => {
   button.textContent = [before, changed, style.color, sheet === theme].join("/");
 });
 "#, json!({})).expect("theme");
+    let adopted = &result["stylesheets"][0];
+    assert_eq!(adopted["kind"], "adopted");
+    assert_eq!(adopted["status"], "readable");
+    assert!(
+        adopted["cssText"]
+            .as_str()
+            .expect("rules")
+            .contains("color: green"),
+        "{adopted}"
+    );
     let html = result["html"].as_str().expect("document");
     assert!(
         html.contains("rgb(0, 0, 255)/rgb(255, 0, 0)/rgb(0, 128, 0)/true"),

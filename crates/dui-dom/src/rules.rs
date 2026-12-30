@@ -579,17 +579,33 @@ pub fn adopt(root: u32, a: &[Value]) -> Answer {
     })
 }
 
-fn construct(_: u32, _: &[Value]) -> Answer {
+pub struct Constructed {
+    pub state: super::tree::Sheet,
+    pub media: String,
+}
+
+fn construct(_: u32, a: &[Value]) -> Answer {
+    let (disabled, media) = if let Some(Value::Held(options)) = a.first() {
+        let host = super::host()?;
+        if host.property(*options, "baseURL", 'S')? != Value::Undefined {
+            return missing("CSSStyleSheet constructor baseURL");
+        }
+        let disabled = host.property(*options, "disabled", 'B')?.is_true();
+        let media = host.property(*options, "media", 'S')?;
+        (disabled, media.text().to_owned())
+    } else {
+        (false, String::new())
+    };
     dom(|dom| {
         let id = dom.add(Object::Sheet(super::DOCUMENT));
-        dom.styles.constructed.insert(
+        let state = super::tree::Sheet {
             id,
-            super::tree::Sheet {
-                id,
-                disabled: false,
-                media: None,
-            },
-        );
+            disabled,
+            media: None,
+        };
+        dom.styles
+            .constructed
+            .insert(id, Constructed { state, media });
         dom.styles.rules.insert(id, Vec::new());
         Ok(Value::Object(id))
     })
@@ -717,7 +733,7 @@ const HAS_STYLE: &str = "CSSStyleRule|CSSKeyframeRule|CSSNestedDeclarations";
 #[rustfmt::skip]
 pub const MEMBERS: &[Member] = &[
     Member("CSSStyleSheet|CSSGroupingRule|CSSKeyframesRule", "cssRules", "", Get, |this, _| list(this)),
-    Member("CSSStyleSheet", "", "", New, construct),
+    Member("CSSStyleSheet", "", "D", New, construct),
     Member("CSSStyleSheet", "replaceSync", "s", Call, replace),
     Member("CSSStyleSheet", "replace", "s", Call, replace_promise),
     Member("CSSStyleSheet", "rules", "", Get, |this, _| list(this)),

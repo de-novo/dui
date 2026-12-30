@@ -232,7 +232,7 @@ pub struct Styled {
 #[derive(Default)]
 pub struct Styles {
     /// Constructed sheets have a constructor document instead of an owner element.
-    pub constructed: BTreeMap<u32, super::tree::Sheet>,
+    pub constructed: BTreeMap<u32, super::rules::Constructed>,
     pub adopted: BTreeMap<u32, Vec<u32>>,
     /// The text of the sheet that came for a link. None if it failed.
     pub linked: BTreeMap<u32, Option<String>>,
@@ -426,10 +426,11 @@ impl Dom {
             ));
         }
         for sheet in self.styles.adopted.get(&root).into_iter().flatten() {
-            if !self.styles.constructed[sheet].disabled {
+            let own = &self.styles.constructed[sheet];
+            if !own.state.disabled {
                 sheets.push((
                     self.changed_text(*sheet)?.unwrap_or_default(),
-                    String::new(),
+                    own.media.clone(),
                 ));
             }
         }

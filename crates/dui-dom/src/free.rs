@@ -140,7 +140,7 @@ impl Dom {
             .objects
             .extend(self.styles.adopted.get(&id).into_iter().flatten());
         if let Some(sheet) = self.styles.constructed.get(&id) {
-            names.objects.extend(sheet.media);
+            names.objects.extend(sheet.state.media);
         }
         // A script can have changed them, so they stay as long as their sheet.
         names

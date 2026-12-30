@@ -62,6 +62,13 @@ impl Host for Page {
         {
             return Ok(value);
         }
+        if object == 8000 {
+            return Ok(match name {
+                "disabled" => true.into(),
+                "media" => "print".into(),
+                _ => Value::Undefined,
+            });
+        }
         let known = object == OPTIONS && ["once", "subtree", "childList"].contains(&name);
         Ok(if known {
             Value::Bool(true)
@@ -1038,4 +1045,22 @@ fn an_element_sheet_cannot_be_adopted_or_replaced() {
                 .starts_with("NotAllowedError:")
         );
     }
+}
+
+#[test]
+fn constructed_sheet_options_control_the_cascade() {
+    start("<style>p{color:red}</style><p>x");
+    let sheet = new("CSSStyleSheet", &[Value::Held(8000)]);
+    assert_eq!(get(sheet, "disabled"), true.into());
+    let media = get(sheet, "media").object().expect("a media list");
+    assert_eq!(get(media, "mediaText"), "print".into());
+    call(sheet, "replaceSync", &["p{color:blue}".into()]).expect("replacement");
+    set(DOCUMENT, "adoptedStyleSheets", Value::Objects(vec![sheet]));
+    set(sheet, "disabled", false.into());
+    let style = id(call(
+        WINDOW,
+        "getComputedStyle",
+        &[Value::Object(query("p")), Value::Undefined],
+    ));
+    assert_eq!(get(style, "color"), "rgb(255, 0, 0)".into());
 }
