@@ -26,11 +26,14 @@ jobs:
           run=target/debug/examples/trial-b
           time $run target/trial/controls.json "$tool" google-chrome target/trial/controls
           time $run target/trial/cells.json "$tool" google-chrome target/trial/cells
-          mkdir target/trial/unhinted && cp -r target/trial/cells/dui target/trial/unhinted/
-          export TRIAL_KEEP=1 TRIAL_CHROME=--font-render-hinting=none
-          time $run target/trial/cells.json "$tool" google-chrome target/trial/unhinted
-          cp -r target/trial/controls target/trial/controls-unhinted
-          time $run target/trial/controls.json "$tool" google-chrome target/trial/controls-unhinted
+          export TRIAL_KEEP=1
+          for v in "grey --disable-lcd-text" "greyunhinted --disable-lcd-text --font-render-hinting=none"; do
+            name=${v%% *}; export TRIAL_CHROME="${v#* }"
+            for part in controls cells; do
+              mkdir target/trial/$name-$part && cp -r target/trial/$part/dui target/trial/$name-$part/
+              $run target/trial/$part.json "$tool" google-chrome target/trial/$name-$part
+            done
+          done
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:

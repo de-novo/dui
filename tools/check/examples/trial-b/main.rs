@@ -120,7 +120,12 @@ fn open_tab(browser: &str) -> Result<(chrome::Chrome, Value, String, String)> {
     ]
     .map(String::from)
     .to_vec();
-    options.extend(std::env::var("TRIAL_CHROME").ok());
+    options.extend(
+        std::env::var("TRIAL_CHROME")
+            .unwrap_or_default()
+            .split_whitespace()
+            .map(String::from),
+    );
     let mut chrome = chrome::Chrome::start(
         browser,
         &options.iter().map(String::as_str).collect::<Vec<_>>(),
