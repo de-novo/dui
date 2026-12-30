@@ -570,7 +570,7 @@ export interface Rules {
   dui_glyph_scheduled(): number;
   dui_glyph_start(previous: number): number;
   dui_glyph_track(path: number, text: number, lookup: boolean): number;
-  dui_glyph_unannounced(live: boolean, told: boolean, recovers: boolean, measured: boolean): number;
+  dui_glyph_unannounced(live: boolean, told: boolean, recovers: boolean): number;
   dui_glyph_valid(): number;
   dui_history_begin(): void;
   dui_history_observe(
