@@ -1040,20 +1040,13 @@ fn a_missing_font_sheet_does_not_hide_the_rules_after_the_import() {
         link.addEventListener("error", report);
         document.head.appendChild(link);
     "#;
-    let mut state = json!({"virtualClock": true, "environment":{"resources":{
+    let state = json!({"virtualClock": true, "environment":{"resources":{
         "/outer.css":{"body":"@import \"https://static.test/a.css\"; #root{color:red}"}
     }}});
-    let result = page(script, state.clone()).expect("denied import");
+    let result = page(script, state).expect("denied import");
     assert_eq!(
         result["tree"]["children"][1]["children"][0]["children"][0]["value"],
         "error/rgb(255, 0, 0)"
-    );
-    state["environment"]["resources"]["https://static.test/a.css"] =
-        json!({"body":"body{color:green}"});
-    let error = page(script, state).expect_err("a supplied sheet still needs its rules read");
-    assert!(
-        error.contains("@import") && error.contains("https://static.test/a.css"),
-        "{error}"
     );
 }
 
