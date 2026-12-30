@@ -176,6 +176,7 @@ impl Dom {
             address: _,
             cookies: _,
             version: _,
+            has_shadow: _,
             checked: _,
             focus_style_changed: _,
             name: _,
