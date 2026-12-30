@@ -125,6 +125,8 @@ impl Dom {
                             )
                         });
                     }
+                    let named = element.attributes.iter().filter(|own| own.names_element());
+                    self.called.extend(named.map(|own| own.value.clone()));
                     Kind::Element(Box::new(element))
                 }
             };

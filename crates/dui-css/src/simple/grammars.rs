@@ -145,15 +145,6 @@ pub(super) fn contained_size(raw: &str) -> Option<V> {
     crate::value::length(fallback)
 }
 
-pub(super) fn margin_trim(raw: &str) -> Option<V> {
-    let lower = raw.to_ascii_lowercase();
-    words(match lower.as_str() {
-        "none" => lower,
-        "block" => "block-start block-end".into(),
-        other => word_set(other, &[&["block-start"], &["block-end"]])?,
-    })
-}
-
 /// CSS Images 3 §6.1: the angle rounds to the nearest quarter turn, up when ambiguous.
 pub(super) fn image_orientation(raw: &str) -> Option<V> {
     let lower = raw.to_ascii_lowercase();

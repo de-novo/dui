@@ -263,8 +263,8 @@ impl<'a> InlineReader<'a> {
 
     fn unmodeled_property(&mut self, written: &Written<'_>) {
         let name = &written.name;
-        let effect = dui_css::property_effects::classify(name);
         let text = format!("{name}: {};", written.value);
+        let effect = dui_css::retired::declaration_effect(name, &text);
         self.unmodeled.push(m::UnmodeledStyle {
             substituted_value: None,
             css_property: name.clone(),

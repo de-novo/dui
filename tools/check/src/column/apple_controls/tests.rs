@@ -1,5 +1,5 @@
 use super::*;
-use crate::column::{Verdicts, derive, from_host};
+use crate::column::{derive, from_host};
 use serde_json::json;
 
 const OLD: &str = include_str!("../../../../../.github/pr-evidence/apple-inheritance/scores.tsv");
@@ -84,18 +84,10 @@ fn independent_groups_and_repeat_recording_preserve_existing_owners() -> Result 
         assert_eq!(from_host(cell, &ledger).status, "unsupported");
     }
     let web = json!({"status":"unsupported","reason":"assertion-failed"});
-    let verdicts = Verdicts {
-        chrome: String::new(),
-        options: vec![],
-        pictures: Default::default(),
-    };
     for mode in measure::BLENDS {
         let cell = format!("style.blendMode={mode}");
         assert_eq!(from_host(&cell, &ledger).fixture.as_deref(), Some(BLENDS));
-        assert_eq!(
-            derive(&cell, &web, &verdicts, &ledger)?.status,
-            "unsupported"
-        );
+        assert_eq!(derive(&cell, &web, &ledger)?.status, "unsupported");
     }
     Ok(())
 }

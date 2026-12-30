@@ -103,6 +103,7 @@ pub(super) fn decide_with_merged_table(
     let mut report = BuiltCssCascadeReport::default();
     apply_unmodeled_decisions(
         root,
+        &BTreeSet::new(),
         &unmodeled.winners,
         &unmodeled.unresolved,
         &mut report.unmodeled_winners_by_property,

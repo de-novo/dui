@@ -106,6 +106,8 @@ const LISTS: Record<string, boolean> = {
   StyleSheetList: false,
 };
 const PAIRS = ["FormData"];
+/** A walk through one of these gets all its objects at once. */
+const WALKED = ["HTMLCollection", "NamedNodeMap", "NodeList"];
 /** These have all methods of an array that only read. */
 const ITERABLE = ["DOMTokenList", "NodeList"];
 const PARTS = [
@@ -231,6 +233,17 @@ export function createDocument(compiled: WebAssembly.Module, realm: vm.Context, 
           return convert(letter, value, name);
         });
       },
+      flags(target: number) {
+        const names = (read() as string).split(" ");
+        guarded(() => {
+          let all = 0;
+          for (const [at, name] of names.entries()) {
+            const value = (heldAt(target) as Realm)[name];
+            if (value !== undefined) all |= (value ? 3 : 1) << (at * 2);
+          }
+          return all;
+        });
+      },
       report: () => worker.report(thrown),
       microtask: (own: number) => queueMicrotask(() => void ask(() => rust.notify(own))),
       leave(replace: number) {
@@ -352,12 +365,8 @@ export function createDocument(compiled: WebAssembly.Module, realm: vm.Context, 
     return end;
   }
   function textAt(from: number, length: number) {
-    const text = new Uint16Array(rust.memory.buffer, rust.out() + from * 2, length);
-    let value = "";
-    for (let i = 0; i < length; i += 8192) {
-      value += String.fromCharCode(...text.subarray(i, i + 8192));
-    }
-    return value;
+    const at = rust.out() + from * 2;
+    return Buffer.from(rust.memory.buffer, at, length * 2).toString("utf16le");
   }
   function read(slot = 0): any {
     start();
@@ -544,8 +553,26 @@ export function createDocument(compiled: WebAssembly.Module, realm: vm.Context, 
       if (value === undefined) return undefined;
       return { value, configurable: true, enumerable: at >= 0 || writes, writable: writes };
     };
+    const walks = WALKED.includes(names[kind]);
+    let walk: { version: number; all: object[]; next: number } | undefined;
+    /** The answer for the walk that goes on, unless the document changed since it began. */
+    const walked = (key: PropertyKey) => {
+      if (!walk || rust.version() !== walk.version) return (walk = undefined);
+      const { all, next } = walk;
+      const at = index(key);
+      if (at >= 0) walk.next = at + 1;
+      // The walk ends with the length after the last object.
+      else if (key === "length" && next >= all.length) walk = undefined;
+      return at >= 0 ? all[at] : key === "length" ? all.length : undefined;
+    };
     return {
       get(target, key, receiver) {
+        if (walks && key === Symbol.iterator) {
+          const all = ask(() => rust.items(handle)) as object[];
+          walk = { version: rust.version(), all, next: 0 };
+        }
+        const known = walk && walked(key);
+        if (known !== undefined) return known;
         return (own(target, key) ?? { value: Reflect.get(target, key, receiver) }).value;
       },
       has: (target, key) => key in target || own(target, key) !== undefined,

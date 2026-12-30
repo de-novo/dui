@@ -20,6 +20,8 @@ use std::{
 
 const PAGE: &str = r#"<!doctype html><html><head><title>Notes</title></head>
 <body><main></main><script type="module" src="/main.js"></script></body></html>"#;
+/// Stands in a text for an id that is new in each answer.
+pub const EACH_LOAD: &str = "{each load}";
 /// How long a slow machine may take for one step.
 pub const PATIENCE: Duration = Duration::from_secs(60);
 
@@ -42,6 +44,16 @@ pub struct Server {
     /// How long the answers for some paths take.
     delays: Arc<Mutex<BTreeMap<String, Duration>>>,
     gate: Arc<(Mutex<Gate>, Condvar)>,
+    /// The updates that it keeps for the open pages. It drops them when anybody asks for a
+    /// document, which has all of them already, and answers for a dropped one with an empty text.
+    kept: Arc<Mutex<Kept>>,
+}
+
+#[derive(Default)]
+struct Kept {
+    updates: BTreeSet<String>,
+    announced: Option<Instant>,
+    soonest: Option<Duration>,
 }
 
 /// Where pages wait until one after another is let through. What dui itself asks for passes.
@@ -128,7 +140,9 @@ impl Server {
             *loads.entry(path.clone()).or_default() += 1;
         }
         let mut asked = self.asked.lock().expect("asked");
-        *asked.entry(path.clone()).or_default() += 1;
+        let count = asked.entry(path.clone()).or_default();
+        *count += 1;
+        let load = format!("load-{count}");
         drop(asked);
         self.wait_for_release(&path);
         let delay = self.delays.lock().expect("delays").get(&path).copied();
@@ -150,8 +164,18 @@ impl Server {
             return;
         }
         let file = self.files.lock().expect("files").get(&path).cloned();
+        if matches!(&file, Some(Some(text)) if text.starts_with("<!doctype html>")) {
+            let mut kept = self.kept.lock().expect("kept updates");
+            let since = kept.announced.map(|announced| announced.elapsed());
+            kept.soonest = kept.soonest.into_iter().chain(since).min();
+            let dropped = std::mem::take(&mut kept.updates);
+            drop(kept);
+            for update in dropped {
+                self.give(&update, Some(String::new()));
+            }
+        }
         let (status, text) = match file {
-            Some(Some(text)) => ("200 OK", text),
+            Some(Some(text)) => ("200 OK", text.replace(EACH_LOAD, &load)),
             Some(None) => {
                 if self.is_loud.load(Ordering::SeqCst) {
                     self.tell(&path);
@@ -261,6 +285,22 @@ impl Server {
                 thread::sleep(Duration::from_millis(20));
             }
         }
+    }
+
+    /// Keeps `text` for the open pages until somebody asks for a document, and tells them of it
+    /// with `word`.
+    pub fn announce_update(&self, path: &str, text: String, word: &str) {
+        self.give(path, Some(text));
+        let mut kept = self.kept.lock().expect("kept updates");
+        kept.updates.insert(path.to_owned());
+        kept.announced = Some(Instant::now());
+        drop(kept);
+        self.tell(word);
+    }
+
+    /// The shortest time from the word of an update to the next question for a document.
+    pub fn soonest_document(&self) -> Option<Duration> {
+        self.kept.lock().expect("kept updates").soonest
     }
 
     pub fn give(&self, path: &str, text: Option<String>) {

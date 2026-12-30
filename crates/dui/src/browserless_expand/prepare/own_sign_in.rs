@@ -9,7 +9,7 @@ use super::{
     },
     cache_file,
 };
-use crate::served_inputs::{Reach, ServedFacts, ask, digest, reach};
+use crate::served_inputs::{Reach, ServedFacts, ask, at_once, digest, keeps_updates, reach};
 use dui_ports::Renderer as _;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
@@ -159,12 +159,17 @@ impl SignIn {
                 && hash_execution_dependencies(&context.artifact_root, &files).as_ref()
                     == Some(&self.files);
         }
-        let loaded = ServedFacts::of(&json!({ "served": { "inputs": self.served } })).inputs;
+        let mut loaded = ServedFacts::of(&json!({ "served": { "inputs": self.served } })).inputs;
+        if keeps_updates(&loaded) {
+            // A question for the document takes an update away from the developer's browser. What
+            // signs in is in the scripts.
+            loaded.retain(|input, _| !input.is_document());
+        }
         Url::parse(&context.base_url)
             .ok()
             .and_then(|origin| {
                 let wanted = loaded.keys().cloned().collect();
-                ask(&origin, wanted, |_, body| digest(&body))
+                ask(&origin, wanted, &at_once, |_, body| digest(&body))
             })
             .is_some_and(|now| !loaded.is_empty() && reach(&loaded, &now) == Reach::Same)
     }
