@@ -67,7 +67,7 @@ impl<'a> Answers<'a> {
     /// The digest of the kept picture at `url`, or why it was not kept. `None` when the server
     /// answered no such picture. It can have answered one address twice, and the digest belongs to
     /// the last answer.
-    fn keep(&self, url: &str, folder: &Path) -> Option<Result<&'a str, String>> {
+    fn keep(&self, url: &str, folder: &Path) -> Option<Result<String, String>> {
         let url = self.absolute(url)?;
         let is_same = |other: &str| self.absolute(other).as_ref() == Some(&url);
         let (_, digest) = self.digests.iter().rfind(|(other, _)| is_same(other))?;
@@ -76,7 +76,7 @@ impl<'a> Answers<'a> {
             let stored = read(Path::new(file), folder)
                 .and_then(|bytes| dui_built_css::remote::store_blob(digest, &bytes));
             match stored {
-                Ok(()) => return Some(Ok(digest)),
+                Ok(()) => return Some(Ok((*digest).to_owned())),
                 Err(error) => reason = error,
             }
         }
