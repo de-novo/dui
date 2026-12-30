@@ -9,5 +9,5 @@ def diff(a,b,p=""):
 for o in sorted(glob.glob(sys.argv[1]+"/*.old.json")):
     a,b=(open(x).read() for x in(o,o.replace(".old.",".new.")))
     if a==b or not a or not b: continue
-    l=list(diff(json.loads(a),json.loads(b))); print("GRAPH",o.split("/")[-1],len(l),"values differ")
-    for x in l[:25]: print("   ",*x)
+    x,y=json.loads(a),json.loads(b); l=[d for i,(p,q) in enumerate(zip(x['replays'],y['replays'])) for d in diff(p['trace'],q['trace'],f'/replays/{i}')]; ids={c['targetId'] for r in y['replays'] for g in r['trace']['pages'] for c in g['controls']}; print('controls',[[c['targetId'] for c in y['replays'][0]['trace']['pages'][k]['controls']] for k in (0,-1)]); print("GRAPH",o.split("/")[-1],len(l),"values differ")
+    for x in l[:60]: print("   ",*x)

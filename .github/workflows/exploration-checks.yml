@@ -12,8 +12,8 @@ concurrency:
 
 env:
   CARGO_PROFILE_DEV_DEBUG: "0"
-  BASE: "f612662bd917fce4a18f40c1150dd49c66fed6dd"
-  HEAD: "744dbe3eabfa0c959803d68e0422a366744ff2dc"
+  BASE: "43ce4dbde85d537949247d0f6a15676aa9a7274f"
+  HEAD: "22c29771aefe75f9cc464c0060d3ce172b941409"
 
 jobs:
   graphs:
@@ -47,18 +47,16 @@ jobs:
             cargo build --release --locked -p dui --bin dui
             cp target/release/dui "$RUNNER_TEMP/dui-$side"
           done
-      - name: Compare the graphs
+      - name: Show what differs on the pointer page
         shell: bash
         run: |
           mkdir "$RUNNER_TEMP/kept"
-          KEEP="$RUNNER_TEMP/kept" python3 "$RUNNER_TEMP/fixtures.py" "$RUNNER_TEMP/dui-$BASE" "$RUNNER_TEMP/dui-$HEAD" "$PWD" 1
+          for only in pointer keyboard-no-plan schedule shrinking; do
+            KEEP="$RUNNER_TEMP/kept" python3 "$RUNNER_TEMP/fixtures.py" "$RUNNER_TEMP/dui-$BASE" "$RUNNER_TEMP/dui-$HEAD" "$PWD" 1 $only
+          done
           python3 "$RUNNER_TEMP/graphdiff.py" "$RUNNER_TEMP/kept"
-      - name: Restore graphs of the base with both
-        if: always()
-        shell: bash
-        run: python3 "$RUNNER_TEMP/oldgraph.py" "$RUNNER_TEMP/dui-$BASE" "$RUNNER_TEMP/dui-$HEAD" "$PWD"
-  follow-base:
-    name: the follow test with the rule of the base
+  follow-head:
+    name: the follow test on the head
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
@@ -76,36 +74,9 @@ jobs:
           rustup update stable --no-self-update
           rustup default stable
           rustup target add wasm32-unknown-unknown
-      - name: Run the new follow test on the base, where it has to fail
+      - name: Repeat the follow tests
         shell: bash
         run: |
-          git checkout -q --detach "$BASE"
-          git checkout -q "$HEAD" -- fixtures/state-replay crates/dui/tests/browserless_expand_cli/exploration/live/refresh.rs
+          git checkout -q --detach "$HEAD"
           cargo test --locked -p dui --test browserless_expand_cli --no-run
-          for i in 1 2 3; do cargo test --locked -p dui --test browserless_expand_cli -- exploration::live::refresh::follow --test-threads 2 2>&1 | tail -40 || true; done
-  memory:
-    name: memory tests on the Rust DOM
-    runs-on: ubuntu-latest
-    timeout-minutes: 60
-    env:
-      DUI_RUST_DOM: "1"
-    steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
-        with:
-          fetch-depth: 0
-      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
-        with:
-          node-version: 26
-          cache: npm
-      - name: Install Node.js build dependencies
-        run: npm ci
-      - name: Use the latest stable Rust toolchain
-        run: |
-          rustup update stable --no-self-update
-          rustup default stable
-          rustup target add wasm32-unknown-unknown
-      - name: Repeat the memory tests
-        shell: bash
-        run: |
-          cargo test --locked -p dui-render-browserless --lib --no-run
-          for i in $(seq 20); do cargo test --locked -p dui-render-browserless --lib -- tests::limits:: 2>&1 | grep -E '^test .* (ok|FAILED)$' || true; done | sort | uniq -c
+          for i in 1 2 3 4 5 6; do cargo test --locked -p dui --test browserless_expand_cli -- exploration::live::refresh::follow --test-threads 2 2>&1 | grep -E "^test |panicked|left:|right:|failed:" || true; done
