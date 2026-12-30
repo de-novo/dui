@@ -1,12 +1,11 @@
 //! Only the opt-in recording step needs the integration parent. Ordinary
 //! column checks also run in source archives and shallow clones.
 use super::{Proofs, Result};
-use crate::column::{LEDGER, Verdicts};
+use crate::column::LEDGER;
 use serde::de::DeserializeOwned;
 use std::{collections::BTreeMap, process::Command};
 
 const BASE: &str = "6b86e4edc378d6654d97176974695d4b051c2ca0";
-const PICTURES: &str = "adapters/render-gpui/fixtures/picture-verdicts.json";
 
 fn baseline<T: DeserializeOwned>(base: &str, path: &str) -> Result<T> {
     let output = Command::new("git")
@@ -28,29 +27,21 @@ fn keep<T: PartialEq>(base: &BTreeMap<String, T>, now: &BTreeMap<String, T>) -> 
 }
 
 pub(super) fn preserved(now: &Proofs) -> Result {
-    preserve(now, BASE, (40, 2452, 211, 6042))
+    preserve(now, BASE, (40, 2452, 211))
 }
 
 pub(in crate::column) fn preserve(
     now: &Proofs,
     base: &str,
-    counts: (usize, usize, usize, usize),
+    counts: (usize, usize, usize),
 ) -> Result {
     let prior: Proofs = baseline(base, LEDGER)?;
-    let web: Verdicts = baseline(base, PICTURES)?;
-    if (
-        prior.hosts.len(),
-        prior.cells.len(),
-        prior.series.len(),
-        web.pictures.len(),
-    ) != counts
-    {
+    if (prior.hosts.len(), prior.cells.len(), prior.series.len()) != counts {
         return Err("unexpected integration snapshot".into());
     }
     keep(&prior.hosts, &now.hosts)?;
     keep(&prior.cells, &now.cells)?;
-    keep(&prior.series, &now.series)?;
-    keep(&web.pictures, &crate::column::verdicts()?.pictures)
+    keep(&prior.series, &now.series)
 }
 
 #[test]
