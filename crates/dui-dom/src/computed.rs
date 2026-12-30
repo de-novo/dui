@@ -1392,6 +1392,29 @@ impl Dom {
             _ => refuse(name, "it depends on the layout"),
         }
     }
+    /// Resolve parents first so inherited visibility and display use cached values even
+    /// in a deep menu. A descendant may restore visibility, but cannot undo display:none.
+    pub fn shown_for_focus(&self, element: u32) -> Answer<bool> {
+        let path: Vec<_> = self
+            .ancestors(element)
+            .take_while(|id| self.is_element(*id))
+            .collect();
+        for id in path.into_iter().rev() {
+            let own = Styled {
+                element: id,
+                pseudo: None,
+            };
+            let display = self.computed(&own, "display")?;
+            if display == "none" || id == element && display == "contents" {
+                return Ok(false);
+            }
+            let visibility = self.computed(&own, "visibility")?;
+            if id == element {
+                return Ok(visibility == "visible");
+            }
+        }
+        Ok(false)
+    }
     fn has_box(&self, own: &Styled) -> Answer<bool> {
         if self.computed(own, "display")? == "contents" {
             return Ok(false);

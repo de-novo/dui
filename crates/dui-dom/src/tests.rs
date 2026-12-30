@@ -262,6 +262,43 @@ fn a_parsed_element_knows_its_place() {
 }
 
 #[test]
+fn the_frame_checks_the_final_style_of_the_focused_field() {
+    for (target, name, value, loses_focus) in [
+        ("input", "style", "display:none", true),
+        ("div", "class", "gone", true),
+        ("div", "hidden", "", true),
+        ("input", "style", "visibility:hidden", true),
+        ("div", "style", "visibility:hidden", true),
+        ("div", "style", "opacity:0", false),
+        ("div", "style", "display:block", false),
+    ] {
+        start("<style>.gone { display:none }</style><div><input></div>");
+        let field = query("input");
+        call(field, "focus", &[]).expect("focus");
+        listen(field, "blur", 1, Value::Undefined);
+        listen(field, "focusout", 2, Value::Undefined);
+        let parent = query("div");
+        let write = |id, key: &str, text: &str| {
+            call(id, "setAttribute", &[key.into(), text.into()]).expect("write");
+        };
+        write(parent, "style", "display:none");
+        write(parent, "style", "");
+        write(query(target), name, value);
+        assert_eq!(get(DOCUMENT, "activeElement"), Value::Object(field));
+        calls();
+        focus::fix().expect("frame");
+        focus::fix().expect("later frame");
+        let expected = if loses_focus { query("body") } else { field };
+        assert_eq!(
+            get(DOCUMENT, "activeElement"),
+            Value::Object(expected),
+            "{name}={value}"
+        );
+        assert_eq!(calls(), if loses_focus { "1:blur 2:focusout" } else { "" });
+    }
+}
+
+#[test]
 fn a_field_that_gets_disabled_loses_the_focus_later() {
     start("<input>");
     let field = query("input");

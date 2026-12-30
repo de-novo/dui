@@ -154,6 +154,60 @@ fn a_page_asks_what_css_the_browser_has() {
 }
 
 #[test]
+fn a_closing_menu_releases_focus_after_the_microtask() {
+    let result = page(
+        r#"
+        const root = document.getElementById('root');
+        root.innerHTML = '<style>.gone{display:none}</style><div><input></div>';
+        const field = root.querySelector('input'), menu = field.parentElement;
+        const results = [];
+        const cases = [
+          () => field.style.display = 'none',
+          () => menu.className = 'gone',
+          () => menu.hidden = true,
+          () => menu.style.visibility = 'hidden',
+          () => field.disabled = true,
+          () => { menu.hidden = true; menu.hidden = false; },
+          () => menu.style.opacity = '0'
+        ];
+        function next() {
+          const change = cases.shift();
+          if (!change) { root.textContent = results.join('|'); return; }
+          menu.className = ''; menu.hidden = false; menu.style.cssText = '';
+          field.style.cssText = ''; field.disabled = false;
+          field.focus();
+          const record = () => document.activeElement.localName;
+          const log = [];
+          const hear = e => log.push(e.relatedTarget === null ? e.type : 'unexpected target');
+          field.addEventListener('blur', hear);
+          field.addEventListener('focusout', hear);
+          change();
+          log.push(record());
+          Promise.resolve().then(() => log.push(record()));
+          setTimeout(() => {
+            log.push(record());
+            results.push(log.join(','));
+            field.removeEventListener('blur', hear);
+            field.removeEventListener('focusout', hear);
+            field.blur();
+            next();
+          }, 50);
+        }
+        next();
+        "#,
+        json!({}),
+    )
+    .expect("menu");
+    let html = result["html"].as_str().expect("html");
+    let lost = "input,input,blur,focusout,body";
+    let kept = "input,input,input";
+    assert!(
+        html.contains(&[lost, lost, lost, lost, lost, kept, kept].join("|")),
+        "{html}"
+    );
+}
+
+#[test]
 fn a_page_reads_computed_styles_of_its_sheets() {
     let script = r#"
         const style = document.head.appendChild(document.createElement("style"));
