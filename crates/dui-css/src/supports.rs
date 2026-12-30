@@ -399,12 +399,21 @@ fn general_fact(property: &str, value: &str) -> SupportFact {
             "inherit" | "initial" | "unset" | "revert" | "revert-layer"
         )
         || (data.keywords.get(&property)).is_some_and(|words| words.contains(&value))
-        || takes_number(data, &property, &value);
+        || takes_number(data, &property, &value)
+        || takes_gestures(&property, &value);
     if holds {
         SupportFact::Yes
     } else {
         SupportFact::Unknown
     }
+}
+
+/// `touch-action` with more than one gesture. For this property Chrome 159 takes just the
+/// combinations of its grammar. For others, such as `vertical-align`, it takes fewer.
+fn takes_gestures(property: &str, value: &str) -> bool {
+    property == "touch-action"
+        && value.contains(' ')
+        && validate_value(property, value) == GrammarVerdict::Valid
 }
 
 /// Whether the property takes the value, which is one length or percentage of zero or more.
@@ -632,6 +641,40 @@ mod tests {
         ] {
             assert_eq!(evaluate_supports(query), fact, "{query}");
         }
+    }
+
+    #[test]
+    fn touch_gestures_combine_as_in_the_grammar() {
+        // Chrome 159, all pairs and triples of the ten words.
+        let words = [
+            "auto",
+            "none",
+            "pan-x",
+            "pan-left",
+            "pan-right",
+            "pan-y",
+            "pan-up",
+            "pan-down",
+            "pinch-zoom",
+            "manipulation",
+        ];
+        let answer = |value: &str| declaration_support("touch-action", value);
+        let mut taken = 0;
+        for a in words {
+            for b in words {
+                let pair = format!("{a} {b}");
+                let triples = words.map(|c| format!("{pair} {c}"));
+                taken += (std::iter::once(&pair).chain(&triples))
+                    .filter(|value| answer(value) == SupportFact::Yes)
+                    .count();
+            }
+        }
+        assert_eq!(taken, 84);
+        assert_eq!(answer("pan-x pan-y"), SupportFact::Yes);
+        assert_eq!(answer("pan-x pan-left"), SupportFact::No);
+        // Both are words of the property, and Chrome does not take them together.
+        let other = declaration_support("vertical-align", "top super");
+        assert_ne!(other, SupportFact::Yes);
     }
 
     #[test]

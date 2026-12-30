@@ -13,6 +13,7 @@ type SymbolSize = (u32, u32, (f32, f32));
 pub(crate) struct Images {
     pub(super) assets: BTreeMap<String, Arc<[u8]>>,
     decoded: BTreeMap<(String, u32), Option<Image>>,
+    pub(super) levels: super::downsample::Levels,
     /// SVG files of content images, by source.
     pub(super) vectors: BTreeMap<String, Option<Rc<Vector>>>,
     /// This model's own drawings, by node id and what they were drawn for.
@@ -80,6 +81,7 @@ impl SharedPaintContext {
         let mut images = self.images.borrow_mut();
         images.assets.insert(key, bytes);
         images.decoded.clear();
+        images.levels.clear();
         images.vectors.clear();
         images.drawn.clear();
         images.parts.clear();

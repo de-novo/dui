@@ -133,7 +133,7 @@ function raisedRows(): Record<string, CellRow> {
   return {
     elevation: row({
       value: "6px",
-      contrast: "1px",
+      contrast: "12px",
       lengthAmount: elevationAmount,
       lengthContrast: (amount) => amount * 2,
       scene: raised({}),

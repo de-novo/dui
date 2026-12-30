@@ -16,8 +16,8 @@ pub const SANS: &str = "Liberation Sans";
 /// Both sides draw `serif` in this font.
 pub const SERIF: &str = "Liberation Serif";
 
-pub fn model(view: &View) -> Result<Value> {
-    let mut model = in_state(view.model.clone(), &view.spec["actions"])?;
+pub fn model(view: &View, model: &Value) -> Result<Value> {
+    let mut model = in_state(model.clone(), &view.spec["actions"])?;
     let input = &view.spec["input"];
     named_fonts(&mut model);
     scale_fonts(&mut model, input["fontScale"].as_f64().unwrap_or(1.0));
@@ -37,6 +37,95 @@ pub fn model(view: &View) -> Result<Value> {
         });
     }
     Ok(model)
+}
+/// The model without what the cell tests. A renderer that ignores that draws the same twice.
+///
+/// - A style cell has a contrast below its value, so the last declaration goes. An inherited
+///   value goes by its name, because the parent has a declaration too.
+/// - The other cells lose the role, the conditional declarations, the motion, the layers or
+///   the line of the text.
+pub fn without(cell: &str, model: &Value) -> Option<Value> {
+    let mut plain = model.clone();
+    let (group, name) = cell.split_once('.')?;
+    match group {
+        // What the model derives from a value goes with it. Only a list item has that: its
+        // marker comes from its role and its list style.
+        "style" if name.starts_with("listStyle") => drop_markers(&mut plain),
+        "style" => match name.split_once('=')? {
+            (property, "inherit") => drop_where(&mut plain, &|entry| {
+                entry["property"] == property && entry["value"]["value"] == "inherit"
+            }),
+            (property, _) => drop_last(&mut plain, property, 1),
+        },
+        "input" => drop_last(&mut plain, "textDecorationLine", 0),
+        "motion" => {
+            plain.as_object_mut()?.remove("motion");
+        }
+        "when" => drop_where(&mut plain, &|entry| !entry["when"].is_null()),
+        "role" => drop_role(&mut plain),
+        "node" => drop_layers(&mut plain),
+        _ => return None,
+    }
+    (plain != *model).then_some(plain)
+}
+
+/// Removes the last declaration of the property where it has more than `below` of them.
+fn drop_last(value: &mut Value, property: &str, below: usize) {
+    if let Some(style) = value.get_mut("style").and_then(Value::as_array_mut) {
+        let own = |(_, entry): &(usize, &Value)| entry["property"] == property;
+        let own: Vec<_> = style
+            .iter()
+            .enumerate()
+            .filter(own)
+            .map(|(at, _)| at)
+            .collect();
+        if own.len() > below
+            && let Some(last) = own.last()
+        {
+            style.remove(*last);
+        }
+    }
+    each(value, |inner| drop_last(inner, property, below));
+}
+
+fn drop_where(value: &mut Value, gone: &dyn Fn(&Value) -> bool) {
+    if let Some(style) = value.get_mut("style").and_then(Value::as_array_mut) {
+        style.retain(|entry| !gone(entry));
+    }
+    each(value, |inner| drop_where(inner, gone));
+}
+
+fn drop_markers(value: &mut Value) {
+    if let Some(item) = value.as_object_mut() {
+        item.remove("marker");
+    }
+    each(value, drop_markers);
+}
+
+/// Only the role of the target goes: its parent may have one that the scene needs.
+fn drop_role(value: &mut Value) {
+    if value["id"] == "target"
+        && let Some(target) = value.as_object_mut()
+    {
+        target.remove("role");
+        target.remove("marker");
+    }
+    each(value, drop_role);
+}
+
+/// The children of a layer stand in its place.
+fn drop_layers(value: &mut Value) {
+    each(value, drop_layers);
+    if let Some(items) = value.as_array_mut() {
+        let inside = |item: Value| {
+            if item["kind"] == "layer" {
+                item["children"].as_array().cloned().unwrap_or_default()
+            } else {
+                vec![item]
+            }
+        };
+        *items = std::mem::take(items).into_iter().flat_map(inside).collect();
+    }
 }
 
 /// The model after what a person did: the pointer rests on the element, or a motion that

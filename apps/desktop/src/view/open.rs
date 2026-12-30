@@ -103,6 +103,7 @@ impl DuiDesktopView {
             canvas_diff_enabled: opts.canvas_diff,
             run_models: BTreeMap::new(),
             model_cards: BTreeMap::new(),
+            preparing: Default::default(),
             live: None,
             card_text: window.text_system().clone(),
             card_scale: window.scale_factor(),
