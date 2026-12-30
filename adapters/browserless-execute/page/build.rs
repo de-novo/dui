@@ -1,6 +1,5 @@
-//! The engine counts the memory of this module when it decides to collect garbage. A stack of one
-//! megabyte, the default, would be nearly all of it.
 fn main() {
-    println!("cargo:rerun-if-changed=build.rs");
-    println!("cargo:rustc-link-arg-cdylib=-zstack-size=131072");
+    println!("cargo:rerun-if-env-changed=TRIAL_STACK");
+    let size = std::env::var("TRIAL_STACK").unwrap_or("131072".into());
+    println!("cargo:rustc-link-arg-cdylib=-zstack-size={size}");
 }

@@ -13,8 +13,11 @@ crate-type = ["cdylib"]
 [features]
 # Ways to fail on purpose, for the checks alone.
 checks = []
+# The document in Rust, linked into the same module.
+dom = ["dep:dui-dom"]
 
 [dependencies]
+dui-dom = { path = "../../../crates/dui-dom", optional = true }
 js-sys = "=0.3.107"
 wasm-bindgen = { version = "=0.2.130", features = ["enable-interning"] }
 
@@ -23,6 +26,15 @@ opt-level = "s"
 lto = true
 codegen-units = 1
 panic = "abort"
+
+[profile.release.package.dui-dom]
+opt-level = 3
+
+[profile.release.package.dui-css]
+opt-level = 3
+
+[profile.release.package.dui-core]
+opt-level = 3
 
 [lints.clippy]
 unwrap_used = "deny"

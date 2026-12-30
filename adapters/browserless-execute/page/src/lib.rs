@@ -4,6 +4,8 @@
 //! it would be a root for the collector and keep both alive.
 #[cfg(feature = "checks")]
 mod checks;
+#[cfg(feature = "dom")]
+use dui_dom as _;
 mod exports;
 mod fetch;
 mod handlers;
