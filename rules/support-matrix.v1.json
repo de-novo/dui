@@ -63106,568 +63106,6 @@
     },
     {
       "affectsGeometry": true,
-      "canonicalCssProperty": "text-emphasis-style",
-      "cssInputNames": [
-        "-webkit-text-emphasis",
-        "-webkit-text-emphasis-style",
-        "all",
-        "text-emphasis",
-        "text-emphasis-style"
-      ],
-      "directChromeCssInputNames": [
-        "text-emphasis-style"
-      ],
-      "effectClasses": [
-        "conservative"
-      ],
-      "effectDetails": [
-        {
-          "affectsLayout": true,
-          "affectsPaint": true,
-          "category": "conservative",
-          "classified": false,
-          "cssProperty": "-webkit-text-emphasis"
-        },
-        {
-          "affectsLayout": true,
-          "affectsPaint": true,
-          "category": "conservative",
-          "classified": false,
-          "cssProperty": "-webkit-text-emphasis-style"
-        },
-        {
-          "affectsLayout": true,
-          "affectsPaint": true,
-          "category": "conservative",
-          "classified": false,
-          "cssProperty": "all"
-        },
-        {
-          "affectsLayout": true,
-          "affectsPaint": true,
-          "category": "conservative",
-          "classified": false,
-          "cssProperty": "text-emphasis"
-        },
-        {
-          "affectsLayout": true,
-          "affectsPaint": true,
-          "category": "conservative",
-          "classified": false,
-          "cssProperty": "text-emphasis-style"
-        }
-      ],
-      "effectiveChromeCssInputNames": [
-        "-webkit-text-emphasis",
-        "-webkit-text-emphasis-style",
-        "all",
-        "text-emphasis",
-        "text-emphasis-style"
-      ],
-      "gpuiExamples": {
-        "chrome": 8,
-        "concretePlaceholder": 0,
-        "nativeHost": 0,
-        "noOfficialProof": 0,
-        "otherUnsupported": 6,
-        "placeholder": 1,
-        "unattributed": 0,
-        "unresolved": 1
-      },
-      "hostComparisons": {},
-      "inherited": true,
-      "property": "textEmphasisMark",
-      "renderers": {
-        "android": {
-          "supported": 0,
-          "total": 0
-        },
-        "gpui": {
-          "supported": 8,
-          "total": 15
-        },
-        "gtk": {
-          "supported": 0,
-          "total": 0
-        },
-        "ios": {
-          "supported": 0,
-          "total": 0
-        },
-        "macos-appkit": {
-          "supported": 0,
-          "total": 0
-        },
-        "macos-swiftui": {
-          "supported": 0,
-          "total": 0
-        },
-        "web": {
-          "supported": 8,
-          "total": 15
-        }
-      },
-      "sourceInputs": {
-        "Web": [
-          "-webkit-text-emphasis",
-          "-webkit-text-emphasis-style",
-          "all",
-          "text-emphasis",
-          "text-emphasis-style"
-        ]
-      },
-      "viewerCssProperty": null,
-      "webResetOnly": false
-    },
-    {
-      "affectsGeometry": false,
-      "canonicalCssProperty": "text-emphasis-color",
-      "cssInputNames": [
-        "-webkit-text-emphasis",
-        "-webkit-text-emphasis-color",
-        "all",
-        "text-emphasis",
-        "text-emphasis-color"
-      ],
-      "directChromeCssInputNames": [
-        "text-emphasis-color"
-      ],
-      "effectClasses": [
-        "conservative",
-        "paint"
-      ],
-      "effectDetails": [
-        {
-          "affectsLayout": true,
-          "affectsPaint": true,
-          "category": "conservative",
-          "classified": false,
-          "cssProperty": "-webkit-text-emphasis"
-        },
-        {
-          "affectsLayout": true,
-          "affectsPaint": true,
-          "category": "conservative",
-          "classified": false,
-          "cssProperty": "-webkit-text-emphasis-color"
-        },
-        {
-          "affectsLayout": true,
-          "affectsPaint": true,
-          "category": "conservative",
-          "classified": false,
-          "cssProperty": "all"
-        },
-        {
-          "affectsLayout": true,
-          "affectsPaint": true,
-          "category": "conservative",
-          "classified": false,
-          "cssProperty": "text-emphasis"
-        },
-        {
-          "affectsLayout": false,
-          "affectsPaint": true,
-          "category": "paint",
-          "classified": true,
-          "cssProperty": "text-emphasis-color"
-        }
-      ],
-      "effectiveChromeCssInputNames": [
-        "-webkit-text-emphasis",
-        "-webkit-text-emphasis-color",
-        "all",
-        "text-emphasis",
-        "text-emphasis-color"
-      ],
-      "gpuiExamples": {
-        "chrome": 4,
-        "concretePlaceholder": 0,
-        "nativeHost": 0,
-        "noOfficialProof": 0,
-        "otherUnsupported": 0,
-        "placeholder": 1,
-        "unattributed": 0,
-        "unresolved": 1
-      },
-      "hostComparisons": {},
-      "inherited": true,
-      "property": "textEmphasisColor",
-      "renderers": {
-        "android": {
-          "supported": 0,
-          "total": 0
-        },
-        "gpui": {
-          "supported": 4,
-          "total": 5
-        },
-        "gtk": {
-          "supported": 0,
-          "total": 0
-        },
-        "ios": {
-          "supported": 0,
-          "total": 0
-        },
-        "macos-appkit": {
-          "supported": 0,
-          "total": 0
-        },
-        "macos-swiftui": {
-          "supported": 0,
-          "total": 0
-        },
-        "web": {
-          "supported": 4,
-          "total": 5
-        }
-      },
-      "sourceInputs": {
-        "Web": [
-          "-webkit-text-emphasis",
-          "-webkit-text-emphasis-color",
-          "all",
-          "text-emphasis",
-          "text-emphasis-color"
-        ]
-      },
-      "viewerCssProperty": null,
-      "webResetOnly": false
-    },
-    {
-      "affectsGeometry": true,
-      "canonicalCssProperty": "text-emphasis-position",
-      "cssInputNames": [
-        "-webkit-text-emphasis-position",
-        "all",
-        "text-emphasis-position"
-      ],
-      "directChromeCssInputNames": [
-        "text-emphasis-position"
-      ],
-      "effectClasses": [
-        "conservative"
-      ],
-      "effectDetails": [
-        {
-          "affectsLayout": true,
-          "affectsPaint": true,
-          "category": "conservative",
-          "classified": false,
-          "cssProperty": "-webkit-text-emphasis-position"
-        },
-        {
-          "affectsLayout": true,
-          "affectsPaint": true,
-          "category": "conservative",
-          "classified": false,
-          "cssProperty": "all"
-        },
-        {
-          "affectsLayout": true,
-          "affectsPaint": true,
-          "category": "conservative",
-          "classified": false,
-          "cssProperty": "text-emphasis-position"
-        }
-      ],
-      "effectiveChromeCssInputNames": [
-        "-webkit-text-emphasis-position",
-        "all",
-        "text-emphasis-position"
-      ],
-      "gpuiExamples": {
-        "chrome": 6,
-        "concretePlaceholder": 0,
-        "nativeHost": 0,
-        "noOfficialProof": 0,
-        "otherUnsupported": 0,
-        "placeholder": 1,
-        "unattributed": 0,
-        "unresolved": 1
-      },
-      "hostComparisons": {},
-      "inherited": true,
-      "property": "textEmphasisPosition",
-      "renderers": {
-        "android": {
-          "supported": 0,
-          "total": 0
-        },
-        "gpui": {
-          "supported": 6,
-          "total": 7
-        },
-        "gtk": {
-          "supported": 0,
-          "total": 0
-        },
-        "ios": {
-          "supported": 0,
-          "total": 0
-        },
-        "macos-appkit": {
-          "supported": 0,
-          "total": 0
-        },
-        "macos-swiftui": {
-          "supported": 0,
-          "total": 0
-        },
-        "web": {
-          "supported": 6,
-          "total": 7
-        }
-      },
-      "sourceInputs": {
-        "Web": [
-          "text-fit"
-        ],
-        "iOS": [
-          "iOS/SwiftUICore.EnvironmentValues.minimumScaleFactor",
-          "iOS/SwiftUICore.View.minimumScaleFactor(_:)",
-          "iOS/UIKit.UIContentUnavailableConfiguration.TextProperties.adjustsFontSizeToFitWidth",
-          "iOS/UIKit.UILabel.adjustsFontSizeToFitWidth",
-          "iOS/UIKit.UIListContentConfiguration.TextProperties.adjustsFontSizeToFitWidth",
-          "iOS/UIKit.UITextField.adjustsFontSizeToFitWidth"
-        ]
-      },
-      "viewerCssProperty": null,
-      "webResetOnly": false
-    },
-    {
-      "affectsGeometry": true,
-      "canonicalCssProperty": "text-box-trim",
-      "cssInputNames": [
-        "all",
-        "text-box",
-        "text-box-trim"
-      ],
-      "directChromeCssInputNames": [
-        "text-box-trim"
-      ],
-      "effectClasses": [
-        "conservative"
-      ],
-      "effectDetails": [
-        {
-          "affectsLayout": true,
-          "affectsPaint": true,
-          "category": "conservative",
-          "classified": false,
-          "cssProperty": "all"
-        },
-        {
-          "affectsLayout": true,
-          "affectsPaint": true,
-          "category": "conservative",
-          "classified": false,
-          "cssProperty": "text-box"
-        },
-        {
-          "affectsLayout": true,
-          "affectsPaint": true,
-          "category": "conservative",
-          "classified": false,
-          "cssProperty": "text-box-trim"
-        }
-      ],
-      "effectiveChromeCssInputNames": [
-        "all",
-        "text-box",
-        "text-box-trim"
-      ],
-      "gpuiExamples": {
-        "chrome": 6,
-        "concretePlaceholder": 0,
-        "nativeHost": 0,
-        "noOfficialProof": 0,
-        "otherUnsupported": 0,
-        "placeholder": 1,
-        "unattributed": 0,
-        "unresolved": 1
-      },
-      "hostComparisons": {},
-      "inherited": false,
-      "property": "textBoxTrim",
-      "renderers": {
-        "android": {
-          "supported": 0,
-          "total": 0
-        },
-        "gpui": {
-          "supported": 6,
-          "total": 7
-        },
-        "gtk": {
-          "supported": 0,
-          "total": 0
-        },
-        "ios": {
-          "supported": 0,
-          "total": 0
-        },
-        "macos-appkit": {
-          "supported": 0,
-          "total": 0
-        },
-        "macos-swiftui": {
-          "supported": 0,
-          "total": 0
-        },
-        "web": {
-          "supported": 6,
-          "total": 7
-        }
-      },
-      "sourceInputs": {
-        "Compose": [
-          "Compose/androidx.compose.material3.TextKt.Text",
-          "Compose/androidx.compose.ui.text.ParagraphStyle.lineHeightStyle",
-          "Compose/androidx.compose.ui.text.TextStyle.lineHeightStyle",
-          "Compose/androidx.compose.ui.text.style.LineHeightStyle.Trim.trimsFirstLineTop",
-          "Compose/androidx.compose.ui.text.style.LineHeightStyle.Trim.trimsLastLineBottom",
-          "Compose/androidx.compose.ui.text.style.LineHeightStyle.trim"
-        ],
-        "Flutter": [
-          "Flutter/material.SelectableText.textHeightBehavior",
-          "Flutter/painting.TextPainter.textHeightBehavior",
-          "Flutter/rendering.RenderEditable.textHeightBehavior",
-          "Flutter/rendering.RenderParagraph.textHeightBehavior",
-          "Flutter/widgets.AnimatedDefaultTextStyle.textHeightBehavior",
-          "Flutter/widgets.DefaultTextHeightBehavior.textHeightBehavior",
-          "Flutter/widgets.DefaultTextStyle.textHeightBehavior",
-          "Flutter/widgets.EditableText.textHeightBehavior",
-          "Flutter/widgets.RichText.textHeightBehavior",
-          "Flutter/widgets.Text.textHeightBehavior"
-        ],
-        "Web": [
-          "all",
-          "text-box",
-          "text-box-trim"
-        ]
-      },
-      "viewerCssProperty": null,
-      "webResetOnly": false
-    },
-    {
-      "affectsGeometry": true,
-      "canonicalCssProperty": "text-box-edge",
-      "cssInputNames": [
-        "all",
-        "text-box",
-        "text-box-edge"
-      ],
-      "directChromeCssInputNames": [
-        "text-box-edge"
-      ],
-      "effectClasses": [
-        "conservative"
-      ],
-      "effectDetails": [
-        {
-          "affectsLayout": true,
-          "affectsPaint": true,
-          "category": "conservative",
-          "classified": false,
-          "cssProperty": "all"
-        },
-        {
-          "affectsLayout": true,
-          "affectsPaint": true,
-          "category": "conservative",
-          "classified": false,
-          "cssProperty": "text-box"
-        },
-        {
-          "affectsLayout": true,
-          "affectsPaint": true,
-          "category": "conservative",
-          "classified": false,
-          "cssProperty": "text-box-edge"
-        }
-      ],
-      "effectiveChromeCssInputNames": [
-        "all",
-        "text-box",
-        "text-box-edge"
-      ],
-      "gpuiExamples": {
-        "chrome": 9,
-        "concretePlaceholder": 0,
-        "nativeHost": 0,
-        "noOfficialProof": 14,
-        "otherUnsupported": 0,
-        "placeholder": 1,
-        "unattributed": 0,
-        "unresolved": 1
-      },
-      "hostComparisons": {},
-      "inherited": true,
-      "property": "textBoxEdge",
-      "renderers": {
-        "android": {
-          "supported": 0,
-          "total": 0
-        },
-        "gpui": {
-          "supported": 9,
-          "total": 24
-        },
-        "gtk": {
-          "supported": 0,
-          "total": 0
-        },
-        "ios": {
-          "supported": 0,
-          "total": 0
-        },
-        "macos-appkit": {
-          "supported": 0,
-          "total": 0
-        },
-        "macos-swiftui": {
-          "supported": 0,
-          "total": 0
-        },
-        "web": {
-          "supported": 9,
-          "total": 24
-        }
-      },
-      "sourceInputs": {
-        "Compose": [
-          "Compose/androidx.compose.material3.TextKt.Text",
-          "Compose/androidx.compose.ui.text.ParagraphStyle.lineHeightStyle",
-          "Compose/androidx.compose.ui.text.TextStyle.lineHeightStyle",
-          "Compose/androidx.compose.ui.text.style.LineHeightStyle.Trim.trimsFirstLineTop",
-          "Compose/androidx.compose.ui.text.style.LineHeightStyle.Trim.trimsLastLineBottom",
-          "Compose/androidx.compose.ui.text.style.LineHeightStyle.trim"
-        ],
-        "Flutter": [
-          "Flutter/material.SelectableText.textHeightBehavior",
-          "Flutter/painting.TextPainter.textHeightBehavior",
-          "Flutter/rendering.RenderEditable.textHeightBehavior",
-          "Flutter/rendering.RenderParagraph.textHeightBehavior",
-          "Flutter/widgets.AnimatedDefaultTextStyle.textHeightBehavior",
-          "Flutter/widgets.DefaultTextHeightBehavior.textHeightBehavior",
-          "Flutter/widgets.DefaultTextStyle.textHeightBehavior",
-          "Flutter/widgets.EditableText.textHeightBehavior",
-          "Flutter/widgets.RichText.textHeightBehavior",
-          "Flutter/widgets.Text.textHeightBehavior"
-        ],
-        "Web": [
-          "all",
-          "text-box",
-          "text-box-edge"
-        ]
-      },
-      "viewerCssProperty": null,
-      "webResetOnly": false
-    },
-    {
-      "affectsGeometry": true,
       "canonicalCssProperty": "text-autospace",
       "cssInputNames": [
         "all",
@@ -85546,16 +84984,16 @@
       "noWebForm": 638,
       "placeholder": 548,
       "referenceCannotDraw": 47,
-      "supported": 7440,
-      "total": 7642
+      "supported": 7318,
+      "total": 7514
     },
     "gpuiExamples": {
-      "chrome": 5671,
+      "chrome": 5549,
       "concretePlaceholder": 10,
       "nativeHost": 1769,
-      "noOfficialProof": 688,
-      "otherUnsupported": 202,
-      "placeholder": 559,
+      "noOfficialProof": 685,
+      "otherUnsupported": 196,
+      "placeholder": 548,
       "unattributed": 0,
       "unresolved": 538
     },
@@ -85631,7 +85069,7 @@
       "variants": 48
     },
     "inputConverterRegistryEntries": 19,
-    "modelProperties": 549,
+    "modelProperties": 538,
     "modelPropertiesWithoutRendererSupport": 62,
     "renderers": {
       "android": {
@@ -85639,8 +85077,8 @@
         "total": 1623
       },
       "gpui": {
-        "supported": 7440,
-        "total": 8889
+        "supported": 7318,
+        "total": 8747
       },
       "gtk": {
         "supported": 448,
@@ -85659,8 +85097,8 @@
         "total": 1589
       },
       "web": {
-        "supported": 5682,
-        "total": 8889
+        "supported": 5560,
+        "total": 8747
       }
     },
     "sourcePlatforms": {
@@ -85894,12 +85332,12 @@
         "bundles": 0,
         "dedicatedProperties": 319,
         "gpuiExamples": {
-          "chrome": 4961,
+          "chrome": 4839,
           "concretePlaceholder": 10,
           "nativeHost": 18,
-          "noOfficialProof": 186,
-          "otherUnsupported": 192,
-          "placeholder": 344,
+          "noOfficialProof": 183,
+          "otherUnsupported": 186,
+          "placeholder": 333,
           "unattributed": 0,
           "unresolved": 323
         },
@@ -85908,10 +85346,10 @@
         "noGpuiData": 0,
         "noWrites": 0,
         "noneSupportedGpui": 21,
-        "partialGpui": 54,
+        "partialGpui": 52,
         "registered": 733,
         "resetOnly": 4,
-        "unconverted": 120,
+        "unconverted": 136,
         "withoutGpuiExample": 25
       },
       "WinUI": {
