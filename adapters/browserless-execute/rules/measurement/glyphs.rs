@@ -186,16 +186,15 @@ pub extern "C" fn dui_glyph_open() {
 }
 
 /// Whether a text that nobody announced is measured when the script asks for it. A run
-/// that was told nothing, that repeats a failed start or whose page stays open cannot do so.
+/// that was told nothing or that repeats a failed start cannot do so.
 #[unsafe(no_mangle)]
 pub extern "C" fn dui_glyph_unannounced(
     live: bool,
     told: bool,
     recovers: bool,
-    stays_open: bool,
     measured: bool,
 ) -> bool {
-    live && told && !recovers && !stays_open && !measured
+    live && told && !recovers && !measured
 }
 
 /// Reserves one more text for a page that the caller has laid out already.
@@ -515,15 +514,14 @@ mod tests {
 
     #[test]
     fn an_unannounced_text_is_measured_only_in_a_run_that_was_told_sizes() {
-        assert!(dui_glyph_unannounced(true, true, false, false, false));
-        for [live, told, recovers, stays_open, measured] in [
-            [false, true, false, false, false],
-            [true, false, false, false, false],
-            [true, true, true, false, false],
-            [true, true, false, true, false],
-            [true, true, false, false, true],
+        assert!(dui_glyph_unannounced(true, true, false, false));
+        for [live, told, recovers, measured] in [
+            [false, true, false, false],
+            [true, false, false, false],
+            [true, true, true, false],
+            [true, true, false, true],
         ] {
-            let at_once = dui_glyph_unannounced(live, told, recovers, stays_open, measured);
+            let at_once = dui_glyph_unannounced(live, told, recovers, measured);
             assert!(!at_once);
         }
         assert_eq!((0..300).filter(|_| dui_glyph_ask()).count(), TEXT_LIMIT);

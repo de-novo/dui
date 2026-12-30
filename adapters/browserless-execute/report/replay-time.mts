@@ -40,7 +40,7 @@ import { sha256Hex } from "../host/digest.mjs";
 import { isText } from "../host/node-type.mts";
 import { hostObserver } from "../host/observers.mts";
 import type { HostObserver } from "../host/observers.mts";
-import { followMode, liveResizeEnabled } from "../host/options.mts";
+import { liveResizeEnabled } from "../host/options.mts";
 import { window } from "../host/sandbox.mjs";
 import {
   capturingReadTime,
@@ -122,7 +122,6 @@ export function measuresUnannounced(measured: boolean) {
     liveResizeEnabled,
     layoutMeasurements.round > 0,
     layoutMeasurements.followRectangleReads === true,
-    followMode,
     measured,
   );
 }
@@ -158,7 +157,7 @@ type TextBatch = {
   scrollX: number;
   scrollY: number;
   /** Names the page to a caller that keeps it for further texts. */
-  page?: string;
+  page: string;
   boxes: Record<string, Box | null> | null | undefined;
   observer: HostObserver;
 };
@@ -210,7 +209,7 @@ function captureTextBatch(element: Element, key: string, text: string, previous:
     setCapturingReadTime(true);
     if (snapshotLimit(doc)) return;
     const snapshot = liveDocumentSnapshot(doc);
-    const page = followMode ? undefined : sha256Hex(JSON.stringify(snapshot));
+    const page = sha256Hex(JSON.stringify(snapshot));
     const bytes = JSON.stringify({
       rectangle: true,
       targets: [key],
@@ -252,16 +251,22 @@ function captureTextBatch(element: Element, key: string, text: string, previous:
   }
 }
 
-/** Asks for one more text in the page of the batch, which differs from the present one only in it. */
+/**
+ * Asks for one more text in the page of the batch, which differs from the present one only in it.
+ * Returns false when the caller does not have that page any more, as after an earlier message.
+ */
 function addText(batch: TextBatch, text: string) {
   const { page, boxes, key, url } = batch;
-  if (!page || !boxes || Object.hasOwn(boxes, text) || !rules.dui_glyph_ask()) return;
+  if (!boxes || Object.hasOwn(boxes, text) || !rules.dui_glyph_ask()) return true;
   const asked = { rectangle: true, targets: [key], probeTexts: [text], sameTextPage: page };
   boxes[text] = null;
   try {
-    Object.assign(boxes, requestLayoutSnapshot(JSON.stringify({ ...asked, settledUrl: url })));
+    const answer = requestLayoutSnapshot(JSON.stringify({ ...asked, settledUrl: url }));
+    Object.assign(boxes, answer);
+    return !!answer;
   } catch {
     // The text stays without a size.
+    return true;
   }
 }
 
@@ -296,7 +301,11 @@ export function textRectangle(element: Element, key: string, text: string) {
     textBatch = undefined;
     textBatch = captureTextBatch(element, key, text, previous);
   }
-  if (textBatch) addText(textBatch, text);
+  if (textBatch && !addText(textBatch, text)) {
+    textBatch.observer.disconnect();
+    textBatch = undefined;
+    textBatch = captureTextBatch(element, key, text, previous);
+  }
   const boxes = textBatch?.boxes;
   const box = boxes && Object.hasOwn(boxes, text) ? boxes[text] : null;
   return finiteMeasurement(box) ? box : null;

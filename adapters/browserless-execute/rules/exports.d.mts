@@ -543,12 +543,7 @@ export interface Rules {
   dui_glyph_layout(attempt: boolean, count: number, requested: boolean, measured: boolean): number;
   dui_glyph_leaf(body: boolean, supported: boolean, html: boolean): number;
   dui_glyph_length(which: number, index: number): number;
-  dui_glyph_live(
-    enabled: boolean,
-    length: number,
-    capturing: boolean,
-    scrolled: boolean,
-  ): number;
+  dui_glyph_live(enabled: boolean, length: number, capturing: boolean, scrolled: boolean): number;
   dui_glyph_mutation(
     target: boolean,
     attributes: boolean,

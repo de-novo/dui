@@ -300,7 +300,11 @@ box.dataset.width = box.getBoundingClientRect().width;",
     );
     let widths = widths(&report);
     assert_eq!(widths[1..3], [11.055, 21.929]);
-    assert!((widths[3] - 219.287).abs() < 0.02, "{widths:?}");
+    assert!(
+        (widths[3] - 219.287).abs() < 0.02,
+        "{widths:?} {}",
+        report["layoutBridge"]
+    );
     let html = report["html"].as_str().unwrap_or_default();
     assert!(!html.contains("data-width=\"240\""), "{html}");
     let only_texts = after_the_box("read('ab'); read('abcd');");
