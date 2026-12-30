@@ -447,6 +447,7 @@ impl Dom {
     /// A script changed something in this sheet or rule.
     fn rules_changed(&mut self, container: u32) -> Answer<()> {
         self.version += 1;
+        self.focus_style_changed = self.focused.is_some();
         let mut at = Some(container);
         while let Some(id) = at {
             if matches!(self.object(id), Some(Object::Sheet(_))) {
@@ -477,6 +478,9 @@ impl Dom {
     }
     /// The text of a style element changed, or it left its place. It gets a new sheet.
     pub fn renew_sheet(&mut self, element: u32) {
+        if self.focused.is_some() && (self.is(element, "style") || self.is(element, "link")) {
+            self.focus_style_changed = true;
+        }
         if let Ok(element) = self.element_mut(element)
             && element.sheet.is_some()
         {

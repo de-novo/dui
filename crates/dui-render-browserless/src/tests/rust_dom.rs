@@ -158,13 +158,14 @@ fn a_closing_menu_releases_focus_after_the_microtask() {
     let result = page(
         r#"
         const root = document.getElementById('root');
-        root.innerHTML = '<style>.gone{display:none}</style><div><input></div>';
+        root.innerHTML = '<style>.gone,[data-state=closed]{display:none}</style><div><input></div>';
         const field = root.querySelector('input'), menu = field.parentElement;
         const results = [];
         const cases = [
           () => field.style.display = 'none',
           () => menu.className = 'gone',
           () => menu.hidden = true,
+          () => menu.setAttribute('data-state', 'closed'),
           () => menu.style.visibility = 'hidden',
           () => field.disabled = true,
           () => { menu.hidden = true; menu.hidden = false; },
@@ -174,6 +175,7 @@ fn a_closing_menu_releases_focus_after_the_microtask() {
           const change = cases.shift();
           if (!change) { root.textContent = results.join('|'); return; }
           menu.className = ''; menu.hidden = false; menu.style.cssText = '';
+          menu.removeAttribute('data-state');
           field.style.cssText = ''; field.disabled = false;
           field.focus();
           const record = () => document.activeElement.localName;
@@ -202,7 +204,7 @@ fn a_closing_menu_releases_focus_after_the_microtask() {
     let lost = "input,input,blur,focusout,body";
     let kept = "input,input,input";
     assert!(
-        html.contains(&[lost, lost, lost, lost, lost, kept, kept].join("|")),
+        html.contains(&[lost, lost, lost, lost, lost, lost, kept, kept].join("|")),
         "{html}"
     );
 }

@@ -104,6 +104,8 @@ struct Dom {
     focused: Option<u32>,
     /// The version of the document when the element with the focus was looked at.
     checked: u64,
+    /// A change may hide the current focus target at the next frame.
+    focus_style_changed: bool,
     /// The event that the page handles now.
     event: Option<u32>,
     tasks: Vec<Option<window::Task>>,

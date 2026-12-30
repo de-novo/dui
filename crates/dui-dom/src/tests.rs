@@ -262,17 +262,29 @@ fn a_parsed_element_knows_its_place() {
 }
 
 #[test]
+fn an_unrelated_change_requests_no_focus_frame() {
+    start("<div><input></div><section><p>status</p></section>");
+    call(query("input"), "focus", &[]).expect("focus");
+    set(query("p"), "className", "active".into());
+    set(query("p"), "textContent", "ready".into());
+    assert_eq!(calls(), "");
+    set(query("section"), "className", "next".into());
+    assert_eq!(calls(), "lost");
+}
+
+#[test]
 fn the_frame_checks_the_final_style_of_the_focused_field() {
     for (target, name, value, loses_focus) in [
         ("input", "style", "display:none", true),
         ("div", "class", "gone", true),
+        ("div", "data-state", "closed", true),
         ("div", "hidden", "", true),
         ("input", "style", "visibility:hidden", true),
         ("div", "style", "visibility:hidden", true),
         ("div", "style", "opacity:0", false),
         ("div", "style", "display:block", false),
     ] {
-        start("<style>.gone { display:none }</style><div><input></div>");
+        start("<style>.gone, [data-state=closed] { display:none }</style><div><input></div>");
         let field = query("input");
         call(field, "focus", &[]).expect("focus");
         listen(field, "blur", 1, Value::Undefined);
