@@ -66,6 +66,10 @@ impl Turns {
         self.sees_saves = true;
     }
 
+    pub(super) fn sees_saves(&self) -> bool {
+        self.sees_saves
+    }
+
     /// The shown page heard something from the server and takes it in from now on. When that can be
     /// an echo, it is known only then what was said. What the server says while dui itself asks is
     /// most likely an answer: `next dev` names each page that somebody opens. One more look is enough
