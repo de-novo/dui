@@ -1,5 +1,4 @@
-//! Emoji in text whose bold or slanted face is made up. Such text is drawn from the outlines of
-//! its glyphs, and an emoji is a picture without one.
+//! Emoji in text that is drawn from the outlines of its glyphs. An emoji is a picture without one.
 use super::zoomed_text::{DEVICE, declared, drawn_card, keyword, length, location};
 use serde_json::{Value, json};
 
@@ -7,31 +6,55 @@ use serde_json::{Value, json};
 const TEXT: &str = "Up \u{1f680} now";
 const ROW: u32 = 40;
 const WIDTH: u32 = 160;
-/// Font family, weight and style of each row, and where its glyphs stand. Which computer has a
-/// bold or slanted face of its own differs; glyphs that stand free come from outlines on all.
-const ROWS: [(&str, u32, &str, &str); 7] = [
-    ("system-ui", 400, "normal", "auto"),
-    ("system-ui", 400, "normal", "free"),
-    ("system-ui", 700, "normal", "free"),
-    ("system-ui", 700, "normal", "auto"),
-    ("sans-serif", 600, "normal", "auto"),
-    ("sans-serif", 700, "normal", "auto"),
-    ("sans-serif", 400, "italic", "auto"),
+/// Font family, weight and style of each row, and what makes dui draw it from outlines. Whether a
+/// bold or slanted face has to be made up differs between computers; the rest does not.
+const ROWS: [(&str, u32, &str, Option<(&str, &str)>); 8] = [
+    ("system-ui", 400, "normal", None),
+    // `-webkit-font-smoothing: antialiased`, as in the header of AstroWind.
+    (
+        "system-ui",
+        400,
+        "normal",
+        Some(("glyphSmoothing", "grayscale")),
+    ),
+    (
+        "system-ui",
+        700,
+        "normal",
+        Some(("glyphSmoothing", "grayscale")),
+    ),
+    ("system-ui", 400, "normal", Some(("glyphPlacement", "free"))),
+    (
+        "system-ui",
+        400,
+        "normal",
+        Some(("glyphPlacement", "subpixel")),
+    ),
+    ("sans-serif", 600, "normal", None),
+    ("sans-serif", 700, "normal", None),
+    ("sans-serif", 400, "italic", None),
 ];
 
 fn page() -> Value {
-    let row = |(index, (family, weight, style, place)): (usize, &(&str, u32, &str, &str))| {
-        json!({
+    let row = |(index, (family, weight, style, drawn)): (
+        usize,
+        &(&str, u32, &str, Option<(&str, &str)>),
+    )| {
+        let mut element = json!({
             "kind":"element", "id":format!("row{index}"), "tag":"div", "location":location(),
             "style":[
                 keyword("display", "block"), keyword("fontFamily", family),
                 length("fontSize", 16), length("height", ROW), length("lineHeight", ROW),
                 declared("fontWeight", json!({"kind":"number","value":weight})),
-                keyword("fontStyle", style), keyword("glyphPlacement", place),
+                keyword("fontStyle", style),
             ],
             "children":[{"kind":"text","id":format!("row{index}/text"),"location":location(),
                 "parts":[{"kind":"literal","value":TEXT}]}]
-        })
+        });
+        if let (Some((property, value)), Some(style)) = (drawn, element["style"].as_array_mut()) {
+            style.push(keyword(property, value));
+        }
+        element
     };
     json!({
         "schemaVersion":1, "extractor":{"name":"test","version":"0"},
