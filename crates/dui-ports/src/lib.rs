@@ -28,7 +28,9 @@ use std::{
 pub use dui_core::page_requests;
 
 mod follow;
-pub use follow::{FOLLOW_PATIENCE, FOLLOW_QUIET, FollowQueue, FollowRevision, OpenLayout, Words};
+pub use follow::{
+    FOLLOW_PATIENCE, FOLLOW_QUIET, FollowQueue, FollowRevision, OpenLayout, OutdatedSizes, Words,
+};
 
 pub type Reply = Result<Value, (u8, Value)>;
 

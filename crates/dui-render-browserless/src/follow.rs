@@ -3,7 +3,7 @@
 
 use crate::client::{worker_command, worker_directory};
 use crate::running;
-use crate::snapshot::{decode_snapshot, reply, request};
+use crate::snapshot::{decode_snapshot, notice, reply, request};
 use crate::stuck::{self, Found, Work};
 use dui_ports::{
     BrowserlessExecutionJob, BrowserlessExecutionOutput, FOLLOW_PATIENCE, FOLLOW_QUIET, FollowEnd,
@@ -69,6 +69,8 @@ impl News {
         let is_news = match fact {
             Fact::Heard(words) => *words == Words::New,
             Fact::Unchanged => self.is_open,
+            // dui itself set that off.
+            Fact::Resizes => false,
             Fact::Listens
             | Fact::Settled { .. }
             | Fact::Broken { .. }
@@ -147,7 +149,7 @@ impl Watch {
         locked(&self.news).hear(fact, Instant::now());
         let mut work = locked(&self.work);
         match fact {
-            Fact::Heard(_) => work.begin(self.worker),
+            Fact::Heard(_) | Fact::Resizes => work.begin(self.worker),
             // It says so while it takes a word of the server in.
             Fact::Listens => {}
             Fact::Settled { .. }
@@ -199,11 +201,13 @@ pub(crate) fn follow(
     let (mut child, _running) = running::start(&mut command)?;
     let lines = child.stdout.take();
     // The worker has its end as long as the page is open, also when nobody writes to it.
-    let mut answers = child.stdin.take();
-    let layouts = match (layout, &mut answers) {
+    let answers = child.stdin.take().map(Mutex::new);
+    let outdated = layout.as_ref().map(|layout| layout.outdated());
+    let layouts = match (layout, &answers) {
         (Some(layout), Some(pipe)) => Some(Layouts { layout, pipe }),
         _ => None,
     };
+    let sizes = outdated.zip(answers.as_ref());
     let (sender, facts) = mpsc::channel();
     // Only the reader keeps the channel open.
     let sender = Arc::new(sender);
@@ -216,7 +220,16 @@ pub(crate) fn follow(
         };
         let (folder, watch) = (directory.path(), Arc::clone(&worker.watch));
         scope.spawn(move || read_facts(lines, folder, &watch, &sender, layouts));
-        take_facts(job, folder, &worker, &facts, take)
+        take_facts(job, folder, &worker, &facts, &mut |step| {
+            let goes_on = take(step);
+            // A page that is gone needs no size, and its reader sees that it is.
+            if let Some((outdated, pipe)) = &sizes
+                && let Some(boxes) = outdated.take()
+            {
+                let _ = notice(&mut *locked(pipe), &boxes);
+            }
+            goes_on
+        })
     })
 }
 
@@ -271,7 +284,7 @@ fn take_facts(
                 Some(FollowStep::Settled(settled(&file, fact)?, revision))
             }
             Some((Fact::Renewed, _)) => return Ok(FollowEnd::Renewed),
-            Some((Fact::Heard(_) | Fact::Listens, _)) | None => None,
+            Some((Fact::Heard(_) | Fact::Listens | Fact::Resizes, _)) | None => None,
         };
         let listens = said.listens.then_some(FollowStep::Listens);
         let heard = said.heard.map(FollowStep::Heard);
@@ -357,6 +370,7 @@ impl Said {
         };
         match fact {
             Fact::Listens => self.listens = true,
+            Fact::Resizes => {}
             Fact::Heard(words) => {
                 // Two batches without a result between them say something new when one does.
                 let is_new = [self.heard, Some(words)].contains(&Some(Words::New));
@@ -390,6 +404,8 @@ enum Fact {
     /// It takes in a word of the server and computes until its next result.
     Heard(Words),
     Listens,
+    /// It calls observers again and computes until its next result.
+    Resizes,
     Settled {
         file: PathBuf,
         fact: Value,
@@ -421,6 +437,7 @@ impl Fact {
             }
             "heard" => Some(Self::Heard(queue.arrived())),
             "listens" => Some(Self::Listens),
+            "resizes" => Some(Self::Resizes),
             "unchanged" => Some(Self::Unchanged),
             // The worker waits until the server is back, and asks for a reload then.
             "lost" => Some(Self::Broken {
@@ -440,7 +457,7 @@ impl Fact {
     /// What counts of this fact and the next one.
     fn or_newer(self, newer: Self) -> Self {
         match (&self, &newer) {
-            (_, Self::Heard(_) | Self::Listens | Self::Unchanged) => self,
+            (_, Self::Heard(_) | Self::Listens | Self::Resizes | Self::Unchanged) => self,
             (
                 Self::Settled { file, .. },
                 Self::Settled { .. } | Self::Broken { .. } | Self::Reload | Self::Renewed,
@@ -452,6 +469,7 @@ impl Fact {
             (
                 Self::Heard(_)
                 | Self::Listens
+                | Self::Resizes
                 | Self::Broken { .. }
                 | Self::Unchanged
                 | Self::Reload
@@ -465,7 +483,7 @@ impl Fact {
 /// Answers what an open page measures.
 struct Layouts<'l, W> {
     layout: &'l mut dyn OpenLayout,
-    pipe: &'l mut W,
+    pipe: &'l Mutex<W>,
 }
 
 /// Reads what the worker writes: its lines, and between them the documents that it wants laid
@@ -513,6 +531,7 @@ fn read_facts(
                     }
                 }
                 Fact::Listens
+                | Fact::Resizes
                 | Fact::Broken { .. }
                 | Fact::Unchanged
                 | Fact::Reload
@@ -535,7 +554,7 @@ impl<W: Write> Layouts<'_, W> {
         let request = request(from_worker, u32::from_be_bytes(length))?;
         let snapshot = decode_snapshot(&request);
         let answer = snapshot.and_then(|snapshot| self.layout.measure(&snapshot));
-        reply(self.pipe, answer.as_ref())
+        reply(&mut *locked(self.pipe), answer.as_ref())
     }
 }
 
@@ -552,6 +571,7 @@ fn settled(file: &Path, fact: Value) -> Result<BrowserlessExecutionOutput, Box<d
 #[cfg(test)]
 mod tests {
     use super::*;
+    use dui_ports::OutdatedSizes;
 
     const HEARD: Fact = Fact::Heard(Words::New);
 
@@ -681,6 +701,9 @@ mod tests {
         fn report(&self) -> Option<Value> {
             Some(serde_json::json!(self.0))
         }
+        fn outdated(&self) -> OutdatedSizes {
+            OutdatedSizes::default()
+        }
     }
 
     fn answered(stream: &[u8]) -> (Vec<u8>, Vec<Fact>) {
@@ -691,10 +714,10 @@ mod tests {
             news: Mutex::default(),
         };
         let (tx, rx) = mpsc::channel();
-        let (mut layout, mut pipe) = (Doubles::default(), Vec::new());
+        let (mut layout, pipe) = (Doubles::default(), Mutex::default());
         let layouts = Layouts {
             layout: &mut layout,
-            pipe: &mut pipe,
+            pipe: &pipe,
         };
         read_facts(stream, Path::new("/w"), &watch, &tx, Some(layouts));
         drop(tx);
@@ -702,7 +725,7 @@ mod tests {
             Notice::Worker(fact, _) => Some(fact),
             Notice::Computing(_) => None,
         });
-        (pipe, facts.collect())
+        (pipe.into_inner().expect("replies"), facts.collect())
     }
 
     #[test]

@@ -1084,7 +1084,9 @@ export interface Rules {
   dui_request_body_limit(): number;
   dui_request_member(index: number): number;
   dui_resize_accept(limited: boolean): number;
+  dui_resize_again(id: number): number;
   dui_resize_available(): number;
+  dui_resize_border(id: number): number;
   dui_resize_cancel(id: number): number;
   dui_resize_capture(id: number): void;
   dui_resize_changed(delivery_read: boolean, flow: boolean, moved: boolean): void;
@@ -1130,7 +1132,12 @@ export interface Rules {
   dui_resize_reuse(id: number, cancelled: boolean, same_element: boolean): number;
   dui_resize_saved(same_digest: boolean, same_element: boolean): number;
   dui_resize_target(id: number, client: boolean, same: boolean, connected: boolean): number;
+  dui_resize_tell(id: number, w: number, h: number, bw: number, bh: number): number;
   dui_resize_ticket(index: number): number;
+  dui_resize_told(id: number, height: boolean): number;
+  dui_resize_watch(id: number, border: boolean): void;
+  dui_resize_watched(id: number): number;
+  dui_resize_watches(): number;
   dui_resource_abort(id: number, defer: boolean): number;
   dui_resource_address(): number;
   dui_resource_advance(): void;

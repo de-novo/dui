@@ -358,7 +358,7 @@ fn client_rules(bytes: &[u8]) -> serde_json::Value {
         "reasons": rectangles::reasons(), "purposes": rectangles::purposes(),
         "equivalence": codes(rectangles::equivalence::CODES),
         "frame": rectangles::wire::FRAME, "decoded": rectangles::wire::DECODED,
-        "compact": rectangles::wire::COMPACT,
+        "compact": rectangles::wire::COMPACT, "notice": rectangles::wire::NOTICE,
     });
     worker["resize"] = serde_json::json!({
         "codes": codes(resize::CODES), "fields": resize::measurement::FIELDS,

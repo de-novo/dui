@@ -692,6 +692,12 @@ type Batch = Exchange & {
   elements: WeakSet<Element>;
 };
 type Ticket = { element: Element; id: number };
+type Entry = NonNullable<ReturnType<typeof resizeEntry>>;
+// An element keeps the observers that watch it, and nothing else does.
+const watchers = new WeakMap<Element, Map<number, LayoutResizeObserver>>();
+/** The sizes that dui found in the last result, while the document is still that one. */
+let foundBoxes: Record<string, LayoutBox> | undefined;
+let resultIsLive = false;
 const handles = new Map<number, Element>();
 let batch: Batch | undefined;
 let saved: Saved | undefined;
@@ -817,7 +823,9 @@ function captureDelivery(doc: Document) {
     } else {
       const paths = targets(rules.dui_resize_paths());
       if (action === code.FRESH) {
-        batch.boxes = requestLayoutSnapshot(JSON.stringify({ targets: paths, ...snapshot }), batch);
+        batch.boxes =
+          foundBoxes ??
+          requestLayoutSnapshot(JSON.stringify({ targets: paths, ...snapshot }), batch);
         return;
       }
       if (action === code.RESERVE) reserve(snapshot, paths, sha256Hex(rectangleBytes(snapshot)));
@@ -885,6 +893,7 @@ function resizeEntry(ticket: Ticket, found: Found, live: boolean) {
     recordMeasurementRead(element, "ResizeObserver", { ...found, box: null });
     return;
   }
+  if (!rules.dui_resize_tell(id, w, h, bw, bh)) return;
   const contentRect = rectObject(x, y, w, h);
   recordMeasurementRead(element, "ResizeObserver", found, rectMeasurementAnswer(contentRect));
   return {
@@ -910,11 +919,14 @@ class LayoutResizeObserver {
     this.callback = callback;
   }
 
-  observe(element: Element) {
+  observe(element: Element, options?: { box?: string }) {
     const id = rules.dui_resize_register(this.#group, !!element, this.#observed.get(element) ?? 0);
     if (!id) return;
     handles.set(id, element);
     this.#observed.set(element, id);
+    rules.dui_resize_watch(id, options?.box === "border-box");
+    const watching = watchers.get(element) ?? new Map<number, LayoutResizeObserver>();
+    watchers.set(element, watching.set(id, this));
     if (rules.dui_resize_enqueue(id)) {
       this.#group = id;
       queueMicrotask(() => this.#deliver(id));
@@ -924,6 +936,7 @@ class LayoutResizeObserver {
   #cancel(element: Element, id: number) {
     saved?.cancelled.add(element);
     handles.delete(id);
+    watchers.get(element)?.delete(id);
     if (rules.dui_resize_cancel(id)) releaseBatch();
   }
 
@@ -978,6 +991,64 @@ class LayoutResizeObserver {
       if (rules.dui_resize_finish()) releaseBatch();
     }
   }
+}
+
+function* watches() {
+  if (!rules.dui_resize_watches()) return;
+  for (const element of window.document.getElementsByTagName("*"))
+    for (const [id, observer] of watchers.get(element) ?? [])
+      if (rules.dui_resize_watched(id)) yield { element, id, observer };
+}
+
+/** What the observers in the page were told last. `earlier` belongs to the moment that is shown. */
+export function watchedSizes(earlier?: { watchedSizes: object[] } | null): object[] {
+  resultIsLive = !earlier;
+  return (
+    earlier?.watchedSizes ??
+    Array.from(watches(), ({ element, id }) => ({
+      xpath: xpath(element),
+      border: !!rules.dui_resize_border(id),
+      width: rules.dui_resize_told(id, false),
+      height: rules.dui_resize_told(id, true),
+    }))
+  );
+}
+
+/** Calls the observers whose elements have another size by now. Returns how many entries they got. */
+export function tellSizesAgain(boxes: Record<string, LayoutBox> | null): number {
+  const pending = Array.from(watches())
+    .filter(({ id }) => rules.dui_resize_again(id))
+    .sort((one, other) => one.id - other.id);
+  const news = new Map<LayoutResizeObserver, { id: number; entry: Entry }[]>();
+  let told = 0;
+  foundBoxes = (resultIsLive && boxes) || undefined;
+  try {
+    for (const { element, id } of pending) handles.set(id, element);
+    for (const { element, id, observer } of pending) {
+      const found = measurementBoxFor(element, true, undefined, id);
+      const entry = resizeEntry({ element, id }, found, true);
+      if (entry) news.set(observer, [...(news.get(observer) ?? []), { id, entry }]);
+    }
+    for (const [observer, rows] of news) {
+      // An observer that was called before can have let this one go.
+      const entries = rows.filter(({ id }) => rules.dui_resize_watched(id));
+      if (!rules.dui_resize_enter(entries.length, true)) continue;
+      told += entries.length;
+      try {
+        observer.callback(
+          entries.map(({ entry }) => entry),
+          observer,
+        );
+      } catch (error) {
+        recordThrown(error, { type: "resize-observer-error" });
+      }
+    }
+  } finally {
+    foundBoxes = undefined;
+    for (const { id } of pending) handles.delete(id);
+    if (rules.dui_resize_finish()) releaseBatch();
+  }
+  return told;
 }
 
 export function installResizeObserver() {

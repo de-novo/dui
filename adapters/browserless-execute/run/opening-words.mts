@@ -20,11 +20,16 @@ export async function takeWords(): Promise<number> {
   // The caller makes room before the page takes the change in. From here to the next result the
   // page computes, and whoever reads this limits that.
   if (followMode) process.stdout.write('{"follow":"heard"}\n');
+  allowChanges();
+  noteAwaited(null);
+  return takeServerEvents();
+}
+
+/** The page may change again, and is settled again after this. */
+export function allowChanges() {
   settleAgain();
   allowAnimationsAgain();
   noteStyleInputChange();
-  noteAwaited(null);
-  return takeServerEvents();
 }
 
 /** Whether the server, not the page's own start, asked for the page again. */
