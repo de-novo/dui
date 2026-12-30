@@ -2,7 +2,7 @@
 
 use serde_json::Value;
 use std::{
-    cell::{Cell, RefCell},
+    cell::RefCell,
     collections::{BTreeMap, BTreeSet},
     fs,
     io::{BufRead as _, BufReader, ErrorKind, Read as _, Write as _},
@@ -320,6 +320,12 @@ impl Server {
         let pages = streams.iter().enumerate();
         let pages = pages.filter(|(_, stream)| is_there(stream));
         pages.map(|(page, _)| page).collect()
+    }
+
+    /// Gives an update to a page that listens and tells it once, so a lost update stays lost.
+    pub fn update_once(&self, part: &str, text: &str) {
+        self.give(part, Some(text.to_owned()));
+        self.tell(part);
     }
 
     /// Sends `word` to all open pages.
@@ -689,26 +695,33 @@ impl Viewer {
     /// that the page loaded, and takes a file that changed by then as saved before the page
     /// listened. A page says that it listens before it draws the first of two updates, and dui
     /// takes in the second one only after it.
-    pub fn until_it_listens(&self, server: &Server, updates: [&str; 2]) -> Card {
-        let mut card = self.until("the page opens", is_current);
-        for (number, update) in updates.iter().enumerate() {
-            let part = format!("/listens.js?{number}");
-            server.give(&part, Some((*update).to_owned()));
-            // Another page that dui executes can take the update with it, so it is
-            // told until it shows. The page that stays open loads the part once.
-            let told = Cell::new(None::<Instant>);
-            card = self.until("the page listens", |now| {
-                if told
-                    .get()
-                    .is_none_or(|told| told.elapsed() > Duration::from_secs(1))
-                {
-                    server.tell(&part);
-                    told.set(Some(Instant::now()));
-                }
-                is_current(now) && now.picture != card.picture
-            });
-        }
-        card
+    ///
+    /// Only the first update is told again, because a page that dui closes can take it along while
+    /// the lasting one still opens. From its picture on the page listens: whatever is told then,
+    /// here and in the test itself, is told once, so an update that gets lost fails the test.
+    pub fn until_it_listens(&self, server: &Server, [first, second]: [&str; 2]) -> Card {
+        let opened = self.until("the page opens", is_current);
+        server.give("/listens.js?1", Some(first.to_owned()));
+        let started = Instant::now();
+        let mut told = 0;
+        let card = loop {
+            if started.elapsed() >= Duration::from_secs(told) {
+                server.tell("/listens.js?1");
+                told += 1;
+            }
+            let card = self.card();
+            if is_current(&card) && card.picture != opened.picture {
+                break card;
+            }
+            assert!(
+                started.elapsed() < PATIENCE,
+                "the page does not listen, told {told} times: {card:?}"
+            );
+            thread::sleep(Duration::from_millis(50));
+        };
+        server.update_once("/listens.js?2", second);
+        let what = format!("the second update shows, the first was told {told} times");
+        self.until(&what, |now| is_current(now) && now.picture != card.picture)
     }
 
     /// The model of the picture as text.
