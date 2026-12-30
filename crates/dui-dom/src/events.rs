@@ -706,15 +706,6 @@ pub fn activate(id: u32, event: u32) -> Answer {
     }
     Ok(Value::Undefined)
 }
-/// Attributes and input types that a form checks before it submits.
-const CHECKED: [&str; 6] = [
-    "required",
-    "pattern",
-    "min",
-    "max",
-    "minlength",
-    "maxlength",
-];
 fn submit(form: u32, submitter: Option<u32>) -> Answer<()> {
     if !dom(|dom| dom.is_connected(form)) {
         return Ok(());
@@ -722,15 +713,11 @@ fn submit(form: u32, submitter: Option<u32>) -> Answer<()> {
     let unchecked = dom(|dom| {
         dom.has(form, "novalidate") || submitter.is_some_and(|id| dom.has(id, "formnovalidate"))
     });
-    let checks = dom(|dom| {
-        let mut all = dom.controls(form).into_iter();
-        all.any(|id| {
-            CHECKED.iter().any(|name| dom.has(id, name))
-                || ["email", "url"].contains(&dom.input_type(id).as_str())
-        })
-    });
-    if checks && !unchecked {
-        return missing("validation of a form");
+    if !unchecked && !super::controls::validate_form(form)? {
+        return Ok(());
+    }
+    if !dom(|dom| dom.is_connected(form)) {
+        return Ok(());
     }
     if fire(
         form,

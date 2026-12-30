@@ -85,6 +85,9 @@ impl Host for Page {
     fn activate(&self, element: u32, event: u32) -> Answer<()> {
         events::activate(element, event).map(drop)
     }
+    fn matches_pattern(&self, _: &str, _: &str) -> bool {
+        panic!("pattern requires V8")
+    }
     fn supports(&self, _: u32, _: &str, _: &str) -> Answer {
         Ok(Value::Bool(true))
     }
@@ -971,4 +974,34 @@ fn resting_pages_have_no_transition_animation_or_mask() {
         &["none", "none"],
     );
     assert!(styles("#a {mask-image:url(a.svg)}", "<div id=a>", "#a", "mask")[0].is_err());
+}
+
+#[test]
+fn email_validity_is_live_across_mode_changes_and_reset() {
+    start("<form><input required type=email multiple value=' a@b , c@d '></form>");
+    let input = query("input");
+    let state = get(input, "validity").object().expect("validity");
+    assert_eq!(get(input, "value"), "a@b,c@d".into());
+    assert_eq!(get(state, "valid"), true.into());
+    set(input, "multiple", false.into());
+    assert_eq!(get(state, "typeMismatch"), true.into());
+    set(input, "value", "".into());
+    assert_eq!(get(state, "valueMissing"), true.into());
+    assert!(!controls::validate_form(query("form")).expect("missing address"));
+    set(input, "disabled", true.into());
+    assert!(controls::validate_form(query("form")).expect("disabled"));
+    call(query("form"), "reset", &[]).expect("reset");
+    assert_eq!(get(input, "validity"), Value::Object(state));
+}
+
+#[test]
+fn slider_rounds_ties_up_and_steps_from_the_current_grid() {
+    start("<input type=range min=-.3 max=.32 step=.1>");
+    let input = query("input");
+    set(input, "value", "-.15".into());
+    assert_eq!(get(input, "value"), "-0.1".into());
+    call(input, "stepUp", &[Value::Number(2.)]).expect("step");
+    assert_eq!(get(input, "valueAsNumber"), Value::Number(0.1));
+    set(input, "step", "any".into());
+    assert!(call(input, "stepDown", &[Value::Undefined]).is_err());
 }
