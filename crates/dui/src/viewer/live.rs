@@ -466,9 +466,11 @@ impl LiveState {
 
     /// The shown page came to its end for now, with or without a word of the server.
     fn page_settled(&mut self) {
-        if self.page == Openness::Listening && self.turns.drew_by_itself(Instant::now()) {
+        let now = Instant::now();
+        if self.page == Openness::Listening && self.turns.drew_by_itself(now) {
             self.screens.set_computing(None, self.revision);
             self.screens.take_echo();
+            self.take_as_word(now, false);
         } else {
             self.server_spoke();
         }
