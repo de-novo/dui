@@ -10,36 +10,6 @@ fn live(operation: &str) -> Js {
 fn reader(name: &str) -> Js {
     live(&format!("readers.{name}"))
 }
-fn shared() -> Js {
-    let ports = object([
-        ("plan", live("plans.control")),
-        ("resolve", live("plans.resolve")),
-        ("serialize", global("JSON").field("stringify")),
-        ("number", global("Number")),
-        ("repeated", bind("modules.repeated", NONE)),
-        ("member", bind("modules.member", NONE)),
-        ("replace", bind("modules.replace", NONE)),
-        ("channels", bind("modules.channels", NONE)),
-        ("expandBundles", live("plans.expandBundles")),
-        ("bundle", live("plans.bundle")),
-        ("map", bind("modules.map", NONE)),
-        ("kind", bind("modules.kind", NONE)),
-        ("lookup", bind("modules.lookup", NONE)),
-        ("changeRules", live("catalog.changes")),
-        ("stoppedValue", live("moments.stoppedValue")),
-    ]);
-    for name in [
-        "place",
-        "placed",
-        "display",
-        "measurement",
-        "androidValue",
-        "selection",
-    ] {
-        set(ports, text(name), reader(name))
-    }
-    ports
-}
 /// Rules that change the paint and the mask of an Apple view.
 fn modifiers() -> Outcome {
     let ports = object([
@@ -77,11 +47,6 @@ fn modifiers() -> Outcome {
 }
 /// The registry names a duplicate, so the order of the groups is part of it.
 fn surroundings(found: Js) -> Outcome {
-    let callbacks = object([
-        ("callback", reader("callback")),
-        ("callbackPlace", reader("callbackPlace")),
-    ]);
-    let notches = object([("notchedBar", reader("notch"))]);
     let groups = array();
     for (module, names) in [
         (
@@ -128,12 +93,11 @@ fn surroundings(found: Js) -> Outcome {
             append(groups, found.field(module).field(name))
         }
     }
-    append(groups, callbacks);
+    append(groups, callbacks::tables());
     append(groups, content::actions::call("flutter.rules", &[])?);
     for name in ["gtkDesktopRules", "gtkPlaceRules", "gtkSizeRules"] {
         append(groups, found.field("gtk-context").field(name))
     }
-    append(groups, notches);
     let choices = fresh();
     for group in [
         found.field("appearance").field("appleChoices"),
@@ -146,7 +110,7 @@ fn surroundings(found: Js) -> Outcome {
         groups,
         builtins::data("rules/input/native-surroundings.v1.json")?.field("platforms"),
         choices,
-        found.field("gtk-context").field("gtkValues"),
+        bind("gtk.values", NONE),
     )?;
     Ok(object([
         ("withStateBlocks", bind("surrounded.blocks", world)),
@@ -154,42 +118,23 @@ fn surroundings(found: Js) -> Outcome {
     ]))
 }
 fn modules() -> Outcome {
-    let ports = shared();
-    let visual = platforms::visual_tables(ports);
-    set(visual, text("grayOf"), bind("modules.gray", NONE));
+    let visual = visual::tables();
+    set(visual, text("grayOf"), bind("visual.gray", NONE));
     let found = object([
         ("appearance", views::apply("tables", NONE, NONE)?),
         ("visual-context", visual),
-        ("scroll-facts", scroll::tables(ports)),
+        ("scroll-facts", scroll::tables()),
         ("android-context", android::tables()),
-        ("gtk-context", platforms::gtk_tables(ports)?),
+        ("gtk-context", gtk::tables()),
         ("modifiers", modifiers()?),
     ]);
     set(found, text("surroundings"), surroundings(found)?);
     Ok(found)
 }
-fn four(color: Js) -> Outcome {
-    let parts = builtins::parted(color, 4)?;
-    Ok(list(&[
-        at(parts, 0),
-        at(parts, 1),
-        at(parts, 2),
-        at(parts, 3),
-    ]))
-}
 pub(super) fn apply(name: &str, held: Js, args: Js) -> Outcome {
     let (a, b) = (at(args, 0), at(args, 1));
     match name {
         "all" => modules(),
-        "repeated" => repeated(a, b),
-        "member" => in_record(a, b).map(boolean),
-        "replace" => replaced(a, b),
-        // A color can be any iterable, such as a text or a typed array.
-        "channels" => channels(a),
-        "map" => builtins::construct(global("Map"), &[a]),
-        "lookup" => builtins::method(a, "get", &[b]),
-        "kind" => Ok(builtins::kind(a)),
-        "gray" => enter("visual_gray", &[four(a)?]),
         "inner" => enter("inner_modifiers", &[a, held]),
         "outer" => enter("outer_modifiers", &[a, held, b]),
         "painted" => {

@@ -12,6 +12,7 @@ mod css;
 mod document;
 pub mod events;
 pub mod focus;
+pub mod free;
 pub mod lists;
 mod markup;
 pub mod media;
@@ -19,6 +20,7 @@ pub mod members;
 mod nodes;
 pub mod observers;
 mod reflect;
+mod rules;
 mod selector;
 mod sheet;
 mod storage;
@@ -41,6 +43,8 @@ use value::{Answer, Host, Value};
 /// These objects have fixed handles.
 pub const WINDOW: u32 = 0;
 pub const DOCUMENT: u32 = 1;
+/// How many objects are there from the start. They never end.
+const FIXED: u32 = 9;
 const LOCATION: u32 = 2;
 const HISTORY: u32 = 3;
 const SESSION: u32 = 4;
@@ -65,12 +69,13 @@ enum Object {
         message: String,
     },
     Storage(Vec<(String, String)>),
-    /// The inline style of an element.
+    /// The inline style of an element or the style of a rule.
     Style(u32),
     /// The computed style of an element or of its pseudo-element.
     Computed(computed::Styled),
     Sheet(u32),
-    /// The media queries of the sheet of an element.
+    Rule(rules::Rule),
+    /// The media queries of the sheet of an element or of a rule.
     Media(u32),
     Implementation(u32),
     /// An object with no state of its own, by its interface.
@@ -79,7 +84,7 @@ enum Object {
 
 #[derive(Default)]
 struct Dom {
-    objects: Vec<Object>,
+    objects: free::Objects,
     listeners: BTreeMap<u32, Vec<events::Listener>>,
     /// How many listeners there were.
     listener: u64,
@@ -93,6 +98,8 @@ struct Dom {
     version: u64,
     /// The lists that stay the same object, by their node and what they hold.
     lists: BTreeMap<(u32, lists::What), u32>,
+    /// The `DOMImplementation` of each document that a page asked for.
+    implementations: BTreeMap<u32, u32>,
     /// The element with the focus, unless that is the body.
     focused: Option<u32>,
     /// The version of the document when the element with the focus was looked at.
@@ -102,6 +109,8 @@ struct Dom {
     tasks: Vec<Option<window::Task>>,
     /// Every `NodeIterator`.
     iterators: Vec<u32>,
+    /// How many objects there were when a collection began.
+    parting: Option<u32>,
     name: String,
     width: f64,
     height: f64,
@@ -178,6 +187,7 @@ impl Dom {
             Some(Object::Storage(_)) => "Storage",
             Some(Object::Style(_) | Object::Computed(_)) => "CSSStyleProperties",
             Some(Object::Sheet(_)) => "CSSStyleSheet",
+            Some(Object::Rule(rule)) => rule.interface(),
             Some(Object::Media(_)) => "MediaList",
             Some(Object::Implementation(_)) => "DOMImplementation",
             Some(Object::Plain(interface)) => interface,
@@ -207,7 +217,8 @@ pub fn open(html: &str, address: &str, width: f64, height: f64) -> Answer {
                 plain("Performance"),
                 plain("Navigator"),
                 plain("Screen"),
-            ],
+            ]
+            .into(),
             ..Dom::default()
         };
         dom.parse(DOCUMENT, html)?;

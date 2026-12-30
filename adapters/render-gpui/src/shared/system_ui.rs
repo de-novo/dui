@@ -1,13 +1,17 @@
 //! A browser can measure its UI face even when it cannot give GPUI the font file.
 //! Use the host advance only for glyph runs selected by the unquoted generic.
 //! Keep the substituted outlines visible in the report.
+//!
+//! The UI font of macOS has another spacing at each size. A zoomed card shows the text of the
+//! page smaller or larger, not a text of another size, so its glyphs stand where the font puts
+//! them at the size of the page.
 
 use super::{text_font, text_runs::select_runs, web_line};
 use dui_layout::{
     TextFont, TextStyle,
     font_matching::{WEB_FALLBACK, web_families},
 };
-use gpui::{GlyphId, Hsla, ShapedLine, TextRun, WindowTextSystem};
+use gpui::{GlyphId, Hsla, LineLayout, ShapedGlyphs, ShapedLine, TextRun, WindowTextSystem};
 use std::{ops::Range, sync::Arc};
 
 mod advances;
@@ -18,8 +22,21 @@ pub(super) use evidence::evidence;
 #[cfg(all(test, not(target_family = "wasm")))]
 mod tests;
 
-/// Byte ranges that took the system-ui slot, without any page or installed face override.
-pub(super) type Selected = Vec<Range<usize>>;
+/// What the UI font of the system draws of a text.
+#[derive(Default)]
+pub(super) struct Selected {
+    /// Byte ranges that took the system-ui slot, without any page or installed face override.
+    pub(super) keyword: Vec<Range<usize>>,
+    /// The installed UI font of macOS draws a part, on its own or from its file.
+    pub(super) installed: bool,
+}
+
+impl Selected {
+    /// Whether the advances of the text do not grow evenly with its size.
+    fn spaced_by_size(&self) -> bool {
+        self.installed || !self.keyword.is_empty()
+    }
+}
 
 /// The first entry mapping to the packaged family owns that slot. An earlier
 /// named Roboto or another generic can map to the same name.
@@ -62,14 +79,26 @@ impl Substitution {
 
 /// Select before shaping and check the font of the resulting glyphs afterwards.
 /// Even an available face can yield part of a line to a platform fallback.
+///
+/// `zoom` is the painted size of a pixel of the layout, by which `style` is already scaled.
 pub(super) fn shape(
     system: &WindowTextSystem,
     text: &str,
-    style: &TextStyle,
+    (style, zoom): (&TextStyle, f32),
     web: bool,
     ink: Option<Hsla>,
 ) -> (Vec<TextRun>, ShapedLine, Substitution) {
-    let (mut runs, selected) = select_runs(system, text, style, web);
+    let (mut runs, mut selected) = select_runs(system, text, style, web);
+    let unzoomed = (zoom != 1.0 && zoom.is_finite() && zoom > 0.0 && selected.spaced_by_size())
+        .then(|| {
+            let mut style = style.clone();
+            style.font.size /= f64::from(zoom);
+            style
+        });
+    let style = unzoomed.as_ref().unwrap_or(style);
+    if unzoomed.is_some() {
+        (runs, selected) = select_runs(system, text, style, web);
+    }
     if let Some(color) = ink {
         for run in &mut runs {
             run.color = color;
@@ -78,15 +107,38 @@ pub(super) fn shape(
     let size = text_font::glyph_size(style, web);
     let mut line = web_line::shape(system, text, size, &runs);
     let mut evidence = Substitution::None;
-    if !selected.is_empty()
+    if !selected.keyword.is_empty()
         && let Some(run) = runs.iter().find(|run| run.font.family == WEB_FALLBACK)
     {
         let id = system.resolve_font(&run.font);
-        evidence = apply(&mut line, &selected, id, &style.font, |part| {
+        evidence = apply(&mut line, &selected.keyword, id, &style.font, |part| {
             advance(part, &style.font, size)
         });
     }
+    if unzoomed.is_some() {
+        *line = Arc::new(zoomed(&line, zoom));
+    }
     (runs, line, evidence)
+}
+
+/// A line painted `zoom` times as large, with every glyph at its own place.
+fn zoomed(line: &LineLayout, zoom: f32) -> LineLayout {
+    let mut runs = line.runs.clone();
+    for run in &mut runs {
+        let mut glyphs = std::mem::take(&mut run.glyphs).into_vec();
+        for glyph in &mut glyphs {
+            glyph.position = glyph.position.map(|at| at * zoom);
+        }
+        run.glyphs = ShapedGlyphs::from_vec(glyphs);
+    }
+    LineLayout {
+        font_size: line.font_size * zoom,
+        width: line.width * zoom,
+        ascent: line.ascent * zoom,
+        descent: line.descent * zoom,
+        runs,
+        len: line.len,
+    }
 }
 
 fn apply(
@@ -120,6 +172,11 @@ fn apply(
     }
 }
 
+/// Whether two sizes are the same but for the noise of scaling one to a card and back.
+fn same_size(one: f64, other: f64) -> bool {
+    (one - other).abs() <= 1e-9 * other.abs()
+}
+
 fn plain(font: &TextFont) -> bool {
     use dui_core::source_model::FontVariationAxisOrigin as Origin;
 
@@ -129,7 +186,7 @@ fn plain(font: &TextFont) -> bool {
         .variation_axes
         .iter()
         .all(|axis| match (axis.origin, axis.tag.as_str()) {
-            (Origin::OpticalSizing, "opsz") => axis.value == font.size,
+            (Origin::OpticalSizing, "opsz") => same_size(axis.value, font.size),
             (Origin::FontMatching, "wdth") => axis.value == 100.0,
             (Origin::FontMatching, "wght") => axis.value == font.weight,
             (Origin::FontMatching, "ital") => axis.value == if font.italic { 1.0 } else { 0.0 },

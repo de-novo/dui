@@ -4,6 +4,7 @@ on:
     paths:
       - "adapters/source-preview/**"
       - "fixtures/source-preview/**"
+      - "tools/check/examples/cli-cases/components.rs"
       - "scripts/source-preview.mts"
       - "scripts/check-source-preview*.mts"
       - "adapters/render-gpui/**"
@@ -55,5 +56,6 @@ jobs:
       - name: Compile source and exercise offline browser previews
         run: |
           unset ANDROID_HOME ANDROID_SDK_ROOT
+          cargo run --locked -p dui-check --example cli-cases -- component-preview
           node scripts/check-source-preview.mts
           cargo run --locked -p dui-check --example cli-cases -- source-preview-map

@@ -43,7 +43,8 @@ const USAGE: &str = "usage: showcase COMMAND
   canvas (--check | --install DESTINATION) PROJECT DIR
   pixels PNG [PNG]
   site [--check]
-  stage DIR [--source-only]";
+  stage DIR [--source-only]
+  export-captured-model RUN DIR HOME";
 
 /// The two reviewed screen sizes.
 const VIEWPORTS: [[u32; 2]; 2] = [[390, 844], [1440, 920]];
@@ -66,6 +67,7 @@ fn run() -> Result {
         "pixels" => pixels::run(rest),
         "site" => site::run(rest),
         "stage" => pages::stage::run(rest),
+        "export-captured-model" => pages::export::run(rest),
         _ => Err(USAGE.into()),
     }
 }

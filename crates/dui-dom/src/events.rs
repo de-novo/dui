@@ -1,7 +1,7 @@
 //! Events, their listeners and what a click does (DOM standard, section 2).
 use super::members::{Kind::*, Member, inherits, known};
 use super::value::{Answer, THROWN, Value};
-use super::{DOCUMENT, Dom, Object, WINDOW, dom, host, illegal, missing};
+use super::{DOCUMENT, Dom, Object, WINDOW, dom, free::Names, host, illegal, missing};
 use std::collections::BTreeMap;
 
 #[derive(Clone)]
@@ -39,6 +39,53 @@ pub struct Event {
     time: f64,
     path: Vec<u32>,
     fields: BTreeMap<usize, Value>,
+}
+
+impl Listener {
+    pub fn names(&self, names: &mut Names) {
+        let Self {
+            function,
+            // The listener ends with the signal. It does not keep it.
+            signal: _,
+            number: _,
+            event: _,
+            capture: _,
+            once: _,
+            passive: _,
+            handler: _,
+        } = self;
+        names.held.push(*function);
+    }
+}
+impl Event {
+    pub fn names(&self, names: &mut Names) {
+        let Self {
+            target,
+            current,
+            path,
+            fields,
+            interface: _,
+            kind: _,
+            phase: _,
+            bubbles: _,
+            cancelable: _,
+            composed: _,
+            canceled: _,
+            stopped: _,
+            stopped_now: _,
+            passive: _,
+            dispatched: _,
+            unnamed: _,
+            trusted: _,
+            time: _,
+        } = self;
+        names.objects.extend(target);
+        names.objects.extend(current);
+        names.objects.extend(path);
+        for value in fields.values() {
+            names.value(value);
+        }
+    }
 }
 
 const CAPTURING: usize = 1;

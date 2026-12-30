@@ -1,10 +1,7 @@
 //! Owns the running browser and answering what it asks while a command waits.
 
-use super::{
-    Result,
-    cdp::{CdpWriter, cdp_read_timeout, read_cdp_message},
-    network::PageNetwork,
-};
+use super::{Result, network::PageNetwork};
+use dui_chromium::{CdpWriter, cdp_read_timeout, read_cdp_message};
 use dui_core::auth::AuthSessionBundle;
 use serde_json::{Value, json};
 use std::{
