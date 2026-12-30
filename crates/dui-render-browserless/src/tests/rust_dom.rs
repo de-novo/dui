@@ -96,6 +96,27 @@ fn a_built_page_runs() {
 }
 
 #[test]
+fn dropdown_positioning_can_probe_the_top_layer() {
+    let result = page(
+        r#"
+        const menu = document.getElementById("root");
+        const dialog = document.createElement("dialog");
+        document.body.append(dialog);
+        const top = element => element.matches(":popover-open") || element.matches(":modal");
+        menu.textContent = [top(menu), top(dialog)].join(",");
+        "#,
+        json!({}),
+    )
+    .expect("menu and closed dialog");
+    assert!(
+        result["html"]
+            .as_str()
+            .expect("html")
+            .contains("false,false")
+    );
+}
+
+#[test]
 fn an_api_that_is_not_built_fails_with_its_name() {
     fails("document.createRange();", "Document.createRange");
     fails(
@@ -108,6 +129,10 @@ fn an_api_that_is_not_built_fails_with_its_name() {
     );
     fails("new Worker('/b.js');", "Worker constructor");
     fails("document.dir = 'rtl';", "Document.dir to write");
+    fails(
+        "const d = document.createElement('dialog'); d.open = true; d.matches(':modal');",
+        ":modal of an open dialog",
+    );
     // The page goes on, but its result would be wrong.
     fails(
         "try { document.createRange(); } catch {}",

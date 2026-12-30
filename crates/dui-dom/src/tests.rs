@@ -435,6 +435,20 @@ fn an_api_that_is_not_built_has_no_number() {
 }
 
 #[test]
+fn a_modal_probe_needs_worker_state_only_for_an_open_dialog() {
+    start("<div open></div><dialog></dialog>");
+    let matches = |id| call(id, "matches", &[":modal".into()]);
+    assert_eq!(matches(query("div")), Ok(false.into()));
+    let dialog = query("dialog");
+    assert_eq!(matches(dialog), Ok(false.into()));
+    set(dialog, "open", true.into());
+    assert_eq!(
+        matches(dialog),
+        Err("the Rust DOM has no :modal of an open dialog".into())
+    );
+}
+
+#[test]
 fn media_queries_follow_the_screen_and_the_reader() {
     let chosen = [
         ("prefers-color-scheme".into(), "dark".into(), true),
