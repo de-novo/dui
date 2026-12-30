@@ -149,7 +149,9 @@ impl DuiDesktopView {
         let picture = self
             .live_screen(run, screen, width)
             .and_then(|(live, name)| live.pictures.get(&name));
-        picture.into_iter().flat_map(|picture| picture.cards.values())
+        picture
+            .into_iter()
+            .flat_map(|picture| picture.cards.values())
     }
 
     /// The card must still belong to this window's selected execution at paint
