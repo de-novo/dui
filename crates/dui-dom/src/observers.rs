@@ -176,6 +176,7 @@ impl Dom {
     }
     pub fn record(&mut self, change: Change) -> Answer<()> {
         let Change(record) = change;
+        self.focus_changed(record.target, &record.added, &record.removed);
         if self.observers.silent || self.observers.active.is_empty() {
             return Ok(());
         }

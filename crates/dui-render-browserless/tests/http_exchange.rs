@@ -459,3 +459,24 @@ fn aborts_precede_and_interrupt_body_reads() {
     assert_eq!(output["network"]["pending"], json!([]));
     assert_eq!(output["network"]["failed"], json!([]));
 }
+
+#[test]
+fn direct_form_data_bodies_remain_non_text_in_both_ledgers() {
+    let output = execute(
+        r#"
+const data = new FormData();
+data.append("name", "profile");
+fetch("/form-fetch", {method: "POST", body: data});
+const xhr = new XMLHttpRequest();
+xhr.open("POST", "/form-xhr");
+xhr.send(data);
+"#,
+        json!({}),
+    );
+    for (path, kind) in [("form-fetch", "fetch"), ("form-xhr", "XMLHttpRequest")] {
+        let entry = row(&output, "pending", path);
+        assert_eq!(entry["type"], kind, "{entry}");
+        assert_eq!(entry["hasBody"], true, "{entry}");
+        assert_eq!(entry["graphqlBody"], "unsupported-body", "{entry}");
+    }
+}
