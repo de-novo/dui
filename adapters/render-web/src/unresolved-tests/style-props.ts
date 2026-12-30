@@ -9,7 +9,6 @@ import {
   decl,
   keyword,
   length,
-  sceneHtml,
   type SceneDecl,
   type SceneNode,
 } from "../fixturelib.js";
@@ -44,11 +43,6 @@ export async function overflowWrapTest(cdp: ChromeCdp, scratch: string): Promise
       ]),
     ],
   };
-  const reference = sceneHtml(scene, [], { width: 390, height: 844 });
-  assert.match(reference, /overflow-wrap: anywhere/);
-  assert.match(reference, /overflow-wrap: normal/);
-  assert.match(reference, /id="implicit"[^>]*overflow-wrap: break-word/);
-  assert.doesNotMatch(reference, /id="unknown"[^>]*overflow-wrap/);
 
   const { page } = await openModel(cdp, scratch, "overflow-wrap", baseModel(scene), {
     unresolvedLabels: false,

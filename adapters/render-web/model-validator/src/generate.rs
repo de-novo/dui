@@ -1,20 +1,18 @@
 //! Writes the fixtures of every cell and the web column `rules/render/web.json`.
-//!
-//! The scenes of the cells are still written in TypeScript: `dist/generate.js` reads the
-//! plan on stdin and answers with one line of model, spec and mapping for each cell it draws.
 use crate::{
-    Result, adapter_root,
-    cells::{self, Cell, Derived},
+    Result,
+    cells::{self, Acceptance, Cell, Derived},
     column::column_cells,
-    read_json, repo_root,
+    drawn::Drawn,
+    read_json, repo_root, special,
     store::FixtureWriter,
+    style_cell,
     unproven::Unproven,
 };
 use serde_json::{Map, Value, json};
 use std::{
     collections::HashMap,
     env, fs,
-    io::{BufRead, BufReader, Write},
     path::Path,
     process::{Command, Stdio},
 };
@@ -97,20 +95,15 @@ fn options(args: &[String]) -> Result<(Vec<String>, bool)> {
     Ok((dropped, refresh))
 }
 
-/// What the scenes need to know: the cells to draw in the order of the column, and for each
-/// property whether it takes any text and its words. The contrast of a keyword cell is the
-/// first other keyword, so the words stand in the order of the column too.
-fn plan(derived: &mut Derived, cells: &[Cell], drawn: &[&Cell]) -> Value {
+/// Puts the words of each property in the order of the column: the contrast of a keyword cell
+/// is the first other keyword.
+fn order_words(derived: &mut Derived, cells: &[Cell]) {
     let place: HashMap<&str, usize> = cells
         .iter()
         .enumerate()
         .map(|(index, cell)| (cell.id.as_str(), index))
         .collect();
-    let mut acceptance = Map::new();
-    for property in &derived.properties {
-        let Some(accepted) = derived.acceptance.get_mut(property) else {
-            continue;
-        };
+    for (property, accepted) in &mut derived.acceptance {
         // Its cells are listed by hand, in another order than its words.
         if property != "whiteSpace" {
             accepted.keywords.sort_by_key(|word| {
@@ -120,37 +113,28 @@ fn plan(derived: &mut Derived, cells: &[Cell], drawn: &[&Cell]) -> Value {
                     .unwrap_or_default()
             });
         }
-        let own = json!({
-            "freeText": accepted.takes("freeText"),
-            "keywords": accepted.keywords,
-        });
-        acceptance.insert(property.clone(), own);
     }
-    let drawn: Vec<Value> = drawn.iter().map(|cell| cell.to_json()).collect();
-    json!({ "cells": drawn, "acceptance": acceptance })
 }
 
-/// Runs the TypeScript scenes and hands each drawn cell to `store`.
-fn draw(plan: &Value, mut store: impl FnMut(Value) -> Result<()>) -> Result<()> {
-    let mut child = Command::new("node")
-        .arg(adapter_root().join("dist/generate.js"))
-        .stdin(Stdio::piped())
-        .stdout(Stdio::piped())
-        .spawn()
-        .map_err(|error| format!("node: {error}"))?;
-    // The scenes read the whole plan before they write.
-    child
-        .stdin
-        .take()
-        .ok_or("the scenes have no input")?
-        .write_all(plan.to_string().as_bytes())?;
-    let lines = BufReader::new(child.stdout.take().ok_or("the scenes have no output")?);
-    for line in lines.lines() {
-        store(serde_json::from_str(&line?)?)?;
-    }
-    let status = child.wait()?;
-    if !status.success() {
-        return Err(format!("dist/generate.js: {status}").into());
+/// Draws the cells and hands each to `store`, in their order.
+fn draw(
+    cells: &[&Cell],
+    acceptance: &HashMap<String, Acceptance>,
+    mut store: impl FnMut(&Cell, Drawn) -> Result<()>,
+) -> Result<()> {
+    for cell in cells {
+        let property = cell.property.as_deref().unwrap_or_default();
+        let drawn = match special::draw(cell)? {
+            Some(drawn) => drawn,
+            None => {
+                let accepted = acceptance
+                    .get(property)
+                    .ok_or_else(|| format!("{}: no scene draws the cell", cell.id))?;
+                style_cell::draw(cell, property, accepted)
+                    .map_err(|error| format!("{}: {error}", cell.id))?
+            }
+        };
+        store(cell, drawn)?;
     }
     Ok(())
 }
@@ -196,19 +180,13 @@ pub fn run(args: &[String]) -> Result<()> {
         .collect();
 
     let mut fixtures = FixtureWriter::open()?;
-    let mut proofs: HashMap<String, (Value, String)> = HashMap::new();
-    draw(&plan(&mut derived, &cells, &drawn), |mut built| {
-        let id = built["cell"]
-            .as_str()
-            .ok_or("a drawn cell has no name")?
-            .to_owned();
-        let reference = fixtures.write(&id, built["model"].take(), built["spec"].take())?;
-        proofs.insert(id, (built["mapping"].take(), reference));
+    let mut proofs: HashMap<String, (String, String)> = HashMap::new();
+    order_words(&mut derived, &cells);
+    draw(&drawn, &derived.acceptance, |cell, drawn| {
+        let reference = fixtures.write(&cell.id, drawn.model, drawn.spec)?;
+        proofs.insert(cell.id.clone(), (drawn.mapping, reference));
         Ok(())
     })?;
-    if let Some(missing) = drawn.iter().find(|cell| !proofs.contains_key(&cell.id)) {
-        return Err(format!("{}: no scene draws the cell", missing.id).into());
-    }
     let generated = proofs.len();
     let mut unsupported = 0;
     let rows: Vec<Value> = cells
@@ -226,7 +204,7 @@ pub fn run(args: &[String]) -> Result<()> {
                 row["reason"] = json!(reason);
             }
             if let Some((mapping, fixture)) = proofs.remove(&cell.id) {
-                row["mapping"] = mapping;
+                row["mapping"] = json!(mapping);
                 row["fixture"] = json!(fixture);
                 row["check"] = json!(format!(
                     "npm --prefix adapters/render-web run check -- --cell {}",

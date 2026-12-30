@@ -197,6 +197,13 @@ jobs:
         run: cargo test --locked -p dui-check --example viewer-check
       - name: Test layout dictionary and hyphenation generation offline
         run: cargo test --locked -p dui-check --example text-data
+      - name: Test the generator of the web cells and compare its fixtures with the stored ones
+        run: |
+          manifest=adapters/render-web/model-validator/Cargo.toml
+          cargo test --locked --manifest-path "$manifest"
+          cargo run --locked --manifest-path "$manifest" -- generate
+          git diff --stat -- adapters/render-web/fixtures rules/render/web.json
+          test -z "$(git status --porcelain -- adapters/render-web/fixtures rules/render/web.json)"
       - name: Check generated list markers and text measurements
         run: cargo test --locked -p dui-check --example layout-inputs
       - name: Test the reference and comparison tools without their hosts

@@ -154,15 +154,11 @@ pub fn image(form: &str) -> Result<Value> {
     Ok(json!({ "kind": "image", "paint": paint }))
 }
 
-/// Every form of both kinds, for the scenes still written in TypeScript.
-pub fn all() -> Result<Value> {
-    let mut clip_shapes = Map::new();
-    for form in ["insetRound"].iter().chain(&CLIP_SHAPE_FORMS) {
-        clip_shapes.insert((*form).to_owned(), clip_shape(form)?);
-    }
+/// Every image form, for the pictures and the check.
+pub fn images() -> Result<Value> {
     let mut images = Map::new();
     for form in IMAGE_FORMS {
         images.insert(form.to_owned(), image(form)?);
     }
-    Ok(json!({ "ok": true, "clipShapes": clip_shapes, "images": images }))
+    Ok(json!({ "ok": true, "images": images }))
 }

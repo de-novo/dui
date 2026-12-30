@@ -1,8 +1,99 @@
 // The text of list markers, which the model carries for the renderer.
 import type { Json } from "../cells.js";
 import { LOCATION } from "./model.js";
-import { nodeValues, referenceTag } from "./reference-html.js";
 import { type SceneNode, keyword } from "./values.js";
+
+function resolveSceneValue(
+  value: Json,
+  property: string,
+  parentValues: Record<string, Json>,
+  tokens: Map<string, Json>,
+): Json | undefined {
+  if (value.kind === "unresolved") return undefined;
+  if (value.kind === "token") return value.resolved ?? tokens.get(value.token)?.value;
+  if (value.kind === "keyword" && value.value === "inherit") {
+    const inherited = parentValues[property];
+    // A script level written as a step would step again on this element.
+    return property === "mathDepth" && inherited?.kind === "keyword" ? value : inherited;
+  }
+  return value;
+}
+
+const INHERITED_PROPERTIES = new Set([
+  "borderCollapse",
+  "color",
+  "fontFeatures",
+  "fontVariationAxes",
+  "fontFamily",
+  "fontSize",
+  "fontStyle",
+  "fontWeight",
+  "letterSpacing",
+  "lineHeight",
+  "listStyleType",
+  "listStylePosition",
+  "blockEllipsis",
+  "overflowWrap",
+  "textAlign",
+  "textTransform",
+  "tabSize",
+  "textIndent",
+  "textUnderlineOffset",
+  "textUnderlinePosition",
+  "textDecorationSkipInk",
+  "lineBreakStrategy",
+  "visibility",
+  "whiteSpace",
+  "wordBreak",
+  "writingDirection",
+  "writingMode",
+  // SVG 2 section 13 property tables: the vector paint family inherits.
+  "fillPaint",
+  "fillOpacity",
+  "strokePaint",
+  "strokeWidth",
+  "strokeLineCap",
+  "strokeLineJoin",
+  "strokeMiterlimit",
+  "strokeDashArray",
+  "strokeDashOffset",
+  "strokeOpacity",
+]);
+
+function nodeValues(
+  node: SceneNode,
+  parentValues: Record<string, Json>,
+  tokens: Map<string, Json>,
+): Record<string, Json> {
+  const values: Record<string, Json> = {};
+  for (const property of INHERITED_PROPERTIES) {
+    if (parentValues[property]) values[property] = parentValues[property];
+  }
+  for (const declaration of node.style ?? []) {
+    const resolved = resolveSceneValue(
+      declaration.value,
+      declaration.property,
+      parentValues,
+      tokens,
+    );
+    if (resolved) values[declaration.property] = resolved;
+    else if (INHERITED_PROPERTIES.has(declaration.property)) delete values[declaration.property];
+  }
+  return values;
+}
+
+function referenceTag(node: SceneNode): string {
+  if (node.role === "container") return "div";
+  if (node.role === "text") return "span";
+  if (node.role === "image") return "img";
+  if (node.role === "button") return "button";
+  if (node.role === "textField") return "input";
+  if (node.role === "list") return "ul";
+  if (node.role === "listItem") return "li";
+  if (node.role === "scroll") return "div";
+  if (node.role === "link") return "a";
+  return node.tag ?? "div";
+}
 
 function collectModelElements(node: Json, out: Map<string, Json>): void {
   if (node?.kind === "element" && typeof node.id === "string") out.set(node.id, node);

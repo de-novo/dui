@@ -6,7 +6,6 @@ import {
   decl,
   keyword,
   length,
-  sceneHtml,
   type SceneDecl,
   type SceneNode,
 } from "../fixturelib.js";
@@ -48,10 +47,6 @@ export async function implicitGridTest(cdp: ChromeCdp, scratch: string): Promise
       ]),
     ],
   };
-  const reference = sceneHtml(scene, [], { width: 390, height: 844 });
-  assert.match(reference, /grid-auto-flow: column/);
-  assert.match(reference, /grid-auto-columns: 40px 50px/);
-  assert.match(reference, /grid-auto-rows: 10px 20px/);
 
   const { page } = await openModel(cdp, scratch, "implicit-grid", baseModel(scene), {
     unresolvedLabels: false,

@@ -1,6 +1,6 @@
 // Writes the models of `fixtures/pictures`: one model per value of the style properties that
 // have no generated cell. The comparison with Chrome reads them next to the cells; they are
-// kept apart because `generate.ts` owns `fixtures/cells` and the render support table.
+// kept apart because the generator (`model-validator`) owns `fixtures/cells` and the render support table.
 // The models of one property family share one set file, named as its cell set would be
 // (`style.border.json` holds every `style.border*` picture), keyed by the picture's name;
 // the images and fonts they load stay files of their own.

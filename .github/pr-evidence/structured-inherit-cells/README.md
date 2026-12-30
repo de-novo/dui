@@ -1,6 +1,6 @@
 # Structured inheritance in the renderer columns
 
-The [fixture generator](../../../adapters/render-web/src/generate/scenes.ts) puts a nonempty list on a parent. The child has one declaration of the tested property. Chrome compares its inherited value against independent CSS with a literal on the child, then checks that omission changes the result. The [offline comparison](../../../tools/check/examples/structured_inherit.rs) also draws the inherited, literal and omitted models separately in Chrome and GPUI. It keeps all other declarations fixed.
+The [fixture generator](../../../adapters/render-web/model-validator/src/scenes.rs) puts a nonempty list on a parent. The child has one declaration of the tested property. Chrome compares its inherited value against independent CSS with a literal on the child, then checks that omission changes the result. The [offline comparison](../../../tools/check/examples/structured_inherit.rs) also draws the inherited, literal and omitted models separately in Chrome and GPUI. It keeps all other declarations fixed.
 
 These captures use Google Chrome for Testing 161.0.8219.4 and the headless GPUI renderer at `f03b790e7921f97d251080a8d506fd26df0f146a`. The standard comparator found zero differing pixels in all 48 comparisons. Both renderers reported no drawing issues. Each inherited picture matched its literal byte for byte within its renderer. [Same-coordinate measurements](comparison.tsv) list RGB and alpha deltas and the SHA-256 of each PNG. The omission counts below use pixels with an RGB channel change greater than 2.
 

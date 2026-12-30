@@ -55,8 +55,8 @@ fn main() -> ExitCode {
         ("cells", []) => generate::derived_cells()
             .map(|cells| println!("{cells}"))
             .map_err(failed),
-        ("values", []) => values::all()
-            .map(|values| println!("{values}"))
+        ("images", []) => values::images()
+            .map(|images| println!("{images}"))
             .map_err(failed),
         ("pack", []) => pack(),
         ("generate", options) => {
@@ -70,7 +70,7 @@ fn main() -> ExitCode {
         }
         _ => Err(failed(
             "expected: validate FILE... | keywords < property-names | probe < cases, as JSON on \
-             stdin | cells | values | pack < models | generate [--drop CELL]... \
+             stdin | cells | images | pack < models | generate [--drop CELL]... \
              [--refresh-metadata]",
         )),
     };

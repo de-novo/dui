@@ -19,10 +19,6 @@ function literalExpr(value: unknown): Json {
   return { kind: "literal", value };
 }
 
-export function clone<T>(value: T): T {
-  return JSON.parse(JSON.stringify(value)) as T;
-}
-
 function modelNode(node: SceneNode): Json {
   const children: Json[] = [];
   if (node.text !== undefined) {
@@ -119,20 +115,4 @@ export function baseModel(root: SceneNode, tokens: Json[] = []): Json {
     };
   annotateSceneListMarkers(model, root, new Map(tokens.map((token) => [token.id, token] as const)));
   return model;
-}
-
-export function resolveSceneValue(
-  value: Json,
-  property: string,
-  parentValues: Record<string, Json>,
-  tokens: Map<string, Json>,
-): Json | undefined {
-  if (value.kind === "unresolved") return undefined;
-  if (value.kind === "token") return value.resolved ?? tokens.get(value.token)?.value;
-  if (value.kind === "keyword" && value.value === "inherit") {
-    const inherited = parentValues[property];
-    // A script level written as a step would step again on this element.
-    return property === "mathDepth" && inherited?.kind === "keyword" ? value : inherited;
-  }
-  return value;
 }

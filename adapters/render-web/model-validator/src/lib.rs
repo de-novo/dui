@@ -2,9 +2,21 @@
 //! drawn with, and where its fixture is stored.
 pub mod cells;
 pub mod column;
+pub mod css;
+pub mod drawn;
+pub mod fixture;
 pub mod generate;
+pub mod markup;
 pub mod model;
+pub mod reference;
+pub mod replaced;
+pub mod rows;
+pub mod scene;
+pub mod scenes;
+pub mod special;
 pub mod store;
+pub mod style_cell;
+pub mod test_values;
 pub mod unproven;
 pub mod values;
 
