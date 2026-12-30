@@ -180,7 +180,8 @@ jobs:
           grep -qE '^test result: ok\. [1-9][0-9]* passed' "$RUNNER_TEMP/routes"
   # One check of the name used before the split, green only when every part is.
   test:
-    # A draft has no check of this name: a missing name is not a pass.
+    # A draft has no check of this name, and a missing name is not a pass. GitHub shows the
+    # expression itself as the name of a job that is skipped.
     name: ${{ github.event.pull_request.draft && 'cargo test --locked --workspace (not run on a draft)' || 'cargo test --locked --workspace' }}
     needs: parts
     # Not `always()`: a superseded run would wait for a free runner just for this job.
