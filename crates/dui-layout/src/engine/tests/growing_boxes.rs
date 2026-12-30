@@ -33,12 +33,33 @@ fn scroller(style: &[(P, sm::StyleValue)], children: Vec<sm::Node>) -> sm::Node 
     inner("scroller", &all, children)
 }
 
+/// The layout of `content` beside classic scrollbars of 15px.
+fn laid_out(content: sm::Node, measurer: &mut dyn TextMeasurer) -> (BoxTree, LayoutFacts) {
+    let mut model = test_model(element("root", "div", vec![content]));
+    model.environment = Some(sm::ExpansionEnvironment {
+        scrollbar: Some(sm::ScrollbarEnvironment {
+            kind: sm::ScrollbarType::Classic,
+            auto_thickness: Some(15.0),
+            thin_thickness: Some(11.0),
+        }),
+        ..Default::default()
+    });
+    let input = LayoutInput {
+        component: "component".to_owned(),
+        width: 500.0,
+        height: 500.0,
+        root_font_size: Some(16.0),
+        font_scale: None,
+        color_scheme: None,
+        zoom: None,
+    };
+    layout_model_with_facts(&model, &input, measurer).expect("layout test model")
+}
+
 /// Whether `scroller` is proven to have no vertical scrollbar. An open question is never
 /// answered with a width.
 fn proven_absent(content: sm::Node) -> bool {
-    let root = element("root", "div", vec![content]);
-    let (tree, facts) =
-        scrollbar_test_tree_facts(root, sm::ScrollbarType::Classic, Some(15.0), Some(11.0));
+    let (tree, facts) = laid_out(content, &mut BrowserRoundedMetricsMeasurer);
     assert_eq!(box_by_id(&tree, "scroller").scrollbar.right, 0.0);
     facts["scroller"].scrollbar_inline_unknowns.is_empty()
 }
@@ -215,6 +236,10 @@ fn text_that_hangs_out_of_its_line_counts() {
     };
     assert!(!line(0.0));
     assert!(line(5.0));
+    // A measurer that does not know the font leaves the end of its text open.
+    let copy = scroller(&[], vec![text("copy", "words")]);
+    let (_, facts) = laid_out(copy, &mut DeterministicTextMeasurer::default());
+    assert!(!facts["scroller"].scrollbar_inline_unknowns.is_empty());
 }
 
 /// The case of an app shell whose content is a query container (`@container/main`): its width
