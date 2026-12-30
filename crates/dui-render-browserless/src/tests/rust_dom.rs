@@ -1001,3 +1001,29 @@ fn the_calendar_keeps_both_terms_of_the_aspect_ratio() {
         "aspect-ratio: 1.35 / 1;|auto 16 / 9|auto 16 / 9"
     );
 }
+
+#[test]
+fn task_list_offsets_are_local_to_the_item_after_registration() {
+    let result = page(r#"
+        const root = document.getElementById("root");
+        document.body.style.setProperty("--offset", "12px");
+        const read = () => getComputedStyle(root).getPropertyValue("--offset");
+        const values = [read()];
+        const definition = {name: "--offset", inherits: false, initialValue: "0px", syntax: "<length>"};
+        CSS.registerProperty(definition);
+        values.push(read());
+        root.style.setProperty("--offset", "5.5px");
+        values.push(read());
+        root.style.setProperty("--offset", "20%");
+        values.push(read());
+        root.style.setProperty("--offset", "0");
+        values.push(read());
+        try { CSS.registerProperty(definition); } catch (e) { values.push(e.name); }
+        root.textContent = values.join();
+    "#, json!({})).expect("task list");
+    let root = &result["tree"]["children"][1]["children"][0];
+    assert_eq!(
+        root["children"][0]["value"],
+        "12px,0px,5.5px,0px,0px,InvalidModificationError"
+    );
+}
