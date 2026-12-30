@@ -246,6 +246,10 @@ pub fn open(html: &str, address: &str, width: f64, height: f64) -> Answer {
             ..Dom::default()
         };
         dom.parse(DOCUMENT, html)?;
+        dom.styles.initial_links = dom
+            .elements_below(DOCUMENT)
+            .filter(|&id| dom.is(id, "link"))
+            .collect();
         Ok(Value::Undefined)
     })
 }

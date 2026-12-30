@@ -1832,3 +1832,35 @@ fn a_failed_import_leaves_the_enclosing_sheet_in_the_cascade() {
     });
     assert_eq!(read(), Ok("rgb(255, 0, 0)".into()));
 }
+
+#[test]
+fn a_link_added_by_script_applies_only_when_loaded() {
+    start("<p>x");
+    let link = call(DOCUMENT, "createElement", &["link".into()])
+        .expect("link")
+        .object()
+        .expect("object");
+    set(link, "rel", "stylesheet".into());
+    set(link, "href", "late.css".into());
+    call(query("head"), "appendChild", &[Value::Object(link)]).expect("append");
+    let read = || {
+        let style = call(
+            WINDOW,
+            "getComputedStyle",
+            &[Value::Object(query("p")), Value::Null],
+        )
+        .expect("style")
+        .object()
+        .expect("object");
+        call(style, "getPropertyValue", &["row-gap".into()])
+    };
+    assert_eq!(read(), Ok("normal".into()));
+    dom(|dom| {
+        dom.styles
+            .linked
+            .insert(link, Some("p{row-gap:17px}".into()));
+        dom.renew_sheet(link);
+        dom.version += 1;
+    });
+    assert_eq!(read(), Ok("17px".into()));
+}

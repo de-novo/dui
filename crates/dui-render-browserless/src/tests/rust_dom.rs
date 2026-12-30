@@ -1056,3 +1056,28 @@ fn a_missing_font_sheet_does_not_hide_the_rules_after_the_import() {
         "{error}"
     );
 }
+
+#[test]
+fn a_script_reads_the_gap_before_and_after_its_sheet_loads() {
+    let result = page(
+        r##"
+        const root = document.getElementById("root");
+        const style = document.createElement("style");
+        style.textContent = "#root{row-gap:3px}";
+        document.head.append(style);
+        const link = document.createElement("link");
+        link.rel = "stylesheet";
+        link.href = "/late.css";
+        const read = () => getComputedStyle(root).rowGap;
+        link.addEventListener("load", () => root.textContent += "/" + read());
+        document.head.append(link);
+        root.textContent = read();
+    "##,
+        json!({"virtualClock":true, "environment":{"resources":{"/late.css":{"body":"#root{row-gap:17px}"}}}}),
+    )
+    .expect("linked sheet");
+    assert_eq!(
+        result["tree"]["children"][1]["children"][0]["children"][0]["value"],
+        "3px/17px"
+    );
+}

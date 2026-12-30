@@ -236,6 +236,8 @@ pub struct Styles {
     /// Constructed sheets have a constructor document instead of an owner element.
     pub constructed: BTreeMap<u32, super::rules::Constructed>,
     pub adopted: BTreeMap<u32, Vec<u32>>,
+    /// A stylesheet from the markup can block scripts that follow it.
+    pub initial_links: BTreeSet<u32>,
     /// The text of the sheet that came for a link. None if it failed.
     pub linked: BTreeMap<u32, Option<String>>,
     /// Absolute addresses the resource interceptor could not supply.
@@ -270,6 +272,7 @@ impl Styles {
     pub fn forget(&mut self, lost: impl Fn(&u32) -> bool) {
         self.adopted.retain(|id, _| !lost(id));
         self.constructed.retain(|id, _| !lost(id));
+        self.initial_links.retain(|id| !lost(id));
         self.linked.retain(|id, _| !lost(id));
         self.rules.retain(|id, _| !lost(id));
         self.changed.retain(|id| !lost(id));
@@ -482,7 +485,9 @@ impl Dom {
                 }
                 match self.styles.linked.get(&id) {
                     Some(text) => text.clone().unwrap_or_default(),
-                    // It could set everything.
+                    // A link inserted by script joins the cascade only on load.
+                    None if !self.styles.initial_links.contains(&id) => continue,
+                    // A sheet from the markup could set everything.
                     None => "@import 'a sheet that has not come';".to_owned(),
                 }
             };
