@@ -80,6 +80,13 @@ export {
   nothing as installObservers,
   nothing as installRangeInput,
 };
+/** `host/attributes`: all names and values in one call, without an object for each attribute. */
+export function attributeValues(node: Element) {
+  const values: Record<string, string> = {};
+  const all = current().call("attributes", [current().handle(node)!]) as string[];
+  for (let at = 0; at < all.length; at += 2) values[all[at]] = all[at + 1];
+  return values;
+}
 export function installFocusFixup() {
   hooks.focusLost = () => void rules.dui_focus_schedule(1);
 }

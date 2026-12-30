@@ -2,6 +2,7 @@
 import { popoverSupport } from '../dom/popover-host.mjs';
 import { childPaths, xpath } from '../host/paths.mts';
 import { dom, includeIndex, localName, nodeKind, nodeValue } from '../host/node-type.mts';
+import { attributeValues } from '../host/attributes.mts';
 import { documentScriptsMode } from '../host/options.mts';
 import { window } from '../host/sandbox.mjs';
 import { dimensionWrites, writesByStyle } from './mutation-handles.mts';
@@ -30,8 +31,7 @@ export function serializeNode(node, insertedByTimer = false, exactTimeState = fa
   }
   if (type !== dom.ELEMENT) return null;
   const { inserted, timeDependent } = serializationTimeState(node, insertedByTimer, exactTimeState);
-  const attrs = {};
-  for (const attr of node.attributes) attrs[attr.name] = attr.value;
+  const attrs = attributeValues(node);
   const marker = markerBelow(attrs, above);
   // The record of a missing answer is diagnostic, not part of the document.
   // Keep it in settled reports without making the next identical DOM hash differ.

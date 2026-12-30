@@ -466,6 +466,15 @@ extern "C" fn at(id: u32, index: usize) {
 extern "C" fn items(id: u32) {
     answer(own(lists::items(id)));
 }
+/// The names and values of all attributes of an element.
+#[unsafe(no_mangle)]
+extern "C" fn attributes(id: u32) {
+    answer(dom(|dom| {
+        let all = dom.element(id)?.attributes.iter();
+        let texts = all.flat_map(|own| [own.name.clone(), own.value.clone()]);
+        Ok(Value::Texts(texts.collect()))
+    }));
+}
 /// Two equal answers say that no list changed in between.
 #[unsafe(no_mangle)]
 extern "C" fn version() -> f64 {
