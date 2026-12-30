@@ -41,6 +41,30 @@ fn text(page: &Page, fact: &Value) -> String {
         .to_owned()
 }
 
+/// The client of `next dev` draws a missing page only after its server has sent the rest.
+#[test]
+fn only_an_empty_page_that_is_loaded_once_waits_for_its_server() {
+    let load = |html: &str, name| {
+        let server = Server::new(LOCAL, html, name);
+        let mut page = Page::start(&server.origin(LOCAL), None, false, json!({}), 20);
+        page.ended();
+        page.result(&Value::Null)["html"]
+            .as_str()
+            .map(str::to_owned)
+    };
+    let html = load(pages::EMPTY, "Page not found").expect("page HTML");
+    assert!(html.contains("<p>Page not found</p>"), "{html}");
+    // A server that says nothing leaves the page as it is.
+    let html = load(pages::EMPTY, "").expect("page HTML");
+    assert!(!html.contains("<p>"), "{html}");
+    let full = pages::EMPTY.replace("<body>", "<body><p>first</p>");
+    let html = load(&full, "late").expect("page HTML");
+    assert!(
+        html.contains("<p>first</p>") && !html.contains("late</p>"),
+        "{html}"
+    );
+}
+
 #[test]
 fn public_asset_does_not_answer_script_requests() {
     let url = "https://cdn.example/image";
