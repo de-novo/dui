@@ -92,6 +92,23 @@ pub fn parts(name: &str, text: &str) -> Option<Vec<(String, Part)>> {
         let mut all = list(group, || Part::Unread)?;
         if own == "animation" {
             all[0].1 = Part::Text(animations(text)?);
+        } else if let Ok(items) =
+            dui_css::transition::listed_transitions(&BTreeMap::from([("transition", text)]))
+        {
+            // The first and second times in a transition are the duration and delay.
+            let times = |get: fn(&dui_css::transition::ListedTransition) -> f64| {
+                let list = items
+                    .iter()
+                    .map(|item| format!("{}s", number(get(item) / 1000.0)));
+                Part::Text(list.collect::<Vec<_>>().join(", "))
+            };
+            if !items.is_empty() {
+                all[1].1 = times(|item| item.duration_ms);
+                all[3].1 = times(|item| item.delay_ms);
+            } else if text.eq_ignore_ascii_case("none") {
+                all[1].1 = Part::Text("0s".into());
+                all[3].1 = Part::Text("0s".into());
+            }
         }
         return Some(all);
     }
@@ -236,8 +253,12 @@ pub struct Styles {
     /// Constructed sheets have a constructor document instead of an owner element.
     pub constructed: BTreeMap<u32, super::rules::Constructed>,
     pub adopted: BTreeMap<u32, Vec<u32>>,
+    /// A stylesheet from the markup can block scripts that follow it.
+    pub initial_links: BTreeSet<u32>,
     /// The text of the sheet that came for a link. None if it failed.
     pub linked: BTreeMap<u32, Option<String>>,
+    /// Absolute addresses the resource interceptor could not supply.
+    pub failed_imports: BTreeSet<String>,
     /// The rules of each sheet that a script asked for, by the sheet.
     pub rules: BTreeMap<u32, Vec<u32>>,
     /// The sheets whose rules a script changed.
@@ -268,6 +289,7 @@ impl Styles {
     pub fn forget(&mut self, lost: impl Fn(&u32) -> bool) {
         self.adopted.retain(|id, _| !lost(id));
         self.constructed.retain(|id, _| !lost(id));
+        self.initial_links.retain(|id| !lost(id));
         self.linked.retain(|id, _| !lost(id));
         self.rules.retain(|id, _| !lost(id));
         self.changed.retain(|id| !lost(id));
@@ -480,7 +502,9 @@ impl Dom {
                 }
                 match self.styles.linked.get(&id) {
                     Some(text) => text.clone().unwrap_or_default(),
-                    // It could set everything.
+                    // A link inserted by script joins the cascade only on load.
+                    None if !self.styles.initial_links.contains(&id) => continue,
+                    // A sheet from the markup could set everything.
                     None => "@import 'a sheet that has not come';".to_owned(),
                 }
             };
@@ -501,9 +525,12 @@ impl Dom {
         }
         let mut seen = self.styles.seen.borrow_mut();
         let known = seen.trees.remove(&root);
-        let known = known.filter(|known| known.sheets == sheets);
+        let known = known.filter(|known| {
+            known.sheets == sheets && known.rules.failed_imports == self.styles.failed_imports
+        });
         let rules = known.map(|known| known.rules).unwrap_or_else(|| {
             let mut rules = Rules::default();
+            rules.failed_imports.clone_from(&self.styles.failed_imports);
             for (text, media) in &sheets {
                 let media =
                     (!media.trim_ascii().is_empty()).then(|| Condition::Media(media.clone()));
@@ -841,7 +868,7 @@ impl Dom {
         if let Some(known) = self.styles.seen.borrow().values.get(&key) {
             return known.clone();
         }
-        let value = self.work_out(own, name);
+        let value = self.work_out(own, name, false);
         self.styles
             .seen
             .borrow_mut()
@@ -849,7 +876,7 @@ impl Dom {
             .insert(key, value.clone());
         value
     }
-    fn work_out(&self, own: &Styled, name: &str) -> Answer<String> {
+    fn work_out(&self, own: &Styled, name: &str, for_offset: bool) -> Answer<String> {
         let matched = self.matched(own)?;
         let mut found = self.candidates(&matched, name);
         for logical in logical(name) {
@@ -910,9 +937,14 @@ impl Dom {
                 None => {}
             }
             if found.rank.origin < 3 {
-                self.is_still(own, name)?;
+                self.is_still(own, name, Some(&found.text))?;
             }
             return match part {
+                // Offset parents depend on whether a transform is present, even
+                // when its matrix is the identity. No used length is needed.
+                Part::Value(_, Some(text)) if for_offset => {
+                    Ok(text.trim_ascii().to_ascii_lowercase())
+                }
                 Part::Value(value, text) => self.value(own, name, value, text.as_deref()),
                 Part::Text(text) => Ok(text.clone()),
                 Part::Pending | Part::Unread => refuse(name, "a part of a shorthand"),
@@ -921,11 +953,11 @@ impl Dom {
         if self.has_hint(own, name)? {
             return refuse(name, "an attribute that sets it");
         }
-        self.is_still(own, name)?;
+        self.is_still(own, name, None)?;
         self.unset(own, name)
     }
     /// Refuses a property that a running animation sets.
-    fn is_still(&self, own: &Styled, name: &str) -> Answer<()> {
+    fn is_still(&self, own: &Styled, name: &str, base: Option<&str>) -> Answer<()> {
         if name.starts_with("animation-") {
             return Ok(());
         }
@@ -944,7 +976,16 @@ impl Dom {
         let running = self.computed(own, "animation-name")?;
         for one in running.split(", ") {
             let mut sets = all.iter().filter_map(|rules| rules.keyframes.get(one));
-            if sets.any(|names| {
+            if sets.any(|frames| {
+                // A display value that agrees at every stop needs no animation clock.
+                if name == "display"
+                    && let Some(base) = base
+                    && is_css_ident(base)
+                    && frames.displays.iter().all(|v| v.eq_ignore_ascii_case(base))
+                {
+                    return false;
+                }
+                let names = &frames.properties;
                 names.contains(name) || logical(name).iter().any(|name| names.contains(name))
             }) {
                 return refuse(name, &format!("the animation {one}"));
@@ -973,6 +1014,7 @@ impl Dom {
             "display" => "inline",
             "text-align" => "start",
             "animation-name" => return Ok("none".into()),
+            "transition-duration" | "transition-delay" => return Ok("0s".into()),
             _ => match property_values::initial_value_text(name) {
                 Some(text) => text,
                 None => return refuse(name, "no rule for its first value"),
@@ -1581,6 +1623,86 @@ impl Dom {
         }
         Ok(false)
     }
+    /// CSSOM View: a hidden popup has no offset parent. Its absolutely
+    /// positioned arrow uses the popup as soon as it has a box.
+    pub fn offset_parent(&self, element: u32) -> Answer<Option<u32>> {
+        let body = self.body(DOCUMENT);
+        let own = Styled {
+            element,
+            pseudo: None,
+        };
+        if self.top(element) != DOCUMENT
+            || body == Some(element)
+            || self.root_element(DOCUMENT) == Some(element)
+            || !self.has_box(&own)?
+        {
+            return Ok(None);
+        }
+        let position = self.computed(&own, "position")?;
+        let mut next = self.above(&own);
+        while let Some(parent) = next {
+            let id = parent.element;
+            next = self.above(&parent);
+            if !self.is_open_to(id, element) || self.computed(&parent, "display")? == "contents" {
+                continue;
+            }
+            if position != "fixed"
+                && (Some(id) == body
+                    || self.computed(&parent, "position")? != "static"
+                    || position == "static"
+                        && ["td", "th", "table"].iter().any(|tag| self.is(id, tag)))
+            {
+                return Ok(Some(id));
+            }
+            if self.holds_positioned(&parent, position == "fixed")? {
+                return Ok(Some(id));
+            }
+        }
+        Ok(None)
+    }
+
+    /// These containing blocks apply to fixed descendants as well as absolute ones.
+    fn holds_positioned(&self, parent: &Styled, fixed: bool) -> Answer<bool> {
+        const EFFECTS: &[&str] = &[
+            "transform",
+            "translate",
+            "rotate",
+            "scale",
+            "perspective",
+            "filter",
+            "backdrop-filter",
+        ];
+        for name in EFFECTS {
+            if self.work_out(parent, name, true)? != "none" {
+                return Ok(true);
+            }
+        }
+        if self.work_out(parent, "transform-style", true)? == "preserve-3d"
+            || self.work_out(parent, "content-visibility", true)? != "visible"
+        {
+            return Ok(true);
+        }
+        let contain = self.work_out(parent, "contain", true)?;
+        for word in contain.split_ascii_whitespace() {
+            match word {
+                "layout" | "paint" | "strict" | "content" => return Ok(true),
+                "none" | "size" | "style" | "inline-size" => {}
+                _ => return refuse("offsetParent", &format!("contain: {word}")),
+            }
+        }
+        let change = self.work_out(parent, "will-change", true)?;
+        for word in change.split(',').map(str::trim_ascii) {
+            match word {
+                "position" if !fixed => return Ok(true),
+                "position" | "auto" | "opacity" | "scroll-position" | "contents" | "top"
+                | "width" => {}
+                _ if EFFECTS.contains(&word) => return Ok(true),
+                _ => return refuse("offsetParent", &format!("will-change: {word}")),
+            }
+        }
+        Ok(false)
+    }
+
     fn has_box(&self, own: &Styled) -> Answer<bool> {
         if self.computed(own, "display")? == "contents" {
             return Ok(false);
