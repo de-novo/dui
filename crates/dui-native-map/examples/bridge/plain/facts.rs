@@ -26,27 +26,6 @@ pub(super) fn fact_of(value: &Value) -> F {
         ),
     }
 }
-/// The JSON of a fact as the Node tools write it: a whole number has no fraction, because a reader
-/// can tell `1` from `1.0`.
-pub(super) fn written(fact: &F) -> String {
-    let quoted = |text: &str| serde_json::Value::from(text).to_string();
-    match fact {
-        F::Null => "null".to_owned(),
-        F::Bool(value) => value.to_string(),
-        F::Number(number) => dui_native_map::foundation::number::js_text(number.value),
-        F::Text(value) => quoted(value),
-        F::List(items) => {
-            let items: Vec<_> = items.iter().map(written).collect();
-            format!("[{}]", items.join(","))
-        }
-        F::Record(fields) => {
-            let member =
-                |(name, value): &(String, F)| format!("{}:{}", quoted(name), written(value));
-            let members: Vec<_> = fields.iter().map(member).collect();
-            format!("{{{}}}", members.join(","))
-        }
-    }
-}
 /// The plain value of a fact.
 pub(super) fn live(fact: &F) -> Js {
     match fact {

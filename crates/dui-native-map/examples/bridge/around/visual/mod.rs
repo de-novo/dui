@@ -84,7 +84,11 @@ pub(super) fn apply(step: &str, held: Js, a: Js) -> Outcome {
     let name = string_value(at(held, 0));
     match step {
         "rule" => rule(&name, a),
-        "gray" => Ok(apple::gray(a)),
+        "gray" => {
+            // Any iterable can hold the parts of a color.
+            let color = builtins::items(a, "The color is not iterable", Some(4))?;
+            Ok(apple::gray(color))
+        }
         "change" => direction::edited(&name, Context(at(held, 1)), at(held, 2), a),
         _ => Err(builtins::failure("Error", "Unknown visual rule")),
     }
