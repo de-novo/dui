@@ -25,6 +25,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - `dui expand --explore --server` no longer ends without a graph when one path fails, and no longer calls that a change of the build. The failed path is listed with its own reason.
 - With `--server`, the map of a Next.js app fills while any screen is open, and a Vue file that does not compile is named over the last good picture.
 - With a running server, a page whose scripts wait for a size, such as one with a chart, now shows on its first opening as soon as it ran once, labelled as not final. The complete picture takes its place, or the label names the reason why there is none.
+- With a running server, a screen whose address ends in any number of segments, such as `/dashboard/*not-found`, now opens with a made-up segment and says `mock data`. A page that the server sends with status 404 is drawn too, and its card says `not found`.
 - With `--server`, a page gets the sizes it measured before again when the server only wrote a new id into a script that the page does not display, as `next dev` does for each page it sends. Before, the page that stays open began without them.
 - With `--server`, dui no longer keeps loading a screen that the server refuses. Once all cards are at rest, it asks for nothing until the server reports a change or a file is saved.
 - With `--server`, the map of a `next dev` app asks for each screen a few times while it fills, not again for every other screen that opens. (#3244)

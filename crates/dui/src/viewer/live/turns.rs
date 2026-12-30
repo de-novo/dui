@@ -52,6 +52,9 @@ pub(super) struct Turns {
     answers: u64,
     /// When a file was saved last.
     saved: Option<Instant>,
+    /// Whether all of it came while dui asked the server something. New words count as well here,
+    /// other than for `is_own`.
+    is_answer: bool,
     /// When the last echo came that is no such answer.
     outside: Option<Instant>,
     /// Whether the last look was only for such answers, and nothing loaded since. What the server
@@ -87,6 +90,7 @@ impl Turns {
         let is_first = self.taking_in.is_none() || self.is_nothing;
         self.is_nothing = false;
         self.is_repeated = is_repeated && (self.is_repeated || is_first);
+        self.is_answer = dui_asks && (self.is_answer || is_first);
         let follows_a_save = |saved: Instant| now.duration_since(saved) < SAVE_WAIT;
         let can_be_save = !is_repeated && self.saved.is_some_and(follows_a_save);
         let is_own = dui_asks && self.sees_saves && !can_be_save;
@@ -114,6 +118,7 @@ impl Turns {
             self.is_repeated = true;
             self.is_unclear = false;
             self.is_own = false;
+            self.is_answer = false;
         }
         self.taking_in = Some(now);
     }
@@ -145,8 +150,9 @@ impl Turns {
         is_unasked
     }
 
-    /// Whether the shown page takes in only answers to dui.
-    pub(super) fn hears_only_answers(&self) -> bool {
+    /// Whether the shown page takes in only answers to dui that one later look is enough for. A new
+    /// word right after a save is none, and there is none where nobody sees saves.
+    pub(super) fn waits_for_one_look(&self) -> bool {
         self.taking_in.is_some() && self.is_own
     }
 
@@ -164,6 +170,11 @@ impl Turns {
             self.echo(saved.before);
         }
         answered
+    }
+
+    /// Whether the shown page takes in only what the server said while dui asked it something.
+    pub(super) fn hears_only_answers(&self) -> bool {
+        self.taking_in.is_some() && self.is_answer
     }
 
     /// The shown page took in an echo, and has all of it.
@@ -448,7 +459,7 @@ mod tests {
             let mut turns = Turns::default();
             turns.see_saves();
             turns.hear(start, false, false, true);
-            assert!(turns.hears_only_answers());
+            assert!(turns.waits_for_one_look());
             turns.end_echo(start);
             turns
         };

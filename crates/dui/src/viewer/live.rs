@@ -137,6 +137,10 @@ struct LiveState {
     /// When the open page began to listen. That counts as news for loads that began before it, but
     /// nobody was asked for anything then.
     listens_since: Option<Instant>,
+    /// The same without all that the server said while dui asked it something.
+    unasked_news: Option<Instant>,
+    /// How often saved source files were heard of.
+    saves: u64,
     /// Everything that the picture of the shown screen is made of was read after this.
     read_after: Option<Instant>,
     /// The shown screen, and what to say about a saved file that its page did not hear of.
@@ -156,6 +160,9 @@ enum Openness {
     Open,
     Listening,
 }
+
+/// The last news that is no answer of the server to dui, and how often saved source files were heard of.
+type News = (Option<Instant>, u64);
 
 /// Ends what holds a copy of its flag.
 struct Cancel(Arc<AtomicBool>);
@@ -412,6 +419,8 @@ impl LiveState {
             last_word: None,
             last_news: None,
             listens_since: None,
+            unasked_news: None,
+            saves: 0,
             read_after: None,
             silence: None,
             answers: ServedInputs::default(),
@@ -450,6 +459,7 @@ impl LiveState {
         self.turns.rest();
         self.last_word = None;
         self.last_news = None;
+        self.unasked_news = None;
         self.read_after = None;
         self.silence = None;
         self.sheets.clear();
@@ -467,7 +477,8 @@ impl LiveState {
         let is_repeated = words == Words::Repeated;
         let can_be_echo = is_repeated || self.screens.can_echo();
         self.turns.hear(now, can_be_echo, is_repeated, dui_asks);
-        self.take_as_word(now, !can_be_echo && !self.turns.hears_only_answers());
+        let is_news = !can_be_echo && !self.turns.waits_for_one_look();
+        self.take_as_word(now, is_news, self.turns.hears_only_answers());
     }
 
     /// A word of the server can mean a change for any screen. What it only says again does not:
@@ -475,7 +486,8 @@ impl LiveState {
     fn server_spoke(&mut self) {
         let now = Instant::now();
         self.screens.set_computing(None, self.revision);
-        let is_echo = self.screens.take_echo() || self.turns.hears_only_answers();
+        let is_echo = self.screens.take_echo() || self.turns.waits_for_one_look();
+        let is_answer = self.turns.hears_only_answers();
         if self.turns.hears_nothing() {
             self.turns.rest();
             return;
@@ -486,7 +498,7 @@ impl LiveState {
             self.turns.rest();
             self.turns.ask();
         }
-        self.take_as_word(now, !is_echo);
+        self.take_as_word(now, !is_echo, is_answer);
     }
 
     /// The shown page came to its end for now, with or without a word of the server. When it opens or
@@ -496,7 +508,7 @@ impl LiveState {
         if !is_newer && self.turns.drew_by_itself(now) {
             self.screens.set_computing(None, self.revision);
             self.screens.take_echo();
-            self.take_as_word(now, false);
+            self.take_as_word(now, false, false);
         } else {
             self.server_spoke();
         }
@@ -512,7 +524,7 @@ impl LiveState {
             return;
         }
         self.turns.end_echo(now);
-        self.take_as_word(now, false);
+        self.take_as_word(now, false, false);
     }
 
     /// A file was `saved`. When the server says something new about that, all screens are looked at
@@ -541,17 +553,24 @@ impl LiveState {
     /// The shown page tells no more what it heard last. When that is not clear, it counts as news.
     fn stop_hearing(&mut self) -> bool {
         if self.hears_something_unclear() {
-            self.last_news = Some(Instant::now());
+            let now = Some(Instant::now());
+            self.last_news = now;
+            if !self.turns.hears_only_answers() {
+                self.unasked_news = now;
+            }
         }
         self.turns.rest()
     }
 
     /// What a page says before it listens is no answer to a save.
-    fn take_as_word(&mut self, now: Instant, is_news: bool) {
+    fn take_as_word(&mut self, now: Instant, is_news: bool, is_answer: bool) {
         if self.page == Openness::Listening {
             self.last_word = Some(now);
             if is_news {
                 self.last_news = Some(now);
+                if !is_answer {
+                    self.unasked_news = Some(now);
+                }
                 self.screens.server_answered(now);
             }
         }
@@ -564,6 +583,11 @@ impl LiveState {
         self.last_word = now;
         self.last_news = now;
         self.listens_since = now;
+        self.unasked_news = now;
+    }
+
+    fn news(&self) -> News {
+        (self.unasked_news, self.saves)
     }
 
     /// Whether there can have been a save since the last news was `last_news`. What the shown page
@@ -629,6 +653,10 @@ impl Inner {
                 state.silence = silence;
             });
         }
+    }
+
+    fn news(&self) -> News {
+        self.lock().map(|state| state.news()).unwrap_or_default()
     }
 
     /// Changes what is known, unless `cancel` ended the work that found it out. A newer order

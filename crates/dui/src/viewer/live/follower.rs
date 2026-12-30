@@ -11,6 +11,7 @@ use super::{
 use crate::{
     served_changes::ServedChanges,
     served_inputs::{ServedFacts, ServedInput, ServedInputs},
+    served_page::MissingPage,
 };
 use dui_ports::{FOLLOW_PATIENCE, FOLLOW_QUIET, FollowRevision, Words};
 use serde_json::{Value, json};
@@ -41,6 +42,10 @@ pub(super) struct Found {
     pub(super) was_open: bool,
     /// Why it could not stay open.
     pub(super) refused: Option<String>,
+    /// The page that the server does not have, with this one in its place.
+    pub(super) missing: Option<MissingPage>,
+    /// It ended because the server has the real page or something new.
+    pub(super) is_answered: bool,
 }
 
 /// Only the latest prepared result is retained. A later update that makes no
