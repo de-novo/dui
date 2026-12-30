@@ -81,7 +81,7 @@ fn a_text_in_the_place_of_the_arguments_keeps_the_layout_and_stays_one_unread_ar
         })
     };
     let kept = r#""model":{"property":"display","value":{"kind":"keyword","value":"flex"}}"#;
-    let unread = r#""path":"BoxLayout.args","value":"-0""#;
+    let unread = r#""path":"BoxLayout.args","platform":"GTK","value":"-0""#;
     for (args, named) in [("-0", true), ("", false)] {
         let made = layout(args).unwrap_or_default();
         assert!(made.contains(kept), "{made}");
