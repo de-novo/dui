@@ -281,6 +281,9 @@ impl<'a> Follower<'a> {
                 self.inner.quiet.hear(said);
                 let is_kept = self.inner.quiet.applies();
                 let dui_asks = self.inner.common.asking.is_recent(said);
+                if words == Words::New && !dui_asks {
+                    self.inner.common.news.fetch_add(1, Ordering::SeqCst);
+                }
                 self.change(|state| {
                     state.server_heard(words, dui_asks);
                     if is_kept && state.turns.asked().is_some() {

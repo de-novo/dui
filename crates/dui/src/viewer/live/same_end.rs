@@ -13,7 +13,7 @@ use dui_ports::FollowEnd;
 use serde_json::Value;
 use std::{
     sync::{
-        Arc, Mutex,
+        Arc,
         atomic::{AtomicBool, Ordering},
     },
     thread,
@@ -22,6 +22,8 @@ use std::{
 
 /// How often the files of the project are looked at while no page is open.
 const LOOK: Duration = Duration::from_secs(1);
+/// How soon it is noticed that another page heard something, or that nobody waits any more.
+const CHECK: Duration = Duration::from_millis(200);
 
 /// A picture with what is known of its making.
 pub(super) type Drawn = (Arc<[u8]>, Value);
@@ -79,7 +81,10 @@ impl SameEnd {
         loaded.append(&mut before.loaded);
         // A save can have come since either of them read the files.
         let may_ask = || inner.wait_for_quiet(&|| !ended(cancel));
-        let Some(now) = unchanged(&inner.common.origin, &loaded, &may_ask) else {
+        let asking = inner.common.asking.begin();
+        let now = unchanged(&inner.common.origin, &loaded, &may_ask);
+        drop(asking);
+        let Some(now) = now else {
             return false;
         };
         if before.files.as_mut().is_some_and(ProjectFiles::has_save) {
@@ -106,7 +111,10 @@ pub(super) fn cannot_stay_open(reason: &str) -> String {
     format!("the page cannot be kept open: {reason}; it is opened again after a change")
 }
 
-/// Waits until the server has another version of something in `loaded`, or one of `files` is saved.
+/// Waits until one of `files` is saved, or until another open page hears something new. While no page
+/// is open, nothing asks the server: it can tell each question to the pages that the developer has
+/// open. Without `files` nobody sees a save, so the server is asked for the scripts and stylesheets in
+/// `loaded`, more rarely with time.
 fn wait(
     inner: &Inner,
     screen: &str,
@@ -114,26 +122,28 @@ fn wait(
     files: Option<ProjectFiles>,
     cancel: &AtomicBool,
 ) {
-    let is_saved = AtomicBool::default();
-    let files = Mutex::new((files, Instant::now()));
-    let goes_on = || {
-        if let Ok(mut files) = files.try_lock()
-            && files.1.elapsed() >= LOOK
-        {
-            if files.0.as_mut().is_some_and(ProjectFiles::has_save) {
-                is_saved.store(true, Ordering::SeqCst);
-            }
-            files.1 = Instant::now();
-        }
-        !ended(cancel) && !ended(&is_saved)
-    };
-    let page = Ended::drawn(loaded);
-    while goes_on() {
-        // Without a file that can be compared, only a save tells.
+    let news = || inner.common.news.load(Ordering::SeqCst);
+    let before = news();
+    let rests = || !ended(cancel) && news() == before;
+    let Some(mut files) = files else {
+        let page = Ended::without_documents(loaded);
         if page.loaded.is_empty() {
-            thread::sleep(LOOK);
-        } else if has_changed(inner, screen, &page, &goes_on) {
-            return;
+            while rests() {
+                thread::sleep(CHECK);
+            }
+        } else {
+            has_changed(inner, screen, &page, &rests);
+        }
+        return;
+    };
+    let mut looked = Instant::now();
+    while rests() {
+        thread::sleep(CHECK);
+        if looked.elapsed() >= LOOK {
+            if files.has_save() {
+                return;
+            }
+            looked = Instant::now();
         }
     }
 }

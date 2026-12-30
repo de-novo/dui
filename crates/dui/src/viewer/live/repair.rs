@@ -178,6 +178,17 @@ impl Ended {
         }
     }
 
+    /// The scripts and stylesheets of a page that `loaded` all of this. A question for a document
+    /// can reach the pages that the developer has open, so no clock asks for one.
+    pub(super) fn without_documents(mut loaded: ServedInputs) -> Self {
+        loaded.retain(|input, _| !input.is_document());
+        Self {
+            likely: Vec::new(),
+            loaded,
+            is_drawn: false,
+        }
+    }
+
     /// How long to leave the server alone after it was asked for what is likely, or for everything
     /// the page loaded, which took it `round`. The longer an error stands, the longer; the next
     /// build of a page that is drawn can come at any time.

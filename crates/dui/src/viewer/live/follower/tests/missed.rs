@@ -131,6 +131,7 @@ impl Server {
                 sizes: AtomicUsize::new(0),
                 stylesheets: Arc::default(),
                 asking: Default::default(),
+                news: Default::default(),
             }),
             frame: Frame {
                 run: String::new(),

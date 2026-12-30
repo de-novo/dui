@@ -85,6 +85,8 @@ struct Common {
     sizes: AtomicUsize,
     /// Whether dui asks the server for much at once, in any size: the others hear it as well.
     asking: Asking,
+    /// How often the open page of any size heard something new that dui did not ask for.
+    news: AtomicU64,
     /// The last complete, self-contained cascade. Each page still runs its own scripts.
     stylesheets: Arc<crate::browserless_expand::KnownStylesheets>,
 }
@@ -205,6 +207,7 @@ impl LiveServer {
                 sizes: AtomicUsize::new(0),
                 stylesheets: Arc::default(),
                 asking: Asking::default(),
+                news: AtomicU64::new(0),
             }),
         }
     }
