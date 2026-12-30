@@ -157,6 +157,8 @@ cargo test --locked -p dui-render-browserless
 
 **연속 저장.** `--server`로 연 페이지는 서버 메시지를 도착 순서대로 처리한다. dui가 화면을 내보내기 전에 새 메시지가 도착하면 그 화면을 보류한다. 다음 변경이 보류한 화면을 대체한다. 같은 페이지에서 다음 메시지가 화면을 바꾸지 않았다면 보류한 화면을 확정할 수 있다. 페이지를 다시 열면 이전 확인 이력을 버린다. 갱신이 실패하면 마지막으로 성공한 화면을 유지한다. 데스크톱 뷰어는 GPUI가 현재 실행과 뷰포트에서 선택한 카드를 그렸을 때만 그리기 시점을 기록한다.
 
+**빌드가 없는 Next.js.** `--server`를 쓰면 모든 페이지를 실행 중인 서버에서만 받으므로 프로덕션 빌드가 필요 없다. `next dev`만 실행한 Next.js 앱도 화면을 표시하고, 오래된 빌드가 있는 앱은 서버가 현재 보내는 화면을 표시한다. `--server`가 없으면 `next build`가 만든 결과를 그린다.
+
 두 뷰어는 추적 중인 화면마다 `paintSequence`를 기록한다. 처음으로 완전히 그린 화면을 1로 세고, 이후 다른 번호의 화면을 완전히 그릴 때마다 1씩 늘린다. 이전 번호로 돌아갈 때도 센다. 창에서 사라졌다가 같은 번호를 다시 그리면 값이 유지된다. 화면의 실시간 기록을 지우면 값이 초기화된다. 이 값을 `painted` 및 해당 번호의 모델과 대조해 관측 사이에 다른 화면이 표시됐는지 확인한다.
 
 실행을 추적하는 동안 `dui desktop --snapshot-out`은 `pictures`의 각 항목에 `liveCard`를 기록한다. 해당 프레임에서 그린 선택 카드의 정보다. `screen`, `number`, `condition`, `paintSequence`를 `live` 행과 대조하고 `painted`와 `number`가 같은지 확인한다. 갱신이 실패하면 이전 카드가 계속 보일 수 있다. 그 카드의 `viewport`, `model`, `report`, `unverified`로 그리기 결과를 확인한다. 미리보기이거나 카드가 가려지거나 교체된 경우, 또는 보고서가 없으면 `liveCard: null`로 기록한다. 이 값으로는 그리기에 문제가 없다고 판단할 수 없다. `summary.modelCards`는 계속 저장된 모델을 집계한다.
@@ -181,7 +183,7 @@ GPUI 클라이언트는 `/archive/runs.json` 배열을 읽는다. 각 항목은 
 
 `dui map . --entry src/App.tsx`는 TSX 소스 모델에서 화면과 이동 관계를 추출한다. 아카이브에는 `source-model.json`, 뷰어 그래프, 소스 위치와 미해결 이동 정보가 저장된다. 서버, 앱 빌드, 브라우저 없이 실행된다. `dui.json`이 없으면 `src/App.tsx` 또는 `App.tsx` 중 유일한 후보를 자동 선택한다. 해당 후보가 없으면 프로젝트 루트와 `src/` 바로 아래의 TSX 모듈이 하나일 때 이를 선택한다. 픽셀 증거는 실행 가능한 앱에서 `dui map . --capture`로 수집한다. `source-model.json`, `source-inputs.json`, `graph.json`, `report.json`은 compact JSON이다. `dui show RUN_DIR FILE`로 그중 아무 파일이나 사람이 읽기 쉬운 형태로 출력할 수 있다.
 
-라우트 탐색을 재현하려면 `npm ci --prefix fixtures/large-router`와 `dui map fixtures/large-router`를 차례로 실행한다. `screenDiscovery.routeExecution`, `source-model.json`의 소스 위치, `source-inputs.json`의 입력을 확인한다. 빌드 도구가 없거나 빌드가 중단되면 정적 결과와 사유가 남는다. 빌드 성공만으로는 픽셀 증거를 얻을 수 없다.
+라우트 탐색을 재현하려면 `npm ci --prefix fixtures/large-router`와 `dui map fixtures/large-router`를 차례로 실행한다. `screenDiscovery.routeExecution`, `source-model.json`의 소스 위치, `source-inputs.json`의 입력을 확인한다. 빌드 도구가 없거나 빌드가 중단되면 정적 결과와 사유가 남는다. 빌드 성공만으로는 픽셀 증거를 얻을 수 없다. 화면이 없는 맵은 뷰어에 이 사유를 표시한다. 새로 복제한 저장소처럼 생성 파일 `routeTree.gen.ts`가 없는 TanStack Router 앱에는 화면이 나오지 않는다. dui는 라우트를 이 파일에서 읽고 프로젝트에는 아무것도 쓰지 않는다. 프로젝트의 빌드나 개발 서버를 한 번 실행한 뒤 다시 맵을 만든다.
 
 Rust가 진입점과 라우터 연결을 계획한다. 같은 Vite 인스턴스에서 두 차례 빌드하는 사이에 동일한 `dui` 바이너리의 보조 프로세스가 첫 번째 빌드의 `.js.map` 파일을 하위 디렉터리 4단계까지 읽는다. 실제 경로가 프로젝트 안에 있고 `node_modules` 밖에 있는 모듈을 고른다. 같은 컴포넌트가 여러 모듈에 있으면 등록 순서를 보존한다. Rust WebAssembly 모듈은 프로젝트에 설치된 Vite를 호출하고 호스트 로캘에 따라 이름을 정렬한다. 같은 컴포넌트 객체와 지연 로더, 등록 내역, 탐색, 실패를 추적한다. 생성된 ECMAScript 모듈은 가져온 객체와 JavaScript 호출 스택을 전달해 소스 위치가 프로젝트를 가리키도록 한다. 이 빌드 경로는 아직 기존 TypeScript 패키지 탐색기에 의존한다. 격리된 워커는 두 번째 빌드가 완료된 번들만 실행한다. 두 빌드와 탐색이 CPU 시간 20초와 경과 시간 120초 한도를 공유한다. 탐색 한도는 맵당 32 MiB, 전체 128 MiB, 디렉터리 항목 100,000개, 소스 100,000개, 등록 목록 8 MiB다. 한도를 넘으면 계획 전체를 폐기한다.
 

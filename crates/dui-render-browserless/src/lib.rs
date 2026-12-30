@@ -19,6 +19,8 @@ use std::{
 pub mod budget;
 mod client;
 mod follow;
+mod last_words;
+pub mod node;
 #[cfg(unix)]
 mod owner;
 #[cfg(unix)]
@@ -83,7 +85,7 @@ impl BrowserlessRenderer {
         seed: Option<u32>,
     ) -> Result<BrowserlessExecutionOutput, Box<dyn Error>> {
         client::execute(
-            &self.node(),
+            &self.node()?,
             job,
             None,
             self.opening.as_ref(),
@@ -91,8 +93,12 @@ impl BrowserlessRenderer {
         )
     }
 
-    fn node(&self) -> PathBuf {
-        self.node.clone().unwrap_or_else(|| PathBuf::from("node"))
+    fn node(&self) -> Result<PathBuf, Box<dyn Error>> {
+        let node = self.node.as_deref().unwrap_or("node".as_ref());
+        let node = process::resolve_program(node);
+        node::check(&node)
+            .map_err(|why| process::execution_error(format!("execution-unavailable: {why}")))?;
+        Ok(node)
     }
 }
 
@@ -121,7 +127,7 @@ impl Renderer for BrowserlessRenderer {
         job: &BrowserlessExecutionJob,
         measure: Option<&mut dui_ports::ResizeMeasurement<'_>>,
     ) -> Result<BrowserlessExecutionOutput, Box<dyn Error>> {
-        client::execute(&self.node(), job, measure, self.opening.as_ref(), None)
+        client::execute(&self.node()?, job, measure, self.opening.as_ref(), None)
     }
 
     fn follow_browserless(
@@ -130,14 +136,14 @@ impl Renderer for BrowserlessRenderer {
         layout: Option<&mut dyn dui_ports::OpenLayout>,
         take: &mut dyn FnMut(dui_ports::FollowStep) -> bool,
     ) -> Result<FollowEnd, Box<dyn Error>> {
-        follow::follow(&self.node(), job, layout, take)
+        follow::follow(&self.node()?, job, layout, take)
     }
 
     fn render_browserless_server(
         &mut self,
         job: &BrowserlessServerRenderJob,
     ) -> Result<BrowserlessServerRenderOutput, Box<dyn Error>> {
-        server::render(&self.node(), job)
+        server::render(&self.node()?, job)
     }
 }
 

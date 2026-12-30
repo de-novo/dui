@@ -1,12 +1,14 @@
 //! Compile the client, map its build and exercise the offline CLI.
 use crate::expanded::report_json;
 use serde_json::Value;
-use std::{fs, path::PathBuf, process::Command};
+use std::{env, ffi::OsString, fs, path::PathBuf, process::Command};
 
 pub(crate) struct App {
     pub(crate) root: tempfile::TempDir,
     pub(crate) model: PathBuf,
     pub(crate) inputs: Value,
+    /// Where an exploration looks for programs.
+    pub(crate) path: OsString,
 }
 
 impl App {
@@ -60,6 +62,7 @@ impl App {
             root,
             model,
             inputs: report_json(&fixture.join("inputs.json")),
+            path: env::var_os("PATH").expect("search path"),
         }
     }
 }
@@ -80,6 +83,7 @@ impl App {
         fs::write(&given, inputs.to_string()).expect("inputs");
         let output = Command::new(env!("CARGO_BIN_EXE_dui"))
             .env("HOME", self.root.path())
+            .env("PATH", &self.path)
             .env(
                 "DUI_REMOTE_CACHE",
                 self.root.path().join(".dui/cache/remote-resources/v1"),

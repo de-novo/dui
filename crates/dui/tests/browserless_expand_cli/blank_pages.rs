@@ -15,7 +15,7 @@ use std::{
 const SIZES: [(u32, u32); 2] = [(390, 844), (1440, 920)];
 
 /// The name of a page, its style sheet, its body and its script. Without a script there is no tag.
-type Source = (&'static str, &'static str, &'static str, &'static str);
+pub(super) type Source = (&'static str, &'static str, &'static str, &'static str);
 
 const HEADING: &str = "<main class=gone><h1>Orders</h1></main>";
 const TITLE: &str = "document.title = 'Ready';";
@@ -97,15 +97,15 @@ const DRAWN: [Source; 8] = [
 const ONLY_TEXT: Source = ("only-text", "", "hello", "");
 
 /// A mapped project of static pages.
-struct Site {
-    directory: tempfile::TempDir,
+pub(super) struct Site {
+    pub(super) directory: tempfile::TempDir,
     /// What `dui map` said.
     map: Value,
-    archive: PathBuf,
+    pub(super) archive: PathBuf,
 }
 
 impl Site {
-    fn of(pages: &[Source]) -> Self {
+    pub(super) fn of(pages: &[Source]) -> Self {
         let mut files = Vec::new();
         for (name, style, body, script) in pages {
             let tag = if script.is_empty() {
@@ -146,7 +146,7 @@ impl Site {
         (site, map.expect("map"))
     }
 
-    fn dui(&self) -> Command {
+    pub(super) fn dui(&self) -> Command {
         let mut command = Command::new(env!("CARGO_BIN_EXE_dui"));
         command
             .current_dir(self.directory.path().join("project"))
@@ -201,12 +201,15 @@ impl Site {
     }
 
     fn viewer(&self) -> Viewer {
+        self.viewer_of(self.dui())
+    }
+
+    pub(super) fn viewer_of(&self, mut dui: Command) -> Viewer {
         let web = self.directory.path().join("web");
         fs::create_dir_all(&web).expect("viewer directory");
         fs::write(web.join("index.html"), "<!doctype html>").expect("viewer page");
         fs::write(web.join("app.wasm"), b"\0asm\x01\0\0\0").expect("viewer module");
-        let mut server = self
-            .dui()
+        let mut server = dui
             .env("DUI_GPUI_WEB_DIR", web)
             .args(["open", "--viewer", "gpui", "--no-open"])
             .stdout(Stdio::piped())
@@ -231,14 +234,14 @@ fn component(page: &str) -> String {
 }
 
 /// The viewer of all runs in the home directory of a site.
-struct Viewer {
+pub(super) struct Viewer {
     server: Child,
     host: String,
 }
 
 impl Viewer {
     /// What the card of the page gets, once it was executed.
-    fn card(&self, page: &str, (width, height): (u32, u32)) -> Value {
+    pub(super) fn card(&self, page: &str, (width, height): (u32, u32)) -> Value {
         let component = component(page).replace('#', "%23");
         let path = format!(
             "/api/source-model?execute=1&component={component}&width={width}&height={height}"

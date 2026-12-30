@@ -157,6 +157,8 @@ Web 项目的每个视口都可以声明包含 `state`、`screenId`、`expandedM
 
 **连续保存。** 使用 `--server` 时，打开的页面按接收顺序处理服务器消息。若 dui 发布画面前已有新消息到达，就暂存该画面。下一次变更会替换它。如果同一页面的下一条消息没有改变画面，就可以确认暂存的画面。重新打开页面时会清除之前的确认记录。更新失败时仍显示上一次成功的画面。只有当 GPUI 绘制当前运行和视口中选中的卡片时，桌面查看器才记录绘制时间。
 
+**没有构建的 Next.js。** 使用 `--server` 时，每个页面都只来自正在运行的服务器，因此应用不需要生产构建。只运行 `next dev` 的 Next.js 应用会显示其屏幕，带有旧构建的应用则显示服务器当前的内容。不使用 `--server` 时，dui 绘制 `next build` 的产物。
+
 两个查看器都为每个跟踪的屏幕记录 `paintSequence`。首次完整绘制的画面计为 1。此后每完整绘制一个不同编号的画面，计数就加 1，包括切回旧编号的情况。同一编号的画面移出窗口后重新绘制，计数不变。清除屏幕的实时记录时，计数归零。将计数与 `painted` 及对应编号的模型对照，即可发现两次采样之间显示过的其他画面。
 
 跟踪运行时，`dui desktop --snapshot-out` 会在 `pictures` 的每一项中记录 `liveCard`，描述这一帧实际绘制的选中卡片。将其 `screen`、`number`、`condition` 和 `paintSequence` 与 `live` 中对应的行对照，并确认 `painted` 等于 `number`。更新失败时，旧卡片可能仍然可见。通过该卡片的 `viewport`、`model`、`report` 和 `unverified` 查看绘制结果。预览、卡片被隐藏或替换、缺少报告时，结果为 `liveCard: null`。这不能证明绘制没有问题。`summary.modelCards` 仍然统计已保存的模型。
@@ -181,7 +183,7 @@ GPUI 客户端读取 `/archive/runs.json` 数组。每个条目包含稳定的�
 
 运行 `dui map . --entry src/App.tsx` 从 TSX 源模型提取界面和导航关系。归档保存 `source-model.json`、查看器图、源码位置和未解析的导航。该路径无需服务器、构建产物或浏览器。没有 `dui.json` 时，自动选择 `src/App.tsx` 或 `App.tsx` 中唯一存在的入口。若均不存在，则选择项目根目录及 `src/` 直属目录中唯一的 TSX 模块。在可运行的应用上使用 `dui map . --capture` 获取像素证据。`source-model.json`、`source-inputs.json`、`graph.json` 和 `report.json` 使用紧凑 JSON；`dui show RUN_DIR FILE` 可以按易读形式打印其中任意文件。
 
-依次运行 `npm ci --prefix fixtures/large-router` 和 `dui map fixtures/large-router` 可复现路由检查。检查 `screenDiscovery.routeExecution`、`source-model.json` 中的源码位置和 `source-inputs.json` 中的输入。缺少构建工具或构建中断时，保留静态结果并说明原因。仅凭构建成功无法获得像素证据。
+依次运行 `npm ci --prefix fixtures/large-router` 和 `dui map fixtures/large-router` 可复现路由检查。检查 `screenDiscovery.routeExecution`、`source-model.json` 中的源码位置和 `source-inputs.json` 中的输入。缺少构建工具或构建中断时，保留静态结果并说明原因。仅凭构建成功无法获得像素证据。没有屏幕的地图会在查看器中显示这一原因。缺少生成文件 `routeTree.gen.ts` 的 TanStack Router 应用（例如刚克隆的仓库）没有屏幕：dui 从该文件读取路由，并且不向项目写入任何内容。请先运行一次项目的构建或开发服务器，然后重新生成地图。
 
 Rust 规划入口和路由绑定。同一 Vite 实例的两次构建之间，同一个 `dui` 二进制文件启动的辅助进程读取首次构建的 `.js.map` 文件，最多深入 4 层子目录。它根据真实路径选择项目中位于 `node_modules` 之外的模块，并在多个模块共享组件标识时保留注册顺序。Rust WebAssembly 模块调用项目安装的 Vite，按宿主环境的区域设置对名称排序，并跟踪组件对象的标识、延迟加载器、注册、导航和失败。生成的 ECMAScript 模块传递导入的对象和 JavaScript 调用栈，使源位置仍指向项目。该构建路径仍依赖现有的 TypeScript 包解析器。隔离的工作进程只执行第二次构建完成的包。两次构建和扫描共用 20 秒 CPU 时间和 120 秒总时限。扫描限制为每个映射文件 32 MiB、总计 128 MiB、100,000 个目录项、100,000 个源条目和 8 MiB 注册列表。超出限制则丢弃整个计划。
 
