@@ -13,5 +13,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Screens with a parameter in their route, such as `/orders/:id`, are now listed under that route instead of their component name, and `dui desktop` draws them. Runs stored earlier are read the same way, and their comments follow. If two screens of a run share the name, it stays as it was. Value sets saved for such a screen in the browser viewer are not listed under the new route.
 - With `--server`, new pictures keep coming while a file is saved every few seconds, also while the page is still opening. A picture of an older save is marked as old until the last one is there.
 - A saved map of all screens now keeps where a replay left a screen, with the state, the step and the element. Both viewers show such a link as observed when the card shows that state, and otherwise name the state in the details. Maps saved earlier are read as before; run `dui expand` again to add it.
+- With `--server`, the map of a Next.js app fills while any screen is open, and a Vue file that does not compile is named over the last good picture.
 
 [Unreleased]: https://github.com/de-novo/dui/commits/main

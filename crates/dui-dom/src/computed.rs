@@ -331,6 +331,17 @@ impl Dom {
     }
     /// A shorthand of two or four sides. Others are not put together here.
     fn shorthand(&self, own: &Styled, name: &str, longhands: &[String]) -> Answer<String> {
+        // The dashboard checks for a mask on an unmasked chart. Only the
+        // initial layer can be serialized without resolving authored layers.
+        if name == "mask" {
+            let matched = self.matched(own)?;
+            if longhands
+                .iter()
+                .all(|part| self.candidates(&matched, part).is_empty())
+            {
+                return Ok("none".into());
+            }
+        }
         let pairs = ["overflow", "gap", "overscroll-behavior"].contains(&name);
         let sides = [
             "margin",
