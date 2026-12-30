@@ -112,7 +112,7 @@ fn a_run_fails_on_a_control_it_does_not_see_and_on_a_lost_proof() {
     assert!(finish(&[row(true, &[])], &none).is_err());
     // A control that fails for another reason was not compared.
     assert!(finish(&[row(true, &["dui drew nothing: x"])], &none).is_err());
-    for name in ["lost", "decided"] {
+    for name in ["lost", "proven", "visible"] {
         let table = BTreeMap::from([(name, vec![json!({ "cell": "cell", "faults": [] })])]);
         assert!(finish(&[], &table).is_err(), "{name}");
     }
@@ -120,26 +120,31 @@ fn a_run_fails_on_a_control_it_does_not_see_and_on_a_lost_proof() {
     assert!(finish(&[], &table).is_ok());
     assert_eq!(outcome(true, false, false), "lost");
     assert_eq!(outcome(false, true, false), "gained");
-    assert_eq!(outcome(true, false, true), "undecided");
-    assert_eq!(outcome(true, true, true), "decided");
+    assert_eq!(outcome(false, false, true), "same");
+    assert_eq!(outcome(false, true, true), "proven");
 }
 
 #[test]
-fn every_known_cell_is_a_stored_and_supported_one() {
+fn the_column_has_the_verdict_of_every_listed_cell() {
     let (supported, stored) = (supported(&repo()), stored(&repo()));
     let (supported, stored) = (supported.expect("verdicts"), stored.expect("cells"));
-    let known = Known::read().expect("known.json");
+    let known = Known::read().expect("picture-check.json");
     // Each list may only become shorter. A longer one needs a decision.
-    assert!(known.undecided.len() <= 23);
+    assert!(known.failing().count() <= 214);
     assert!(known.normal_line_height.len() <= 14);
     assert!(known.cannot_show.len() <= 2);
-    assert!(known.undecided.values().all(|reason| !reason.is_empty()));
+    let mut groups = known.failing.iter();
+    assert!(groups.all(|group| !group.reason.is_empty() && group.issue > 0));
     let mut proofs = known.cannot_show.values();
     assert!(proofs.all(|proof| !proof.reason.is_empty()));
     for cell in known.names() {
-        assert!(supported.contains(cell), "{cell} is not supported");
         assert!(stored.contains_key(cell), "{cell} is not stored");
     }
+    for cell in known.failing() {
+        assert!(!supported.contains(cell), "{cell} fails and has a proof");
+    }
+    let mut cannot_show = known.cannot_show.keys();
+    assert!(cannot_show.all(|cell| supported.contains(cell)));
 }
 
 #[test]
@@ -147,7 +152,7 @@ fn a_cell_that_shows_nothing_passes_only_when_it_cannot_show() {
     let places = |shown: usize, listed: bool| {
         let proof = json!({ "reason": "why", "file": "file", "test": "test" });
         let known = json!({
-            "undecided": {}, "normalLineHeight": [],
+            "failing": [], "normalLineHeight": [],
             "cannotShow": if listed { json!({ "cell": proof }) } else { json!({}) },
         });
         let known: Known = serde_json::from_value(known).expect("known");
@@ -222,7 +227,7 @@ fn the_faintest_change_of_one_pixel_is_seen() {
 
 #[test]
 fn a_cell_that_cannot_show_needs_its_test() {
-    let mut known = Known::read().expect("known.json");
+    let mut known = Known::read().expect("picture-check.json");
     assert_eq!(known.without_test(&repo()), Vec::<String>::new());
     let proofs = json!({ "role.list": {
         "reason": "why", "file": "crates/dui-layout/src/engine/tests/flex_layout.rs", "test": "no_such_test",

@@ -1,0 +1,294 @@
+{
+  "failing": [
+    {
+      "reason": "Thick text outlines have corners of another shape and cover less of the letters than in Chrome.",
+      "issue": 3041,
+      "cells": [
+        "style.textStrokeColor=color",
+        "style.textStrokeColor=inherit",
+        "style.textStrokeColor=token",
+        "style.textStrokeWidth=clamp",
+        "style.textStrokeWidth=inherit",
+        "style.textStrokeWidth=length:cap",
+        "style.textStrokeWidth=length:ch",
+        "style.textStrokeWidth=length:cqb",
+        "style.textStrokeWidth=length:cqh",
+        "style.textStrokeWidth=length:cqi",
+        "style.textStrokeWidth=length:cqmax",
+        "style.textStrokeWidth=length:cqmin",
+        "style.textStrokeWidth=length:cqw",
+        "style.textStrokeWidth=length:dp",
+        "style.textStrokeWidth=length:dvh",
+        "style.textStrokeWidth=length:dvw",
+        "style.textStrokeWidth=length:em",
+        "style.textStrokeWidth=length:ex",
+        "style.textStrokeWidth=length:ic",
+        "style.textStrokeWidth=length:lh",
+        "style.textStrokeWidth=length:lvh",
+        "style.textStrokeWidth=length:lvw",
+        "style.textStrokeWidth=length:pt",
+        "style.textStrokeWidth=length:px",
+        "style.textStrokeWidth=length:rcap",
+        "style.textStrokeWidth=length:rch",
+        "style.textStrokeWidth=length:rem",
+        "style.textStrokeWidth=length:rex",
+        "style.textStrokeWidth=length:ric",
+        "style.textStrokeWidth=length:rlh",
+        "style.textStrokeWidth=length:sp",
+        "style.textStrokeWidth=length:svh",
+        "style.textStrokeWidth=length:svw",
+        "style.textStrokeWidth=length:vh",
+        "style.textStrokeWidth=length:vmax",
+        "style.textStrokeWidth=length:vmin",
+        "style.textStrokeWidth=length:vw",
+        "style.textStrokeWidth=token"
+      ]
+    },
+    {
+      "reason": "The scaled text differs in 10 to 46 pixels. No difference is visible to the eye, and the cause is not known.",
+      "issue": 3041,
+      "cells": [
+        "style.textFitMinimumSize=length:cap",
+        "style.textFitMinimumSize=length:cqb",
+        "style.textFitMinimumSize=length:cqh",
+        "style.textFitMinimumSize=length:cqi",
+        "style.textFitMinimumSize=length:cqmin",
+        "style.textFitMinimumSize=length:cqw",
+        "style.textFitMinimumSize=length:dp",
+        "style.textFitMinimumSize=length:dvh",
+        "style.textFitMinimumSize=length:dvw",
+        "style.textFitMinimumSize=length:lh",
+        "style.textFitMinimumSize=length:lvh",
+        "style.textFitMinimumSize=length:lvw",
+        "style.textFitMinimumSize=length:pt",
+        "style.textFitMinimumSize=length:px",
+        "style.textFitMinimumSize=length:rcap",
+        "style.textFitMinimumSize=length:rch",
+        "style.textFitMinimumSize=length:rem",
+        "style.textFitMinimumSize=length:rex",
+        "style.textFitMinimumSize=length:ric",
+        "style.textFitMinimumSize=length:rlh",
+        "style.textFitMinimumSize=length:svh",
+        "style.textFitMinimumSize=length:svw",
+        "style.textFitMinimumSize=length:vh",
+        "style.textFitMinimumSize=length:vmin",
+        "style.textFitMinimumSize=length:vw"
+      ]
+    },
+    {
+      "reason": "Some lengths of the font size differ in 10 to 110 pixels. The cause is not known.",
+      "issue": 3041,
+      "cells": [
+        "style.fontSize=length:cqi",
+        "style.fontSize=length:cqmax",
+        "style.fontSize=length:cqmin",
+        "style.fontSize=length:cqw",
+        "style.fontSize=length:dvw",
+        "style.fontSize=length:lvw",
+        "style.fontSize=length:rch",
+        "style.fontSize=length:svw",
+        "style.fontSize=length:vw",
+        "style.fontSize=xx-small"
+      ]
+    },
+    {
+      "reason": "dui paints classic scrollbars without arrow buttons and the reserved strip almost white. Chrome on Linux paints arrows, and the strip in the color of the box.",
+      "issue": 3041,
+      "cells": [
+        "style.scrollbarColor=auto",
+        "style.scrollbarColor=inherit",
+        "style.scrollbarColor=scrollbarColor",
+        "style.scrollbarColor=token",
+        "style.scrollbarGutter=inherit",
+        "style.scrollbarGutter=stable",
+        "style.scrollbarGutter=stable both-edges",
+        "style.scrollbarGutter=token",
+        "style.scrollbarWidth=auto",
+        "style.scrollbarWidth=inherit",
+        "style.scrollbarWidth=thin",
+        "style.scrollbarWidth=token"
+      ]
+    },
+    {
+      "reason": "dui reports that text overridden against its own direction is shaped in its natural order.",
+      "issue": 3041,
+      "cells": [
+        "style.bidiMode=bidi-override",
+        "style.bidiMode=inherit",
+        "style.bidiMode=isolate-override",
+        "style.bidiMode=token"
+      ]
+    },
+    {
+      "reason": "The picture differs in 15 pixels. No difference is visible to the eye, and the cause is not known.",
+      "issue": 3041,
+      "cells": [
+        "style.lineStrutMode=exact",
+        "style.lineStrutMode=inherit",
+        "style.lineStrutMode=minimum",
+        "style.lineStrutMode=token"
+      ]
+    },
+    {
+      "reason": "The picture differs in 102 pixels. Its scene shows missing-glyph boxes on both sides, so it is weak for this property.",
+      "issue": 3041,
+      "cells": [
+        "style.textAutospace=inherit",
+        "style.textAutospace=no-autospace",
+        "style.textAutospace=normal",
+        "style.textAutospace=token"
+      ]
+    },
+    {
+      "reason": "The picture differs in 15 pixels. No difference is visible to the eye, and the cause is not known.",
+      "issue": 3041,
+      "cells": ["style.glyphScaleX=inherit", "style.glyphScaleX=number", "style.glyphScaleX=token"]
+    },
+    {
+      "reason": "Text after a tab starts at a later stop than in Chrome.",
+      "issue": 3041,
+      "cells": [
+        "style.tabSize=length:rch",
+        "style.tabSize=length:rex",
+        "style.tabSize=length:ric",
+        "style.tabSize=length:vmax",
+        "style.tabSize=number"
+      ]
+    },
+    {
+      "reason": "dui reports that it draws gap dividers only in grids and between text columns.",
+      "issue": 3041,
+      "cells": ["style.columnDividerStyle=inherit", "style.rowDividerStyle=inherit"]
+    },
+    {
+      "reason": "dui reports that platforms trim a filled outline differently, or that the trim is unresolved.",
+      "issue": 3041,
+      "cells": [
+        "style.pathTrimEnd=inherit",
+        "style.pathTrimOffset=inherit",
+        "style.pathTrimStart=inherit"
+      ]
+    },
+    {
+      "reason": "dui reports that it places a baseline alignment along the inline axis at the start.",
+      "issue": 3041,
+      "cells": ["style.justifyItems=baseline", "style.justifySelf=baseline"]
+    },
+    {
+      "reason": "The pictures are equal, but dui reports that it cannot decide whether `auto` skips content far from the viewport.",
+      "issue": 3041,
+      "cells": ["style.contentVisibility=auto"]
+    },
+    {
+      "reason": "`auto` breaks words at other places than Chrome, which adds a line.",
+      "issue": 3041,
+      "cells": ["style.hyphenation=auto"]
+    },
+    {
+      "reason": "`auto-phrase` breaks the line at another place than Chrome.",
+      "issue": 3041,
+      "cells": ["style.wordBreak=auto-phrase"]
+    },
+    {
+      "reason": "One column of 12 pixels differs at the edge of the picture.",
+      "issue": 3041,
+      "cells": ["style.textMask=square"]
+    },
+    {
+      "reason": "dui reports that the inherited reference box is unresolved.",
+      "issue": 3041,
+      "cells": ["style.transformReferenceBox=inherit"]
+    },
+    {
+      "reason": "The picture differs in 9 pixels, one over the limit.",
+      "issue": 3041,
+      "cells": ["style.perspectiveDistance=length:rch"]
+    },
+    {
+      "reason": "dui's picture of this value is not proven, and the property is being removed from the model.",
+      "issue": 2931,
+      "cells": [
+        "style.initialLetterSink=inherit",
+        "style.initialLetterSink=number",
+        "style.initialLetterSink=token",
+        "style.initialLetterSize=inherit",
+        "style.initialLetterSize=normal",
+        "style.initialLetterSize=number",
+        "style.initialLetterSize=token",
+        "style.mathDepth=auto-add",
+        "style.mathDepth=inherit",
+        "style.mathDepth=number",
+        "style.mathDepth=token",
+        "style.mathShift=compact",
+        "style.mathShift=inherit",
+        "style.mathShift=normal",
+        "style.mathShift=token",
+        "style.mathStyle=compact",
+        "style.mathStyle=inherit",
+        "style.mathStyle=normal",
+        "style.mathStyle=token",
+        "style.textEmphasisMark=filled double-circle",
+        "style.textEmphasisMark=filled sesame",
+        "style.textEmphasisMark=open circle",
+        "style.textEmphasisMark=open dot",
+        "style.textEmphasisMark=open double-circle",
+        "style.textEmphasisMark=open sesame",
+        "style.textTransform=math-auto"
+      ]
+    },
+    {
+      "reason": "dui does not apply the containment of a container to an inline-block, so it draws the same with and without the value.",
+      "issue": 3169,
+      "cells": [
+        "style.containerType=inherit",
+        "style.containerType=inline-size",
+        "style.containerType=normal",
+        "style.containerType=size",
+        "style.containerType=token"
+      ]
+    },
+    {
+      "reason": "12 or 13 pixels differ in the corners where thick edges of two colors meet.",
+      "issue": 3170,
+      "cells": [
+        "style.borderBottomColor=inherit",
+        "style.borderLeftColor=inherit",
+        "style.borderRightColor=inherit",
+        "style.borderTopColor=inherit"
+      ]
+    },
+    {
+      "reason": "Crisp lines thinner than one pixel are fainter in Chrome.",
+      "issue": 3171,
+      "cells": ["style.edgeRendering=crisp:thin"]
+    }
+  ],
+  "normalLineHeight": [
+    "role.listItem",
+    "style.listStyleImage=image:url",
+    "style.listStyleImage=none",
+    "style.listStyleImage=token",
+    "style.listStylePosition=inherit",
+    "style.listStylePosition=inside",
+    "style.listStylePosition=outside",
+    "style.listStylePosition=token",
+    "style.listStyleType=inherit",
+    "style.listStyleType=text",
+    "style.listStyleType=token",
+    "style.textFitMinimumSize=length:lh",
+    "style.textFitMinimumSize=length:rlh",
+    "style.wordBreak=auto-phrase"
+  ],
+  "cannotShow": {
+    "role.list": {
+      "reason": "The role says what the box is. It gives the box no size, no marker and no paint; the items have the markers.",
+      "file": "crates/dui-layout/src/engine/tests/html_defaults_layout.rs",
+      "test": "a_list_and_a_route_outlet_have_the_boxes_of_a_plain_container"
+    },
+    "role.routeOutlet": {
+      "reason": "The role says where the router puts the screen. It gives the box no size and no paint.",
+      "file": "crates/dui-layout/src/engine/tests/html_defaults_layout.rs",
+      "test": "a_list_and_a_route_outlet_have_the_boxes_of_a_plain_container"
+    }
+  }
+}

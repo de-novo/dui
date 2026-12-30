@@ -81,3 +81,10 @@ export function installSvgFontSizes() {
     }
   };
 }
+
+/** The update client needs the inset declarations before layout resolves auto sides. */
+export function clientStyle(view: Window, element: Element): string {
+  const { display, position, top, right, bottom, left, width, height } =
+    view.getComputedStyle(element);
+  return [display, position, top, right, bottom, left, width, height].join("\0");
+}

@@ -15,9 +15,8 @@ use std::{
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct Known {
-    /// Not proven, each with its reason. The old check still writes the verdicts, so these
-    /// cells keep the verdict they have until this check does.
-    pub undecided: BTreeMap<String, String>,
+    /// Not proven: dui's picture is not Chrome's, or dui reports that it does not draw them.
+    pub failing: Vec<Failing>,
     /// Drawn with the line height of the font. The others get 24px, and these would then hide
     /// a difference.
     pub normal_line_height: BTreeSet<String>,
@@ -25,8 +24,17 @@ pub struct Known {
     pub cannot_show: BTreeMap<String, Proof>,
 }
 
+/// Cells that fail for one reason, and the issue that has them.
 #[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
+pub struct Failing {
+    pub reason: String,
+    pub issue: u32,
+    pub cells: BTreeSet<String>,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct Proof {
     pub reason: String,
     file: String,
@@ -35,7 +43,13 @@ pub struct Proof {
 
 impl Known {
     pub fn read() -> Result<Self> {
-        Ok(serde_json::from_str(include_str!("known.json"))?)
+        Ok(serde_json::from_str(include_str!(
+            "../../../../../adapters/render-web/model-validator/picture-check.json"
+        ))?)
+    }
+
+    pub fn failing(&self) -> impl Iterator<Item = &String> {
+        self.failing.iter().flat_map(|group| &group.cells)
     }
 
     pub fn names(&self) -> impl Iterator<Item = &String> {
@@ -43,7 +57,7 @@ impl Known {
             .normal_line_height
             .iter()
             .chain(self.cannot_show.keys());
-        self.undecided.keys().chain(sets)
+        self.failing().chain(sets)
     }
 
     /// The cells whose named test is gone.
@@ -61,16 +75,17 @@ impl Known {
     }
 }
 
-pub fn outcome(supported: bool, passes: bool, undecided: bool) -> &'static str {
-    match (supported, passes, undecided) {
-        (_, false, true) => "undecided",
-        (_, true, true) => "decided",
-        (true, true, false) | (false, false, false) => "same",
-        (true, false, false) => "lost",
+/// `gained` cells have no proof in the column for another reason, such as a placeholder.
+pub fn outcome(proven: bool, passes: bool, failing: bool) -> &'static str {
+    match (proven, passes, failing) {
+        (_, true, true) => "proven",
+        (true, true, false) | (false, false, _) => "same",
+        (true, false, _) => "lost",
         (false, true, false) => "gained",
     }
 }
 
+/// The cells of the column whose picture has to be equal to Chrome's.
 pub fn supported(repo: &Path) -> Result<BTreeSet<String>> {
     let rules: Value = serde_json::from_slice(&fs::read(repo.join("rules/render/web.json"))?)?;
     let cells = rules["cells"].as_array().ok_or("missing cells")?;
@@ -102,18 +117,22 @@ pub fn sorted(
             faults.push("no size shows an effect of the value".to_owned());
         }
         let passes = faults.is_empty();
-        let reason = known.undecided.get(cell);
+        let failing = known
+            .failing
+            .iter()
+            .find(|group| group.cells.contains(cell));
         let entry = json!({
             "cell": cell,
             "passes": passes,
             "cannotShow": cannot_show.map(|proof| &proof.reason),
             "faults": faults,
-            "reason": reason,
+            "reason": failing.map(|group| &group.reason),
+            "issue": failing.map(|group| group.issue),
         });
         if shows && cannot_show.is_some() {
             table.entry("visible").or_default().push(entry.clone());
         }
-        let place = outcome(supported.contains(cell), passes, reason.is_some());
+        let place = outcome(supported.contains(cell), passes, failing.is_some());
         table.entry(place).or_default().push(entry);
     }
     table
