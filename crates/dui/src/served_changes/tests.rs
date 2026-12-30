@@ -213,6 +213,116 @@ fn a_changed_file_changes_none_of_the_programs_that_import_it() {
     );
 }
 
+/// The files that count as other programs for a page that loaded these texts, which dui did not see.
+fn new_programs(server: &Server, loaded: &[(&str, &str)]) -> Vec<String> {
+    let digest = |text: &str| Some(digest(text.as_bytes()));
+    let loaded: ServedInputs = loaded
+        .iter()
+        .map(|(path, text)| (server.script(path), digest(text)))
+        .collect();
+    let mut changes = ServedChanges::default();
+    let mut now = changes.now(&server.origin, &loaded).expect("answers");
+    now.retain(|input, answer| loaded[input] != *answer);
+    let new = changes.new_programs(&server.origin, &loaded, now);
+    let new = new.expect("answers");
+    new.keys()
+        .map(|input| input.url[server.origin.as_str().len() - 1..].to_owned())
+        .collect()
+}
+
+#[test]
+fn a_file_that_only_names_another_version_is_known_by_what_the_page_loaded() {
+    let server = Server::new(&[
+        ("/main.js", "import \"/app.js?t=3\"; start()"),
+        (
+            "/app.js",
+            "import(\"./b.js?t=3&part=1\"); import \"./c.js\"",
+        ),
+        ("/b.js", "b(3)"),
+        ("/c.js", "c()"),
+    ]);
+    let main = ("/main.js", "import \"/app.js?t=2\"; start()");
+    let app = "import(\"./b.js?t=2&part=1\"); import \"./c.js\"";
+    let loaded = [
+        main,
+        ("/app.js?t=2", app),
+        ("/b.js?t=2&part=1", "b(2)"),
+        ("/c.js", "c()"),
+    ];
+    assert_eq!(new_programs(&server, &loaded), ["/b.js?t=2&part=1"]);
+    // Something else changed in it as well.
+    let other = ("/main.js", "import \"/app.js?t=2\"; begin()");
+    let mut loaded = loaded.to_vec();
+    loaded[0] = other;
+    let new = ["/b.js?t=2&part=1", "/main.js"];
+    assert_eq!(new_programs(&server, &loaded), new);
+    // It names a version that the page did not load.
+    loaded[0] = ("/main.js", "import \"/app.js?t=1\"; start()");
+    assert_eq!(new_programs(&server, &loaded), new);
+}
+
+#[test]
+fn a_document_that_only_names_another_version_is_known_by_what_the_page_loaded() {
+    let document = |version: &str, text: &str| {
+        format!("<!doctype html><script type=module src=\"/main.js{version}\"></script>{text}")
+    };
+    let server = Server::new(&[("/", &document("?t=3", "")), ("/main.js", "start()")]);
+    let is_new = |text: &str| {
+        let page = ServedInput {
+            url: server.origin.to_string(),
+            destination: "document".to_owned(),
+        };
+        let digest = |text: &str| Some(digest(text.as_bytes()));
+        let loaded = ServedInputs::from([
+            (page.clone(), digest(text)),
+            (server.script("/main.js"), digest("start()")),
+        ]);
+        let mut changes = ServedChanges::default();
+        let mut now = changes.now(&server.origin, &loaded).expect("answers");
+        now.retain(|input, _| *input == page);
+        let new = changes.new_programs(&server.origin, &loaded, now);
+        !new.expect("answers").is_empty()
+    };
+    assert!(!is_new(&document("", "")));
+    assert!(is_new(&document("", "<p>more</p>")));
+    assert!(is_new(&document("?t=1", "")), "the page did not load that");
+}
+
+/// One save changed both files, and a server gives a new version a new address.
+#[test]
+fn a_page_with_files_of_two_saves_is_known_also_by_new_addresses() {
+    let server = Server::new(&[
+        ("/main.js", "import \"/a.js?t=2\"; import \"/b.js?t=2\""),
+        ("/a.js", "a(2)"),
+        ("/b.js", "b(2)"),
+    ]);
+    let of = |files: &[(&str, &str)]| -> ServedInputs {
+        let files = files.iter();
+        files
+            .map(|(path, text)| (server.script(path), Some(digest(text.as_bytes()))))
+            .collect()
+    };
+    let start = of(&[
+        ("/main.js", "import \"/a.js\"; import \"/b.js\""),
+        ("/a.js", "a(1)"),
+        ("/b.js", "b(1)"),
+    ]);
+    let is_of_one_save = |loaded: ServedInputs| {
+        let mut changes = ServedChanges::default();
+        let now = changes.now(&server.origin, &loaded).expect("answers");
+        changes
+            .is_of_one_save(&server.origin, &start, &loaded, &now)
+            .expect("answers")
+    };
+    assert!(is_of_one_save(start.clone()));
+    let new = [("/a.js?t=2", "a(2)"), ("/b.js?t=2", "b(2)")];
+    assert!(is_of_one_save(of(&new)));
+    assert!(!is_of_one_save(of(&[("/a.js", "a(1)"), new[1]])));
+    assert!(!is_of_one_save(of(&[new[0], ("/b.js", "b(1)")])));
+    // The page came to a save of this file that is not the last one.
+    assert!(is_of_one_save(of(&[("/a.js?t=1", "a(1.5)")])));
+}
+
 #[test]
 fn an_import_of_something_else_is_a_change() {
     let server = Server::new(&[

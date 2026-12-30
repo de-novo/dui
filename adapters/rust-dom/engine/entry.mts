@@ -118,7 +118,7 @@ export class JSDOM {
     const maker = page.handle(member("Document", "implementation", DOCUMENT))!;
     const other = page.handle(member("DOMImplementation", "createHTMLDocument", maker, ""))!;
     const template = page.handle(member("Document", "createElement", other, "template"))!;
-    member("Element", "innerHTML", template, markup);
+    member("Element", "innerHTML=", template, markup);
     return member("HTMLTemplateElement", "content", template) as DocumentFragment;
   }
 }

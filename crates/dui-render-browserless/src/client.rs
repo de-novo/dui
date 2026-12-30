@@ -4,7 +4,7 @@ use crate::budget::ProcessBudget;
 use crate::process::{
     old_space_mebibytes, resolve_program, rss_safety_cap_bytes, run_bounded_process, worker_output,
 };
-use crate::{running, stuck};
+use crate::{last_words, running, stuck};
 use dui_ports::{BrowserlessExecutionJob, BrowserlessExecutionOutput, ResizeMeasurement};
 use serde_json::Value;
 use std::{
@@ -111,7 +111,7 @@ pub(crate) fn worker_command(
         .current_dir(&job.artifact_root)
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
-        .stderr(Stdio::piped())
+        .stderr(last_words::errors_of(directory))
         .env_clear()
         .env("TZ", "UTC")
         .env("HOME", directory);
