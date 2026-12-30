@@ -1751,3 +1751,27 @@ fn layout_sizes_are_read_on_demand_after_releasing_the_document() {
     has_style("div{height:23px}", "<div id=a>", "height", &["23px"]);
     assert_eq!(calls(), "");
 }
+
+#[test]
+fn a_failed_import_leaves_the_enclosing_sheet_in_the_cascade() {
+    let url = "https://static.test/a.css";
+    let css = format!("@import\"{url}\";p{{color:red}}");
+    assert_eq!(super::sheet::imports(&css), [url]);
+    assert!(super::sheet::imports("@import 'https://static.test/a.css' print;").is_empty());
+    start(&format!("<style>{css}</style><p>x"));
+    let style = call(
+        WINDOW,
+        "getComputedStyle",
+        &[Value::Object(query("p")), Value::Null],
+    )
+    .expect("style")
+    .object()
+    .expect("object");
+    let read = || call(style, "getPropertyValue", &["color".into()]);
+    assert!(read().expect_err("unresolved import").contains(url));
+    dom(|dom| {
+        dom.styles.failed_imports.insert(url.to_owned());
+        dom.version += 1;
+    });
+    assert_eq!(read(), Ok("rgb(255, 0, 0)".into()));
+}

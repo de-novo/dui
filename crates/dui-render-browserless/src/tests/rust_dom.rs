@@ -888,3 +888,32 @@ fn menu_width_keeps_the_css_text_until_measured() {
     );
     assert_eq!(result["measurementReads"]["count"], 1);
 }
+
+#[test]
+fn a_missing_font_sheet_does_not_hide_the_rules_after_the_import() {
+    let script = r#"
+        const root = document.getElementById("root");
+        const link = document.createElement("link");
+        link.rel = "stylesheet";
+        link.href = "/outer.css";
+        const report = e => root.textContent = e.type + "/" + getComputedStyle(root).color;
+        link.addEventListener("load", report);
+        link.addEventListener("error", report);
+        document.head.appendChild(link);
+    "#;
+    let mut state = json!({"virtualClock": true, "environment":{"resources":{
+        "/outer.css":{"body":"@import \"https://static.test/a.css\"; #root{color:red}"}
+    }}});
+    let result = page(script, state.clone()).expect("denied import");
+    assert_eq!(
+        result["tree"]["children"][1]["children"][0]["children"][0]["value"],
+        "error/rgb(255, 0, 0)"
+    );
+    state["environment"]["resources"]["https://static.test/a.css"] =
+        json!({"body":"body{color:green}"});
+    let error = page(script, state).expect_err("a supplied sheet still needs its rules read");
+    assert!(
+        error.contains("@import") && error.contains("https://static.test/a.css"),
+        "{error}"
+    );
+}

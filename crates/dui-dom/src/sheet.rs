@@ -6,6 +6,33 @@ use dui_css::supports::{SupportFact, evaluate_supports};
 use dui_css::syntax::strip_css_comments;
 use std::collections::{BTreeMap, BTreeSet};
 
+/// The unconditional quoted imports used by the built sheets. Leave an
+/// unrecognized address or condition to the normal refusal in Rules::at.
+fn imported(prelude: &str) -> Option<&str> {
+    let quote = prelude.chars().next()?;
+    if !matches!(quote, '\'' | '"') {
+        return None;
+    }
+    let url = prelude.strip_prefix(quote)?.strip_suffix(quote)?;
+    (url.starts_with("https://") && !url.contains([quote, '\\', '\r', '\n'])).then_some(url)
+}
+
+#[cfg(any(test, target_arch = "wasm32"))]
+pub fn imports(text: &str) -> Vec<String> {
+    let text = strip_css_comments(text);
+    items(&text, false)
+        .into_iter()
+        .filter_map(|item| {
+            if let Item::At(name, prelude, None) = item
+                && name.eq_ignore_ascii_case("import")
+            {
+                return imported(prelude).map(str::to_owned);
+            }
+            None
+        })
+        .collect()
+}
+
 /// One entry of a sheet or of a block.
 #[derive(Debug, PartialEq)]
 pub enum Item<'a> {
@@ -135,6 +162,7 @@ pub struct Registered {
 #[derive(Default)]
 pub struct Rules {
     pub all: Vec<Rule>,
+    pub failed_imports: BTreeSet<String>,
     pub registered: BTreeMap<String, Registered>,
     /// The properties that the keyframes with a name set.
     pub keyframes: BTreeMap<String, BTreeSet<String>>,
@@ -232,6 +260,9 @@ impl Rules {
                 return;
             }
             ("import", None) => {
+                if imported(prelude).is_some_and(|url| self.failed_imports.contains(url)) {
+                    return;
+                }
                 // The rules of the other sheet are not here.
                 let what = format!("@import {prelude}");
                 self.all.push(Rule {

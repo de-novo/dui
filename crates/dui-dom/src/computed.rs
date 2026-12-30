@@ -236,6 +236,8 @@ pub struct Styles {
     pub adopted: BTreeMap<u32, Vec<u32>>,
     /// The text of the sheet that came for a link. None if it failed.
     pub linked: BTreeMap<u32, Option<String>>,
+    /// Absolute addresses the resource interceptor could not supply.
+    pub failed_imports: BTreeSet<String>,
     /// The rules of each sheet that a script asked for, by the sheet.
     pub rules: BTreeMap<u32, Vec<u32>>,
     /// The sheets whose rules a script changed.
@@ -487,9 +489,12 @@ impl Dom {
         }
         let mut seen = self.styles.seen.borrow_mut();
         let known = seen.trees.remove(&root);
-        let known = known.filter(|known| known.sheets == sheets);
+        let known = known.filter(|known| {
+            known.sheets == sheets && known.rules.failed_imports == self.styles.failed_imports
+        });
         let rules = known.map(|known| known.rules).unwrap_or_else(|| {
             let mut rules = Rules::default();
+            rules.failed_imports.clone_from(&self.styles.failed_imports);
             for (text, media) in &sheets {
                 let media =
                     (!media.trim_ascii().is_empty()).then(|| Condition::Media(media.clone()));
