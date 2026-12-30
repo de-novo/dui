@@ -28,8 +28,8 @@
       "input": {
         "fontScale": 1.5
       },
-      "referenceHtml": "<div style=\"width: 160px; height: 100px; font-size: 20px; color: #111111\"><div style=\"width: 120px; background-color: #eeeeee; font-size: 20px; line-height: calc(1em + 19cqmax); line-height: calc(1em + 6cqmax); color: #111111\">Ag jy\nMoon lines</div></div>",
-      "baselineHtml": "<div style=\"width: 160px; height: 100px; font-size: 20px; color: #111111\"><div style=\"width: 120px; background-color: #eeeeee; font-size: 20px; line-height: calc(1em + 19cqmax); color: #111111\">Ag jy\nMoon lines</div></div>",
+      "referenceHtml": "<div style=\"width: 160px; height: 100px; font-size: 20px; color: #111111\"><div style=\"width: 120px; background-color: #eeeeee; font-size: 20px; display: flow-root; display: flow-root; color: #111111\"><div style=\"margin-block: calc(6cqmax / -2)\"><div style=\"line-height: calc(1lh + 6cqmax)\">Ag jy\nMoon lines</div></div></div></div>",
+      "baselineHtml": "<div style=\"width: 160px; height: 100px; font-size: 20px; color: #111111\"><div style=\"width: 120px; background-color: #eeeeee; font-size: 20px; display: flow-root; color: #111111\"><div style=\"margin-block: calc(19cqmax / -2)\"><div style=\"line-height: calc(1lh + 19cqmax)\">Ag jy\nMoon lines</div></div></div></div>",
       "actions": [],
       "assertions": [
         {
@@ -74,8 +74,8 @@
       "input": {
         "fontScale": 1.5
       },
-      "referenceHtml": "<div style=\"width: 160px; height: 100px; font-size: 20px; color: #111111\"><div style=\"width: 120px; background-color: #eeeeee; font-size: 20px; line-height: calc(1em + 19cqmax); line-height: calc(1em + 6cqmax); color: #111111\">Ag jy\nMoon lines</div></div>",
-      "baselineHtml": "<div style=\"width: 160px; height: 100px; font-size: 20px; color: #111111\"><div style=\"width: 120px; background-color: #eeeeee; font-size: 20px; line-height: calc(1em + 19cqmax); color: #111111\">Ag jy\nMoon lines</div></div>",
+      "referenceHtml": "<div style=\"width: 160px; height: 100px; font-size: 20px; color: #111111\"><div style=\"width: 120px; background-color: #eeeeee; font-size: 20px; display: flow-root; display: flow-root; color: #111111\"><div style=\"margin-block: calc(6cqmax / -2)\"><div style=\"line-height: calc(1lh + 6cqmax)\">Ag jy\nMoon lines</div></div></div></div>",
+      "baselineHtml": "<div style=\"width: 160px; height: 100px; font-size: 20px; color: #111111\"><div style=\"width: 120px; background-color: #eeeeee; font-size: 20px; display: flow-root; color: #111111\"><div style=\"margin-block: calc(19cqmax / -2)\"><div style=\"line-height: calc(1lh + 19cqmax)\">Ag jy\nMoon lines</div></div></div></div>",
       "actions": [],
       "assertions": [
         {

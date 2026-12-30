@@ -51,11 +51,6 @@ export type RenderInput = {
    * marks fragmentation unresolved.
    */
   nativeColumns?: boolean;
-  /**
-   * Puts `lineSpacing` between two lines only, as the model defines it. The default also adds
-   * half of it above and below the text, which the reference pages of the generated cells expect.
-   */
-  spacingBetweenLines?: boolean;
 };
 
 export type StyleValues = Record<string, Json | undefined>;
@@ -440,7 +435,6 @@ export function normalizeInput(input: RenderInput | undefined): Required<RenderI
     rootFontSize: input?.rootFontSize ?? 16,
     assetBaseUrl: input?.assetBaseUrl ?? "",
     nativeColumns: input?.nativeColumns !== false,
-    spacingBetweenLines: input?.spacingBetweenLines === true,
   };
 }
 

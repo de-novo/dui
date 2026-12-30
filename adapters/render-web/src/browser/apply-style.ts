@@ -73,6 +73,7 @@ export function applyLineSpacing(element: HTMLElement, base: string, spacing: st
   const computed = getComputedStyle(element);
   style.lineHeight = base;
   const lineHeight = Number.parseFloat(computed.lineHeight);
+  style.setProperty("--dui-line-height", `${lineHeight}px`);
   style.lineHeight = `calc(${base} + ${spacing})`;
   const half = (Number.parseFloat(computed.lineHeight) - lineHeight) / 2;
   const text = [...element.childNodes].some((node) => node.nodeType === Node.TEXT_NODE);
@@ -334,9 +335,9 @@ export function applyResolvedStyle(
       const base =
         lineHeight?.kind === "number"
           ? `${lineHeight.value}em`
-          : (scalarCss(lineHeight, input) ?? "1em");
-      style.lineHeight = `calc(${base} + ${spacing})`;
-      if (input.spacingBetweenLines) applyLineSpacing(element, base, spacing);
+          : // The inherited line height without the spacing of an outer element.
+            (scalarCss(lineHeight, input) ?? "var(--dui-line-height, 1lh)");
+      applyLineSpacing(element, base, spacing);
     }
   } else if (lineHeight?.kind === "number") {
     style.lineHeight = String(lineHeight.value);
