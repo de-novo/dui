@@ -66,6 +66,8 @@ function propertyContrast(
     return length(30);
   if (property === "display")
     return keyword(test.kind === "keyword" && test.value === "none" ? "flex" : "none");
+  if (property === "listStylePosition" && test.kind === "keyword" && test.value === "inherit")
+    return keyword("outside");
   if (property === "listStyleType")
     return keyword(test.kind === "keyword" && test.value === "none" ? "square" : "none");
   if (property === "wordBreak" && test.kind === "token") return keyword("normal");

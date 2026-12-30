@@ -85,6 +85,44 @@ impl Scene {
 }
 
 const INHERIT: &[&str] = &["inherit"];
+/// Every length but the percentage, which a blur does not have.
+const BLURS: &[&str] = &[
+    "clamp",
+    "inherit",
+    "token",
+    "length:cap",
+    "length:ch",
+    "length:cqb",
+    "length:cqh",
+    "length:cqi",
+    "length:cqmax",
+    "length:cqmin",
+    "length:cqw",
+    "length:dp",
+    "length:dvh",
+    "length:dvw",
+    "length:em",
+    "length:ex",
+    "length:ic",
+    "length:lh",
+    "length:lvh",
+    "length:lvw",
+    "length:pt",
+    "length:px",
+    "length:rcap",
+    "length:rch",
+    "length:rem",
+    "length:rex",
+    "length:ric",
+    "length:rlh",
+    "length:sp",
+    "length:svh",
+    "length:svw",
+    "length:vh",
+    "length:vmax",
+    "length:vmin",
+    "length:vw",
+];
 const RED: &str = "#cc0000";
 const BLUE: &str = "#0000cc";
 
@@ -191,12 +229,8 @@ fn edges() -> Vec<Scene> {
         sized("borderWidth", 3.0, 10.0, trees::bordered).only(INHERIT),
         scene("borderColor", color(RED), color(BLUE), trees::thick_border).only(INHERIT),
         worded("borderStyle", "solid", "none", trees::bordered).only(&["hidden"]),
-        sized("borderRadius", 4.0, 40.0, trees::plain).only(&[
-            "inherit",
-            "length:cqmax",
-            "length:ic",
-            "length:ric",
-        ]),
+        sized("borderRadius", 4.0, 40.0, trees::plain),
+        worded("outlineStyle", "solid", "dashed", trees::outlined).only(&["auto", "none"]),
         sized("outlineWidth", 3.0, 12.0, trees::outline_width).only(INHERIT),
         sized("outlineOffset", 2.0, 10.0, trees::outlined).only(INHERIT),
         scene("outlineColor", color(RED), color(BLUE), trees::outlined).only(INHERIT),
@@ -207,7 +241,7 @@ fn edges() -> Vec<Scene> {
         "borderBottomLeftRadius",
         "borderBottomRightRadius",
     ] {
-        rows.push(sized(property, 4.0, 40.0, trees::plain).only(INHERIT));
+        rows.push(sized(property, 4.0, 40.0, trees::plain).only(&["inherit", "length:cqmax"]));
     }
     for property in [
         "borderTopWidth",
@@ -241,13 +275,7 @@ fn paint() -> Vec<Scene> {
         scene("background", color(RED), color(BLUE), trees::unfilled).only(INHERIT),
         scene("color", color(RED), color(BLUE), trees::colored).only(INHERIT),
         scene("opacity", number(0.2), number(0.7), trees::plain).only(INHERIT),
-        scene(
-            "backdropBlur",
-            css::blur(0.0),
-            css::blur(8.0),
-            trees::behind,
-        )
-        .only(INHERIT),
+        sized("backdropBlur", 1.0, 12.0, trees::behind).only(BLURS),
         scene(
             "clipShape",
             css::rect(10.0, 40.0, 40.0, 10.0),
@@ -258,7 +286,7 @@ fn paint() -> Vec<Scene> {
         .only(&["clipShape:rect", "inherit"]),
         sized("shadowX", 4.0, 15.0, trees::shadow_part).only(INHERIT),
         sized("shadowY", 4.0, 15.0, trees::shadow_part).only(INHERIT),
-        sized("shadowBlur", 0.0, 12.0, trees::shadow_part).only(INHERIT),
+        sized("shadowBlur", 0.0, 12.0, trees::shadow_part).only(&["inherit", "length:dp"]),
         sized("shadowSpread", 0.0, 8.0, trees::shadow_part).only(INHERIT),
         scene("shadowColor", color(RED), color(BLUE), trees::shadow_color).valued(color("#008800")),
         sized("strokeDashOffset", 5.0, 15.0, trees::dashed),
@@ -320,6 +348,8 @@ fn text() -> Vec<Scene> {
         )
         .valued(css::feature("kern", 0)),
         scene("fontWeight", number(300.0), number(800.0), trees::kerned).valued(number(700.0)),
+        worded("textDecorationLine", "none", "underline", trees::lined).only(INHERIT),
+        worded("textDecorationStyle", "double", "dashed", trees::underlined).only(&["solid"]),
         scene(
             "textDecorationColor",
             color(RED),
@@ -327,7 +357,29 @@ fn text() -> Vec<Scene> {
             trees::underlined,
         )
         .only(INHERIT),
-        sized("textDecorationThickness", 2.0, 8.0, trees::underline).only(INHERIT),
+        sized("textDecorationThickness", 8.0, 2.0, trees::underline).only(&[
+            "auto",
+            "from-font",
+            "inherit",
+        ]),
+        scene(
+            "fontOpticalSize",
+            css::optical(400.0),
+            css::optical(900.0),
+            trees::lettered,
+        )
+        .valued(css::optical_points(18.0))
+        .only(&["length:pt"])
+        .font(OPTICAL),
+        scene(
+            "fontOpticalSize",
+            css::optical(400.0),
+            css::optical(900.0),
+            trees::lettered,
+        )
+        .valued(css::optical(24.0))
+        .only(&["length:px", "token"])
+        .font(OPTICAL),
         scene(
             "fontVariationAxes",
             css::axes(400.0, 200.0),

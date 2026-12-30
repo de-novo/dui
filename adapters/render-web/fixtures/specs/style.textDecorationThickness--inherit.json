@@ -28,8 +28,8 @@
       "input": {
         "fontScale": 1.5
       },
-      "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; text-decoration-thickness: 8px\"><div style=\"font-size: 20px; width: 150px; text-decoration-line: underline; text-decoration-skip-ink: none; text-decoration-thickness: 2px; text-decoration-thickness: inherit\">nnnn nnn</div></div>",
-      "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; text-decoration-thickness: 8px\"><div style=\"font-size: 20px; width: 150px; text-decoration-line: underline; text-decoration-skip-ink: none; text-decoration-thickness: 2px\">nnnn nnn</div></div>",
+      "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; text-decoration-thickness: 2px\"><div style=\"font-size: 20px; width: 150px; text-decoration-line: underline; text-decoration-skip-ink: none; text-decoration-thickness: 8px; text-decoration-thickness: inherit\">nnnn nnn</div></div>",
+      "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; text-decoration-thickness: 2px\"><div style=\"font-size: 20px; width: 150px; text-decoration-line: underline; text-decoration-skip-ink: none; text-decoration-thickness: 8px\">nnnn nnn</div></div>",
       "actions": [],
       "assertions": [
         {
@@ -89,8 +89,8 @@
       "input": {
         "fontScale": 1.5
       },
-      "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; text-decoration-thickness: 8px\"><div style=\"font-size: 20px; width: 150px; text-decoration-line: underline; text-decoration-skip-ink: none; text-decoration-thickness: 2px; text-decoration-thickness: inherit\">nnnn nnn</div></div>",
-      "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; text-decoration-thickness: 8px\"><div style=\"font-size: 20px; width: 150px; text-decoration-line: underline; text-decoration-skip-ink: none; text-decoration-thickness: 2px\">nnnn nnn</div></div>",
+      "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; text-decoration-thickness: 2px\"><div style=\"font-size: 20px; width: 150px; text-decoration-line: underline; text-decoration-skip-ink: none; text-decoration-thickness: 8px; text-decoration-thickness: inherit\">nnnn nnn</div></div>",
+      "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; text-decoration-thickness: 2px\"><div style=\"font-size: 20px; width: 150px; text-decoration-line: underline; text-decoration-skip-ink: none; text-decoration-thickness: 8px\">nnnn nnn</div></div>",
       "actions": [],
       "assertions": [
         {

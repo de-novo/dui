@@ -824,6 +824,20 @@ pub fn underlined() -> Node {
     )
 }
 
+/// The line of the root does not reach into the box, so only an own one is seen.
+pub fn lined() -> Node {
+    let mut root = words(
+        decls([
+            ("display", word("inline-block")),
+            ("textDecorationThickness", px(4.0)),
+        ]),
+        "nnnn nnn",
+    );
+    root.style
+        .extend(decls([("textDecorationThickness", px(4.0))]));
+    root
+}
+
 /// The thickness of the line is the value.
 pub fn underline() -> Node {
     words(

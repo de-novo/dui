@@ -61,7 +61,7 @@ const sizedBox = () => ({
       div(
         {
           display: "inline-block",
-          background: "#d0d8f0",
+          background: "#2050c0",
           fontFamily: "DuiCellBoxes",
           fontSize: "15.1px",
         },

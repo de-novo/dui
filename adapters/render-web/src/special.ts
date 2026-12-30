@@ -336,6 +336,8 @@ function roleScene(role: string): SceneNode {
         decl("height", length(100)),
         decl("fontSize", length(20)),
         decl("fontFamily", keyword("serif")),
+        // The marker stands here.
+        decl("paddingStart", length(18)),
       ],
       children: [
         {
@@ -364,6 +366,9 @@ function roleScene(role: string): SceneNode {
     if (target) target.props = { href: "https://example.invalid/" };
     return scene;
   }
+  // A button puts its one line in the middle, which two lines would fill.
+  if (role === "button")
+    return boxScene({ targetRole: role, targetTag: "div", targetText: "Ag" });
   return boxScene({ targetRole: role, targetTag: role === "container" ? "span" : "div" });
 }
 
