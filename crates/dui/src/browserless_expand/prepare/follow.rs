@@ -259,12 +259,16 @@ impl<'a> ServedDocument<'a> {
                     if let Some(size) = size
                         && self.known().refuted.is_none()
                     {
-                        // What the page draws until its observers know the size is not shown.
+                        // What the page draws until its observers know the size is shown first: on
+                        // a large page the picture with it comes seconds later.
                         if !opening && !called_nobody && rounds < MAX_ROUNDS {
                             rounds += 1;
                             waits_for_sizes = true;
                             outdated.tell(size.boxes);
-                            return true;
+                            if let ServedStep::Settled(_, times, _) = &mut step {
+                                times["sizeRounds"] = json!(rounds);
+                            }
+                            return rounds > 1 || take(step);
                         }
                         let limit = if rounds < MAX_ROUNDS { "" } else { "round-limit: " };
                         self.known().refuted = Some(format!("{limit}{}", size.reason));

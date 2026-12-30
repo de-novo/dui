@@ -1,7 +1,7 @@
 //! What an open page hears of an element that it watches with a `ResizeObserver`. A page that
 //! opens again is told of no update, so their count shows that the page stayed open.
 
-use super::developer_server::{Card, Server, Viewer, is_current, next};
+use super::developer_server::{Server, Viewer, is_current};
 
 /// The callback writes beside the watched element, so it changes no size that it watches.
 const SCRIPT: &str = r#"
@@ -29,8 +29,8 @@ globalThis.listens = (text) => {
 new EventSource('/events').onmessage = ({ data }) => import(data);
 "#;
 
-/// The page as soon as it listens, and its picture. No update has come to it yet.
-fn opened(script: &str) -> (Server, Viewer, Card) {
+/// The page as soon as it listens. No update has come to it yet.
+fn opened(script: &str) -> (Server, Viewer) {
     let page = "<!doctype html><html><head><title>Size</title></head><body><main></main>\
                 <script type=\"module\" src=\"/main.js\"></script></body></html>";
     let server = Server::default();
@@ -40,39 +40,46 @@ fn opened(script: &str) -> (Server, Viewer, Card) {
     let card = viewer.until_it_listens(&server, ["listens('once');", "listens('twice');"]);
     let shown = viewer.picture(&card);
     assert!(shown.contains("Told 160x24 after 0 updates"), "{shown}");
-    (server, viewer, card)
+    (server, viewer)
 }
 
-/// Sends the update number `count` once and gives the picture that it leads to.
-fn update(server: &Server, viewer: &Viewer, card: &mut Card, count: u32, script: &str) -> String {
+/// Sends the update number `count` once and gives the picture that shows all of `told`. The one
+/// before the observers know the new size can come first.
+fn update(server: &Server, viewer: &Viewer, count: u32, script: &str, told: &[&str]) -> String {
     server.update_once(&format!("/update.js?{count}"), script);
-    *card = next(viewer, "the update shows", card);
-    viewer.picture(card)
+    let card = viewer.until(&told.join(", "), |card| {
+        let shown = is_current(card).then(|| viewer.picture(card));
+        shown.is_some_and(|shown| told.iter().all(|told| shown.contains(told)))
+    });
+    viewer.picture(&card)
 }
 
 #[test]
 fn a_watched_element_that_an_update_resizes_is_told_again() {
-    let (server, viewer, mut card) = opened(SCRIPT);
+    let (server, viewer) = opened(SCRIPT);
     for (count, width, told) in [
         (1, 240, "Told 160x24 240x24 after 1 updates"),
         (2, 300, "Told 160x24 240x24 300x24 after 2 updates"),
     ] {
         let script = format!("update({width}, 'Save {count}');");
-        let shown = update(&server, &viewer, &mut card, count, &script);
-        assert!(shown.contains(told), "{shown}");
+        let shown = update(&server, &viewer, count, &script, &[told]);
         assert!(!shown.contains("layout-read-unknown"), "{shown}");
     }
 }
 
 #[test]
 fn a_watched_element_that_keeps_its_size_is_not_told_again() {
-    let (server, viewer, mut card) = opened(SCRIPT);
+    let (server, viewer) = opened(SCRIPT);
     for count in [1, 2] {
         let script = format!("update(160, 'Save {count}');");
-        let shown = update(&server, &viewer, &mut card, count, &script);
-        assert!(shown.contains(&format!("Save {count}")), "{shown}");
         let told = format!("Told 160x24 after {count} updates");
-        assert!(shown.contains(&told), "{shown}");
+        update(
+            &server,
+            &viewer,
+            count,
+            &script,
+            &[&format!("Save {count}"), &told],
+        );
     }
 }
 
@@ -84,12 +91,11 @@ fn a_watched_element_that_is_let_go_is_not_told_again() {
     );
     let script = script.replace("new ResizeObserver", "const watcher = new ResizeObserver");
     let script = script.replace("}).observe(box);", "});\nwatcher.observe(box);");
-    let (server, viewer, mut card) = opened(&script);
+    let (server, viewer) = opened(&script);
     for (count, width) in [(1, 240), (2, 300)] {
         let script = format!("update({width}, 'Save {count}');");
-        let shown = update(&server, &viewer, &mut card, count, &script);
         let told = format!("Told 160x24 after {count} updates");
-        assert!(shown.contains(&told), "{shown}");
+        update(&server, &viewer, count, &script, &[&told]);
     }
 }
 
@@ -101,12 +107,11 @@ fn a_size_that_was_read_at_the_opening_does_not_end_the_page() {
         "const contentRect = box.getBoundingClientRect();\n{",
     );
     let script = script.replace("}).observe(box);", "}");
-    let (server, viewer, mut card) = opened(&script);
+    let (server, viewer) = opened(&script);
     for (count, width) in [(1, 240), (2, 300)] {
         let script = format!("update({width}, 'Save {count}');");
-        let shown = update(&server, &viewer, &mut card, count, &script);
         let told = format!("Told 160x24 after {count} updates");
-        assert!(shown.contains(&told), "{shown}");
+        update(&server, &viewer, count, &script, &[&told]);
     }
 }
 
@@ -128,15 +133,13 @@ fn every_observer_of_a_page_hears_of_the_same_change() {
         "box.style.width = `${width}px`;",
         "box.style.width = `${width}px`; main.style.width = `${width + 100}px`;",
     );
-    let (server, viewer, mut card) = opened(&script);
-    let shown = update(&server, &viewer, &mut card, 1, "update(240, 'Save 1');");
-    for told in [
+    let (server, viewer) = opened(&script);
+    let told = [
         "Told 160x24 240x24 after 1 updates",
         "Second 340",
         "third 240",
-    ] {
-        assert!(shown.contains(told), "{told}: {shown}");
-    }
+    ];
+    update(&server, &viewer, 1, "update(240, 'Save 1');", &told);
 }
 
 /// An observer that changes what it watches would never end. Its page opens afresh then.
@@ -147,12 +150,12 @@ fn an_observer_that_goes_on_resizing_ends_its_page_at_the_limit() {
         "  if (updates) box.style.width = `${contentRect.width + 10}px`;
            write();\n}).observe(box);",
     );
-    let (server, viewer, card) = opened(&script);
+    let (server, viewer) = opened(&script);
     server.update_once("/update.js?1", "update(240, 'Save 1');");
-    let limited = next(&viewer, "the update shows", &card);
-    let shown = viewer.picture(&limited);
     let told = "Told 160x24 240x24 250x24 260x24 270x24 after 1 updates";
-    assert!(shown.contains(told), "{shown}");
+    let limited = viewer.until(told, |card| {
+        is_current(card) && viewer.picture(card).contains(told)
+    });
     let live = viewer.live();
     let reason = live["screens"][0]["picture"]["times"]["layoutRefutes"].as_str();
     let reason = reason.unwrap_or_default();
