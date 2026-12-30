@@ -710,3 +710,51 @@ fn a_full_height_goes_from_the_page_through_flex_and_grid() {
     let heights = heights.map(|id| box_by_id(&tree, id).height);
     assert_eq!(heights, [500.0, 500.0, 500.0, 500.0, 490.0, 490.0]);
 }
+
+/// A tab of `/dashboard/default-v1` of next-shadcn-admin at 1440x920: a list 32 px high with a
+/// padding of 3 px, and in it a button with `height: calc(100% - 1px)`, a text and a positioned
+/// box. In Chrome 159 the button is 25 px high at 3.5 px with `box-sizing: border-box`. Its text is
+/// an anonymous item, which has no height of the button to wait for (CSS 2 §9.2.1.1).
+#[test]
+fn the_text_of_a_button_does_not_wait_for_the_height_of_the_button() {
+    use sm::StyleProperty as P;
+    let case = |list_height: sm::StyleValue, font_size: sm::StyleValue| {
+        let mut line = element("line", "i", vec![]);
+        line.style
+            .push(declaration(P::Position, keyword("absolute")));
+        let children = vec![text("text", "Tab"), sm::Node::Element(line)];
+        let mut button = element("button", "button", children);
+        button.style.extend([
+            declaration(P::Display, keyword("inline-flex")),
+            declaration(P::AlignItems, keyword("center")),
+            declaration(P::Position, keyword("relative")),
+            declaration(P::BoxSizing, keyword("border-box")),
+            declaration(P::FontSize, font_size),
+            declaration(P::Height, flow_calc("calc(100% - 1px)")),
+        ]);
+        let mut list = element("list", "div", vec![sm::Node::Element(button)]);
+        list.style.extend([
+            declaration(P::Display, keyword("flex")),
+            declaration(P::AlignItems, keyword("center")),
+            declaration(P::BoxSizing, keyword("border-box")),
+            declaration(P::Height, list_height),
+            declaration(P::PaddingTop, px(3.)),
+            declaration(P::PaddingBottom, px(3.)),
+        ]);
+        let (tree, _) =
+            layout_test_tree_facts(element("root", "div", vec![sm::Node::Element(list)]));
+        let button = box_by_id(&tree, "button");
+        let open = ["button", "text"].map(|id| box_by_id(&tree, id).unresolved.clone());
+        (button.y, button.height, open)
+    };
+    assert_eq!(case(px(32.), px(14.)), (3.5, 25., [vec![], vec![]]));
+    // The button keeps what is not known of its height, and the text what it inherits.
+    let unknown = || unproven_test_length("unknown");
+    let (_, _, [button, text]) = case(unknown(), px(14.));
+    assert!(!button.is_empty() && text.is_empty(), "{button:?} {text:?}");
+    let (_, _, [_, text]) = case(px(32.), unknown());
+    assert!(
+        text.iter().any(|entry| entry.starts_with("fontSize:")),
+        "{text:?}"
+    );
+}
