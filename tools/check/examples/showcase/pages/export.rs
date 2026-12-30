@@ -188,8 +188,8 @@ fn archive(
             &run.join(model),
             &destination.join(model),
             dui.home,
-            false,
-            false,
+            [false, false],
+            |_| Ok(()),
         )?;
     }
     for entry in fs::read_dir(run)? {
@@ -320,8 +320,8 @@ pub(super) fn mapped(
         &input,
         &destination.join("source-model.json"),
         dui.home,
-        false,
-        false,
+        [false, false],
+        |_| Ok(()),
     )?;
     let private = [dui.home.to_owned(), run.display().to_string()];
     projection::check(&graph, &private)?;

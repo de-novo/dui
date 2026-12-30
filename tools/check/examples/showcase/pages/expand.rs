@@ -111,11 +111,13 @@ pub(super) fn viewports(
         let output = run.join(format!("pages-{file}"));
         let report = dui.expand(name, input, &output, size, screens)?;
         diagnostics(&report, screens).map_err(|error| format!("{name}: {error}"))?;
-        let model =
-            projection::publish(&output, &destination.join(file), dui.home, true, products)?;
-        if name == "shadcn-admin" {
-            apps(&model).map_err(|error| format!("{name}/{file}: {error}"))?;
-        }
+        let published = destination.join(file);
+        projection::publish(&output, &published, dui.home, [true, products], |model| {
+            if name == "shadcn-admin" {
+                apps(model).map_err(|error| format!("{name}/{file}: {error}"))?;
+            }
+            Ok(())
+        })?;
         models.push(json!({"width":size[0],"height":size[1],"expandedModel":file}));
     }
     Ok(models)
@@ -154,7 +156,7 @@ pub(super) fn states(
             );
             state_screen(screen, &files::json(&output)?)?;
             let published = destination.join(&file);
-            projection::publish(&output, &published, dui.home, true, false)?;
+            projection::publish(&output, &published, dui.home, [true, false], |_| Ok(()))?;
             let bytes = files::read(&published)?;
             let sha256 = files::hex(&bytes);
             evidence::check_state_bytes(screen, &bytes, &sha256)?;

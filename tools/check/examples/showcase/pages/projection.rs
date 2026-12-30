@@ -7,6 +7,8 @@ use std::{
     fs,
     io::{Read, Write},
     path::Path,
+    sync::{Mutex, PoisonError},
+    thread,
 };
 
 const PAYLOAD: [&str; 5] = ["props", "propSources", "children", "attributes", "text"];
@@ -369,7 +371,29 @@ pub(super) fn roots() -> Result<Vec<String>> {
     .map(|p| p.display().to_string())
     .to_vec())
 }
+/// Publishes one model, after `check` looked at it. An expanded model of 160 MB takes 2 GB, and
+/// the allocator keeps that for the thread that asked for it. So only one model is open at a time,
+/// always in a new thread, which takes over what the last one left.
 pub(super) fn publish(
+    input: &Path,
+    output: &Path,
+    home: &str,
+    [expanded, products]: [bool; 2],
+    check: impl FnOnce(&Value) -> Result + Send,
+) -> Result {
+    static ONE: Mutex<()> = Mutex::new(());
+    let _one = ONE.lock().unwrap_or_else(PoisonError::into_inner);
+    let work = || {
+        let model = projected(input, output, home, expanded, products)?;
+        check(&model)
+    };
+    thread::scope(|scope| {
+        let work = scope.spawn(|| work().map_err(|error| error.to_string()));
+        work.join().map_err(|_| "A projection panicked")?
+    })
+    .map_err(Into::into)
+}
+fn projected(
     input: &Path,
     output: &Path,
     home: &str,

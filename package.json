@@ -79,7 +79,7 @@
     "package:release": "tsc --project scripts && cargo run --locked --quiet -p dui-check --example release -- package",
     "build:native-map": "tsc --project scripts/platforms && cargo build --locked --release -p dui-native-map --example native-map-tools --example look-tools --target wasm32-unknown-unknown",
     "build:site": "npm ci --prefix site && npm run build --prefix site",
-    "build:pages-demo": "npm run build:site && cargo run --locked -p dui-check --example showcase -- demo",
+    "build:pages-demo": "npm run build:site && cargo run --release --locked -p dui-check --example showcase -- demo",
     "verify:pages-demo": "cargo run --release --locked -p dui-check --example showcase -- verify target/pages",
     "deps:check": "cargo run --locked --quiet -p dui-check -- catalog",
     "deps:sync": "cargo run --locked --quiet -p dui-check -- catalog --write",
