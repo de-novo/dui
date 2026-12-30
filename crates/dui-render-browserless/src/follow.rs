@@ -275,12 +275,14 @@ fn take_facts(
         };
         let listens = said.listens.map(FollowStep::Listens);
         let heard = said.heard.map(FollowStep::Heard);
+        let taken_in = said.taken_in.map(FollowStep::Heard);
         let computing = said.computing.filter(|over| !over.load(Ordering::SeqCst));
         let computing = computing.map(|over| FollowStep::Computing {
             output: stuck::loaded_so_far(folder),
             over,
         });
-        let steps = last.into_iter().chain(listens).chain(heard);
+        let steps = taken_in.into_iter().chain(last);
+        let steps = steps.chain(listens).chain(heard);
         for step in steps.chain(computing) {
             if !take(step) {
                 return Ok(FollowEnd::Stopped);
@@ -304,6 +306,8 @@ fn take_facts(
 #[derive(Default)]
 struct Said {
     last: Option<(Fact, FollowRevision)>,
+    /// What the page heard before that and nobody was told yet. Without it a result counts as news.
+    taken_in: Option<Words>,
     /// The page listens since then. Nothing that comes later makes that old.
     listens: Option<FollowRevision>,
     /// The page takes in something that came after it.
@@ -366,7 +370,7 @@ impl Said {
             | Fact::Unchanged
             | Fact::Reload
             | Fact::Renewed => {
-                self.heard = None;
+                self.taken_in = self.taken_in.max(self.heard.take());
                 // Unchanged keeps the earlier picture and confirms it through this batch.
                 let last = match self.last.take() {
                     Some((older, _)) => older.or_newer(fact),
@@ -870,6 +874,27 @@ mod tests {
         assert_eq!(said(vec![HEARD]), (false, true));
         assert_eq!(said(vec![HEARD, Fact::Unchanged]), (true, false));
         assert_eq!(said(vec![Fact::Unchanged, HEARD]), (true, true));
+    }
+
+    /// A page that finishes at once is read together with what it heard.
+    #[test]
+    fn a_result_comes_after_what_the_page_heard_for_it() {
+        let taken_in = |words: &[Words]| {
+            let mut said = Said::default();
+            let queue = FollowQueue::default();
+            for word in words {
+                for fact in [Fact::Heard(*word), Fact::Unchanged] {
+                    said.add(Notice::Worker(fact, queue.batch()));
+                }
+            }
+            assert!(said.heard.is_none());
+            said.taken_in
+        };
+        assert_eq!(taken_in(&[]), None);
+        assert_eq!(taken_in(&[Words::Nothing]), Some(Words::Nothing));
+        let several = [Words::New, Words::Repeated, Words::Nothing];
+        assert_eq!(taken_in(&several[1..]), Some(Words::Repeated));
+        assert_eq!(taken_in(&several), Some(Words::New), "news stays news");
     }
 
     #[test]
