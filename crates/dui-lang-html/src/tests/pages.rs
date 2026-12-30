@@ -391,6 +391,22 @@ fn a_page_keeps_its_styles_when_the_tag_in_error_has_no_effect() {
 }
 
 #[test]
+fn a_page_keeps_its_styles_when_a_start_tag_ends_open_elements() {
+    let ended = "index.html: a start tag ended the open elements that cannot hold it";
+    for body in [
+        "<p><span>Orders<div class=card>3</div>",
+        "<table><tr><td><div class=card>a<td>b</table>",
+    ] {
+        let expected = (true, vec![ended.to_owned()]);
+        assert_eq!(recovered("", body), expected, "{body}");
+    }
+    // The bold text opens again in the card.
+    let (is_complete, messages) = recovered("", "<p><b>Orders<div class=card>3</div>");
+    assert!(!is_complete, "{messages:?}");
+    assert_eq!(messages.len(), 1, "{messages:?}");
+}
+
+#[test]
 fn static_model_preserves_svg_foreign_attribute_case() {
     let fixture = Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("../../fixtures/html-svg-attrs")

@@ -324,6 +324,8 @@ npm run --silent check:viewer-coverage -- --summary coverage.json
 
 本地加载器确认模块文件缺失时，`missing-module-entry` 表示客户端入口缺失，`missing-module-dependency` 表示导入的依赖缺失，包括动态导入。入口缺失时，请选择对应的编译输出目录。依赖缺失时，请检查是否已复制完整的构建产物。仅凭应用错误消息、无法访问的路径或没有加载器证据的旧报告，无法确定这两种原因。原有的失败状态和带标记的静态回退结果保持不变。
 
+**没有标记的页面。** 正文中没有元素的页面，只要其中有脚本运行，就会被执行，`head` 中的脚本也算。既没有标记也没有脚本时，不会执行任何内容，卡片会显示 `execution-input-missing`。
+
 **什么都不绘制的页面。** 页面运行后，如果正文中没有任何可见内容，卡片会显示 `execution-mount-unproven` 以及页面什么都不绘制的原因。构建产物的页面与运行中服务器的页面相同。卡片保留带标记的静态预览，其中可能显示已被脚本移除的文本。对构建产物执行 `dui expand --execute` 时，返回的是测量后的模型而不是图片，因此状态仍为 `executed`，并在 `execution.evidence.drawsNothing` 中记录同样的原因。框架内的空页面是外层图片的一部分。参见[什么算作没有内容](../en/source-model.md#shown-state)。
 
 用 `heading` 指定一个必须存在的 `h1`，或用 `headings` 按文档顺序列出全部预期的 `h1` 文本，列表不能为空。列表保留重复标题，先拼接行内文本再归一化空白。标题缺失、多出或顺序改变都会导致检查失败。两种形式都使用相同的内容过滤器排除隐藏的子树。像素可见性仍需单独验证。
@@ -688,7 +690,7 @@ cat "$f/page-face.built.css" >> "$app/catalog.built.css"
 }
 ```
 
-依次运行 `dui map .` 和 `dui open`。卡片显示源码声明并保持未验证。`dui map` 编译组件，并将布局元素和观测到的状态转换连同源文件 SHA-256 一起保存。查看器目前还不显示该预览及其开关（[#2781](https://github.com/de-novo/dui/issues/2781)）。生成地图需要 Node 26 以及 Swift 6 或 Kotlin 2/JDK。打开已保存的地图只需要查看器。保存的预览并非真实的 iOS 或 Android 界面。要在卡片上显示真实界面，请用 `dui map attach` 关联模拟器或设备录制。
+依次运行 `dui map .` 和 `dui open`。卡片显示源码声明并保持未验证。`dui map` 编译组件，并将布局元素和观测到的状态转换连同源文件 SHA-256 一起保存。查看器目前还不显示该预览及其开关（[#2781](https://github.com/de-novo/dui/issues/2781)）。生成地图需要 Swift 6 或 Kotlin 2/JDK。打开已保存的地图只需要查看器。保存的预览并非真实的 iOS 或 Android 界面。要在卡片上显示真实界面，请用 `dui map attach` 关联模拟器或设备录制。
 
 卡片标识由项目、源文件和限定入口名决定。缺少源文件或遇到不支持的调用时，归档会保存原因，查看器目前同样不显示该原因。从相应的本地项目打开归档时还会检查当前声明和源文件摘要。更改后再次运行 `dui map .`。源码预览的原生捕获尝试数和验证数均为零。通过 `dui map attach` 关联原生录制时须指定匹配的快照 ID 和屏幕 ID。所选宽度下没有截图的原生源码卡片会按录制本身的宽度显示该录制。仓库中的示例即是如此。**Source preview native captures** 工作流不加修改地用 SwiftUI 构建 `fixtures/source-preview/Settings.swift`，用 Jetpack Compose 构建 `Settings.kt`，并在 iPhone 模拟器和 Android 模拟器上截图。每张图片连同源文件、宿主与图片 SHA-256、设备、操作系统和工作流运行记录保存在 `fixtures/source-preview-native/recordings/`。Pages 演示会关联这些截图；若截图后源文件发生变化则构建失败。
 
