@@ -1,7 +1,7 @@
 //! A page that is open and cannot stay open is opened once more, and then only after a change.
 
 use super::{
-    developer_server::{Card, EACH_LOAD, PATIENCE, Server, Viewer, is_current},
+    developer_server::{Card, PATIENCE, Server, Viewer, is_current},
     routes::wait_until,
 };
 use std::{
@@ -34,7 +34,7 @@ const A_WHILE: Duration = Duration::from_secs(12);
 /// How long dui asks for a page that the server does not have, and a little more.
 const A_MINUTE: Duration = Duration::from_secs(63);
 /// An id that each answer has another one of, as a developer's server writes it.
-const WITH_ID: &str = EACH_LOAD;
+const WITH_ID: &str = "{{number}}";
 /// How wide the window is in which the page stays open.
 const PHONE: u32 = 390;
 
