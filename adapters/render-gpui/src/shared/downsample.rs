@@ -9,21 +9,36 @@ type Size = (u32, u32);
 const PIXELS: usize = 4 * 1024 * 1024;
 
 thread_local! {
+    // Standalone draws have no later frame. A moving map reuses its pictures,
+    // then replaces at most one reduced image per frame at rest.
+    static REMAINING: Cell<usize> = const { Cell::new(usize::MAX) };
+    static DEFERRED: Cell<bool> = const { Cell::new(false) };
     static FRAME: Cell<u64> = const { Cell::new(0) };
 }
 
 pub(crate) fn begin_frame() {
+    REMAINING.set(usize::MAX);
+    DEFERRED.set(false);
     FRAME.set(FRAME.get().wrapping_add(1));
+}
+
+pub(crate) fn on_map(rests: bool) {
+    REMAINING.set(usize::from(rests));
+}
+
+pub(crate) fn take_deferred() -> bool {
+    DEFERRED.replace(false)
 }
 
 struct Entry {
     used: u64,
+    level: Size,
     image: Image,
 }
 
 #[derive(Default)]
 pub(super) struct Levels<const LIMIT: usize = PIXELS> {
-    images: BTreeMap<(usize, Size), Entry>,
+    images: BTreeMap<usize, Entry>,
     pixels: usize,
 }
 
@@ -53,28 +68,47 @@ impl<const LIMIT: usize> Levels<LIMIT> {
         let size = image.size(0);
         let source = (size.width.0 as u32, size.height.0 as u32);
         let level = (side(source.0, target.0), side(source.1, target.1));
-        if level == source {
+        let key = image.id.0;
+        let frame = FRAME.get();
+        let previous = self.images.get_mut(&key);
+        if let Some(hit) = previous.as_ref()
+            && hit.level != level
+            && hit.used == frame
+        {
             return image;
         }
-        let key = (image.id.0, level);
-        let frame = FRAME.get();
-        if let Some(hit) = self.images.get_mut(&key) {
+        let count = (level.0 as usize).saturating_mul(level.1 as usize);
+        if level == source || count > LIMIT {
+            return image;
+        }
+        if let Some(hit) = previous
+            && (hit.level == level || REMAINING.get() == 0)
+        {
+            if hit.level != level {
+                DEFERRED.set(true);
+            }
             hit.used = frame;
             return hit.image.clone();
         }
-        let count = (level.0 as usize).saturating_mul(level.1 as usize);
-        if !self.make_room(count, frame) {
+        if REMAINING.get() == 0 {
+            DEFERRED.set(true);
             return image;
         }
         let Some(bytes) = image.as_bytes(0) else {
             return image;
         };
+        self.remove(key);
+        if !self.make_room(count, frame) {
+            return image;
+        }
+        REMAINING.set(REMAINING.get() - 1);
         let reduced = crate::render_image(average(bytes, source, level));
         self.pixels += count;
         self.images.insert(
             key,
             Entry {
                 used: frame,
+                level,
                 image: reduced.clone(),
             },
         );
@@ -98,16 +132,20 @@ impl<const LIMIT: usize> Levels<LIMIT> {
             .collect();
         old.sort_unstable();
         for (_, key) in old {
-            if let Some(entry) = self.images.remove(&key) {
-                let (_, (width, height)) = key;
-                self.pixels -= width as usize * height as usize;
-                crate::raster::discard(entry.image);
-                if count <= LIMIT - self.pixels {
-                    return true;
-                }
+            self.remove(key);
+            if count <= LIMIT - self.pixels {
+                return true;
             }
         }
         false
+    }
+
+    fn remove(&mut self, key: usize) {
+        if let Some(entry) = self.images.remove(&key) {
+            let (width, height) = entry.level;
+            self.pixels -= width as usize * height as usize;
+            crate::raster::discard(entry.image);
+        }
     }
 
     pub(super) fn clear(&mut self) {
@@ -185,6 +223,35 @@ mod tests {
             .as_raw(),
             &[85, 85, 85, 255]
         );
+    }
+
+    #[test]
+    fn a_moving_map_reuses_the_previous_level_then_updates_one_picture_per_frame() {
+        begin_frame();
+        let mut levels = Levels::<128>::default();
+        let plain = Values::new();
+        let image = crate::render_image(image::RgbaImage::new(32, 16));
+        let other = crate::render_image(image::RgbaImage::new(32, 16));
+        let mut sample = |image: &Image, size| levels.sample(true, &plain, image.clone(), size);
+        let old = sample(&image, (5, 3));
+        begin_frame();
+        on_map(false);
+        assert!(Arc::ptr_eq(&old, &sample(&image, (2, 1))));
+        assert!(Arc::ptr_eq(&other, &sample(&other, (2, 1))));
+        assert!(take_deferred());
+        begin_frame();
+        on_map(true);
+        let new = sample(&image, (2, 1));
+        assert!(!Arc::ptr_eq(&old, &new));
+        assert!(!Arc::ptr_eq(&image, &new));
+        assert!(Arc::ptr_eq(&other, &sample(&other, (2, 1))));
+        assert!(take_deferred());
+        begin_frame();
+        on_map(true);
+        assert!(!Arc::ptr_eq(&other, &sample(&other, (2, 1))));
+        assert!(!take_deferred());
+        assert_eq!(levels.pixels, 16);
+        begin_frame();
     }
 
     #[test]
