@@ -134,6 +134,9 @@ struct LiveState {
     last_word: Option<Instant>,
     /// The same without the echoes, which are answers to dui's own questions and no save.
     last_news: Option<Instant>,
+    /// When the open page began to listen. That counts as news for loads that began before it, but
+    /// nobody was asked for anything then.
+    listens_since: Option<Instant>,
     /// Everything that the picture of the shown screen is made of was read after this.
     read_after: Option<Instant>,
     /// The shown screen, and what to say about a saved file that its page did not hear of.
@@ -408,6 +411,7 @@ impl LiveState {
             page: Openness::Opening,
             last_word: None,
             last_news: None,
+            listens_since: None,
             read_after: None,
             silence: None,
             answers: ServedInputs::default(),
@@ -515,7 +519,8 @@ impl LiveState {
     /// for it. Otherwise they are looked at for the save itself: the server can have repeated
     /// something, or tell nobody. The word of the server can have come before.
     fn file_saved(&mut self, saved: Saved) {
-        let news = self.last_news.filter(|news| *news >= saved.after);
+        let is_word = |news: &Instant| *news >= saved.after && self.listens_since != Some(*news);
+        let news = self.last_news.filter(is_word);
         if let Some(answered) = self.turns.save(saved, news.is_some()) {
             self.last_news = Some(answered);
         }
@@ -558,6 +563,7 @@ impl LiveState {
         let now = Some(Instant::now());
         self.last_word = now;
         self.last_news = now;
+        self.listens_since = now;
     }
 
     /// Whether there can have been a save since the last news was `last_news`. What the shown page

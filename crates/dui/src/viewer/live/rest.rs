@@ -178,7 +178,10 @@ fn take_answers(state: &mut LiveState, shown: &str, answers: ServedAnswers, word
     // What a screen loaded since the last look was asked for the first time now.
     let found_news = differs(&state.answers, &answers.now);
     let news = state.turns.news();
-    state.screens.try_again(shown, news, state.revision);
+    let answers = state.turns.answers();
+    state
+        .screens
+        .try_again(shown, news, answers, state.revision);
     state.screens.compare(shown, &answers, state.revision);
     state.answers = answers.now;
     found_news
@@ -288,7 +291,8 @@ fn take_turn(state: &mut LiveState) -> Option<Turn> {
     let flag = Arc::clone(&mine.0);
     state.taken.insert(screen.clone(), mine);
     let first = state.screens.first_load(&screen);
-    state.screens.tries(&screen, state.turns.news());
+    let (news, answers) = (state.turns.news(), state.turns.answers());
+    state.screens.tries(&screen, news, answers);
     state.turns.begin_load();
     Some(Turn {
         screen,
@@ -714,6 +718,78 @@ mod tests {
                 assert!(due(&state, now).is_some(), "during the look: {is_during}");
             }
         }
+    }
+
+    /// The page listens since a moment, which is no word about the save.
+    #[test]
+    fn a_save_right_after_the_page_listens_asks_for_a_look_while_others_load() {
+        for is_named in [true, false] {
+            let mut state = at_rest();
+            state.turns.see_saves();
+            let after = Instant::now();
+            state.listen_afresh();
+            if is_named {
+                state.server_heard(Words::New, true);
+                state.server_spoke();
+            }
+            state.screens.set_condition("other", Condition::Loading, 1);
+            let before = Instant::now();
+            state.file_saved(Saved { after, before });
+            let soon = before + Duration::from_secs(5);
+            assert!(due(&state, soon).is_some(), "a word came: {is_named}");
+        }
+    }
+
+    /// A server that makes one page has no time for another, and says so to nobody.
+    #[test]
+    fn a_page_without_an_answer_in_time_loads_again_after_new_answers() {
+        let names = ["shown", "broken"].map(str::to_owned).to_vec();
+        let mut state = LiveState::new(names, 1);
+        state.shown = "shown".to_owned();
+        state.page = Openness::Listening;
+        state.turns.see_saves();
+        state.screens.set_condition("shown", Condition::Current, 1);
+        let loads_again = |state: &mut LiveState, seconds: u64| {
+            state.server_heard(Words::New, true);
+            state.server_spoke();
+            let words = due(state, Instant::now() + Duration::from_secs(3600));
+            let words = words.expect("a look");
+            state.turns.begin_look();
+            take_answers(
+                state,
+                "shown",
+                ServedAnswers::of(ServedInputs::new()),
+                words,
+            );
+            state.turns.look(words, Instant::now());
+            let Some(turn) = take_turn(state) else {
+                return false;
+            };
+            assert_eq!(turn.screen, "broken");
+            state.taken.remove(&turn.screen);
+            let began = Instant::now().checked_sub(Duration::from_secs(seconds));
+            let outcome = Outcome {
+                picture: Err("no answer".to_owned()),
+                inputs: ServedInputs::new(),
+                refused: Vec::new(),
+                failed: Vec::new(),
+                document: None,
+                began: began.expect("a time before"),
+                kept: None,
+            };
+            take_load(state, &turn.screen, outcome, turn.first, turn.last_news);
+            true
+        };
+        assert!(loads_again(&mut state, 0), "the first time");
+        assert!(!loads_again(&mut state, 0), "it was refused at once");
+        save(&mut state);
+        assert!(loads_again(&mut state, 30));
+        assert!(loads_again(&mut state, 30));
+        assert!(loads_again(&mut state, 30));
+        assert!(!loads_again(&mut state, 30), "not for ever");
+        save(&mut state);
+        assert!(loads_again(&mut state, 0));
+        assert!(!loads_again(&mut state, 0));
     }
 
     #[test]

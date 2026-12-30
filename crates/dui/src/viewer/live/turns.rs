@@ -48,6 +48,8 @@ pub(super) struct Turns {
     is_own: bool,
     /// When the server said something new last that was taken for such an answer.
     answered: Option<Instant>,
+    /// How often it did.
+    answers: u64,
     /// When a file was saved last.
     saved: Option<Instant>,
     /// When the last echo came that is no such answer.
@@ -92,6 +94,7 @@ impl Turns {
         if is_own {
             if !is_repeated {
                 self.answered = Some(now);
+                self.answers += 1;
             }
             self.answer(now, !is_repeated);
         } else if can_be_echo {
@@ -223,6 +226,10 @@ impl Turns {
         self.news
     }
 
+    pub(super) fn answers(&self) -> u64 {
+        self.answers
+    }
+
     /// A check already in flight may never have asked for this page's inputs.
     pub(super) fn confirm_load(&mut self) {
         self.look_again();
@@ -278,7 +285,9 @@ impl Turns {
     pub(super) fn look(&mut self, words: u64, started: Instant) {
         self.looked = words;
         let later = self.echoed.filter(|[_, last]| *last >= started);
-        self.echoed = later.map(|[_, last]| [last; 2]);
+        // What came from outside waits no longer because an answer came after it.
+        let outside = self.outside.filter(|outside| *outside >= started);
+        self.echoed = later.map(|[_, last]| [outside.map_or(last, |it| it.min(last)), last]);
     }
 
     /// Whether a screen may load that nobody waits for: what the server says now can make another
@@ -473,6 +482,26 @@ mod tests {
         turns.save(saved(after), false);
         turns.hear(start + SAVE_WAIT * 2, false, false, true);
         assert_eq!(turns.asked(), None);
+    }
+
+    #[test]
+    fn a_save_during_a_look_does_not_wait_like_the_answers_after_it() {
+        let start = Instant::now();
+        let after = |seconds| start + Duration::from_secs(seconds);
+        let mut turns = Turns::default();
+        turns.see_saves();
+        turns.ask();
+        let words = turns.asked().expect("a look");
+        turns.begin_look();
+        let saved = Saved {
+            after: after(1),
+            before: after(1),
+        };
+        assert_eq!(turns.save(saved, false), None);
+        turns.hear(after(2), true, true, true);
+        turns.end_echo(after(2));
+        turns.look(words, start);
+        assert!(turns.due(after(1) + ECHO_WAIT, true).is_some());
     }
 
     #[test]

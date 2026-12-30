@@ -271,7 +271,9 @@ fn a_generated_file_that_changes_while_the_map_fills_shows_by_itself() {
     let changed = Instant::now();
     // The others are held, so the map does not become full in that time.
     wait_until("dui sees that it is old", || !shows("three notes"));
-    println!("it is no longer current after {:?}", changed.elapsed());
+    let time = changed.elapsed();
+    println!("it is no longer current after {time:?}");
+    assert!(time < Duration::from_secs(45), "{time:?}");
     for path in OTHERS {
         server.release(path);
     }
