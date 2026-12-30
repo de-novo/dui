@@ -360,3 +360,68 @@ p.title = seen.join() + "; " + heard.join();
         )
     );
 }
+
+/// The ids of the elements that carry a mark of the time, in the order of the tree.
+fn timed(node: &Value) -> Vec<&str> {
+    let own = node["timeDependent"] == true;
+    let id = node["attributes"]["id"].as_str().unwrap_or("no id");
+    let children = node["children"].as_array().into_iter().flatten();
+    let own = own.then_some(id).into_iter();
+    own.chain(children.flat_map(timed)).collect()
+}
+
+#[test]
+fn what_changes_in_a_timer_depends_on_the_time_beside_an_observer_of_the_page() {
+    let result = execute(
+        r#"<p id="parent"><i id="moved"><b id="below"></b></i></p><p id="attribute"></p>
+           <p id="text">x</p><p id="before"></p><p id="message"></p><p id="late"></p>
+           <pre id="log"></pre>"#,
+        r#"
+const at = {}, log = [];
+for (const node of document.querySelectorAll("[id]")) at[node.id] = node;
+const page = new MutationObserver((rows) => log.push(rows.map((row) =>
+  (row.target.id || row.target.nodeName) + ":" + (row.attributeName ?? row.type))));
+page.observe(document.body,
+  { subtree: true, childList: true, attributes: true, characterData: true });
+at.before.title = "no timer yet";
+const channel = new MessageChannel();
+channel.port1.onmessage = () => { at.message.title = "between two timers"; };
+setTimeout(() => {
+  at.attribute.title = "inside";
+  at.text.firstChild.data = "y";
+  at.moved.remove();
+  at.below.title = "in a removed tree";
+  channel.port2.postMessage(1);
+}, 600);
+setTimeout(() => {
+  at.below.lang = "removed before";
+  Promise.resolve().then(() => at.late.append(document.createElement("u")));
+}, 700);
+setTimeout(() => {
+  at.parent.append(at.moved);
+  page.disconnect();
+  at.log.textContent = log.join(" | ");
+}, 800);
+"#,
+    );
+    let marked = timed(&result["tree"]);
+    assert_eq!(
+        marked,
+        [
+            "moved",
+            "below",
+            "attribute",
+            "text",
+            "message",
+            "no id",
+            "log"
+        ]
+    );
+    let html = result["html"].as_str().expect("html");
+    let log = "before:title | attribute:title,#text:characterData,parent:childList,below:title | \
+               message:title | late:childList";
+    assert!(
+        html.contains(&format!(r#"<pre id="log">{log}</pre>"#)),
+        "{html}"
+    );
+}
