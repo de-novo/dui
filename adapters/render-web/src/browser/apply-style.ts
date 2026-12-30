@@ -35,7 +35,7 @@ import {
 } from "./fills.js";
 import { seenFromLongerSide, transformCss } from "./transforms-clips.js";
 import { applyPathTrim, applyVectorPaint, markStrokeApart } from "./vector-paint.js";
-import { applyBoxShape, applyClipShape, applyImageCrop, applyWrapShape } from "./shapes.js";
+import { applyBoxShape, applyClipShape, applyImageCrop } from "./shapes.js";
 import { elementLengthPx, ownLengthPx } from "./element-lengths.js";
 import { markDecorationArea } from "./decoration-area-spec.js";
 import { multicolLengthCss, numericStyleNumber } from "./multicol.js";
@@ -806,7 +806,6 @@ export function applyResolvedStyle(
   const filter = filterCss(values.filter, input, unresolved, "filter");
   if (filter) style.filter = filter;
   if (values.clipShape) applyClipShape(style, values.clipShape, input, unresolved);
-  if (values.wrapShape) applyWrapShape(style, values.wrapShape, input, unresolved);
   if (values.imageCrop) applyImageCrop(style, values.imageCrop, input, unresolved);
   if (values.boxShape) applyBoxShape(style, values.boxShape, input, unresolved);
   applyImageSlice(element, values, input, unresolved);

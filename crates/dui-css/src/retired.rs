@@ -29,6 +29,9 @@ pub const RETIRED_CSS: &[(&str, P)] = &[
     ("font-size-adjust", P::FontSizeAdjust),
     ("font-size-adjust", P::FontSizeAdjustMetric),
     ("font-synthesis-small-caps", P::FontSynthesisSmallCaps),
+    ("shape-outside", P::WrapShape),
+    ("shape-margin", P::WrapShapeMargin),
+    ("shape-image-threshold", P::WrapShapeImageThreshold),
 ];
 
 /// What one declaration of a retired property asks for.
