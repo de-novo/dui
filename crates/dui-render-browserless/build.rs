@@ -93,7 +93,7 @@ fn rust_dom(root: &Path, esbuild: &Path, out_dir: &Path, bundled: &Path) {
     let jsdom = stage_worker(root, &stage);
     let page = stage.join("adapters/browserless-execute/page");
     let status = Command::new("wasm-bindgen")
-        // The bundler's form leaves the start of the module to `objects.mts`.
+        // The bundler's form leaves the module to `objects.mts`, which also makes the document.
         .args(["--target", "bundler", "--no-typescript"])
         .args(["--remove-name-section", "--remove-producers-section"])
         .args(["--out-name", "bindings", "--out-dir"])
@@ -109,9 +109,9 @@ fn rust_dom(root: &Path, esbuild: &Path, out_dir: &Path, bundled: &Path) {
     write(
         &stage.join("adapters/browserless-execute/host/page-objects.mts"),
         &format!(
-            "import {{ startPageObjects }} from {:?};\n\
+            "import {{ usePageObjects }} from {:?};\n\
              import * as bindings from \"../page/bindings_bg.js\";\n\
-             startPageObjects(bindings);\n\
+             usePageObjects(bindings);\n\
              export * from \"../page/bindings_bg.js\";\n",
             objects.display().to_string()
         ),

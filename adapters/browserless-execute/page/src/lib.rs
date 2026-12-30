@@ -55,7 +55,8 @@ fn object(fields: &[(&'static str, JsValue)]) -> Output<Object> {
 
 /// Installs `fetch` on the window of the document, before the first call of any interface.
 #[wasm_bindgen(js_name = installFetch)]
-pub fn install_fetch() -> Output<()> {
+pub fn install_fetch(host: host::Host) -> Output<()> {
+    host::bind(host);
     host::watch_panics();
     interface::bind_classes()?;
     network::prepare();

@@ -3,13 +3,10 @@
 import { readArtifact, servedContentType, state } from '../host/artifacts.mjs';
 import { endRun } from '../host/memory.mts';
 import { servedMode } from '../host/options.mts';
-import { define, window } from '../host/sandbox.mjs';
 import { network } from '../network/ledger.mts';
 import { publicFile } from '../network/public-files.mts';
 import { observingReplay } from '../network/replay-requests.mts';
-import { scheduledAnswer } from '../network/scheduled-connections.mts';
 import { absoluteRequestUrl, executedOrigin, remoteResourceEntry, resolveLocal, resourceEntry } from '../network/served-resources.mts';
-import { updateAnswer } from '../network/update-requests.mts';
 import { corsDecision, remoteBodyBytes } from '../remote-rules.mjs';
 import { rules } from '../worker-rules.mts';
 import { default as _default } from 'data-urls';
@@ -80,9 +77,10 @@ export function ineligibleRemoteRequestReason(facts, url) {
 
 /**
  * Installs `fetch` on the window of the document, before the first call of any interface.
+ * @param {any} host
  */
-export function installFetch() {
-    const ret = wasm.installFetch();
+export function installFetch(host) {
+    const ret = wasm.installFetch(host);
     if (ret[1]) {
         throw takeFromExternrefTable0(ret[0]);
     }
@@ -309,9 +307,9 @@ function __wbg_get_imports() {
             const ret = Reflect.defineProperty(arg0, arg1, arg2);
             return ret;
         }, arguments); },
-        __wbg_define_423dcc3d775070ec: function() { return handleError(function (arg0, arg1, arg2) {
-            var v0 = getCachedStringFromWasm0(arg0, arg1);
-            define(v0, arg2);
+        __wbg_define_5278b15863783699: function() { return handleError(function (arg0, arg1, arg2, arg3) {
+            var v0 = getCachedStringFromWasm0(arg1, arg2);
+            arg0.define(v0, arg3);
         }, arguments); },
         __wbg_delete_e0bbcae7b4b2b303: function(arg0, arg1) {
             const ret = arg0.delete(arg1);
@@ -648,8 +646,8 @@ function __wbg_get_imports() {
             const ret = resourceEntry(arg0, arg1);
             return ret;
         }, arguments); },
-        __wbg_scheduledAnswer_a85e9e3b04b54d17: function() { return handleError(function (arg0, arg1, arg2) {
-            const ret = scheduledAnswer(arg0, arg1, arg2);
+        __wbg_scheduledAnswer_b2f87006ae39d796: function() { return handleError(function (arg0, arg1, arg2, arg3) {
+            const ret = arg0.scheduledAnswer(arg1, arg2, arg3);
             return ret;
         }, arguments); },
         __wbg_searchParams_9c1bd5ea77229f94: function(arg0) {
@@ -720,10 +718,6 @@ function __wbg_get_imports() {
             const ret = state;
             return ret;
         },
-        __wbg_static_accessor_WINDOW_fa222b448eeaa7d4: function() {
-            const ret = window;
-            return ret;
-        },
         __wbg_stringify_87bec1458357938a: function() { return handleError(function (arg0) {
             const ret = JSON.stringify(arg0);
             return ret;
@@ -736,12 +730,16 @@ function __wbg_get_imports() {
             const ret = arg0.toUpperCase();
             return ret;
         },
-        __wbg_updateAnswer_0b3174774a6a687f: function() { return handleError(function (arg0, arg1, arg2, arg3) {
-            const ret = updateAnswer(arg0, arg1, arg2, arg3 >>> 0);
+        __wbg_updateAnswer_251460a8cebce682: function() { return handleError(function (arg0, arg1, arg2, arg3, arg4) {
+            const ret = arg0.updateAnswer(arg1, arg2, arg3, arg4 >>> 0);
             return isLikeNone(ret) ? 0 : addToExternrefTable0(ret);
         }, arguments); },
         __wbg_username_be70e699ad768691: function(arg0) {
             const ret = arg0.username;
+            return ret;
+        },
+        __wbg_window_a45c4142cd426ae8: function(arg0) {
+            const ret = arg0.window;
             return ret;
         },
         __wbindgen_generic_0000000000000001: function(arg0, arg1) {

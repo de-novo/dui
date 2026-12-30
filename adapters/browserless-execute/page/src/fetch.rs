@@ -27,22 +27,6 @@ extern "C" {
     #[wasm_bindgen(js_name = default, catch)]
     fn parse_data_url(url: &JsString) -> Result<JsValue, JsValue>;
 }
-#[wasm_bindgen(raw_module = "../network/scheduled-connections.mts")]
-extern "C" {
-    #[wasm_bindgen(js_name = scheduledAnswer, catch)]
-    fn scheduled(url: &JsString, signal: &JsValue, answer: &JsValue) -> Result<JsValue, JsValue>;
-}
-#[wasm_bindgen(raw_module = "../network/update-requests.mts")]
-extern "C" {
-    /// Null when the request does not follow from a message of the server.
-    #[wasm_bindgen(js_name = updateAnswer, catch)]
-    fn update(
-        url: &JsString,
-        facts: &Object,
-        headers: &JsValue,
-        redirects: u32,
-    ) -> Result<Option<Promise>, JsValue>;
-}
 
 thread_local! {
     static INLINE: RefCell<Inline> = RefCell::default();
@@ -236,7 +220,7 @@ impl Request {
                     ("hasBody", facts.body.into()),
                 ])?;
                 let headers = option(&self.asked.input, &self.asked.init, "headers")?;
-                if let Some(answer) = update(url, &asked, &headers, self.redirects)? {
+                if let Some(answer) = host::update(url, &asked, &headers, self.redirects)? {
                     let facts = facts.clone();
                     let follow = interface::once(move |answer| {
                         // The page would see a direct error one turn too early.
@@ -275,7 +259,7 @@ impl Request {
             record::answered(&note)?;
             Ok(response)
         });
-        scheduled(&self.url, &self.signal, &answer)
+        host::scheduled(&self.url, &self.signal, &answer)
     }
 
     /// A server that announced a change has answered.
