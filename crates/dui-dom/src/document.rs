@@ -206,12 +206,11 @@ fn new_document(title: Option<&str>) -> Answer {
 }
 fn implementation(this: u32) -> Answer {
     dom(|dom| {
-        let own = match dom.implementations.get(&this) {
-            Some(own) => *own,
+        let own = |object: &Object| matches!(object, Object::Implementation(id) if *id == this);
+        Ok(Value::Object(match dom.objects.iter().position(own) {
+            Some(at) => at as u32,
             None => dom.add(Object::Implementation(this)),
-        };
-        dom.implementations.insert(this, own);
-        Ok(Value::Object(own))
+        }))
     })
 }
 fn doctype(a: &[Value]) -> Answer {

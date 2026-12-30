@@ -25,7 +25,7 @@ Rust builds the AppKit column browser, ruler and scrubber from the recorded prob
 
 The Rust AppKit builders derive disclosure marks, path arrows and rule editor buttons from the measured bounds. Tests compare the 13 glyphs with the recorded AppKit table.
 
-The Rust `native-map-tools` example builds the Android framework controls, both Material Components designs (Material 3 and the one before it) and the look of Jetpack Compose from the recorded measurements. Run `node adapters/native-map/look-colors.mts` with `android-views`, `android-material`, `android-material2` or `compose` to compare a table with the recorded one without writing it. Its tests also run every platform converter against the recorded toolkit measurements. They call its Wasm build through one Node process, `adapters/native-map/widget-proofs.mts`. Build it with `npm run build:native-map`, then run `cargo test -p dui-native-map --example native-map-tools`.
+The Rust `android-looks` example builds the Android framework controls, both Material Components designs (Material 3 and the one before it) and the look of Jetpack Compose from the recorded measurements. Run `cargo run -p dui-native-map --example android-looks --` with `android-views`, `android-material`, `android-material2` or `compose` to compare a table with the recorded one without writing it. The tests of the `native-map-tools` example run every platform converter against the recorded toolkit measurements. They call its Wasm build through one Node process, `adapters/native-map/widget-proofs.mts`. Build it with `npm run build:native-map`, then run `cargo test -p dui-native-map --example native-map-tools`.
 
 Run `cargo run --locked -p dui-check -- borrowed-controls` to list controls inherited from a parent look. Add `--write` to refresh `scripts/platforms/borrowed-controls.json`. A newly unchecked control blocks the write. CI compares the entire inventory with the recorded file.
 
@@ -101,7 +101,7 @@ cargo test --locked -p dui --bin dui -- host:: universal_web::
 npm run check:capture
 ```
 
-Vite route discovery is owned by `crates/dui/src/vite_routes`. It selects the files, reads the declarations and assembles the capture manifest. The binding `adapters/vite/discover.mts` parses the named files with the project’s Vite, or with its official TypeScript for Vite 7, and lists the nodes.
+Vite route discovery is owned by `crates/dui/src/vite_routes`. It selects the files, reads the declarations and assembles the capture manifest. The binding `adapters/vite/discover.mts` parses the named files with the project’s Vite and lists the nodes. Vite 7 has no parser, so `crates/dui/src/vite_typescript.rs` asks the project’s official TypeScript and gives its nodes the same names. `crates/dui/src/vite_package.rs` finds the installed Vite and checks its version. Vue routes and models are read by `crates/dui/src/vue`, with the project’s Vue compiler behind `adapters/vue/model.mts` and its official TypeScript for scripts and expressions.
 
 ```sh
 cargo test --locked -p dui --bin dui -- vite_routes::
@@ -133,10 +133,13 @@ Run `cargo test --locked -p dui-check --example worker-rules` to test the Rust d
 cargo test --locked -p dui-dom
 DUI_RUST_DOM=1 cargo test --locked -p dui-render-browserless --lib rust_dom
 cargo run --locked -p dui-check --example rust-dom -- suites target/dom-suites
+cargo run --locked -p dui-check --example rust-dom -- check target/dom-suites
 cargo run --locked -p dui-check --example rust-dom -- compare fixtures/large-router/dist
 ```
 
 The `suites` command runs the tests of the document worker on both DOMs and lists the missing APIs by name. The last command compares the first screen of a built app on both and fails if anything but time and memory differs. Build the app first: `npm ci --prefix fixtures/large-router && npm run build --prefix fixtures/large-router`.
+
+The `check` command runs them on the DOM in Rust alone. It fails unless exactly the tests in [`rust-dom-failing.txt`](../../crates/dui-render-browserless/tests/rust-dom-failing.txt) fail. The workflow `rust-dom.yml` runs it. When a test newly passes, take its line out in the same pull request, by hand or with `check --write target/dom-suites`. Add a line by hand only, and give the reason in the pull request. A test that asks on purpose for something that is refused has its line in the second section of the file, and has to pass.
 
 **Import maps.** The [Rust rules](../../adapters/browserless-execute/rules/import_maps.rs) merge document maps, select scopes and specifiers, reject escaping addresses and retain successful resolutions per worker. The host supplies JSON parsing, URL serialization and script events. Run `cargo test --locked -p dui-render-browserless --test import_maps` after regenerating the client worker.
 

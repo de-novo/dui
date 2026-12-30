@@ -32,6 +32,7 @@ mod document;
 mod elements;
 mod end_tag;
 mod foreign;
+mod ignored;
 mod start_tag;
 #[cfg(test)]
 mod tests;
@@ -249,6 +250,8 @@ pub enum HtmlRecovery {
     DuplicateClass,
     /// An unmatched end ignored before the surrounding flow block closed.
     IgnoredFlowEnd,
+    /// Only tags that the standard ignores.
+    IgnoredTag,
     /// Only start tags of an `html`, `head` or `body` that the document already had.
     RepeatedStructure,
     /// The document cannot supply complete structural evidence.

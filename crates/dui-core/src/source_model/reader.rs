@@ -33,6 +33,8 @@ pub enum ReaderFeature {
     ReplayDeparture,
     /// `Screen.shownState`.
     ScreenShownState,
+    /// `Screen.departures`.
+    ScreenDepartures,
     FontSizeEvidence,
     RedirectEdge,
     /// `Edge.address`.
@@ -199,6 +201,7 @@ impl ReaderCapabilities {
             ReaderFeature::ScreenEnd,
             ReaderFeature::ReplayDeparture,
             ReaderFeature::ScreenShownState,
+            ReaderFeature::ScreenDepartures,
             ReaderFeature::FontSizeEvidence,
             ReaderFeature::RedirectEdge,
             ReaderFeature::EdgeAddress,

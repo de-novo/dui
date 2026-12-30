@@ -212,7 +212,7 @@ pub(crate) fn effective_build_options(
     options
 }
 
-fn find_package_dir(project: &Path, package_name: &str) -> Option<PathBuf> {
+pub(crate) fn find_package_dir(project: &Path, package_name: &str) -> Option<PathBuf> {
     let mut current = Some(project);
     while let Some(dir) = current {
         let candidate = dir.join("node_modules").join(package_name);

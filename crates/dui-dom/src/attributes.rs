@@ -1,7 +1,7 @@
 //! The attributes of elements, as texts and as nodes.
 use super::members::{Kind::*, Member};
 use super::value::{Answer, Value};
-use super::{Dom, Object, dom, free::Names, illegal, lists::What, observers::Change};
+use super::{Dom, Object, dom, illegal, lists::What, observers::Change};
 
 /// Its name is written once, with the prefix.
 #[derive(Clone)]
@@ -16,14 +16,6 @@ pub struct Attribute {
 pub struct Node {
     element: Option<u32>,
     own: Attribute,
-}
-
-impl Node {
-    pub fn names(&self, names: &mut Names) {
-        let Self { element, own } = self;
-        names.objects.extend(element);
-        names.objects.extend(own.node);
-    }
 }
 
 impl Attribute {

@@ -8,8 +8,6 @@ const read = (owner: string, name: string, handle: number, ...values: unknown[])
   current().member(owner, name, handle, ...values);
 
 class Inner {
-  /** Who keeps the inner object keeps the object of the page. */
-  wrapper?: object;
   constructor(readonly handle: number) {}
   get _globalObject() {
     return current().global;
@@ -128,7 +126,7 @@ export class InnerTokens {
   }
 }
 
-const inners = new WeakMap<object, object>();
+const inners = new Map<number, object>();
 function innerFor(wrapper: unknown, handle: number): object {
   const page = current();
   const kinds: [string, new (handle: number) => object][] = [
@@ -147,12 +145,8 @@ function innerFor(wrapper: unknown, handle: number): object {
 export function implForWrapper(wrapper: unknown): any {
   const handle = current().handle(wrapper);
   if (handle === undefined) return undefined;
-  const own = wrapper as object;
-  let inner = inners.get(own);
-  if (!inner) {
-    inners.set(own, (inner = innerFor(wrapper, handle)));
-    if (inner instanceof Inner) inner.wrapper = own;
-  }
+  let inner = inners.get(handle);
+  if (!inner) inners.set(handle, (inner = innerFor(wrapper, handle)));
   return inner;
 }
 export const wrapperForImpl = (inner: unknown): any =>

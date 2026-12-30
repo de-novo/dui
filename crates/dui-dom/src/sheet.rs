@@ -8,7 +8,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 /// One entry of a sheet or of a block.
 #[derive(Debug, PartialEq)]
-pub enum Item<'a> {
+enum Item<'a> {
     Declaration(&'a str, &'a str),
     Rule(&'a str, &'a str),
     /// The name, what follows it and the block.
@@ -47,7 +47,7 @@ fn block(text: &str) -> (&str, &str) {
     let end = find(text, "}");
     (&text[..end], text.get(end + 1..).unwrap_or_default())
 }
-pub fn items(text: &str, in_rule: bool) -> Vec<Item<'_>> {
+fn items(text: &str, in_rule: bool) -> Vec<Item<'_>> {
     let mut all = Vec::new();
     let mut rest = text;
     loop {

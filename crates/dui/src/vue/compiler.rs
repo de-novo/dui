@@ -1,37 +1,93 @@
 //! Keep compiler-owned objects in the project's Node process. The syntax
 //! adapter uses no inferred types and the discovery path loads no project code.
-use serde_json::{Value, json};
+use crate::typescript::{At, Fields, Parser, Syntax};
+use serde_json::Value;
 use std::{
     io::{BufRead, BufReader, Write},
     path::Path,
     process::{Child, ChildStdout, Command, Stdio},
 };
 
-pub(super) struct Host {
+/// The fields that the model reads from each kind of node.
+pub(super) const FIELDS: Fields = &[
+    (
+        &[
+            "Identifier",
+            "NoSubstitutionTemplateLiteral",
+            "NumericLiteral",
+            "StringLiteral",
+        ],
+        &["text"],
+    ),
+    (
+        &[
+            "AsExpression",
+            "ExpressionStatement",
+            "NonNullExpression",
+            "ParenthesizedExpression",
+            "SatisfiesExpression",
+        ],
+        &["expression"],
+    ),
+    (
+        &["CallExpression", "NewExpression"],
+        &["expression", "arguments"],
+    ),
+    (&["PropertyAccessExpression"], &["expression", "name"]),
+    (
+        &["ElementAccessExpression"],
+        &["expression", "argumentExpression"],
+    ),
+    (&["BinaryExpression"], &["left", "operatorToken", "right"]),
+    (&["PrefixUnaryExpression"], &["operator", "operand"]),
+    (&["ArrayLiteralExpression", "NamedImports"], &["elements"]),
+    (&["ObjectLiteralExpression"], &["properties"]),
+    (
+        &["PropertyAssignment", "VariableDeclaration"],
+        &["name", "initializer"],
+    ),
+    (
+        &["ArrowFunction", "FunctionExpression", "MethodDeclaration"],
+        &["name", "parameters", "body"],
+    ),
+    (
+        &[
+            "GetAccessor",
+            "Parameter",
+            "SetAccessor",
+            "ShorthandPropertyAssignment",
+        ],
+        &["name"],
+    ),
+    (&["Block", "SourceFile"], &["statements"]),
+    (&["VariableStatement"], &["modifiers", "declarationList"]),
+    (&["VariableDeclarationList"], &["declarations"]),
+    (&["ImportDeclaration"], &["importClause", "moduleSpecifier"]),
+    (&["ImportClause"], &["name", "namedBindings"]),
+    (&["ImportSpecifier"], &["propertyName", "name"]),
+];
+
+pub(super) struct Host<'h> {
     child: Child,
     output: BufReader<ChildStdout>,
     _dir: tempfile::TempDir,
+    typescript: Option<&'h Parser<'h>>,
     pub vue: bool,
-    kinds: Value,
 }
-impl Drop for Host {
+impl Drop for Host<'_> {
     fn drop(&mut self) {
         self.child.stdin.take();
         let _ = self.child.kill();
         let _ = self.child.wait();
     }
 }
-impl Host {
-    pub fn start(app: &Path, locale: bool) -> Result<Self, String> {
+impl<'h> Host<'h> {
+    pub fn start(app: &Path, typescript: Option<&'h Parser<'h>>) -> Result<Self, String> {
         let dir = tempfile::tempdir().map_err(|e| e.to_string())?;
         let script = dir.path().join("model.mjs");
         std::fs::write(
             &script,
-            if locale {
-                include_str!(concat!(env!("OUT_DIR"), "/vue/discover.mjs"))
-            } else {
-                include_str!(concat!(env!("OUT_DIR"), "/vue/model.mjs"))
-            },
+            include_str!(concat!(env!("OUT_DIR"), "/vue/model.mjs")),
         )
         .map_err(|e| e.to_string())?;
         let mut child = Command::new("node")
@@ -46,130 +102,93 @@ impl Host {
             child,
             output,
             _dir: dir,
+            typescript,
             vue: false,
-            kinds: Value::Null,
         };
-        if !locale {
-            let mut caps = host.call(json!({"op":"compiler"}))?;
-            host.vue = caps["vue"] == true;
-            host.kinds = caps["kinds"].take();
-        }
+        host.vue = host.receive()?["vue"] == true;
         Ok(host)
     }
     pub fn call(&mut self, input: Value) -> Result<Value, String> {
         let pipe = self.child.stdin.as_mut().ok_or("compiler input closed")?;
         serde_json::to_writer(&mut *pipe, &input).map_err(|e| e.to_string())?;
         pipe.write_all(b"\n").map_err(|e| e.to_string())?;
-        let mut line = String::new();
-        if self
-            .output
-            .read_line(&mut line)
-            .map_err(|e| e.to_string())?
-            == 0
-        {
-            return Err("Vue compiler host closed its output".into());
-        }
-        let mut row: Value = serde_json::from_str(&line).map_err(|e| e.to_string())?;
+        let mut row = self.receive()?;
         if let Some(error) = row["error"].as_str() {
             return Err(error.to_owned());
         }
-        if row.get("lists").is_some() {
-            let mut result = row["row"]["result"].take();
-            if result.is_object() {
-                result["lists"] = row["lists"].take();
-            }
-            return Ok(result);
+        let mut result = row["row"]["result"].take();
+        if result.is_object() {
+            result["lists"] = row["lists"].take();
         }
-        Ok(row["result"].take())
+        Ok(result)
     }
-    pub fn syntax(&mut self, file: &str, text: &str) -> Result<Tree, String> {
-        let rows = if self.kinds.is_null() {
-            Value::Null
-        } else {
-            self.call(json!({"op":"syntax","file":file,"text":text}))?
-        };
-        Ok(Tree {
-            rows,
-            kinds: self.kinds.clone(),
-            text: text.encode_utf16().collect(),
-        })
+    fn receive(&mut self) -> Result<Value, String> {
+        let mut line = String::new();
+        let size = self
+            .output
+            .read_line(&mut line)
+            .map_err(|e| e.to_string())?;
+        if size == 0 {
+            return Err("Vue compiler host closed its output".into());
+        }
+        serde_json::from_str(&line).map_err(|e| e.to_string())
+    }
+    /// The syntax of a TypeScript text. It has no nodes without the project's compiler.
+    pub fn syntax(&self, text: &str) -> Result<Tree<'h>, String> {
+        let parser = self.typescript;
+        let syntax = parser.map(|parser| parser.parse("ts", text)).transpose()?;
+        Ok(Tree(syntax))
     }
 }
 
-pub(super) struct Tree {
-    rows: Value,
-    kinds: Value,
-    text: Vec<u16>,
-}
+pub(super) struct Tree<'h>(Option<Syntax<'h>>);
+/// A node, or the absence of one, which has no text, no fields and no kind.
 #[derive(Copy, Clone)]
-pub(super) struct Node<'a> {
-    tree: &'a Tree,
-    row: &'a Value,
-}
-impl Tree {
+pub(super) struct Node<'a>(Option<At<'a>>);
+impl Tree<'_> {
     pub fn root(&self) -> Node<'_> {
-        Node {
-            tree: self,
-            row: &self.rows[0],
-        }
+        Node(self.0.as_ref().and_then(Syntax::root))
     }
     pub fn nodes(&self) -> impl Iterator<Item = Node<'_>> {
-        self.rows
-            .as_array()
-            .into_iter()
-            .flatten()
-            .map(|row| Node { tree: self, row })
+        let nodes = self.0.iter().flat_map(Syntax::nodes);
+        nodes.map(|node| Node(Some(node)))
     }
 }
 impl<'a> Node<'a> {
     pub fn present(self) -> bool {
-        !self.row.is_null()
+        self.0.is_some()
     }
     pub fn is(self, kind: &str) -> bool {
-        self.present() && self.row["kind"] == self.tree.kinds[kind]
+        self.0.is_some_and(|node| node.is(kind))
     }
     pub fn operator(self, kind: &str) -> bool {
-        self.row["operator"].is_number() && self.row["operator"] == self.tree.kinds[kind]
+        self.0.is_some_and(|node| node.prefix() == Some(kind))
     }
     pub fn text(self) -> &'a str {
-        self.row["text"].as_str().unwrap_or_default()
+        self.0.and_then(|node| node.text()).unwrap_or_default()
     }
     pub fn source(self) -> String {
-        let start = self.row["start"].as_u64().unwrap_or_default() as usize;
-        let end = self.row["end"].as_u64().unwrap_or_default() as usize;
-        String::from_utf16_lossy(self.tree.text.get(start..end).unwrap_or_default())
-    }
-    fn resolve(self, id: &Value) -> Self {
-        let row = id
-            .as_u64()
-            .map_or(&Value::Null, |i| &self.tree.rows[i as usize]);
-        Self {
-            tree: self.tree,
-            row,
-        }
+        self.0.map(|node| node.code()).unwrap_or_default()
     }
     pub fn get(self, key: &str) -> Self {
-        self.resolve(&self.row[key])
+        Self(self.0.and_then(|node| node.get(key)))
     }
     pub fn first(self, key: &str) -> Self {
-        self.resolve(&self.row[key][0])
+        Self(self.list(key).next().and_then(|node| node.0))
     }
-    pub fn list(self, key: &str) -> impl Iterator<Item = Self> + 'a {
-        self.row[key]
-            .as_array()
-            .into_iter()
-            .flatten()
-            .map(move |id| self.resolve(id))
+    pub fn list(self, key: &str) -> impl Iterator<Item = Self> + use<'a> {
+        let list = self.0.map(|node| node.list(key));
+        list.into_iter().flatten().map(|node| Self(Some(node)))
     }
+    /// The node and all nodes below it.
     pub fn descendants(self) -> Vec<Self> {
-        let mut out = vec![self];
+        let mut out: Vec<_> = self.0.into_iter().collect();
         let mut i = 0;
         while i < out.len() {
-            out.extend(out[i].list("children"));
+            out.extend(out[i].children());
             i += 1;
         }
-        out.sort_by_key(|n| n.row["start"].as_u64());
-        out
+        out.into_iter().map(|node| Self(Some(node))).collect()
     }
 }
 

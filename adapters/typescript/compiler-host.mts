@@ -2,7 +2,7 @@
 // nodes, symbols and types live only in this process. Rust reads the syntax as rows, calls the
 // checker through numbered handles and takes every decision (`crates/dui/src/typescript`).
 import { readFileSync, readSync, writeSync } from "node:fs";
-import { resolve } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import {
   createTypeScriptCompilerRequire,
   importTypeScriptApi,
@@ -23,6 +23,8 @@ type Compiler = {
   enums: Any;
   ast: Any;
   open: (config: string) => Project;
+  /** Only the syntax of a file. The configuration beside it names no other file. */
+  parse: (file: string) => { source: Any; invalid: boolean };
   /** The syntax of a declaration, and the file that has it. */
   declaration: (handle: Any) => Any;
   path: (handle: Any) => string | undefined;
@@ -67,6 +69,10 @@ function version6(): Compiler {
         ],
       };
     },
+    parse(file) {
+      const source = ts.createSourceFile(file, readFileSync(file, "utf8"), ts.ScriptTarget.Latest);
+      return { source, invalid: source.parseDiagnostics.length > 0 };
+    },
     declaration: (node) => node,
     path: (node) => node.getSourceFile?.()?.fileName,
     symbols: (checker, nodes) => nodes.map((node) => checker.getSymbolAtLocation(node)),
@@ -91,16 +97,21 @@ async function version7(): Promise<Compiler> {
   const enums = await load("sync");
   const ast = await load("ast");
   const api = new enums.API({ cwd: root });
+  const openProject = (config: string, more: object = {}) => {
+    const options = { openProjects: [config], ...more };
+    const snapshot = either(api, ["createSnapshot", "updateSnapshot"], "API", options);
+    const names: [string, string] = ["getConfiguredProject", "getProject"];
+    const project = either(snapshot, names, "Snapshot", config);
+    if (!project) throw unopened(config);
+    return project;
+  };
+  let parsed: string | undefined;
   return {
     version: plan.compiler.version,
     enums,
     ast,
     open(config) {
-      const options = { openProjects: [config] };
-      const snapshot = either(api, ["createSnapshot", "updateSnapshot"], "API", options);
-      const names: [string, string] = ["getConfiguredProject", "getProject"];
-      const project = either(snapshot, names, "Snapshot", config);
-      if (!project) throw unopened(config);
+      const project = openProject(config);
       const { program, checker } = project;
       return {
         program,
@@ -113,6 +124,14 @@ async function version7(): Promise<Compiler> {
           ...program.getSemanticDiagnostics(fileName),
         ],
       };
+    },
+    parse(file) {
+      const config = join(dirname(file), "tsconfig.json");
+      const { program } = openProject(config, parsed ? { closeProjects: [parsed] } : {});
+      parsed = config;
+      const source = program.getSourceFile(file);
+      if (!source) throw Error("compiler did not read " + file);
+      return { source, invalid: program.getSyntacticDiagnostics(file).length > 0 };
     },
     declaration: (handle) => handle.resolve(),
     path: (handle) => (typeof handle.path === "string" ? handle.path : undefined),
@@ -199,6 +218,12 @@ function answer(request: Any): unknown {
       const codes = project.diagnostics(source).map(({ code }) => code);
       return { codes, ...tree(source) };
     }
+    case "parse": {
+      objects = [];
+      ids = new WeakMap();
+      const { source, invalid } = compiler.parse(request.file);
+      return { invalid, ...tree(source) };
+    }
     case "tree":
       return tree(target);
     case "declaration": {
@@ -241,7 +266,10 @@ function answer(request: Any): unknown {
 }
 
 function send(value: unknown) {
-  const bytes = Buffer.from(JSON.stringify(value) + "\n");
+  // Half of a surrogate pair is no text for the reader. The first group is an escaped backslash.
+  const half = /(\\\\)|\\ud[89a-f][\da-f]{2}/g;
+  const text = JSON.stringify(value).replace(half, (_, kept?: string) => kept ?? "\\ufffd");
+  const bytes = Buffer.from(text + "\n");
   for (let sent = 0; sent < bytes.length;) sent += writeSync(1, bytes, sent);
 }
 

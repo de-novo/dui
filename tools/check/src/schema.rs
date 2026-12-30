@@ -3,6 +3,11 @@ use serde::Deserialize;
 use serde_json::{Value, json};
 use std::{fs, process::Command};
 
+#[cfg(test)]
+mod fields;
+
+const MODEL_SCHEMA: &str = "schemas/source-model.v1.schema.json";
+
 #[derive(Deserialize)]
 struct Case {
     suite: String,
@@ -141,7 +146,7 @@ pub fn check() -> Result {
     let model = serde_json::from_slice(&fs::read("fixtures/source-model/model.json")?)?;
     let cases = serde_json::from_slice(&fs::read("tools/check/model-cases.json")?)?;
     let (report, inputs) = examples(model, cases)?;
-    verify("schemas/source-model.v1.schema.json", inputs)?;
+    verify(MODEL_SCHEMA, inputs)?;
     if !Command::new("cargo")
         .args([
             "test",

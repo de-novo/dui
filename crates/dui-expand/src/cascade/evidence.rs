@@ -158,6 +158,14 @@ impl Decision {
         }
     }
 
+    /// An unresolved value of a known declaration.
+    pub(super) fn with_source(mut self, source: Option<sm::StyleSource>) -> Self {
+        if let Self::Unresolved { winner_from, .. } = &mut self {
+            *winner_from = source;
+        }
+        self
+    }
+
     pub(super) fn value(&self) -> Option<&sm::StyleValue> {
         match self {
             Decision::Winner { value, .. } => Some(value),

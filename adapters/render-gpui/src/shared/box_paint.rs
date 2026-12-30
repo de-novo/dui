@@ -377,7 +377,10 @@ impl<'a> SharedPainter<'a> {
 
     pub(super) fn paint_outline(&self, of: &Painted<'a>, window: &mut Window) {
         let values = self.values(of.node);
-        let rect = frame(of.node);
+        let Some(outlined) = fragment_parts::outlined(of.node) else {
+            return;
+        };
+        let rect = frame(&outlined);
         // An empty box still has an outline (CSS UI 4 §5).
         if hidden(&values) || box_extras::hidden_empty_cell(of.node, &values, self.context) {
             return;
