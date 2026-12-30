@@ -2,17 +2,16 @@ name: Source style
 
 on:
   pull_request:
-  push:
-    branches: [main]
+  # main.yml runs this for main.
+  workflow_call:
 
 permissions:
   contents: read
 
 concurrency:
-  # A new commit on the same pull request cancels the superseded run. On main the running commit
-  # finishes and only the newest waiting push is kept, so main always reaches a result.
-  # Each manual run has its own group.
-  group: ${{ github.workflow }}-${{ github.event_name == 'workflow_dispatch' && github.run_id || github.ref }}
+  # A new commit on the same pull request cancels the superseded run. Each manual run has its own
+  # group. The name is written out because in a called workflow `github.workflow` is the caller.
+  group: Source style-${{ github.event_name == 'workflow_dispatch' && github.run_id || github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
