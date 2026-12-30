@@ -1,6 +1,6 @@
 //! One confined worker process: its limits, its pipes and the reason it failed.
 
-use crate::{budget, snapshot::snapshot_exchange};
+use crate::{budget, last_words, snapshot::snapshot_exchange};
 use serde_json::Value;
 use std::{
     error::Error,
@@ -84,12 +84,6 @@ pub(crate) fn run_bounded_process(
     };
     let mut stdout = child.stdout.take();
     let stdin = child.stdin.take();
-    let stderr = drain(
-        child
-            .stderr
-            .take()
-            .map(|pipe| Box::new(pipe) as Box<dyn std::io::Read + Send>),
-    );
     // The watchdog stays active even when the child is awaiting a response.
     // Layout runs on the caller's stack, just like ordinary feedback.
     let (waited, stdout) =
@@ -110,7 +104,8 @@ pub(crate) fn run_bounded_process(
     let output = Output {
         status,
         stdout,
-        stderr: stderr.join().unwrap_or_default(),
+        // It is in the folder of the worker.
+        stderr: Vec::new(),
     };
     match waited {
         Ok(usage) => Ok((output, usage.cpu)),
@@ -129,7 +124,7 @@ pub(crate) fn permission_path(path: &Path) -> PathBuf {
     })
 }
 
-/// The JSON a worker wrote and its stderr, once it exited cleanly and stayed inside its size cap.
+/// The JSON a worker wrote to `path` in its folder and what it said on stderr, once it exited cleanly and stayed inside its size cap.
 /// `worker` and `artifact` name the process and its output in a failure reason.
 pub(crate) fn worker_output(
     process: &Output,
@@ -137,16 +132,18 @@ pub(crate) fn worker_output(
     size_cap_bytes: u64,
     (worker, artifact): (&str, &str),
 ) -> Result<(Value, String), Box<dyn Error>> {
-    let stderr = String::from_utf8_lossy(&process.stderr).into_owned();
+    let stderr = path.parent().map(last_words::read).unwrap_or_default();
     if !process.status.success() {
         // A test that expects some error would pass without the missing API.
         #[cfg(rust_dom)]
         println!("{}", stderr.trim());
-        return Err(execution_error(format!(
-            "execution-crashed: {worker} exited with {}: {}",
-            process.status,
-            stderr.trim()
-        )));
+        let mut reason = format!("execution-crashed: {worker} exited with {}", process.status);
+        let said = last_words::reason(&stderr);
+        if !said.is_empty() {
+            reason.push_str(": ");
+            reason.push_str(&said);
+        }
+        return Err(execution_error(reason));
     }
     let metadata = fs::metadata(path).map_err(|error| {
         std::io::Error::new(

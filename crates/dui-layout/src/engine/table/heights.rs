@@ -5,7 +5,7 @@ use super::{
         atomic_baseline::is_line_mark,
         box_tree::absolute_root_box,
         content_box::layout_content_height,
-        output::{BoxNode, LayoutError},
+        output::{BoxNode, CellEnd, LayoutError},
         solver::compute_tree_layout,
         tree_build::builder::Builder,
     },
@@ -244,6 +244,11 @@ fn set_cell_height(
         Align::Baseline => (ascent - cell.baseline).clamp(0.0, room),
     };
     let layout = *builder.tree.layout(place.node)?;
+    let end = CellEnd {
+        on_baseline: cell.align == Align::Baseline,
+        below: bottom_inset(builder, place.node),
+    };
+    builder.cell_ends.insert(u64::from(place.node), end);
     let mut style = builder.tree.style(place.node)?.clone();
     style.margin = Rect::zero();
     style.min_size.height = LengthPercentageAuto::length(0.0);

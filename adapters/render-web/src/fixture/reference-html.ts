@@ -3,6 +3,7 @@ import type { Json } from "../cells.js";
 import { cellRow } from "../cell-rows/index.js";
 import { resolveSceneValue } from "./model.js";
 import { referenceCssFor } from "./reference-css.js";
+import { spacedLines } from "./text.js";
 import { type SceneNode, type View, attrEscape, decl, htmlEscape, length } from "./values.js";
 
 const INHERITED_PROPERTIES = new Set([
@@ -349,9 +350,10 @@ export function referenceHtmlNode(
   const overlay = values.direction?.kind === "keyword" && values.direction.value === "overlay";
   const children: string[] = [];
   // A table row that draws on the glyphs writes the element's own text in its construction.
-  const textHtml = [...new Set((node.style ?? []).map((entry) => entry.property))]
-    .map((property) => cellRow(property)?.textHtml)
-    .find((hook) => hook !== undefined);
+  const textHtml =
+    [...new Set((node.style ?? []).map((entry) => entry.property))]
+      .map((property) => cellRow(property)?.textHtml)
+      .find((hook) => hook !== undefined) ?? (values.lineSpacing ? spacedLines : undefined);
   if (node.text !== undefined)
     children.push(textHtml ? textHtml(htmlEscape(node.text), values, view) : htmlEscape(node.text));
   for (const child of node.children ?? []) {

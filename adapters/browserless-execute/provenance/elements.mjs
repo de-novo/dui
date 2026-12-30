@@ -42,26 +42,32 @@ export function onElementCreated(listener) {
 export function captureGeneratedFrame() {
   const previousPrepareStackTrace = Error.prepareStackTrace;
   const holder = {};
+  let frames;
   try {
-    Error.prepareStackTrace = (_error, frames) => frames;
+    Error.prepareStackTrace = (_error, all) => all;
     Error.captureStackTrace(holder, captureGeneratedFrame);
+    // V8 formats a stack when it is first read. Read later, it would write the text of all frames.
+    frames = holder.stack;
   } finally {
     Error.prepareStackTrace = previousPrepareStackTrace;
   }
-  if (Array.isArray(holder.stack)) {
-    for (const frame of holder.stack) {
-      try {
-        const fileName = frame.getFileName?.();
-        const line = frame.getLineNumber?.();
-        const column = frame.getColumnNumber?.();
-        if (typeof fileName !== 'string' || typeof line !== 'number' || typeof column !== 'number') continue;
-        const file = artifactFile(fileName);
-        if (file) return { file, line, column };
-      } catch { /* a cross-realm or native frame is not artifact evidence */ }
-    }
-    return null;
+  for (const frame of frames) {
+    try {
+      const fileName = frame.getScriptNameOrSourceURL();
+      if (typeof fileName !== 'string') {
+        // A script made of a text has no file. The place that made it counts.
+        const [place] = frame.isEval() ? artifactFrames(frame.getEvalOrigin()) : [];
+        if (place) return place;
+        continue;
+      }
+      const line = frame.getLineNumber();
+      const column = frame.getColumnNumber();
+      if (typeof line !== 'number' || typeof column !== 'number') continue;
+      const file = artifactFile(fileName);
+      if (file) return { file, line, column };
+    } catch { /* a cross-realm or native frame is not artifact evidence */ }
   }
-  return artifactFrames(String(holder.stack ?? ''))[0] ?? null;
+  return null;
 }
 export function installCreationProvenance() {
   for (const name of ['createElement', 'createElementNS']) {

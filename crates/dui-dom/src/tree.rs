@@ -83,11 +83,12 @@ impl Node {
             name: _,
             interface: _,
             place: _,
-            control: _,
+            control,
         } = &**element;
         names
             .objects
             .extend(attributes.iter().filter_map(|a| a.node));
+        names.objects.extend(control.validity);
         names.objects.extend(style);
         names.objects.extend(content);
         if let Some(Sheet {
