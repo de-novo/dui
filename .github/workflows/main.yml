@@ -3,7 +3,7 @@ name: Main checks
 # The two long workflows in one round, so that both results belong to the same commit.
 on:
   push:
-    branches: [main]
+    branches: [chore/ci-main-round-trial]
 
 permissions:
   contents: read
