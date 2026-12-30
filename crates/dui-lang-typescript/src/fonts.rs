@@ -173,6 +173,48 @@ fn project_sheets(
     sheets
 }
 
+/// The font faces of some stylesheets, and the files that prove them.
+#[derive(Clone, Debug, Default)]
+pub struct SheetFonts {
+    pub faces: Vec<m::FontFace>,
+    pub files: Vec<m::SourceFile>,
+}
+
+/// The font faces of the built stylesheets of `app` with these `digests`, which a page loaded. The
+/// paths start at `root`, the folder of the source model.
+pub fn fonts_of_loaded_sheets(root: &Path, app: &Path, digests: &BTreeSet<String>) -> SheetFonts {
+    let (Ok(root), Ok(app)) = (root.canonicalize(), app.canonicalize()) else {
+        return SheetFonts::default();
+    };
+    let Ok(member) = app.strip_prefix(&root) else {
+        return SheetFonts::default();
+    };
+    let sheets: BTreeMap<String, String> = dui_built_css::stylesheets_with_digests(&app, digests)
+        .into_iter()
+        .map(|(digest, path)| (project_sheet_path(&member.join(path)), digest))
+        .collect();
+    let artifact: Vec<String> = sheets.keys().cloned().collect();
+    if artifact.is_empty() {
+        return SheetFonts::default();
+    }
+    let FontIntake {
+        mut faces,
+        extra_files: files,
+    } = font_faces(
+        &root,
+        &BTreeMap::new(),
+        &artifact,
+        &DocumentResources::default(),
+        &[],
+        &mut Vec::new(),
+    );
+    for face in &mut faces {
+        let digest = face.stylesheet.as_ref().and_then(|path| sheets.get(path));
+        face.stylesheet_sha256 = digest.cloned();
+    }
+    SheetFonts { faces, files }
+}
+
 /// Read one materialized cached font by digest for archive publication. The caller still
 /// re-validates the bytes against the source-model metadata before writing them.
 pub fn cached_font_bytes(sha256: &str) -> Result<Option<Vec<u8>>, String> {

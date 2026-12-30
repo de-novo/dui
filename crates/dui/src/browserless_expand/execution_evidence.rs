@@ -3,6 +3,7 @@
 mod empty_rules;
 
 use super::{
+    loaded_fonts,
     probe_context::ProbeContext,
     remote_fonts, runtime_fonts,
     runtime_stylesheets::{apply_runtime_stylesheet_cascade, runtime_stylesheet_cascade},
@@ -91,6 +92,10 @@ pub(super) fn bind_executed_styles(
         output,
         cascade.as_ref(),
     );
+    if context.served {
+        let known = context.known_stylesheets.as_deref();
+        loaded_fonts::bind(converted, output, &context.app_root, known);
+    }
     apply_runtime_stylesheet_cascade(
         converted,
         output,

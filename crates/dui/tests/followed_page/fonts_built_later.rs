@@ -49,12 +49,46 @@ fn a_font_that_is_built_after_the_map_is_measured_and_given_to_the_viewers() {
 
     viewer.save_file("dist/app.css", SHEET);
     let mut last = (first, without);
-    for (content, expected) in [(REGULAR, 0), (BOLD, 1)] {
+    for content in [REGULAR, BOLD] {
         viewer.save_file("dist/shop.ttf", content);
         server.tell("built");
         let card = next(&viewer, "the page with its font", &last.0);
         let (width, font) = drawn(&viewer, &card);
-        eprintln!("without {without} width {width} font {font:?} {expected}");
+        let font = font.expect("the picture names the font");
+        assert!(
+            viewer.asset_bytes(&font) == content,
+            "another file as {font}"
+        );
+        assert_ne!(width, last.1, "the text has the width of another font");
+        last = (card, width);
+    }
+    assert_eq!(viewer.saved_run(), saved, "the saved run is another one");
+}
+
+/// Next writes what it builds for a page to a folder that dui does not watch, and leaves the files
+/// of the build before it there.
+#[test]
+fn a_page_has_the_fonts_of_the_stylesheets_that_it_loaded() {
+    let server = Server::default();
+    server.give("/", Some(PAGE.to_owned()));
+    server.give("/main.js", Some(SCRIPT.to_owned()));
+    server.give("/app.css", Some(SHEET.replace("shop", "none")));
+    let files = [("index.html", PAGE), ("main.js", SCRIPT), ("main.ts", "")];
+    let viewer = Viewer::over(&server, &files);
+    let first = viewer.until("the page without its font", is_current);
+    let (without, font) = drawn(&viewer, &first);
+    assert_eq!(font, None);
+    let saved = viewer.saved_run();
+
+    let mut last = (first, without);
+    for (name, content) in [("regular", REGULAR), ("bold", BOLD)] {
+        let sheet = SHEET.replace("shop", name);
+        viewer.save_file(&format!(".next/dev/static/{name}.ttf"), content);
+        viewer.save_file(&format!(".next/dev/static/{name}.css"), &sheet);
+        server.give("/app.css", Some(sheet));
+        server.tell("built");
+        let card = next(&viewer, "the page with its font", &last.0);
+        let (width, font) = drawn(&viewer, &card);
         let font = font.expect("the picture names the font");
         assert!(
             viewer.asset_bytes(&font) == content,
