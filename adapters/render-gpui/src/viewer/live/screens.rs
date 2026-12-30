@@ -96,6 +96,12 @@ impl LiveNotice {
         }
     }
 
+    /// What a card says that is too narrow for the title. A picture that is not final never
+    /// stands there without a word.
+    pub fn short_title(&self) -> Option<&'static str> {
+        matches!(self, Self::Measuring | Self::Partial(_)).then_some("Not final")
+    }
+
     /// The part of the reason that a card has room for.
     pub fn reason_on_card(&self) -> &[String] {
         let reason = self.reason();

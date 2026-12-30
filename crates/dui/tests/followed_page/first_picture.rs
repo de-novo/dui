@@ -1,6 +1,6 @@
 //! What a card shows while the scripts of its page still wait for a size, and what takes its place.
 
-use super::developer_server::{Card, Server, Viewer, is_current};
+use super::developer_server::{Card, PATIENCE, Server, Viewer, is_current};
 use std::{
     thread,
     time::{Duration, Instant},
@@ -40,8 +40,22 @@ fn waiting(script: &str) -> (Server, Viewer) {
     (server, viewer)
 }
 
-fn has_picture(card: &Card) -> bool {
-    card.picture.is_some()
+/// The first picture, or which load the gate holds instead.
+fn first_picture(server: &Server, viewer: &Viewer) -> Card {
+    let started = Instant::now();
+    loop {
+        let card = viewer.card();
+        if card.picture.is_some() {
+            return card;
+        }
+        let waits = started.elapsed() < PATIENCE;
+        assert!(
+            waits,
+            "no first picture: {card:?}; {}",
+            server.gate_report()
+        );
+        thread::sleep(Duration::from_millis(50));
+    }
 }
 
 /// What the viewer hears of the picture, which decides the words over the card.
@@ -52,7 +66,7 @@ fn is_partial(viewer: &Viewer) -> bool {
 #[test]
 fn the_page_shows_before_its_sizes_are_known_and_the_final_one_takes_its_place() {
     let (server, viewer) = waiting(SCRIPT);
-    let early = viewer.until("the first run shows", has_picture);
+    let early = first_picture(&server, &viewer);
     let shown = viewer.picture(&early);
     assert!(shown.contains("three notes"), "{shown}");
     assert!(!shown.contains("Drawn at"), "{shown}");
@@ -87,7 +101,7 @@ fn the_page_shows_before_its_sizes_are_known_and_the_final_one_takes_its_place()
 #[test]
 fn a_page_whose_next_run_fails_says_why_and_is_not_called_final() {
     let (server, viewer) = waiting(SCRIPT);
-    let early = viewer.until("the first run shows", has_picture);
+    let early = first_picture(&server, &viewer);
     server.give(PART, None);
     server.set_gate(None);
     let failed = viewer.until("the mistake shows", |card| card.condition != "loading");
@@ -107,7 +121,7 @@ fn a_page_whose_next_run_fails_says_why_and_is_not_called_final() {
 #[test]
 fn a_page_that_asks_for_no_size_has_only_its_final_picture() {
     let (server, viewer) = waiting(PLAIN);
-    let first = viewer.until("the page shows", has_picture);
+    let first = first_picture(&server, &viewer);
     assert!(is_current(&first), "{first:?}");
     assert!(!is_partial(&viewer));
     server.set_gate(None);

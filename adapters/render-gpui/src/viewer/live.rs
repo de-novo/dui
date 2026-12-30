@@ -250,6 +250,11 @@ impl Viewer {
             .collect()
     }
 
+    /// The words for `card` while it is too narrow for its notice.
+    pub(super) fn short_notice(&self, card: &Card) -> Option<&'static str> {
+        self.live.notice(card.id())?.short_title()
+    }
+
     /// The title of the notice on `card`, and all lines of its reason.
     pub(super) fn live_reason(&self, card: &Card) -> Option<(&'static str, Vec<String>)> {
         let notice = self.live.notice(card.id())?;

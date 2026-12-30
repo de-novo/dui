@@ -98,6 +98,16 @@ impl UiLang {
         }
     }
 
+    /// The words for a card that is too narrow for the notice.
+    pub fn short_notice(self, notice: &LiveNotice) -> Option<&'static str> {
+        let title = notice.short_title()?;
+        Some(match self {
+            Self::En => title,
+            Self::Ko => "미완성",
+            Self::ZhCn => "未完成",
+        })
+    }
+
     /// Why the shown picture is not what the developer's running server has.
     pub fn live_notice(self, notice: &LiveNotice) -> &'static str {
         match (self, notice) {
@@ -547,6 +557,11 @@ mod tests {
                 let letters: usize = words.chars().map(|c| 1 + usize::from(!c.is_ascii())).sum();
                 assert!(letters <= 28, "{words}");
             }
+            // A picture that is not final never stands on a card without a word.
+            let short = language.short_notice(&LiveNotice::Measuring);
+            assert_eq!(short, language.short_notice(&LiveNotice::Partial(Vec::new())));
+            assert!(short.is_some());
+            assert_eq!(language.short_notice(&LiveNotice::Loading), None);
         }
     }
 }
