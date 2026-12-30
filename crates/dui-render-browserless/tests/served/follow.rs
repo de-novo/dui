@@ -55,10 +55,16 @@ fn page_says_that_it_heard_the_server_before_it_takes_the_change_in() {
     );
     assert_eq!(page.word()["follow"], "opened");
     while page.word()["follow"] != "unchanged" {}
-    page.server.send("2");
-    assert_eq!(page.word(), json!({"follow": "queued"}));
-    assert_eq!(page.word(), json!({"follow": "heard"}));
-    assert_eq!(page.word()["follow"], "changed");
+    let words = [("2", "changed"), ("2", "unchanged"), ("3", "changed")].map(|(word, result)| {
+        page.server.send(word);
+        let queued = page.word();
+        assert_eq!(queued["follow"], "queued");
+        assert_eq!(page.word(), json!({"follow": "heard"}));
+        assert_eq!(page.word()["follow"], result);
+        queued["word"].as_str().expect("a checksum").to_owned()
+    });
+    assert_eq!(words[0], words[1], "the server repeats itself");
+    assert_ne!(words[0], words[2]);
 }
 
 #[test]
