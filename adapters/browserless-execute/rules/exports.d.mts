@@ -534,6 +534,7 @@ export interface Rules {
   dui_gesture_interface(): number;
   dui_gesture_units(): number;
   dui_glyph_add(): void;
+  dui_glyph_ask(): number;
   dui_glyph_changed(check: number, same: boolean, nodes: number, texts: number): number;
   dui_glyph_content(children: number, first: boolean, text: boolean): number;
   dui_glyph_count(which: number): number;
@@ -544,7 +545,6 @@ export interface Rules {
   dui_glyph_length(which: number, index: number): number;
   dui_glyph_live(
     enabled: boolean,
-    previous: number,
     length: number,
     capturing: boolean,
     scrolled: boolean,
@@ -558,6 +558,7 @@ export interface Rules {
   ): number;
   dui_glyph_next(): number;
   dui_glyph_observe(): void;
+  dui_glyph_open(): void;
   dui_glyph_path(): number;
   dui_glyph_report(): number;
   dui_glyph_reuse(
@@ -574,6 +575,13 @@ export interface Rules {
   dui_glyph_scheduled(): number;
   dui_glyph_start(previous: number): number;
   dui_glyph_track(path: number, text: number, lookup: boolean): number;
+  dui_glyph_unannounced(
+    live: boolean,
+    told: boolean,
+    recovers: boolean,
+    stays_open: boolean,
+    measured: boolean,
+  ): number;
   dui_glyph_valid(): number;
   dui_history_begin(): void;
   dui_history_observe(

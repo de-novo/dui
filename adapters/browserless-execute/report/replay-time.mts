@@ -39,7 +39,7 @@ import {
 import { sha256Hex } from "../host/digest.mjs";
 import { isText } from "../host/node-type.mts";
 import { hostObserver } from "../host/observers.mts";
-import { liveResizeEnabled } from "../host/options.mts";
+import { followMode, liveResizeEnabled } from "../host/options.mts";
 import { window } from "../host/sandbox.mjs";
 import {
   capturingReadTime,
@@ -58,6 +58,12 @@ const { glyphs, leaves } = measurement;
 for (const path of layoutMeasurements.probePaths ?? []) {
   if (typeof path !== "string") continue;
   putUnits(path);
+  rules.dui_glyph_schedule();
+}
+// The run before measured these at their moment. The box at such a path has its last text only.
+for (const row of layoutMeasurements.lookups) {
+  if (!row?.textRun || typeof row.xpath !== "string") continue;
+  putUnits(row.xpath);
   rules.dui_glyph_schedule();
 }
 export const scheduledProbePaths = {
@@ -104,6 +110,22 @@ export function noteTextProbe(key: string, text: string, lookup: boolean) {
   return true;
 }
 
+export function keepTextOpen(key: string) {
+  putUnits(key);
+  rules.dui_glyph_open();
+}
+
+/** Whether a text that no run before announced is measured now. */
+export function measuresUnannounced(measured: boolean) {
+  return !!rules.dui_glyph_unannounced(
+    liveResizeEnabled,
+    layoutMeasurements.round > 0,
+    layoutMeasurements.followRectangleReads === true,
+    followMode,
+    measured,
+  );
+}
+
 function glyphRuns(which: number) {
   const count = rules.dui_glyph_count(which);
   return Array.from({ length: count }, (_, index) =>
@@ -134,7 +156,9 @@ type TextBatch = {
   url: string;
   scrollX: number;
   scrollY: number;
-  boxes: Record<string, Box> | null | undefined;
+  /** Names the page to a caller that keeps it for further texts. */
+  page?: string;
+  boxes: Record<string, Box | null> | null | undefined;
   observer: MutationObserver;
 };
 let textBatch: TextBatch | undefined;
@@ -184,11 +208,14 @@ function captureTextBatch(element: Element, key: string, text: string, previous:
   try {
     setCapturingReadTime(true);
     if (snapshotLimit(doc)) return;
+    const snapshot = liveDocumentSnapshot(doc);
+    const page = followMode ? undefined : sha256Hex(JSON.stringify(snapshot));
     const bytes = JSON.stringify({
       rectangle: true,
       targets: [key],
-      probeTexts: liveRuns(text, previous),
-      ...liveDocumentSnapshot(doc),
+      probeTexts: previous.length ? liveRuns(text, previous) : [text],
+      textPage: page,
+      ...snapshot,
     });
     const size = Buffer.byteLength(bytes);
     const frame = rules.dui_glyph_frame(size);
@@ -203,6 +230,7 @@ function captureTextBatch(element: Element, key: string, text: string, previous:
       url: window.location.href,
       scrollX: viewportScroll.x,
       scrollY: viewportScroll.y,
+      page,
       boxes: replies[slot(digest)],
       observer: hostObserver(window, () => {
         batch.observer.disconnect();
@@ -223,13 +251,24 @@ function captureTextBatch(element: Element, key: string, text: string, previous:
   }
 }
 
+/** Asks for one more text in the page of the batch, which differs from the present one only in it. */
+function addText(batch: TextBatch, text: string) {
+  const { page, boxes, key, url } = batch;
+  if (!page || !boxes || Object.hasOwn(boxes, text) || !rules.dui_glyph_ask()) return;
+  const asked = { rectangle: true, targets: [key], probeTexts: [text], sameTextPage: page };
+  boxes[text] = null;
+  try {
+    Object.assign(boxes, requestLayoutSnapshot(JSON.stringify({ ...asked, settledUrl: url })));
+  } catch {
+    // The text stays without a size.
+  }
+}
+
 export function textRectangle(element: Element, key: string, text: string) {
-  const previous = layoutMeasurements.probeTexts;
+  const previous = layoutMeasurements.probeTexts ?? [];
   if (
-    !previous ||
     !rules.dui_glyph_live(
       liveResizeEnabled,
-      previous.length,
       text.length,
       capturingReadTime,
       hasElementScroll,
@@ -256,6 +295,7 @@ export function textRectangle(element: Element, key: string, text: string) {
     textBatch = undefined;
     textBatch = captureTextBatch(element, key, text, previous);
   }
+  if (textBatch) addText(textBatch, text);
   const boxes = textBatch?.boxes;
   const box = boxes && Object.hasOwn(boxes, text) ? boxes[text] : null;
   return finiteMeasurement(box) ? box : null;
