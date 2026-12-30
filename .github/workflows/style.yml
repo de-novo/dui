@@ -466,13 +466,45 @@ jobs:
           path: adapters/render-web/out/captures
           retention-days: 7
           if-no-files-found: ignore
+  # The part of the cells that needs no browser: the stored reference pages, models and verdicts are
+  # what the generator writes today, and the tests of the generator and the model validator pass.
+  # The jobs above check this too. It is a job of its own so that it stays when they go.
+  render-web-fixtures:
+    needs: render-web-filter
+    if: needs.render-web-filter.outputs.run == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - name: Delete the files the filter calls unrelated
+        run: git ls-files -z | grep -zP "$RENDER_WEB_UNRELATED" | xargs -0 rm --
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 26
+          cache: npm
+          cache-dependency-path: adapters/render-web/package-lock.json
+      - name: Use the latest stable Rust toolchain
+        run: |
+          rustup update stable --no-self-update
+          rustup default stable
+          rustc --version
+          cargo --version
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          prefix-key: v1-rust
+          cache-on-failure: true
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+          workspaces: adapters/render-web/model-validator -> target
+      - run: npm ci --prefix adapters/render-web
+      - name: Check that the stored fixtures are up to date
+        run: npm --prefix adapters/render-web run check:fixtures
   # One check of the name required before the split, green only when every part is, or when the
   # filter said that this pull request needs none of them.
   render-web:
     # A draft has no check of this name, and a missing name is not a pass. GitHub shows the
     # expression itself as the name of a job that is skipped.
     name: ${{ github.event.pull_request.draft && 'render-web (not run on a draft)' || 'render-web' }}
-    needs: [render-web-filter, render-web-cells]
+    needs: [render-web-filter, render-web-cells, render-web-fixtures]
     # Not `always()`: a superseded run would wait for a free runner just for this job.
     # On main the round itself says it: a failed part makes it red.
     if: ${{ !cancelled() && github.event_name != 'push' && !github.event.pull_request.draft }}
@@ -480,7 +512,7 @@ jobs:
     timeout-minutes: 5
     steps:
       - env:
-          RESULTS: ${{ needs.render-web-filter.result }} ${{ needs.render-web-filter.outputs.run }} ${{ needs.render-web-cells.result }}
+          RESULTS: ${{ needs.render-web-filter.result }} ${{ needs.render-web-filter.outputs.run }} ${{ needs.render-web-cells.result }} ${{ needs.render-web-fixtures.result }}
         run: |
           echo "$RESULTS"
-          test "$RESULTS" = "success true success" || test "$RESULTS" = "success false skipped"
+          test "$RESULTS" = "success true success success" || test "$RESULTS" = "success false skipped skipped"
