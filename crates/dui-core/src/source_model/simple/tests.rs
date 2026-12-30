@@ -152,8 +152,6 @@ fn applied_text_rules_leave_only_automatic_hyphenation_pending() {
         P::LeadingDistribution,
         P::ParagraphSpacing,
         P::TextBoxTrim,
-        P::TextEmphasisMark,
-        P::TextEmphasisPosition,
         P::TruncationPosition,
         P::OverlongLineAlign,
         P::FirstBaselineOffset,
@@ -206,7 +204,15 @@ fn a_map_with_a_retired_style_opens_and_the_style_is_pending() {
                 value: value.into(),
             })
             .chain([1.0, 4.0].map(|value| StyleValue::Number { value }))
+            .chain([0.0, 2.0].map(|value| StyleValue::Length {
+                value,
+                unit: LengthUnit::Px,
+            }))
             .collect();
+        values.push(StyleValue::Color {
+            value: "#ff0000".into(),
+            css: None,
+        });
         values.retain(|value| super::super::accepts_style_value(*property, value));
         let asks = values.iter().filter(|value| !row.is_initial(value)).count();
         assert!(asks > 0 && asks < values.len(), "{}: {values:?}", row.name);

@@ -303,7 +303,8 @@ fn simple_styles_take_part_in_the_cascade_with_their_shorthands() {
             parsed_class_css_rule("r07", 7, "text", "initial-letter", "2.5"),
             parsed_class_css_rule("r08", 8, "text", "-webkit-text-stroke", "1px currentcolor"),
             parsed_class_css_rule("r09", 9, "panel", "color", "#445566"),
-            parsed_class_css_rule("r10", 10, "text", "font-synthesis", "none"),
+            // Keep small-cap synthesis at its initial value while disabling style synthesis.
+            parsed_class_css_rule("r10", 10, "text", "font-synthesis", "small-caps"),
         ],
         vec![],
     );
