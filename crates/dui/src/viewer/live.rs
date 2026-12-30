@@ -557,10 +557,7 @@ impl LiveState {
     fn listen_afresh(&mut self) {
         let now = Some(Instant::now());
         self.last_word = now;
-        // A saved file that is seen by itself needs no page that heard of it.
-        if !self.turns.sees_saves() {
-            self.last_news = now;
-        }
+        self.last_news = now;
     }
 
     /// Whether there can have been a save since the last news was `last_news`. What the shown page

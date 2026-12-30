@@ -685,20 +685,6 @@ mod tests {
     }
 
     #[test]
-    fn a_page_that_opens_again_makes_no_load_wait_for_a_look() {
-        let loaded = inputs("/slow.js", Some("1"));
-        for sees_saves in [true, false] {
-            let mut state = at_rest();
-            if sees_saves {
-                state.turns.see_saves();
-            }
-            let before = state.last_news;
-            state.listen_afresh();
-            assert_eq!(is_unchecked(&state, before, &loaded), !sees_saves);
-        }
-    }
-
-    #[test]
     fn viewers_hear_only_of_what_changes_for_them() {
         let mut state = at_rest();
         state.update(10, |_| {});
