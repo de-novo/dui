@@ -48,14 +48,21 @@ fn written(name: &str, value: &str) -> String {
             .any(|start| name.starts_with(start))
         || name.starts_with("border-") && (name.ends_with("-width") || name.ends_with("-radius"));
     match name {
+        "font-family" => dui_css::value::font_family_parts(value)
+            .map_or_else(|| value.into(), |families| families.join(", ")),
         "aspect-ratio" => ratio(value).unwrap_or_else(|| value.into()),
-        "color" | "background" | "background-color" if value.starts_with('#') => {
+        "color" | "background" | "background-color"
+            if value.starts_with('#') || value.starts_with("hsl(") =>
+        {
             if let Some(StyleValue::Color { value: hex, .. }) = dui_css::value::color(value)
                 && let Some(text) = computed::rgb(&hex)
             {
                 return text;
             }
             value.into()
+        }
+        "background" if value.starts_with("linear-gradient(") => {
+            gradient(value).unwrap_or_else(|| value.into())
         }
         "background-color" => computed::perceptual(value).unwrap_or_else(|| value.into()),
         "grid-template-columns" | "grid-template-rows" if value.contains("minmax(") => {
@@ -119,6 +126,23 @@ fn url_text(value: &str) -> Option<String> {
         return None;
     }
     Some(format!(r#"url("{target}")"#))
+}
+
+fn gradient(value: &str) -> Option<String> {
+    let inner = value.strip_prefix("linear-gradient(")?.strip_suffix(')')?;
+    let mut stops = Vec::new();
+    for part in dui_css::css_text::split_top_level_commas(inner)? {
+        if part.starts_with("rgb(") {
+            let end = part.find(')')? + 1;
+            let StyleValue::Color { value, .. } = dui_css::value::color(&part[..end])? else {
+                return None;
+            };
+            stops.push(format!("{}{}", computed::rgb(&value)?, &part[end..]));
+        } else {
+            stops.push(part.to_owned())
+        }
+    }
+    Some(format!("linear-gradient({})", stops.join(", ")))
 }
 
 /// The units of zero depend on the transform function, not just the property.
@@ -327,9 +351,10 @@ fn important(value: &str) -> (&str, bool) {
 /// Serialize a complete group at its first declaration. Keep logical sides,
 /// pending substitutions and mixed priorities in their original positions.
 fn combined(all: &[Declaration], short: &str) -> Option<Vec<Declaration>> {
+    let prefix = short.strip_suffix("-flow").unwrap_or(short);
     if !all
         .iter()
-        .any(|(name, _)| name.starts_with(short) && name != short)
+        .any(|(name, _)| name.starts_with(prefix) && name != short)
     {
         return None;
     }
@@ -370,6 +395,10 @@ fn combined(all: &[Declaration], short: &str) -> Option<Vec<Declaration>> {
 }
 
 pub fn text(all: &[Declaration]) -> String {
+    let flex = combined(all, "flex");
+    let all = flex.as_deref().unwrap_or(all);
+    let flow = combined(all, "flex-flow");
+    let all = flow.as_deref().unwrap_or(all);
     let overflow = combined(all, "overflow");
     let all = overflow.as_deref().unwrap_or(all);
     let margin = combined(all, "margin");
@@ -650,6 +679,22 @@ fn value(all: &[Declaration], name: &str) -> Answer<String> {
     }
     if values.iter().any(String::is_empty) {
         return Ok(String::new());
+    }
+    if matches!(name, "flex" | "flex-flow") {
+        if let Some(word) = values.iter().find_map(|v| computed::wide(v)) {
+            return Ok(if values.iter().all(|v| v.eq_ignore_ascii_case(word)) {
+                word.into()
+            } else {
+                String::new()
+            });
+        }
+        if name == "flex-flow" && values[0] == "row" && values[1] != "nowrap" {
+            return Ok(values[1].clone());
+        }
+        if name == "flex-flow" && values[1] == "nowrap" {
+            values.pop();
+        }
+        return Ok(values.join(" "));
     }
     if !PAIRS.contains(&name) && !SIDES.contains(&name) {
         return missing(&format!("style.{name} from its parts"));
@@ -986,4 +1031,58 @@ fn calendar_ratios_keep_both_terms() {
     ] {
         assert_eq!(written("aspect-ratio", input), expected);
     }
+}
+
+#[test]
+fn mail_groups_flex_parts_with_the_same_priority() {
+    for (direction, wrap, result) in [
+        ("row", "wrap", "wrap"),
+        ("column", "wrap", "column wrap"),
+        ("inherit", "inherit", "inherit"),
+        ("inherit", "wrap", ""),
+    ] {
+        let all = parse(&format!("flex-direction:{direction};flex-wrap:{wrap}"));
+        assert_eq!(value(&all, "flex-flow"), Ok(result.into()));
+    }
+    for (grow, shrink, basis, result) in [
+        ("1", "1", "0%", "1 1 0%"),
+        ("1", "1", "auto", "1 1 auto"),
+        ("0", "0", "0px", "0 0 0px"),
+        ("initial", "initial", "initial", "initial"),
+        ("1", "1", "inherit", ""),
+    ] {
+        let all = parse(&format!(
+            "flex-grow:{grow};flex-shrink:{shrink};flex-basis:{basis}"
+        ));
+        assert_eq!(value(&all, "flex"), Ok(result.into()));
+    }
+    assert_eq!(
+        text(&parse(
+            "flex-basis:auto;flex-grow:0;flex-shrink:0;flex-direction:row;flex-wrap:nowrap"
+        )),
+        "flex: 0 0 auto; flex-flow: row;"
+    );
+    assert_eq!(
+        text(&parse("flex-direction:row!important;flex-wrap:nowrap")),
+        "flex-direction: row !important; flex-wrap: nowrap;"
+    );
+    assert_eq!(
+        written("font-family", r#"system-ui,"A,B",Roboto"#),
+        r#"system-ui, "A,B", Roboto"#
+    );
+}
+
+#[test]
+fn editor_backgrounds_use_rgb_channels() {
+    assert_eq!(
+        written("background", "hsl(207, 65%, 59%)"),
+        "rgb(82, 157, 218)"
+    );
+    assert_eq!(
+        written(
+            "background",
+            "linear-gradient(152deg, rgb(87% 61% 43%) 0%, rgb(49% 14% 95%) 100%)"
+        ),
+        "linear-gradient(152deg, rgb(222, 156, 110) 0%, rgb(125, 36, 242) 100%)"
+    );
 }

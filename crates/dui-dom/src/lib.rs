@@ -73,6 +73,8 @@ enum Object {
     Signal(abort::Signal),
     Controller(u32),
     Validity(u32),
+    Range(selection::TextRange),
+    Rect([f64; 4]),
     FormData(forms::Entries),
     Walker(walker::Walker),
     Exception {
@@ -202,6 +204,8 @@ impl Dom {
             Some(Object::List(list)) => list.interface(),
             Some(Object::Signal(_)) => "AbortSignal",
             Some(Object::Validity(_)) => "ValidityState",
+            Some(Object::Range(_)) => "Range",
+            Some(Object::Rect(_)) => "DOMRect",
             Some(Object::FormData(_)) => "FormData",
             Some(Object::Controller(_)) => "AbortController",
             Some(Object::Walker(walker)) => walker.interface,

@@ -569,7 +569,7 @@ pub(crate) fn paint_reason(paint: &Value, env: &RenderEnv) -> Option<&'static st
             .then_some("solid fill has an invalid color"),
         kind if gradient::is_gradient(kind) => gradient::unsupported_reason(paint, env),
         Some("ripple") => ripple::unsupported_reason(paint, env),
-        Some("image") => None,
+        Some("image") => crate::paint_images::missing_offline(paint, env),
         _ => Some("unknown fill paint kind"),
     }
 }
