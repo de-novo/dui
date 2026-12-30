@@ -13,7 +13,7 @@ use super::{
     routes::{
         RedirectExpectation, screen_matches_route, settled_route_from_execution, url_with_route,
     },
-    served_pictures,
+    screen_limits, served_pictures,
     session_evidence::{attach_session_evidence, confirmed_fixture},
     tree_validation::{
         ExecutedTreeValidation, MOUNT_UNPROVEN, validate_executed_tree,
@@ -121,7 +121,12 @@ fn run_once(
         renderer.watch_opening(watch.clone());
     }
     dui_ports::Renderer::execute_browserless_with_resize(&mut renderer, &job, measure)
-        .map(|result| result.output)
+        .map(|result| {
+            if context.served && super::action_replay::exploring(&context.state) {
+                context.build.note_asked(&result.output);
+            }
+            result.output
+        })
         .map_err(|error| {
             let reason = error.to_string();
             ProbeFailure {
@@ -459,6 +464,7 @@ pub(super) fn execution_job(
     context: &ProbeContext,
     measurement_feedback: Option<PathBuf>,
 ) -> BrowserlessExecutionJob {
+    let limits = screen_limits(context.timeout);
     BrowserlessExecutionJob {
         artifact_root: context.artifact_root.clone(),
         html: context.html.clone(),
@@ -475,8 +481,9 @@ pub(super) fn execution_job(
         shell_classic_scripts: context.shell_classic_scripts,
         served: context.served,
         served_address: context.served_address,
-        timeout: context.timeout,
-        wall_backstop: None,
+        time_zone: context.time_zone.clone(),
+        timeout: limits.cpu,
+        wall_backstop: Some(limits.wall_backstop),
         memory_cap_bytes: context.memory_cap_bytes,
         output_size_cap_bytes: 64 * 1024 * 1024,
         opened_with: context.opened_with.clone(),

@@ -135,7 +135,7 @@ On main alone it was 29 with scripts and 59 stopped. "Own content" is counted be
 | 4 | Values and validity of `email` and `range`, native validation before a submit | `email`: astrowind, memos, angular-realworld and four others. `range`: memos audio, frigate | sign-in forms after typing equal; the main-window cases of `email_input.rs` and `range_input.rs` | 350 | none |
 | 5 | `new FormData(form, submitter)`, its list and the `formdata` event | Form actions of React and Next.js, whose pending state is visible. Shoelace adds the values of its fields in the event | one page of that pattern | 200 | 4 |
 | 6 | Popovers: `popovertarget`, show and hide, `:popover-open`, `toggle` | astro-paper, the table of contents of a post | the click on it equal; the cases of `popover.rs` that it reaches | 300 | none |
-| 7 | `<iframe>` as an element with a box and no document. Its window is refused by name | astrowind and memos, a video after its click. dui has no answer for the foreign page | the click equal | 60 | none |
+| 7 | `<iframe>` as an element with a box and no document. Its window is refused by name | memos `/explore`, a memo with an embedded video. dui does not load the foreign page | that screen equal | 60 | none |
 | 8 | State of the observers in `dui-dom` | frigate's live page (`ResizeObserver`), astrowind (`IntersectionObserver`), frigate settings (`MutationObserver`) | those screens equal on the moved code | 500 | section 4 |
 | 9 | Sheets made by a script: `new CSSStyleSheet`, `replaceSync`, `adoptedStyleSheets` of the document and of a shadow tree | Vuetify and the packages below. No screen of the ten apps at rest | one page made with Vuetify equal | 150 | 3 for shadow trees |
 
@@ -178,38 +178,28 @@ An estimate of 2026-12-30, 18:00 KST. "Work" is the working time of an agent, "r
 
 **The switch can be proposed on 2027-01-02 at the earliest.** Lane C is the longest and decides it. Two things can move the date by days, and neither can be estimated yet: what the frameworks of section 8 and the web corpus still show, and the decision on section 6.
 
-## 6. Decided omissions
+## 6. Proposed omissions awaiting a decision
 
-**A member that we decide not to build does not end the run.** The page goes on, the member behaves in one of two ways, and the report of the card names it.
+**A decided omission never ends a run.** The member must be absent or give the standard failure, and the card report must name it. No decision has been made for these rows. Today an unsupported call still stops by name unless noted. A screen that needs the behavior moves it to section 5.
 
-- **Absent**, as in a browser without it. `"name" in object` is false, so a page that tests for it takes its other way.
-- **The error that the standard gives**, where a page without the member would break although it is ready for a failure. Example: a `Worker` whose script does not load fires `error`.
+Evidence as of 2026-12-30. “None found” covers the 397-route reports, the builds of ten apps, call counters on 65 resting screens in eight apps and a search of 75 packages from [#2931](https://github.com/de-novo/dui/issues/2931). Package references do not prove execution. The sample includes few maps, editors or players. The last column counts existing host lines from section 2 that might go after the switch, once per shared group. It does not predict Rust implementation size. No lines have been removed.
 
-Only an unknown gap stops the run. A decided omission is a line in one list in `crates/dui-dom`. The names of the list go into the field for missing browser APIs that the report already has.
+| Item | On jsdom today | Evidence | Rust DOM today | Proposal and reason | Lines |
+|---|---|---|---|---|---|
+| Live frame for app HTML or `srcdoc` | [Embedded documents](source-model.md#embedded-documents) draw separately. A static `srcdoc` becomes an empty box after execution | No authored `srcdoc` found. See Astrowind below | Same box, no live child | Defer until needed. Nothing lost at rest | 181 |
+| `contentWindow`, `contentDocument` | Can copy text from a frame | React focus helpers, video and chart export libraries. No active read found | Named stop, copied text unavailable | Defer until a screen reads a child | Shared |
+| `Worker` | Runs bundled scripts. Worker-generated content could disappear | frigate editor, memos, astro-paper search, MathJax and Quasar builds | Constructor stops | Defer until needed. No start found at rest | 1,433 |
+| Worker from a `Blob` | Can run generated code. Maps still lack WebGL | maplibre-gl and hls.js after interaction or data | URL creation or constructor stops | Defer until a selected state starts it | Shared |
+| `blob:` picture | Object URL created, image already unavailable | Eight preview packages. CoreUI has empty file controls | `createObjectURL` stops on a Blob | Defer until a preview needs it | 162 |
+| `blob:` data | Reads back generated text that could disappear | plyr subtitles after a network response | Same creation stop. Unknown URL rejects fetch with `TypeError` | Defer until a screen reads it | Shared |
+| Month numbers and stepping | Computes month values and steps | None found | `valueAsNumber` and stepping stop | Build. Other fields share the API and a made-up value would mislead | 0 |
+| Video `buffered` | Empty ranges without playback | Three astro-paper posts contain video. No range read found | Named stop | Defer until a player shows buffering | 122 |
+| New — other `Range` operations | Can select whole node contents | Solid CodeImage `/` uses only one text node | Cursor works. `selectNodeContents` stops | Defer beyond the measured cursor case | 0 |
+| New — `::slotted()` | No visible effect verified | Shoelace, Web Awesome, Ionic, Ionicons, Swiper, Framework7. No affected route found | Stops on affected style read | Defer until a screen reads it | 0 |
 
-**No screen that jsdom shows is lost through a decided omission.** A row that meets a real page becomes a part of section 5 and leaves this table.
+On Astrowind `/homes/startup/` and `/markdown-elements-demo-post/`, jsdom and Chrome 159 show the Play control at rest. The iframe is inside `noscript`. Neither creates a live frame before a click. No frame content is lost at rest. The click was not tested.
 
-**How often a page meets a row.** Three searches on 2026-12-30:
-
-- *Calls.* The scripts of 65 screens in eight of the ten apps ran with a counter on each of these members, on jsdom. **None called any of them.** This is a page at rest: a click can start one. The clicks of section 8 answer that.
-- *Builds.* The scripts that the ten apps ship.
-- *Packages.* The newest versions of 75 packages that ship scripts, from the list of [#2931](https://github.com/de-novo/dui/issues/2931): component libraries for React, Vue, Svelte and Angular, documentation themes, charts, formulas and animation. Chosen there for styles, so libraries for maps, editors and video are few. The ten apps' own packages fill part of that: maplibre-gl, monaco-editor and hls.js are in them.
-
-| Member | What jsdom draws today and would be gone | Who has it | In place of it |
-|---|---|---|---|
-| `<iframe srcdoc>`, or a frame from the same server | Nothing. dui draws an empty box for a frame, today as well | No app writes `srcdoc`. In the packages it is only a name in lists of attributes | The box, part 7 |
-| A script that reads the document of a frame | A text that it copied out of the frame into the page. The page around it stays | Video and slide libraries, saving a chart as a picture. React and focus helpers ask only when the focus is in a frame | `contentDocument` is null and `contentWindow` too, as for a frame that is not in a document |
-| `new Worker` | **Content that only the worker computes.** The page around it stays | frigate (configuration editor, 7 files), memos (2), astro-paper (search, 1). Of the packages mathjax (speech) and quasar | `error` event. Whether each of them then takes another way is not checked |
-| A worker made of a `Blob` | The same | maplibre-gl and hls.js, both after a click or with a network answer. A map also needs WebGL, which dui does not have, so no map is drawn today | The same |
-| Picture from a `blob:` address | Nothing. The report says `blob URL unavailable for images` | 8 of 15 packages with `createObjectURL`: a preview of a file that the user picked. 5 use it for downloads, one for a worker and one for subtitles | `error` event of the picture |
-| Data read from a `blob:` address | **A text that the page made itself and reads back.** The page around it stays | plyr, the subtitles of a video, after a network answer. No app | `fetch` rejects with `TypeError`, as for a network error |
-| `FontFace` in a script | **Text in that font** | maplibre-gl, memos (its editor) | Absent. `document.fonts.ready` works |
-| `valueAsNumber` and stepping of a month field | **A text computed from the month** | No app and no package reads it | Not decided. It cannot be absent, because the other fields share the member, and `NaN` would be a made-up value. It ends the run by name. The right value takes about ten lines |
-| `createRange`, `indexedDB`, `buffered` of a video | Not counted yet | No screen at rest calls `createRange` | Not decided. They end the run by name |
-
-**These rows are for the maintainer.** Until the decision, no lane builds or removes one. The worker row and data from a `blob:` address are the only two that lose content which jsdom draws: that content is then missing, and only the report says so. The web corpus is not counted yet. It has more pages with a worker for their first content than these searches can show.
-
-The `formdata` event left the table on 2026-12-30: Shoelace meets it, so it is in part 5.
+Only the maintainer can decide these proposals. Until then, keep the existing code. Record decided omissions in one list in `crates/dui-dom`. No decision may cost a screen that jsdom shows.
 
 ## 7. Limits
 
@@ -253,6 +243,9 @@ All of these, with links, in #2749:
 
 1. Every screen of the ten apps, and one click on each that changes the page, is equal on both documents, or the difference is a proven fault of jsdom. The report names compared and all screens.
 2. A page of each supported framework does the same: React, Next.js, Vue, Svelte, Angular, Astro. So does the web corpus. Each stop is listed by the name of what is missing. The report counts three groups: compared with scripts, compared without, stopped.
+
+   The web corpus starts from the 15 entries in [the showcase list](../../scripts/showcase-projects.json) and [large-router](../../fixtures/large-router). Count the built HTML pages, the pinned start routes and the concrete routes found by `dui map`. Count each route of the same build once, including the two CoreUI entries and any overlap with the ten apps. List builds that failed and route templates without a concrete address separately. Include concrete paths from the ten apps, including `one` for the two large-router parameters. Count identical Next.js error documents once. Both Next.js maps timed out, so their built HTML may miss client routes. At `51fb5c02a` the comparison covered 397 distinct routes. Of 73 tracked HTML files with scripts, 65 are separate fixtures. The other 8 are the large-router entry already counted above and 7 files from the site, experiments and evidence. A comparison with scripts requires execution on both documents. A matching static tree alone does not show that the scripts ran.
+
 3. All page tests pass, except those the maintainer took out of the count.
 4. The limits of section 7 hold.
 5. The pages that can see their garbage are counted. Each stays under its cap or is opened again, as section 7 says.

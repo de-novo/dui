@@ -297,6 +297,17 @@ impl Rule {
             Unsigned(_) => "u",
         }
     }
+    /// The number that an attribute with this rule gives.
+    pub fn unsigned(&self, text: Option<&str>) -> Option<f64> {
+        let Unsigned(other) = self.form else {
+            return None;
+        };
+        let found = integer(text.unwrap_or_default());
+        let found = found.filter(|n| (0.0..=f64::from(i32::MAX)).contains(n));
+        // Canvas dimensions allow zero even though the defaults are positive.
+        let zero = other == 0 || self.interface == "HTMLCanvasElement";
+        Some((found.filter(|n| zero || *n > 0.0)).unwrap_or(f64::from(other)))
+    }
 }
 
 impl Rule {
@@ -349,13 +360,7 @@ pub fn read(this: u32, rule: &Rule) -> Answer {
                 .unwrap_or(f64::from(other))
                 .into()
         }
-        Unsigned(other) => {
-            let found = integer(&text()).filter(|n| (0.0..=f64::from(i32::MAX)).contains(n));
-            found
-                .filter(|n| other == 0 || *n > 0.0)
-                .unwrap_or(f64::from(other))
-                .into()
-        }
+        Unsigned(_) => rule.unsigned(value.as_deref()).unwrap_or_default().into(),
         Words("\0", ..) if value.is_none() => Value::Null,
         Words(..) => rule.word(value.as_deref()).into(),
     })

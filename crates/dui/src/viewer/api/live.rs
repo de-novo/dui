@@ -59,6 +59,9 @@ fn shown(request: &Request) -> Result<Shown, Response> {
         frame,
         screen,
         viewer: request.given("viewer").unwrap_or_default().to_owned(),
+        tries: (request.given("tries"))
+            .and_then(|tries| tries.parse().ok())
+            .unwrap_or(0),
     })
 }
 

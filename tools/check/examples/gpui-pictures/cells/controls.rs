@@ -21,7 +21,7 @@ const CONTROLS: [Control; 6] = [
     ("wide2", "style.width=length:px", |root| {
         widen(&mut root["children"][0]);
     }),
-    ("letter", "style.height=max-content", |root| {
+    ("letter", "style.paddingTop=length:px", |root| {
         *root = replaced(root, "Moon", "Mook");
     }),
     ("move1", "style.borderWidth=length:rlh", |root| {
@@ -51,6 +51,7 @@ pub fn views(stored: &BTreeMap<String, Value>) -> Result<Vec<View>> {
         views.extend(View::of(cell, &wrong)?.into_iter().map(|view| View {
             file: format!("control-{name}-{}", view.file),
             control: true,
+            without: None,
             ..view
         }));
     }

@@ -523,6 +523,41 @@ fn command_preserves_scores_across_provenance_changes() -> Result {
         "component not found: missing"
     );
     assert_eq!(run(&[], &mut Vec::new())?, 2);
+    // The boxes always come from a file: nothing draws the page to get them.
+    let at = args.iter().position(|arg| arg == "--boxes").expect("boxes");
+    args.drain(at..at + 2);
+    assert_eq!(run(&args, &mut Vec::new())?, 2);
+    Ok(())
+}
+
+#[test]
+fn text_in_a_font_of_the_machine_is_named_and_still_compared() -> Result {
+    let mut data = case("provenance");
+    data["model"]["documentStyle"]["fontFaces"] = json!([{"family": "Page Font"}]);
+    let line = |family: &str| json!({"text": "a", "style": {"font": {"family": family}}});
+    let mut report = |lines: Value| {
+        data["boxes"][0]["textLines"] = lines;
+        let nodes = alignment::collect_model(&data["model"]["components"][0]["root"]);
+        let mut boxes = data["boxes"].clone();
+        evidence::add(&mut boxes, &data["model"], &data["chrome"], &nodes);
+        let mut run = data.clone();
+        run["boxes"] = boxes;
+        compare(&run)
+    };
+    let own = report(json!([line("\"Page Font\", sans-serif")]));
+    assert!(own["rows"][0]["machineFonts"].is_null());
+    assert!(!printed(&own).contains("does not bring"));
+    let named = report(json!([
+        line("\"Page Font\""),
+        line("system-ui, \"Page Font\"")
+    ]));
+    assert_eq!(
+        named["rows"][0]["machineFonts"],
+        json!(["system-ui, \"Page Font\""])
+    );
+    assert_eq!(named["summary"]["comparedWithMachineFonts"], 1);
+    assert_eq!(named["rows"][0]["deltas"], own["rows"][0]["deltas"]);
+    assert!(printed(&named).contains("machineFonts="));
     Ok(())
 }
 

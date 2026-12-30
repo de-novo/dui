@@ -16,18 +16,38 @@ mod route_table;
 #[cfg(test)]
 pub(crate) mod test_support;
 
-use candidates::{reachable_router_candidates, router_candidates};
+use candidates::{names_a_router, reachable_router_candidates, router_candidates};
 use dui_core::source_model as sm;
 use merge::merge_executed_routes;
 use probe::{execute_probe, generated::Generated};
 use serde_json::{Value, json};
 use std::path::Path;
 
+/// Whether a save of `file` can change how long the router takes or what it answers, so that a run
+/// that ended at a limit is worth another try. A module or a style sheet of the app is one of
+/// many that the build reads, and the next run takes as long.
+pub(crate) fn can_help_a_slow_router(
+    source_root: &Path,
+    model: &sm::SourceModel,
+    file: &str,
+) -> bool {
+    let is_of_the_app = model.files.iter().any(|known| {
+        known.path == file && matches!(known.language, sm::Language::Typescript | sm::Language::Css)
+    });
+    if !is_of_the_app || file.contains(".config.") {
+        return true;
+    }
+    // A file that is gone no longer costs anything.
+    std::fs::read_to_string(source_root.join(file)).map_or(true, |src| names_a_router(&src))
+}
+
 #[derive(Clone, Debug, Default)]
 pub(crate) struct ExecutedRouteReport {
     pub attempted: bool,
     pub executed: bool,
     pub reason: Option<String>,
+    /// The router did not fail. A limit of dui ended it.
+    pub hit_limit: bool,
     pub screens: usize,
     pub unresolved: usize,
     pub redirects: usize,
@@ -107,6 +127,7 @@ pub(crate) fn apply(
                 location: None,
             });
             report.reason = Some(reason);
+            report.hit_limit = is_limit;
         }
     }
     report
@@ -415,6 +436,235 @@ export default { plugins: [{
                 files(dir.path()).keys()
             );
         }
+    }
+
+    /// The routes of the fixture in `root`, which has to execute, each with its component.
+    fn executed_routes(root: &Path) -> Vec<String> {
+        let entry = Path::new("src/main.tsx");
+        let mut model = dui_lang_typescript::extract(root, entry).expect("static extraction");
+        let report = apply(root, root, entry, &mut model);
+        assert!(report.executed, "execution failed: {:?}", report.reason);
+        let screens = model.screens.into_iter();
+        let mut routes: Vec<_> = screens
+            .filter_map(|screen| Some(format!("{} {:?}", screen.route?, screen.component)))
+            .collect();
+        routes.sort_unstable();
+        routes
+    }
+
+    /// With pnpm a project can import only what it lists.
+    #[test]
+    fn a_router_behind_the_package_that_the_project_lists_is_found() {
+        let dir = tempfile::tempdir().expect("fixture");
+        let root = dir.path();
+        if !write_router_fixture(root, true) {
+            eprintln!("skipping router build test: repository Vite dependency is not installed");
+            return;
+        }
+        let expected = executed_routes(root);
+        let listed = root.join("node_modules/react-router-dom");
+        std::fs::create_dir_all(listed.join("node_modules")).expect("package");
+        std::fs::rename(
+            root.join("node_modules/react-router"),
+            listed.join("node_modules/react-router"),
+        )
+        .expect("hidden router");
+        let package = r#"{"name":"react-router-dom","type":"module","exports":"./index.mjs"}"#;
+        std::fs::write(listed.join("package.json"), package).expect("manifest");
+        std::fs::write(listed.join("index.mjs"), "export * from 'react-router';").expect("entry");
+        for file in ["src/main.tsx", "src/router.tsx"] {
+            let source = std::fs::read_to_string(root.join(file)).expect("source");
+            let source = source.replace("\"react-router\"", "\"react-router-dom\"");
+            std::fs::write(root.join(file), source).expect("source");
+        }
+        assert_eq!(executed_routes(root), expected);
+    }
+
+    /// The build for the routes has no page and no other output of the application.
+    #[test]
+    fn output_steps_of_the_projects_plugins_do_not_run_and_their_modules_stay() {
+        let dir = tempfile::tempdir().expect("fixture");
+        let root = dir.path();
+        if !write_router_fixture(root, true) {
+            eprintln!("skipping router build test: repository Vite dependency is not installed");
+            return;
+        }
+        let expected = executed_routes(root);
+        let router = root.join("src/router.tsx");
+        let source = std::fs::read_to_string(&router).expect("router");
+        let source = source.replace("\"./helpers\"", "\"virtual:helpers\"");
+        std::fs::write(router, source).expect("router");
+        std::fs::remove_file(root.join("src/helpers.tsx")).expect("helpers");
+        std::fs::write(
+            root.join("vite.config.mjs"),
+            r#"const missing = (name) => () => { throw Error(`${name} requires the built index.html`); };
+class OnItsClass {
+  name = "on-its-class";
+  closeBundle() { missing("closeBundle of a class")(); }
+}
+export default {
+  plugins: [
+    { name: "service-worker", generateBundle: { order: "post", handler: missing("generateBundle") } },
+    [Promise.resolve([{ name: "report", writeBundle: missing("writeBundle") }]), false],
+    { name: "closes", closeBundle: missing("closeBundle") },
+    new OnItsClass(),
+    {
+      name: "own-module",
+      resolveId: (id) => id === "virtual:helpers" ? "\0virtual:helpers" : null,
+      load: (id) => id === "\0virtual:helpers"
+        ? "export const routeElement = (element) => element;" : null,
+    },
+  ],
+  build: { rollupOptions: { plugins: [{ name: "late", closeBundle: missing("a late closeBundle") }] } },
+};
+"#,
+        )
+        .expect("config");
+        assert_eq!(executed_routes(root), expected);
+    }
+
+    /// A plugin can build a file of the project that never runs in the page, such as a service
+    /// worker. The lazy routes are read after all files.
+    #[test]
+    fn a_file_that_cannot_run_in_the_page_keeps_the_lazy_routes() {
+        let dir = tempfile::tempdir().expect("fixture");
+        let root = dir.path();
+        if !write_router_fixture(root, true) {
+            eprintln!("skipping router build test: repository Vite dependency is not installed");
+            return;
+        }
+        let expected = executed_routes(root);
+        std::fs::write(
+            root.join("src/worker.ts"),
+            "export const cache = caches.of.the.worker;\n",
+        )
+        .expect("worker");
+        std::fs::write(
+            root.join("vite.config.mjs"),
+            r#"export default { plugins: [{
+  name: "service-worker",
+  buildStart() {
+    this.emitFile({ type: "chunk", id: "./src/worker.ts", fileName: "worker.js" });
+  },
+}] };
+"#,
+        )
+        .expect("config");
+        assert_eq!(executed_routes(root), expected);
+    }
+
+    /// React renders after the modules have run, and only then does the component of a router give
+    /// its routes.
+    #[test]
+    fn a_router_that_renders_later_loads_its_lazy_pages() {
+        let dir = tempfile::tempdir().expect("fixture");
+        let root = dir.path();
+        if !write_router_fixture(root, true) {
+            eprintln!("skipping router build test: repository Vite dependency is not installed");
+            return;
+        }
+        let write = |file: &str, text: &str| std::fs::write(root.join(file), text).expect("source");
+        let client = "node_modules/react-dom/client.mjs";
+        let at_once = std::fs::read_to_string(root.join(client)).expect("client");
+        let later = at_once.replace("      render();", "      setTimeout(render, 5);");
+        assert_ne!(later, at_once);
+        write(client, &later);
+        write(
+            "src/main.tsx",
+            r#"import { createRoot } from "react-dom/client";
+import App from "./App";
+createRoot(document.getElementById("root")!).render(<App />);
+"#,
+        );
+        write(
+            "src/App.tsx",
+            r#"import { lazy } from "react";
+import { BrowserRouter, Route, Routes } from "react-router";
+const Live = lazy(() => import("./Live"));
+const Review = lazy(() => import("./Review"));
+const Guard = () => <p>Sign in first</p>;
+export default function App() {
+  return (
+    <BrowserRouter>
+      <Routes>
+        <Route element={<Guard />}>
+          <Route index element={<Live />} />
+          <Route path="/review" element={<Review />} />
+        </Route>
+      </Routes>
+    </BrowserRouter>
+  );
+}
+"#,
+        );
+        for page in ["Live", "Review"] {
+            let text = format!("export default function {page}() {{ return <h1>{page}</h1>; }}");
+            write(&format!("src/{page}.tsx"), &text);
+        }
+        let entry = Path::new("src/main.tsx");
+        let mut model = dui_lang_typescript::extract(root, entry).expect("static extraction");
+        let report = apply(root, root, entry, &mut model);
+        assert!(report.executed, "execution failed: {:?}", report.reason);
+        let mut found: Vec<_> = (model.screens.iter())
+            .filter_map(|screen| Some((screen.route.as_deref()?, screen.component.as_str())))
+            .collect();
+        found.sort_unstable();
+        let expected = [
+            ("/", "src/Live.tsx#Live"),
+            ("/review", "src/Review.tsx#Review"),
+        ];
+        assert_eq!(found, expected, "diagnostics: {:#?}", model.diagnostics);
+    }
+
+    /// A compiler among the plugins can take most of the time of a build. The file list of the first
+    /// build is all that the second one adds.
+    #[test]
+    fn the_second_build_converts_no_file_again() {
+        let dir = tempfile::tempdir().expect("fixture");
+        let root = dir.path();
+        if !write_router_fixture(root, true) {
+            eprintln!("skipping router build test: repository Vite dependency is not installed");
+            return;
+        }
+        let expected = executed_routes(root);
+        std::fs::write(
+            root.join("vite.config.mjs"),
+            r#"import { Worker } from "node:worker_threads";
+const converted = globalThis.converted ??= new Set();
+const notes = new Map();
+export default { plugins: [
+  {
+    name: "slow-compiler",
+    enforce: "pre",
+    // Its last step would stop this thread.
+    buildStart() { this.worker = new Worker("setInterval(() => {}, 1000)", { eval: true }); },
+    closeBundle() { this.worker.terminate(); },
+    transform: { filter: { id: /[/]src[/]/ }, async handler(code, id) {
+      if (converted.has(id)) throw Error(`${id} was converted again`);
+      converted.add(id);
+      return { code: `${code}\n;`, map: null };
+    } },
+  },
+  {
+    name: "notes-what-it-loads",
+    enforce: "pre",
+    transform(code, id) {
+      if (!id.endsWith("/src/router.tsx")) return null;
+      notes.set("note", "export const note = true;");
+      return `import "virtual:note";\n${code}`;
+    },
+    resolveId: (id) => id === "virtual:note" ? "\0virtual:note" : null,
+    load(id) {
+      if (id !== "\0virtual:note") return null;
+      if (!notes.has("note")) throw Error("the note is missing");
+      return notes.get("note");
+    },
+  },
+] };
+"#,
+        )
+        .expect("config");
+        assert_eq!(executed_routes(root), expected);
     }
 
     #[test]
