@@ -367,8 +367,7 @@ function roleScene(role: string): SceneNode {
     return scene;
   }
   // A button puts its one line in the middle, which two lines would fill.
-  if (role === "button")
-    return boxScene({ targetRole: role, targetTag: "div", targetText: "Ag" });
+  if (role === "button") return boxScene({ targetRole: role, targetTag: "div", targetText: "Ag" });
   return boxScene({ targetRole: role, targetTag: role === "container" ? "span" : "div" });
 }
 
