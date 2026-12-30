@@ -334,6 +334,9 @@ fn the_history_keeps_its_states() {
 fn an_api_that_is_not_built_has_no_number() {
     start("");
     assert!(members::describe().contains("F\tDocument\tcreateRange\t-1\t"));
+    let number = |name| members::find("Element", name).map(|at| format!("{at:?}"));
+    assert_ne!(number("innerHTML"), number("innerHTML="));
+    assert!(members::find("Element", "localName=").is_err());
     let error = members::find("Document", "createRange").expect_err("no function");
     assert_eq!(error, "the Rust DOM has no Document.createRange");
 }

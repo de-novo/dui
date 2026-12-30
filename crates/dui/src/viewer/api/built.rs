@@ -130,7 +130,7 @@ fn local_selection(
 
 /// Answers when freshness changes or a queued built picture becomes available.
 pub(super) fn answer(request: &Request, state: &SharedState) -> Result<Response, Response> {
-    let (_, archive) = find_run(&mut *lock(state)?, request.given("run"))
+    let (key, archive) = find_run(&mut *lock(state)?, request.given("run"))
         .ok_or_else(|| Response::error(404, "run-not-found"))?;
     let meta = read_optional_json(&archive.join("snapshot.json"));
     let project = resolve_project_path(meta.as_ref());
@@ -180,7 +180,10 @@ pub(super) fn answer(request: &Request, state: &SharedState) -> Result<Response,
         } else {
             None
         };
-        let hash = sha256_hex(&json!([reason, update]).to_string());
+        // After a save nothing asks the session for a picture, but it still follows the routes.
+        let session = lock(state)?.hot_sessions.opened(&key);
+        let routes = session.and_then(|session| session.routes_note());
+        let hash = sha256_hex(&json!([reason, update, routes]).to_string());
         let revision = u64::from_str_radix(&hash[..13], 16).unwrap_or_default();
         if since != Some(revision) || Instant::now() + LOOK > deadline {
             let mut screens = Vec::new();
@@ -201,7 +204,7 @@ pub(super) fn answer(request: &Request, state: &SharedState) -> Result<Response,
             }
             return Ok(Response::json(
                 200,
-                &json!({"status":"ok","revision":revision,"screens":screens}),
+                &json!({"status":"ok","revision":revision,"screens":screens,"routes":routes}),
             ));
         }
         if let Some((service, before)) = waiter {
@@ -217,13 +220,15 @@ mod tests {
     use crate::viewer::{
         assets::ViewerAssets,
         run_list::{list_archives, sha256_hex},
+        sessions::start_hot_session,
         test_support::{get, state},
     };
     use serde_json::{Value, json};
     use std::{
         fs::{self, File},
         path::Path,
-        time::{Duration, SystemTime},
+        thread,
+        time::{Duration, Instant, SystemTime},
     };
 
     fn write(path: &Path, text: &str, age: u64) {
@@ -273,6 +278,57 @@ mod tests {
             second["screens"][1],
             json!({"screen": "/about", "condition": "unbuilt", "reason": reason})
         );
+    }
+
+    #[test]
+    fn a_save_after_the_build_still_says_that_the_routes_may_be_old() {
+        let folder = tempfile::tempdir().expect("folder");
+        let root = folder.path().canonicalize().expect("root");
+        let (app, run) = (root.join("app"), root.join("run"));
+        let source = "export default function App() { return <p>one</p>; }";
+        write(&app.join("package.json"), "{}", 90);
+        write(&app.join("src/App.tsx"), source, 90);
+        let made = SystemTime::now() - Duration::from_secs(70);
+        let made = made.duration_since(SystemTime::UNIX_EPOCH).expect("time");
+        let meta = json!({"worktree": app, "timestampMs": made.as_millis() as u64});
+        write(&run.join("snapshot.json"), &meta.to_string(), 70);
+        let graph = json!({"sourceEntry": "src/App.tsx",
+            "screenDiscovery": {"routeExecution": {"executed": true}}});
+        write(&run.join("graph.json"), &graph.to_string(), 70);
+        let at = json!({"file": "src/App.tsx", "line": 1, "column": 1, "start": 0, "end": 1});
+        let model = json!({
+            "schemaVersion": 1,
+            "extractor": {"name": "dui-lang-typescript", "version": "0"},
+            "files": [{"path": "src/App.tsx", "language": "typescript", "sha256": "0".repeat(64)}],
+            "screens": [{"id": "/", "name": "Home", "route": "/", "component": "src/App.tsx#App",
+                "origin": "syntax", "location": at}],
+            "components": [{"id": "src/App.tsx#App", "name": "App", "location": at,
+                "root": {"kind": "fragment", "id": "root", "location": at, "children": []}}],
+        });
+        write(&run.join("source-model.json"), &model.to_string(), 70);
+
+        let state = state(vec![run.clone()]);
+        let key = sha256_hex(&run.to_string_lossy());
+        let session = start_hot_session(&run, false);
+        assert!(session.is_ok());
+        let slot = state.lock().expect("state").hot_sessions.reserve(&key);
+        assert!(slot.set(session).is_ok());
+        let path = format!("/api/live?run={key}&screen=%2F&width=390&height=844");
+        let until = Instant::now() + Duration::from_secs(10);
+        let answer_with = |status: &str| loop {
+            let answer = get(&state, &ViewerAssets::EmbeddedGpui, &path);
+            let (_, body) = answer.split_once("\r\n\r\n").expect("body");
+            let body: Value = serde_json::from_str(body).unwrap_or_else(|_| panic!("{answer}"));
+            if body["routes"]["status"] == status {
+                break body;
+            }
+            assert!(Instant::now() < until, "{body}");
+            thread::sleep(Duration::from_millis(20));
+        };
+        answer_with("unconfirmed");
+        write(&app.join("src/App.tsx"), &source.replace("one", "two"), 60);
+        let saved = answer_with("old");
+        assert_eq!(saved["screens"][0]["condition"], "unbuilt");
     }
 
     #[test]
