@@ -16,12 +16,7 @@ use crate::{
     provenance::{self, Provenance},
 };
 use serde_json::{Value, json};
-use std::{
-    collections::HashMap,
-    fs,
-    io::Write,
-    path::{self, Path},
-};
+use std::{collections::HashMap, fs, io::Write, path};
 
 fn fallback(value: &Value, default: &str) -> String {
     if value.is_null() {
@@ -116,7 +111,7 @@ pub fn run(args: &[String], out: &mut impl Write) -> Result<u8> {
         .ok_or_else(|| format!("component not found: {}", options.component))?;
     let color = scheme(&chrome, options.get("color-scheme"));
     let axes = ["width", "height"];
-    let size = std::array::from_fn(|i| {
+    let size: [f64; 2] = std::array::from_fn(|i| {
         options
             .get(axes[i])
             .map(js::parse_number)
