@@ -15,7 +15,7 @@ fn turn() {
 }
 
 #[test]
-fn a_frame_loads_once_when_it_enters_the_document() {
+fn a_frame_loads_when_it_enters_the_document() {
     start(r#"<div id="root"></div><div id="host"></div>"#);
     let part = id(call(DOCUMENT, "createElement", &["div".into()]));
     set(
@@ -33,6 +33,10 @@ fn a_frame_loads_once_when_it_enters_the_document() {
     set(query("#root"), "title", "Video".into());
     turn();
     assert_eq!(calls(), "");
+    // Chrome 159 loads it again when it moves.
+    call(query("#host"), "append", &[Value::Object(part)]).expect("a move");
+    turn();
+    assert_eq!(calls(), format!("{NOTES}:load"));
     assert_eq!(get(frame, "src").text(), "https://video.test/1");
 }
 

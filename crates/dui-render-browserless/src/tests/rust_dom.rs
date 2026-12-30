@@ -844,30 +844,54 @@ fn a_popover_says_that_it_opened_before_a_later_timer_runs() {
     );
 }
 
+/// The memo of memos `/explore` that shows a video.
+const VIDEO: &str = r#"
+    const root = document.getElementById("root");
+    root.innerHTML = "<p>Watch this:</p><div></div><p>Later.</p>";
+    const block = root.children[1];
+    const part = document.createElement("div");
+    part.innerHTML = `<iframe width="560" height="315" src="https://www.youtube.com/embed/1" title="Video" allowfullscreen></iframe>`;
+    const frame = part.firstChild;
+    const heard = [];
+    frame.addEventListener("load", () => heard.push("load"));
+    const turn = () => new Promise((go) => setTimeout(go, 20));
+"#;
+
 #[test]
-fn a_click_puts_a_video_in_the_page() {
-    let video = r#"
-        const root = document.getElementById("root");
-        root.innerHTML = "<button>Play</button><p>Loading</p>";
-        const [button, line] = root.children;
-        button.addEventListener("click", () => {
-            const frame = document.createElement("iframe");
-            Object.assign(frame, { width: 560, height: 315, title: "Play", allowFullscreen: true });
-            frame.addEventListener("load", () => line.remove());
-            frame.src = "https://video.test/embed/1?autoplay=1";
-            root.append(frame);
-            frame.focus();
-        });
-        button.click();
-    "#;
-    let result = page(video, json!({})).expect("a video");
+fn a_memo_shows_the_box_of_its_video() {
+    let script = format!(
+        r#"{VIDEO}
+        await turn();
+        heard.push("in");
+        block.append(frame);
+        await turn();
+        await turn();
+        // Chrome 159 loads a frame again when it moves.
+        heard.push("moved");
+        root.append(frame);
+        await turn();
+        block.textContent = heard.join();"#
+    );
+    let result = page(&script, json!({})).expect("a memo");
     let html = result["html"].as_str().expect("markup");
-    let shown = r#"<button>Play</button><iframe width="560" height="315" title="Play" allowfullscreen="" src="https://video.test/embed/1?autoplay=1"></iframe></div>"#;
+    let shown = r#"<div>in,load,moved,load</div><p>Later.</p><iframe width="560" height="315" src="https://www.youtube.com/embed/1" title="Video" allowfullscreen=""></iframe></div>"#;
     assert!(html.contains(shown), "{html}");
-    for part in ["contentWindow", "contentDocument"] {
-        let script = format!("{video} root.lastChild.{part};");
-        let error = page(&script, json!({})).expect_err("no window");
-        let own = format!("the Rust DOM has no HTMLIFrameElement.{part}");
-        assert!(error.contains(&own), "{error}");
-    }
+    let root = &result["tree"]["children"][1]["children"][0];
+    let frame = &root["children"][3];
+    assert_eq!(frame["tag"], "iframe", "{root}");
+    assert_eq!(frame["attributes"]["width"], "560", "{frame}");
+    assert_eq!(frame["attributes"]["height"], "315", "{frame}");
+    assert!(frame["children"].as_array().is_none_or(Vec::is_empty));
+}
+
+#[test]
+fn a_page_that_reads_the_window_of_a_frame_ends_with_its_name() {
+    let script = format!("{VIDEO} block.append(frame); frame.contentWindow;");
+    fails(&script, "HTMLIFrameElement.contentWindow");
+}
+
+#[test]
+fn a_page_that_reads_the_document_of_a_frame_ends_with_its_name() {
+    let script = format!("{VIDEO} block.append(frame); frame.contentDocument;");
+    fails(&script, "HTMLIFrameElement.contentDocument");
 }
