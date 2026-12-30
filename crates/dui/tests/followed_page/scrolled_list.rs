@@ -10,7 +10,8 @@ document.querySelector('main').appendChild(list);
 globalThis.add = (count) => {
   for (let at = 0; at < count; at++) {
     const row = document.createElement('div');
-    row.style.height = '60px';
+    // A page on which nothing can be seen gets no picture.
+    row.style.cssText = 'height:60px;background:#dddddd';
     list.appendChild(row);
   }
   list.scrollTo({ top: list.scrollHeight, behavior: 'instant' });
