@@ -3,6 +3,7 @@
 import { followMode } from "../host/options.mts";
 import { wallClockNow } from "../host/wall-clock.mts";
 import { connections, serverGreets, takeServerEvents } from "../network/live-connections.mts";
+import { servedInputs, type ServedInput } from "../network/served-inputs.mts";
 import { noteStyleInputChange } from "../time/instant-host.mts";
 import { allowAnimationsAgain } from "../time/opacity.mts";
 import { settleAgain } from "../time/time-states.mts";
@@ -26,6 +27,9 @@ export function serverReloads(): boolean {
   return reloads;
 }
 
+/** What the page had loaded before it heard its server for the first time while it opened. */
+export let inputsBeforeWords: ServedInput[] | undefined;
+
 export async function takeOpeningWords(progress: Progress) {
   if (connections.opened === 0) return;
   forgetReload();
@@ -34,6 +38,7 @@ export async function takeOpeningWords(progress: Progress) {
     const started = wallClockNow();
     if (!(await serverGreets(waited, batches))) return;
     waited += wallClockNow() - started;
+    inputsBeforeWords ??= servedInputs();
     await takeWords();
     await settleDocument(progress);
   }
