@@ -1,42 +1,11 @@
-# Pictures of three pages with components in shadow trees: the browser viewer, dui desktop and Chrome.
-export CARGO_PROFILE_DEV_DEBUG=0 CARGO_TERM_COLOR=never; R=$PWD; W=$HOME/work; mkdir -p "$W/pages"; cd "$W"
-sudo apt-get install -y -q --no-install-recommends mesa-vulkan-drivers fonts-noto-color-emoji >/dev/null 2>&1
-mkdir trunk; curl -fsSL --retry 3 https://github.com/trunk-rs/trunk/releases/download/v0.22.2/trunk-x86_64-unknown-linux-gnu.tar.gz -o trunk.tgz
-echo '26fca8a9952e46cd7d8b8b9a2e2c1786c090fc14b8e10b6678ab4d0f9f1a385f  trunk.tgz' | sha256sum -c -; tar -xzf trunk.tgz -C trunk trunk; export PATH=$W/trunk:$PATH
-( git clone -q --filter=blob:none https://github.com/usememos/memos.git memos; cd memos; git checkout -q 953676f08144512d293696ce1828a09d568a6a61; cd web
-  npx -y pnpm@11.0.1 install --frozen-lockfile >"$W/pnpm.txt" 2>&1 && npx -y pnpm@11.0.1 build >>"$W/pnpm.txt" 2>&1; cp -r dist "$W/pages/memos" ) & memos=$!
-( mkdir sl; cd sl; npm pack -s @shoelace-style/shoelace@2.20.1 >/dev/null; tar -xzf *.tgz; mkdir -p "$W/pages/card"; cp -r package/cdn "$W/pages/card/shoelace" ) & card=$!
-cd "$R"; export DUI_GPUI_WEB_DIR=$R/adapters/render-gpui/target/web
-( cargo build --locked --manifest-path apps/desktop/Cargo.toml >"$W/desktop.txt" 2>&1 || { tail -40 "$W/desktop.txt"; exit 1; } ) & desk=$!
-cargo build --locked -p dui 2>&1 | tail -3
-cargo run --locked -q -p dui-check -- gpui-web-build --viewer 2>&1 | tail -3
-wait $desk; wait $memos || { tail -30 "$W/pnpm.txt"; exit 1; }; wait $card
-D=$R/target/debug/dui; DD=$(ls "$R"/apps/desktop/target/debug/dui-desktop); export DUI_DESKTOP_BIN=$DD DUI_CHROMIUM=$(command -v google-chrome); $D --version
-cd "$W"; cp "$R/adapters/render-gpui/scripts/chromium.mts" .
-echo aW1wb3J0IGZzIGZyb20gIm5vZGU6ZnMiOwppbXBvcnQgeyBsYXVuY2hDaHJvbWUgfSBmcm9tICIuL2Nocm9taXVtLm10cyI7CmNvbnN0IFt1cmwsIG91dCwgY2xpY2ssIHNpemUgPSAiMTQ0MHg5MjAiXSA9IHByb2Nlc3MuYXJndi5zbGljZSgyKTsKY29uc3QgeyBjaHJvbWUsIGNhbGwgfSA9IGF3YWl0IGxhdW5jaENocm9tZSguLi4oc2l6ZS5zcGxpdCgieCIpLm1hcChOdW1iZXIpIGFzIFtudW1iZXIsIG51bWJlcl0pKTsKY29uc3Qgc2hvdCA9IGFzeW5jIChuYW1lOiBzdHJpbmcpID0+IGZzLndyaXRlRmlsZVN5bmMobmFtZSwgQnVmZmVyLmZyb20oKChhd2FpdCBjYWxsKCJQYWdlLmNhcHR1cmVTY3JlZW5zaG90IiwgeyBmb3JtYXQ6ICJwbmciIH0pKSBhcyB7IGRhdGE6IHN0cmluZyB9KS5kYXRhLCAiYmFzZTY0IikpOwpjb25zdCByZXN0ID0gKG1zOiBudW1iZXIpID0+IG5ldyBQcm9taXNlKChkb25lKSA9PiBzZXRUaW1lb3V0KGRvbmUsIG1zKSk7CmF3YWl0IGNhbGwoIlBhZ2UubmF2aWdhdGUiLCB7IHVybCB9KTsgYXdhaXQgcmVzdCgxMjAwMCk7IAppZiAoY2xpY2spIHsgZm9yIChjb25zdCBhdCBvZiBjbGljay5zcGxpdCgiOyIpKSB7IGNvbnN0IFt4LCB5XSA9IGF0LnNwbGl0KCIsIikubWFwKE51bWJlcik7CiAgZm9yIChjb25zdCB0eXBlIG9mIFsibW91c2VNb3ZlZCIsICJtb3VzZVByZXNzZWQiLCAibW91c2VSZWxlYXNlZCJdKSBhd2FpdCBjYWxsKCJJbnB1dC5kaXNwYXRjaE1vdXNlRXZlbnQiLCB7IHR5cGUsIHgsIHksIGJ1dHRvbjogdHlwZSA9PT0gIm1vdXNlTW92ZWQiID8gIm5vbmUiIDogImxlZnQiLCBjbGlja0NvdW50OiAxIH0pOwogIGF3YWl0IHJlc3QoMTUwMCk7IGF3YWl0IHNob3Qob3V0LnJlcGxhY2UoIi5wbmciLCAiLW1lbnUucG5nIikpOyB9IGF3YWl0IHJlc3QoMTQwMDApOyB9CmF3YWl0IHNob3Qob3V0KTsgY2hyb21lLmtpbGwoKTsgcHJvY2Vzcy5leGl0KDApOwo= | base64 -d >view.mts; echo aW1wb3J0IGZzIGZyb20gIm5vZGU6ZnMiOwppbXBvcnQgeyBsYXVuY2hDaHJvbWUgfSBmcm9tICIuL2Nocm9taXVtLm10cyI7CmNvbnN0IFtzaXplLCBvdXQsIHVybF0gPSBwcm9jZXNzLmFyZ3Yuc2xpY2UoMik7CmNvbnN0IFt3LCBoXSA9IHNpemUuc3BsaXQoIngiKS5tYXAoTnVtYmVyKTsKY29uc3QgeyBjaHJvbWUsIGNhbGwgfSA9IGF3YWl0IGxhdW5jaENocm9tZSh3LCBoKTsKLy8gVGhlIHNhbWUgZml4ZWQgY2xvY2sgYXMgdGhlIHdvcmtlci4KYXdhaXQgY2FsbCgiUGFnZS5hZGRTY3JpcHRUb0V2YWx1YXRlT25OZXdEb2N1bWVudCIsIHsgc291cmNlOiBge2NvbnN0IEQ9RGF0ZSxvPTE3MzU2ODk2MDAwMDAtRC5ub3coKTsKZ2xvYmFsVGhpcy5EYXRlPWNsYXNzIGV4dGVuZHMgRHtjb25zdHJ1Y3RvciguLi5hKXthLmxlbmd0aD9zdXBlciguLi5hKTpzdXBlcihELm5vdygpK28pfXN0YXRpYyBub3coKXtyZXR1cm4gRC5ub3coKStvfX19YCB9KTsKYXdhaXQgY2FsbCgiUGFnZS5uYXZpZ2F0ZSIsIHsgdXJsOiB1cmwgfSk7CmF3YWl0IG5ldyBQcm9taXNlKChkb25lKSA9PiBzZXRUaW1lb3V0KGRvbmUsIDcwMDApKTsKY29uc3Qgc2hvdCA9IChhd2FpdCBjYWxsKCJQYWdlLmNhcHR1cmVTY3JlZW5zaG90IiwgeyBmb3JtYXQ6ICJwbmciIH0pKSBhcyB7IGRhdGE6IHN0cmluZyB9Owpmcy53cml0ZUZpbGVTeW5jKG91dCwgQnVmZmVyLmZyb20oc2hvdC5kYXRhLCAiYmFzZTY0IikpOwpjb25zdCByID0gYXdhaXQgY2FsbCgiUnVudGltZS5ldmFsdWF0ZSIsIHsgcmV0dXJuQnlWYWx1ZTogdHJ1ZSwgZXhwcmVzc2lvbjogIkpTT04uc3RyaW5naWZ5KFsuLi5kb2N1bWVudC5xdWVyeVNlbGVjdG9yQWxsKCdyZWxhdGl2ZS10aW1lJyldLm1hcChlPT5bZS5zaGFkb3dSb290LnRleHRDb250ZW50LGUuZ2V0Qm91bmRpbmdDbGllbnRSZWN0KCkudG9KU09OKCldKSkiIH0pOwpjb25zb2xlLmxvZyhzaXplLCBKU09OLnN0cmluZ2lmeSgociBhcyBhbnkpLnJlc3VsdC52YWx1ZSkpOwpjaHJvbWUua2lsbCgpOyBwcm9jZXNzLmV4aXQoMCk7Cg== | base64 -d >chrome.mts; echo PHNjcmlwdD5pZihsb2NhdGlvbi5wYXRobmFtZSE9PSIvZXhwbG9yZSIpaGlzdG9yeS5yZXBsYWNlU3RhdGUobnVsbCwiIiwiL2V4cGxvcmUiKTt7Y29uc3QgUj17IkF1dGhTZXJ2aWNlL1JlZnJlc2hUb2tlbiI6ICJDZ3RoWVdFdVltSmlMbU5qWXhJR0NJQ3UxN3NHIiwgIkF1dGhTZXJ2aWNlL0dldEN1cnJlbnRVc2VyIjogIkNpd0tDblZ6WlhKekwyMXBibUVTQkcxcGJtRWFCRTFwYm1GQUFrZ0JVZ1lJZ0wzM3R3WmFCZ2lBdmZlM0JnPT0iLCAiSW5zdGFuY2VTZXJ2aWNlL0dldEluc3RhbmNlUHJvZmlsZSI6ICJDZ1l3TGpNd0xqQWlBRG9zQ2dwMWMyVnljeTl0YVc1aEVnUnRhVzVoR2dSTmFXNWhRQUpJQVZJR0NJQzk5N2NHV2dZSWdMMzN0d1k9IiwgIkluc3RhbmNlU2VydmljZS9CYXRjaEdldEluc3RhbmNlU2V0dGluZ3MiOiAiQ2gwS0dXbHVjM1JoYm1ObEwzTmxkSFJwYm1kekwwZEZUa1ZTUVV3U0FBPT0iLCAiSW5zdGFuY2VTZXJ2aWNlL0dldEluc3RhbmNlU2V0dGluZyI6ICJDaGxwYm5OMFlXNWpaUzl6WlhSMGFXNW5jeTlIUlU1RlVrRk1FZ0E9IiwgIk1lbW9TZXJ2aWNlL0xpc3RNZW1vcyI6ICJDbkFLQ0cxbGJXOXpMMjB4RWdwMWMyVnljeTl0YVc1aEloOVhZWFJsY2lCMGFHVWdjR3hoYm5SeklHOXVJSFJvWlNCaVlXeGpiMjU1TUFNNEFYSUFlaDlYWVhSbGNpQjBhR1VnY0d4aGJuUnpJRzl1SUhSb1pTQmlZV3hqYjI1NWdnRUdDT0RTMGJzR2lnRUdDT0RTMGJzR0NtZ0tDRzFsYlc5ekwyMHlFZ3AxYzJWeWN5OXRhVzVoSWh0Q2IyOXJJSFJvWlNCMGNtRnBiaUIwYnlBcUtrSjFjMkZ1S2lvd0F6Z0JjZ0I2RzBKdmIyc2dkR2hsSUhSeVlXbHVJSFJ2SUNvcVFuVnpZVzRxS29JQkJnaUFvc0s3Qm9vQkJnaUFvc0s3Qmc9PSIsICJVc2VyU2VydmljZS9CYXRjaEdldFVzZXJzIjogIkNpd0tDblZ6WlhKekwyMXBibUVTQkcxcGJtRWFCRTFwYm1GQUFrZ0JVZ1lJZ0wzM3R3WmFCZ2lBdmZlM0JnPT0iLCAiVXNlclNlcnZpY2UvR2V0VXNlciI6ICJDZ3AxYzJWeWN5OXRhVzVoRWdSdGFXNWhHZ1JOYVc1aFFBSklBVklHQ0lDOTk3Y0dXZ1lJZ0wzM3R3WT0ifTt3aW5kb3cuX19hc2tlZD1bXTt3aW5kb3cuZmV0Y2g9YXN5bmMoaSxvKT0+e2NvbnN0IHU9U3RyaW5nKGkmJmkudXJsfHxpKSxrPXUuc3BsaXQoIm1lbW9zLmFwaS4iKVsxXXx8dTtfX2Fza2VkLnB1c2goayk7CmlmKGsgaW4gUilyZXR1cm4gbmV3IFJlc3BvbnNlKFVpbnQ4QXJyYXkuZnJvbShhdG9iKFJba10pLGM9PmMuY2hhckNvZGVBdCgwKSkse3N0YXR1czoyMDAsaGVhZGVyczp7ImNvbnRlbnQtdHlwZSI6ImFwcGxpY2F0aW9uL3Byb3RvIn19KTsKcmV0dXJuIG5ldyBSZXNwb25zZShuZXcgVWludDhBcnJheSgwKSx7c3RhdHVzOjIwMCxoZWFkZXJzOnsiY29udGVudC10eXBlIjoiYXBwbGljYXRpb24vcHJvdG8ifX0pfTsKZG9jdW1lbnQuYWRkRXZlbnRMaXN0ZW5lcigiRE9NQ29udGVudExvYWRlZCIsKCk9PnNldFRpbWVvdXQoKCk9PmRvY3VtZW50LmRvY3VtZW50RWxlbWVudC5zZXRBdHRyaWJ1dGUoImRhdGEtYXNrZWQiLF9fYXNrZWQuam9pbigiICIpKSwzMDAwKSl9PC9zY3JpcHQ+ | base64 -d >script.html; echo PCFkb2N0eXBlIGh0bWw+CjxodG1sIGxhbmc9ImVuIj48aGVhZD48bWV0YSBjaGFyc2V0PSJ1dGYtOCI+PHRpdGxlPlNob3A8L3RpdGxlPgo8bGluayByZWw9InN0eWxlc2hlZXQiIGhyZWY9Ii4vc2hvZWxhY2UvdGhlbWVzL2xpZ2h0LmNzcyI+CjxzdHlsZT5ib2R5e21hcmdpbjoyNHB4O2ZvbnQtZmFtaWx5OnNhbnMtc2VyaWZ9c2wtY2FyZHt3aWR0aDozMjBweH08L3N0eWxlPjwvaGVhZD4KPGJvZHk+PGgxPk9yZGVyIDEwMjQ8L2gxPjxzbC1jYXJkIGlkPSJvcmRlciI+WW91ciBvcmRlciBpcyByZWFkeS48L3NsLWNhcmQ+CjxzY3JpcHQgdHlwZT0ibW9kdWxlIj4KaW1wb3J0ICIuL3Nob2VsYWNlL2NvbXBvbmVudHMvY2FyZC9jYXJkLmpzIjsKY29uc3QgY2FyZCA9IGRvY3VtZW50LnF1ZXJ5U2VsZWN0b3IoIiNvcmRlciIpOwphd2FpdCBjYXJkLnVwZGF0ZUNvbXBsZXRlOwovLyBUaGUgdG90YWwgY29tZXMgbGF0ZXIsIGFzIGZyb20gYSBzZXJ2ZXIuCnNldFRpbWVvdXQoKCkgPT4gewogIGNvbnN0IHRvdGFsID0gZG9jdW1lbnQuY3JlYXRlRWxlbWVudCgiZGl2Iik7CiAgdG90YWwuc2xvdCA9ICJmb290ZXIiOwogIHRvdGFsLnRleHRDb250ZW50ID0gIlRvdGFsOiA0MiBFVVIiOwogIGNhcmQuYXBwZW5kKHRvdGFsKTsKfSwgNTApOwovLyBUaGUgc2FtZSBjYXJkIHdpdGhvdXQgdGhlIGNvbW1lbnRzIHRoYXQgTGl0IHdyaXRlcy4Kc2V0VGltZW91dCgoKSA9PiB7CiAgY29uc3Qgd2FsayA9IGRvY3VtZW50LmNyZWF0ZVRyZWVXYWxrZXIoY2FyZC5zaGFkb3dSb290LCBOb2RlRmlsdGVyLlNIT1dfQ09NTUVOVCksIGZvdW5kID0gW107CiAgd2hpbGUgKHdhbGsubmV4dE5vZGUoKSkgZm91bmQucHVzaCh3YWxrLmN1cnJlbnROb2RlKTsKICBmb3IgKGNvbnN0IGNvbW1lbnQgb2YgZm91bmQpIGNvbW1lbnQucmVtb3ZlKCk7Cn0sIDEwMCk7Cjwvc2NyaXB0PjwvYm9keT48L2h0bWw+Cg== | base64 -d >pages/card/index.html
-python3 - <<'P'
-p='pages/memos/index.html'; s=open(p).read(); open(p,'w').write(s.replace('<head>','<head>'+open('script.html').read(),1))
-P
-p=47350
-for n in card memos; do p=$((p+1)); H=$W/home-$n; mkdir -p "$H"
-  ( cd pages/$n; HOME=$H timeout 120 $D map . --html-dir . --direct-only >"$OUT/map-$n.txt" 2>&1 ) || true
-  run=$(dirname "$(find "$H" -name source-model.json | head -1)")
-  HOME=$H timeout 900 $D open "$run" --port $p --no-open >"$OUT/open-$n.txt" 2>&1 &
-  ( cd pages/$n; python3 - $((p+100)) <<'P'
-import http.server,sys,os
-class H(http.server.SimpleHTTPRequestHandler):
-    def do_GET(self):
-        if not os.path.isfile('.'+self.path.split('?')[0]): self.path='/index.html'
-        super().do_GET()
-    def log_message(self,*a): pass
-http.server.ThreadingHTTPServer(('127.0.0.1',int(sys.argv[1])),H).serve_forever()
-P
-  ) & sleep 5
-  node view.mts http://127.0.0.1:$p/ "$OUT/web-$n-390.png"; node view.mts http://127.0.0.1:$p/ "$OUT/web-$n-1440.png" 1327,28
-  node view.mts http://127.0.0.1:$p/ "$OUT/web-$n-phone.png" "" 390x844
-  curl -s "http://127.0.0.1:$p/api/runs" | head -c 1500 >"$OUT/runs-$n.txt" || true
-  for s in 390x844 1440x920; do node chrome.mts $s "$OUT/chrome-$n-$s.png" http://127.0.0.1:$((p+100))/ || true
-    HOME=$H timeout 200 $D desktop --run "$(basename "$run")" --view detail --width ${s%x*} --height ${s#*x} --snapshot-out "$OUT/desk-$n-$s.png" >"$OUT/desk-$n-$s.txt" 2>&1 || { echo "desktop $n $s failed"; tail -c 600 "$OUT/desk-$n-$s.txt"; }
-    grep -o '"condition":"[a-z]*"\|"label":"[^"]*missing[^"]*"\|"reason":"[^"]*missing[^"]*"' "$OUT/desk-$n-$s.txt" | sort | uniq -c || true; done
-done
-kill $(jobs -p) 2>/dev/null || true; ls -la "$OUT"
+export CARGO_TERM_COLOR=never CARGO_INCREMENTAL=0 CARGO_PROFILE_DEV_DEBUG=0; bad=0
+r(){ echo "-- $*"; if cargo test --locked -q "$@" > $OUT/last.log 2>&1; then :; else bad=1; echo "FAILED $*"; fi; cat $OUT/last.log >> $OUT/tests.log; grep "test result\|--- FAILED\|panicked at\|^error" $OUT/last.log | grep -v "ok. 0 p" | tail -30 || true; }
+r -p dui --bins
+r -p dui --test browserless_expand_cli
+r -p dui --test followed_page -- measured_texts first_picture state_that_draws
+r -p dui-render-browserless
+echo "-- LINT"; cargo clippy --locked --workspace --all-targets --keep-going -q -- -D warnings > $OUT/lint.log 2>&1 || { bad=1; echo "LINT FAILED"; grep -A8 "^error" $OUT/lint.log | head -40; }
+cargo clippy --locked -q --workspace -- -D warnings -D clippy::unwrap_used >> $OUT/lint.log 2>&1 || { bad=1; echo "SECOND LINT FAILED"; }
+node_modules/.bin/tsc --project tsconfig.json || bad=1
+R=$(dirname "$(rustup which --toolchain 1.100.1 rustc)"); PATH=$R:$PATH cargo run --locked -q -p dui-check --example worker-rules 2>&1 | tail -4 || { bad=1; echo "WORKER RULES DIFFER"; }
+echo "END bad=$bad"; exit $bad
