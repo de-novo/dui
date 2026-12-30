@@ -474,6 +474,7 @@ dependencies = [
  "base64 0.22.1",
  "dui-core",
  "png",
+ "roxmltree",
  "serde",
  "serde_json",
  "sha2",
