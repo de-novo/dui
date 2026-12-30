@@ -1096,3 +1096,21 @@ fn an_autofill_animation_preserves_the_display_of_the_login_field() {
         "block"
     );
 }
+
+#[test]
+fn a_collapsing_card_reads_the_transition_times() {
+    let result = page(
+        r#"
+        const card = document.getElementById("root");
+        card.style.transition = "height .35s ease";
+        const style = getComputedStyle(card);
+        card.textContent = [style.transitionDuration, style.transitionDelay].join();
+    "#,
+        json!({}),
+    )
+    .expect("card");
+    assert_eq!(
+        result["tree"]["children"][1]["children"][0]["children"][0]["value"],
+        "0.35s,0s"
+    );
+}

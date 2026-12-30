@@ -92,6 +92,23 @@ pub fn parts(name: &str, text: &str) -> Option<Vec<(String, Part)>> {
         let mut all = list(group, || Part::Unread)?;
         if own == "animation" {
             all[0].1 = Part::Text(animations(text)?);
+        } else if let Ok(items) =
+            dui_css::transition::listed_transitions(&BTreeMap::from([("transition", text)]))
+        {
+            // The first and second times in a transition are the duration and delay.
+            let times = |get: fn(&dui_css::transition::ListedTransition) -> f64| {
+                let list = items
+                    .iter()
+                    .map(|item| format!("{}s", number(get(item) / 1000.0)));
+                Part::Text(list.collect::<Vec<_>>().join(", "))
+            };
+            if !items.is_empty() {
+                all[1].1 = times(|item| item.duration_ms);
+                all[3].1 = times(|item| item.delay_ms);
+            } else if text.eq_ignore_ascii_case("none") {
+                all[1].1 = Part::Text("0s".into());
+                all[3].1 = Part::Text("0s".into());
+            }
         }
         return Some(all);
     }
@@ -992,6 +1009,7 @@ impl Dom {
             "display" => "inline",
             "text-align" => "start",
             "animation-name" => return Ok("none".into()),
+            "transition-duration" | "transition-delay" => return Ok("0s".into()),
             _ => match property_values::initial_value_text(name) {
                 Some(text) => text,
                 None => return refuse(name, "no rule for its first value"),

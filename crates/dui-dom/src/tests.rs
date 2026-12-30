@@ -1881,3 +1881,13 @@ fn display_needs_a_clock_only_when_a_keyframe_changes_it() {
         &["the Rust DOM has no computed display (the animation reset)"],
     );
 }
+
+#[test]
+fn transition_times_keep_the_order_of_the_tracks() {
+    has_style(
+        "#a{transition:height .15s,margin 350ms ease -20ms}",
+        "<div id=a>",
+        "transition-duration transition-delay",
+        &["0.15s, 0.35s", "0s, -0.02s"],
+    );
+}
