@@ -210,6 +210,10 @@ pub struct BoxNode {
     /// Positions here stay unscrolled; [`scrolled`] applies the offset.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub scroll_offset: Option<ScrollPosition>,
+    /// How far the content of a scroll container can be scrolled to its right and bottom end.
+    /// Known only to the program that made this layout, not part of its written form.
+    #[serde(skip)]
+    pub scroll_range: Option<ScrollPosition>,
     /// How far the scroll offsets of its scroll containers and sticky positioning move this
     /// box from its layout position.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -313,6 +317,7 @@ impl BoxNode {
             edge_cutout: None,
             contains_positioned: PositionedContainer::default(),
             scroll_offset: None,
+            scroll_range: None,
             scroll_shift: None,
             placement_hidden: false,
             popover_arrow: None,

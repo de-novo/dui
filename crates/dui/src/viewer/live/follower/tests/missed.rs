@@ -21,6 +21,7 @@ use std::{
         atomic::{AtomicBool, AtomicU64, AtomicUsize},
     },
     thread,
+    time::Instant,
 };
 use url::Url;
 
@@ -94,6 +95,8 @@ impl Server {
             inputs: self.loaded(loaded),
             refused: Vec::new(),
             failed: Vec::new(),
+            document: None,
+            began: Instant::now(),
             kept: None,
         };
         PageStep::Settled(outcome, Vec::new(), Some(queue.batch()))

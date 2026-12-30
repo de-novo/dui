@@ -754,3 +754,53 @@ root.dataset.measured = [pane.clientHeight,pane.scrollHeight,pane.getBoundingCli
         pane["unmodeledStyle"]
     );
 }
+
+#[test]
+fn retired_defaults_and_shorthand_resets_keep_sizes_known() {
+    let samples = include_str!("../../../../fixtures/compiled-styles/retired.jsonl")
+        .lines()
+        .map(|line| serde_json::from_str::<Value>(line).expect("retired sample"))
+        .collect::<Vec<_>>();
+    let probe = |declarations: &str, inert: bool| {
+        let css = format!(".probe{{width:40px;height:10px;{declarations}}}");
+        let (dir, _, report) = execute_probe_fixture(&css, "");
+        if inert {
+            let reads = &report["measurementReads"];
+            assert_eq!(reads["nonFiniteAnswers"]["count"], 0, "{css}: {reads}");
+            assert_eq!(reads["reads"][0]["status"], "known", "{css}: {reads}");
+        }
+        let root = expanded_root(
+            &dir.path().join("expanded.json"),
+            "src/routes/login.tsx#LoginCard",
+        );
+        let element = find_element_by_class(&root, "probe").expect("probe");
+        element["unmodeledStyle"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter_map(|entry| entry["cssProperty"].as_str())
+            .filter(|name| dui_css::retired::is_retired(name))
+            .map(str::to_owned)
+            .collect::<std::collections::BTreeSet<_>>()
+    };
+    let mut initial = String::new();
+    let mut other = String::new();
+    let mut expected = std::collections::BTreeSet::new();
+    for sample in samples {
+        let name = sample["property"].as_str().expect("property");
+        let value = sample["value"].as_str().expect("value");
+        let default = dui_css::property_values::initial_value_text(name).expect("initial");
+        initial.push_str(&format!("{name}:{default};"));
+        other.push_str(&format!("{name}:{value};"));
+        expected.insert(name.to_owned());
+    }
+    assert!(probe(&initial, true).is_empty());
+    assert_eq!(probe(&other, false), expected);
+    for shorthand in [
+        "font:16px Arial",
+        "font-synthesis:weight style small-caps position",
+    ] {
+        assert!(probe(shorthand, true).is_empty(), "{shorthand}");
+    }
+    assert!(probe("font-synthesis:none", false).contains("font-synthesis-small-caps"));
+}

@@ -174,6 +174,27 @@ impl ServedFacts {
     }
 }
 
+/// What the document loaded only because of what its server said while it opened.
+pub(crate) fn loaded_by_words(output: &Value) -> BTreeSet<ServedInput> {
+    let served = &output["served"];
+    let inputs = |name: &str| Vec::<ServedInput>::deserialize(&served[name]).ok();
+    let Some(before) = inputs("inputsBeforeWords") else {
+        return BTreeSet::new();
+    };
+    let loaded = inputs("inputs").unwrap_or_default();
+    let new = loaded.into_iter().filter(|input| !before.contains(input));
+    new.collect()
+}
+
+/// Whether the server answers for each of these what the page has of it.
+pub(crate) fn are_as_loaded(inputs: &ServedInputs) -> bool {
+    let Some(origin) = inputs.keys().next().and_then(|it| Url::parse(&it.url).ok()) else {
+        return inputs.is_empty();
+    };
+    let wanted = inputs.keys().cloned().collect();
+    ask(&origin, wanted, &at_once, |_, body| digest(&body)).as_ref() == Some(inputs)
+}
+
 /// What a newer state of the server means for a screen.
 #[derive(Debug, PartialEq)]
 pub(crate) enum Reach {
@@ -350,7 +371,12 @@ fn answer(origin: &Url, input: &ServedInput) -> Option<Option<Vec<u8>>> {
     let server = server_at(&url)?;
     for pause in PAUSES {
         thread::sleep(pause);
-        match loopback::get(server, target, &input.destination) {
+        let answer = if input.is_document() {
+            loopback::get_page(server, target, None)
+        } else {
+            loopback::get(server, target, &input.destination)
+        };
+        match answer {
             Ok(answer) if is_page_in_place(input, &answer) => return Some(None),
             Ok(answer) => return Some(Some(answer.body)),
             Err(loopback::Failure::Refused(_)) => return Some(None),

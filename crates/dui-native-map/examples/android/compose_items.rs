@@ -411,14 +411,13 @@ fn every<'a>(node: &'a V, found: &mut Vec<&'a V>) {
 /// The trees of measured Compose styles, by the name of the case.
 fn style_trees(names: &[&str]) -> Vec<V> {
     let measured = read("rules/controls/measured/compose-styles.v1.json");
-    let factory = "adapters/render-gpui/scripts/style-cases.mjs#factTree";
-    let mut calls = vec![json!([factory, ["Compose"]])];
-    for name in names {
+    let inputs = names.iter().map(|name| {
         let case = &measured["cases"][format!("style.{name}")];
         assert!(!case.is_null(), "{name}");
-        calls.push(json!(["invoke", [{"$reply": [0]}, case]]));
-    }
-    batch(calls).split_off(1)
+        case
+    });
+    crate::platform::trees(&crate::android_proofs::root(), "Compose", inputs)
+        .expect("Compose trees")
 }
 
 /// The last value of a property on the first element that declares it.

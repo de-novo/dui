@@ -1,4 +1,4 @@
-use super::super::tree::StyleDeclaration;
+use super::super::{Node, RETIRED_STYLES, SourceModel, tree::StyleDeclaration};
 use super::*;
 
 #[test]
@@ -152,8 +152,6 @@ fn applied_text_rules_leave_only_automatic_hyphenation_pending() {
         P::LeadingDistribution,
         P::ParagraphSpacing,
         P::TextBoxTrim,
-        P::TextEmphasisMark,
-        P::TextEmphasisPosition,
         P::TruncationPosition,
         P::OverlongLineAlign,
         P::FirstBaselineOffset,
@@ -192,5 +190,57 @@ fn font_metric_overrides_are_parts_of_the_size_or_normal() {
         let row = property.simple().unwrap();
         assert!(row.inherited && row.affects_geometry);
         assert!(!layout_pending(property), "{property:?}");
+    }
+}
+
+/// A map written before a style was retired.
+#[test]
+fn a_map_with_a_retired_style_opens_and_the_style_is_pending() {
+    for property in RETIRED_STYLES {
+        let row = property.simple().expect("a retired style is a simple one");
+        let mut values: Vec<StyleValue> = super::super::style_keywords(*property)
+            .into_iter()
+            .map(|value| StyleValue::Keyword {
+                value: value.into(),
+            })
+            .chain([1.0, 4.0].map(|value| StyleValue::Number { value }))
+            .chain([0.0, 2.0].map(|value| StyleValue::Length {
+                value,
+                unit: LengthUnit::Px,
+            }))
+            .collect();
+        values.push(StyleValue::Color {
+            value: "#ff0000".into(),
+            css: None,
+        });
+        values.retain(|value| super::super::accepts_style_value(*property, value));
+        let asks = values.iter().filter(|value| !row.is_initial(value)).count();
+        assert!(asks > 0 && asks < values.len(), "{}: {values:?}", row.name);
+        for value in values {
+            let mut document: serde_json::Value = serde_json::from_str(include_str!(
+                "../../../../../fixtures/source-model/model.json"
+            ))
+            .expect("reference");
+            let root = document["components"][0]["root"]
+                .as_object_mut()
+                .expect("root");
+            let style = serde_json::json!({
+                "property": row.name,
+                "value": value,
+                "from": { "syntax": "inline", "text": row.name, "location": root["location"] },
+            });
+            root.insert("style".into(), serde_json::json!([style]));
+            let model = SourceModel::from_json(&document.to_string())
+                .unwrap_or_else(|errors| panic!("{}: {errors:?}", row.name));
+            let Node::Element(root) = &model.components[0].root else {
+                panic!("the root is an element");
+            };
+            assert_eq!(
+                layout_pending_style(&root.style[0]),
+                row.affects_geometry && !row.is_initial(&value),
+                "{}: {value:?}",
+                row.name
+            );
+        }
     }
 }

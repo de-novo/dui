@@ -5,10 +5,15 @@ mod following;
 mod mistakes;
 mod order;
 mod places;
+mod saved;
 mod source;
 
 pub(in crate::viewer) use self::source::ScreenSource;
-use self::{mistakes::Mistakes, places::Places};
+use self::{
+    mistakes::Mistakes,
+    places::Places,
+    saved::{Doubts, UNSURE},
+};
 use super::{
     Condition, Outcome,
     kept::{Job, Restylable},
@@ -20,7 +25,7 @@ use crate::{
 };
 use dui_render_browserless::budget::used_up_budget_of;
 use serde_json::{Value, json};
-use std::{collections::BTreeMap, sync::Arc};
+use std::{collections::BTreeMap, sync::Arc, time::Instant};
 
 pub(super) struct Picture {
     pub(super) number: u64,
@@ -41,6 +46,10 @@ struct Screen {
     /// When the viewer has to hear about it again.
     revision: u64,
     condition: Condition,
+    /// It is loading because nobody can tell whether the picture is old.
+    is_unsure: bool,
+    /// The last execution asked the server for everything after this.
+    began: Option<Instant>,
     /// What to say about a file that was saved after the picture, without a word of the server.
     silence: Option<Note>,
     /// Its page took something in and is not at rest for long already.
@@ -93,6 +102,8 @@ impl Screen {
         Self {
             revision,
             condition: Condition::Loading,
+            is_unsure: false,
+            began: None,
             silence: None,
             computes: false,
             picture: None,
@@ -259,6 +270,7 @@ pub(super) struct Screens {
     /// What the server refuses, and what it said about that.
     mistakes: Mistakes,
     places: Places,
+    doubts: Doubts,
     /// A screen began to have nothing but what the sources say.
     sources_needed: bool,
 }
@@ -274,6 +286,7 @@ impl Screens {
             known,
             mistakes: Mistakes::default(),
             places: Places::default(),
+            doubts: Doubts::default(),
             sources_needed: false,
         }
     }
@@ -286,18 +299,23 @@ impl Screens {
             .map(|(name, screen)| {
                 let (condition, reason) = match (&screen.condition, &screen.silence) {
                     // Both say already that the picture is old.
+                    (Condition::Loading, _) if screen.is_unsure => ("unbuilt", Some(UNSURE)),
                     (Condition::Loading, _) => ("loading", None),
-                    (Condition::Failed(reason), _) => ("failed", Some(reason)),
+                    (Condition::Failed(reason), _) => ("failed", Some(reason.as_str())),
                     (Condition::Current, _) if screen.computes => ("computing", None),
-                    (Condition::Current, Some(Note::Opening(note))) => ("opening", Some(note)),
-                    (Condition::Current, Some(Note::Silent(note))) => ("silent", Some(note)),
+                    (Condition::Current, Some(Note::Opening(note))) => {
+                        ("opening", Some(note.as_str()))
+                    }
+                    (Condition::Current, Some(Note::Silent(note))) => {
+                        ("silent", Some(note.as_str()))
+                    }
                     (Condition::Current, None) => ("current", None),
                 };
                 json!({
                     "screen": name,
                     "condition": condition,
                     "reason": reason,
-                    "timeLimitMs": reason.and_then(|reason| used_up_budget_of(reason)),
+                    "timeLimitMs": reason.and_then(used_up_budget_of),
                     "place": self.places.of(name),
                     "picture": screen.shown().map(|picture| json!({
                         "number": picture.number,
@@ -379,6 +397,7 @@ impl Screens {
         if let Some(screen) = self.known.get_mut(name)
             && screen.condition != condition
         {
+            screen.is_unsure = false;
             screen.condition = condition;
             screen.revision = revision;
         }
@@ -463,6 +482,8 @@ impl Screens {
     ) -> Option<ServedInput> {
         let screen = self.known.get_mut(name)?;
         screen.loaded = true;
+        screen.is_unsure = false;
+        screen.began = Some(outcome.began);
         let lost = lost(&outcome.refused, &screen.inputs).cloned();
         if let Err(reason) = &outcome.picture {
             let known = self.mistakes.hear(reason);
@@ -517,6 +538,7 @@ impl Screens {
         };
         if screen.draw(model, times, revision) {
             screen.is_late = true;
+            screen.is_unsure = false;
             screen.condition = Condition::Loading;
             screen.revision = revision;
             // That page belongs to the picture before.
@@ -586,8 +608,9 @@ impl Screens {
     /// changed, but not whether an error that the server told it concerns it.
     pub(super) fn compare(&mut self, shown: &str, answers: &ServedAnswers, revision: u64) {
         let over = self.mistakes.compare(&answers.now);
+        self.doubts.learn(&answers.varied);
         for (name, screen) in &mut self.known {
-            let before = screen.condition.clone();
+            let before = (screen.condition.clone(), screen.is_unsure);
             let condition = if name == shown {
                 discard_replaced(&mut screen.replaced, &mut screen.inputs, &answers.now);
                 self.mistakes.after(screen, &answers.now)
@@ -599,8 +622,14 @@ impl Screens {
             };
             if let Some(condition) = condition {
                 screen.condition = condition;
+                // What is known to be old needs no doubt.
+                screen.is_unsure &= screen.condition == Condition::Loading
+                    && reach(&screen.inputs, &answers.now) == Reach::Same;
             }
-            if screen.condition != before {
+            if name != shown {
+                screen.suspect(&self.doubts);
+            }
+            if (screen.condition.clone(), screen.is_unsure) != before {
                 screen.revision = revision;
             }
         }
