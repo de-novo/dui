@@ -117,6 +117,18 @@ impl Server {
     }
 }
 
+impl Drop for Server {
+    fn drop(&mut self) {
+        drop(TcpStream::connect(self.address));
+        if let Some(task) = self.task.take() {
+            let result = task.join();
+            if !thread::panicking() {
+                result.expect("fixture server");
+            }
+        }
+    }
+}
+
 /// A page that is gone has closed its stream. One that listens sends nothing.
 fn is_open(stream: &TcpStream) -> bool {
     stream.set_nonblocking(true).expect("stream");
@@ -128,6 +140,9 @@ fn is_open(stream: &TcpStream) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::time::Instant;
+
+    const PATIENCE: Duration = Duration::from_secs(10);
 
     /// Listens as a page does, and waits until the server knows it.
     fn listen(server: &Server) -> BufReader<TcpStream> {
@@ -140,6 +155,16 @@ mod tests {
         }
         stream
     }
+    /// Closes the only stream, and waits until the server can see that. Another test may be starting
+    /// a process, and until its program runs, the child holds a copy of the socket.
+    fn leave(server: &Server, stream: BufReader<TcpStream>) {
+        drop(stream);
+        let since = Instant::now();
+        while is_open(&server.state.lock().expect("streams").streams[0]) {
+            assert!(since.elapsed() < PATIENCE, "a closed stream stays open");
+            thread::sleep(Duration::from_millis(1));
+        }
+    }
     fn next(stream: &mut BufReader<TcpStream>, wanted: &str) {
         let found = stream
             .lines()
@@ -151,7 +176,7 @@ mod tests {
     #[test]
     fn a_closed_stream_leaves_the_list() {
         let server = Server::new("", &[]);
-        drop(listen(&server));
+        leave(&server, listen(&server));
         let mut open = listen(&server);
         server.send("1");
         next(&mut open, "data: 1");
@@ -161,19 +186,7 @@ mod tests {
     #[should_panic(expected = "no page listens")]
     fn a_word_that_no_page_hears_fails() {
         let server = Server::new("", &[]);
-        drop(listen(&server));
+        leave(&server, listen(&server));
         server.send("1");
-    }
-}
-
-impl Drop for Server {
-    fn drop(&mut self) {
-        drop(TcpStream::connect(self.address));
-        if let Some(task) = self.task.take() {
-            let result = task.join();
-            if !thread::panicking() {
-                result.expect("fixture server");
-            }
-        }
     }
 }

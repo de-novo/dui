@@ -150,7 +150,7 @@ WASM SHA-256 `3a82b4702bfdab7991d6c03bfa9c2b8eeffe29176f74548c42cb31226e480a98`�
 ## 当前单元结果
 
 <!-- gpui-column:results:start -->
-清单与 Web column 相同：**8941 个单元**，由 [`adapters/render-web/src/cells.ts`](../../adapters/render-web/src/cells.ts) 从模型 validator 推导到 [`rules/render/web.json`](../../rules/render/web.json)。[`rules/render/gpui.json`](../../rules/render/gpui.json) 为每个单元给出 [`adapters/render-gpui/fixtures/picture-verdicts.json`](../../adapters/render-gpui/fixtures/picture-verdicts.json) 中已提交图片判定（Google Chrome for Testing 161.0.8219.4，`--line-height 24`）以及 [`adapters/render-gpui/fixtures/platform-verdicts.json`](../../adapters/render-gpui/fixtures/platform-verdicts.json) 中平台宿主证明的结果。
+清单与 Web column 相同：**8941 个单元**，由 [`adapters/render-web/model-validator`](../../adapters/render-web/model-validator/src/cells.rs) 从模型推导到 [`rules/render/web.json`](../../rules/render/web.json)。[`rules/render/gpui.json`](../../rules/render/gpui.json) 为每个单元给出 [`adapters/render-gpui/fixtures/picture-verdicts.json`](../../adapters/render-gpui/fixtures/picture-verdicts.json) 中已提交图片判定（Google Chrome for Testing 161.0.8219.4，`--line-height 24`）以及 [`adapters/render-gpui/fixtures/platform-verdicts.json`](../../adapters/render-gpui/fixtures/platform-verdicts.json) 中平台宿主证明的结果。
 
 | 结果 | 单元 |
 |---|---:|
@@ -262,6 +262,8 @@ npm run support:matrix -- --check
 ## shared layout 模式
 
 自 shared-layout rollout（[layout](layout.md) §10）以来，viewer 使用 `dui-layout` 而不是自己的 Taffy tree 计算 geometry。文本用 GPUI 自己的 text system 测量，因此 measuring 和 painting 使用一致的字体。binary 在一次 canvas pass 中把每个 box 和 `textLines` fragment 绘制在精确的 shared-layout 坐标上——没有 re-layout、re-wrapping 或 re-alignment——并直接从 box tree 写入 `--bounds-out`。导出的 evidence 包含 resolved border/padding edge 和 node-relative text fragment，因此 proof probe 会从 renderer 实际绘制的同一 geometry 具体化。CSS-styled control 按 CSS box 绘制；native-looking chrome 仅限于没有 author box styling 且 `appearance` 不是 `none` 的 control。readiness line 报告 `layoutMode`（`shared` 或 `legacy`）以及 `glyphCoverage` object；后者统计固定 Hangul/CJK/emoji probe 以及所有 measured/painted run 中缺失的 `.notdef` glyph。`--layout-mode legacy` 为 before/after evidence 保留 rollout 前路径；当 shared layout 失败时，renderer 会输出 stderr warning 并 fallback 到该路径。与 legacy recorder 和 web oracle 一样，placeholder strip 不导出 geometry box。
+
+**Linux 上缺少的字体。** 在 Linux 上绘制网页时，原生查看器像 Chrome 一样查询系统字体配置（`fc-match`）。`Arial`、`Helvetica`、`Times New Roman` 和 `Courier New` 会换成宽度相同的已安装字体，例如 Liberation Sans。`sans-serif` 跟随 Arial，`serif` 跟随 Times New Roman，`monospace` 和 `system-ui` 使用配置给出的字体。其他未安装的字体会被跳过。Chrome 的通用字体取决于其界面语言，这里采用英文界面的结果。浏览器查看器无法读取已安装的字体，仍用 Roboto 绘制这类文本。
 
 此 rollout 中的 `dui-layout` 变更（additive、minimal）把 placeholder node 建模为 renderer 实际绘制的 canonical height-fixed single-line strip（`nowrap`、一个 12px line box 加上 4px vertical inset，总计 16px），因为 canonical strip 的内容使用 absolute positioning 且不会 wrap。
 

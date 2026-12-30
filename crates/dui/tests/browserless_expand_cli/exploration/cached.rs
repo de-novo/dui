@@ -194,3 +194,22 @@ fn a_generated_click_measures_the_application_again_at_each_size() {
         );
     }
 }
+
+/// Only the checks of the host are measured in the first run. If the page asks for layout too,
+/// its path starts again without that, and so does no other path of the search.
+#[cfg(unix)]
+#[test]
+fn a_page_that_reads_its_own_layout_starts_again_once_in_a_search() {
+    let mut app = compiled();
+    app.inputs["states"]["default"]["execution"]["replay"]["steps"] =
+        json!([{"kind":"click","targetId":"submit"}]);
+    seed_remote_cache(&cache(&app), IMPORT, "text/css", IMPORT_BYTES);
+    app.count_workers();
+    let graph = app.explore(&app.inputs, 2, 1);
+    assert_eq!(graph["replays"].as_array().expect("paths").len(), 2);
+    // The attempt that was given up, then a run, its measured run and the repeat of each path.
+    assert_eq!(app.workers(), 1 + 2 * 3);
+    let (text, clean) = app.show(&app.inputs, (390, 844));
+    assert_eq!(text, "48");
+    assert_eq!(graph["replays"][0]["trace"]["replay"], clean);
+}

@@ -4,10 +4,10 @@
 
 import fs from "node:fs";
 import path from "node:path";
-import { appResources } from "../../../scripts/platforms/android-app.mjs";
 import { androidLayout } from "../../../scripts/platforms/android.mjs";
 import { controlTree } from "../../../adapters/native-map/content-host.mts";
 import { convertElement } from "../../native-map/offline-styles.mts";
+import { androidResources } from "../../native-map/rust.mts";
 import { repoRoot } from "./chrome-models.mjs";
 import { location, textNode } from "./picture-content.mjs";
 import { readPng } from "./png.mjs";
@@ -70,7 +70,7 @@ export function androidPictureDensity(system, pictureScale) {
 
 /// The model of a layout of the Android host's application, whose file the case names.
 export function androidTree(one, scheme, system, pictureScale) {
-  resources ??= appResources(ANDROID_APP);
+  resources ??= androidResources(ANDROID_APP);
   const file = path.join(ANDROID_APP, "layout", one.source);
   const density = androidPictureDensity(system, pictureScale);
   const elements = androidLayout(location.file, fs.readFileSync(file), { direction: "ltr", resources, density });
