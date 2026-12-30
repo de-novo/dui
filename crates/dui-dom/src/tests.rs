@@ -222,6 +222,12 @@ fn markup_goes_in_and_comes_out() {
             .map(lists::length),
         Some(Ok(0))
     );
+    set(body, "innerHTML", "<style></style>".into());
+    for sheet in ["a > b {}", "", "i {}"] {
+        set(query("style"), "innerHTML", sheet.into());
+        assert_eq!(html(query("style")), sheet);
+    }
+    set(body, "innerHTML", text.into());
     let made = id(call(
         DOCUMENT,
         "createElement",
