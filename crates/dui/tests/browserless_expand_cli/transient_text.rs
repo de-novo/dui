@@ -243,3 +243,66 @@ read('abcd');
     assert_eq!(evidence["lookups"].as_array().expect("lookups").len(), 4096);
     assert_eq!(evidence["nonFiniteAnswers"]["count"], 2);
 }
+
+/// A page that asks for texts only when it knows how wide its box is, as a chart does.
+fn after_the_box(texts: &str) -> Value {
+    transient_text_report(&format!(
+        "const box = document.querySelector('main').appendChild(document.createElement('div'));
+box.style.cssText = 'width:240px;height:20px';
+if (box.getBoundingClientRect().width > 0) {{ {texts} }}"
+    ))
+}
+
+fn widths(report: &Value) -> Vec<f64> {
+    let reads = report["measurementReads"]["reads"].as_array();
+    let reads = reads.expect("reads").iter();
+    reads
+        .map(|read| read["answer"]["width"].as_f64().unwrap_or(f64::NAN))
+        .collect()
+}
+
+/// How often the page was laid out after a run of it.
+fn rounds(report: &Value) -> usize {
+    let bridge = &report["layoutBridge"];
+    assert_eq!(bridge["converged"], true, "{bridge}");
+    bridge["rounds"].as_array().expect("rounds").len()
+}
+
+#[test]
+fn texts_that_come_up_in_a_later_run_are_measured_in_that_run() {
+    let box_only = after_the_box("");
+    let report = after_the_box("read('ab'); read('abcd'); read('a'); read('ab');");
+    assert_eq!(widths(&report), [240.0, 11.055, 21.929, 5.439, 11.055]);
+    assert_eq!(rounds(&report), rounds(&box_only));
+}
+
+#[test]
+fn a_text_in_a_page_that_changed_after_the_first_one_gets_a_size_of_its_own() {
+    let report = after_the_box(
+        "read('ab'); read('abc');
+document.styleSheets[0].insertRule('span {font-size:20px}', 0);
+read('ab'); read('abc');
+item.style.fontSize = '10px';
+read('ab');",
+    );
+    assert_eq!(
+        widths(&report),
+        [240.0, 11.055, 16.289, 22.109, 32.578, 11.055]
+    );
+}
+
+#[test]
+fn a_box_that_a_text_makes_wider_is_measured_again() {
+    let report = after_the_box(
+        "read('ab');
+box.style.width = read('abcd') * 10 + 'px';
+box.dataset.width = box.getBoundingClientRect().width;",
+    );
+    let widths = widths(&report);
+    assert_eq!(widths[1..3], [11.055, 21.929]);
+    assert!((widths[3] - 219.287).abs() < 0.02, "{widths:?}");
+    let html = report["html"].as_str().unwrap_or_default();
+    assert!(!html.contains("data-width=\"240\""), "{html}");
+    let only_texts = after_the_box("read('ab'); read('abcd');");
+    assert!(rounds(&report) >= rounds(&only_texts));
+}
