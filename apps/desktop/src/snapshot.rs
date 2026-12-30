@@ -4,6 +4,8 @@
 mod link_pictures;
 #[cfg(test)]
 mod replay_tests;
+#[cfg(test)]
+mod zoomed_text;
 use crate::{options::LaunchOptions, tokens, view::DuiDesktopView};
 use gpui_kit::{
     AnyWindowHandle, AppContext, Bounds, Entity, HeadlessAppContext, PlatformHeadlessRenderer,

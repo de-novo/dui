@@ -54,7 +54,7 @@ fn check(system: &WindowTextSystem, text: &str, style: &TextStyle) -> Substituti
     if text.is_empty() || !uses_keyword(&style.font.family) {
         return Substitution::None;
     }
-    shape(system, text, style, true, None).2
+    shape(system, text, (style, 1.0), true, None).2
 }
 
 fn control(
