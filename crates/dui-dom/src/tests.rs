@@ -65,6 +65,13 @@ impl Host for Page {
         {
             return Ok(value);
         }
+        if object == 8000 {
+            return Ok(match name {
+                "disabled" => true.into(),
+                "media" => "print".into(),
+                _ => Value::Undefined,
+            });
+        }
         let known = object == OPTIONS && ["once", "subtree", "childList"].contains(&name)
             || object == ATTRIBUTES && name == "attributes";
         Ok(if known {
@@ -1346,4 +1353,67 @@ fn resting_pages_have_no_transition_animation_or_mask() {
         &["none", "none"],
     );
     assert!(styles("#a {mask-image:url(a.svg)}", "<div id=a>", "#a", "mask")[0].is_err());
+}
+
+#[test]
+fn constructed_sheets_follow_tree_sheets_and_live_with_the_root() {
+    start("<style>p{color:red}</style><p>x");
+    let sheet = new("CSSStyleSheet", &[]);
+    assert_eq!(get(sheet, "ownerNode"), Value::Null);
+    let list = get(sheet, "cssRules").object().expect("live rules");
+    let replace = |css: &str| call(sheet, "replaceSync", &[css.into()]).expect("replacement");
+    replace("@import 'ignored.css'; p{color:blue}");
+    assert_eq!(lists::length(list).expect("one rule"), 1);
+    let old = lists::at(list, 0).expect("rule").object().expect("object");
+    let style = id(call(
+        WINDOW,
+        "getComputedStyle",
+        &[Value::Object(query("p")), Value::Undefined],
+    ));
+    let color = || get(style, "color");
+    assert_eq!(color(), "rgb(255, 0, 0)".into());
+    set(DOCUMENT, "adoptedStyleSheets", Value::Objects(vec![sheet]));
+    assert_eq!(color(), "rgb(0, 0, 255)".into());
+    replace("p{color:green}");
+    assert_eq!(get(old, "parentStyleSheet"), Value::Null);
+    assert_eq!(color(), "rgb(0, 128, 0)".into());
+    set(sheet, "disabled", true.into());
+    assert_eq!(color(), "rgb(255, 0, 0)".into());
+    assert_eq!(left(&[], &[sheet]), [sheet]);
+    set(DOCUMENT, "adoptedStyleSheets", Value::Objects(vec![]));
+    assert!(left(&[], &[sheet]).is_empty());
+}
+
+#[test]
+fn an_element_sheet_cannot_be_adopted_or_replaced() {
+    start("<style>p{color:red}</style>");
+    let sheet = get(query("style"), "sheet").object().expect("sheet");
+    for result in [
+        rules::adopt(DOCUMENT, &[Value::Objects(vec![sheet])]),
+        call(sheet, "replaceSync", &["".into()]),
+    ] {
+        assert!(
+            result
+                .expect_err("a linked sheet")
+                .starts_with("NotAllowedError:")
+        );
+    }
+}
+
+#[test]
+fn constructed_sheet_options_control_the_cascade() {
+    start("<style>p{color:red}</style><p>x");
+    let sheet = new("CSSStyleSheet", &[Value::Held(8000)]);
+    assert_eq!(get(sheet, "disabled"), true.into());
+    let media = get(sheet, "media").object().expect("a media list");
+    assert_eq!(get(media, "mediaText"), "print".into());
+    call(sheet, "replaceSync", &["p{color:blue}".into()]).expect("replacement");
+    set(DOCUMENT, "adoptedStyleSheets", Value::Objects(vec![sheet]));
+    set(sheet, "disabled", false.into());
+    let style = id(call(
+        WINDOW,
+        "getComputedStyle",
+        &[Value::Object(query("p")), Value::Undefined],
+    ));
+    assert_eq!(get(style, "color"), "rgb(255, 0, 0)".into());
 }

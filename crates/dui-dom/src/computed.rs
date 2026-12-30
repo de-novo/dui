@@ -231,6 +231,9 @@ pub struct Styled {
 /// The sheets and what is known from them, as long as the document stays the same.
 #[derive(Default)]
 pub struct Styles {
+    /// Constructed sheets have a constructor document instead of an owner element.
+    pub constructed: BTreeMap<u32, super::rules::Constructed>,
+    pub adopted: BTreeMap<u32, Vec<u32>>,
     /// The text of the sheet that came for a link. None if it failed.
     pub linked: BTreeMap<u32, Option<String>>,
     /// The rules of each sheet that a script asked for, by the sheet.
@@ -261,6 +264,8 @@ struct Seen {
 
 impl Styles {
     pub fn forget(&mut self, lost: impl Fn(&u32) -> bool) {
+        self.adopted.retain(|id, _| !lost(id));
+        self.constructed.retain(|id, _| !lost(id));
         self.linked.retain(|id, _| !lost(id));
         self.rules.retain(|id, _| !lost(id));
         self.changed.retain(|id| !lost(id));
@@ -435,6 +440,15 @@ impl Dom {
                 changed.transpose()?.flatten().unwrap_or(text),
                 self.attribute(id, "media")?.unwrap_or_default().to_owned(),
             ));
+        }
+        for sheet in self.styles.adopted.get(&root).into_iter().flatten() {
+            let own = &self.styles.constructed[sheet];
+            if !own.state.disabled {
+                sheets.push((
+                    self.changed_text(*sheet)?.unwrap_or_default(),
+                    own.media.clone(),
+                ));
+            }
         }
         let mut seen = self.styles.seen.borrow_mut();
         let known = seen.trees.remove(&root);

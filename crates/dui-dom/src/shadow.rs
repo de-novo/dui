@@ -245,10 +245,6 @@ pub const MEMBERS: &[Member] = &[
         Ok(own.filter(|own| dom.root(*own) == this).into())
     })),
     Member("ShadowRoot", "styleSheets", "", Get, |this, _| dom(|dom| Ok(Value::Object(dom.live(this, What::Sheets))))),
-    // Every constructed sheet is refused, so the list stays empty.
-    Member("ShadowRoot", "adoptedStyleSheets", "", Get, |_, _| Ok(Value::Objects(Vec::new()))),
-    Member("ShadowRoot", "adoptedStyleSheets", "l", Set, |_, a| match &a[0] {
-        Value::Objects(sheets) if !sheets.is_empty() => missing("ShadowRoot.adoptedStyleSheets with a sheet"),
-        _ => Ok(Value::Undefined),
-    }),
+    Member("ShadowRoot", "adoptedStyleSheets", "", Get, super::rules::adopted),
+    Member("ShadowRoot", "adoptedStyleSheets", "l", Set, super::rules::adopt),
 ];

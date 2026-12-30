@@ -800,6 +800,44 @@ export function createDocument(wasm: Uint8Array<ArrayBuffer>, realm: vm.Context,
     define(run, "length", { value: count, enumerable: false, writable: false });
     define(target, own, { value: asPage(run), writable: true });
   }
+  // Web IDL observable arrays keep their identity across assignment. Only Rust
+  // validates the proposed list and updates the cascade.
+  const adopted = new WeakMap<object, { target: object[]; view: object[] }>();
+  function observable(root: object, target: object[], assign: (next: object[]) => void) {
+    const view = new Proxy(target, {
+      set(list, key, value) {
+        if (typeof key !== "string" || (key !== "length" && !/^(0|[1-9]\d*)$/.test(key))) {
+          return Reflect.set(list, key, value);
+        }
+        if (key !== "length" && Number(key) > list.length) return false;
+        if (key === "length") {
+          value = Number(value);
+          if (value > list.length) return false;
+        }
+        const next = [...list];
+        if (!Reflect.set(next, key, value)) return false;
+        assign(next);
+        return Reflect.set(list, key, value);
+      },
+      deleteProperty(list, key) {
+        if (typeof key !== "string" || !/^(0|[1-9]\d*)$/.test(key))
+          return Reflect.deleteProperty(list, key);
+        if (Number(key) !== list.length - 1) return false;
+        assign(list.slice(0, -1));
+        list.length--;
+        return true;
+      },
+      defineProperty(list, key, descriptor) {
+        if (typeof key === "string" && (key === "length" || /^(0|[1-9]\d*)$/.test(key)))
+          return false;
+        return Reflect.defineProperty(list, key, descriptor);
+      },
+      preventExtensions: () => false,
+    });
+    adopted.set(root, { target, view });
+    return view;
+  }
+
   function defineAccessor(owner: string, name: string, rest: string[]) {
     const [get, set, writable] = [Number(rest[0]), Number(rest[1]), rest[3] === "1"];
     const target = holder(owner);
@@ -808,11 +846,26 @@ export function createDocument(wasm: Uint8Array<ArrayBuffer>, realm: vm.Context,
       get [name]() {
         const handle = handleOf(this);
         if (get < 0) throw refuse(full);
-        return ask(() => rust.invoke(get, handle, 0));
+        const read = () => ask(() => rust.invoke(get, handle, 0));
+        if (name !== "adoptedStyleSheets") return read();
+        return (
+          adopted.get(this)?.view ??
+          observable(this, read() as object[], (next) => {
+            invoke(set, handleOf(this), rest[2], [next], name);
+          })
+        );
       },
       set [name](value: unknown) {
         const handle = handleOf(this);
-        if (set >= 0) invoke(set, handle, rest[2], [value], name);
+        if (set >= 0) {
+          invoke(set, handle, rest[2], [value], name);
+          const live = name === "adoptedStyleSheets" && adopted.get(this);
+          if (live) {
+            const sheets = ask(() => rust.invoke(get, handle, 0)) as object[];
+            live.target.length = 0;
+            for (const sheet of sheets) live.target.push(sheet);
+          }
+        }
         // Web IDL lets a page replace these properties of its window.
         else if (owner === "Window") define(global, name, { value, writable: true });
         else throw refuse(`${full} to write`);

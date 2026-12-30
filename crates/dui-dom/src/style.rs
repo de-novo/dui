@@ -511,6 +511,9 @@ fn owner(this: u32) -> Answer<u32> {
 }
 fn sheet_attribute(this: u32, name: &str) -> Answer {
     let owner = owner(this)?;
+    if owner == super::DOCUMENT {
+        return Ok(Value::Null);
+    }
     dom(|dom| {
         Ok(dom
             .attribute(owner, name)?
@@ -523,6 +526,9 @@ fn sheet_attribute(this: u32, name: &str) -> Answer {
 fn state<T>(this: u32, read: impl FnOnce(&mut tree::Sheet) -> T) -> Answer<T> {
     let owner = owner(this)?;
     dom(|dom| {
+        if let Some(sheet) = dom.styles.constructed.get_mut(&this) {
+            return Ok(read(&mut sheet.state));
+        }
         dom.element_mut(owner)?
             .sheet
             .as_mut()
@@ -535,7 +541,13 @@ fn media_list(this: u32) -> Answer {
         return Ok(Value::Object(list));
     }
     let owner = owner(this)?;
-    let list = dom(|dom| dom.add(Object::Media(owner)));
+    let list = dom(|dom| {
+        dom.add(Object::Media(if owner == super::DOCUMENT {
+            this
+        } else {
+            owner
+        }))
+    });
     state(this, |sheet| sheet.media = Some(list))?;
     Ok(Value::Object(list))
 }
@@ -557,6 +569,9 @@ impl Dom {
         let Some(Object::Media(owner)) = self.object(id) else {
             return None;
         };
+        if let Some(sheet) = self.styles.constructed.get(owner) {
+            return Some(queries(&sheet.media));
+        }
         let text = match self.rule(*owner) {
             Ok(rule) => Ok(Some(rule.head())),
             Err(_) => self.attribute(*owner, "media"),
@@ -639,14 +654,18 @@ pub const MEMBERS: &[Member] = &[
     Member("Window", "getComputedStyle", "oN", Call, computed),
     Member("HTMLStyleElement|HTMLLinkElement", "sheet", "", Get, |this, _| dom(|dom| Ok(dom.sheet(this)?.into()))),
     Member("StyleSheet", "disabled", "", Get, |this, _| state(this, |sheet| sheet.disabled.into())),
-    Member("StyleSheet", "disabled", "b", Set, |this, a| state(this, |sheet| { sheet.disabled = a[0].is_true(); Value::Undefined })),
+    Member("StyleSheet", "disabled", "b", Set, |this, a| {
+        state(this, |sheet| sheet.disabled = a[0].is_true())?;
+        dom(|dom| dom.version += 1);
+        Ok(Value::Undefined)
+    }),
     Member("StyleSheet", "media", "", Get, |this, _| media_list(this)),
     Member("MediaList", "mediaText", "", Get, |this, _| media_text(this)),
     Member("MediaList", "toString", "", Call, |this, _| media_text(this)),
     Member("MediaList", "mediaText", "s", Set, |this, a| set_media(this, &queries(a[0].text())?)),
     Member("MediaList", "appendMedium", "s", Call, |this, a| change_medium(this, a[0].text(), true)),
     Member("MediaList", "deleteMedium", "s", Call, |this, a| change_medium(this, a[0].text(), false)),
-    Member("StyleSheet", "ownerNode", "", Get, |this, _| owner(this).map(Value::Object)),
+    Member("StyleSheet", "ownerNode", "", Get, |this, _| owner(this).map(|owner| if owner == super::DOCUMENT { Value::Null } else { Value::Object(owner) })),
     Member("StyleSheet", "parentStyleSheet", "", Get, |_, _| Ok(Value::Null)),
     Member("StyleSheet", "type", "", Get, |_, _| Ok("text/css".into())),
     Member("StyleSheet", "title", "", Get, |this, _| sheet_attribute(this, "title")),
