@@ -1,13 +1,20 @@
 //! The saved models of a run and the cards drawn from them. Both can take many seconds, so the
 //! window is there first: models are read on another thread, and cards are drawn one after the
 //! other in short steps between the frames.
-use super::DuiDesktopView;
+use super::{
+    DuiDesktopView,
+    widgets::{Framed as _, row, small},
+};
 use crate::{
+    i18n,
     model_card::{self, BegunCard, CardModel, ReadScreen, RunModel, Unpainted},
     store::{RunItem, ScreenItem},
 };
 use dui_render_gpui::viewer::rest::{a_while, idle};
-use gpui_kit::{AsyncWindowContext, Context, WeakEntity, Window};
+use gpui_kit::{
+    AsyncWindowContext, Context, Div, WeakEntity, Window, component::TITLE_BAR_HEIGHT, prelude::*,
+    px,
+};
 use std::path::PathBuf;
 
 /// The run, the screen and the viewport of a card.
@@ -84,6 +91,27 @@ impl DuiDesktopView {
     pub fn waits_for(&self) -> Option<&str> {
         let wanted = self.preparing.wanted.first()?;
         Some(&wanted.path)
+    }
+
+    /// What the cards of this frame wait for, for all of them: most are too small for words.
+    pub(super) fn waiting_line(&self) -> Option<Div> {
+        let wanted = &self.preparing.wanted;
+        let run = &wanted.first()?.key.0;
+        let words = if self.run_models.contains_key(run) {
+            self.lang.cards_wait(wanted.len())
+        } else {
+            i18n::strings(self.lang).reads_map.to_owned()
+        };
+        let p = self.pal();
+        let line = row()
+            .px_3()
+            .py_1()
+            .rounded_full()
+            .framed(p.glass_line, p.glass)
+            .shadow_md()
+            .child(small(words, p.foreground));
+        let place = row().absolute().left_0().right_0().justify_center();
+        Some(place.top(TITLE_BAR_HEIGHT + px(10.0)).child(line))
     }
 
     /// Goes to work on what this frame waits for, unless somebody is at it.

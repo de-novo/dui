@@ -170,7 +170,19 @@ fn a_card_whose_turn_has_not_come_says_that_it_waits() {
     desk.settle();
     desk.change(|view| view.model_cards.clear());
     let words = desk.frame();
+    assert_eq!(count(&words, "3 cards wait to be drawn"), 1, "{words:?}");
     assert!(count(&words, "Waiting to be drawn") >= 3, "{words:?}");
+}
+
+#[test]
+fn a_map_of_cards_too_small_for_words_says_what_they_wait_for() {
+    let mut desk = Desk::open();
+    desk.change(|view| {
+        view.auto_fit = false;
+        view.zoom = 0.02;
+    });
+    let words = desk.frame();
+    assert_eq!(count(&words, "Reading the saved map"), 1, "{words:?}");
 }
 
 #[test]

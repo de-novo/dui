@@ -58,6 +58,15 @@ impl UiLang {
         }
     }
 
+    pub fn cards_wait(self, count: usize) -> String {
+        match self {
+            Self::En if count == 1 => "1 card waits to be drawn".to_owned(),
+            Self::En => format!("{count} cards wait to be drawn"),
+            Self::Ko => format!("카드 {count}개가 그릴 차례를 기다리는 중"),
+            Self::ZhCn => format!("{count} 张卡片等待绘制"),
+        }
+    }
+
     pub fn screens(self, count: usize) -> String {
         match self {
             Self::En => format!("{count} screens"),

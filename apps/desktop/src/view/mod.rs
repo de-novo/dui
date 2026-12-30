@@ -246,6 +246,7 @@ impl Render for DuiDesktopView {
         let title_bar = self.render_title_bar(cx);
         let body = self.render_body(cx);
         self.prepare_cards(window, cx);
+        let waiting = self.waiting_line();
         let picker = self.picker_open.then(|| self.render_work_picker_modal(cx));
         let options = self.options_open.then(|| self.render_map_options_modal(cx));
         div()
@@ -260,6 +261,7 @@ impl Render for DuiDesktopView {
             .text_color(p.foreground)
             .child(title_bar)
             .child(body)
+            .children(waiting)
             .children(picker)
             .children(options)
     }
