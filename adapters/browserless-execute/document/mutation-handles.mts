@@ -3,6 +3,7 @@
 // @ts-expect-error jsdom ships no types for the objects behind its wrappers.
 import idlUtils from "jsdom/lib/generated/idl/utils.js";
 import { hostObserver } from "../host/observers.mts";
+import type { HostObserver, HostRecord } from "../host/observers.mts";
 import { isElement, nodeKind } from "../host/node-type.mts";
 import { documentScriptsMode } from "../host/options.mts";
 import { window } from "../host/sandbox.mjs";
@@ -41,7 +42,7 @@ function insert(el: Element, added: Set<Node>, separate = false) {
   }
 }
 
-function observe(records: MutationRecord[]) {
+function observe(records: HostRecord[]) {
   const added = new Set(records.flatMap((record) => [...record.addedNodes]));
   for (const row of records) {
     const shadow = roots.has(row.target) || roots.has(rootOf.call(row.target));
@@ -77,19 +78,19 @@ function stamp(event: number, node: Node, target: Node) {
 
 // Use the original DOM method for both open and closed roots. A page
 // can replace isConnected, and an adopted host can be live in another document.
-function shadowRecords(records: MutationRecord[], current = true) {
+function shadowRecords(records: HostRecord[], current = true) {
   for (const row of records) {
     const live = rootOf.call(row.target, { composed: true }) === document;
     if (rules.dui_task_mutation(live, current)) stampRecord(row);
   }
 }
 
-function attributeTimeMutations(records: MutationRecord[]) {
+function attributeTimeMutations(records: HostRecord[]) {
   if (!rules.dui_task_mutation(records.length > 0, true)) return;
   for (const row of records) stampRecord(row);
 }
 
-function stampRecord(row: MutationRecord) {
+function stampRecord(row: HostRecord) {
   if (row.type === "childList") {
     for (const node of row.addedNodes) stamp(dom.TIMER_ADD, node, row.target);
     for (const node of row.removedNodes) stamp(dom.TIMER_REMOVE, node, row.target);
@@ -98,11 +99,11 @@ function stampRecord(row: MutationRecord) {
   }
 }
 
-export let documentScriptObserver: MutationObserver | undefined;
-let timeObserver: MutationObserver;
+export let documentScriptObserver: HostObserver | undefined;
+let timeObserver: HostObserver;
 // Each shadow root is registered once. Disconnecting a document monitor
 // must never detach these registrations from their live roots.
-let shadowTimeObserver: MutationObserver;
+let shadowTimeObserver: HostObserver;
 const timeObserverOptions = {
   childList: true,
   subtree: true,

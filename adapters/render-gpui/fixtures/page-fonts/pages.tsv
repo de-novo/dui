@@ -1,5 +1,5 @@
 # One page per line: name, content of <body>, attributes of <html>. \n and \t are a line break and a tab.
-# Each page loads fonts from fonts/; run compare-html-defaults.mjs with --assets fixtures/page-fonts/fonts.
+# Each page loads fonts from fonts/; run compare-html-defaults with --assets fixtures/page-fonts/fonts.
 ttf	<style>@font-face{font-family:T;src:url(fonts/DuiTestSans-Regular.ttf);}body{margin:8px;font:28px/1.25 T,serif}</style><p style=margin:0>Hamburg fifi 0123</p>
 woff	<style>@font-face{font-family:T;src:url(fonts/DuiTestSans-Regular.woff) format("woff");}body{margin:8px;font:28px/1.25 T,serif}</style><p style=margin:0>Hamburg fifi 0123</p>
 woff2	<style>@font-face{font-family:T;src:url(fonts/DuiTestSans-Regular.woff2) format("woff2");}body{margin:8px;font:28px/1.25 T,serif}</style><p style=margin:0>Hamburg fifi 0123</p>

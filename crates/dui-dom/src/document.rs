@@ -3,7 +3,7 @@ use super::attributes::qualified;
 use super::lists::What;
 use super::members::{Kind::*, Member};
 use super::value::{Answer, Value};
-use super::{DOCUMENT, Dom, Object, WINDOW, dom, tree};
+use super::{DOCUMENT, Dom, Object, WINDOW, custom, dom, tree};
 use super::{
     missing,
     tree::{Element, HTML, Kind},
@@ -134,7 +134,11 @@ fn create(this: u32, a: &[Value]) -> Answer {
             "InvalidCharacterError: '{name}' is not a valid element name."
         ));
     }
-    let element = Element::new(HTML, None, &name.to_ascii_lowercase());
+    let name = name.to_ascii_lowercase();
+    if let Some(made) = custom::make(&name, this)? {
+        return Ok(Value::Object(made));
+    }
+    let element = Element::new(HTML, None, &name);
     dom(|dom| Ok(Value::Object(dom.make_element(element, this))))
 }
 fn create_ns(this: u32, a: &[Value]) -> Answer {
@@ -143,6 +147,12 @@ fn create_ns(this: u32, a: &[Value]) -> Answer {
     let local = prefix
         .as_ref()
         .map_or(local, |prefix| &local[prefix.len() + 1..]);
+    if namespace.as_deref() == Some(HTML)
+        && prefix.is_none()
+        && let Some(made) = custom::make(local, this)?
+    {
+        return Ok(Value::Object(made));
+    }
     let element = Element::new(namespace.as_deref().unwrap_or_default(), prefix, local);
     dom(|dom| Ok(Value::Object(dom.make_element(element, this))))
 }
@@ -192,7 +202,7 @@ fn set_body(this: u32, a: &[Value]) -> Answer {
 fn new_document(title: Option<&str>) -> Answer {
     dom(|dom| {
         let kind = Kind::Document(tree::Document::default());
-        let id = dom.objects.len() as u32;
+        let id = dom.objects.len();
         dom.make(kind, id);
         dom.parse(id, "<!DOCTYPE html><html><head></head><body></body></html>")?;
         if let (Some(title), Some(head)) = (title, dom.head(id)) {
@@ -238,12 +248,8 @@ pub const MEMBERS: &[Member] = &[
     Member("Document", "title", "", Get, |this, _| dom(|dom| Ok(dom.title(this).map_or(String::new(), |id| collapsed(&dom.own_text(id))).into()))),
     Member("Document", "title", "s", Set, set_title),
     Member("Document", "dir", "", Get, |this, _| dom(|dom| Ok(dom.root_element(this).and_then(|id| dom.attribute(id, "dir").ok()?).unwrap_or_default().into()))),
-    // Every constructed sheet is refused, so the list stays empty.
-    Member("Document", "adoptedStyleSheets", "", Get, |_, _| Ok(Value::Objects(Vec::new()))),
-    Member("Document", "adoptedStyleSheets", "l", Set, |_, a| match &a[0] {
-        Value::Objects(sheets) if !sheets.is_empty() => missing("Document.adoptedStyleSheets with a sheet"),
-        _ => Ok(Value::Undefined),
-    }),
+    Member("Document", "adoptedStyleSheets", "", Get, super::rules::adopted),
+    Member("Document", "adoptedStyleSheets", "l", Set, super::rules::adopt),
     Member("Document", "readyState", "", Get, |_, _| Ok("complete".into())),
     Member("Document", "currentScript", "", Get, |_, _| Ok(Value::Null)),
     Member("Document", "compatMode", "", Get, |this, _| dom(|dom| Ok(if dom.is_quirky(this) { "BackCompat" } else { "CSS1Compat" }.into()))),
@@ -275,12 +281,15 @@ pub const MEMBERS: &[Member] = &[
     Member("DOMParser", "parseFromString", "ss", Call, |_, a| {
         if a[1].text() != "text/html" { return missing(&format!("DOMParser for {}", a[1].text())); }
         dom(|dom| {
-            let id = dom.objects.len() as u32;
+            let id = dom.objects.len();
             dom.make(Kind::Document(tree::Document::default()), id);
             dom.parse(id, a[0].text())?;
             Ok(Value::Object(id))
         })
     }),
+    // Nothing plays here, so no element has an error, and no page can make one.
+    Member("HTMLMediaElement", "error", "", Get, |_, _| Ok(Value::Null)),
+    Member("MediaError", "", "", New, |_, _| Err("TypeError: Illegal constructor".into())),
     Member("Image", "", "UU", New, |_, a| dom(|dom| {
         let id = dom.make_element(Element::new(HTML, None, "img"), DOCUMENT);
         for (name, value) in ["width", "height"].iter().zip(a) {

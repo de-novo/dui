@@ -72,11 +72,12 @@ fn node_refusal(painter: &SharedPainter<'_>, node: &BoxNode) -> Option<&'static 
     if Behind::at(painter, node, values).is_err() {
         return Some("a backdrop filter inside an effect group cannot be read");
     }
-    if effects::layers(values, "maskLayers")
+    let masks = effects::layers(values, "maskLayers");
+    if let Some(reason) = masks
         .iter()
-        .any(|layer| effects::unreadable(layer, painter.env).is_some())
+        .find_map(|layer| effects::unreadable(layer, painter.env))
     {
-        return Some("a mask image cannot be read, so the mask is not drawn");
+        return Some(reason);
     }
     if Ramp::of(values).is_err() {
         return Some("the ramp of a blur inside an effect group cannot be read");

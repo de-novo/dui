@@ -11,7 +11,7 @@ use crate::{
     served_changes::ServedChanges,
     served_inputs::{ServedFacts, ServedInput, ServedInputs},
 };
-use dui_ports::{FOLLOW_PATIENCE, FOLLOW_QUIET, FollowRevision};
+use dui_ports::{FOLLOW_PATIENCE, FOLLOW_QUIET, FollowRevision, Words};
 use serde_json::{Value, json};
 use std::{
     cell::Cell,
@@ -36,6 +36,10 @@ pub(super) struct Found {
     pub(super) overtaken: Option<ServedInputs>,
     /// The page listened and had missed nothing.
     pub(super) is_whole: bool,
+    /// It was open for good.
+    pub(super) was_open: bool,
+    /// Why it could not stay open.
+    pub(super) refused: Option<String>,
 }
 
 /// Only the latest prepared result is retained. A later update that makes no
@@ -239,9 +243,13 @@ impl<'a> Follower<'a> {
             self.hears = false;
         }
         match step {
-            PageStep::Heard => {
-                self.hears = true;
-                self.change(LiveState::server_heard)
+            PageStep::Refused(reason) => {
+                self.found.refused = Some(reason);
+                true
+            }
+            PageStep::Heard(words) => {
+                self.hears |= words == Words::New;
+                self.change(|state| state.server_heard(words))
             }
             PageStep::Quiet => self.behind.is_none() || self.hears || self.gives_up(),
             PageStep::Unchanged(_) if self.behind.is_some() => self.stays_behind(),
@@ -272,6 +280,14 @@ impl<'a> Follower<'a> {
                 }
                 self.publish(revision, Update::Picture(outcome, sheets))
             }
+            PageStep::Early(model, times) => {
+                let screen = self.screen;
+                self.change(|state| {
+                    let revision = state.revision;
+                    state.screens.show_early(screen, model, times, revision);
+                })
+            }
+            PageStep::Pending => true,
             PageStep::Computing { inputs, over } => {
                 let screen = self.screen;
                 self.change(|state| state.screens.set_computing(Some(screen), state.revision));
@@ -286,6 +302,7 @@ impl<'a> Follower<'a> {
                 self.found.overtaken.is_none()
             }
             PageStep::Opened(facts, revision) => {
+                self.found.was_open = true;
                 self.has_opened = true;
                 // A later change that computes for long can be repaired again.
                 self.start = None;
@@ -461,6 +478,10 @@ impl<'a> Follower<'a> {
 
     fn accept(&mut self, state: &mut LiveState, update: Update) {
         match update {
+            Update::Unchanged if state.turns.hears_only_repeats() => {
+                state.server_repeated();
+                return;
+            }
             Update::Unchanged => {}
             Update::Confirm(facts) => {
                 if let Some(facts) = facts {

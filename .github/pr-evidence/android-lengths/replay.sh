@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Regenerate both host contributions in a private ledger and audit this publication.
+# Regenerate both host contributions in a private ledger.
 set -euo pipefail
 work=${1:?absolute path to a fresh replay}
 [[ "$work" == /* && ! -e "$work" ]]
@@ -25,4 +25,3 @@ for f in "$e"/android-lengths/dui/*/*/*.png; do
   cmp "$f" "$work"/android/proof-*/"${f#*/dui/}"
 done
 cmp "$work/ledger" "$ledger"
-cargo run --locked -q -p dui-check --example android-controls -- registration

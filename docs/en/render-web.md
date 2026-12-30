@@ -26,13 +26,14 @@ A PNG file by itself is not proof. The checked command is the proof entry point 
 
 ```sh
 npm --prefix adapters/render-web run generate
+npm --prefix adapters/render-web run check:fixtures
 npm --prefix adapters/render-web run check
 npm --prefix adapters/render-web run check:cell -- style.width=length:px
 ```
 
 `generate` derives the complete cell list from `schemas/source-model.v1.schema.json` and from what `dui-core` accepts, writes fixtures under `adapters/render-web/fixtures`, and regenerates `rules/render/web.json`. It fails before it writes when a cell of the committed `web.json` is no longer derived, unless the call names it with `--drop <cell>`. `check` validates every fixture, validates the column against `rules/render/schema.json`, verifies that the column has every cell exactly once, renders supported cells in Chrome, and evaluates their pixel assertions. A cell that already has files of its own keeps its model in `fixtures/cells` and its capture spec in `fixtures/specs`. Every other cell is an entry of the cell set of its property family in `fixtures/cell-sets`, for example `style.border.json` for the `style.border*` cells, and its column row names it as `<set file>#<cell>`. `check` fails when a cell is stored in both forms, or when a stored fixture has no column row naming it. Chrome rasterizes a box turned in 3D a little differently at different places on the page, so a cell whose spec sets `capture.stagesInTurn` captures its reference and its baseline in turn at the target's place and compares those pixels.
 
-The Rust crate `model-validator` derives the cells, orders the column and stores the fixtures. It asks the TypeScript scenes (`dist/generate.js`) for the model and capture spec of each cell. Cells that no picture of Chrome proves are listed with their reason in [`unproven-cells.json`](../../adapters/render-web/model-validator/unproven-cells.json); a new one goes there. The commands `keywords`, `probe` and `validate` answer other tools: `keywords` prints the words of every property and `probe` says what a property accepts.
+The Rust crate `model-validator` derives the cells, orders the column and stores the fixtures. It asks the TypeScript scenes (`dist/generate.js`) for the model and capture spec of each cell. A value that the shared scenes hide has its scene in Rust, in [`shown/scenes.rs`](../../adapters/render-web/model-validator/src/shown/scenes.rs). There another value stands below the tested one, so that leaving the tested one out changes the picture. Cells that no picture of Chrome proves are listed with their reason in [`unproven-cells.json`](../../adapters/render-web/model-validator/unproven-cells.json); a new one goes there. For some of them the file keeps the CSS declaration that Chrome does not parse. `cargo run --locked -p dui-check --example gpui-pictures -- unparsed` asks Chrome again and fails when it parses one, because the cell can then be proven. The commands `keywords`, `probe` and `validate` answer other tools: `keywords` prints the words of every property and `probe` says what a property accepts.
 
 The crate is intentionally outside the root Cargo workspace and has its own lock file. The TypeScript package also has its own lock file; dependency versions are exact and represented in `dependency-catalog.json`.
 
@@ -40,14 +41,15 @@ The crate is intentionally outside the root Cargo workspace and has its own lock
 
 The `inherit` cells for `filter`, `transform`, `fillLayers`, `maskLayers`, `gridAutoRows`, `gridAutoColumns`, `gridTemplateRows` and `gridTemplateColumns` give the parent a nonempty list. The child has exactly one declaration of the tested property. The Chrome reference uses the parent's literal value on the child. The baseline omits only that declaration.
 
-The [offline comparison](../../tools/check/examples/structured_inherit.rs) draws all three models in Chrome and GPUI at 390×844 and 1440×920. In each renderer the inherited and literal pictures must match exactly. Omitting the declaration must change at least 256 pixels by more than 2 in an RGB channel. Between renderers, each RGBA channel at the same pixel must agree within 2 for all three models. The comparison also checks renderer diagnostics and the normal GPUI picture verdict for each model. The scores report the largest channel differences between renderers separately.
+The [offline comparison](../../tools/check/examples/gpui-pictures/cells/inherit.rs) draws the cell with dui at 390×844 and 1440×920: with `inherit`, with the literal value and without the declaration. The inherited and literal pictures must match exactly. Chrome draws the reference page and the baseline page of the cell. In both, omitting the declaration must change at least 256 pixels by more than 2 in an RGB channel. Between dui and Chrome, each RGBA channel at the same pixel must agree within 2, with the value and without it. The comparison fails when dui reports a value that it did not draw. The scores report the largest channel differences.
 
-After generating the fixtures, run these commands from the repository root on macOS with `DUI_CHROME` set to the recorded Chrome build. Use a fresh output directory. Add `--record` after the directory to update the eight verdicts only after both sizes pass.
+Run these commands from the repository root with `DUI_CHROME` set to a Chrome build.
 
 ```sh
 cargo build --locked --manifest-path adapters/render-gpui/tools/draw-models/Cargo.toml \
   --target-dir adapters/render-gpui/target --bin draw-models
-cargo run --locked -p dui-check --example structured_inherit -- target/inherit
+cargo run --locked --release -p dui-check --example gpui-pictures -- inherit \
+  --tool adapters/render-gpui/target/debug/draw-models
 ```
 
 ## Coverage notes

@@ -21,7 +21,7 @@ use crate::{
 };
 use dui_core::source_model::{SourceModel, share_styles};
 use dui_expand::ExpandOptions;
-use dui_ports::{FollowEnd, FollowRevision};
+use dui_ports::{FollowEnd, FollowRevision, Words};
 use serde_json::{Value, json};
 use std::{
     path::{Path, PathBuf},
@@ -34,12 +34,18 @@ use url::Url;
 const RETRY: Duration = Duration::from_secs(1);
 /// What the page of a screen says while it is opened and stays open.
 pub(super) enum PageStep {
-    Heard,
+    Heard(Words),
+    /// It cannot stay open.
+    Refused(String),
     Unchanged(FollowRevision),
     /// The end of an execution and the stylesheets of the document.
     Settled(Outcome, Vec<Arc<str>>, Option<FollowRevision>),
+    /// The page before its scripts know all sizes that they ask for. The final one follows.
+    Early(Arc<[u8]>, Value),
     Opened(Option<Box<ServedFacts>>, FollowRevision),
     Listens,
+    /// Nothing to show or to say yet.
+    Pending,
     /// It has loaded `inputs`, computes for long already and takes in nothing more until `over` is
     /// set. It has come to nothing yet.
     Computing {
@@ -68,6 +74,7 @@ pub(super) fn follow(inner: &Inner, screen: &str, cancel: &Arc<AtomicBool>) {
     // What the last page had loaded that ended for a newer save. The next one is not to: see
     // `run_to_the_end`.
     let mut overtaken: Option<ServedInputs> = None;
+    let mut refusals = Refusals::default();
     while !ended(cancel) {
         inner.change(cancel, |state| state.page = Openness::Opening);
         let before = stuck.take();
@@ -110,6 +117,26 @@ pub(super) fn follow(inner: &Inner, screen: &str, cancel: &Arc<AtomicBool>) {
             say(Condition::Loading);
             continue;
         }
+        if !found.was_open && matches!(end, Ok(FollowEnd::Renewed | FollowEnd::Reload)) {
+            let page = found.last.clone().unwrap_or_else(|| {
+                let pictured = inner.lock().map(|state| state.screens.loaded(screen));
+                Ended::drawn(pictured.unwrap_or_default())
+            });
+            if refusals.are_enough(&page.loaded) {
+                let reason = found
+                    .refused
+                    .as_deref()
+                    .unwrap_or("it came to another page");
+                say(Condition::Failed(format!(
+                    "the page cannot be kept open: {reason}; it is opened again after a change"
+                )));
+                while !ended(cancel) && !has_changed(inner, screen, &page, &|| !ended(cancel)) {}
+                say(Condition::Loading);
+                inner.change(cancel, LiveState::server_spoke);
+                refusals = Refusals::default();
+                continue;
+            }
+        }
         match end {
             Ok(FollowEnd::Stopped) => return,
             // The server asked for the whole page again.
@@ -141,6 +168,28 @@ pub(super) fn follow(inner: &Inner, screen: &str, cancel: &Arc<AtomicBool>) {
                 thread::sleep(RETRY);
             }
         }
+    }
+}
+
+/// The pages in a row that ended before they were open, all of the same files.
+#[derive(Default)]
+struct Refusals {
+    loaded: ServedInputs,
+    count: usize,
+}
+
+impl Refusals {
+    /// A busy machine or a save can be the reason once or twice.
+    const LIMIT: usize = 3;
+
+    /// Counts a page that `loaded` these. True when the next one would only do the same.
+    fn are_enough(&mut self, loaded: &ServedInputs) -> bool {
+        if self.count == 0 || self.loaded != *loaded {
+            self.loaded.clone_from(loaded);
+            self.count = 0;
+        }
+        self.count += 1;
+        self.count >= Self::LIMIT
     }
 }
 
@@ -313,11 +362,21 @@ struct Page {
 impl Page {
     fn open(origin: &Url, work: ExecutionWork, cancel: &Arc<AtomicBool>) -> Result<Self, String> {
         let (inputs, expand) = expansion_request(&work)?;
-        let served = ServedPage::open(origin, work.route.as_deref().unwrap_or("/"), cancel)?;
+        let screens = &work.model.source().screens;
+        let screen = screens
+            .iter()
+            .find(|known| work.screen.as_ref() == Some(&known.id));
+        let (address, is_made_up) = browserless_expand::served_address(
+            screen.ok_or("screen-not-found")?,
+            inputs.as_ref(),
+            work.state.as_deref(),
+        )?;
+        let served = ServedPage::open(origin, &address, cancel)?;
         let mut execute = ExecuteOptions {
             archive_navigation: true,
             needs_picture: true,
             route: work.route.clone(),
+            made_up_address: is_made_up,
             language: expand.values.environment.language.clone(),
             cancellation: Some(Arc::clone(cancel)),
             ..ExecuteOptions::default()
@@ -360,12 +419,21 @@ impl Page {
 
     fn step(&self, step: ServedStep<'_>) -> PageStep {
         match step {
-            ServedStep::Heard => PageStep::Heard,
+            ServedStep::Heard(words) => PageStep::Heard(words),
+            ServedStep::Refused(reason) => PageStep::Refused(reason),
             ServedStep::Listens => PageStep::Listens,
             ServedStep::Quiet => PageStep::Quiet,
             ServedStep::Opened(facts, revision) => PageStep::Opened(facts, revision),
             ServedStep::Unchanged(revision) => PageStep::Unchanged(revision),
             ServedStep::Computing { inputs, over } => PageStep::Computing { inputs, over },
+            ServedStep::Early(prepared, mut times) => {
+                times["partial"] = json!(true);
+                match self.outcome(prepared, times).0.picture {
+                    Ok((model, times)) => PageStep::Early(model, times),
+                    // The final picture says what is wrong.
+                    Err(_) => PageStep::Pending,
+                }
+            }
             ServedStep::Settled(prepared, times, revision) => {
                 let (outcome, sheets) = self.outcome(prepared, times);
                 PageStep::Settled(outcome, sheets, revision)
@@ -431,4 +499,28 @@ fn epoch_ms() -> f64 {
     SystemTime::now()
         .duration_since(SystemTime::UNIX_EPOCH)
         .map_or(0.0, |time| time.as_secs_f64() * 1000.0)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::Refusals;
+    use crate::served_inputs::{ServedInput, ServedInputs};
+
+    fn loaded(answer: &str) -> ServedInputs {
+        let script = ServedInput {
+            url: "http://localhost/main.js".to_owned(),
+            destination: "script".to_owned(),
+        };
+        [(script, Some(answer.to_owned()))].into()
+    }
+
+    #[test]
+    fn a_page_that_never_opens_is_tried_three_times_with_the_same_files() {
+        let mut refusals = Refusals::default();
+        let mut tries = |answer| refusals.are_enough(&loaded(answer));
+        assert_eq!(["a", "a", "a"].map(&mut tries), [false, false, true]);
+        // A save is another page.
+        assert_eq!(["b", "b", "c"].map(&mut tries), [false, false, false]);
+        assert_eq!(["c", "c"].map(&mut tries), [false, true]);
+    }
 }

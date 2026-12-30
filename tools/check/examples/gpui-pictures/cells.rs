@@ -1,11 +1,14 @@
 //! Compares what dui paints for every stored cell with the reference HTML of the cell in
 //! Chrome. `gpui-pictures cells --tool draw-models [--out DIR] [--shard N/M] [--cell NAME]...`
 //!
-//! A cell passes when at most 8 pixels differ by more than 24, at both sizes. Two more rules
-//! keep an empty picture from passing: the reference must differ from its baseline, and what
-//! dui reports as not drawable fails. The exceptions are data, in `cells/known.json`.
+//! A cell passes when at most 8 pixels differ by more than 24, at both sizes. What dui reports
+//! as not drawable fails. The value also has to show, at one size or at both: the reference
+//! differs from its baseline by more than the limit, and so does what dui draws without the
+//! value. So a renderer that ignored the value would fail. The exceptions are data, in
+//! `cells/known.json`.
 
 mod controls;
+mod inherit;
 mod page;
 mod stage;
 #[cfg(test)]
@@ -26,6 +29,8 @@ use std::{
 };
 use verdicts::{Known, table};
 
+pub use inherit::{USAGE as INHERIT_USAGE, run as inherit};
+
 pub const USAGE: &str =
     "gpui-pictures cells --tool FILE [--out DIR] [--shard N/M] [--cell NAME]...";
 const LIMIT: u8 = 24;
@@ -41,6 +46,8 @@ struct View {
     file: String,
     size: (u64, u64),
     model: Value,
+    /// The model without what the cell tests. A control has none.
+    without: Option<Value>,
     spec: Value,
     /// A deliberately wrong picture, which has to fail.
     control: bool,
@@ -63,6 +70,7 @@ impl View {
                     file: format!("{safe}.{}", size.0),
                     size,
                     model: stored["model"].clone(),
+                    without: stage::without(cell, &stored["model"]),
                     spec: spec_view,
                     control: false,
                 })
@@ -157,6 +165,10 @@ struct Row {
     place: String,
     /// How many pixels of the reference are not exactly those of its baseline.
     shown: usize,
+    /// How many are further apart than the limit.
+    effect: usize,
+    /// How far dui's picture without the value is from the reference, in the same way.
+    without: Option<usize>,
     /// Why the picture proves nothing; empty when it passes.
     faults: Vec<String>,
 }
@@ -169,6 +181,8 @@ fn judge(view: &View, drawn: &Path, shot: &std::result::Result<Shot, String>) ->
         pixels: None,
         place: String::new(),
         shown: 0,
+        effect: 0,
+        without: None,
         faults: Vec::new(),
     };
     if let Err(error) = compare(view, drawn, shot, &mut row) {
@@ -204,6 +218,17 @@ fn compare(
     let marks = image::exact_marks(&reference, &baseline, 0)?;
     row.shown = marks.into_iter().map(usize::from).sum();
     (row.pixels, row.place) = (Some(pixels), place);
+    row.effect = image::difference(&baseline, &reference, LIMIT)?.0;
+    if view.without.is_some() {
+        let plain = without(drawn);
+        let report: Value =
+            serde_json::from_slice(&fs::read(format!("{}.json", plain.display()))?)?;
+        if let Some(error) = report["error"].as_str() {
+            return Err(format!("dui drew nothing without the value: {error}").into());
+        }
+        let plain = corner(&image::read(&plain)?)?;
+        row.without = Some(image::difference(&plain, &reference, LIMIT)?.0);
+    }
     if pixels > PIXELS {
         row.faults.push(format!("differs: {}", row.place));
     }
@@ -212,6 +237,13 @@ fn compare(
             .push("the reference looks like its baseline".to_owned());
     }
     Ok(())
+}
+
+impl Row {
+    /// Whether the picture proves the value and not only that two pictures are equal.
+    fn shows(&self) -> bool {
+        self.effect > PIXELS && self.without.is_none_or(|pixels| pixels > PIXELS)
+    }
 }
 
 /// The stage in the corner of a picture of the whole window.
@@ -274,19 +306,24 @@ fn draw(repo: &Path, options: &Options, views: &[View]) -> Result<()> {
     let out = &options.out;
     let staged = out.join("staged");
     fs::create_dir_all(out.join("dui"))?;
+    // Each picture to draw: its name, its model and its size.
+    let mut names = Vec::new();
     for view in views {
-        let model = stage::model(view).map_err(|error| format!("{}: {error}", view.file))?;
-        fs::write(
-            staged.join(format!("{}.json", view.file)),
-            model.to_string(),
-        )?;
+        let plain = view.without.as_ref();
+        let models = [Some(&view.model), plain].into_iter().flatten();
+        for (model, end) in models.zip(["", WITHOUT]) {
+            let model =
+                stage::model(view, model).map_err(|error| format!("{}: {error}", view.file))?;
+            let name = format!("{}{end}", view.file);
+            fs::write(staged.join(format!("{name}.json")), model.to_string())?;
+            names.push((name, view.size));
+        }
     }
     models::prepare(repo, out, Some(std::slice::from_ref(&staged)), None, None)?;
     fs::remove_dir_all(staged)?;
-    let lines = views.iter().map(|view| {
-        let model = out.join("models").join(format!("{}.json", view.file));
-        let (width, height) = view.size;
-        let picture = picture(out, view);
+    let lines = names.iter().map(|(name, (width, height))| {
+        let model = out.join("models").join(format!("{name}.json"));
+        let picture = out.join("dui").join(format!("{name}.png"));
         format!(
             "{}\t{}\t{width}\t{height}",
             model.display(),
@@ -313,24 +350,18 @@ fn picture(out: &Path, view: &View) -> PathBuf {
     out.join("dui").join(format!("{}.png", view.file))
 }
 
+const WITHOUT: &str = ".without";
+
+/// The picture without the tested value, beside the one with it.
+fn without(drawn: &Path) -> PathBuf {
+    drawn.with_extension(format!("{}.png", &WITHOUT[1..]))
+}
+
 pub fn run(repo: &Path, args: &[OsString]) -> Result<()> {
     let options = options(repo, args)?;
-    let out = &options.out;
-    for name in ["models", "dui", "assets", "failed", "staged"] {
-        if out.join(name).exists() {
-            fs::remove_dir_all(out.join(name))?;
-        }
-    }
     let views = selected(repo, &options)?;
-    // The reference page reads `assets`. `models::prepare` takes them from `staged`.
-    stage::assets(repo, &views, &[&out.join("assets"), &out.join("staged")])?;
-    let (drawn, shots) = thread::scope(|scope| {
-        let drawn = scope.spawn(|| draw(repo, &options, &views));
-        let shots = Browser::start(&jobs::browser()?, out)?.shoot_all(&views);
-        let drawn = drawn.join().map_err(|_| "the painter panicked")?;
-        Ok::<_, Box<dyn std::error::Error + Send + Sync>>((drawn, shots))
-    })?;
-    drawn?;
+    let shots = pictures(repo, &options, &views)?;
+    let out = &options.out;
     let rows: Vec<Row> = views
         .iter()
         .zip(&shots)
@@ -344,6 +375,28 @@ pub fn run(repo: &Path, args: &[OsString]) -> Result<()> {
         println!("{name}: {}", cells.len());
     }
     finish(&rows, &table)
+}
+
+type Shots = Vec<std::result::Result<Shot, String>>;
+
+/// Draws every view with dui and its two pages with Chrome.
+fn pictures(repo: &Path, options: &Options, views: &[View]) -> Result<Shots> {
+    let out = &options.out;
+    for name in ["models", "dui", "assets", "failed", "staged"] {
+        if out.join(name).exists() {
+            fs::remove_dir_all(out.join(name))?;
+        }
+    }
+    // The reference page reads `assets`. `models::prepare` takes them from `staged`.
+    stage::assets(repo, views, &[&out.join("assets"), &out.join("staged")])?;
+    let (drawn, shots) = thread::scope(|scope| {
+        let drawn = scope.spawn(|| draw(repo, options, views));
+        let shots = Browser::start(&jobs::browser()?, out)?.shoot_all(views);
+        let drawn = drawn.join().map_err(|_| "the painter panicked")?;
+        Ok::<_, Box<dyn std::error::Error + Send + Sync>>((drawn, shots))
+    })?;
+    drawn?;
+    Ok(shots)
 }
 
 fn keep_failed(
@@ -388,7 +441,7 @@ fn finish(rows: &[Row], table: &BTreeMap<&'static str, Vec<Value>>) -> Result<()
         ("decided", "passes and must leave `undecided` in known.json"),
         (
             "visible",
-            "shows its effect and must leave `equalityOnly` in known.json",
+            "shows its effect and must leave `cannotShow` in known.json",
         ),
     ] {
         for cell in table.get(name).into_iter().flatten() {

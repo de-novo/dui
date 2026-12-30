@@ -15,12 +15,10 @@ fn uses(values: impl Js, environment: impl Js, platform: impl Js) -> V {
     let values = preset(values, json!({}));
     let environment = preset(environment, light());
     let platform = preset(platform, "macOS");
-    script(
-        "shader-calls.mjs#shaderUses",
-        json!([
-            trees(),
-            json!({"platform": platform, "environment": environment, "values": values})
-        ]),
+    swift::uses(
+        trees(),
+        &json!({"platform":platform,"environment":environment,"values":values}),
+        rules(),
     )
 }
 fn runs(name: &str, given: V) -> V {
@@ -177,11 +175,15 @@ fn the_recorded_tree_is_what_the_compiler_of_this_mac_writes() {
     let source = root().join("fixtures/native-shaders/calls.swift");
     let found = |trees: &V| {
         let given = json!({"platform": "macOS", "environment": light()});
-        script("shader-calls.mjs#shaderUses", json!([trees, given]))
+        swift::uses(trees, &given, rules())
     };
     for platform in ["macOS", "iOS"] {
         let given = json!({"sources": [source], "platform": platform});
-        let trees_of_mac = script("swift-ast.mjs#typedTrees", json!([given]));
+        let trees_of_mac = swift::trees(&given).expect("Swift typed tree");
+        same!(
+            trees_of_mac,
+            script("swift-ast.mjs#typedTrees", json!([given]))
+        );
         check(&found(&trees_of_mac), &found(trees()), platform);
     }
 }

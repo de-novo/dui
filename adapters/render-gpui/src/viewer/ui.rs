@@ -156,6 +156,7 @@ impl Viewer {
                 | Action::Overlay(_)
                 | Action::SelectScreen(_)
                 | Action::ReplaySource
+                | Action::TryAgain
         );
         if inspector {
             let mut nav = self.inspector_focus.borrow_mut();

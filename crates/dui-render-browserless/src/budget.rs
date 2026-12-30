@@ -128,6 +128,15 @@ impl fmt::Display for LimitHit {
     }
 }
 
+/// The work budget in milliseconds when `reason` says that a run used all of it. A slow computer
+/// and a script that never ends both do that.
+pub fn used_up_budget_of(reason: &str) -> Option<u64> {
+    let used = reason.strip_prefix("timeout-exceeded: cpu time ")?;
+    let (_, budget) = used.split_once(" ms exceeds the ")?;
+    let (budget, _) = budget.split_once(" ms work budget")?;
+    budget.parse().ok()
+}
+
 /// Resource-limit label for a machine-readable failure reason produced by this module or by
 /// the browserless adapter, or `None` when the reason is not a resource limit. Reasons start
 /// with their code (`timeout-exceeded: …`).
@@ -852,6 +861,11 @@ mod tests {
         let memory = LimitHit::Memory { rss: 2, cap: 1 };
         for hit in [cpu, wall, memory] {
             assert_eq!(resource_limit_of(&hit.to_string()), Some(hit.kind()));
+            let budget = match &hit {
+                LimitHit::CpuTime { budget, .. } => u64::try_from(budget.as_millis()).ok(),
+                LimitHit::WallClock { .. } | LimitHit::Memory { .. } | LimitHit::Cancelled => None,
+            };
+            assert_eq!(used_up_budget_of(&hit.to_string()), budget);
         }
         assert_eq!(
             resource_limit_of("output-size-cap-exceeded: 9 bytes exceeds 1 bytes"),

@@ -701,3 +701,78 @@ Promise.all([request.text(),response.text()]).then(([sent, read]) => {
             .all(|item| item["source"] == "local-file" && item["type"] == "script")
     );
 }
+
+#[test]
+fn form_action_reads_the_pending_submitter_and_live_text_entries() {
+    let observed = observe(
+        r#"
+const form = document.createElement("form");
+form.innerHTML = '<input type=email name=to value=" a@b "><button name=action value=send>Send</button><button name=action value=save>Save</button>';
+document.body.append(form);
+let pending;
+form.addEventListener("submit", event => {
+  event.preventDefault();
+  pending = new FormData(event.currentTarget, event.submitter);
+});
+form.requestSubmit(form.querySelector("button"));
+const it = pending.entries();
+const first = it.next().value;
+pending.append("to", "c@d");
+return [first, [...it], pending.getAll("to"), pending.get("action"), Array.isArray(first)];
+"#,
+    );
+    assert_eq!(
+        observed,
+        json!([
+            ["to", "a@b"],
+            [["action", "send"], ["to", "c@d"]],
+            ["a@b", "c@d"],
+            "send",
+            true
+        ])
+    );
+}
+
+#[test]
+fn form_data_coerces_text_and_rejects_a_filename_without_a_blob() {
+    let observed = observe(
+        r#"
+const data = new FormData();
+data.append("a", { toString() { return "value"; } });
+try { data.set("a", "text", "name"); } catch (error) { return [error.name, data.get("a")]; }
+return null;
+"#,
+    );
+    assert_eq!(observed, json!(["TypeError", "value"]));
+}
+
+#[test]
+fn custom_fields_append_to_the_live_list_before_the_constructor_returns() {
+    let observed = observe(
+        r#"
+const form = document.createElement("form");
+form.innerHTML = '<input name="title" value="test">';
+document.body.append(form);
+let live;
+const events = [];
+form.addEventListener("formdata", event => {
+  live = event.formData;
+  events.push(event instanceof FormDataEvent, event.bubbles, event.cancelable, event.isTrusted);
+  live.append("category", "calendar");
+  try { new FormData(form); } catch (error) { events.push(error.name); }
+});
+document.addEventListener("formdata", event => events.push(event.formData === live));
+const result = new FormData(form);
+live.set("category", "later");
+return [events, result !== live, [...result]];
+"#,
+    );
+    assert_eq!(
+        observed,
+        json!([
+            [true, true, false, true, "InvalidStateError", true],
+            true,
+            [["title", "test"], ["category", "calendar"]]
+        ])
+    );
+}

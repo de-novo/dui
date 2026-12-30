@@ -736,6 +736,8 @@ JSON Schema는 모양, enum, 패턴, 필수 필드를 검사한다. Rust 리더(
 
 렌더러는 `dui-core`의 `SourceModel`을 읽는다. `dui-core`는 I/O가 없고 `wasm32-unknown-unknown`으로 빌드되므로 데스크톱 뷰어와 웹 캔버스가 리더 하나를 함께 쓴다. 모든 속성은 flexbox 엔진에 매핑된다. 참조 대상인 [GPUI](roadmap.md#default-pipeline)는 아래와 같이 매핑한다. 이렇게 그린 카드에는 근사 표시가 붙는다.
 
+[Rust 판독기](../../crates/dui-native-map/examples/platforms/swift/mod.rs)는 기록된 Swift 트리마다 Mac 검증에 쓰는 JavaScript 판독기와 결과를 비교한다. `npm run build:native-map` 후 `cargo test --locked -p dui-native-map --example native-map-tools recorded_calls_match_with_and_without_app_state`를 실행한다. 셰이더와 Core Image의 프로그램, 인수, 위치와 미확정 항목을 확인한다. 컴파일러로 트리를 갱신할 때만 Xcode가 필요하다.
+
 | 모델 | GPUI |
 | --- | --- |
 | `direction` `row`, `column`, `row-reverse`, `column-reverse` | `flex_row`, `flex_col` 및 해당하는 Taffy reverse direction |
@@ -761,3 +763,5 @@ JSON Schema는 모양, enum, 패턴, 필수 필드를 검사한다. Rust 리더(
 소스에서 증명된 비활성 속성은 모델 props에서만 그린다. 미리보기는 지원하는 시각 속성과 `aria-busy`, 그리고 이름이 소문자 토큰인 `data-*` 상태 속성을 전달한다. 뷰어가 예약한 `data-model-*`와 `data-dui-*`는 뷰어가 유지한다. 불리언 `aria-busy`는 문자열 `true` 또는 `false`다. 데이터 속성의 불리언 `true`는 문자열 `true`이고, 불리언 `false`, null, 미확정 값은 빠진다. 문자열과 숫자는 DOM 속성 API로 기록하므로 직렬화된 마크업에서 이스케이프된다. 이벤트 핸들러와 지원하지 않는 속성은 요소 밖에 남긴다. shadow host는 inert로 남는다.
 
 Lingo i18n.json에 JSON 카탈로그 경로 패턴 하나가 선언된 프로젝트에서는 리터럴 i18next 키를 미리 볼 수 있습니다. 추론된 $previewLocale 컨텍스트 슬롯은 locale.source를 정적 미리보기 기본값으로 사용합니다. 확인한 요청 언어는 sourceInputs 슬롯에 지정할 수 있습니다. 누락된 키, 보간 및 동적 키는 카드 진단에 표시됩니다.
+
+`cargo run --locked -p dui-check --example compare-chrome-motion` 명령으로 `adapters/render-gpui/fixtures/motion-cases.json`의 페이지를 Chrome과 비교한다. `--filter`로 일부를 선택하고 `--cases`로 테스트 사례가 담긴 JSON 배열 파일을 지정할 수 있다.

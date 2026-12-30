@@ -51,11 +51,6 @@ export type RenderInput = {
    * marks fragmentation unresolved.
    */
   nativeColumns?: boolean;
-  /**
-   * Puts `lineSpacing` between two lines only, as the model defines it. The default also adds
-   * half of it above and below the text, which the reference pages of the generated cells expect.
-   */
-  spacingBetweenLines?: boolean;
 };
 
 export type StyleValues = Record<string, Json | undefined>;
@@ -106,8 +101,8 @@ export const RENDERER_CSS = `
 [data-dui-node]{list-style-type:none}
 [data-dui-before]::before{content:attr(data-dui-before)}
 [data-dui-after]::after{content:attr(data-dui-after)}
-[data-dui-line-spacing]:not([data-dui-before])::before{content:"";display:table;margin-bottom:var(--dui-half-line-spacing)}
-[data-dui-line-spacing]:not([data-dui-after])::after{content:"";display:table;margin-top:var(--dui-half-line-spacing)}
+[data-dui-line-spacing]:not([data-dui-before])::before{content:"";display:table;margin-bottom:var(--dui-line-spacing-above)}
+[data-dui-line-spacing]:not([data-dui-after])::after{content:"";display:table;margin-top:var(--dui-line-spacing-below)}
 [data-dui-first-baseline]::before{content:"";display:inline-block;height:var(--dui-first-baseline)}
 [data-dui-last-baseline]::after{content:"";display:inline-block;height:var(--dui-last-baseline);vertical-align:calc(-1 * var(--dui-last-baseline))}
 [data-dui-marker-content]::marker{content:attr(data-dui-marker-content)}
@@ -426,6 +421,7 @@ export const LENGTH_PROPERTIES = new Set([
   "textIndent",
   "textDecorationThickness",
   "textUnderlineOffset",
+  "verticalAlign",
   "wordSpacing",
 ]);
 
@@ -440,7 +436,6 @@ export function normalizeInput(input: RenderInput | undefined): Required<RenderI
     rootFontSize: input?.rootFontSize ?? 16,
     assetBaseUrl: input?.assetBaseUrl ?? "",
     nativeColumns: input?.nativeColumns !== false,
-    spacingBetweenLines: input?.spacingBetweenLines === true,
   };
 }
 

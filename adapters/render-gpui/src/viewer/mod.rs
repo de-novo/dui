@@ -231,6 +231,7 @@ enum Action {
     ClickMode,
     CopyLocation(String),
     ReplaySource,
+    TryAgain,
 }
 
 #[derive(Default)]
@@ -251,6 +252,8 @@ pub struct Viewer {
     generation: u64,
     /// Invalidates a local execution even when the selection changes away and back.
     built_selection: u64,
+    /// How often somebody wanted another try of a screen that used up its processor time.
+    tries: u64,
     pending_size: Option<(u32, u32)>,
     pending_state: Option<PendingState>,
     project_loader: Option<ProjectLoader>,
@@ -291,6 +294,8 @@ pub struct Viewer {
     live: live::LiveScreens,
     /// Whether the server's picture of a screen in view is on its way.
     live_awaited: bool,
+    /// Why the map may lack a screen or have one too many.
+    routes_note: Option<live::RoutesNote>,
 }
 
 impl Viewer {
@@ -387,6 +392,7 @@ impl Viewer {
             loading_project: None,
             generation: 0,
             built_selection: 0,
+            tries: 0,
             pending_size: None,
             pending_state: None,
             project_loader: None,
@@ -418,6 +424,7 @@ impl Viewer {
             paint_failures: Default::default(),
             live: live::LiveScreens::default(),
             live_awaited: false,
+            routes_note: None,
         };
         viewer.restore_visit(window);
         viewer
@@ -925,6 +932,7 @@ impl Viewer {
         }
         self.active_project = index;
         self.live.clear();
+        self.routes_note = None;
         self.built_selection = self.built_selection.wrapping_add(1);
         self.loading_project = None;
         self.filter.clear();

@@ -4,11 +4,14 @@ use std::fs;
 // Architecture §6.1. An unlisted workspace crate must make its role explicit.
 fn allowed(name: &str) -> Option<&'static [&'static str]> {
     match name {
-        "dui-core" | "dui-chromium" | "dui-loopback" | "dui-check" => Some(&[]),
+        "dui-core" | "dui-chromium" | "dui-loopback" | "dui-remote-cache" | "dui-check" => {
+            Some(&[])
+        }
         "dui-css" | "dui-ports" | "dui-layout" | "dui-native-map" => Some(&["dui-core"]),
         "dui-live-check" => Some(&["dui-chromium", "dui-core"]),
         "dui-app" | "dui-storage" => Some(&["dui-core", "dui-ports"]),
-        "dui-dom" | "dui-expand" | "dui-built-css" => Some(&["dui-core", "dui-css"]),
+        "dui-dom" | "dui-expand" => Some(&["dui-core", "dui-css"]),
+        "dui-built-css" => Some(&["dui-core", "dui-css", "dui-remote-cache"]),
         "dui-layout-reads" => Some(&["dui-core", "dui-css", "dui-layout"]),
         s if s.starts_with("dui-lang-") => {
             Some(&["dui-core", "dui-ports", "dui-css", "dui-built-css"])
@@ -105,6 +108,7 @@ pub fn check() -> Result {
     }
     // These libraries must take all inputs as arguments, including in unit-test sources.
     for name in [
+        "dui-core",
         "dui-css",
         "dui-dom",
         "dui-layout",

@@ -10,7 +10,7 @@
 | 源码分析 | `dui-lang-html`, `dui-lang-typescript` | 提取候选项和位置。测试缺少类型的情况，区分候选与观察结果。 对于 TypeScript，Rust 将前 2048 个有效查询按文件分组并还原调用方的元数据。它规划快照更新，转换 UTF-8 与 UTF-16 偏移，合并覆盖解析错误的纯类型区间，并选择模块解析结果和 JSX 来源。Rust 将检查器的结果转换为有界的值结构，跟踪常量别名，核对 JSON 证据，并记录存储和 fetch 事实。只有项目的官方编译器判定类型。Node 宿主持有活动快照和编译器对象，在单次请求中提供句柄，并提供 ECMAScript Unicode 属性、区域排序和进程采样。Rust 汇总内存并为整个请求执行统一的超时限制。`dui scan` 的事实也由 Rust 读取。其宿主 `adapters/typescript/compiler-host.mts` 只持有活动编译器，并按句柄回答调用。运行 `npm ci` 后执行 `cargo test --locked -p dui-lang-typescript --lib semantic_oracle` 和 `cargo test --locked -p dui-lang-typescript --test compiler_parse_resolve --test route_outlets`。 [#2271](https://github.com/de-novo/dui/issues/2271) |
 | 执行环境 | `dui-render-browserless`, `adapters/browserless-execute` | 管理运行中的 DOM、事件和队列。测试执行限制、失败和取消。 导入被拒绝后，检查同一模块的新版本能否恢复最新结果。保留其他脚本的错误。Rust 检查响应类型并跟踪尚未解决的导入。宿主将每个异常与对应的代次关联。 在 Unix 上，Rust CLI 为每个工作进程管理独立的进程组。检查强制终止 CLI 后，正在执行的构建产物服务端入口和启动期间服务器停止的页面是否都在 2 秒内退出。 当 `TMPDIR` 包含符号链接时，服务端工作进程的 `HOME` 必须使用与获准写入的专用目录相同的物理路径。 Rust 按到期时间和注册顺序处理服务端计时器，在宿主工作期间暂停虚拟时间，并限制重复回调次数。Node 保留实际回调、异步上下文和编解码器钩子。运行 `cargo test --locked -p dui-render-browserless --lib server` 检查规则和构建后的入口。 两个工作进程都向宿主交还三次控制权。Rust 在出现内存压力后持续请求回收，最后一轮始终回收。只有最终的堆与外部内存总量超过上限才判定失败。 两份报告都保留首次达到峰值的样本。当更新用掉打开文档时剩余空间的 50% 时，文档工作进程在连续 2 秒没有新输入后重启。达到 75% 时立即重启。 Rust 生成四对压缩和解压缩绑定。宿主跟踪尚未完成的写入和刷新操作，让两次读取之间的计时器仍可运行。 服务器、文档和可选的参考捕获使用相同的 Rust 规则确定初始时间和种子生成的值。各宿主独立维护读取位置并安装原生绑定。 Rust 为两种服务器接口写出最终的方法、标头、Cookie、查询参数替换值、来源和已记录的路由匹配器。Node 应用构建产物中的正则表达式，并绑定 URL、请求、响应和流。 Rust 准备服务器构造约定并对已声明的服务器资源进行分类。即使绝对 URL 明确没有响应，它仍优先于路径的响应。Rust 判断路径、打开标志和资源名称是否位于受限根目录内。Rust 解码源码映射，判断文件是否由开发者编写，并标注每个元素的来源。Node 读取文件，宿主保留实时元素。Node 解析链接、加载实际导出值并绑定宿主输入输出。 Rust 选择已声明的资源响应，检查请求和 GraphQL 证据并限制内联加载量。运行中的页面可请求本地构建资源和限定范围内的更新。没有响应的 fetch 不会建立外部连接。Node 绑定实际响应、信号和页面事件。 |
 | 状态机 | `dui-core::state_machine`, `dui-app::explorer` | 核心构建转换，应用层协调探索。重放相同画面下出现分歧的历史。 |
-| 样式引擎 | `dui-built-css`, `dui-css` | 解析编译后的声明。测试层叠结果和未解析值。 |
+| 样式引擎 | `dui-built-css`, `dui-css`, `dui-remote-cache` | 解析编译后的声明。测试层叠结果和未解析值。 |
 | 布局引擎 | `dui-layout`, `dui-layout-reads` | 计算几何和文本位置。将测量值与全新运行结果对比。 |
 | 渲染器 | `adapters/render-gpui` | 按模型坐标绘制，不重新布局。比较像素并记录不支持的绘制操作。 |
 | 平台适配器 | `dui-native-map`, `dui-loopback`, `adapters/native-map` | 转换原生输入或获取本地响应。检查来源与主机限制。 |
@@ -58,11 +58,10 @@ Rust 使用共用尺寸测量值生成 AppKit 分段控件、拆分按钮和标�
 
 AppKit 外观生成器根据记录的案例生成抽屉边框、轻扫操作和建议列表。运行 `cargo run -p dui-native-map --example apple-looks -- appkit` 比较完整表格。
 
-在仓库根目录比对原生渲染器的元素边界。Android 和 iOS 的 HTML 导出及 GTK 的模型导出会显式启动 Chrome 参考宿主。请先运行 `npm --prefix adapters/render-web run build`。SwiftUI 比较仅读取文件并报告超过 2 像素的差异。这些诊断无法单独证明像素一致。
+在仓库根目录比对原生渲染器的元素边界。模型使用 `dui layout-boxes`。SwiftUI 比较仅读取文件并报告超过 2 像素的差异。这些诊断无法单独证明像素一致。
 
 ```sh
-cargo run --locked -p dui-check --example platform-bounds -- html --html PAGE.html --width 390 --height 844 --color-scheme light --out web.json
-cargo run --locked -p dui-check --example platform-bounds -- model MODEL.json 390 844 light gtk-reference.json
+dui layout-boxes MODEL.json --component ID --width 390 --height 844 --color-scheme light --tree-out tree.json --out web.json
 cargo run --locked -p dui-check --example platform-bounds -- compare web.json SwiftUI.json --out report.json
 ```
 
@@ -168,7 +167,7 @@ cargo run --locked -p dui-check --example rust-dom -- compare fixtures/large-rou
 
 若在已观察的时刻发生焦点变化，最后一次焦点检查会等待监听器的 Promise 任务完成，再更新同一时刻的画面。重新打开该时刻时应显示相同的变化。单独的观察器在焦点检查和计时器回调之间持续观察影子根。脱离文档的影子树的变更记录不会推迟画面稳定的时间。宿主重新连接后，观察器会再次计入变更。处理已记录的响应时或随后检查焦点时，blur 监听器都可以主动取消待处理的请求。两条路径都会以指定的原因拒绝请求。如果较晚的计时器触发了无响应请求的超时，该请求仍保持待处理状态。参见[焦点用例](../../crates/dui-render-browserless/src/tests/scheduling/focus.rs)。
 
-**操作之间的回放。** 提交一个延迟任务并更改其优先级，然后在排队的事件执行前关闭消息端口。将下一屏可用的操作与全新运行的结果比较。[调度器](../../adapters/browserless-execute/rules/scheduler.rs)使用任务就绪时的实际优先级。[消息规则](../../adapters/browserless-execute/rules/posting.rs)在投递时再次检查接收端口。[稳定规则](../../adapters/browserless-execute/rules/settling.rs)在各步骤之间处理宿主回调和计时器，并在步骤失败时保留最后一次完成的观测。一次探测最多执行 128 个操作。
+**操作之间的回放。** 启动一个计时器，然后在排队的事件执行前关闭消息端口。将下一屏可用的操作与全新运行的结果比较。[消息规则](../../adapters/browserless-execute/rules/posting.rs)在投递时再次检查接收端口。[稳定规则](../../adapters/browserless-execute/rules/settling.rs)在各步骤之间处理宿主回调和计时器，并在步骤失败时保留最后一次完成的观测。一次探测最多执行 128 个操作。
 
 **回放目标。** [遍历规则](../../adapters/browserless-execute/rules/document/survey.rs)限制对实时树的一次遍历，决定哪些 id 可以标识目标，并按原因统计未列出的元素。[样式规则](../../adapters/browserless-execute/rules/document/painted.rs)根据计算值判断可见性、裁剪和遮挡，[手势规则](../../adapters/browserless-execute/rules/document/gesture.rs)选择每个事件及其特性。宿主遍历树、测量盒子并派发事件。在页面中再添加一个 id 相同的元素，检查其目标是否从该 id 变为树中的位置。
 
