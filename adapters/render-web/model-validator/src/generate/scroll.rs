@@ -30,7 +30,7 @@ pub(super) fn handles(cell: &Value) -> bool {
     )
 }
 
-fn css_name(property: &str) -> String {
+pub(super) fn css_name(property: &str) -> String {
     match property {
         "background" => "background-color".into(),
         "initialScrollTarget" => "scroll-initial-target".into(),
@@ -47,7 +47,7 @@ fn css_name(property: &str) -> String {
     }
 }
 
-fn css(value: &Value) -> Result<String> {
+pub(super) fn css(value: &Value) -> Result<String> {
     Ok(match value["kind"].as_str() {
         Some("keyword" | "color") => value["value"].as_str().ok_or("missing word")?.to_owned(),
         Some("length") => {
@@ -68,7 +68,7 @@ fn css(value: &Value) -> Result<String> {
 }
 
 // As in src/cell-rows/kit.ts, keep the test length inside the snap port.
-fn small_length(unit: &str) -> f64 {
+pub(super) fn small_length(unit: &str) -> f64 {
     match unit {
         "percent" => 30.,
         "em" | "rem" | "lh" | "rlh" => 0.3,
@@ -78,7 +78,7 @@ fn small_length(unit: &str) -> f64 {
         _ => 0.6,
     }
 }
-fn clamp(a: u32, b: u32, c: u32) -> Value {
+pub(super) fn clamp(a: u32, b: u32, c: u32) -> Value {
     let dim = |value: u32| json!({"value":value,"unit":"px"});
     json!({"kind":"clamp","min":dim(a),"preferred":dim(b),"max":dim(c)})
 }
