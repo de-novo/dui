@@ -1,10 +1,11 @@
 use crate::{Reply, failure};
 use dui_core::source_model::SourceModel;
 use dui_layout::{
-    BoxNode, DeterministicTextMeasurer, FontMetrics, LayoutInput, TextMeasure, TextMeasurer,
-    TextStyle, layout_model,
+    BoxNode, BoxTree, DeterministicTextMeasurer, FontMetrics, LayoutError, LayoutFacts,
+    LayoutInput, ScrollPosition, TextMeasure, TextMeasurer, TextStyle, layout_model_at_page_scroll,
 };
 use serde_json::{Value, json};
+use std::collections::BTreeMap;
 use std::fs;
 use std::io::{BufRead, BufReader, Write};
 use std::path::{Path, PathBuf};
@@ -126,6 +127,18 @@ fn flatten(node: &BoxNode, out: &mut Vec<Value>) {
     }
 }
 
+/// Puts the boxes where the scrolled page shows them. A box whose transform is not resolved
+/// has no place there.
+fn show(boxes: &mut [Value], rects: &BTreeMap<String, Option<[f64; 4]>>) {
+    for shown in boxes {
+        let rect = shown["id"].as_str().and_then(|id| *rects.get(id)?);
+        for (at, key) in ["x", "y", "width", "height"].into_iter().enumerate() {
+            shown[key] = json!(rect.map(|rect| rect[at]));
+        }
+        shown["visible"] = json!(rect.is_some_and(|rect| rect[2] > 0.0 && rect[3] > 0.0));
+    }
+}
+
 fn write_json(path: &Path, value: &Value) -> Result<(), String> {
     if let Some(parent) = path.parent()
         && !parent.as_os_str().is_empty()
@@ -156,6 +169,18 @@ struct Options {
     out_path: Option<PathBuf>,
     tree_out_path: Option<PathBuf>,
     measurer_path: Option<PathBuf>,
+    scroll_x: Option<f64>,
+    scroll_y: Option<f64>,
+}
+
+impl Options {
+    /// Where the page is scrolled to, when the command says so.
+    fn page(&self) -> Option<ScrollPosition> {
+        (self.scroll_x.is_some() || self.scroll_y.is_some()).then(|| ScrollPosition {
+            x: self.scroll_x.unwrap_or_default(),
+            y: self.scroll_y.unwrap_or_default(),
+        })
+    }
 }
 
 fn options(tail: &[std::ffi::OsString]) -> Result<Options, (u8, Value)> {
@@ -175,6 +200,10 @@ fn options(tail: &[std::ffi::OsString]) -> Result<Options, (u8, Value)> {
             options.root_font_size = Some(parse_f64(iter.next(), "--font-size")?);
         } else if arg == "--font-scale" {
             options.font_scale = Some(parse_f64(iter.next(), "--font-scale")?);
+        } else if arg == "--scroll-x" {
+            options.scroll_x = Some(parse_f64(iter.next(), "--scroll-x")?);
+        } else if arg == "--scroll-y" {
+            options.scroll_y = Some(parse_f64(iter.next(), "--scroll-y")?);
         } else if arg == "--color-scheme" {
             let Some(value) = iter.next().and_then(|v| v.to_str()) else {
                 return Err(failure(2, "missing value for --color-scheme"));
@@ -203,7 +232,7 @@ fn options(tail: &[std::ffi::OsString]) -> Result<Options, (u8, Value)> {
         } else {
             return Err(failure(
                 2,
-                "expected layout-boxes MODEL --component ID --tree-out FILE [--out FILE] [--width PX] [--height PX] [--font-size PX] [--font-scale SCALE] [--color-scheme light|dark] [--measurer PROGRAM]",
+                "expected layout-boxes MODEL --component ID --tree-out FILE [--out FILE] [--width PX] [--height PX] [--font-size PX] [--font-scale SCALE] [--color-scheme light|dark] [--scroll-x PX] [--scroll-y PX] [--measurer PROGRAM]",
             ));
         }
     }
@@ -211,6 +240,8 @@ fn options(tail: &[std::ffi::OsString]) -> Result<Options, (u8, Value)> {
 }
 
 pub fn layout_boxes_command(tail: &[std::ffi::OsString]) -> Reply {
+    let options = options(tail)?;
+    let page = options.page();
     let Options {
         model_path,
         component,
@@ -222,7 +253,8 @@ pub fn layout_boxes_command(tail: &[std::ffi::OsString]) -> Reply {
         out_path,
         tree_out_path,
         measurer_path,
-    } = options(tail)?;
+        ..
+    } = options;
     let Some(model_path) = model_path else {
         return Err(failure(2, "layout-boxes requires an expanded model path"));
     };
@@ -244,17 +276,18 @@ pub fn layout_boxes_command(tail: &[std::ffi::OsString]) -> Reply {
         zoom: None,
         color_scheme,
     };
+    let lay_out = |measurer: &mut dyn TextMeasurer| -> Result<(BoxTree, LayoutFacts), LayoutError> {
+        layout_model_at_page_scroll(&model, &input, measurer, page.unwrap_or_default())
+    };
     let mut report = None;
-    let tree = if let Some(measurer_path) = measurer_path {
+    let (tree, facts) = if let Some(measurer_path) = measurer_path {
         let mut measurer =
             ProcessTextMeasurer::spawn(&measurer_path).map_err(|error| failure(3, &error))?;
-        layout_model(&model, &input, &mut measurer)
-            .map_err(|error| failure(3, &error.to_string()))?
+        lay_out(&mut measurer).map_err(|error| failure(3, &error.to_string()))?
     } else {
         let mut session = crate::archive_text::FontSession::new(&model_path);
         let mut measurer = crate::archive_text::ArchiveText::new(&model, &mut session);
-        let result = layout_model(&model, &input, &mut measurer)
-            .map_err(|error| failure(3, &error.to_string()))?;
+        let result = lay_out(&mut measurer).map_err(|error| failure(3, &error.to_string()))?;
         report = Some(measurer.report());
         result
     };
@@ -262,6 +295,10 @@ pub fn layout_boxes_command(tail: &[std::ffi::OsString]) -> Reply {
     write_json(&tree_out_path, &tree_json).map_err(|error| failure(3, &error))?;
     let mut flat = Vec::new();
     flatten(&tree.root, &mut flat);
+    if page.is_some() {
+        let rects = crate::browserless_expand::shown_rects(&model, &input, &tree, &facts);
+        show(&mut flat, &rects);
+    }
     if let Some(out_path) = out_path {
         write_json(&out_path, &Value::Array(flat.clone())).map_err(|error| failure(3, &error))?;
     }
@@ -287,6 +324,8 @@ mod tests {
             "--font-size",
             "--font-scale",
             "--color-scheme",
+            "--scroll-x",
+            "--scroll-y",
             "--out",
             "--tree-out",
             "--measurer",

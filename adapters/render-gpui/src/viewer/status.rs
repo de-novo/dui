@@ -4,6 +4,7 @@ use super::{
     Rect, Viewer,
     archive::Card,
     evidence::ReviewComment,
+    live,
     paint::{Painted, find},
 };
 use gpui::Window;
@@ -141,6 +142,8 @@ impl Viewer {
             obj.insert("activeValueSet".into(), json!(active));
             obj.insert("links".into(), self.link_report());
             obj.insert("live".into(), self.live_report());
+            let note = self.routes_note.as_ref().map(live::RoutesNote::text);
+            obj.insert("routesNote".into(), json!(note));
             let entry = &self.projects[self.active_project].entry;
             if self.all_reports && entry.follows_server && !entry.built_execution {
                 obj.insert("mapPlaces".into(), self.map_places());

@@ -66,8 +66,30 @@ function middleAlignCss(keyword: string, values: Record<string, Json>): string[]
 /** The family the reference gives a test font, so it draws with a face of its own. */
 export const referenceFamily = (family: string) => `${family}Reference`;
 
+/**
+ * An element's own text, already escaped, with its `lineSpacing` between two lines only: "the
+ * distance in points between the bottom of one line fragment and the top of the next" (Apple,
+ * NSParagraphStyle.lineSpacing). Every word is a box with that space above it, and the block
+ * takes it back above the first line. A taller `line-height` cannot write it: Chrome rounds the
+ * half above a line down to a whole pixel, which moves the first line.
+ */
+export function spacedLines(text: string, values: Record<string, Json>, view: View): string {
+  const value = values.lineSpacing;
+  // A percentage counts from the font size, but in a margin from the width.
+  const spacing =
+    value?.kind === "length" && value.unit === "percent"
+      ? `${Number(value.value) / 100}em`
+      : scalarCss(value, view);
+  if (!spacing) return text;
+  const words = text
+    .trim()
+    .split(/\s+/)
+    .map((word) => `<span style="display: inline-block; margin-top: ${spacing}">${word}</span>`);
+  return `<div style="margin-top: calc(-1 * ${spacing})">${words.join(" ")}</div>`;
+}
+
 /** Fonts, line heights and letter spacing. Tells whether the property is one of them. */
-export function fontCss({ property, value, view, allValues, css, scalar }: ReferenceCase): boolean {
+export function fontCss({ property, value, view, css }: ReferenceCase): boolean {
   switch (property) {
     case "fontFamily":
       if (value.kind === "keyword") push(css, "font-family", value.value);
@@ -81,26 +103,14 @@ export function fontCss({ property, value, view, allValues, css, scalar }: Refer
     case "fontStyle":
       pushKeyword(css, "font-style", value);
       break;
-    case "lineHeight": {
-      const spacing = scalarCss(allValues.lineSpacing, view);
-      if (spacing) {
-        const base = value.kind === "number" ? `${value.value}em` : scalar;
-        push(css, "line-height", `calc(${base ?? "1em"} + ${spacing})`);
-      } else if (value.kind === "number") {
-        push(css, "line-height", String(value.value));
-      } else {
-        pushLength(css, "line-height", property, value, view);
-      }
+    case "lineHeight":
+      if (value.kind === "number") push(css, "line-height", String(value.value));
+      else pushLength(css, "line-height", property, value, view);
       break;
-    }
-    case "lineSpacing": {
-      const baseValue = allValues.lineHeight;
-      const base =
-        baseValue?.kind === "number" ? `${baseValue.value}em` : scalarCss(baseValue, view);
-      const spacing = scalarCss(value, view);
-      if (spacing) push(css, "line-height", `calc(${base ?? "1em"} + ${spacing})`);
+    case "lineSpacing":
+      // `spacedLines` writes the spacing. Its negative margin stays inside this box.
+      push(css, "display", "flow-root");
       break;
-    }
     case "letterSpacing":
       pushLength(css, "letter-spacing", property, value, view);
       break;

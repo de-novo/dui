@@ -4,6 +4,7 @@
 import { readFileSync } from "node:fs";
 import { isElement } from "../host/node-type.mts";
 import { hostObserver } from "../host/observers.mts";
+import type { HostObserver } from "../host/observers.mts";
 import { askForLayouts, liveResizeEnabled, measurementsPath } from "../host/options.mts";
 import { xpath } from "../host/paths.mts";
 import { window } from "../host/sandbox.mjs";
@@ -180,7 +181,7 @@ export function rectMeasurementAnswer(rect?: object) {
 type Repeat = { key: string; box: Box; api: string; read: number; revision: number; url: string };
 let repeatedRects = new WeakMap<Element, Repeat>();
 let pendingRepeat: Repeat | undefined;
-let rectObserver: MutationObserver | undefined;
+let rectObserver: HostObserver | undefined;
 let live: LiveGeometry;
 export function bindReadbackGeometry(handles: LiveGeometry) {
   live = handles;

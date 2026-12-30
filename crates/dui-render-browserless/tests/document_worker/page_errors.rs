@@ -1,6 +1,9 @@
 //! What a page hears of its own errors, and what the report says of those that it dealt with.
 use super::{attribute, html, run};
+use dui_ports::{BrowserlessExecutionJob, Renderer};
+use dui_render_browserless::BrowserlessRenderer;
 use serde_json::{Value, json};
+use std::fs;
 
 const HEARS: &str = "<script>
   window.heard = [];
@@ -171,4 +174,45 @@ fn report_error_lists_what_the_page_reports_also_when_a_listener_cancels_it() {
         assert_eq!(report["reportedErrors"].as_array().map(Vec::len), Some(1));
         assert_eq!(report["completedWithoutFatalError"], true);
     }
+}
+
+/// Runs a page with 20,000 elements inside each other and then `script`, and expects the reason.
+/// They are too many for the stack of the report on jsdom, and for that of the document in Rust.
+fn expect_the_reason(script: &str) {
+    let site = tempfile::tempdir().expect("build");
+    let job = BrowserlessExecutionJob {
+        artifact_root: site.path().to_owned(),
+        html: site.path().join("index.html"),
+        document_scripts: true,
+        state: json!({}),
+        ..BrowserlessExecutionJob::default()
+    };
+    let page = format!(
+        "<!doctype html><body><p id=a>x</p><script>
+  const root = document.createElement('div');
+  let last = root;
+  for (let i = 0; i < 4000; i++) last = last.appendChild(document.createElement('div'));
+  document.body.append(root);
+  {script}
+</script></body>"
+    );
+    fs::write(&job.html, page).expect("document");
+    let error = BrowserlessRenderer::new()
+        .execute_browserless(&job)
+        .expect_err("a page without a report")
+        .to_string();
+    let known = ["RangeError: Maximum call stack", "RuntimeError: "];
+    assert!(known.iter().any(|name| error.contains(name)), "{error}");
+}
+
+#[test]
+fn a_page_that_breaks_the_report_ends_with_the_reason() {
+    expect_the_reason("");
+}
+
+#[test]
+fn a_page_cannot_go_on_after_the_document_broke() {
+    expect_the_reason(
+        "try { root.querySelectorAll('div div div b'); } catch { a.textContent = 'went on'; }",
+    );
 }
