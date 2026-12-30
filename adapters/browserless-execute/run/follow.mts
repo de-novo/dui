@@ -10,6 +10,7 @@ import { endOpening, forgetPastReads } from "../layout/past-reads.mts";
 import {
   connections,
   hasEvents,
+  hasOnlyRefusals,
   hasQueuedMessage,
   serverLost,
   serverSpoke,
@@ -31,6 +32,45 @@ import { settleDocument, type Progress } from "./replay-observations.mts";
 import { serverMessage } from "./update-client.mts";
 
 type Write = (file: string) => Promise<void>;
+
+// How long a server may be silent before an empty page counts as one, and how long it is heard at all.
+const SILENCE_MS = 1000;
+const HEARD_MS = 5000;
+const UNSEEN = "script, style, template, noscript, [hidden]";
+const DRAWN = "img, svg, canvas, video, iframe, input, textarea, select";
+
+function showsNothing(): boolean {
+  const { body } = window.document;
+  const all: any[] = body ? [body, ...body.querySelectorAll("*")] : [];
+  const isText = (node: any) => node.nodeType === 3 && node.data.trim() !== "";
+  return !all.some(
+    (one) => (one.matches(DRAWN) || [...one.childNodes].some(isText)) && !one.closest(UNSEEN),
+  );
+}
+
+/**
+ * Lets a page that is loaded once, and shows nothing yet, take in what its server sends. A client
+ * can wait for that before it draws: `next dev` sends a missing page empty and the rest of its data
+ * over the connection. A page that shows something is not changed by the server's news. No message can
+ * make this page ask for a document: a reload is only noted and ends this, and its requests wait.
+ */
+export async function hearServer(progress: Progress) {
+  const started = wallClockNow();
+  while (connections.opened && showsNothing() && wallClockNow() - started < HEARD_MS) {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const silence = new Promise<boolean>((resolve) => {
+      timer = setTimeout(() => resolve(true), SILENCE_MS);
+    });
+    const isSilent = await Promise.race([serverSpoke().then(() => false), silence]);
+    clearTimeout(timer);
+    if (isSilent) return;
+    settleAgain();
+    noteStyleInputChange();
+    await takeServerEvents(false);
+    if (nextDocument()) return;
+    await settleDocument(progress);
+  }
+}
 
 export async function followServer(progress: Progress, write: Write) {
   let changed = false;
@@ -83,7 +123,8 @@ export async function followServer(progress: Progress, write: Write) {
     const isTold = hasEvents() || !outdated;
     // The caller makes room before the page takes the change in. From here to the next result the
     // page computes, and whoever reads this limits that.
-    say({ follow: isTold ? "heard" : "resizes" });
+    const refused = hasEvents() && hasOnlyRefusals();
+    say({ follow: isTold ? "heard" : "resizes", ...(refused && { refused }) });
     settleAgain();
     allowAnimationsAgain();
     noteStyleInputChange();

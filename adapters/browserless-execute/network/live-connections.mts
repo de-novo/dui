@@ -32,7 +32,7 @@ function noteRefusal(address: string) {
 }
 
 type Delivery = () => void;
-const waiting: { delivery: Delivery; message: boolean }[] = [];
+const waiting: { delivery: Delivery; message: boolean; refusal: boolean }[] = [];
 let wake: (() => void) | null = null;
 /** How many connections to the server the page has opened. */
 export const connections = { opened: 0, open: 0, messages: 0 };
@@ -47,10 +47,10 @@ function ended(byPage: boolean) {
   if (!byPage) lost = true;
 }
 
-/** `said` is what a message of the server contains. */
-function deliver(delivery: Delivery, said?: string | ArrayBuffer) {
+/** `said` is what a message of the server contains. A `refusal` only says that none can come. */
+function deliver(delivery: Delivery, said?: string | ArrayBuffer, refusal = false) {
   const message = said !== undefined;
-  waiting.push({ delivery, message });
+  waiting.push({ delivery, message, refusal });
   // The host alone sees arrival. Rust pairs these receipts with the next batch's "heard", and finds
   // out what the server says once more. A long message or one of bytes counts as a whole.
   if (message && followMode) {
@@ -66,6 +66,10 @@ export function hasQueuedMessage(): boolean {
 }
 /** Whether the page has something of its connections to take in. */
 export const hasEvents = () => waiting.length > 0;
+/** Whether all that waits is that connections could not open. */
+export function hasOnlyRefusals(): boolean {
+  return waiting.every(({ refusal }) => refusal);
+}
 /** Resolves when the server sent something. */
 export function serverSpoke(): Promise<void> {
   if (waiting.length) return Promise.resolve();
@@ -76,10 +80,13 @@ export function serverSpoke(): Promise<void> {
     };
   });
 }
-/** Runs what the server sent so far, in order. Returns how many events that were. */
-export async function takeServerEvents(): Promise<number> {
+/**
+ * Runs what the server sent so far, in order. Returns how many events that were. Without `mayAsk`
+ * the page cannot ask the server for what a message announces.
+ */
+export async function takeServerEvents(mayAsk = true): Promise<number> {
   const taken = waiting.splice(0);
-  for (const { delivery, message } of taken) await takingServerEvent(delivery, message);
+  for (const { delivery, message } of taken) await takingServerEvent(delivery, message && mayAsk);
   return taken.length;
 }
 
@@ -130,6 +137,7 @@ export function liveConnections(PendingWebSocket: any, PendingEventSource: any) 
     readonly #address!: string;
     /** Among the open connections. */
     #counted = false;
+    #hasOpened = false;
     /** Who ended the connection first: a page often closes what has failed already. */
     #endedBy: "page" | "server" | null = null;
     constructor(url: string, protocols?: string | string[]) {
@@ -152,10 +160,9 @@ export function liveConnections(PendingWebSocket: any, PendingEventSource: any) 
         headers: { origin: servedOrigin },
       });
       this.#socket = socket;
-      let hasOpened = false;
       socket.binaryType = "arraybuffer";
       socket.addEventListener("open", () => {
-        hasOpened = true;
+        this.#hasOpened = true;
         refused.delete(target.href);
         deliver(() => {
           this.readyState = 1;
@@ -177,9 +184,10 @@ export function liveConnections(PendingWebSocket: any, PendingEventSource: any) 
         }, data),
       );
       socket.addEventListener("error", () => {
-        if (!hasOpened && !this.#endedBy) noteRefusal(target.href);
+        if (!this.#hasOpened && !this.#endedBy) noteRefusal(target.href);
         this.#endedBy ??= "server";
-        deliver(() => this.dispatchEvent(new window.Event("error")));
+        const isRefused = !this.#hasOpened;
+        deliver(() => this.dispatchEvent(new window.Event("error")), undefined, isRefused);
         // Node 22 says no more of a connection that never opened. A browser closes it (WebSockets §3).
         if (!this.#counted) this.#closed({ code: 1006, reason: "", wasClean: false });
       });
@@ -188,13 +196,17 @@ export function liveConnections(PendingWebSocket: any, PendingEventSource: any) 
     /** The connection ended: the page is told once. */
     #closed({ code, reason, wasClean }: { code: number; reason: string; wasClean: boolean }) {
       this.#endedBy ??= "server";
-      deliver(() => {
-        if (this.readyState === 3) return;
-        if (this.#counted) ended(this.#endedBy === "page");
-        this.#counted = false;
-        this.readyState = 3;
-        this.dispatchEvent(new window.CloseEvent("close", { code, reason, wasClean }));
-      });
+      deliver(
+        () => {
+          if (this.readyState === 3) return;
+          if (this.#counted) ended(this.#endedBy === "page");
+          this.#counted = false;
+          this.readyState = 3;
+          this.dispatchEvent(new window.CloseEvent("close", { code, reason, wasClean }));
+        },
+        undefined,
+        !this.#hasOpened,
+      );
     }
     /** The payload as an object of the page: text, or bytes in the form `binaryType` asks for. */
     #received(data: unknown) {

@@ -5,17 +5,18 @@ use super::{
         action_replay::{exploring, measures_targets},
         canvas_sizes::attach_canvas_layout_evidence,
         grid_preview::preview_grid_slots,
-        live_snapshots::SnapshotRoutes,
+        live_snapshots::{AnswerTools, AnsweredPages, SnapshotRoutes},
         measurement_feedback::feedback_boxes,
         navigation::navigation_destination,
         probe::execute_probe_detailed,
         probe_context::{ProbeContext, ProbeFailure},
         request::PrepareModelRequest,
         runtime_fonts,
+        scroll_places::place_scrolled_elements,
         step_times::{Step, StepTimes},
         verification::non_finite_layout_answers,
     },
-    answers::OutdatedSize,
+    answers::{OutdatedSize, Refuted},
     bridge_report::{BridgeReport, MAX_ROUNDS},
     first_run::{ExecutedRun, RecoveredReads, layout_options},
     kept_answers::{self, KeptAnswers, StartingAnswers},
@@ -113,6 +114,7 @@ pub(super) struct LayoutBridge<'a> {
     kept: Option<KeptAnswers>,
     kept_place: Option<PathBuf>,
     kept_containers: KeptContainers,
+    answered: AnsweredPages,
     /// The layout of the expansion that was published.
     finished: Option<BoxTree>,
     times: StepTimes,
@@ -126,7 +128,7 @@ pub(super) struct KnownGeometry {
     /// The measurements that the execution was given, unless it needed none.
     pub(super) given: Option<Value>,
     /// The first of them that the layout does not confirm.
-    pub(super) refuted: Option<String>,
+    pub(super) refuted: Option<Refuted>,
     /// What live layouts answered while the document ran; none when it could not ask for any.
     pub(super) replies: Option<Arc<LiveReplies>>,
     /// A layout has confirmed all of them, so they were right when the page got them.
@@ -197,6 +199,7 @@ impl<'a> LayoutBridge<'a> {
             kept: None,
             kept_place: kept_answers::place(request, plan),
             kept_containers,
+            answered: AnsweredPages::default(),
             start,
             finished: None,
             times: StepTimes::default(),
@@ -259,6 +262,9 @@ impl<'a> LayoutBridge<'a> {
             run.model.diagnostics.push(difference);
         }
         attach_canvas_layout_evidence(&mut run.output, expanded.as_mut(), &self.canvas_sizes);
+        if let Some(expanded) = expanded.as_mut() {
+            place_scrolled_elements(&mut expanded.model, self.finished.as_ref());
+        }
         if non_finite_layout_answers(&run.output).is_some()
             && let Some(expanded) = expanded.as_mut()
         {
@@ -278,6 +284,7 @@ impl<'a> LayoutBridge<'a> {
     ) -> Result<(), BridgeStop> {
         self.start = None;
         self.schedule = MeasurementSchedule::new(recovered);
+        self.answered = AnsweredPages::default();
         self.replies = LiveReplies::new();
         self.has_live_answers = false;
         self.given = GivenMeasurements::default();
@@ -319,10 +326,12 @@ impl<'a> LayoutBridge<'a> {
                     reply_paths,
                 } => {
                     if let Some(early) = early.take()
-                        && let Some(expanded) = expansion.so_far()
+                        && let Some(mut expanded) = expansion.so_far()
                     {
                         let layout = expansion.fixed_point.layout.as_ref();
-                        early(run, expanded, layout.map(|layout| &layout.tree));
+                        let tree = layout.map(|layout| &layout.tree);
+                        place_scrolled_elements(&mut expanded.model, tree);
+                        early(run, expanded, tree);
                     }
                     if exploring(&self.context.state) {
                         // The next run measures its targets too. It gets these answers for the
@@ -370,26 +379,32 @@ impl<'a> LayoutBridge<'a> {
         // rectangles can also change the execution sequence.
         let live = !self.schedule.wants_read_time_sample() || self.schedule.has_rectangles();
         self.has_live_answers = live;
+        self.answered.containers.note(&self.known.containers);
         let mut layout = LiveLayout {
             context: self.context,
             source: self.source,
             routes,
             options: &self.options,
-            fonts: &mut self.fonts,
+            tools: AnswerTools {
+                fonts: &mut self.fonts,
+                pages: &mut self.answered,
+            },
             replies: &mut self.replies,
             compact_retry: self.schedule.compact_retry,
             reply_paths,
         };
         let times = &mut self.times;
         let mut measure = |snapshot: &Value| times.time(Step::Answers, || layout.answer(snapshot));
-        execute_probe_detailed(
+        let result = execute_probe_detailed(
             self.context,
             self.source,
             self.component,
             Some(feedback_path),
             self.input_provenance,
             if live { Some(&mut measure) } else { None },
-        )
+        );
+        self.times.take_in(std::mem::take(&mut self.answered.times));
+        result
     }
 }
 

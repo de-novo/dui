@@ -7,7 +7,7 @@
 
 use super::{
     super::{
-        live_snapshots::SnapshotRoutes,
+        live_snapshots::{AnswerTools, AnsweredPages, SnapshotRoutes},
         probe::execute_probe_detailed,
         probe_context::{ProbeContext, ProbeFailure},
         request::PrepareModelRequest,
@@ -171,7 +171,10 @@ impl StartingAnswers {
             source,
             routes: &routes,
             options: &self.options,
-            fonts: &mut FontSession::executing(&self.model_path),
+            tools: AnswerTools {
+                fonts: &mut FontSession::executing(&self.model_path),
+                pages: &mut AnsweredPages::default(),
+            },
             replies: &mut replies,
             compact_retry: self.measurements()["compactFeedback"] == true,
             reply_paths: &self.kept.reply_paths,
@@ -242,7 +245,28 @@ pub(super) fn confirms(told: &Value, reads: &Value, lookups: &Value, now: &Value
             || page_extent(&told["boxes"]) == page_extent(now))
         // The reads name the box of an element by its path at that moment.
         && moved_paths(lookups).all(|path| told["boxes"][path] == now[path])
-        && refuted_answer(Some(told), reads, lookups, now).is_none()
+        && refuted_answer(Some(told), &without_measured_texts(reads, lookups), lookups, now).is_none()
+}
+
+/// The reads without those of an element that was asked for nothing but the sizes of its texts.
+/// Its last box is that of its last text and contradicts none of them.
+fn without_measured_texts(reads: &Value, lookups: &Value) -> Value {
+    let rows = || lookups.as_array().into_iter().flatten();
+    let paths = |texts: bool| {
+        let rows = rows().filter(move |row| more_questions::is_measured_text(row) == texts);
+        rows.filter_map(|row| row["xpath"].as_str())
+            .collect::<BTreeSet<_>>()
+    };
+    let (texts, others) = (paths(true), paths(false));
+    let is_text = |read: &Value| {
+        let path = read["xpath"].as_str();
+        read["readTime"] == true
+            && path.is_some_and(|path| texts.contains(path) && !others.contains(path))
+    };
+    let list = reads["reads"].as_array().into_iter().flatten();
+    let mut kept = reads.clone();
+    kept["reads"] = list.filter(|read| !is_text(read)).cloned().collect();
+    kept
 }
 
 /// Whether two runs asked for the same elements in the same order, and each ended up in the same
@@ -259,7 +283,7 @@ fn same_questions(before: &Value, after: &Value) -> bool {
 
 fn settled_paths(lookups: &Value) -> impl Iterator<Item = &str> {
     let rows = lookups.as_array().into_iter().flatten();
-    rows.filter(|lookup| lookup["disconnected"] != true)
+    rows.filter(|row| row["disconnected"] != true && !more_questions::is_measured_text(row))
         .filter_map(|lookup| lookup["settledXpath"].as_str())
 }
 
@@ -310,6 +334,37 @@ mod tests {
             &lookups(PATH),
             &json!({PATH: now}),
         )
+    }
+
+    #[test]
+    fn the_size_of_a_text_is_contradicted_by_no_later_text_of_its_element() {
+        let ruler = "/html[1]/span[1]";
+        let box_of = |width: f64| json!({"x": 0.0, "width": width});
+        let text = json!({"xpath": ruler, "settledXpath": ruler, "textRun": ["a", 0, 0, 5, 9]});
+        let told = json!({"boxes": {PATH: box_of(40.0)}, "lookups": lookups(PATH)});
+        let mut reads = read("getBoundingClientRect");
+        let asked = json!({"api": "getBoundingClientRect", "xpath": ruler, "status": "known",
+            "readTime": true, "settledXpath": ruler});
+        reads["reads"].as_array_mut().expect("reads").push(asked);
+        let holds = |rows: &[&Value], width: f64| {
+            let rows: Vec<_> = [&lookups(PATH)[0]]
+                .iter()
+                .chain(rows)
+                .copied()
+                .cloned()
+                .collect();
+            let mut reads = reads.clone();
+            reads["lookupCount"] = json!(rows.len());
+            let now = json!({PATH: box_of(width), ruler: box_of(7.0)});
+            confirms(&told, &reads, &json!(rows), &now)
+        };
+        assert!(holds(&[&text], 40.0));
+        assert!(!holds(&[&text], 41.0), "the box beside the texts changed");
+        let plain = json!({"xpath": ruler, "settledXpath": ruler});
+        assert!(!holds(&[&text, &plain], 40.0), "something else asked too");
+        let mut open = text.clone();
+        open["textRun"] = json!([1, null, null, null, null]);
+        assert!(!holds(&[&open], 40.0), "nobody answered");
     }
 
     #[test]

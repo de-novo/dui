@@ -3,7 +3,7 @@
 
 use super::{
     developer_server::{Card, PATIENCE, Server, is_current},
-    routes::{OTHERS, open_with, part, wait_until},
+    routes::{OTHERS, PAGE, open_with, part, wait_until},
 };
 use std::{
     sync::atomic::Ordering,
@@ -155,6 +155,47 @@ fn a_server_that_speaks_of_each_document_holds_no_screen_back() {
     }
 }
 
+/// How often anybody asked `server` for anything.
+fn all_questions(server: &Server) -> usize {
+    server.asked.lock().expect("asked").values().sum()
+}
+
+/// A card of a refused page names no file that could be compared. It gets another turn when
+/// something was saved, and not because dui looked at all screens.
+#[test]
+fn dui_asks_for_nothing_at_rest_also_with_a_page_that_the_server_refuses() {
+    const REFUSED: &str = "/d";
+    let server = Server::default();
+    server.give("/part.js", Some(part("three notes")));
+    server.hold(&[REFUSED]);
+    server.name_rendered_ones();
+    let listens = "new EventSource('/events').onmessage = () => {};\nimport('/part.js');";
+    let viewer = open_with(&server, listens);
+    server.give(REFUSED, None);
+    server.release(REFUSED);
+    let cards = viewer.until_all("all end", |card| card.condition != "loading");
+    assert_eq!(cards[&format!("route:{REFUSED}")].condition, "failed");
+
+    // The last look comes a while after the last word.
+    let rests = || {
+        let before = all_questions(&server);
+        thread::sleep(Duration::from_secs(8));
+        all_questions(&server) == before
+    };
+    wait_until("dui asks for nothing any more", rests);
+    assert!(rests(), "it stays like that");
+
+    // The repair is announced as any save is. The shown page does nothing with its messages.
+    server.give(REFUSED, Some(PAGE.to_owned()));
+    let own = part("few notes").replace("few", "${name === 'Home' ? 'three' : 'four'}");
+    server.give("/part.js", Some(own));
+    server.tell("saved");
+    let shown = |card: &&Card| is_current(card) && viewer.picture(card).contains("four notes");
+    wait_until("the others show the save", || {
+        viewer.cards().values().filter(shown).count() == OTHERS.len()
+    });
+}
+
 /// A page whose own server is not running tries again for ever, each time after a longer while. In
 /// a page whose clock does not wait, that while is over at once.
 #[test]
@@ -199,4 +240,33 @@ first.onclose = () => connect('/second', 1000);";
         thread::sleep(Duration::from_millis(50));
     }
     viewer.until_all("all are at rest", is_current);
+}
+
+/// The page keeps trying, and no server says anything of that. A failed card beside it stays as it is.
+#[test]
+fn a_connection_that_never_opens_makes_dui_ask_for_nothing() {
+    const REFUSED: &str = "/d";
+    const CONNECTS: &str = "const connect = () => {
+  new WebSocket(`ws://${location.host}/feed`).onclose = () => setTimeout(connect, 1000);
+};
+connect();";
+    let server = Server::default();
+    let page = format!("{}\n{CONNECTS}", part("three notes"));
+    server.give("/part.js", Some(page));
+    server.hold(&[REFUSED]);
+    let listens = "new EventSource('/events').onmessage = () => {};\nimport('/part.js');";
+    let viewer = open_with(&server, listens);
+    server.give(REFUSED, None);
+    server.release(REFUSED);
+    viewer.until_all("all end", |card| card.condition != "loading");
+    let others = || all_questions(&server) - server.questions("/feed");
+    // It tries once a second. A look can still be due 5 seconds after the last word of the server,
+    // so a shorter pause says nothing.
+    let rests = || {
+        let (before, tries) = (others(), server.questions("/feed"));
+        wait_until("it tries again", || server.questions("/feed") >= tries + 8);
+        others() == before
+    };
+    assert!((0..4).any(|_| rests()), "dui asks for more after each try");
+    assert!(rests(), "it stays like that");
 }

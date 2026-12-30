@@ -2,7 +2,10 @@
 //! of the server, and only the document of that moment can answer them.
 
 use super::{
-    super::{live_snapshots::SnapshotRoutes, probe_context::ProbeContext},
+    super::{
+        live_snapshots::{AnswerTools, AnsweredPages, SnapshotRoutes},
+        probe_context::ProbeContext,
+    },
     live_replies::{LiveLayout, LiveReplies},
 };
 use crate::archive_text::FontSession;
@@ -72,6 +75,7 @@ pub(super) struct OpenDocument<'a> {
 /// What one message of the server set off.
 pub(super) struct Work<'a> {
     fonts: FontSession<'a>,
+    pages: AnsweredPages,
     replies: LiveReplies,
     spent: Duration,
     layouts: u32,
@@ -82,6 +86,7 @@ impl<'a> Work<'a> {
     pub(super) fn new(model_path: &'a Path) -> Self {
         Self {
             fonts: FontSession::executing(model_path),
+            pages: AnsweredPages::default(),
             replies: LiveReplies::new(),
             spent: Duration::ZERO,
             layouts: 0,
@@ -139,7 +144,10 @@ impl OpenLayout for OpenDocument<'_> {
             source: self.source,
             routes: &self.routes,
             options: &self.options,
-            fonts: &mut work.fonts,
+            tools: AnswerTools {
+                fonts: &mut work.fonts,
+                pages: &mut work.pages,
+            },
             replies: &mut work.replies,
             compact_retry: self.compact,
             reply_paths: &paths,

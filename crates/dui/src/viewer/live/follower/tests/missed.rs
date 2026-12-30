@@ -21,6 +21,7 @@ use std::{
         atomic::{AtomicBool, AtomicU64, AtomicUsize},
     },
     thread,
+    time::Instant,
 };
 use url::Url;
 
@@ -94,6 +95,8 @@ impl Server {
             inputs: self.loaded(loaded),
             refused: Vec::new(),
             failed: Vec::new(),
+            document: None,
+            began: Instant::now(),
             kept: None,
         };
         PageStep::Settled(outcome, Vec::new(), Some(queue.batch()))
@@ -130,6 +133,7 @@ impl Server {
                 revision: AtomicU64::new(0),
                 sizes: AtomicUsize::new(0),
                 stylesheets: Arc::default(),
+                asking: Default::default(),
             }),
             frame: Frame {
                 run: String::new(),

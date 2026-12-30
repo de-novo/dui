@@ -6,6 +6,7 @@ use crate::{
     served_documents,
     served_inputs::{MayAsk, ServedInput, ServedInputs, ask, digest},
     served_texts::{PackedText, ServedTexts, as_before, imported},
+    served_words::{Variation, compare},
 };
 use std::{
     collections::{BTreeMap, BTreeSet},
@@ -31,7 +32,13 @@ pub(crate) struct ServedAnswers {
     naming_refused: BTreeSet<(ServedInput, String)>,
     /// Digests of an older text that differs in one stylesheet only.
     restyled: BTreeMap<(ServedInput, String), Arc<Restyle>>,
+    /// Of a document that the server writes anew for each request, the digests of an older text
+    /// that differs in more than that, or for which nobody can tell.
+    pub(crate) varied: Varied,
 }
+
+/// How the documents that `now` leaves out differ from the texts with these digests.
+pub(crate) type Varied = BTreeMap<(ServedInput, String), Variation>;
 
 /// A difference that needs no new execution.
 pub(crate) enum Harmless {
@@ -100,6 +107,12 @@ impl Default for ServedChanges<'_> {
 pub(crate) struct SharedTexts(Arc<Mutex<ServedTexts>>);
 
 impl SharedTexts {
+    /// Keeps the document that a screen loaded. Its digest never comes back when the server writes
+    /// it anew for each request.
+    pub(crate) fn keep_loaded(&self, (digest, text): (String, PackedText)) {
+        self.lock().keep_loaded(digest, text);
+    }
+
     fn lock(&self) -> MutexGuard<'_, ServedTexts> {
         self.0.lock().unwrap_or_else(PoisonError::into_inner)
     }
@@ -116,8 +129,9 @@ impl<'a> ServedChanges<'a> {
 
     /// Asks the server for everything in `recorded` again; nothing when it does not answer. The
     /// shown page has the stylesheets `sheets` by now. An address that gets two different answers
-    /// in a row is left out: its text belongs to the request and not to the source. `first` gets
-    /// the answers as soon as they are there.
+    /// in a row is left out: its text belongs to the request and not to the source. What else a
+    /// document of that kind says is compared word for word. `first` gets the answers as soon as
+    /// they are there.
     pub(crate) fn look(
         &mut self,
         origin: &Url,
@@ -134,6 +148,7 @@ impl<'a> ServedChanges<'a> {
             .map(|(input, _)| input.clone())
             .collect();
         let again = self.answers(origin, changed)?;
+        let varied = self.varied(recorded, &now, &again);
         now.retain(|input, answer| again.get(input).is_none_or(|again| again == answer));
         self.texts.lock().retain(|digest| {
             let known = |answer: &Option<String>| answer.as_deref() == Some(digest);
@@ -141,10 +156,55 @@ impl<'a> ServedChanges<'a> {
         });
         let mut answers = ServedAnswers {
             now,
+            varied,
             ..ServedAnswers::default()
         };
         self.prove(origin, recorded, &again, &mut answers)?;
         Some(answers)
+    }
+
+    /// Compares the documents that got two different answers with those that the screens loaded.
+    fn varied(&self, recorded: &Recorded, now: &ServedInputs, again: &ServedInputs) -> Varied {
+        let text = |digest: &str| self.texts.lock().text(digest);
+        let mut varied = Varied::new();
+        let mut counting = Vec::new();
+        let mut documents = Vec::new();
+        for (input, again) in again.iter().filter(|(input, _)| input.is_document()) {
+            let (Some(Some(now)), Some(again)) = (now.get(input), again) else {
+                continue;
+            };
+            if now == again {
+                continue;
+            }
+            let answers = text(now).zip(text(again));
+            for before in recorded[input].iter().flatten() {
+                let comparison = match (text(before), &answers) {
+                    (Some(loaded), Some((now, again))) => compare(&loaded, now, again),
+                    (None, _) | (_, None) => Variation::Unknown.into(),
+                };
+                let key = (input.clone(), before.clone());
+                varied.insert(key.clone(), comparison.variation);
+                if !comparison.counts.is_empty() {
+                    counting.push((key, comparison.counts));
+                }
+            }
+            documents.extend(answers);
+        }
+        // One document alone does not tell whose count it is. A count that grows while dui asks is
+        // the same again in all answers to one of the two questions.
+        let is_the_servers = |count: &String| {
+            let has = |text: &String| text.contains(count.as_str());
+            let (mut now, mut again) = (documents.iter(), documents.iter());
+            documents.len() > 1
+                && (now.all(|(now, _)| has(now)) || again.all(|(_, again)| has(again)))
+        };
+        for (key, counts) in counting {
+            if !counts.iter().all(is_the_servers) {
+                varied.insert(key, Variation::Source);
+            }
+        }
+        varied.retain(|_, variation| *variation != Variation::Request);
+        varied
     }
 
     /// Which of the `changed` answers are another program than the one that the page `loaded`. A
