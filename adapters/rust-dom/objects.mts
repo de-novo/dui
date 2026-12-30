@@ -352,7 +352,6 @@ export function createDocument(compiled: WebAssembly.Module, realm: vm.Context, 
     return end;
   }
   function textAt(from: number, length: number) {
-    // Not a `TextDecoder`: it would replace a surrogate that stands alone.
     const at = rust.out() + from * 2;
     return Buffer.from(rust.memory.buffer, at, length * 2).toString("utf16le");
   }

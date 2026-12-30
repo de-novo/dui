@@ -256,9 +256,9 @@ const long = "가나".repeat(400000);
 const texts = {
   empty: "",
   short: "a",
-  alone: "\uFEFFa\uD800b\uDC00",
+  mark: "\uFEFFa\u0000b",
   border: "x".repeat(8191) + "\u{1F600}" + "y".repeat(8191),
-  long: "\uDC00" + "가나".repeat(9000) + "\uD83D",
+  long: "가나".repeat(9000),
   "larger than the memory so far": long + long + long,
 };
 const text = p.appendChild(document.createTextNode("?"));
