@@ -1732,6 +1732,12 @@ fn a_scroll_container_that_fills_a_panel_does_not_count_its_contents() {
     };
     assert!(case("", vec![]));
     assert!(case("panel", vec![number(P::Grow, 70.)]));
+    // Lengths need no line to fill. An automatic minimum is zero for a scroll container.
+    let sized = vec![
+        declaration(P::Width, px(90.)),
+        declaration(P::Height, px(40.)),
+    ];
+    assert!(case("scroller", sized));
     for (changed, rule) in [
         ("scroller", declaration(P::OverflowX, keyword("visible"))),
         ("scroller", number(P::Grow, 0.)),
@@ -1743,6 +1749,10 @@ fn a_scroll_container_that_fills_a_panel_does_not_count_its_contents() {
         ("panel", declaration(P::MinWidth, keyword("auto"))),
         ("panel", declaration(P::AlignSelf, keyword("center"))),
         ("panel", declaration(P::Wrap, keyword("wrap"))),
+        // Its own bar would take room from the scroller, and only the contents ask for one.
+        ("panel", declaration(P::OverflowY, keyword("auto"))),
+        // An auto track counts the contents, and a share of it does so as well.
+        ("panel", declaration(P::Display, keyword("grid"))),
         ("group", declaration(P::Height, keyword("auto"))),
         ("group", declaration(P::Wrap, keyword("wrap"))),
         ("page", declaration(P::Height, keyword("auto"))),
