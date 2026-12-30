@@ -39,6 +39,13 @@ use turns::Turns;
 use url::Url;
 use views::Views;
 
+/// TRACE ONLY, never merged.
+pub(super) fn trace(what: &str) {
+    static START: std::sync::OnceLock<Instant> = std::sync::OnceLock::new();
+    let at = START.get_or_init(Instant::now).elapsed().as_millis();
+    eprintln!("@@T {at} {what}");
+}
+
 const LONG_POLL: Duration = Duration::from_secs(8);
 /// How often to look whether a viewer is still there.
 const VIEWER_CHECK: Duration = Duration::from_secs(10);
@@ -396,6 +403,7 @@ impl LiveState {
     fn server_heard(&mut self) {
         let now = Instant::now();
         let can_be_echo = self.screens.can_echo();
+        trace(&format!("hear page={:?} echo?={can_be_echo}", self.page));
         self.turns.hear(now, can_be_echo);
         self.take_as_word(now, !can_be_echo);
     }
@@ -407,6 +415,7 @@ impl LiveState {
         self.turns.rest();
         self.screens.set_computing(None, self.revision);
         let is_echo = self.screens.take_echo();
+        trace(&format!("spoke page={:?} echo={is_echo} shown_loading={} taken={:?}", self.page, self.screens.is_loading(&self.shown), self.taken.keys().collect::<Vec<_>>()));
         if is_echo {
             self.turns.echo(now);
         } else {

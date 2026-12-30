@@ -132,6 +132,11 @@ fn look_at_all(
             && let Some(mut state) = inner.lock()
         {
             let state = &mut *state;
+            super::trace(&format!(
+                "make_room ends {:?} because {:?}",
+                state.taken.keys().collect::<Vec<_>>(),
+                changed(&before, now)
+            ));
             state
                 .taken
                 .retain(|name, _| state.screens.first_load(name).is_some());
@@ -147,6 +152,12 @@ fn look_at_all(
     inner.change(cancel, |state| {
         // The next check includes the newly recorded inputs. Applying an
         // earlier partial result could declare a stale first picture current.
+        super::trace(&format!(
+            "look words={words} covers={} new={:?} asked={:?}",
+            state.turns.covers_loads(words),
+            changed(&state.answers, &answers.now),
+            state.turns.asked()
+        ));
         if !state.turns.covers_loads(words) {
             found_news = true;
             return;
@@ -157,6 +168,15 @@ fn look_at_all(
         state.answers = answers.now;
     });
     found_news
+}
+
+fn changed(before: &ServedInputs, now: &ServedInputs) -> Vec<String> {
+    before
+        .iter()
+        .filter(|(input, answer)| now.get(*input).is_some_and(|new| new != *answer))
+        .map(|(input, _)| format!("{input:?}").chars().take(200).collect())
+        .take(4)
+        .collect()
 }
 
 fn differs(before: &ServedInputs, now: &ServedInputs) -> bool {
@@ -186,6 +206,24 @@ fn load_next(inner: &Inner, loader: usize, cancel: &AtomicBool) -> bool {
         if waits || state.paused {
             return None;
         }
+        if loader == 0 {
+            static LAST: std::sync::Mutex<Option<Instant>> = std::sync::Mutex::new(None);
+            if let Ok(mut last) = LAST.lock()
+                && last.is_none_or(|t| t.elapsed().as_secs() >= 2)
+            {
+                *last = Some(Instant::now());
+                super::trace(&format!(
+                    "wait may_load={} free={} asked={:?} shown_loading={} page={:?} routes={} taken={:?}",
+                    may_load(state),
+                    state.turns.are_free(Instant::now()),
+                    state.turns.asked(),
+                    state.screens.is_loading(&state.shown),
+                    state.page,
+                    state.checking_routes,
+                    state.taken.keys().collect::<Vec<_>>()
+                ));
+            }
+        }
         let (screen, job) = {
             let is_busy = state.checking_routes || !may_load(state);
             let screens = &state.screens;
@@ -195,6 +233,7 @@ fn load_next(inner: &Inner, loader: usize, cancel: &AtomicBool) -> bool {
         let flag = Arc::clone(&mine.0);
         state.taken.insert(screen.clone(), mine);
         let first = state.screens.first_load(&screen);
+        super::trace(&format!("take {screen} shown={} ", state.shown));
         Some((screen, job, flag, first, state.last_news))
     });
     let Some((screen, job, flag, first, last_news)) = next else {
@@ -217,7 +256,17 @@ fn load_next(inner: &Inner, loader: usize, cancel: &AtomicBool) -> bool {
             });
         }
         Job::Load => {
+            let began = Instant::now();
             let outcome = page::load(inner, &screen, &flag);
+            super::trace(&format!(
+                "loaded {screen} in {} ms ended={} times={}",
+                began.elapsed().as_millis(),
+                ended(&flag),
+                outcome.picture.as_ref().map_or_else(
+                    |e| e.chars().take(120).collect::<String>(),
+                    |(_, t)| t.to_string()
+                )
+            ));
             inner.change(&flag, |state| {
                 state.taken.remove(&screen);
                 if is_shown(state)
@@ -230,6 +279,7 @@ fn load_next(inner: &Inner, loader: usize, cancel: &AtomicBool) -> bool {
                 let newer = differs(&state.answers, &outcome.inputs);
                 let unchecked = is_unchecked(state, last_news, &outcome.inputs);
                 let recheck = outcome.picture.is_ok() && (unchecked || first.is_some() && newer);
+                super::trace(&format!("finish {screen} ok={} newer={newer} unchecked={unchecked} recheck={recheck} news={:?}", outcome.picture.is_ok(), changed(&state.answers, &outcome.inputs)));
                 let lost = state.screens.finish(&screen, outcome, revision);
                 if recheck && lost.is_none() {
                     // A picture made from different inputs must never be
