@@ -125,6 +125,18 @@ impl Server {
     }
 }
 
+impl Drop for Server {
+    fn drop(&mut self) {
+        drop(TcpStream::connect(self.address));
+        if let Some(task) = self.task.take() {
+            let result = task.join();
+            if !thread::panicking() {
+                result.expect("fixture server");
+            }
+        }
+    }
+}
+
 /// A page that is gone has closed its stream. One that listens sends nothing.
 fn is_open(stream: &TcpStream) -> bool {
     stream.set_nonblocking(true).expect("stream");
@@ -184,17 +196,5 @@ mod tests {
         let server = Server::new("", &[]);
         leave(&server, listen(&server));
         server.send("1");
-    }
-}
-
-impl Drop for Server {
-    fn drop(&mut self) {
-        drop(TcpStream::connect(self.address));
-        if let Some(task) = self.task.take() {
-            let result = task.join();
-            if !thread::panicking() {
-                result.expect("fixture server");
-            }
-        }
     }
 }
