@@ -137,7 +137,14 @@ installPlatformNames();
 installFrames();
 if (servedMode) installNavigation();
 
-await runDocument(mappedDialog);
+try {
+  await runDocument(mappedDialog);
+} catch (error) {
+  // The listeners for errors of the page would keep this one, and the process would end as if
+  // all went well.
+  console.error(error);
+  process.exit(1);
+}
 disposeBlobURLs(window);
 // An open connection to the server keeps the process alive.
 if (servedMode) process.exit(0);
