@@ -138,6 +138,14 @@ fn candidate_invokes(src: &str, tsx: bool) -> Vec<String> {
     out.into_iter().collect()
 }
 
+/// Whether a source has a package and a word of a router that dui runs.
+pub(super) fn names_a_router(src: &str) -> bool {
+    crate::stacks::route_execution_stacks().any(|(stack, exec)| {
+        let has = |words: &[String]| words.iter().any(|word| src.contains(word.as_str()));
+        has(&stack.packages) && (has(&exec.factories) || has(&exec.declarative_markers))
+    })
+}
+
 pub(super) fn router_candidates(
     source_root: &Path,
     model: &sm::SourceModel,
@@ -155,18 +163,7 @@ pub(super) fn router_candidates(
         let Ok(src) = fs::read_to_string(&absolute) else {
             continue;
         };
-        let matches_router_stack = crate::stacks::route_execution_stacks().any(|(stack, exec)| {
-            stack.packages.iter().any(|pkg| src.contains(pkg.as_str()))
-                && (exec
-                    .factories
-                    .iter()
-                    .any(|factory| src.contains(factory.as_str()))
-                    || exec
-                        .declarative_markers
-                        .iter()
-                        .any(|marker| src.contains(marker.as_str())))
-        });
-        if !matches_router_stack {
+        if !names_a_router(&src) {
             continue;
         }
         out.push(RouterCandidate {

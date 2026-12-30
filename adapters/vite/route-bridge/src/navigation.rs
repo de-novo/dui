@@ -5,7 +5,7 @@ use js_sys::{Array, Function, Object, Reflect};
 use wasm_bindgen::prelude::*;
 
 use crate::capture::{normalize, unsupported};
-use crate::{Output, compare_labels, error_message, get, object, optional, set, state};
+use crate::{Output, compare_labels, error_message, get, lazy, object, optional, set, state};
 
 pub(crate) const MAX_NAVIGATIONS: u32 = 10;
 const MOCK: &str = "mock";
@@ -152,7 +152,17 @@ fn navigate(next: &Candidate) -> Output {
     object(&[("to", to), ("mode", mode.into())])
 }
 
+/// One step of the exploration. The host finishes all tasks and asks again until there is none.
 pub(crate) fn drive() -> Output {
+    let step = next_route()?;
+    // A router component gives its routes only when it renders.
+    if step.is_null() && lazy::begin()? {
+        return Ok(JsValue::TRUE);
+    }
+    Ok(step)
+}
+
+fn next_route() -> Output {
     process()?;
     let s = state();
     if !s.started.replace(true) {

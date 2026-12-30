@@ -47,6 +47,9 @@ struct Screen {
     picture: Option<Picture>,
     /// The picture is of a save before the last one, and `inputs` are of an earlier picture.
     is_late: bool,
+    /// What stands there until the first picture: the same page before its scripts knew all sizes
+    /// that they ask for. It is never current, and nothing is compared with it.
+    early: Option<Picture>,
     /// What the picture was made of, or the same program at other addresses.
     inputs: ServedInputs,
     /// Earlier addresses still named by this page's worker after a confirmed replacement.
@@ -81,6 +84,7 @@ impl Screen {
             computes: false,
             picture: None,
             is_late: false,
+            early: None,
             inputs: ServedInputs::default(),
             replaced: ServedInputs::new(),
             failed: None,
@@ -184,6 +188,7 @@ impl Screen {
 
     /// Whether that is another picture.
     fn draw(&mut self, model: Arc<[u8]>, times: Value, revision: u64) -> bool {
+        self.early = None;
         match &mut self.picture {
             Some(known) if known.model == model => {
                 // It shows a later save as well.
@@ -201,6 +206,10 @@ impl Screen {
                 true
             }
         }
+    }
+
+    fn shown(&self) -> Option<&Picture> {
+        self.picture.as_ref().or(self.early.as_ref())
     }
 }
 
@@ -275,7 +284,7 @@ impl Screens {
                     "condition": condition,
                     "reason": reason,
                     "place": self.places.of(name),
-                    "picture": screen.picture.as_ref().map(|picture| json!({
+                    "picture": screen.shown().map(|picture| json!({
                         "number": picture.number,
                         "times": picture.times,
                     })),
@@ -285,10 +294,7 @@ impl Screens {
     }
 
     pub(super) fn model(&self, number: u64) -> Option<Arc<[u8]>> {
-        let mut pictures = self
-            .known
-            .values()
-            .filter_map(|screen| screen.picture.as_ref());
+        let mut pictures = self.known.values().filter_map(Screen::shown);
         pictures
             .find(|picture| picture.number == number)
             .map(|picture| Arc::clone(&picture.model))
@@ -388,6 +394,21 @@ impl Screens {
                 .replaced
                 .retain(|input, answer| inputs.get(input) == Some(answer));
             discard_replaced(&mut screen.replaced, inputs, now);
+        }
+    }
+
+    /// Shows what the page of `name` is before it knows all its sizes, unless it had a picture
+    /// before: one that is complete is worth more than this one.
+    pub(super) fn show_early(&mut self, name: &str, model: Arc<[u8]>, times: Value, revision: u64) {
+        if let Some(screen) = self.known.get_mut(name)
+            && screen.picture.is_none()
+        {
+            screen.early = Some(Picture {
+                number: revision,
+                model,
+                times,
+            });
+            screen.revision = revision;
         }
     }
 
