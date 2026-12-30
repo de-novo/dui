@@ -1409,6 +1409,9 @@ pub const RETIRED_STYLES: &[StyleProperty] = &[
     StyleProperty::EmbeddedContentSizing,
     StyleProperty::MarginTrim,
     StyleProperty::BaselineSource,
+    StyleProperty::WrapShape,
+    StyleProperty::WrapShapeMargin,
+    StyleProperty::WrapShapeImageThreshold,
 ];
 
 impl StyleProperty {

@@ -19,7 +19,6 @@ use super::{
     facts::layout_facts,
     fitting_alternative, flex_shares, flexible_rows,
     float_lines::{float_line_constraints, floats_on_lines, update_float_line_contexts},
-    float_shape,
     inline::{items::TransformStyles, truncation_line::prepare_inline_truncations},
     intrinsic_limits, lane_grid, leaf_baselines, line_clamp, math, max_items_per_line, multicol,
     optical_insets, orthogonal,
@@ -391,21 +390,10 @@ async fn settle_float_lines(
         return Ok(());
     }
     let mut unconverged_float_lines = Vec::new();
-    let wrap_inputs: BTreeMap<String, float_shape::WrapInput> = builder
-        .records
-        .iter()
-        .filter(|record| record.float.is_some())
-        .filter_map(|record| Some((record.model_id.clone(), record.wrap_shape.clone()?)))
-        .collect();
-    let mut wrap_problems = BTreeMap::new();
     for pass in 0..8 {
         let preliminary = absolute_root_box(builder, root)?;
         let preliminary_facts = layout_facts(builder);
-        let (shapes, problems) = float_shape::resolve_all(&preliminary, &wrap_inputs, &|id| {
-            preliminary_facts.get(id).map(|fact| fact.margin)
-        });
-        wrap_problems = problems;
-        let constraints = float_line_constraints(&preliminary, &preliminary_facts, &shapes);
+        let constraints = float_line_constraints(&preliminary, &preliminary_facts);
         let mut widths = BTreeMap::new();
         floats_on_lines(&preliminary, &preliminary_facts, &mut widths);
         let updated = update_float_line_contexts(builder, &constraints, &widths)?;
@@ -416,14 +404,6 @@ async fn settle_float_lines(
         builder.compute_layout(root, available)?;
         turn().await;
         unconverged_float_lines = if pass == 7 { updated } else { Vec::new() };
-    }
-    for record in &mut builder.records {
-        if let Some(problem) = wrap_problems.get(&record.model_id) {
-            let reason = format!("{problem}; the lines wrap around the margin box");
-            if !record.unresolved.contains(&reason) {
-                record.unresolved.push(reason);
-            }
-        }
     }
     if !unconverged_float_lines.is_empty() {
         for record in &mut builder.records {

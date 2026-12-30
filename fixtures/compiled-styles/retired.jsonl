@@ -2,3 +2,6 @@
 {"property":"flex-line-count","value":"4"}
 {"property":"frame-sizing","value":"content-width"}
 {"property":"margin-trim","value":"block"}
+{"property":"shape-image-threshold","value":"0.5"}
+{"property":"shape-margin","value":"10px"}
+{"property":"shape-outside","value":"circle(50%)"}

@@ -313,14 +313,12 @@ pub(crate) fn resolve_style_value(
         "fontFeatures" => Ok(RValue::Transforms(value.clone())),
         // A motion path is a paint-transform input that layout turns into the box
         // matrix; it is kept as JSON like a transform list.
-        // So is a clip shape, which the painter measures against the laid out box, and a
-        // float shape, a layout input: dui-layout places the lines beside it.
+        // So is a clip shape, which the painter measures against the laid out box.
         "clipShape"
             if matches!(
                 property,
                 "offsetPath"
                     | "clipShape"
-                    | "wrapShape"
                     | "imageCrop"
                     | "decorationArea"
                     | "boxShape"
@@ -376,12 +374,9 @@ pub(crate) fn resolve_style_value(
         // Scroll indicator colors are a structured value; `shared::scroll_indicators` reads it.
         "scrollbarColor" => Ok(RValue::FillLayers(value.clone())),
         "position" => Ok(RValue::Position(value.clone())),
-        // A marker image is placed by `dui-layout` and drawn there, and the float area of
-        // an image is a layout input: dui-layout reads its alpha. Other image values are
+        // A marker image is placed by `dui-layout` and drawn there. Other image values are
         // real paint requests too, unrenderable rather than an unrecognized value kind.
-        "image" if matches!(property, "listStyleImage" | "wrapShape") => {
-            Ok(RValue::Image(value.clone()))
-        }
+        "image" if property == "listStyleImage" => Ok(RValue::Image(value.clone())),
         "image" => Err(unsupported(
             property,
             "image values have no native GPUI paint API",

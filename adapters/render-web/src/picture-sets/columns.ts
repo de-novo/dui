@@ -1,17 +1,11 @@
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
-import { type Json } from "../cells.js";
 import { type SceneNode } from "../fixturelib.js";
-import { CELL_IMAGES_DIR, cellImageReference, imageCellValue } from "../image-values.js";
 import {
-  files,
   Style,
   el,
   div,
   span,
   run,
   picture,
-  pictures,
   CHECKER,
   gradient,
   fill,
@@ -133,98 +127,6 @@ export function columnPictures(): void {
         ),
       ]),
     ]);
-
-    const circle = (radius: number, referenceBox?: string): Json => ({
-      kind: "clipShape",
-      clips: [
-        {
-          shape: { circle: { radius: { value: radius, unit: "percent" } } },
-          ...(referenceBox ? { referenceBox } : {}),
-        },
-      ],
-    });
-    const ellipse: Json = {
-      kind: "clipShape",
-      clips: [
-        {
-          shape: {
-            ellipse: {
-              radiusX: { value: 30, unit: "px" },
-              radiusY: { value: 50, unit: "percent" },
-            },
-          },
-        },
-      ],
-    };
-    const inset: Json = {
-      kind: "clipShape",
-      clips: [
-        {
-          shape: {
-            inset: {
-              top: { value: 10, unit: "px" },
-              right: { value: 30, unit: "px" },
-              bottom: { value: 10, unit: "px" },
-              left: { value: 0, unit: "px" },
-            },
-          },
-        },
-      ],
-    };
-    const floated = (style: Style) => [
-      div({ width: "220px", fontSize: "16px" }, [
-        div({
-          float: "left",
-          width: "90px",
-          height: "90px",
-          background: "#c0d0ff",
-          ...style,
-        }),
-        el("p", { marginTop: "0px" }, Array(40).fill("aa").join(" ")),
-      ]),
-    ];
-    for (const [name, shape] of [
-      ["none", "none"],
-      ["circle", circle(50)],
-      ["circle-content-box", circle(50, "contentBox")],
-      ["ellipse", ellipse],
-      ["inset", inset],
-    ] as const)
-      picture("wrapShape", name, floated({ wrapShape: shape }));
-    pictures(
-      "wrapShapeMargin",
-      ["0px", "10px", "10%"],
-      (style) => floated({ wrapShape: circle(40), ...style }),
-      false,
-    );
-    // Float areas from the alpha of a picture and of gradients (CSS Shapes 1 §6.1), the
-    // picture with a margin, and a ramp cut at two thresholds (§6.2).
-    const asset = cellImageReference();
-    files.set(String(asset.asset), readFileSync(join(CELL_IMAGES_DIR, "cell-triangle.png")));
-    for (const form of ["url", "linearGradient", "radialGradient", "conicGradient"])
-      picture("wrapShape", `image-${form}`, floated({ wrapShape: imageCellValue(form) }));
-    picture(
-      "wrapShapeMargin",
-      "image-6px",
-      floated({ wrapShape: imageCellValue("url"), wrapShapeMargin: "6px" }),
-    );
-    const ramp: Json = {
-      kind: "image",
-      paint: {
-        kind: "linearGradient",
-        angle: 90,
-        stops: [
-          { color: "#000000", start: { value: 0, unit: "percent" } },
-          { color: "#00000000", start: { value: 100, unit: "percent" } },
-        ],
-      },
-    };
-    pictures(
-      "wrapShapeImageThreshold",
-      [0, 0.3, 0.6],
-      (style) => floated({ wrapShape: ramp, ...style }),
-      false,
-    );
 
     // A drop cap and a first line from `::first-letter` and `::first-line` rules.
     const text = `Hello ${Array(24).fill("aa").join(" ")}`;

@@ -5,7 +5,6 @@ mod natural_size;
 mod paths;
 mod remote;
 mod style_images;
-mod wrap_shape_alpha;
 
 use crate::expanded_json::Document;
 use dui_core::image_header::NaturalSize;
@@ -467,7 +466,6 @@ fn materialize_node_in(
     if node.get("kind").and_then(Value::as_str) == Some("element") {
         materialize_marker_images(node, materializer, outcome);
         fill_images::materialize_fill_images(node, materializer, outcome);
-        wrap_shape_alpha::materialize_wrap_shapes(node, materializer, outcome);
         materialize_own_image(node, materializer, outcome, generated);
         materialize_generated_boxes(node, materializer, outcome);
         if let Some(document) = node.get_mut("embeddedDocument") {
