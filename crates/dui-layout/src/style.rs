@@ -186,10 +186,6 @@ pub struct FontState {
     pub keyword: Option<usize>,
     /// The element has its own winning `fontSize` declaration.
     pub declared: bool,
-    /// The size the element's glyphs are drawn at under `fontSizeAdjust`. Only the glyphs
-    /// and the metrics of the font use it: `em`, percentages, number line heights and
-    /// children count from the computed size (measured in Chrome 159).
-    pub adjusted_size: Option<f64>,
     /// Query containers among this element's ancestors.
     pub containers: QueryContainers,
     /// Query containers among the ancestors of this element's children.
@@ -296,7 +292,6 @@ impl FontState {
         Self {
             keyword: parent.font_state.keyword,
             declared: false,
-            adjusted_size: None,
             containers,
             containers_below: containers,
             block_rtl: parent.font_state.block_rtl_below,

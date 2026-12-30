@@ -115,8 +115,6 @@ pub fn layout_pending(property: StyleProperty) -> bool {
                 | P::OffsetAnchorY
                 | P::OffsetPositionX
                 | P::OffsetPositionY
-                | P::TextEmphasisMark
-                | P::TextEmphasisPosition
                 | P::TruncationPosition
                 | P::OverlongLineAlign
                 | P::FirstBaselineOffset
@@ -137,8 +135,6 @@ pub fn layout_pending(property: StyleProperty) -> bool {
                 | P::RubyOverhang
                 | P::TruncationTightening
                 | P::FixedGlyphAdvance
-                | P::FontSizeAdjust
-                | P::FontSizeAdjustMetric
                 // Drawn over the end corner. It takes no space.
                 | P::ResizeHandle
         )

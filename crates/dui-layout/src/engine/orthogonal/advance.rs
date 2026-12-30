@@ -185,23 +185,23 @@ mod tests {
     fn upright_characters_advance_by_their_cells_and_sideways_runs_by_their_widths() {
         let mut cells = Cells(DeterministicTextMeasurer::default());
         let style = TextStyle::default();
-        let mut upright = UprightAdvances::new(&mut cells, Glyphs::Upright);
-        assert_eq!(upright.measure("Ab x", &style, None).width, 68.0);
+        let mut upright = UprightAdvances::new(&mut cells, Glyphs::Mixed);
+        assert_eq!(upright.measure("日本語文", &style, None).width, 68.0);
         let mut mixed = UprightAdvances::new(&mut cells, Glyphs::Mixed);
         assert_eq!(mixed.measure("Ab 国x", &style, None).width, 57.0);
         assert_eq!(mixed.uniform_ascii_advance("Ab", &style), None);
         let mut spaced = TextStyle::default();
         spaced.font.letter_spacing = 3.0;
-        let mut upright = UprightAdvances::new(&mut cells, Glyphs::Upright);
-        assert_eq!(upright.measure("Ab", &spaced, None).width, 40.0);
-        assert_eq!(upright.measure("Ab x", &spaced, Some(45.0)).width, 40.0);
+        let mut upright = UprightAdvances::new(&mut cells, Glyphs::Mixed);
+        assert_eq!(upright.measure("日本", &spaced, None).width, 40.0);
+        assert_eq!(upright.measure("日本 文", &spaced, Some(45.0)).width, 40.0);
         assert!(upright.unresolved.is_empty());
     }
 
     #[test]
     fn what_upright_characters_do_not_change_is_asked_of_the_wrapped_measurer() {
         let mut cells = Cells(DeterministicTextMeasurer::default());
-        let mut upright = UprightAdvances::new(&mut cells, Glyphs::Upright);
+        let mut upright = UprightAdvances::new(&mut cells, Glyphs::Mixed);
         let style = TextStyle::default();
         assert_eq!(upright.field_character_widths(&style), Some((7.0, 20.0)));
         assert_eq!(upright.hyphenation("word", "en"), Some(vec![2]));
@@ -211,8 +211,8 @@ mod tests {
     #[test]
     fn an_unknown_upright_advance_is_reported() {
         let mut plain = DeterministicTextMeasurer::default();
-        let mut upright = UprightAdvances::new(&mut plain, Glyphs::Upright);
-        upright.measure("Ab", &TextStyle::default(), None);
+        let mut upright = UprightAdvances::new(&mut plain, Glyphs::Mixed);
+        upright.measure("日本", &TextStyle::default(), None);
         assert_eq!(upright.unresolved, [UNKNOWN]);
     }
 }
