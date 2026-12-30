@@ -28,17 +28,40 @@
       "input": {
         "fontScale": 1.5
       },
-      "referenceHtml": "",
-      "baselineHtml": "",
+      "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111\"><svg viewBox=\"0 0 120 100\" style=\"width: 120px; height: 100px\"><path d=\"M 30 90 L 60 30 L 90 90\" fill=\"none\" stroke=\"#0000ff\" stroke-width=\"20\" stroke-linejoin=\"miter\" style=\"stroke-miterlimit: 1; stroke-miterlimit: 6\"></path></svg></div>",
+      "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111\"><svg viewBox=\"0 0 120 100\" style=\"width: 120px; height: 100px\"><path d=\"M 30 90 L 60 30 L 90 90\" fill=\"none\" stroke=\"#0000ff\" stroke-width=\"20\" stroke-linejoin=\"miter\" style=\"stroke-miterlimit: 1\"></path></svg></div>",
       "actions": [],
       "assertions": [
         {
-          "type": "rectColor",
-          "color": "#d97706"
+          "type": "regionEqual",
+          "target": {
+            "x": 0,
+            "y": 0,
+            "width": 180,
+            "height": 120
+          },
+          "reference": {
+            "x": 0,
+            "y": 128,
+            "width": 180,
+            "height": 120
+          },
+          "tolerance": 2
         },
         {
-          "type": "rectColor",
-          "color": "#fff7ed"
+          "type": "regionsDiffer",
+          "reference": {
+            "x": 0,
+            "y": 128,
+            "width": 180,
+            "height": 120
+          },
+          "baseline": {
+            "x": 0,
+            "y": 256,
+            "width": 180,
+            "height": 120
+          }
         }
       ]
     },
@@ -66,17 +89,40 @@
       "input": {
         "fontScale": 1.5
       },
-      "referenceHtml": "",
-      "baselineHtml": "",
+      "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111\"><svg viewBox=\"0 0 120 100\" style=\"width: 120px; height: 100px\"><path d=\"M 30 90 L 60 30 L 90 90\" fill=\"none\" stroke=\"#0000ff\" stroke-width=\"20\" stroke-linejoin=\"miter\" style=\"stroke-miterlimit: 1; stroke-miterlimit: 6\"></path></svg></div>",
+      "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111\"><svg viewBox=\"0 0 120 100\" style=\"width: 120px; height: 100px\"><path d=\"M 30 90 L 60 30 L 90 90\" fill=\"none\" stroke=\"#0000ff\" stroke-width=\"20\" stroke-linejoin=\"miter\" style=\"stroke-miterlimit: 1\"></path></svg></div>",
       "actions": [],
       "assertions": [
         {
-          "type": "rectColor",
-          "color": "#d97706"
+          "type": "regionEqual",
+          "target": {
+            "x": 0,
+            "y": 0,
+            "width": 180,
+            "height": 120
+          },
+          "reference": {
+            "x": 0,
+            "y": 128,
+            "width": 180,
+            "height": 120
+          },
+          "tolerance": 2
         },
         {
-          "type": "rectColor",
-          "color": "#fff7ed"
+          "type": "regionsDiffer",
+          "reference": {
+            "x": 0,
+            "y": 128,
+            "width": 180,
+            "height": 120
+          },
+          "baseline": {
+            "x": 0,
+            "y": 256,
+            "width": 180,
+            "height": 120
+          }
         }
       ]
     }

@@ -119,11 +119,11 @@ fn three(view: View, property: &str) -> Result<[View; 3]> {
         spec: view.spec.clone(),
         control: false,
     };
+    let (literal, omitted) = (with("literal", literal), with("omitted", omitted));
     let view = View {
         without: None,
         ..view
     };
-    let (literal, omitted) = (with("literal", literal), with("omitted", omitted));
     Ok([view, literal, omitted])
 }
 

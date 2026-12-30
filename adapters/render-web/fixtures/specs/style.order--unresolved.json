@@ -28,17 +28,40 @@
       "input": {
         "fontScale": 1.5
       },
-      "referenceHtml": "",
-      "baselineHtml": "",
+      "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; display: flex\"><div style=\"width: 30px; height: 40px; flex-shrink: 0; background-color: #cc0000; order: 0; order: 2\"></div><div style=\"width: 30px; height: 40px; flex-shrink: 0; background-color: #0000cc; order: 1\"></div><div style=\"width: 30px; height: 40px; flex-shrink: 0; background-color: #008800; order: 1\"></div></div>",
+      "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; display: flex\"><div style=\"width: 30px; height: 40px; flex-shrink: 0; background-color: #cc0000; order: 0\"></div><div style=\"width: 30px; height: 40px; flex-shrink: 0; background-color: #0000cc; order: 1\"></div><div style=\"width: 30px; height: 40px; flex-shrink: 0; background-color: #008800; order: 1\"></div></div>",
       "actions": [],
       "assertions": [
         {
-          "type": "rectColor",
-          "color": "#d97706"
+          "type": "regionEqual",
+          "target": {
+            "x": 0,
+            "y": 0,
+            "width": 180,
+            "height": 120
+          },
+          "reference": {
+            "x": 0,
+            "y": 128,
+            "width": 180,
+            "height": 120
+          },
+          "tolerance": 2
         },
         {
-          "type": "rectColor",
-          "color": "#fff7ed"
+          "type": "regionsDiffer",
+          "reference": {
+            "x": 0,
+            "y": 128,
+            "width": 180,
+            "height": 120
+          },
+          "baseline": {
+            "x": 0,
+            "y": 256,
+            "width": 180,
+            "height": 120
+          }
         }
       ]
     },
@@ -66,17 +89,40 @@
       "input": {
         "fontScale": 1.5
       },
-      "referenceHtml": "",
-      "baselineHtml": "",
+      "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; display: flex\"><div style=\"width: 30px; height: 40px; flex-shrink: 0; background-color: #cc0000; order: 0; order: 2\"></div><div style=\"width: 30px; height: 40px; flex-shrink: 0; background-color: #0000cc; order: 1\"></div><div style=\"width: 30px; height: 40px; flex-shrink: 0; background-color: #008800; order: 1\"></div></div>",
+      "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; display: flex\"><div style=\"width: 30px; height: 40px; flex-shrink: 0; background-color: #cc0000; order: 0\"></div><div style=\"width: 30px; height: 40px; flex-shrink: 0; background-color: #0000cc; order: 1\"></div><div style=\"width: 30px; height: 40px; flex-shrink: 0; background-color: #008800; order: 1\"></div></div>",
       "actions": [],
       "assertions": [
         {
-          "type": "rectColor",
-          "color": "#d97706"
+          "type": "regionEqual",
+          "target": {
+            "x": 0,
+            "y": 0,
+            "width": 180,
+            "height": 120
+          },
+          "reference": {
+            "x": 0,
+            "y": 128,
+            "width": 180,
+            "height": 120
+          },
+          "tolerance": 2
         },
         {
-          "type": "rectColor",
-          "color": "#fff7ed"
+          "type": "regionsDiffer",
+          "reference": {
+            "x": 0,
+            "y": 128,
+            "width": 180,
+            "height": 120
+          },
+          "baseline": {
+            "x": 0,
+            "y": 256,
+            "width": 180,
+            "height": 120
+          }
         }
       ]
     }

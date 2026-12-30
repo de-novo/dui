@@ -28,17 +28,40 @@
       "input": {
         "fontScale": 1.5
       },
-      "referenceHtml": "",
-      "baselineHtml": "",
+      "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111\"><div style=\"font-size: 20px; width: 150px; font-feature-settings: 'kern' 1; font-feature-settings: 'kern' 0\">AVAVAVAVAV</div></div>",
+      "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111\"><div style=\"font-size: 20px; width: 150px; font-feature-settings: 'kern' 1\">AVAVAVAVAV</div></div>",
       "actions": [],
       "assertions": [
         {
-          "type": "rectColor",
-          "color": "#d97706"
+          "type": "regionEqual",
+          "target": {
+            "x": 0,
+            "y": 0,
+            "width": 180,
+            "height": 120
+          },
+          "reference": {
+            "x": 0,
+            "y": 128,
+            "width": 180,
+            "height": 120
+          },
+          "tolerance": 2
         },
         {
-          "type": "rectColor",
-          "color": "#fff7ed"
+          "type": "regionsDiffer",
+          "reference": {
+            "x": 0,
+            "y": 128,
+            "width": 180,
+            "height": 120
+          },
+          "baseline": {
+            "x": 0,
+            "y": 256,
+            "width": 180,
+            "height": 120
+          }
         }
       ]
     },
@@ -66,17 +89,40 @@
       "input": {
         "fontScale": 1.5
       },
-      "referenceHtml": "",
-      "baselineHtml": "",
+      "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111\"><div style=\"font-size: 20px; width: 150px; font-feature-settings: 'kern' 1; font-feature-settings: 'kern' 0\">AVAVAVAVAV</div></div>",
+      "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111\"><div style=\"font-size: 20px; width: 150px; font-feature-settings: 'kern' 1\">AVAVAVAVAV</div></div>",
       "actions": [],
       "assertions": [
         {
-          "type": "rectColor",
-          "color": "#d97706"
+          "type": "regionEqual",
+          "target": {
+            "x": 0,
+            "y": 0,
+            "width": 180,
+            "height": 120
+          },
+          "reference": {
+            "x": 0,
+            "y": 128,
+            "width": 180,
+            "height": 120
+          },
+          "tolerance": 2
         },
         {
-          "type": "rectColor",
-          "color": "#fff7ed"
+          "type": "regionsDiffer",
+          "reference": {
+            "x": 0,
+            "y": 128,
+            "width": 180,
+            "height": 120
+          },
+          "baseline": {
+            "x": 0,
+            "y": 256,
+            "width": 180,
+            "height": 120
+          }
         }
       ]
     }
