@@ -264,7 +264,6 @@ impl Styles {
 fn refuse<T>(property: &str, why: &str) -> Answer<T> {
     missing(&format!("computed {property} ({why})"))
 }
-/// A number as Chromium writes it, with six digits.
 /// Shorthands of two values, and of four sides.
 pub const PAIRS: &[&str] = &["overflow", "gap", "overscroll-behavior"];
 pub const SIDES: &[&str] = &[
@@ -286,6 +285,7 @@ pub fn shorten(all: &mut Vec<String>) {
         all.pop();
     }
 }
+/// A number as Chromium writes it, with six digits.
 pub fn number(value: f64) -> String {
     if value == 0.0 || !value.is_finite() {
         return "0".into();

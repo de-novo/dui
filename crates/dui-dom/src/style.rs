@@ -122,7 +122,15 @@ pub fn parse(text: &str) -> Vec<Declaration> {
         let value = value.trim_ascii();
         let (value, important) = important(value);
         let good = !name.is_empty() && !name.contains(|c: char| c.is_ascii_whitespace());
-        if good && (!value.is_empty() || name.starts_with("--")) && !is_dropped(&name, value) {
+        // A normal declaration does not change an important one.
+        let is_weaker = |(own, (_, kept)): &Declaration| {
+            *kept && !important && (*own == name || is_part(&longhands(own), &name))
+        };
+        if good
+            && (!value.is_empty() || name.starts_with("--"))
+            && !is_dropped(&name, value)
+            && !all.iter().any(is_weaker)
+        {
             let parts = longhands(&name);
             all.retain(|(own, (_, kept))| {
                 *own != name && (*kept && !important || !is_part(&parts, own))
@@ -166,22 +174,7 @@ impl Dom {
         let mut all = self.declarations(element)?;
         let parts = longhands(name);
         if value.is_empty() {
-            let mut left = Vec::new();
-            for (own, (text, priority)) in &all {
-                if own == name || is_part(&parts, own) {
-                    continue;
-                }
-                let all = longhands(own);
-                let goes = |part: &&str| *part == name || parts.contains(part);
-                if !all.iter().any(goes) {
-                    left.push((own.clone(), (text.clone(), *priority)));
-                    continue;
-                }
-                // The other parts of the shorthand stay.
-                for part in all.into_iter().filter(|part| !goes(part)) {
-                    left.push((part.to_owned(), (one_part(own, text, part)?, *priority)));
-                }
-            }
+            let left = without(&all, name)?;
             if left == all {
                 return Ok(());
             }
@@ -196,6 +189,18 @@ impl Dom {
                 return Ok(());
             }
             let new = (written(name, value), priority);
+            // Next to an important shorthand, a new part of it would not count.
+            let is_stronger = |(own, (_, kept)): &Declaration| {
+                *kept
+                    && !priority
+                    && own != name
+                    && longhands(own)
+                        .iter()
+                        .any(|part| *part == name || parts.contains(part))
+            };
+            if all.iter().any(is_stronger) {
+                all = without(&all, name)?;
+            }
             all.retain(|(own, _)| !is_part(&parts, own));
             let mut at = all.iter().position(|(own, _)| own == name);
             // It has to come after each declaration that also sets a part of it.
@@ -311,6 +316,26 @@ fn longhands(name: &str) -> Vec<&'static str> {
     }
     all
 }
+/// These declarations without a property. The other parts of a shorthand that sets it stay.
+fn without(all: &[Declaration], name: &str) -> Answer<Vec<Declaration>> {
+    let parts = longhands(name);
+    let mut left = Vec::new();
+    for (own, (text, priority)) in all {
+        if own == name || is_part(&parts, own) {
+            continue;
+        }
+        let all = longhands(own);
+        let goes = |part: &&str| *part == name || parts.contains(part);
+        if !all.iter().any(goes) {
+            left.push((own.clone(), (text.clone(), *priority)));
+            continue;
+        }
+        for part in all.into_iter().filter(|part| !goes(part)) {
+            left.push((part.to_owned(), (one_part(own, text, part)?, *priority)));
+        }
+    }
+    Ok(left)
+}
 /// Whether a shorthand with these parts sets all of `name`.
 fn is_part(parts: &[&str], name: &str) -> bool {
     if parts.is_empty() {
@@ -341,29 +366,38 @@ fn one_part(short: &str, text: &str, name: &str) -> Answer<String> {
         Ok,
     )
 }
-fn value(all: &[Declaration], name: &str) -> Answer<String> {
+/// The declaration that a single property has its value from: the last one, or the last important one.
+fn winner<'a>(all: &'a [Declaration], name: &str) -> Option<&'a Declaration> {
     let sets = |(own, _): &&Declaration| own == name || longhands(own).contains(&name);
-    let last = all.iter().rev().find(sets);
+    let mut found = all.iter().rev().filter(sets);
+    let last = found.clone().next();
+    found.find(|(_, (_, important))| *important).or(last)
+}
+fn value(all: &[Declaration], name: &str) -> Answer<String> {
     let parts = longhands(name);
     if parts.is_empty() {
-        return match last {
+        return match winner(all, name) {
             Some((own, (value, _))) if own == name => Ok(value.clone()),
             Some((own, (value, _))) => one_part(own, value, name),
             None => Ok(String::new()),
         };
     }
-    let whole = all.iter().rposition(|(own, _)| own == name);
-    let later = &all[whole.map_or(0, |at| at + 1)..];
-    let shares = |(own, _): &Declaration| {
-        let own_parts = longhands(own);
-        parts
-            .iter()
-            .any(|part| own == part || own_parts.contains(part))
-    };
-    if !later.iter().any(shares) {
-        return Ok(whole.map_or_else(String::new, |at| all[at].1.0.clone()));
+    let from: Vec<_> = parts.iter().map(|part| winner(all, part)).collect();
+    if from
+        .iter()
+        .all(|own| own.is_some_and(|(own, _)| own == name))
+    {
+        return Ok(from[0].map_or_else(String::new, |(_, (value, _))| value.clone()));
     }
-    // Its parts were set one by one.
+    // Its parts were set one by one. Without one of them, or with different priorities, it has no text.
+    let priority = from[0].map(|(_, (_, important))| *important);
+    if priority.is_none()
+        || from
+            .iter()
+            .any(|own| own.map(|(_, (_, important))| *important) != priority)
+    {
+        return Ok(String::new());
+    }
     let mut values = Vec::new();
     for part in &parts {
         values.push(value(all, part)?);
@@ -377,13 +411,20 @@ fn value(all: &[Declaration], name: &str) -> Answer<String> {
     shorten(&mut values);
     Ok(values.join(" "))
 }
-/// The names of the single properties that a style sets.
+/// The names of the single properties that a style sets, each at its last place.
 pub fn names(all: &[Declaration]) -> Vec<String> {
-    let each = |(own, _): &Declaration| match longhands(own) {
-        parts if parts.is_empty() => vec![own.clone()],
-        parts => parts.into_iter().map(str::to_owned).collect(),
-    };
-    all.iter().flat_map(each).collect()
+    let mut names: Vec<String> = Vec::new();
+    for (own, _) in all {
+        let parts = longhands(own);
+        let new = if parts.is_empty() {
+            vec![own.as_str()]
+        } else {
+            parts
+        };
+        names.retain(|name| !new.contains(&name.as_str()));
+        names.extend(new.into_iter().map(str::to_owned));
+    }
+    names
 }
 fn property(name: &str) -> String {
     if name.starts_with("--") {
@@ -547,9 +588,12 @@ pub const MEMBERS: &[Member] = &[
     Member(STYLE, "getPropertyValue", "s", Call, |this, a| dom(|dom| dom.style_value(this, &property(a[0].text())).map(Value::from))),
     Member(STYLE, "getPropertyPriority", "s", Call, |this, a| dom(|dom| {
         if matches!(dom.object(this), Some(Object::Computed(_))) { return Ok("".into()); }
-        let element = dom.styled(this)?;
+        let all = dom.declarations(dom.styled(this)?)?;
         let name = property(a[0].text());
-        Ok(if dom.declarations(element)?.iter().any(|(own, (_, important))| *important && (*own == name || longhands(own).contains(&name.as_str()))) { "important" } else { "" }.into())
+        let parts = longhands(&name);
+        let is_important = |name: &str| winner(&all, name).is_some_and(|(_, (_, important))| *important);
+        let is_important = if parts.is_empty() { is_important(&name) } else { parts.into_iter().all(is_important) };
+        Ok(if is_important { "important" } else { "" }.into())
     })),
     Member(STYLE, "setProperty", "szZ", Call, |this, a| dom(|dom| {
         let element = dom.styled(this)?;

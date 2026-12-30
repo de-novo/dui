@@ -614,6 +614,29 @@ fn a_style_knows_the_parts_of_a_shorthand() {
     let both = |text: &str, margin: &str| (text.into(), margin.into());
     let longer = both("margin: 1px 2px; margin-top: 4px;", "4px 2px 1px");
     assert_eq!(text(&[("marginTop", "4px")]), longer);
+    assert_eq!(get(style, "length"), Value::Number(4.0));
+    // An important one is stronger than a later one.
+    set(
+        style,
+        "cssText",
+        "margin: 1px !important; margin-top: 2px".into(),
+    );
+    assert_eq!(get(style, "marginTop"), "1px".into());
+    set(
+        style,
+        "cssText",
+        "margin-top: 1px !important; margin: 2px".into(),
+    );
+    assert_eq!(get(style, "marginTop"), "1px".into());
+    assert_eq!(get(style, "margin"), "".into());
+    // A script changes it.
+    set(style, "cssText", "margin: 1px !important".into());
+    set(style, "marginTop", "2px".into());
+    assert_eq!(get(style, "marginTop"), "2px".into());
+    assert_eq!(
+        call(style, "getPropertyPriority", &["margin-left".into()]),
+        Ok("important".into())
+    );
     // The last one wins.
     let last = both("margin: 3px;", "3px");
     assert_eq!(text(&[("marginTop", "4px"), ("margin", "3px")]), last);
