@@ -19,8 +19,11 @@ def one(v,exe):
     read=lambda:struct.unpack("Q",os.read(fd,8))[0] if fd>=0 else 0; os.write(w,b"x\n"); os.close(w); os.close(r); row={}
     def step(name,edit):
         open(c,"w").close(); t0=time.time(); n0=read()
-        if edit: s=open(d+"/"+edit[0]).read(); assert edit[1] in s; open(d+"/"+edit[0],"w").write(s.replace(*edit[1:]))
-        o=json.loads(p.stdout.readline()); assert o["status"]=="ok",o
+        if edit:
+            s=open(d+"/"+edit[0]).read(); assert edit[1] in s; open(h+"/next","w").write(s.replace(*edit[1:])); os.rename(h+"/next",d+"/"+edit[0])
+        o=json.loads(p.stdout.readline())
+        while o["status"]=="waiting": print("waiting",v,name,o["reason"]); o=json.loads(p.stdout.readline())
+        assert o["status"]=="ok",o
         row[name+" s"]=time.time()-t0; row[name+" workers"]=len(open(c).readlines()); row[name+" Minstr"]=(read()-n0)/1e6
         graphs[v].add((name,open(h+"/f.json").read()))
     step("start",None); time.sleep(1); step("save 1 path",("details.js","Details","Blue")); time.sleep(1); step("save all",("refresh.js","Summary","Overview"))

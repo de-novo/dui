@@ -15,7 +15,7 @@ env:
   CARGO_PROFILE_RELEASE_CODEGEN_UNITS: "16"
   # The two commits that are compared, base first.
   BASE: "43ce4dbde85d537949247d0f6a15676aa9a7274f"
-  HEAD: "7ef170dc2052d94c3316e39b784c20629759aa74"
+  HEAD: "91db9b6678fafcfd3a78003db91643ccb2250476"
 
 jobs:
   time:
@@ -46,11 +46,6 @@ jobs:
             cargo build --release --locked -p dui --bin dui
             cp target/release/dui "$RUNNER_TEMP/dui-$side"
           done
-      - name: Explore the fixtures, alternating
-        shell: bash
-        run: |
-          nproc
-          python3 "$RUNNER_TEMP/fixtures.py" "$RUNNER_TEMP/dui-$BASE" "$RUNNER_TEMP/dui-$HEAD" "$PWD" 7
       - name: Follow a build and save, alternating
         if: always()
         shell: bash
