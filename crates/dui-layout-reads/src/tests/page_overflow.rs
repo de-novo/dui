@@ -54,7 +54,7 @@ fn dashboard(page_rules: &str) -> sm::SourceModel {
         {page_rules}
         "
     );
-    let css = dui_css::StylesheetFile::parse("compiled.css", css.into()).expect("compiled sheet");
+    let css = dui_css::StylesheetFile::parse("compiled.css", css).expect("compiled sheet");
     model.built_css_cascade = Some(dui_css::parse_file(&css).model);
     model
 }
