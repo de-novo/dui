@@ -5,7 +5,7 @@
 # GPUI 렌더러
 
 <!-- gpui-column:status:start -->
-> 상태: 셀 증명 열 기준 실험 구현(8941개 셀 중 7690개가 증명됨: dui가 그중 5921개의 모델을 Chrome과 같게, 1769개를 플랫폼 호스트의 툴킷과 같게 그림. 0개는 Chrome 그림과 다름. 688개는 Chrome이나 호스트의 그림으로 증명할 수 없으며, 이는 dui가 그것을 그리는지와 무관함. 563개는 placeholder로 그리는 미해결 값)이며, 출시된 GPUI WebAssembly 뷰어(`dui.sh/demo/`, `dui open`)를 제공한다.
+> 상태: 셀 증명 열 기준 실험 구현(8917개 셀 중 7670개가 증명됨: dui가 그중 5901개의 모델을 Chrome과 같게, 1769개를 플랫폼 호스트의 툴킷과 같게 그림. 0개는 Chrome 그림과 다름. 688개는 Chrome이나 호스트의 그림으로 증명할 수 없으며, 이는 dui가 그것을 그리는지와 무관함. 559개는 placeholder로 그리는 미해결 값)이며, 출시된 GPUI WebAssembly 뷰어(`dui.sh/demo/`, `dui open`)를 제공한다.
 <!-- gpui-column:status:end -->
 
 GPUI 렌더러 어댑터는 [`adapters/render-gpui/`](../../adapters/render-gpui/)의 독립 Rust 크레이트입니다. 스키마 v1 소스 모델을 읽고 Zed의 공식 UI 프레임워크인 GPUI로 그립니다. 이 크레이트의 단일 스레드 WebAssembly 빌드는 `dui.sh/demo/`와 `dui open`에서 사용하는 출시된 브라우저 뷰어입니다. 셀을 증명하는 그림은 [`gpui-pictures`](../../tools/check/examples/gpui-pictures/main.rs)가 창 없이 모델을 그려 만들며, 이 도구는 기본 `dui` 렌더 경로에 포함되지 않습니다.
@@ -150,18 +150,18 @@ WASM SHA-256 `3a82b4702bfdab7991d6c03bfa9c2b8eeffe29176f74548c42cb31226e480a98`.
 ## 현재 셀 결과
 
 <!-- gpui-column:results:start -->
-인벤토리는 웹 column과 같습니다. **8941개 셀**이며, [`adapters/render-web/model-validator`](../../adapters/render-web/model-validator/src/cells.rs)가 모델에서 [`rules/render/web.json`](../../rules/render/web.json)으로 도출합니다. [`rules/render/gpui.json`](../../rules/render/gpui.json)은 각 셀에 [`adapters/render-gpui/fixtures/picture-verdicts.json`](../../adapters/render-gpui/fixtures/picture-verdicts.json)의 커밋된 그림 판정(Google Chrome for Testing 161.0.8219.4, `--line-height 24`)과 [`adapters/render-gpui/fixtures/platform-verdicts.json`](../../adapters/render-gpui/fixtures/platform-verdicts.json)의 플랫폼 호스트 증명 결과를 줍니다.
+인벤토리는 웹 column과 같습니다. **8917개 셀**이며, [`adapters/render-web/model-validator`](../../adapters/render-web/model-validator/src/cells.rs)가 모델에서 [`rules/render/web.json`](../../rules/render/web.json)으로 도출합니다. [`rules/render/gpui.json`](../../rules/render/gpui.json)은 각 셀에 [`adapters/render-gpui/fixtures/picture-verdicts.json`](../../adapters/render-gpui/fixtures/picture-verdicts.json)의 커밋된 그림 판정(Google Chrome for Testing 161.0.8219.4, `--line-height 24`)과 [`adapters/render-gpui/fixtures/platform-verdicts.json`](../../adapters/render-gpui/fixtures/platform-verdicts.json)의 플랫폼 호스트 증명 결과를 줍니다.
 
 | 결과 | 셀 |
 |---|---:|
-| 증명됨: dui가 모델을 Chrome과 같게 그립니다 | 5921 |
+| 증명됨: dui가 모델을 Chrome과 같게 그립니다 | 5901 |
 | 증명됨: dui가 값을 플랫폼 호스트와 같게 그립니다 | 1769 |
 | Chrome 그림과 다름 (`assertion-failed`) | 0 |
 | 증명 없음: Chrome이 이 값을 그릴 수 없음 (`no-official-renderer-proof`) | 641 |
 | 증명 없음: 웹 렌더러가 아직 이 값을 그리지 않음 (`no-official-renderer-proof`) | 0 |
 | 증명 없음: 이 값에 대한 웹 렌더러 자체의 그림이 증명되지 않음 (`no-official-renderer-proof`) | 47 |
-| 미해결 값, placeholder로 그림 (`placeholder-only`) | 563 |
-| **합계** | **8941** |
+| 미해결 값, placeholder로 그림 (`placeholder-only`) | 559 |
+| **합계** | **8917** |
 
 웹 column이 그 모델에 대한 웹 렌더러의 그림을 Chrome 자체 그림과 대조해 증명하고, dui가 같은 모델을 Chrome이 웹 렌더러를 거쳐 그리는 것과 같게 그릴 때 셀이 증명됩니다. "증명 없음"은 어떤 그림도 그 셀을 증명하지 못한다는 뜻이지, dui가 아무것도 그리지 않는다는 뜻이 아닙니다. Chrome이 그릴 수 없는 값은 대신 플랫폼 호스트의 그림으로 증명합니다(`gpui-pictures platform --proofs`). dui의 그림이 호스트의 그림과 같고, 모델이 그 값을 선언하며, 그 값 없이 그리면 그림이 달라져야 합니다. 같은 값을 다른 단위, `clamp`, 토큰, 상속으로 쓴 셀은 증명된 그림을 그렇게 그려 바이트까지 같을 때 증명됩니다. 그 밖의 셀은 detail에 호스트에서 찾은 것이나 그 값을 쓰는 호스트 그림이 없다는 것을 적습니다.
 

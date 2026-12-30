@@ -6,7 +6,7 @@
     "version": "gpui 0.3.0; zed source revision 531fd5df2f7fb9c6f8406f885c5254dfa5755ba9",
     "environment": "macOS 26.5.2 (25F84), Xcode 26.6 (17F113), Apple M1 Pro Metal 4, rustc 1.100.1, cargo 1.100.1; font scale fixture input, default 1.0; pictures drawn without a window by tools/draw-models and compared with Google Chrome for Testing 161.0.8219.4 drawing the same models through the web renderer, --line-height 24; values Chrome cannot draw are compared with the pictures of the platform hosts in fixtures/platform-verdicts.json"
   },
-  "sourceModelCommit": "2d61e858baaf561abbf91fb10c7865c4c048d71b",
+  "sourceModelCommit": "3fdd1d2d8ffed4ebca4c5c62a3c709adce06490b",
   "cells": [
     {
       "cell": "style.display=none",
@@ -29461,33 +29461,6 @@
       "detail": "an unresolved value is drawn as a labelled placeholder, so there is no value to compare with Chrome"
     },
     {
-      "cell": "style.balancedLineCount=number",
-      "status": "supported",
-      "mapping": "dui paints the cell's model as Chrome paints it through the web renderer",
-      "fixture": "adapters/render-web/fixtures/cell-sets/style.balanced.json#style.balancedLineCount=number",
-      "check": "cargo run --locked -q -p dui-check --example gpui-pictures -- --line-height 24 --filter style.balancedLineCount--number.json"
-    },
-    {
-      "cell": "style.balancedLineCount=inherit",
-      "status": "supported",
-      "mapping": "dui paints the cell's model as Chrome paints it through the web renderer",
-      "fixture": "adapters/render-web/fixtures/cell-sets/style.balanced.json#style.balancedLineCount=inherit",
-      "check": "cargo run --locked -q -p dui-check --example gpui-pictures -- --line-height 24 --filter style.balancedLineCount--inherit.json"
-    },
-    {
-      "cell": "style.balancedLineCount=token",
-      "status": "supported",
-      "mapping": "dui paints the cell's model as Chrome paints it through the web renderer",
-      "fixture": "adapters/render-web/fixtures/cell-sets/style.balanced.json#style.balancedLineCount=token",
-      "check": "cargo run --locked -q -p dui-check --example gpui-pictures -- --line-height 24 --filter style.balancedLineCount--token.json"
-    },
-    {
-      "cell": "style.balancedLineCount=unresolved",
-      "status": "unsupported",
-      "reason": "placeholder-only",
-      "detail": "an unresolved value is drawn as a labelled placeholder, so there is no value to compare with Chrome"
-    },
-    {
       "cell": "style.containment=none",
       "status": "supported",
       "mapping": "dui paints the cell's model as Chrome paints it through the web renderer",
@@ -30102,102 +30075,6 @@
     },
     {
       "cell": "style.contentVisibility=unresolved",
-      "status": "unsupported",
-      "reason": "placeholder-only",
-      "detail": "an unresolved value is drawn as a labelled placeholder, so there is no value to compare with Chrome"
-    },
-    {
-      "cell": "style.embeddedContentSizing=auto",
-      "status": "supported",
-      "mapping": "dui paints the cell's model as Chrome paints it through the web renderer",
-      "fixture": "adapters/render-web/fixtures/cell-sets/style.embedded.json#style.embeddedContentSizing=auto",
-      "check": "cargo run --locked -q -p dui-check --example gpui-pictures -- --line-height 24 --filter style.embeddedContentSizing--auto.json"
-    },
-    {
-      "cell": "style.embeddedContentSizing=content-width",
-      "status": "supported",
-      "mapping": "dui paints the cell's model as Chrome paints it through the web renderer",
-      "fixture": "adapters/render-web/fixtures/cell-sets/style.embedded.json#style.embeddedContentSizing=content-width",
-      "check": "cargo run --locked -q -p dui-check --example gpui-pictures -- --line-height 24 --filter style.embeddedContentSizing--content-width.json"
-    },
-    {
-      "cell": "style.embeddedContentSizing=content-height",
-      "status": "supported",
-      "mapping": "dui paints the cell's model as Chrome paints it through the web renderer",
-      "fixture": "adapters/render-web/fixtures/cell-sets/style.embedded.json#style.embeddedContentSizing=content-height",
-      "check": "cargo run --locked -q -p dui-check --example gpui-pictures -- --line-height 24 --filter style.embeddedContentSizing--content-height.json"
-    },
-    {
-      "cell": "style.embeddedContentSizing=content-block-size",
-      "status": "supported",
-      "mapping": "dui paints the cell's model as Chrome paints it through the web renderer",
-      "fixture": "adapters/render-web/fixtures/cell-sets/style.embedded.json#style.embeddedContentSizing=content-block-size",
-      "check": "cargo run --locked -q -p dui-check --example gpui-pictures -- --line-height 24 --filter style.embeddedContentSizing--content-block-size.json"
-    },
-    {
-      "cell": "style.embeddedContentSizing=content-inline-size",
-      "status": "supported",
-      "mapping": "dui paints the cell's model as Chrome paints it through the web renderer",
-      "fixture": "adapters/render-web/fixtures/cell-sets/style.embedded.json#style.embeddedContentSizing=content-inline-size",
-      "check": "cargo run --locked -q -p dui-check --example gpui-pictures -- --line-height 24 --filter style.embeddedContentSizing--content-inline-size.json"
-    },
-    {
-      "cell": "style.embeddedContentSizing=inherit",
-      "status": "supported",
-      "mapping": "dui paints the cell's model as Chrome paints it through the web renderer",
-      "fixture": "adapters/render-web/fixtures/cell-sets/style.embedded.json#style.embeddedContentSizing=inherit",
-      "check": "cargo run --locked -q -p dui-check --example gpui-pictures -- --line-height 24 --filter style.embeddedContentSizing--inherit.json"
-    },
-    {
-      "cell": "style.embeddedContentSizing=token",
-      "status": "supported",
-      "mapping": "dui paints the cell's model as Chrome paints it through the web renderer",
-      "fixture": "adapters/render-web/fixtures/cell-sets/style.embedded.json#style.embeddedContentSizing=token",
-      "check": "cargo run --locked -q -p dui-check --example gpui-pictures -- --line-height 24 --filter style.embeddedContentSizing--token.json"
-    },
-    {
-      "cell": "style.embeddedContentSizing=unresolved",
-      "status": "unsupported",
-      "reason": "placeholder-only",
-      "detail": "an unresolved value is drawn as a labelled placeholder, so there is no value to compare with Chrome"
-    },
-    {
-      "cell": "style.marginTrim=none",
-      "status": "supported",
-      "mapping": "dui paints the cell's model as Chrome paints it through the web renderer",
-      "fixture": "adapters/render-web/fixtures/cell-sets/style.margin.json#style.marginTrim=none",
-      "check": "cargo run --locked -q -p dui-check --example gpui-pictures -- --line-height 24 --filter style.marginTrim--none.json"
-    },
-    {
-      "cell": "style.marginTrim=block-start",
-      "status": "supported",
-      "mapping": "dui paints the cell's model as Chrome paints it through the web renderer",
-      "fixture": "adapters/render-web/fixtures/cell-sets/style.margin.json#style.marginTrim=block-start",
-      "check": "cargo run --locked -q -p dui-check --example gpui-pictures -- --line-height 24 --filter style.marginTrim--block-start.json"
-    },
-    {
-      "cell": "style.marginTrim=block-end",
-      "status": "supported",
-      "mapping": "dui paints the cell's model as Chrome paints it through the web renderer",
-      "fixture": "adapters/render-web/fixtures/cell-sets/style.margin.json#style.marginTrim=block-end",
-      "check": "cargo run --locked -q -p dui-check --example gpui-pictures -- --line-height 24 --filter style.marginTrim--block-end.json"
-    },
-    {
-      "cell": "style.marginTrim=inherit",
-      "status": "supported",
-      "mapping": "dui paints the cell's model as Chrome paints it through the web renderer",
-      "fixture": "adapters/render-web/fixtures/cell-sets/style.margin.json#style.marginTrim=inherit",
-      "check": "cargo run --locked -q -p dui-check --example gpui-pictures -- --line-height 24 --filter style.marginTrim--inherit.json"
-    },
-    {
-      "cell": "style.marginTrim=token",
-      "status": "supported",
-      "mapping": "dui paints the cell's model as Chrome paints it through the web renderer",
-      "fixture": "adapters/render-web/fixtures/cell-sets/style.margin.json#style.marginTrim=token",
-      "check": "cargo run --locked -q -p dui-check --example gpui-pictures -- --line-height 24 --filter style.marginTrim--token.json"
-    },
-    {
-      "cell": "style.marginTrim=unresolved",
       "status": "unsupported",
       "reason": "placeholder-only",
       "detail": "an unresolved value is drawn as a labelled placeholder, so there is no value to compare with Chrome"
@@ -37828,47 +37705,6 @@
     },
     {
       "cell": "style.initialLetterSink=unresolved",
-      "status": "unsupported",
-      "reason": "placeholder-only",
-      "detail": "an unresolved value is drawn as a labelled placeholder, so there is no value to compare with Chrome"
-    },
-    {
-      "cell": "style.baselineSource=auto",
-      "status": "supported",
-      "mapping": "dui paints the cell's model as Chrome paints it through the web renderer",
-      "fixture": "adapters/render-web/fixtures/cell-sets/style.baseline.json#style.baselineSource=auto",
-      "check": "cargo run --locked -q -p dui-check --example gpui-pictures -- --line-height 24 --filter style.baselineSource--auto.json"
-    },
-    {
-      "cell": "style.baselineSource=first",
-      "status": "supported",
-      "mapping": "dui paints the cell's model as Chrome paints it through the web renderer",
-      "fixture": "adapters/render-web/fixtures/cell-sets/style.baseline.json#style.baselineSource=first",
-      "check": "cargo run --locked -q -p dui-check --example gpui-pictures -- --line-height 24 --filter style.baselineSource--first.json"
-    },
-    {
-      "cell": "style.baselineSource=last",
-      "status": "supported",
-      "mapping": "dui paints the cell's model as Chrome paints it through the web renderer",
-      "fixture": "adapters/render-web/fixtures/cell-sets/style.baseline.json#style.baselineSource=last",
-      "check": "cargo run --locked -q -p dui-check --example gpui-pictures -- --line-height 24 --filter style.baselineSource--last.json"
-    },
-    {
-      "cell": "style.baselineSource=inherit",
-      "status": "supported",
-      "mapping": "dui paints the cell's model as Chrome paints it through the web renderer",
-      "fixture": "adapters/render-web/fixtures/cell-sets/style.baseline.json#style.baselineSource=inherit",
-      "check": "cargo run --locked -q -p dui-check --example gpui-pictures -- --line-height 24 --filter style.baselineSource--inherit.json"
-    },
-    {
-      "cell": "style.baselineSource=token",
-      "status": "supported",
-      "mapping": "dui paints the cell's model as Chrome paints it through the web renderer",
-      "fixture": "adapters/render-web/fixtures/cell-sets/style.baseline.json#style.baselineSource=token",
-      "check": "cargo run --locked -q -p dui-check --example gpui-pictures -- --line-height 24 --filter style.baselineSource--token.json"
-    },
-    {
-      "cell": "style.baselineSource=unresolved",
       "status": "unsupported",
       "reason": "placeholder-only",
       "detail": "an unresolved value is drawn as a labelled placeholder, so there is no value to compare with Chrome"
