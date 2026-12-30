@@ -1,4 +1,8 @@
-set +e +o pipefail
-{ cargo clippy --locked -p dui --all-targets -- -D warnings 2>&1 | grep -E -A12 "^(error|warning)" | head -60; echo "clippy ended"
-for i in 1 2 3 4; do cargo test --locked -p dui --test followed_page -- the_map_fills a_map_that_fills translations --nocapture 2>&1 | grep -E -A5 "^error|panicked|test result|asked for"; done; } | tee $OUT/log.txt
-exit 0
+set -u
+cargo test --locked -p dui --test followed_page --no-run || exit 1
+bad=0
+for n in 1 2 3 4 5 6 7 8; do
+  cargo test --locked -p dui --test followed_page -- echoes:: 2>&1 | grep -E 'test echoes|test result|panicked|echoes.rs' || true
+done | tee "$OUT/rest.txt"
+grep -c 'FAILED' "$OUT/rest.txt" && bad=1
+exit $bad
