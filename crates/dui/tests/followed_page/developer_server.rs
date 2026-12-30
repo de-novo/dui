@@ -672,7 +672,11 @@ impl Viewer {
     }
 
     /// Saves a file of the project, which the server does not hear of.
-    pub fn save_file(&self, name: &str, content: impl AsRef<[u8]>) {
+    pub fn save_file(&self, name: &str, text: &str) {
+        self.save_bytes(name, text.as_bytes());
+    }
+
+    pub fn save_bytes(&self, name: &str, content: &[u8]) {
         let file = self.directory.path().join("project").join(name);
         fs::create_dir_all(file.parent().expect("folder")).expect("project");
         fs::write(file, content).expect("source");
