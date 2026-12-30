@@ -6,7 +6,7 @@
     "version": "gpui 0.3.0; zed source revision 531fd5df2f7fb9c6f8406f885c5254dfa5755ba9",
     "environment": "font scale fixture input, default 1.0; pictures drawn without a window by tools/draw-models; compared on Linux with Google Chrome drawing the reference page of each cell; values Chrome cannot draw are compared with the pictures of the platform hosts in fixtures/platform-verdicts.json, on macOS 26.5.2 (25F84), Xcode 26.6 (17F113), Apple M1 Pro Metal 4, rustc 1.100.1, cargo 1.100.1"
   },
-  "sourceModelCommit": "ae46b98603fe31565e1091219ef50c0a30dc88ff",
+  "sourceModelCommit": "3fdd1d2d8ffed4ebca4c5c62a3c709adce06490b",
   "cells": [
     {
       "cell": "style.display=none",
@@ -29416,33 +29416,6 @@
       "detail": "an unresolved value is drawn as a labelled placeholder, so there is no value to compare with Chrome"
     },
     {
-      "cell": "style.balancedLineCount=number",
-      "status": "supported",
-      "mapping": "dui paints the cell's model as Chrome paints the cell's reference page",
-      "fixture": "adapters/render-web/fixtures/cell-sets/style.balanced.json#style.balancedLineCount=number",
-      "check": "cargo run --locked --release -q -p dui-check --example gpui-pictures -- cells --cell style.balancedLineCount=number"
-    },
-    {
-      "cell": "style.balancedLineCount=inherit",
-      "status": "supported",
-      "mapping": "dui paints the cell's model as Chrome paints the cell's reference page",
-      "fixture": "adapters/render-web/fixtures/cell-sets/style.balanced.json#style.balancedLineCount=inherit",
-      "check": "cargo run --locked --release -q -p dui-check --example gpui-pictures -- cells --cell style.balancedLineCount=inherit"
-    },
-    {
-      "cell": "style.balancedLineCount=token",
-      "status": "supported",
-      "mapping": "dui paints the cell's model as Chrome paints the cell's reference page",
-      "fixture": "adapters/render-web/fixtures/cell-sets/style.balanced.json#style.balancedLineCount=token",
-      "check": "cargo run --locked --release -q -p dui-check --example gpui-pictures -- cells --cell style.balancedLineCount=token"
-    },
-    {
-      "cell": "style.balancedLineCount=unresolved",
-      "status": "unsupported",
-      "reason": "placeholder-only",
-      "detail": "an unresolved value is drawn as a labelled placeholder, so there is no value to compare with Chrome"
-    },
-    {
       "cell": "style.containment=none",
       "status": "supported",
       "mapping": "dui paints the cell's model as Chrome paints the cell's reference page",
@@ -30056,95 +30029,6 @@
     },
     {
       "cell": "style.contentVisibility=unresolved",
-      "status": "unsupported",
-      "reason": "placeholder-only",
-      "detail": "an unresolved value is drawn as a labelled placeholder, so there is no value to compare with Chrome"
-    },
-    {
-      "cell": "style.embeddedContentSizing=auto",
-      "status": "unsupported",
-      "reason": "picture-check-failed",
-      "detail": "dui's picture of this value is not proven, and the property is being removed from the model. See #2931."
-    },
-    {
-      "cell": "style.embeddedContentSizing=content-width",
-      "status": "unsupported",
-      "reason": "picture-check-failed",
-      "detail": "dui's picture of this value is not proven, and the property is being removed from the model. See #2931."
-    },
-    {
-      "cell": "style.embeddedContentSizing=content-height",
-      "status": "unsupported",
-      "reason": "picture-check-failed",
-      "detail": "dui's picture of this value is not proven, and the property is being removed from the model. See #2931."
-    },
-    {
-      "cell": "style.embeddedContentSizing=content-block-size",
-      "status": "unsupported",
-      "reason": "picture-check-failed",
-      "detail": "dui's picture of this value is not proven, and the property is being removed from the model. See #2931."
-    },
-    {
-      "cell": "style.embeddedContentSizing=content-inline-size",
-      "status": "unsupported",
-      "reason": "picture-check-failed",
-      "detail": "dui's picture of this value is not proven, and the property is being removed from the model. See #2931."
-    },
-    {
-      "cell": "style.embeddedContentSizing=inherit",
-      "status": "unsupported",
-      "reason": "picture-check-failed",
-      "detail": "dui's picture of this value is not proven, and the property is being removed from the model. See #2931."
-    },
-    {
-      "cell": "style.embeddedContentSizing=token",
-      "status": "unsupported",
-      "reason": "picture-check-failed",
-      "detail": "dui's picture of this value is not proven, and the property is being removed from the model. See #2931."
-    },
-    {
-      "cell": "style.embeddedContentSizing=unresolved",
-      "status": "unsupported",
-      "reason": "placeholder-only",
-      "detail": "an unresolved value is drawn as a labelled placeholder, so there is no value to compare with Chrome"
-    },
-    {
-      "cell": "style.marginTrim=none",
-      "status": "supported",
-      "mapping": "dui paints the cell's model as Chrome paints the cell's reference page",
-      "fixture": "adapters/render-web/fixtures/cell-sets/style.margin.json#style.marginTrim=none",
-      "check": "cargo run --locked --release -q -p dui-check --example gpui-pictures -- cells --cell style.marginTrim=none"
-    },
-    {
-      "cell": "style.marginTrim=block-start",
-      "status": "supported",
-      "mapping": "dui paints the cell's model as Chrome paints the cell's reference page",
-      "fixture": "adapters/render-web/fixtures/cell-sets/style.margin.json#style.marginTrim=block-start",
-      "check": "cargo run --locked --release -q -p dui-check --example gpui-pictures -- cells --cell style.marginTrim=block-start"
-    },
-    {
-      "cell": "style.marginTrim=block-end",
-      "status": "supported",
-      "mapping": "dui paints the cell's model as Chrome paints the cell's reference page",
-      "fixture": "adapters/render-web/fixtures/cell-sets/style.margin.json#style.marginTrim=block-end",
-      "check": "cargo run --locked --release -q -p dui-check --example gpui-pictures -- cells --cell style.marginTrim=block-end"
-    },
-    {
-      "cell": "style.marginTrim=inherit",
-      "status": "supported",
-      "mapping": "dui paints the cell's model as Chrome paints the cell's reference page",
-      "fixture": "adapters/render-web/fixtures/cell-sets/style.margin.json#style.marginTrim=inherit",
-      "check": "cargo run --locked --release -q -p dui-check --example gpui-pictures -- cells --cell style.marginTrim=inherit"
-    },
-    {
-      "cell": "style.marginTrim=token",
-      "status": "supported",
-      "mapping": "dui paints the cell's model as Chrome paints the cell's reference page",
-      "fixture": "adapters/render-web/fixtures/cell-sets/style.margin.json#style.marginTrim=token",
-      "check": "cargo run --locked --release -q -p dui-check --example gpui-pictures -- cells --cell style.marginTrim=token"
-    },
-    {
-      "cell": "style.marginTrim=unresolved",
       "status": "unsupported",
       "reason": "placeholder-only",
       "detail": "an unresolved value is drawn as a labelled placeholder, so there is no value to compare with Chrome"
@@ -37645,42 +37529,6 @@
     },
     {
       "cell": "style.initialLetterSink=unresolved",
-      "status": "unsupported",
-      "reason": "placeholder-only",
-      "detail": "an unresolved value is drawn as a labelled placeholder, so there is no value to compare with Chrome"
-    },
-    {
-      "cell": "style.baselineSource=auto",
-      "status": "unsupported",
-      "reason": "picture-check-failed",
-      "detail": "dui's picture of this value is not proven, and the property is being removed from the model. See #2931."
-    },
-    {
-      "cell": "style.baselineSource=first",
-      "status": "unsupported",
-      "reason": "picture-check-failed",
-      "detail": "dui's picture of this value is not proven, and the property is being removed from the model. See #2931."
-    },
-    {
-      "cell": "style.baselineSource=last",
-      "status": "unsupported",
-      "reason": "picture-check-failed",
-      "detail": "dui's picture of this value is not proven, and the property is being removed from the model. See #2931."
-    },
-    {
-      "cell": "style.baselineSource=inherit",
-      "status": "unsupported",
-      "reason": "picture-check-failed",
-      "detail": "dui's picture of this value is not proven, and the property is being removed from the model. See #2931."
-    },
-    {
-      "cell": "style.baselineSource=token",
-      "status": "unsupported",
-      "reason": "picture-check-failed",
-      "detail": "dui's picture of this value is not proven, and the property is being removed from the model. See #2931."
-    },
-    {
-      "cell": "style.baselineSource=unresolved",
       "status": "unsupported",
       "reason": "placeholder-only",
       "detail": "an unresolved value is drawn as a labelled placeholder, so there is no value to compare with Chrome"
