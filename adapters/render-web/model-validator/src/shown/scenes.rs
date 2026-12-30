@@ -1,195 +1,316 @@
-//! One scene for each property. The surroundings make the value move or change something
-//! large, and no part of it is text where the property does not need text.
-use super::{Decl, Node, Scene, Val, color, css, number, px, word};
+//! One row for each property: what is below the value of the cell, the other value that a token
+//! stands for or that the parent has, and the surroundings.
+use super::{Node, Scene, Val, color, css, number, px, trees, word};
 
 const DOTS: &str = "adapter composes the neutral dot pattern as a radial-gradient tile";
 
-fn decls<const N: usize>(style: [(&'static str, Val); N]) -> Vec<Decl> {
-    let of = |(property, value)| Decl { property, value };
-    style.into_iter().map(of).collect()
-}
-
-fn node<const N: usize>(id: &'static str, style: [(&'static str, Val); N]) -> Node {
-    Node {
-        id,
-        tag: "div",
-        style: decls(style),
-        ..Node::default()
-    }
-}
-
-/// A plain box. A flex container does not shrink it.
-fn block(id: &'static str, width: f64, height: f64, fill: &str) -> Node {
-    node(
-        id,
-        [
-            ("width", px(width)),
-            ("height", px(height)),
-            ("shrink", number(0.0)),
-            ("background", color(fill)),
-        ],
-    )
-}
-
-fn text(id: &'static str, text: &'static str) -> Node {
-    Node {
-        id,
-        text,
-        ..Node::default()
-    }
-}
-
-fn root(more: Vec<Decl>, children: Vec<Node>) -> Node {
-    let mut root = node(
-        "root",
-        [
-            ("width", px(160.0)),
-            ("height", px(100.0)),
-            ("background", color("#ffffff")),
-            ("fontSize", px(20.0)),
-            ("color", color("#111111")),
-        ],
-    );
-    root.style.extend(more);
-    root.children = children;
-    root
-}
-
-/// The space after the target moves the box below it.
-fn above() -> Node {
-    let boxes = vec![
-        block("target", 60.0, 16.0, "#cc0000"),
-        block("next", 60.0, 16.0, "#0000cc"),
-    ];
-    root(vec![], boxes)
-}
-
-/// The space after the target moves the box beside it.
-fn beside() -> Node {
-    let boxes = vec![
-        block("target", 20.0, 40.0, "#cc0000"),
-        block("next", 20.0, 40.0, "#0000cc"),
-    ];
-    root(decls([("display", word("flex"))]), boxes)
-}
-
-/// The height is definite, because a percentage of the gap refers to it.
-fn column() -> Node {
-    let mut target = node(
-        "target",
-        [
-            ("display", word("flex")),
-            ("direction", word("column")),
-            ("height", px(100.0)),
-        ],
-    );
-    target.children = vec![
-        block("first", 60.0, 14.0, "#cc0000"),
-        block("second", 60.0, 14.0, "#0000cc"),
-    ];
-    root(vec![], vec![target])
-}
-
-/// A box in a line of text, which the value lifts from the baseline.
-fn line() -> Node {
-    let mut target = block("target", 14.0, 14.0, "#cc0000");
-    target
-        .style
-        .extend(decls([("display", word("inline-block"))]));
-    let children = vec![text("before", "Ag"), target, text("after", "xg")];
-    root(vec![], children)
-}
-
-fn dots(radius: f64, width: f64, height: f64) -> Node {
-    let target = node(
-        "target",
-        [
-            ("width", px(120.0)),
-            ("height", px(80.0)),
-            ("dotColor", color("#000000")),
-            ("dotRadius", px(radius)),
-            ("tileWidth", px(width)),
-            ("tileHeight", px(height)),
-        ],
-    );
-    // One of these properties alone is a pattern with the defaults of the others. The root has
-    // one too when the target inherits, in white on white.
-    let hidden = decls([
-        ("dotColor", color("#ffffff")),
-        ("tileWidth", px(40.0)),
-        ("tileHeight", px(40.0)),
-    ]);
-    root(hidden, vec![target])
-}
-
-/// Half as large as it is laid out, so the origin decides where the box lies.
-fn shrunk() -> Node {
-    let mut target = block("target", 120.0, 80.0, "#cc0000");
-    target.style.extend(decls([
-        ("transform", css::scale(0.5)),
-        ("transformOriginX", px(0.0)),
-        ("transformOriginY", px(0.0)),
-    ]));
-    root(vec![], vec![target])
-}
-
-/// One period of the dashes is longer than the values, so that none comes back to the start.
-fn dashed() -> Node {
-    let target = Node {
-        id: "target",
-        tag: "rect",
-        attributes: vec![
-            ("x", "20"),
-            ("y", "20"),
-            ("width", "80"),
-            ("height", "60"),
-            ("fill", "#ff0000"),
-            ("stroke", "#0000ff"),
-            ("stroke-width", "8"),
-        ],
-        style: decls([("strokeDashArray", css::dashes(&[60.0, 60.0]))]),
-        ..Node::default()
-    };
-    let icon = Node {
-        id: "icon",
-        tag: "svg",
-        attributes: vec![("viewBox", "0 0 120 100")],
-        style: decls([("width", px(120.0)), ("height", px(100.0))]),
-        children: vec![target],
-        ..Node::default()
-    };
-    root(vec![], vec![icon])
-}
-
-fn scene(property: &'static str, contrast: f64, other: f64, tree: fn() -> Node) -> Scene {
+fn scene(property: &'static str, contrast: Val, other: Val, tree: fn() -> Node) -> Scene {
     Scene {
         property,
-        contrast: px(contrast),
-        other: px(other),
+        contrast,
+        other,
         tree,
         mapping: None,
+        value: None,
+        only: &[],
+        alike: &[],
+        font: false,
     }
 }
 
+/// A scene of lengths.
+fn sized(property: &'static str, contrast: f64, other: f64, tree: fn() -> Node) -> Scene {
+    scene(property, px(contrast), px(other), tree)
+}
+
+/// A scene of keywords.
+fn worded(property: &'static str, contrast: &str, other: &str, tree: fn() -> Node) -> Scene {
+    scene(property, word(contrast), word(other), tree)
+}
+
+impl Scene {
+    fn valued(self, value: Val) -> Scene {
+        Scene {
+            value: Some(value),
+            ..self
+        }
+    }
+
+    /// The other cells of the property keep their shared scene, which shows the value.
+    fn only(self, only: &'static [&'static str]) -> Scene {
+        Scene { only, ..self }
+    }
+
+    fn alike(self, alike: &'static [&'static str]) -> Scene {
+        Scene { alike, ..self }
+    }
+
+    fn font(self) -> Scene {
+        Scene { font: true, ..self }
+    }
+
+    fn dots(self) -> Scene {
+        Scene {
+            mapping: Some(DOTS),
+            ..self
+        }
+    }
+}
+
+const INHERIT: &[&str] = &["inherit"];
+const RED: &str = "#cc0000";
+const BLUE: &str = "#0000cc";
+
 pub fn all() -> Vec<Scene> {
-    let dotted = |property, contrast, other, tree| Scene {
-        mapping: Some(DOTS),
-        ..scene(property, contrast, other, tree)
-    };
-    vec![
-        scene("marginBottom", 6.0, 15.0, above),
-        scene("marginEnd", 6.0, 15.0, beside),
-        scene("rowGap", 6.0, 15.0, column),
-        scene("verticalAlign", 10.0, 15.0, line),
-        scene("strokeDashOffset", 5.0, 15.0, dashed),
-        dotted("tileWidth", 11.0, 15.0, || dots(4.0, 20.0, 20.0)),
-        dotted("tileHeight", 11.0, 15.0, || dots(4.0, 20.0, 20.0)),
-        dotted("dotRadius", 5.0, 12.0, || dots(4.0, 40.0, 40.0)),
-        scene("transformOriginX", 4.0, 15.0, shrunk),
-        scene("transformOriginY", 4.0, 15.0, shrunk),
-    ]
+    [spacing(), boxes(), edges(), paint(), text()].concat()
 }
 
 pub fn of(property: &str) -> Option<Scene> {
     all().into_iter().find(|scene| scene.property == property)
+}
+
+fn spacing() -> Vec<Scene> {
+    vec![
+        sized("marginBottom", 6.0, 15.0, trees::above),
+        sized("marginEnd", 6.0, 15.0, trees::beside),
+        sized("rowGap", 6.0, 15.0, trees::column),
+        sized("columnGap", 6.0, 15.0, trees::pair).only(INHERIT),
+        sized("gap", 6.0, 15.0, trees::pair).only(INHERIT),
+        sized("paddingTop", 4.0, 12.0, trees::hollow).only(INHERIT),
+        sized("paddingBottom", 4.0, 12.0, trees::hollow).only(INHERIT),
+        sized("paddingStart", 4.0, 12.0, trees::hollow).only(INHERIT),
+        sized("paddingEnd", 4.0, 12.0, trees::hollow).only(INHERIT),
+        sized("minWidth", 14.0, 40.0, trees::narrow),
+        sized("minHeight", 14.0, 40.0, trees::low),
+        sized("maxWidth", 110.0, 130.0, trees::broad),
+        sized("maxHeight", 70.0, 40.0, trees::high),
+        sized("height", 60.0, 80.0, trees::natural).only(&["fit", "max-content", "min-content"]),
+        scene("aspectRatio", number(3.0), number(1.0), trees::wide).valued(number(1.5)),
+        sized("right", 4.0, 15.0, trees::from_right).only(&["length:cqmax", "length:percent"]),
+        scene(
+            "borderSpacing",
+            css::spacing(2.0),
+            css::spacing(12.0),
+            trees::table,
+        )
+        .only(INHERIT),
+    ]
+}
+
+fn boxes() -> Vec<Scene> {
+    let span = |count| css::span(count);
+    vec![
+        worded("alignContent", "center", "end", trees::lines),
+        worded("alignItems", "center", "end", trees::unsized_item).only(&["stretch"]),
+        worded("alignSelf", "center", "end", trees::flex_item)
+            .only(&["auto", "baseline", "start", "stretch"]),
+        worded("justifyContent", "center", "end", trees::pair).only(&["stretch"]),
+        worded("justifyItems", "center", "end", trees::grid_items),
+        worded("justifySelf", "center", "end", trees::grid_item)
+            .only(&["auto", "start", "stretch"]),
+        worded("direction", "row", "column", trees::pair).only(INHERIT),
+        worded("wrap", "nowrap", "wrap", trees::full_line)
+            .only(&["balance", "inherit", "nowrap", "token", "wrap"]),
+        scene("grow", number(1.0), number(5.0), trees::growing).valued(number(3.0)),
+        scene("shrink", number(1.0), number(8.0), trees::shrinking).valued(number(4.0)),
+        scene("order", number(0.0), number(3.0), trees::ordered).valued(number(2.0)),
+        sized("flexBasis", 60.0, 80.0, trees::based).only(&["clamp"]),
+        scene("gridColumnEnd", number(3.0), number(2.0), trees::placed)
+            .valued(number(4.0))
+            .only(&["auto", "inherit", "number", "token"]),
+        scene("gridRowEnd", number(3.0), number(2.0), trees::placed)
+            .valued(number(4.0))
+            .only(&["auto", "inherit", "number", "token"]),
+        scene("gridColumnSpan", span(1.0), span(3.0), trees::tracked).only(INHERIT),
+        scene("gridRowSpan", span(1.0), span(3.0), trees::tracked).valued(span(2.0)),
+        scene(
+            "gridTemplateAreas",
+            css::areas(["rail", "foot", "foot"]),
+            css::areas(["foot", "foot", "rail"]),
+            trees::area,
+        )
+        .only(INHERIT),
+        worded("boxSizing", "content-box", "border-box", trees::padded).only(INHERIT),
+        worded("borderCollapse", "separate", "collapse", trees::table).only(INHERIT),
+        worded("captionSide", "top", "bottom", trees::captioned),
+        worded("clear", "none", "both", trees::below_floats),
+        worded("float", "right", "left", trees::floated).only(&["inline-start", "left", "none"]),
+        worded("columnSpan", "none", "all", trees::columns).only(INHERIT),
+        worded("containerType", "normal", "size", trees::contained),
+        worded("display", "block", "none", trees::plain)
+            .only(&["table-column", "table-column-group"]),
+        worded("fieldSizing", "fixed", "content", trees::field),
+        worded("isolation", "auto", "isolate", trees::mixing),
+        worded("overflowX", "visible", "hidden", trees::overflowing)
+            .only(&["auto", "hidden", "inherit", "scroll", "token"]),
+        worded("overflowY", "visible", "hidden", trees::overflowing)
+            .only(&["auto", "hidden", "inherit", "scroll", "token"]),
+        worded("position", "static", "relative", trees::moved),
+        worded("visibility", "visible", "hidden", trees::plain).only(&["collapse", "inherit"]),
+        scene("zIndex", number(0.0), number(3.0), trees::stacked)
+            .valued(number(2.0))
+            .only(&["number", "token"]),
+        scene("zoom", number(1.0), number(1.5), trees::magnified).only(INHERIT),
+    ]
+}
+
+fn edges() -> Vec<Scene> {
+    let mut rows = vec![
+        sized("borderWidth", 3.0, 10.0, trees::bordered).only(INHERIT),
+        scene("borderColor", color(RED), color(BLUE), trees::thick_border).only(INHERIT),
+        worded("borderStyle", "solid", "none", trees::bordered).only(&["hidden"]),
+        sized("borderRadius", 4.0, 40.0, trees::plain).only(&[
+            "inherit",
+            "length:cqmax",
+            "length:ic",
+            "length:ric",
+        ]),
+        sized("outlineWidth", 3.0, 12.0, trees::outline_width).only(INHERIT),
+        sized("outlineOffset", 2.0, 10.0, trees::outlined).only(INHERIT),
+        scene("outlineColor", color(RED), color(BLUE), trees::outlined).only(INHERIT),
+    ];
+    for property in [
+        "borderTopLeftRadius",
+        "borderTopRightRadius",
+        "borderBottomLeftRadius",
+        "borderBottomRightRadius",
+    ] {
+        rows.push(sized(property, 4.0, 40.0, trees::plain).only(INHERIT));
+    }
+    for property in [
+        "borderTopWidth",
+        "borderRightWidth",
+        "borderBottomWidth",
+        "borderLeftWidth",
+    ] {
+        rows.push(sized(property, 3.0, 10.0, trees::bordered).only(INHERIT));
+    }
+    for property in [
+        "borderTopColor",
+        "borderRightColor",
+        "borderBottomColor",
+        "borderLeftColor",
+    ] {
+        rows.push(scene(property, color(RED), color(BLUE), trees::thick_border).only(INHERIT));
+    }
+    for property in [
+        "borderTopStyle",
+        "borderRightStyle",
+        "borderBottomStyle",
+        "borderLeftStyle",
+    ] {
+        rows.push(worded(property, "solid", "none", trees::bordered).only(&["hidden"]));
+    }
+    rows
+}
+
+fn paint() -> Vec<Scene> {
+    vec![
+        scene("background", color(RED), color(BLUE), trees::unfilled).only(INHERIT),
+        scene("color", color(RED), color(BLUE), trees::colored).only(INHERIT),
+        scene("opacity", number(0.2), number(0.7), trees::plain).only(INHERIT),
+        scene(
+            "backdropBlur",
+            css::blur(0.0),
+            css::blur(8.0),
+            trees::behind,
+        )
+        .only(INHERIT),
+        scene(
+            "clipShape",
+            css::rect(10.0, 40.0, 40.0, 10.0),
+            css::rect(10.0, 80.0, 70.0, 10.0),
+            trees::clipped,
+        )
+        .valued(css::rect(20.0, 70.0, 60.0, 30.0))
+        .only(&["clipShape:rect", "inherit"]),
+        sized("shadowX", 4.0, 15.0, trees::shadow_part).only(INHERIT),
+        sized("shadowY", 4.0, 15.0, trees::shadow_part).only(INHERIT),
+        sized("shadowBlur", 0.0, 12.0, trees::shadow_part).only(INHERIT),
+        sized("shadowSpread", 0.0, 8.0, trees::shadow_part).only(INHERIT),
+        scene("shadowColor", color(RED), color(BLUE), trees::shadow_color).valued(color("#008800")),
+        sized("strokeDashOffset", 5.0, 15.0, trees::dashed),
+        scene(
+            "strokeDashArray",
+            css::dashes(&[20.0, 5.0]),
+            css::dashes(&[10.0, 20.0]),
+            trees::outlined_rect,
+        )
+        .only(&["token"]),
+        sized("strokeWidth", 4.0, 15.0, trees::stroked_rect).only(INHERIT),
+        worded("strokeLineJoin", "miter", "bevel", trees::join).only(INHERIT),
+        scene("strokeMiterlimit", number(1.0), number(10.0), trees::corner).valued(number(6.0)),
+        scene(
+            "strokeOpacity",
+            number(0.2),
+            number(0.8),
+            trees::outlined_rect,
+        )
+        .only(INHERIT),
+        scene(
+            "fillOpacity",
+            number(0.2),
+            number(0.8),
+            trees::outlined_rect,
+        )
+        .only(INHERIT),
+        sized("tileWidth", 11.0, 15.0, || trees::dots(4.0, 20.0, 20.0)).dots(),
+        sized("tileHeight", 11.0, 15.0, || trees::dots(4.0, 20.0, 20.0)).dots(),
+        scene("dotColor", color(RED), color(BLUE), trees::colored_dots)
+            .only(INHERIT)
+            .dots(),
+        sized("dotRadius", 5.0, 12.0, || trees::dots(4.0, 40.0, 40.0)).dots(),
+        sized("transformOriginX", 4.0, 15.0, trees::shrunk),
+        sized("transformOriginY", 4.0, 15.0, trees::shrunk),
+    ]
+}
+
+fn text() -> Vec<Scene> {
+    vec![
+        sized("verticalAlign", 10.0, 15.0, trees::line),
+        worded("lineBreakStrategy", "balance", "greedy", trees::sentence).alike(&["pretty"]),
+        worded("textAlign", "right", "center", trees::indented).only(&["-webkit-left", "start"]),
+        sized("textIndent", 6.0, 40.0, trees::indented).only(INHERIT),
+        sized("tabSize", 30.0, 60.0, trees::tabbed).only(INHERIT),
+        scene(
+            "fontFeatures",
+            css::feature("kern", 1),
+            css::feature("kern", 0),
+            trees::kerned,
+        )
+        .valued(css::feature("kern", 0)),
+        scene("fontWeight", number(300.0), number(800.0), trees::kerned).valued(number(700.0)),
+        scene(
+            "textDecorationColor",
+            color(RED),
+            color(BLUE),
+            trees::underlined,
+        )
+        .only(INHERIT),
+        sized("textDecorationThickness", 2.0, 8.0, trees::underline).only(INHERIT),
+        scene(
+            "fontVariationAxes",
+            css::axes(400.0, 200.0),
+            css::axes(900.0, 800.0),
+            trees::lettered,
+        )
+        .valued(css::axes(20.0, 700.0))
+        .font(),
+        scene(
+            "fontOpticalSize",
+            css::optical(400.0),
+            css::optical(900.0),
+            trees::lettered,
+        )
+        .only(&["auto", "inherit"])
+        .font(),
+        worded("textDecorationSkipInk", "none", "auto", trees::underlined).only(INHERIT),
+        worded("textUnderlinePosition", "under", "auto", trees::underlined).only(&[
+            "auto",
+            "from-font",
+            "left",
+            "right",
+        ]),
+        worded("blockEllipsis", "no-ellipsis", "ellipsis", trees::cut_off).only(INHERIT),
+    ]
 }

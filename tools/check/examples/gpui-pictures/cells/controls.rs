@@ -21,7 +21,7 @@ const CONTROLS: [Control; 6] = [
     ("wide2", "style.width=length:px", |root| {
         widen(&mut root["children"][0]);
     }),
-    ("letter", "style.height=max-content", |root| {
+    ("letter", "style.paddingTop=length:px", |root| {
         *root = replaced(root, "Moon", "Mook");
     }),
     ("move1", "style.borderWidth=length:rlh", |root| {

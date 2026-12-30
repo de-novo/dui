@@ -1,16 +1,26 @@
 //! The reference page of a scene, written from CSS alone: it takes nothing from the adapter.
-use super::{Decl, Node, Val, px, word as keyword};
+use super::{Decl, Node, Val, font, px, word};
 use std::fmt::Write;
 
-/// The CSS name of a keyword that the model spells in its own way.
-pub fn word(value: &str) -> &str {
+/// The CSS value for one that the model spells in its own way.
+fn value<'a>(property: &str, value: &'a str) -> &'a str {
+    let flex = matches!(
+        property,
+        "alignContent" | "alignItems" | "alignSelf" | "justifyContent"
+    );
     match value {
-        "start" => "flex-start",
-        "end" => "flex-end",
+        "start" if flex => "flex-start",
+        "end" if flex => "flex-end",
         "spaceBetween" => "space-between",
         "spaceAround" => "space-around",
         "spaceEvenly" => "space-evenly",
         "baseline-middle" => "-webkit-baseline-middle",
+        "fill" => "100%",
+        "fit" => "fit-content",
+        "auto" if property.starts_with("max") => "none",
+        "auto" if property == "fontOpticalSize" => "normal",
+        "greedy" => "auto",
+        font::FAMILY => font::REFERENCE,
         other => other,
     }
 }
@@ -27,6 +37,17 @@ fn name(property: &str) -> String {
         "wrap" => "flex-wrap".to_owned(),
         "strokeDashArray" => "stroke-dasharray".to_owned(),
         "strokeDashOffset" => "stroke-dashoffset".to_owned(),
+        "strokeLineJoin" => "stroke-linejoin".to_owned(),
+        "paddingStart" => "padding-inline-start".to_owned(),
+        "paddingEnd" => "padding-inline-end".to_owned(),
+        "lineBreakStrategy" => "text-wrap-style".to_owned(),
+        "clipShape" => "clip-path".to_owned(),
+        "fontOpticalSize" | "fontVariationAxes" => "font-variation-settings".to_owned(),
+        "fontFeatures" => "font-feature-settings".to_owned(),
+        "gridColumnSpan" => "grid-column-end".to_owned(),
+        "gridRowSpan" => "grid-row-end".to_owned(),
+        "blendMode" => "mix-blend-mode".to_owned(),
+        "backdropBlur" => "backdrop-filter".to_owned(),
         _ => {
             let mut name = String::new();
             for sign in property.chars() {
@@ -41,7 +62,14 @@ fn name(property: &str) -> String {
 }
 
 /// These make one CSS value together.
-const JOINED: [&str; 6] = [
+const JOINED: [&str; 13] = [
+    "maxLines",
+    "blockEllipsis",
+    "shadowX",
+    "shadowY",
+    "shadowBlur",
+    "shadowSpread",
+    "shadowColor",
     "dotColor",
     "dotRadius",
     "tileWidth",
@@ -55,7 +83,7 @@ const JOINED: [&str; 6] = [
 fn winner<'a>(style: &'a [Decl], parent: &'a [Decl], property: &str) -> Option<&'a Val> {
     let last = |style: &'a [Decl]| style.iter().rev().find(|decl| decl.property == property);
     let own = &last(style)?.value;
-    if *own == keyword("inherit") {
+    if *own == word("inherit") {
         last(parent).map(|decl| &decl.value)
     } else {
         Some(own)
@@ -65,7 +93,13 @@ fn winner<'a>(style: &'a [Decl], parent: &'a [Decl], property: &str) -> Option<&
 fn css(style: &[Decl], parent: &[Decl]) -> String {
     let plain = style.iter().filter(|decl| !JOINED.contains(&decl.property));
     let mut lines: Vec<String> = plain
-        .map(|decl| format!("{}: {}", name(decl.property), decl.value.css))
+        .map(|decl| {
+            format!(
+                "{}: {}",
+                name(decl.property),
+                value(decl.property, &decl.value.css)
+            )
+        })
         .collect();
     let of = |property: &str| winner(style, parent, property).map(|value| value.css.as_str());
     if let (Some(color), Some(radius)) = (of("dotColor"), of("dotRadius")) {
@@ -79,6 +113,28 @@ fn css(style: &[Decl], parent: &[Decl]) -> String {
     }
     if let (Some(x), Some(y)) = (of("transformOriginX"), of("transformOriginY")) {
         lines.push(format!("transform-origin: {x} {y}"));
+    }
+    let shadow = [
+        "shadowX",
+        "shadowY",
+        "shadowBlur",
+        "shadowSpread",
+        "shadowColor",
+    ]
+    .map(of);
+    if shadow.iter().any(Option::is_some) {
+        let [x, y, blur, spread] = [0, 1, 2, 3].map(|part| shadow[part].unwrap_or("0px"));
+        let color = shadow[4].unwrap_or("#000000");
+        lines.push(format!("box-shadow: {x} {y} {blur} {spread} {color}"));
+    }
+    if let Some(count) = of("maxLines") {
+        lines.push(if of("blockEllipsis") == Some("no-ellipsis") {
+            format!("overflow-y: clip; max-height: calc({count} * 1lh)")
+        } else {
+            format!(
+                "display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: {count}"
+            )
+        });
     }
     lines.join("; ")
 }
@@ -124,5 +180,105 @@ pub fn scale(by: f64) -> Val {
             "kind": "transforms", "operations": [{ "scale": { "x": by, "y": by } }],
         }),
         css: format!("scale({by})"),
+    }
+}
+
+/// A value of its own kind, with the CSS that means the same.
+fn own(kind: &str, mut fields: serde_json::Value, css: &str) -> Val {
+    let mut model = serde_json::json!({ "kind": kind });
+    if let (Some(to), Some(from)) = (model.as_object_mut(), fields.as_object_mut()) {
+        to.append(from);
+    }
+    Val {
+        model,
+        css: css.to_owned(),
+    }
+}
+
+/// How many tracks an item of a grid spans.
+pub fn span(count: f64) -> Val {
+    Val {
+        css: format!("span {count}"),
+        ..super::number(count)
+    }
+}
+
+pub fn blur(radius: f64) -> Val {
+    let radius = px(radius);
+    Val {
+        css: format!("blur({})", radius.css),
+        ..radius
+    }
+}
+
+pub fn spacing(by: f64) -> Val {
+    let side = serde_json::json!({ "kind": "dimension", "value": by, "unit": "px" });
+    let sides = serde_json::json!({ "horizontal": side, "vertical": side });
+    own("borderSpacing", sides, &px(by).css)
+}
+
+/// A rectangle by the distances of its edges from the top left corner of the box.
+pub fn rect(top: f64, right: f64, bottom: f64, left: f64) -> Val {
+    let edge = |value: f64| serde_json::json!({ "value": value, "unit": "px" });
+    let edges = serde_json::json!({
+        "top": edge(top), "right": edge(right), "bottom": edge(bottom), "left": edge(left),
+    });
+    own(
+        "clipShape",
+        serde_json::json!({ "clips": [{ "shape": { "rect": edges } }] }),
+        &format!("rect({top}px {right}px {bottom}px {left}px)"),
+    )
+}
+
+/// Columns of a grid in px.
+pub fn tracks(widths: &[f64]) -> Val {
+    let model: Vec<_> = widths
+        .iter()
+        .map(|value| serde_json::json!({ "value": value, "unit": "px" }))
+        .collect();
+    let css: Vec<_> = widths.iter().map(|value| px(*value).css).collect();
+    own(
+        "tracks",
+        serde_json::json!({ "tracks": model }),
+        &css.join(" "),
+    )
+}
+
+/// One row of named areas.
+pub fn areas(names: [&str; 3]) -> Val {
+    let css = format!("'{}'", names.join(" "));
+    own("gridAreas", serde_json::json!({ "rows": [names] }), &css)
+}
+
+pub fn line(name: &str) -> Val {
+    own("gridLine", serde_json::json!({ "name": name }), name)
+}
+
+pub fn feature(tag: &str, value: u32) -> Val {
+    own(
+        "fontFeatures",
+        serde_json::json!({ "settings": [{ "tag": tag, "value": value }] }),
+        &format!("'{tag}' {value}"),
+    )
+}
+
+/// The weight and the optical size of a variable font.
+pub fn axes(optical: f64, weight: f64) -> Val {
+    let axes = serde_json::json!({ "axes": [
+        { "tag": "opsz", "value": optical, "origin": "optical-sizing" },
+        { "tag": "wght", "value": weight, "origin": "font-matching" },
+    ] });
+    own(
+        "fontVariationAxes",
+        axes,
+        &format!("'opsz' {optical}, 'wght' {weight}"),
+    )
+}
+
+/// The optical size by hand, as CSS writes it.
+pub fn optical(size: f64) -> Val {
+    Val {
+        css: format!("'opsz' {size}"),
+        ..px(size)
     }
 }

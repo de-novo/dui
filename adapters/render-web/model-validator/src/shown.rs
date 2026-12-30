@@ -5,7 +5,9 @@
 //! its value: the two pages differ, and a model without its last declaration looks like the
 //! baseline. `scenes.rs` has the table. `dist/generate.js` does not see these cells.
 mod css;
+mod font;
 mod scenes;
+mod trees;
 
 use crate::{Result, cells::Cell};
 use serde_json::{Value, json};
@@ -41,15 +43,25 @@ struct Node {
 }
 
 /// The scene of one property.
+#[derive(Clone)]
 struct Scene {
     property: &'static str,
     /// The value of the target below the tested one.
     contrast: Val,
     /// What a token stands for, and what the parent has when the target inherits.
     other: Val,
-    /// The tree, whose `target` gets the values and whose root is the parent they inherit from.
+    /// The tree, whose `target` gets the values. It inherits from the node `parent`, or from
+    /// the root when there is none.
     tree: fn() -> Node,
     mapping: Option<&'static str>,
+    /// The value of a cell that names only a kind, such as a number.
+    value: Option<Val>,
+    /// The cells this scene is for, by the text after `=`. Empty when it is for all.
+    only: &'static [&'static str],
+    /// The cells whose value looks like the contrast, so that the other value is below it.
+    alike: &'static [&'static str],
+    /// The test font that the scene draws with.
+    font: bool,
 }
 
 fn length(value: f64, unit: &str) -> Val {
@@ -70,7 +82,7 @@ fn px(value: f64) -> Val {
 fn word(value: &str) -> Val {
     Val {
         model: json!({ "kind": "keyword", "value": value }),
-        css: css::word(value).to_owned(),
+        css: value.to_owned(),
     }
 }
 
@@ -128,7 +140,7 @@ fn tested(cell: &Cell, scene: &Scene) -> Option<Val> {
             model: json!({ "kind": "token", "token": TOKEN, "resolved": scene.other.model }),
             css: scene.other.css.clone(),
         },
-        _ => return None,
+        _ => scene.value.clone()?,
     })
 }
 
@@ -140,8 +152,18 @@ pub fn draw(cell: &Cell) -> Result<Option<Value>> {
     let Some(scene) = scenes::of(property) else {
         return Ok(None);
     };
+    let name = cell.id.split_once('=').map_or("", |(_, name)| name);
+    if !scene.only.is_empty() && !scene.only.contains(&name) {
+        return Ok(None);
+    }
     let Some(value) = tested(cell, &scene) else {
         return Ok(None);
+    };
+    // The value of the target cannot be told from the same one below it.
+    let below = if value.css == scene.contrast.css || scene.alike.contains(&name) {
+        &scene.other
+    } else {
+        &scene.contrast
     };
     let mut baseline = (scene.tree)();
     let of = |value: &Val| Decl {
@@ -149,14 +171,18 @@ pub fn draw(cell: &Cell) -> Result<Option<Value>> {
         value: value.clone(),
     };
     if cell.kind() == "inherit" {
-        baseline.style.push(of(&scene.other));
+        let parent = find(&mut baseline, "parent").is_some();
+        find(&mut baseline, if parent { "parent" } else { "root" })
+            .ok_or("missing parent")?
+            .style
+            .push(of(&scene.other));
     }
-    target(&mut baseline)
+    find(&mut baseline, "target")
         .ok_or_else(|| format!("{property}: the scene has no target"))?
         .style
-        .push(of(&scene.contrast));
+        .push(of(below));
     let mut shown = baseline.clone();
-    target(&mut shown)
+    find(&mut shown, "target")
         .ok_or("missing target")?
         .style
         .push(of(&value));
@@ -168,20 +194,25 @@ pub fn draw(cell: &Cell) -> Result<Option<Value>> {
         },
         str::to_owned,
     );
-    let tokens = (cell.kind() == "token").then_some(&scene.other);
+    let mut model = model(&shown, (cell.kind() == "token").then_some(&scene.other));
+    let mut face = String::new();
+    if scene.font {
+        (model["documentStyle"], face) = font::face()?;
+    }
+    let html = |root: &Node| face.clone() + &css::html(root);
     Ok(Some(json!({
         "cell": cell.id,
-        "model": model(&shown, tokens),
-        "spec": spec(&cell.id, &css::html(&shown), &css::html(&baseline)),
+        "model": model,
+        "spec": spec(&cell.id, &html(&shown), &html(&baseline)),
         "mapping": mapping,
     })))
 }
 
-fn target(node: &mut Node) -> Option<&mut Node> {
-    if node.id == "target" {
+fn find<'a>(node: &'a mut Node, id: &str) -> Option<&'a mut Node> {
+    if node.id == id {
         return Some(node);
     }
-    node.children.iter_mut().find_map(target)
+    node.children.iter_mut().find_map(|child| find(child, id))
 }
 
 fn location() -> Value {
