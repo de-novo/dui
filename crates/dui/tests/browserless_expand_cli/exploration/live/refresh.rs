@@ -263,6 +263,15 @@ fn a_save_during_a_request_cannot_publish_the_old_revision() {
 
 #[test]
 fn a_path_that_always_fails_does_not_hold_back_the_others() {
+    follow_a_failing_path(false);
+}
+
+#[test]
+fn a_path_that_always_fails_on_a_server_does_not_hold_back_the_others() {
+    follow_a_failing_path(true);
+}
+
+fn follow_a_failing_path(is_served: bool) {
     let app = App::entry("refresh.html", "refresh.ts");
     let root = app.root.path();
     fs::write(root.join("case.json"), r#"{"states":{"default":{}}}"#).expect("case");
@@ -270,12 +279,14 @@ fn a_path_that_always_fails_does_not_hold_back_the_others() {
     let [first, whole] = [&details, &script].map(|file| fs::read_to_string(file).expect("build"));
     let broken = whole.replace(
         r#"result.textContent = "Summary";"#,
-        r#"document.body.replaceChildren();"#,
+        r#"document.documentElement.remove();"#,
     );
     assert_ne!(broken, whole);
     fs::write(&script, broken).expect("break a path");
     let size = (390, 844);
-    let session = Follower::start(&app, "", size);
+    let server = is_served.then(|| Server::start(&app, None));
+    let origin = server.as_ref().map_or("", |server| &server.origin);
+    let session = Follower::start(&app, origin, size);
     let published = |number: u64, failed: u64, label: &str| {
         let event = loop {
             let event = session.event();
@@ -290,7 +301,7 @@ fn a_path_that_always_fails_does_not_hold_back_the_others() {
         assert_eq!(event["status"], "ok", "{event}");
         assert_eq!(event["number"], number, "{event}");
         assert_eq!(event["exploration"]["failed"], failed, "{event}");
-        check(&app, "", size, label);
+        check(&app, origin, size, label);
         let graph = report_json(&root.join("following.json"));
         assert_eq!(
             graph["failed"].as_array().map(Vec::len),

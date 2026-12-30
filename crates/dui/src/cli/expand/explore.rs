@@ -278,17 +278,23 @@ fn search(
                 Err((_, error)) => return Ok(failed(error["reason"].as_str())),
             };
             metrics.record(&next);
+            if let Some(reason) = &next.failure {
+                // A failed run has no record of what it read, so only its reason can tell.
+                let is_stale = reason.starts_with("exploration-stale")
+                    || ((follow || request.options.served)
+                        && browserless_expand::build_changed(reason));
+                return if is_stale {
+                    Err("exploration-stale: the build or server changed during replay")
+                } else {
+                    Ok(failed(Some(reason)))
+                };
+            }
             let mut consumed = revision.include(
                 std::mem::take(&mut next.dependencies),
                 std::mem::take(&mut next.served.inputs),
                 std::mem::take(&mut next.cache_reads),
             )?;
-            let result = if let Some(reason) = &next.failure {
-                if follow && browserless_expand::build_changed(reason) {
-                    return Err("exploration-stale: the build changed during replay");
-                }
-                failed(Some(reason))
-            } else if let Some((trace, settings)) = observed(&next)
+            let result = if let Some((trace, settings)) = observed(&next)
                 && settings == clock
                 && repeated(&next)
             {

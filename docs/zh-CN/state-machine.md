@@ -200,7 +200,7 @@ mv "$app/details.new" "$app/details.js"
 
 第一行 `"status":"ok"` 显示执行了 3 条路径。下一行的 `refresh.executedPaths` 为 1，`refresh.reusedPaths` 为 2。入口和摘要路径仍然匹配。修改 `refresh.js` 会使全部 3 条路径失效。未访问的选项单独计数。按 §7 从最新图中恢复 `r1`。按 Ctrl+C 停止跟踪。
 
-每轮结束后等待 1 秒再检查。检查模型、存档、所选输入、环境和各路径前缀读取的文件或服务器响应。复用仅限同一进程。缺少证据或依赖记录超过 8 MiB 时重新执行。失败的路径不会阻碍其他路径：图仍会发布，并像不带 `--follow` 的搜索一样，在 `failed` 中列出该路径及原因。下一轮会重新搜索所有路径，相同的图不会重复发布。使用 `--server` 时，失败的路径目前仍会结束整个搜索（[#3118](https://github.com/de-novo/dui/issues/3118)）。结果过期、执行中断或超过时限时保留原文件，并通过 `waiting` 行报告问题。已知本地输入发生变化可以取消工作进程。替换文件前再次检查服务器响应。[回归测试](../../crates/dui/tests/browserless_expand_cli/exploration/live/refresh.rs)在 390×844 和 1440×920 下比较完整的图和恢复的模型。这里测量 CLI 输出。[#1931](https://github.com/de-novo/dui/issues/1931) 跟踪最终绘制的画面。
+每轮结束后等待 1 秒再检查。检查模型、存档、所选输入、环境和各路径前缀读取的文件或服务器响应。复用仅限同一进程。缺少证据或依赖记录超过 8 MiB 时重新执行。失败的路径不会阻碍其他路径：图仍会发布，并像不带 `--follow` 的搜索一样，在 `failed` 中列出该路径及原因。下一轮会重新搜索所有路径，相同的图不会重复发布。使用 `--server` 时也是如此。结果过期、执行中断或超过时限时保留原文件，并通过 `waiting` 行报告问题。已知本地输入发生变化可以取消工作进程。替换文件前再次检查服务器响应。[回归测试](../../crates/dui/tests/browserless_expand_cli/exploration/live/refresh.rs)在 390×844 和 1440×920 下比较完整的图和恢复的模型。这里测量 CLI 输出。[#1931](https://github.com/de-novo/dui/issues/1931) 跟踪最终绘制的画面。
 
 <a id="native-choices"></a>
 
