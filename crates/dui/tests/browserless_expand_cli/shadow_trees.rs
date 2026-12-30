@@ -633,19 +633,25 @@ fn shadow_projection_is_bound_to_the_selected_virtual_time() {
         const root=host.attachShadow({mode:'open'});
         root.append(document.createElement('slot'));
         setTimeout(()=>root.textContent='Different',3000);
+        setTimeout(()=>root.append(document.createElement('b')),6000);
         window.__duiTarget=host;
     "#,
         ),
     );
-    for (time, expected) in [("500", "executed"), ("3000", "executed")] {
+    for time in ["500", "3000", "6000"] {
         let out = dir.path().join(format!("time-{time}.json"));
         let (response, stderr) =
             run_expand(dir.path(), &out, &["--execute", "--execute-time-ms", time]);
         assert_eq!(
-            response["execution"]["status"], expected,
+            response["execution"]["status"], "executed",
             "{time} {response} {stderr}"
         );
-        if time == "500" {
+        if time == "6000" {
+            assert_eq!(
+                response["execution"]["verification"]["reason"], "shadow-root-unresolved",
+                "{response}"
+            );
+        } else if time == "500" {
             let tree = expanded_root(&out, "src/routes/login.tsx#LoginCard");
             assert_eq!(
                 expanded_text(find_element_by_tag(&tree, "main").expect("main")),
