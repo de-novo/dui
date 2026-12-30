@@ -24,9 +24,7 @@ jobs:
         run: time cargo clippy --locked --workspace -- -D warnings -D clippy::unwrap_used
       - name: Tests and examples
         run: |
-          # The one known finding is repaired by another pull request.
-          sed -i '1i #![allow(clippy::items_after_test_module)]' crates/dui-render-browserless/tests/served.rs || sed -i '1i #![allow(clippy::items_after_test_module)]' crates/dui-render-browserless/tests/served/main.rs
-          time cargo clippy --locked --workspace --all-targets -- -D warnings
+          time cargo clippy --locked --workspace --all-targets --keep-going -- -D warnings
       - name: Unchanged dependency check
         run: npm run check:deps
       - name: The unit tests of dui-core
