@@ -285,11 +285,15 @@ fn act(action: Action, this: u32, arguments: &[Value]) -> Answer {
     }
 }
 
-/// A member that the DOM engine of the worker reaches without the page's prototypes.
+/// A member that the DOM engine of the worker reaches without the page's prototypes. `name=` is
+/// what writes the attribute.
 pub fn find(interface: &str, name: &str) -> Answer {
     TABLE.with(|table| {
-        let own = |(i, n, _): &&(&str, &str, Action)| *i == interface && *n == name;
-        let at = table.actions.iter().position(|row| own(&row));
+        // Reading comes before writing.
+        let (own, writes) = name.strip_suffix('=').map_or((name, 0), |own| (own, 1));
+        let rows = table.actions.iter().enumerate();
+        let mut rows = rows.filter(|(_, (i, n, _))| *i == interface && *n == own);
+        let at = rows.nth(writes).map(|(at, _)| at);
         at.map_or_else(
             || missing(&format!("{interface}.{name}")),
             |at| Ok(at.into()),

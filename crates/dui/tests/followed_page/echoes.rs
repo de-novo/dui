@@ -2,7 +2,7 @@
 //! file: dui's own questions make it speak.
 
 use super::{
-    developer_server::{Server, is_current},
+    developer_server::{Card, PATIENCE, Server, is_current},
     routes::{OTHERS, open_with, part, wait_until},
 };
 use std::{
@@ -78,4 +78,79 @@ fn screens_that_finish_one_after_the_other_while_a_file_is_broken_are_no_news() 
     // file is asked for as a script and as a text.
     let looks = time.as_secs_f64() / 5.0 + 2.0;
     assert!(asked as f64 <= 2.0 * looks, "{asked} times in {time:?}");
+}
+
+/// A single-file component that only the shown screen loads.
+const COMPONENT: &str = "/pages/home.vue";
+
+/// The page is slower than dui's next question, which makes the server speak again.
+#[test]
+fn a_page_that_is_slow_to_take_a_refused_component_in_shows_the_error() {
+    let server = Server::default();
+    // Each word of the server makes the page ask for more before it is at rest, as a client that
+    // loads the changed styles again does.
+    let slow = CLIENT.replace(
+        "document.body.append(refused);",
+        "document.body.append(refused);
+  import(`/styles.js?${(globalThis.words = (globalThis.words ?? 0) + 1)}`).catch(() => {});",
+    );
+    server.give("/client.js", Some(slow));
+    for word in 1..200 {
+        let styles = format!("/styles.js?{word}");
+        server.give(&styles, Some(String::new()));
+        server.delay(&styles, Duration::from_millis(1500));
+    }
+    server.give(COMPONENT, Some(String::new()));
+    let own = format!("if (location.pathname === '/') await import('{COMPONENT}');");
+    server.give("/part.js", Some(format!("{own}\n{}", part("three notes"))));
+    let viewer = open_with(&server, MAIN);
+    viewer.until_all("the map fills", is_current);
+    server.wait_for_the_open_page();
+    let good = viewer.card();
+
+    server.is_loud.store(true, Ordering::SeqCst);
+    server.give(COMPONENT, None);
+    let (saved, before) = (Instant::now(), server.questions(COMPONENT));
+    server.tell(COMPONENT);
+    let broken = viewer.until("the error shows", |card| card.condition == "failed");
+    let time = saved.elapsed();
+    println!("the error shows after {time:?}");
+    assert!(broken.reason.contains(COMPONENT), "{broken:?}");
+    assert_eq!(broken.picture, good.picture, "the last good picture stays");
+    let asked = server.questions(COMPONENT) - before;
+    assert!(asked <= 6, "the refused file was asked for {asked} times");
+}
+
+/// A server that names what it has rendered whenever that changes, as `next dev` does. Hardly any
+/// message comes twice: each one is another selection in another order. dui asks for
+/// the documents to know what a word changed, so each question would lead to the next one.
+#[test]
+fn a_server_that_speaks_of_each_document_holds_no_screen_back() {
+    let server = Server::default();
+    let listens = "new EventSource('/events').onmessage = () => {};\nimport('/part.js');";
+    server.give("/part.js", Some(part("three notes")));
+    for path in OTHERS.iter().chain(&["/"]) {
+        server.delay(path, Duration::from_millis(300));
+    }
+    server.name_rendered_ones();
+    let viewer = open_with(&server, listens);
+    viewer.until_all("the map fills without a save", is_current);
+
+    // Saves that the shown screen does not show still reach the others, also one that goes back,
+    // when the server says the same of each.
+    for text in ["four", "five", "four"] {
+        let own =
+            part("few notes").replace("few", &format!("${{name === 'Home' ? 'three' : '{text}'}}"));
+        server.give("/part.js", Some(own));
+        server.name_rendered(|_| {});
+        let saved = Instant::now();
+        let shown = |card: &&Card| {
+            is_current(card) && viewer.picture(card).contains(&format!("{text} notes"))
+        };
+        while viewer.cards().values().filter(shown).count() < OTHERS.len() {
+            assert!(saved.elapsed() < PATIENCE, "{text}: {:?}", viewer.cards());
+            thread::sleep(Duration::from_millis(100));
+        }
+        println!("the others show {text} after {:?}", saved.elapsed());
+    }
 }

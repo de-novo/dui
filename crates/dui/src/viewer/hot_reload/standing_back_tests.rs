@@ -1,6 +1,6 @@
 //! What becomes of a save while the pictures of a running server are made.
 
-use super::{HotSession, ScreenMap, ServedPictures, test_support::model};
+use super::{ArchivedMap, HotSession, ScreenMap, ServedPictures, test_support::model};
 use dui_core::source_model::SourceModel;
 use serde_json::{Value, json};
 use std::{
@@ -37,6 +37,8 @@ impl ServedPictures for Pictures {
         told.push(files.join(","));
     }
 
+    fn take_routes_note(&self, _: Option<&Value>) {}
+
     fn checking_routes(&self, checking: bool) {
         self.checking.lock().expect("checks").push(checking);
     }
@@ -71,10 +73,13 @@ impl Project {
             folder.path().to_owned(),
             vec![PathBuf::from("Page.tsx")],
             model(vec![], vec![]),
-            Vec::new(),
-            Vec::new(),
-            Value::Null,
+            ArchivedMap {
+                nodes: Vec::new(),
+                edges: Vec::new(),
+                discovery: Value::Null,
+            },
             None,
+            false,
         );
         let pictures = Arc::new(Pictures::default());
         let project = Self {
