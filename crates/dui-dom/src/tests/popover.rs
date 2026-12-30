@@ -187,6 +187,12 @@ fn a_script_names_the_popover_of_a_button() {
     call(button, "setAttribute", &named).expect("set");
     let list = Value::Object(query("#list"));
     assert_eq!(get(button, "popoverTargetElement"), list);
+    // A write that changes no letter ends it as well.
+    set(button, "popoverTargetElement", Value::Object(other));
+    let named = ["popovertarget".into(), "".into()];
+    call(button, "setAttribute", &named).expect("set");
+    assert_eq!(get(button, "popoverTargetElement"), Value::Null);
+    set(button, "popoverTargetElement", Value::Object(other));
     set(button, "popoverTargetElement", Value::Null);
     assert_eq!(get(button, "popoverTargetElement"), Value::Null);
 }

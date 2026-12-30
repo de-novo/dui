@@ -78,7 +78,7 @@ pub struct Popovers {
     /// The changes that run now, the inner ones last: the popover that closes, or none for one
     /// that opens. A listener of `beforetoggle` can start another change.
     running: Vec<Option<u32>>,
-    /// What a script made the popover of a button.
+    /// What a script made the popover of a button. A write to `popovertarget` ends it.
     pub targets: BTreeMap<u32, u32>,
 }
 impl Popovers {
@@ -356,9 +356,7 @@ pub fn activate(button: u32) -> Answer<()> {
 impl Dom {
     fn popover_of(&self, button: u32) -> Option<u32> {
         let name = self.attribute(button, "popovertarget").ok()??;
-        // A script that names an element empties the attribute. A later name wins.
-        let own = self.popovers.targets.get(&button);
-        if let Some(own) = own.filter(|_| name.is_empty()) {
+        if let Some(own) = self.popovers.targets.get(&button) {
             let root = self.root(*own);
             return self.outside(button).any(|id| id == root).then_some(*own);
         }
