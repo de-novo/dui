@@ -88,6 +88,8 @@ function propertyContrast(
   if (test.kind === "token") return differentValue(property, test.resolved, accepted);
   if (property === "gridColumnMinimum")
     return test.kind === "keyword" ? length(70) : keyword("single");
+  // The letters of the test font change little below this size.
+  if (property === "fontOpticalSize" && test.kind === "length") return length(400);
   if (test.kind === "length") return length(Number(test.value) + 13, test.unit);
   return undefined;
 }

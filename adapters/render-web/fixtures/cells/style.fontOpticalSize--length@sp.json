@@ -220,8 +220,8 @@
                 "property": "fontOpticalSize",
                 "value": {
                   "kind": "length",
-                  "value": 29,
-                  "unit": "sp"
+                  "value": 400,
+                  "unit": "px"
                 },
                 "from": {
                   "syntax": "inline",
