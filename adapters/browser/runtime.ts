@@ -351,26 +351,21 @@ declare var __duiProbe: {
       ),
     );
   }
-  /** Tag, label and rectangle rounded like render-tree nodes, so audits can match the two. */
-  function keyboardRecord(el: Element) {
+  /** What identifies a control. Page coordinates: focusing a control can scroll it into view,
+   * while render-tree nodes are measured at the top of the page. */
+  function readControl(el: HTMLElement) {
     const r = el.getBoundingClientRect();
-    const label = (el.getAttribute("aria-label") || (el as HTMLElement).innerText || "")
-      .replace(/\s+/g, " ")
-      .trim()
-      .slice(0, 60);
     return {
-      tag: el.tagName.toLowerCase(),
-      ...(el.getAttribute("role") ? { role: el.getAttribute("role")! } : {}),
-      label,
-      // Page coordinates: focusing a control can scroll it into view, while render-tree nodes are
-      // measured at the top of the page.
-      rect: {
-        x: Math.round(r.x + window.scrollX),
-        y: Math.round(r.y + window.scrollY),
-        width: Math.round(r.width),
-        height: Math.round(r.height),
-      },
+      tag: el.tagName,
+      role: el.getAttribute("role"),
+      ariaLabel: el.getAttribute("aria-label"),
+      shown: el.innerText,
+      rect: { x: r.x + scrollX, y: r.y + scrollY, width: r.width, height: r.height },
     };
+  }
+  function readOutline(el: Element) {
+    const { outlineStyle, outlineWidth, boxShadow } = getComputedStyle(el);
+    return { outlineStyle, outlineWidth, boxShadow };
   }
 
   function collectRenderTree(
@@ -695,28 +690,20 @@ declare var __duiProbe: {
     }
     return nodes;
   }
-  function collectScreenLinks(paths: Set<string>, selector: string) {
-    const asset =
-      /\.(?:json|xml|rss|atom|pdf|zip|svg|png|jpe?g|webp|gif|csv|txt|ico|woff2?|avif|mp[34]|css|m?js)$/i;
-    for (const link of document.querySelectorAll(selector)) {
-      if (
-        !(link instanceof HTMLAnchorElement) ||
-        !link.hasAttribute("href") ||
-        link.hasAttribute("download")
+  /** Every address that the page's anchors open. Rust picks the screens. */
+  function readLinks(...selectors: string[]) {
+    const links = selectors
+      .flatMap((selector) => Array.from(document.querySelectorAll(selector)))
+      .filter(
+        (link): link is HTMLAnchorElement =>
+          link instanceof HTMLAnchorElement &&
+          link.hasAttribute("href") &&
+          !link.hasAttribute("download"),
       )
-        continue;
-      const url = URL.parse(link.href);
-      if (
-        url &&
-        url.protocol === location.protocol &&
-        url.origin === location.origin &&
-        !url.pathname.startsWith("//") &&
-        !asset.test(url.pathname)
-      ) {
-        paths.add(url.pathname + url.search + url.hash);
-      }
-    }
+      .map((link) => link.href);
+    return { location: location.href, links };
   }
+  let disclosures: HTMLElement[] = [];
 
   function visibleDialogs(): HTMLElement[] {
     const found: HTMLElement[] = [];
@@ -1420,81 +1407,46 @@ declare var __duiProbe: {
       apply,
       restore,
       reference,
-      links(selector: string) {
-        const paths = new Set<string>();
-        collectScreenLinks(paths, selector);
-        return [...paths].sort();
+      links: (selector: string) => readLinks(selector),
+      /** The links, and the closed menus of the navigation that can hide more of them. */
+      navigation(selector: string) {
+        disclosures = Array.from(
+          document.querySelectorAll<HTMLElement>(
+            ':is(nav, aside, [role="navigation"]) :is(button, [role="button"], [role="treeitem"])[aria-expanded="false"]',
+          ),
+        ).filter((el) => el instanceof HTMLElement);
+        return {
+          ...readLinks(selector, "a[href]"),
+          disclosures: disclosures.map((el) => ({
+            blocked:
+              el.hasAttribute("disabled") ||
+              el.getAttribute("aria-disabled") === "true" ||
+              el.closest("form") !== null,
+            shown: el.innerText,
+            ariaLabel: el.getAttribute("aria-label"),
+            text: el.textContent,
+          })),
+        };
       },
-      async discoverLinks(selector: string) {
-        const paths = new Set<string>();
-        collectScreenLinks(paths, selector);
-        collectScreenLinks(paths, "a[href]");
-
-        // Framework-agnostic WAI-ARIA navigation disclosure expansion:
-        // safely expand collapsed nav accordions/trees (aria-expanded="false") after capture
-        // to uncover submenu <a href> links without relying on any router-specific syntax.
-        const navRoots = document.querySelectorAll('nav, aside, [role="navigation"]');
-        const triggers: HTMLElement[] = [];
-        const seen = new Set<Element>();
-        const destructiveRe =
-          /\b(logout|log out|sign out|delete|remove|reset|destroy)\b|로그아웃|삭제|제거|초기화|탈퇴|退出|删除|移除|重置|ログアウト|削除|リセット/i;
-        for (const root of navRoots) {
-          for (const el of root.querySelectorAll(
-            'button[aria-expanded="false"], [role="button"][aria-expanded="false"], [role="treeitem"][aria-expanded="false"]',
-          )) {
-            if (!(el instanceof HTMLElement) || seen.has(el)) continue;
-            if (el.hasAttribute("disabled") || el.getAttribute("aria-disabled") === "true")
-              continue;
-            if (el.closest("form")) continue;
-            const label = (
-              el.innerText ||
-              el.getAttribute("aria-label") ||
-              el.textContent ||
-              ""
-            ).trim();
-            if (destructiveRe.test(label)) continue;
-            seen.add(el);
-            triggers.push(el);
-            if (triggers.length >= 24) break;
-          }
-          if (triggers.length >= 24) break;
-        }
-        if (triggers.length > 0) {
-          const startHref = location.href;
-          const opened: HTMLElement[] = [];
-          for (const trigger of triggers) {
-            if (!trigger.isConnected || trigger.getAttribute("aria-expanded") !== "false") continue;
-            try {
-              trigger.click();
-              opened.push(trigger);
-            } catch {
-              // Ignore click failures on detached or guarded triggers.
-            }
-            if (location.href !== startHref) {
-              try {
-                history.back();
-              } catch {
-                // Ignore history errors.
-              }
-              break;
-            }
-          }
-          await new Promise((resolve) =>
-            requestAnimationFrame(() => requestAnimationFrame(resolve)),
-          );
-          collectScreenLinks(paths, selector);
-          collectScreenLinks(paths, "a[href]");
-          for (const trigger of opened.reverse()) {
-            if (trigger.isConnected && trigger.getAttribute("aria-expanded") === "true") {
-              try {
-                trigger.click();
-              } catch {
-                // Ignore restore click failures.
-              }
-            }
+      /** Opens the chosen menus, reads the links and closes the menus again. */
+      async openNavigation(selector: string, chosen: number[]) {
+        const start = location.href;
+        const opened: HTMLElement[] = [];
+        for (const trigger of chosen.map((index) => disclosures[index]!)) {
+          if (!trigger.isConnected || trigger.getAttribute("aria-expanded") !== "false") continue;
+          trigger.click();
+          opened.push(trigger);
+          if (location.href !== start) {
+            history.back();
+            break;
           }
         }
-        return [...paths].sort();
+        await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+        const reading = readLinks(selector, "a[href]");
+        for (const trigger of opened.reverse())
+          if (trigger.isConnected && trigger.getAttribute("aria-expanded") === "true")
+            trigger.click();
+        return reading;
       },
       listOverlayTriggers() {
         const destructiveRe =
@@ -1662,52 +1614,27 @@ declare var __duiProbe: {
             : null,
         };
       },
-      /** Elements a keyboard user should reach with Tab, in render-tree coordinates. */
+      /** Every control that Tab might reach. */
       keyboardTargets() {
         const selector =
           'a[href], button, input:not([type="hidden"]), select, textarea, summary, [tabindex], [contenteditable="true"]';
-        return Array.from(document.querySelectorAll<HTMLElement>(selector))
-          .filter((el) => {
-            if (el.matches(":disabled, [inert] *, [aria-hidden='true'], [aria-hidden='true'] *"))
-              return false;
-            if (el.tabIndex < 0) return false;
-            const r = el.getBoundingClientRect();
-            return (
-              r.width > 0 &&
-              r.height > 0 &&
-              el.checkVisibility({ visibilityProperty: true, opacityProperty: true })
-            );
-          })
-          .map((el) => keyboardRecord(el));
+        return Array.from(document.querySelectorAll<HTMLElement>(selector), (el) => ({
+          ...readControl(el),
+          excluded: el.matches(
+            ":disabled, [inert] *, [aria-hidden='true'], [aria-hidden='true'] *",
+          ),
+          tabIndex: el.tabIndex,
+          visible: el.checkVisibility({ visibilityProperty: true, opacityProperty: true }),
+        }));
       },
-      /** The element Tab focused, with whether a focus indicator is painted on it. */
+      /** The focused element and its nearest ancestors, with what paints around them. */
       focusStop() {
         const el = document.activeElement as HTMLElement | null;
         if (!el || el === document.body || el === document.documentElement) return null;
-        const outlined = (node: Element) => {
-          const cs = getComputedStyle(node);
-          return (
-            cs.outlineStyle !== "none" &&
-            (cs.outlineStyle === "auto" || Number.parseFloat(cs.outlineWidth) > 0)
-          );
-        };
-        const ring = getComputedStyle(el).boxShadow !== "none";
-        // A wrapper can draw the indicator with :focus-within (a styled select inside its label).
-        let wrapper: Element | null = el.parentElement;
-        for (let depth = 0; wrapper && depth < 3 && !outlined(wrapper); depth++)
-          wrapper = wrapper.parentElement;
-        const around = Boolean(wrapper && wrapper.matches(":focus-within") && outlined(wrapper));
-        return {
-          ...keyboardRecord(el),
-          focusVisible: outlined(el) || ring || around,
-          indicator: outlined(el)
-            ? "outline"
-            : ring
-              ? "box-shadow"
-              : around
-                ? "outline on a :focus-within wrapper"
-                : "",
-        };
+        const wrappers = [];
+        for (let at = el.parentElement; at && wrappers.length < 4; at = at.parentElement)
+          wrappers.push({ ...readOutline(at), focusWithin: at.matches(":focus-within") });
+        return { ...readControl(el), ...readOutline(el), wrappers };
       },
       resetFocus() {
         (document.activeElement as HTMLElement | null)?.blur?.();
@@ -1753,80 +1680,53 @@ declare var __duiProbe: {
         }
         (globalThis as Record<string, unknown>).__duiActiveOverlay = undefined;
       },
-      auditLocale() {
-        function selectorFor(el: Element): string {
-          const testId = el.getAttribute("data-testid");
-          if (testId) return `[data-testid=${JSON.stringify(testId)}]`;
-          if (el.id) return `#${CSS.escape(el.id)}`;
-          const parts: string[] = [];
-          let cur: Element | null = el;
-          while (cur && cur !== document.body && parts.length < 4) {
-            let part = cur.localName;
-            const parentEl: Element | null = cur.parentElement;
-            if (parentEl) {
-              const siblings = [...parentEl.children].filter((c) => c.localName === cur!.localName);
-              if (siblings.length > 1) {
-                part += `:nth-of-type(${siblings.indexOf(cur) + 1})`;
-              }
-            }
-            parts.unshift(part);
-            cur = parentEl;
-          }
-          return parts.join(" > ");
-        }
-
-        const overflows: {
-          selector: string;
-          text: string;
-          scrollWidth: number;
-          clientWidth: number;
-          scrollHeight: number;
-          clientHeight: number;
-        }[] = [];
-        const seenSelectors = new Set<string>();
-        const runtimeMissingKeys = new Set<string>();
-
-        if (document.body) {
-          for (const el of document.body.querySelectorAll("*")) {
-            if (!(el instanceof HTMLElement)) continue;
-            const missingKey = el.getAttribute("data-dui-missing-key");
-            if (missingKey) runtimeMissingKeys.add(missingKey);
-            if (!el.checkVisibility({ visibilityProperty: true, opacityProperty: true })) continue;
-            const hasDirectText = [...el.childNodes].some(
-              (n) => n.nodeType === Node.TEXT_NODE && (n.textContent ?? "").trim().length > 0,
+      /** Visible text that is larger than its box, and what names its element. */
+      readLocale() {
+        const elements = Array.from(document.body?.querySelectorAll<HTMLElement>("*") ?? []).filter(
+          (el) => el instanceof HTMLElement,
+        );
+        function path(el: Element) {
+          const steps = [];
+          for (let at: Element | null = el; at && at !== document.body && steps.length < 4; ) {
+            const name = at.localName;
+            const twins = Array.from(at.parentElement?.children ?? []).filter(
+              (child) => child.localName === name,
             );
-            if (!hasDirectText) continue;
-            const style = getComputedStyle(el);
-            const horiz =
-              style.textOverflow !== "ellipsis" &&
-              el.clientWidth > 0 &&
-              el.scrollWidth > el.clientWidth + 1;
-            const vert =
-              el.clientHeight > 0 &&
-              el.scrollHeight > el.clientHeight + 1 &&
-              (style.overflowY === "hidden" || style.overflowY === "clip");
-            if (horiz || vert) {
-              const selector = selectorFor(el);
-              if (seenSelectors.has(selector)) continue;
-              seenSelectors.add(selector);
-              overflows.push({
-                selector,
-                text: el.innerText.trim().slice(0, 120),
-                scrollWidth: Math.round(el.scrollWidth),
-                clientWidth: Math.round(el.clientWidth),
-                scrollHeight: Math.round(el.scrollHeight),
-                clientHeight: Math.round(el.clientHeight),
-              });
-            }
+            steps.push({ name, twins: twins.length, place: twins.indexOf(at) + 1 });
+            at = at.parentElement;
           }
+          return steps;
         }
-
-        const docStyle = getComputedStyle(document.documentElement);
+        const texts = elements
+          .filter(
+            (el) =>
+              (el.scrollWidth > el.clientWidth || el.scrollHeight > el.clientHeight) &&
+              el.checkVisibility({ visibilityProperty: true, opacityProperty: true }) &&
+              Array.from(el.childNodes).some(
+                (child) => child.nodeType === Node.TEXT_NODE && child.textContent?.trim(),
+              ),
+          )
+          .map((el) => {
+            const { textOverflow, overflowY } = getComputedStyle(el);
+            const { scrollWidth, clientWidth, scrollHeight, clientHeight } = el;
+            return {
+              testId: el.getAttribute("data-testid"),
+              escapedId: CSS.escape(el.id),
+              path: path(el),
+              text: el.innerText,
+              textOverflow,
+              overflowY,
+              scrollWidth,
+              clientWidth,
+              scrollHeight,
+              clientHeight,
+            };
+          });
         return {
-          documentDir: docStyle.direction || "ltr",
-          htmlLang: document.documentElement.lang || null,
-          overflows,
-          runtimeMissingKeys: [...runtimeMissingKeys].sort(),
+          direction: getComputedStyle(document.documentElement).direction,
+          language: document.documentElement.lang,
+          missingKeys: elements.map((el) => el.getAttribute("data-dui-missing-key")).filter(Boolean),
+          texts,
         };
       },
       async revealForFullPageCapture(maxHeight: number) {

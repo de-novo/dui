@@ -19,6 +19,7 @@ mod observation;
 #[cfg(test)]
 mod open_trace;
 mod overlays;
+mod page_reads;
 mod render_back;
 #[cfg(test)]
 mod replay_reference;
