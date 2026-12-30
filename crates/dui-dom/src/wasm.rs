@@ -169,6 +169,14 @@ impl Page {
         }
     }
 }
+/// Writes a text as UTF-16. Most texts are plain ASCII, where each byte is one unit.
+fn widen(text: &str, out: &mut Vec<u16>) {
+    if text.is_ascii() {
+        out.extend(text.bytes().map(u16::from));
+    } else {
+        out.extend(text.encode_utf16());
+    }
+}
 /// Gives values to the host. It reads them before it calls again.
 fn write(values: &[Answer]) {
     // An interface needs the document, which is free now.
@@ -180,7 +188,7 @@ fn write(values: &[Answer]) {
             let mut text = |tag, text: &str| {
                 page.out
                     .reserve_exact(if text.len() > LARGE { text.len() } else { 0 });
-                page.out.extend(text.encode_utf16());
+                widen(text, &mut page.out);
                 [tag, start, page.out.len() as u32 - start]
             };
             page.slots[slot] = match value {
@@ -202,9 +210,12 @@ fn write(values: &[Answer]) {
                 }
                 Ok(Value::Texts(texts)) => {
                     for text in texts {
-                        let length = text.encode_utf16().count();
-                        page.out.extend([length as u16, (length >> 16) as u16]);
-                        page.out.extend(text.encode_utf16());
+                        let start = page.out.len();
+                        page.out.extend([0, 0]);
+                        widen(text, &mut page.out);
+                        let length = page.out.len() - start - 2;
+                        page.out[start] = length as u16;
+                        page.out[start + 1] = (length >> 16) as u16;
                     }
                     [TEXTS, start, texts.len() as u32]
                 }

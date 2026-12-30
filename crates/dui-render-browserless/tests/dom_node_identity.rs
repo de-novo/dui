@@ -259,6 +259,8 @@ const texts = {
   mark: "\uFEFFa\u0000b",
   border: "x".repeat(8191) + "\u{1F600}" + "y".repeat(8191),
   long: "가나".repeat(9000),
+  plain: "a\u007F".repeat(9000),
+  "plain but for the end": "ab".repeat(9000) + "é",
   "larger than the memory so far": long + long + long,
 };
 const text = p.appendChild(document.createTextNode("?"));
