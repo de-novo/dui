@@ -116,13 +116,15 @@ export function keepTextOpen(key: string) {
   rules.dui_glyph_open();
 }
 
-/** Whether a text that no run before announced is measured now. */
-export function measuresUnannounced(measured: boolean) {
+/**
+ * Whether a text that no run before announced is measured now. The box that is known for its
+ * element is no answer: a run before left it with another text or with none.
+ */
+export function measuresUnannounced() {
   return !!rules.dui_glyph_unannounced(
     liveResizeEnabled,
     layoutMeasurements.round > 0,
     layoutMeasurements.followRectangleReads === true,
-    measured,
   );
 }
 

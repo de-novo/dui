@@ -396,7 +396,7 @@ export function rectangleLookup(element: Element, api: string): Found {
   );
   if (source === code.NO_TEXT) return { ...found, box: null, repeatable: false };
   const isScheduled = source === code.PROBE_TEXT;
-  const isAsked = text !== null && source === code.CHECK && measuresUnannounced(!!found.box);
+  const isAsked = text !== null && source === code.CHECK && measuresUnannounced();
   const answer = isScheduled || isAsked ? textAnswer(element, found, text, isScheduled) : undefined;
   if (answer?.box) return answer;
   if (text !== null) keepTextOpen(found.key);
