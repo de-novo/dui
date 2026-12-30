@@ -1,2 +1,6 @@
-set -uo pipefail; git -c http.version=HTTP/1.1 fetch -q --depth=1 https://github.com/de-novo/dui.git a504717120ef14e2d1f57516470ce868c8d7d911 && git checkout -q -f --detach FETCH_HEAD || exit 1
-cargo build --release --locked -p dui 2>&1 | tail -n 2; cp target/release/dui "$OUT/dui-main" && strip "$OUT/dui-main"
+set -uo pipefail; mkdir -p "$OUT"
+new=$(git rev-parse HEAD)
+t=$(mktemp -d); (cd "$t" && curl --fail --silent --show-error --location --retry 3 https://github.com/trunk-rs/trunk/releases/download/v0.22.2/trunk-x86_64-unknown-linux-gnu.tar.gz -o trunk.tar.gz && echo '26fca8a9952e46cd7d8b8b9a2e2c1786c090fc14b8e10b6678ab4d0f9f1a385f  trunk.tar.gz' | sha256sum -c - && tar -xzf trunk.tar.gz trunk) || exit 1
+export PATH="$t:$PATH"
+cargo run --locked -p dui-check -- gpui-web-build --viewer > "$OUT/web.txt" 2>&1; tail -n 4 "$OUT/web.txt"
+cp -r adapters/render-gpui/target/web "$OUT/web" || exit 1
