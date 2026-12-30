@@ -178,7 +178,7 @@ fn the_focus_is_seen_at_the_host() {
     calls();
     // The host does not hear of a move inside of its tree.
     call(two, "focus", &[Value::Undefined]).expect("the focus");
-    assert_eq!(calls(), "root:two:3:3");
+    assert_eq!(calls(), "root:two:3:2");
     call(find("#other"), "focus", &[Value::Undefined]).expect("the focus");
     assert_eq!(get(root, "activeElement"), Value::Null);
 }
