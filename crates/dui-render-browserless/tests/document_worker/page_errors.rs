@@ -1,6 +1,9 @@
 //! What a page hears of its own errors, and what the report says of those that it dealt with.
 use super::{attribute, html, run};
+use dui_ports::{BrowserlessExecutionJob, Renderer};
+use dui_render_browserless::BrowserlessRenderer;
 use serde_json::{Value, json};
+use std::fs;
 
 const HEARS: &str = "<script>
   window.heard = [];
@@ -171,4 +174,30 @@ fn report_error_lists_what_the_page_reports_also_when_a_listener_cancels_it() {
         assert_eq!(report["reportedErrors"].as_array().map(Vec::len), Some(1));
         assert_eq!(report["completedWithoutFatalError"], true);
     }
+}
+
+#[test]
+fn a_page_that_breaks_the_report_ends_with_the_reason() {
+    let site = tempfile::tempdir().expect("build");
+    let job = BrowserlessExecutionJob {
+        artifact_root: site.path().to_owned(),
+        html: site.path().join("index.html"),
+        document_scripts: true,
+        state: json!({}),
+        ..BrowserlessExecutionJob::default()
+    };
+    // Too deep for the stack of the report on jsdom, and for that of the document in Rust.
+    let page = "<!doctype html><body><script>
+  const root = document.createElement('div');
+  let last = root;
+  for (let i = 0; i < 4000; i++) last = last.appendChild(document.createElement('div'));
+  document.body.append(root);
+</script></body>";
+    fs::write(&job.html, page).expect("document");
+    let error = BrowserlessRenderer::new()
+        .execute_browserless(&job)
+        .expect_err("a page without a report")
+        .to_string();
+    let known = ["RangeError: Maximum call stack", "RuntimeError: "];
+    assert!(known.iter().any(|name| error.contains(name)), "{error}");
 }
