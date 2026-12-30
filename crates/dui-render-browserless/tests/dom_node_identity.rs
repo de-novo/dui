@@ -218,6 +218,35 @@ Object.defineProperties(offscreen, { nodeType: { value: 1 }, isConnected: { valu
 }
 
 #[test]
+fn an_element_names_the_nearest_source_marker_up_to_eight_levels_above_it() {
+    let result = execute(
+        &format!(
+            r#"<main data-source="">{}<b data-component="Inner"><i>x</i></b>{}</main>"#,
+            "<div>".repeat(9),
+            "</div>".repeat(9)
+        ),
+        "",
+    );
+    let mut element = &result["tree"]["children"][1]["children"][0];
+    for distance in 0..=8 {
+        assert_eq!(
+            element["provenance"]["marker"],
+            json!({"attribute": "data-source", "value": "", "distance": distance})
+        );
+        element = &element["children"][0];
+    }
+    assert_eq!(element["tag"], "div");
+    assert_eq!(element["provenance"].get("marker"), None);
+    let inner = &element["children"][0];
+    for (element, distance) in [(inner, 0), (&inner["children"][0], 1)] {
+        assert_eq!(
+            element["provenance"]["marker"],
+            json!({"attribute": "data-component", "value": "Inner", "distance": distance})
+        );
+    }
+}
+
+#[test]
 fn a_text_comes_back_as_it_was_written() {
     let result = execute(
         "<p></p>",
