@@ -11,6 +11,7 @@ publish = false
 
 [dependencies]
 dui-core = { path = "../../../../crates/dui-core" }
+dui-remote-cache = { path = "../../../../crates/dui-remote-cache" }
 dui-render-gpui = { path = "../.." }
 gpui = { version = "=0.3.0", default-features = false, features = ["test-support"] }
 gpui_platform = { version = "=0.3.0", default-features = false, features = ["font-kit", "test-support"] }

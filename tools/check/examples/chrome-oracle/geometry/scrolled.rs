@@ -2,6 +2,7 @@
 //! with boxes from the web renderer. `fixtures/scrolled-page/README.md` says how the saved
 //! files were made.
 use super::*;
+use std::path::Path;
 
 fn report(boxes: &str) -> Result<Value> {
     let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/scrolled-page");
