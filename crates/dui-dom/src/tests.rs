@@ -1030,3 +1030,19 @@ fn successful_submission_dispatches_formdata_after_submit() {
     call(form, "submit", &[]).expect("direct submit");
     assert!(calls().starts_with("12:formdata"));
 }
+
+#[test]
+fn a_form_cloned_during_formdata_has_its_own_guard() {
+    start("<form><input name=field value=one></form>");
+    let form = query("form");
+    dom(|dom| {
+        dom.element_mut(form)
+            .expect("form")
+            .control
+            .constructing_entries = true
+    });
+    let copy = id(call(form, "cloneNode", &[true.into()]));
+    let data = new("FormData", &[Value::Object(copy), Value::Undefined]);
+    assert_eq!(call(data, "get", &["field".into()]), Ok("one".into()));
+    assert!(forms::dispatch_entries(form, None).is_err());
+}
