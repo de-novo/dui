@@ -36,8 +36,8 @@ pub struct Server {
     listening: Arc<Mutex<Vec<SocketAddr>>>,
     replying: Arc<AtomicUsize>,
     held: Arc<(Mutex<BTreeSet<String>>, Condvar)>,
-    /// The documents that it has rendered and does not render now. It tells all open pages of each
-    /// change, when it does that at all.
+    /// The documents and files that it has rendered and does not render now, the latest one last.
+    /// It tells all open pages of each change, when it does that at all.
     rendered: Arc<Mutex<Option<Vec<String>>>>,
     /// How long the answers for some paths take.
     delays: Arc<Mutex<BTreeMap<String, Duration>>>,
@@ -132,9 +132,9 @@ impl Server {
         drop(asked);
         self.wait_for_release(&path);
         let delay = self.delays.lock().expect("delays").get(&path).copied();
-        if let Some(delay) = delay {
+        if path != "/events" {
             self.name_rendered(|rendered| rendered.retain(|it| *it != path));
-            thread::sleep(delay);
+            thread::sleep(delay.unwrap_or_default());
             self.name_rendered(|rendered| rendered.push(path.clone()));
         }
         let is_gated = is_page && self.wait_at_the_gate(&path);
@@ -254,12 +254,12 @@ impl Server {
         self.held.0.lock().expect("held files").extend(held);
     }
 
-    /// Tells all open pages from now on which of the documents that take time are rendered.
-    pub fn name_documents(&self) {
+    /// Tells all open pages from now on what is rendered.
+    pub fn name_rendered_ones(&self) {
         *self.rendered.lock().expect("rendered") = Some(Vec::new());
     }
 
-    /// Tells which documents are rendered after a `change`.
+    /// Tells what is rendered after a `change`.
     pub fn name_rendered(&self, change: impl FnOnce(&mut Vec<String>)) {
         let mut rendered = self.rendered.lock().expect("rendered");
         if let Some(rendered) = &mut *rendered {

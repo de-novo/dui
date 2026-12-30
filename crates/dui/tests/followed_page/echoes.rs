@@ -121,8 +121,8 @@ fn a_page_that_is_slow_to_take_a_refused_component_in_shows_the_error() {
     assert!(asked <= 6, "the refused file was asked for {asked} times");
 }
 
-/// A server that names the documents that it has rendered whenever that changes, as `next dev` does.
-/// With several at once each message is another selection. dui asks for
+/// A server that names what it has rendered whenever that changes, as `next dev` does. Hardly any
+/// message comes twice: each one is another selection in another order. dui asks for
 /// the documents to know what a word changed, so each question would lead to the next one.
 #[test]
 fn a_server_that_speaks_of_each_document_holds_no_screen_back() {
@@ -132,7 +132,7 @@ fn a_server_that_speaks_of_each_document_holds_no_screen_back() {
     for path in OTHERS.iter().chain(&["/"]) {
         server.delay(path, Duration::from_millis(300));
     }
-    server.name_documents();
+    server.name_rendered_ones();
     let viewer = open_with(&server, listens);
     viewer.until_all("the map fills without a save", is_current);
 

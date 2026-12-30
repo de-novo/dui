@@ -169,7 +169,6 @@ fn closing_after_socket_failure_still_reports_loss() {
 fn hanging_up_interrupts_a_synchronous_wait() {
     let start = Instant::now();
     let (server, mut page) = hosted(pages::WAIT, true, 12);
-    page.next();
     server.send("change");
     while !server
         .requests()
