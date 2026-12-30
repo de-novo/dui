@@ -595,3 +595,13 @@ extern "C" fn matches_media(width: f64, height: f64) {
     };
     answer(ask());
 }
+
+/// Name and value in separate slots. Undefined marks the end.
+#[unsafe(no_mangle)]
+extern "C" fn pair(id: u32, index: usize) {
+    match crate::forms::pair(id, index) {
+        Ok(Some(entry)) => give(&entry),
+        Ok(None) => give(&[Value::Undefined]),
+        Err(error) => answer(Err(error)),
+    }
+}

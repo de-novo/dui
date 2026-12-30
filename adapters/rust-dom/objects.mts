@@ -61,6 +61,7 @@ const LISTS: Record<string, boolean> = {
   Storage: true,
   StyleSheetList: false,
 };
+const PAIRS = ["FormData"];
 /** These have all methods of an array that only read. */
 const ITERABLE = ["DOMTokenList", "NodeList"];
 const PARTS = [
@@ -92,6 +93,9 @@ export function createDocument(wasm: Uint8Array<ArrayBuffer>, realm: vm.Context,
     TypeError: inRealm("TypeError") as TypeErrorConstructor,
     Function: inRealm("Function.prototype") as object,
     Object: inRealm("Object.prototype") as object,
+    Iterator: inRealm(
+      "Object.getPrototypeOf(Object.getPrototypeOf([][Symbol.iterator]()))",
+    ) as object,
     values: inRealm("Array.prototype") as Realm,
   };
   // Rust names an object of the document by its handle, and a value of the page by its place in
@@ -574,6 +578,8 @@ export function createDocument(wasm: Uint8Array<ArrayBuffer>, realm: vm.Context,
         if (!all.every((item) => handles.has(item))) throw wrong(what, "sequence");
         return new List(all, false);
       }
+      case "x":
+        return value instanceof Blob ? value : text(value);
       case "m":
         return handles.has(value) ? value : text(value);
       case "v":
@@ -692,11 +698,74 @@ export function createDocument(wasm: Uint8Array<ArrayBuffer>, realm: vm.Context,
       const { values } = page.values;
       define(prototype, Symbol.iterator, { value: values, writable: true, enumerable: false });
     }
+    if (PAIRS.includes(name)) definePairs(prototype, kind);
     if (ITERABLE.includes(name)) {
       for (const method of ["entries", "forEach", "keys", "values"]) {
         define(prototype, method, { value: page.values[method], writable: true });
       }
     }
+  }
+  /** V8 owns the iterator. Rust supplies one current entry at a time. */
+  function definePairs(prototype: object, kind: number) {
+    function owner(self: object) {
+      const id = handleOf(self);
+      if (rust.interface(id) !== kind) throw new page.TypeError("Illegal invocation");
+      return id;
+    }
+    const cursors = new WeakMap<object, { self: object; index: number; method: string }>();
+    const iterator = Object.create(page.Iterator) as object;
+    const next = {
+      next(this: object) {
+        const cursor = cursors.get(this);
+        if (!cursor) throw new page.TypeError("Illegal invocation");
+        if (cursor.index >= 0) {
+          rust.pair(owner(cursor.self), cursor.index);
+          const key = read(0) as string | undefined;
+          if (key !== undefined) {
+            cursor.index++;
+            const item = read(1) as string;
+            const value =
+              cursor.method === "keys"
+                ? key
+                : cursor.method === "values"
+                  ? item
+                  : new page.Array(key, item);
+            return asPage({ value, done: false }, page.Object);
+          }
+          cursor.index = -1;
+        }
+        return asPage({ value: undefined, done: true }, page.Object);
+      },
+    }.next;
+    define(iterator, "next", { value: asPage(next), writable: true });
+    for (const method of ["entries", "keys", "values"]) {
+      const run = asPage(
+        {
+          [method](this: object) {
+            owner(this);
+            const result = Object.create(iterator) as object;
+            cursors.set(result, { self: this, index: 0, method });
+            return result;
+          },
+        }[method],
+      );
+      define(prototype, method, { value: run, writable: true });
+      if (method === "entries")
+        define(prototype, Symbol.iterator, { value: run, writable: true, enumerable: false });
+    }
+    const forEach = {
+      forEach(this: object, callback: unknown, ...args: unknown[]) {
+        const id = owner(this);
+        if (typeof callback !== "function") throw new page.TypeError("Expected a callback");
+        for (let index = 0; ; index++) {
+          rust.pair(id, index);
+          const key = read(0) as string | undefined;
+          if (key === undefined) return;
+          Reflect.apply(callback, args[0], [read(1), key, this]);
+        }
+      },
+    }.forEach;
+    define(prototype, "forEach", { value: asPage(forEach), writable: true });
   }
   /** Window members are on the global itself. */
   const holder = (name: string) => (name === "Window" ? global : prototypes[kinds.get(name)!]);
@@ -704,7 +773,11 @@ export function createDocument(wasm: Uint8Array<ArrayBuffer>, realm: vm.Context,
     const own = name.replace("^", "");
     const target = own !== name || owner === "CSS" ? global[owner] : holder(owner);
     // An array of the page iterates over a list.
-    if (ITERABLE.includes(owner) && ["entries", "forEach", "keys", "values"].includes(own)) return;
+    if (
+      (ITERABLE.includes(owner) || PAIRS.includes(owner)) &&
+      ["entries", "forEach", "keys", "values"].includes(own)
+    )
+      return;
     if (owner === "Window" && own in given) return;
     const full = `${owner}.${own}`;
     const run = {

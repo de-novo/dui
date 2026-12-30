@@ -1,6 +1,6 @@
 # The tests of the document worker that still fail on the DOM in Rust. All others must pass there.
 # A line goes when its test passes. A new line needs its reason in the pull request.
-# Tests that start a page, at least: 639
+# Tests that start a page, at least: 647
 src/lib.rs: tests::bodies::boundary_collision
 src/lib.rs: tests::bodies::multipart_bytes
 src/lib.rs: tests::bodies::realm_and_body_reuse
@@ -140,7 +140,6 @@ tests/element_scroll.rs: an_unresolved_or_stale_scroll_cannot_restore_an_earlier
 tests/element_scroll.rs: element_scroll_uses_local_metrics_and_withholds_unproven_effects
 tests/element_scroll.rs: scroll_evidence_belongs_to_the_selected_document_and_adds_no_layout_reads
 tests/email_input.rs: all_windows_use_live_controls_without_calling_shadow_properties_or_converting_twice
-tests/email_input.rs: native_validation_events_and_submission_follow_eligibility
 tests/email_input.rs: the_end_of_a_long_list_and_unpaired_utf16_units_survive_the_host_boundary
 tests/form_data.rs: attribute_scans_leave_the_current_formdata_slot_alone
 tests/form_data.rs: bind_detached_and_framed_content_handlers_before_the_next_listener
@@ -188,11 +187,9 @@ tests/observer_order.rs: slots::filtered_write_then_reassignment
 tests/observer_order.rs: slots::frame_observers_join_slot_job
 tests/observer_order.rs: slots::reassignment_during_callback
 tests/observer_order.rs: slots::removed_slot_keeps_signal
-tests/range_input.rs: clone_and_reset_preserve_the_difference_between_default_and_dirty_values
 tests/range_input.rs: entering_range_preserves_successful_native_writes_until_form_reset
 tests/range_input.rs: frame_errors_use_the_local_intrinsics_and_leave_the_control_unchanged
 tests/range_input.rs: infinite_number_is_rejected_before_type_applicability_in_the_inputs_realm
-tests/range_input.rs: parser_order_and_detached_markup_twins_use_the_final_constraints
 tests/range_input.rs: reactions_see_the_selected_value_and_only_authored_attributes_mutate
 tests/range_input.rs: type_changes_keep_other_value_modes_and_validity_flags_live
 tests/served.rs: interfaces::a_text_event_comes_from_create_event_and_is_filled_by_init_text_event
@@ -238,3 +235,6 @@ tests/worker_rejections.rs: uncanceled_worker_rejections_keep_bounded_text_witho
 src/lib.rs: tests::rust_dom::a_page_asks_what_css_the_browser_has
 src/lib.rs: tests::rust_dom::a_page_reads_the_cookies_of_its_state
 src/lib.rs: tests::rust_dom::an_api_that_is_not_built_fails_with_its_name
+src/lib.rs: tests::rust_dom::form_data_defers_the_gap_until_a_file_value_is_read
+src/lib.rs: tests::rust_dom::form_data_names_binary_writes_instead_of_coercing_them
+src/lib.rs: tests::rust_dom::form_data_request_bodies_are_not_strings
