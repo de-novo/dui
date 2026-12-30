@@ -14,7 +14,7 @@ const fn unverified(code: &'static str, reason: &'static str, count: &'static st
 }
 
 /// Application code received a layout answer nothing proves before settle (#922).
-const LAYOUT_READ: Unverified = unverified(
+pub(super) const LAYOUT_READ: Unverified = unverified(
     "layout-read-unknown",
     "layout read unknown",
     "unverifiedLayoutReadUnknown",

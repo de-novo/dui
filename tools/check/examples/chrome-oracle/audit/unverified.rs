@@ -28,6 +28,6 @@ pub fn of_screen(model: &Value, nodes: &[Node<'_>]) -> Option<&'static Unverifie
                         && literal(&node.value["props"]["data-dui-layout-read"])
                             .is_some_and(|value| value == "unknown")
                 })
-                .then_some(&LAYOUT_READ)
+                .then_some(&codes::LAYOUT_READ)
         })
 }
