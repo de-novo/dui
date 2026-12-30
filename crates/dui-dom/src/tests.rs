@@ -85,6 +85,9 @@ impl Host for Page {
     fn activate(&self, element: u32, event: u32) -> Answer<()> {
         events::activate(element, event).map(drop)
     }
+    fn matches_pattern(&self, _: &str, _: &str) -> bool {
+        panic!("pattern requires V8")
+    }
     fn supports(&self, _: u32, _: &str, _: &str) -> Answer {
         Ok(Value::Bool(true))
     }

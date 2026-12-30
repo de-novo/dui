@@ -28,6 +28,7 @@ unsafe extern "C" {
     fn now() -> f64;
     fn date() -> f64;
     fn activate(element: u32, event: u32);
+    fn matches_pattern() -> bool;
     fn supports(element: u32);
     /// Slot 0 has the address, slot 1 its base and slots 2 and 3 a part and its new text.
     fn address();
@@ -251,6 +252,10 @@ impl Host for JavaScript {
     fn activate(&self, element: u32, event: u32) -> Answer<()> {
         unsafe { activate(element, event) }
         read(0).map(drop)
+    }
+    fn matches_pattern(&self, pattern: &str, text: &str) -> bool {
+        give(&[pattern.into(), text.into()]);
+        unsafe { matches_pattern() }
     }
     fn supports(&self, element: u32, attribute: &str, keyword: &str) -> Answer {
         give(&[attribute.into(), keyword.into()]);

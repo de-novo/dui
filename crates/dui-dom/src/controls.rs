@@ -111,13 +111,6 @@ impl Dom {
                 })
         };
         let kept = |keep: bool| if keep { text.clone() } else { String::new() };
-        let number = |text: &str| {
-            let plain = !text.starts_with('+') && !text.ends_with('.');
-            text.parse::<f64>().ok().filter(|n| {
-                let word = text.contains(|c: char| c.is_ascii_alphabetic() && !"eE".contains(c));
-                plain && !word && n.is_finite()
-            })
-        };
         match kind {
             "number" => kept(number(&text).is_some()),
             "range" => self.range(id, "SANITIZE", &text, 0).to_string(),
@@ -622,20 +615,9 @@ fn address_valid(text: &str) -> bool {
         })
 }
 
-// Literal patterns and a wildcard prefix, as in a sign-in restricted to one domain.
-fn matches_pattern(text: &str, pattern: &str) -> Answer<bool> {
-    let suffix = pattern
-        .strip_prefix(".+")
-        .or_else(|| pattern.strip_prefix(".*"));
-    let literal = suffix.unwrap_or(pattern);
-    if literal.contains(|c| r"\^$.*+?()[]{}|".contains(c)) {
-        return missing("input pattern expression");
-    }
-    Ok(if suffix.is_some() {
-        text.ends_with(literal) && (pattern.starts_with(".*") || text.len() > literal.len())
-    } else {
-        text == literal
-    })
+fn number(text: &str) -> Option<f64> {
+    let value = range_input::parse(Some(text.as_bytes()), false);
+    value.is_finite().then_some(value)
 }
 
 #[derive(Default)]
@@ -643,6 +625,8 @@ struct Validity {
     missing: bool,
     mismatch: bool,
     pattern: bool,
+    constraint: Option<(String, String, bool)>,
+    url: Option<String>,
     custom: bool,
     under: bool,
     over: bool,
@@ -724,7 +708,10 @@ impl Dom {
         let items = || value.split(|c| multiple && c == ',');
         state.mismatch = match kind.as_str() {
             "email" => !items().all(address_valid),
-            "url" => super::Address::parse(&value, "").is_err(),
+            "url" => {
+                state.url = Some(value.clone());
+                false
+            }
             _ => false,
         };
         if matches!(
@@ -732,34 +719,43 @@ impl Dom {
             "text" | "search" | "tel" | "url" | "email" | "password"
         ) && let Some(pattern) = self.attribute(id, "pattern")?
         {
-            for item in items().filter(|item| !item.is_empty()) {
-                state.pattern |= !matches_pattern(item, pattern)?;
-            }
+            state.constraint = Some((pattern.to_owned(), value.clone(), multiple));
         }
         if kind == "number"
-            && let Ok(number) = value.parse::<f64>()
+            && let Some(numeric) = number(&value)
         {
-            let attr = |name| {
-                self.attribute(id, name)
-                    .ok()
-                    .flatten()
-                    .and_then(|v| v.parse::<f64>().ok())
-            };
-            state.under = attr("min").is_some_and(|min| number < min);
-            state.over = attr("max").is_some_and(|max| number > max);
+            let attr = |name| self.attribute(id, name).ok().flatten().and_then(number);
+            state.under = attr("min").is_some_and(|min| numeric < min);
+            state.over = attr("max").is_some_and(|max| numeric > max);
             if !self
                 .attribute(id, "step")?
                 .is_some_and(|s| s.eq_ignore_ascii_case("any"))
             {
                 let base = attr("min").or_else(|| attr("value")).unwrap_or_default();
                 let step = attr("step").filter(|s| *s > 0.).unwrap_or(1.);
-                let steps = (number - base) / step;
+                let steps = (numeric - base) / step;
                 state.step = (steps - steps.round()).abs() > f64::EPSILON * steps.abs();
             }
         }
-        // Script writes do not set the user edit flag for minlength and maxlength.
+        // Replay uses the same prototype value setter as a script (replay.mts).
+        // Neither document receives a user edit flag for minlength or maxlength.
         Ok(state)
     }
+}
+
+// Run host operations only after releasing the document.
+fn validity(id: u32) -> Answer<Validity> {
+    let mut state = dom(|dom| dom.validity(id))?;
+    if let Some(url) = state.url.take() {
+        state.mismatch = super::Address::parse(&url, "").is_err();
+    }
+    if let Some((pattern, value, multiple)) = state.constraint.take() {
+        let host = super::host()?;
+        state.pattern = value
+            .split(|c| multiple && c == ',')
+            .any(|item| !item.is_empty() && !host.matches_pattern(&pattern, item));
+    }
+    Ok(state)
 }
 
 fn validity_object(this: u32, _: &[Value]) -> Answer {
@@ -774,16 +770,15 @@ fn validity_object(this: u32, _: &[Value]) -> Answer {
 }
 
 fn flag(this: u32, read: fn(&Validity) -> bool) -> Answer {
-    dom(|dom| {
-        let Some(super::Object::Validity(id)) = dom.object(this) else {
-            return super::illegal();
-        };
-        Ok(read(&dom.validity(*id)?).into())
-    })
+    let id = dom(|dom| match dom.object(this) {
+        Some(super::Object::Validity(id)) => Ok(*id),
+        _ => super::illegal(),
+    })?;
+    Ok(read(&validity(id)?).into())
 }
 
 fn check_control(id: u32) -> Answer<bool> {
-    let valid = dom(|dom| -> Answer<bool> { Ok(!dom.eligible(id) || dom.validity(id)?.valid()) })?;
+    let valid = !dom(|dom| dom.eligible(id)) || validity(id)?.valid();
     if !valid {
         events::fire(id, "Event", "invalid", false, true, &[])?;
     }
@@ -833,22 +828,30 @@ pub const MEMBERS: &[Member] = &[
         dom.version += 1;
         Ok(Value::Undefined)
     })),
-    Member(VALIDATED, "validationMessage", "", Get, |this, _| dom(|dom| {
-        if !dom.eligible(this) || dom.validity(this)?.valid() { return Ok("".into()); }
-        let error = &dom.element(this)?.control.error;
-        Ok(if error.is_empty() { "Constraints not satisfied".into() } else { error.clone().into() })
-    })),
+    Member(VALIDATED, "validationMessage", "", Get, |this, _| {
+        if !dom(|dom| dom.eligible(this)) || validity(this)?.valid() { return Ok("".into()); }
+        let error = dom(|dom| dom.element(this).map(|el| el.control.error.clone()))?;
+        Ok(if error.is_empty() { "Constraints not satisfied".into() } else { error.into() })
+    }),
     Member(VALIDATED, "checkValidity", "", Call, |this, _| Ok(check_control(this)?.into())),
     Member(VALIDATED, "reportValidity", "", Call, |this, _| Ok(check_control(this)?.into())),
     Member("HTMLFormElement", "checkValidity", "", Call, |this, _| Ok(validate_form(this)?.into())),
     Member("HTMLFormElement", "reportValidity", "", Call, |this, _| Ok(validate_form(this)?.into())),
     Member("HTMLInputElement", "valueAsNumber", "", Get, |this, _| dom(|dom| {
-        if !matches!(dom.input_type(this).as_str(), "number" | "range") { return Ok(Value::Number(f64::NAN)); }
-        Ok(Value::Number(dom.value_of(this)?.parse().unwrap_or(f64::NAN)))
+        let kind = dom.input_type(this);
+        if matches!(kind.as_str(), "date" | "month" | "week" | "time" | "datetime-local") {
+            return missing(&format!("valueAsNumber for {kind}"));
+        }
+        if !matches!(kind.as_str(), "number" | "range") { return Ok(Value::Number(f64::NAN)); }
+        Ok(Value::Number(number(&dom.value_of(this)?).unwrap_or(f64::NAN)))
     })),
     Member("HTMLInputElement", "valueAsNumber", "e", Set, |this, a| dom(|dom| {
         if a[0].number().is_infinite() { return Err("TypeError: Infinite input value.".into()); }
-        if !matches!(dom.input_type(this).as_str(), "number" | "range") {
+        let kind = dom.input_type(this);
+        if matches!(kind.as_str(), "date" | "month" | "week" | "time" | "datetime-local") {
+            return missing(&format!("valueAsNumber for {kind}"));
+        }
+        if !matches!(kind.as_str(), "number" | "range") {
             return Err("InvalidStateError: This input does not take a number.".into());
         }
         done(dom.set_value(this, &a[0].number().to_string()))

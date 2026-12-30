@@ -429,3 +429,32 @@ return events;
     );
     assert_eq!(observed, json!([["invalid", false, true], "submit"]));
 }
+
+#[test]
+fn patterns_use_the_worker_intrinsics_and_each_address() {
+    let observed = observe(
+        r#"
+const input = document.createElement("input");
+const read = (pattern, value) => {
+  input.pattern = pattern;
+  input.value = value;
+  return input.validity.patternMismatch;
+};
+const rows = [read("[0-9]{6}", "12345"), read("[0-9]{6}", "123456"),
+  read("[", "x"), read("a)|(?:b", "x")];
+input.type = "email";
+input.multiple = true;
+rows.push(read(".+@b", "a@b,c@d"), read(".+@b", "a@b,c@b"));
+const exec = RegExp.prototype.exec;
+try {
+  RegExp.prototype.exec = () => null;
+  rows.push(input.validity.patternMismatch);
+} finally { RegExp.prototype.exec = exec; }
+return rows;
+"#,
+    );
+    assert_eq!(
+        observed,
+        json!([true, false, false, false, true, false, false])
+    );
+}
