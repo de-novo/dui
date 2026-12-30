@@ -421,6 +421,7 @@ export function applyResolvedStyle(
       });
     else setKeyword("table-layout", "tableLayout");
   }
+  setKeyword("caption-side", "captionSide");
   const borderSpacing = borderSpacingCss(values.borderSpacing, input);
   if (borderSpacing) style.setProperty("border-spacing", borderSpacing);
   const verticalAlign = keywordCss(values.verticalAlign);
@@ -428,7 +429,10 @@ export function applyResolvedStyle(
     style.setProperty("vertical-align", "-webkit-baseline-middle");
   else if (verticalAlign === "text-middle" || verticalAlign === "line-middle")
     applyMiddleAlign(element, verticalAlign, values, unresolved);
-  else setKeyword("vertical-align", "verticalAlign");
+  else {
+    setKeyword("vertical-align", "verticalAlign");
+    setLength("vertical-align", "verticalAlign");
+  }
   setKeyword("text-transform", "textTransform");
   setKeyword("overflow-wrap", "overflowWrap");
   setKeyword("text-overflow", "inlineTruncation");

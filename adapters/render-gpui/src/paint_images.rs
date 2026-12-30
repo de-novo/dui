@@ -5,7 +5,36 @@ use serde_json::Value;
 use std::cell::RefCell;
 use std::collections::BTreeMap;
 use std::path::PathBuf;
-use std::sync::Arc;
+use std::sync::{Arc, OnceLock};
+
+/// Finds the bytes of a URL among the resources that dui keeps.
+pub type SavedImage = fn(&str) -> Option<Vec<u8>>;
+
+static SAVED_IMAGE: OnceLock<SavedImage> = OnceLock::new();
+
+/// Takes the images of other sites only from `saved` from now on. Nothing is downloaded.
+pub fn use_saved_images(saved: SavedImage) {
+    // The first one stays: the images it gave are kept.
+    let _ = SAVED_IMAGE.set(saved);
+}
+
+/// Where the images of other sites come from when none may be downloaded. `DUI_OFFLINE` holds
+/// also in a program that names no saved images.
+fn saved_images() -> Option<SavedImage> {
+    let asked =
+        || std::env::var_os("DUI_OFFLINE").is_some_and(|value| !value.is_empty() && value != "0");
+    SAVED_IMAGE
+        .get()
+        .copied()
+        .or_else(|| asked().then_some(|_| None))
+}
+
+/// Why an image of another site is not drawn. Nothing is asked while downloads are allowed.
+pub(crate) fn missing_offline(paint: &Value, env: &RenderEnv) -> Option<&'static str> {
+    let external = paint.pointer("/reference/kind").and_then(Value::as_str) == Some("external");
+    (external && saved_images().is_some() && crate::raster::intrinsic(paint, env).is_none())
+        .then_some("offline: the image of another site has no readable copy in the cache")
+}
 
 // Window::with_element_opacity is private. GPUI stores straight-alpha BGRA,
 // so a translucent sprite only needs its alpha channel scaled.
@@ -151,25 +180,32 @@ pub(crate) fn fill_image_bytes(reference: &Value, env: &RenderEnv) -> Option<Vec
         }
         Some("external") => {
             let url = reference.get("url").and_then(Value::as_str)?;
-            if !url.starts_with("https://") && !url.starts_with("http://") {
-                return None;
-            }
-            let output = std::process::Command::new("curl")
-                .args([
-                    "-L",
-                    "--silent",
-                    "--show-error",
-                    "--fail",
-                    "--max-time",
-                    "8",
-                    url,
-                ])
-                .output()
-                .ok()?;
-            output.status.success().then_some(output.stdout)
+            external_image(url, saved_images())
         }
         _ => None,
     }
+}
+
+fn external_image(url: &str, saved: Option<SavedImage>) -> Option<Vec<u8>> {
+    if !url.starts_with("https://") && !url.starts_with("http://") {
+        return None;
+    }
+    if let Some(saved) = saved {
+        return saved(url);
+    }
+    let output = std::process::Command::new("curl")
+        .args([
+            "-L",
+            "--silent",
+            "--show-error",
+            "--fail",
+            "--max-time",
+            "8",
+            url,
+        ])
+        .output()
+        .ok()?;
+    output.status.success().then_some(output.stdout)
 }
 
 thread_local! {
@@ -196,5 +232,67 @@ pub(crate) fn fill_paint_image(paint: &Value, env: &RenderEnv) -> Option<Arc<gpu
             })
         }
         _ => None,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+    use std::{
+        io::{Read, Write},
+        net::TcpListener,
+        thread,
+    };
+
+    const SVG: &[u8] = br#"<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4"/>"#;
+
+    /// Regression: `--offline` and `DUI_OFFLINE` did not stop the download.
+    #[test]
+    fn offline_takes_an_image_of_another_site_from_the_cache_and_asks_nobody() {
+        let site = TcpListener::bind("127.0.0.1:0").expect("a port");
+        let url = format!("http://{}/a.svg", site.local_addr().expect("an address"));
+        assert_eq!(external_image(&url, Some(|_| None)), None);
+        assert_eq!(
+            external_image(&url, Some(|_| Some(SVG.to_vec()))).as_deref(),
+            Some(SVG)
+        );
+        site.set_nonblocking(true).expect("a port that is asked");
+        let asked = site.accept().map(|_| ()).map_err(|error| error.kind());
+        assert_eq!(asked, Err(std::io::ErrorKind::WouldBlock));
+
+        // The same port sees the download that is allowed online.
+        site.set_nonblocking(false).expect("a port that waits");
+        let answer = thread::spawn(move || {
+            let (mut visitor, _) = site.accept().expect("a visitor");
+            let _ = visitor.read(&mut [0; 1024]);
+            let head = format!("HTTP/1.1 200 OK\r\nContent-Length: {}\r\n\r\n", SVG.len());
+            visitor.write_all(head.as_bytes()).expect("a head");
+            visitor.write_all(SVG).expect("a body");
+        });
+        assert_eq!(external_image(&url, None).as_deref(), Some(SVG));
+        answer.join().expect("an answer");
+    }
+
+    #[test]
+    fn an_image_without_a_saved_copy_is_reported_as_not_drawn() {
+        use_saved_images(|url| url.ends_with("saved.svg").then(|| SVG.to_vec()));
+        let env = RenderEnv::default();
+        let reason = |kind: &str, name: &str| {
+            let url = format!("https://site.example/{name}");
+            let layer = json!({"paint": {"kind": "image",
+                "reference": {"kind": kind, "url": url, "asset": "asset-none.png"}}});
+            let mask = crate::effects::unreadable(&layer, &env).map(str::to_owned);
+            let fill = crate::fill_layers::validate(&json!({ "layers": [layer] }), &env)
+                .map(|issue| issue.reason);
+            if kind == "external" {
+                assert_eq!(mask, fill, "a mask keeps the reason");
+            }
+            fill
+        };
+        assert_eq!(reason("external", "saved.svg"), None);
+        let missing = reason("external", "gone.png").expect("a reason");
+        assert!(missing.starts_with("offline: "), "{missing}");
+        assert_eq!(reason("asset", "gone.png"), None);
     }
 }

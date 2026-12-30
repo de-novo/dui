@@ -35,11 +35,10 @@ fn css_name(name: &str) -> String {
     canonical(out)
 }
 
-/// Lengths of zero get their unit and integers their limit, as a browser writes them. Other
-/// values stay as given.
+/// CSSOM serializes lengths with units and limits integer values.
 fn written(name: &str, value: &str) -> String {
     const LENGTHS: &str = " top right bottom left width height min-width min-height max-width \
-        max-height margin padding inset gap flex-basis outline outline-width ";
+        max-height margin padding inset gap flex-basis outline outline-width letter-spacing ";
     const BORDERS: &str = " border border-top border-right border-bottom border-left ";
     let is_length = [LENGTHS, BORDERS]
         .iter()
@@ -49,6 +48,26 @@ fn written(name: &str, value: &str) -> String {
             .any(|start| name.starts_with(start))
         || name.starts_with("border-") && (name.ends_with("-width") || name.ends_with("-radius"));
     match name {
+        "font-family" => dui_css::value::font_family_parts(value)
+            .map_or_else(|| value.into(), |families| families.join(", ")),
+        "aspect-ratio" => ratio(value).unwrap_or_else(|| value.into()),
+        "color" | "background" | "background-color"
+            if value.starts_with('#') || value.starts_with("hsl(") =>
+        {
+            if let Some(StyleValue::Color { value: hex, .. }) = dui_css::value::color(value)
+                && let Some(text) = computed::rgb(&hex)
+            {
+                return text;
+            }
+            value.into()
+        }
+        "background" if value.starts_with("linear-gradient(") => {
+            gradient(value).unwrap_or_else(|| value.into())
+        }
+        "background-color" => computed::perceptual(value).unwrap_or_else(|| value.into()),
+        "grid-template-columns" | "grid-template-rows" if value.contains("minmax(") => {
+            tracks(value).unwrap_or_else(|| value.into())
+        }
         // A transparent background resets every component to its initial value.
         "background" if value.eq_ignore_ascii_case("transparent") => "none".into(),
         "clip-path" | "fill" | "background-image" => {
@@ -109,6 +128,23 @@ fn url_text(value: &str) -> Option<String> {
     Some(format!(r#"url("{target}")"#))
 }
 
+fn gradient(value: &str) -> Option<String> {
+    let inner = value.strip_prefix("linear-gradient(")?.strip_suffix(')')?;
+    let mut stops = Vec::new();
+    for part in dui_css::css_text::split_top_level_commas(inner)? {
+        if part.starts_with("rgb(") {
+            let end = part.find(')')? + 1;
+            let StyleValue::Color { value, .. } = dui_css::value::color(&part[..end])? else {
+                return None;
+            };
+            stops.push(format!("{}{}", computed::rgb(&value)?, &part[end..]));
+        } else {
+            stops.push(part.to_owned())
+        }
+    }
+    Some(format!("linear-gradient({})", stops.join(", ")))
+}
+
 /// The units of zero depend on the transform function, not just the property.
 fn transform_text(value: &str) -> Option<String> {
     let (function, inner) = value.strip_suffix(')')?.split_once('(')?;
@@ -128,6 +164,49 @@ fn transform_text(value: &str) -> Option<String> {
     Some(format!("{function}({})", args.join(", ")))
 }
 
+/// CSSOM keeps both terms of a ratio, even when the denominator was implicit.
+pub(super) fn ratio(value: &str) -> Option<String> {
+    let term = |text: &str| {
+        let text = text.trim_ascii();
+        let mut end = 0;
+        let value = dui_css::css_text::scan_number(text, &mut end)?;
+        (end == text.len() && value >= 0.0).then(|| number(value))
+    };
+    let (prefix, value) = match value.split_once(|c: char| c.is_ascii_whitespace()) {
+        Some((word, rest)) if word.eq_ignore_ascii_case("auto") => ("auto ", rest),
+        _ => ("", value),
+    };
+    let (width, height) = value.split_once('/').unwrap_or((value, "1"));
+    Some(format!("{prefix}{} / {}", term(width)?, term(height)?))
+}
+
+/// A specified track list keeps its repeat count. Only the bounds of minmax are lengths.
+fn tracks(value: &str) -> Option<String> {
+    fn pair<'a>(text: &'a str, start: &str) -> Option<(&'a str, &'a str)> {
+        let args = text.strip_prefix(start)?.strip_suffix(')')?;
+        let [first, second] = dui_css::css_text::split_top_level_commas(args)?
+            .try_into()
+            .ok()?;
+        Some((first.trim_ascii(), second.trim_ascii()))
+    }
+    let track = |text: &str| match pair(text, "minmax(") {
+        Some((min, max)) => format!("minmax({}, {})", lengths(min, 0), lengths(max, 0)),
+        None => text.to_owned(),
+    };
+    let items = dui_css::value::css_components(value)?;
+    let mut out = Vec::new();
+    for item in items {
+        if let Some((count, list)) = pair(item, "repeat(") {
+            let inner = dui_css::value::css_components(list)?;
+            let inner = inner.into_iter().map(track).collect::<Vec<_>>().join(" ");
+            out.push(format!("repeat({count}, {inner})"));
+        } else {
+            out.push(track(item));
+        }
+    }
+    Some(out.join(" "))
+}
+
 /// `0 auto` as `0px auto`. Only what stands inside of `depth` functions is a length: that of
 /// `rgb(0 0 0)` is not.
 fn lengths(value: &str, depth: u32) -> String {
@@ -135,9 +214,17 @@ fn lengths(value: &str, depth: u32) -> String {
     let mut now = 0u32;
     for part in value.split_inclusive([' ', ',', '(', ')', '/']) {
         let token = part.trim_end_matches([' ', ',', '(', ')', '/']);
-        out.push_str(token);
-        if token == "0" && now == depth {
-            out.push_str("px");
+        let mut end = 0;
+        if now == depth
+            && let Some(value) = dui_css::css_text::scan_number(token, &mut end)
+            && matches!(&token[end..], "%" | "px" | "em" | "rem")
+        {
+            out.push_str(&number(value));
+            out.push_str(&token[end..]);
+        } else if now == depth && token == "0" {
+            out.push_str("0px");
+        } else {
+            out.push_str(token);
         }
         let after = &part[token.len()..];
         now += after.matches('(').count() as u32;
@@ -264,9 +351,10 @@ fn important(value: &str) -> (&str, bool) {
 /// Serialize a complete group at its first declaration. Keep logical sides,
 /// pending substitutions and mixed priorities in their original positions.
 fn combined(all: &[Declaration], short: &str) -> Option<Vec<Declaration>> {
+    let prefix = short.strip_suffix("-flow").unwrap_or(short);
     if !all
         .iter()
-        .any(|(name, _)| name.starts_with(short) && name != short)
+        .any(|(name, _)| name.starts_with(prefix) && name != short)
     {
         return None;
     }
@@ -307,6 +395,10 @@ fn combined(all: &[Declaration], short: &str) -> Option<Vec<Declaration>> {
 }
 
 pub fn text(all: &[Declaration]) -> String {
+    let flex = combined(all, "flex");
+    let all = flex.as_deref().unwrap_or(all);
+    let flow = combined(all, "flex-flow");
+    let all = flow.as_deref().unwrap_or(all);
     let overflow = combined(all, "overflow");
     let all = overflow.as_deref().unwrap_or(all);
     let margin = combined(all, "margin");
@@ -588,6 +680,22 @@ fn value(all: &[Declaration], name: &str) -> Answer<String> {
     if values.iter().any(String::is_empty) {
         return Ok(String::new());
     }
+    if matches!(name, "flex" | "flex-flow") {
+        if let Some(word) = values.iter().find_map(|v| computed::wide(v)) {
+            return Ok(if values.iter().all(|v| v.eq_ignore_ascii_case(word)) {
+                word.into()
+            } else {
+                String::new()
+            });
+        }
+        if name == "flex-flow" && values[0] == "row" && values[1] != "nowrap" {
+            return Ok(values[1].clone());
+        }
+        if name == "flex-flow" && values[1] == "nowrap" {
+            values.pop();
+        }
+        return Ok(values.join(" "));
+    }
     if !PAIRS.contains(&name) && !SIDES.contains(&name) {
         return missing(&format!("style.{name} from its parts"));
     }
@@ -785,6 +893,7 @@ fn change_medium(this: u32, given: &str, is_new: bool) -> Answer {
 const STYLE: &str = "CSSStyleDeclaration";
 #[rustfmt::skip]
 pub const MEMBERS: &[Member] = &[
+    Member("HTMLElement", "offsetParent", "", Get, |this, _| dom(|dom| dom.offset_parent(this).map(Value::from))),
     Member("HTMLElement|SVGElement", "style", "", Get, |this, _| inline(this)),
     Member("HTMLElement|SVGElement", "style", "s", Set, |this, a| set_text(this, a[0].text())),
     Member(STYLE, "cssText", "", Get, |this, _| dom(|dom| { if matches!(dom.object(this), Some(Object::Computed(_))) { return Ok("".into()); } let element = dom.styled(this)?; Ok(text(&dom.declarations(element)?).into()) })),
@@ -857,4 +966,123 @@ fn the_error_page_writes_the_shortest_margin() {
     ] {
         assert_eq!(written("margin", given), expected);
     }
+}
+
+#[test]
+fn chart_widths_keep_six_significant_digits() {
+    for (given, expected) in [
+        ("13.710166968056894%", "13.7102%"),
+        ("123.456789px", "123.457px"),
+        ("1234567.89px", "1.23457e+06px"),
+        ("999999.9px", "1e+06px"),
+        ("0.0000001px", "1e-07px"),
+    ] {
+        assert_eq!(written("width", given), expected);
+    }
+    assert_eq!(
+        dui_css::value::length(&written("width", "1234567.89px")),
+        Some(StyleValue::Length {
+            value: 1_234_570.0,
+            unit: LengthUnit::Px
+        })
+    );
+    assert_eq!(written("width", "1.23456789rem"), "1.23457rem");
+    assert_eq!(written("letter-spacing", "-.5em"), "-0.5em");
+    assert_eq!(written("z-index", "12345678"), "12345678");
+    assert_eq!(written("--chart", "1.23456789px"), "1.23456789px");
+}
+
+#[test]
+fn hex_swatches_use_rgb_in_cssom() {
+    assert_eq!(text(&parse("color:#335577")), "color: rgb(51, 85, 119);");
+    assert_eq!(
+        text(&parse("background-color:#d9eaea")),
+        "background-color: rgb(217, 234, 234);"
+    );
+    assert_eq!(written("background", "#26ab3c"), "rgb(38, 171, 60)");
+}
+
+#[test]
+fn chart_tracks_keep_the_repeat_and_supply_the_zero_length_unit() {
+    assert_eq!(
+        written("grid-template-columns", "2.25rem repeat(24,minmax(0,1fr))"),
+        "2.25rem repeat(24, minmax(0px, 1fr))"
+    );
+    let fill = "repeat(auto-fill, minmax(10rem, 1fr))";
+    assert_eq!(written("grid-template-columns", fill), fill);
+}
+
+#[test]
+fn appearance_swatches_keep_their_color_space() {
+    assert_eq!(
+        written("background-color", "oklch(0.550 0.077 299.7)"),
+        "oklch(0.55 0.077 299.7)"
+    );
+}
+
+#[test]
+fn calendar_ratios_keep_both_terms() {
+    for (input, expected) in [
+        ("1.35", "1.35 / 1"),
+        ("auto 16/9", "auto 16 / 9"),
+        ("auto", "auto"),
+        ("0", "0 / 1"),
+        ("1.23456789", "1.23457 / 1"),
+    ] {
+        assert_eq!(written("aspect-ratio", input), expected);
+    }
+}
+
+#[test]
+fn mail_groups_flex_parts_with_the_same_priority() {
+    for (direction, wrap, result) in [
+        ("row", "wrap", "wrap"),
+        ("column", "wrap", "column wrap"),
+        ("inherit", "inherit", "inherit"),
+        ("inherit", "wrap", ""),
+    ] {
+        let all = parse(&format!("flex-direction:{direction};flex-wrap:{wrap}"));
+        assert_eq!(value(&all, "flex-flow"), Ok(result.into()));
+    }
+    for (grow, shrink, basis, result) in [
+        ("1", "1", "0%", "1 1 0%"),
+        ("1", "1", "auto", "1 1 auto"),
+        ("0", "0", "0px", "0 0 0px"),
+        ("initial", "initial", "initial", "initial"),
+        ("1", "1", "inherit", ""),
+    ] {
+        let all = parse(&format!(
+            "flex-grow:{grow};flex-shrink:{shrink};flex-basis:{basis}"
+        ));
+        assert_eq!(value(&all, "flex"), Ok(result.into()));
+    }
+    assert_eq!(
+        text(&parse(
+            "flex-basis:auto;flex-grow:0;flex-shrink:0;flex-direction:row;flex-wrap:nowrap"
+        )),
+        "flex: 0 0 auto; flex-flow: row;"
+    );
+    assert_eq!(
+        text(&parse("flex-direction:row!important;flex-wrap:nowrap")),
+        "flex-direction: row !important; flex-wrap: nowrap;"
+    );
+    assert_eq!(
+        written("font-family", r#"system-ui,"A,B",Roboto"#),
+        r#"system-ui, "A,B", Roboto"#
+    );
+}
+
+#[test]
+fn editor_backgrounds_use_rgb_channels() {
+    assert_eq!(
+        written("background", "hsl(207, 65%, 59%)"),
+        "rgb(82, 157, 218)"
+    );
+    assert_eq!(
+        written(
+            "background",
+            "linear-gradient(152deg, rgb(87% 61% 43%) 0%, rgb(49% 14% 95%) 100%)"
+        ),
+        "linear-gradient(152deg, rgb(222, 156, 110) 0%, rgb(125, 36, 242) 100%)"
+    );
 }

@@ -1354,6 +1354,7 @@ name = "draw-models"
 version = "0.1.0"
 dependencies = [
  "dui-core",
+ "dui-remote-cache",
  "dui-render-gpui",
  "gpui",
  "gpui_platform",
@@ -1384,6 +1385,15 @@ dependencies = [
  "unicode-linebreak",
  "unicode-properties",
  "unicode-segmentation",
+]
+
+[[package]]
+name = "dui-remote-cache"
+version = "0.0.1"
+dependencies = [
+ "serde_json",
+ "sha2 0.10.9",
+ "url",
 ]
 
 [[package]]
@@ -5681,14 +5691,13 @@ checksum = "ca718471876992059f251e33aafc334346ada08042b7661dd1fe313a9bced557"
 
 [[package]]
 name = "url"
-version = "2.5.9"
+version = "2.5.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "f00cd2407bb42c0ef17be88d4cf020f5cceffd121665bac9b8b9493a369b3b1a"
+checksum = "32f8b686cadd1473f4bd0117a5d28d36b1ade384ea9b5069a1c40aefed7fda60"
 dependencies = [
  "form_urlencoded",
  "idna",
  "percent-encoding",
- "serde",
 ]
 
 [[package]]

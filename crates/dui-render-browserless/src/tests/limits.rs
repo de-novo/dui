@@ -419,13 +419,25 @@ const order = [];
 setTimeout(() => {{ source.abort(); setTimeout(() => show(order), 10); }}, 10);"
         )
     };
-    for start in [
-        "fetch(new Request('/none', { signal: source.signal })).catch((e) => order.push(e.name));",
-        "new Request('/none', { signal: source.signal }).signal.onabort = () => order.push('abort');",
+    // Chrome keeps the pending fetch attached to its source through collection.
+    let pending = if cfg!(rust_dom) {
+        serde_json::json!(["AbortError"])
+    } else {
+        serde_json::json!([])
+    };
+    for (start, expected) in [
+        (
+            "fetch(new Request('/none', { signal: source.signal })).catch((e) => order.push(e.name));",
+            pending,
+        ),
+        (
+            "new Request('/none', { signal: source.signal }).signal.onabort = () => order.push('abort');",
+            serde_json::json!([]),
+        ),
     ] {
         for _ in 0..2 {
             let output = run_module(&page(start), 512, "");
-            assert_eq!(shown(&output), serde_json::json!([]), "{start}");
+            assert_eq!(shown(&output), expected, "{start}");
             assert!(collected_at(&output, "module-evaluated"), "{start}");
         }
     }
@@ -541,6 +553,7 @@ fn document_job(build: std::path::PathBuf, html: std::path::PathBuf) -> Browserl
     BrowserlessExecutionJob {
         served: false,
         served_address: None,
+        time_zone: dui_ports::TimeZone::Utc,
         artifact_root: build,
         html,
         module: None,

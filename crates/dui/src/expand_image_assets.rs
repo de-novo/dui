@@ -27,7 +27,7 @@ use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
 use style_images::{annotate_image_styles, materialize_generated_boxes, materialize_marker_images};
 
-pub(crate) const MAX_IMAGE_BYTES: u64 = 8 * 1024 * 1024;
+pub(crate) use dui_built_css::remote::MAX_IMAGE_BYTES;
 
 const MAX_TOTAL_BYTES: u64 = 32 * 1024 * 1024;
 
