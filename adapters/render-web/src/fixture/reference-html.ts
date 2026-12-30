@@ -350,9 +350,10 @@ export function referenceHtmlNode(
   const overlay = values.direction?.kind === "keyword" && values.direction.value === "overlay";
   const children: string[] = [];
   // A table row that draws on the glyphs writes the element's own text in its construction.
-  const textHtml = [...new Set((node.style ?? []).map((entry) => entry.property))]
-    .map((property) => cellRow(property)?.textHtml)
-    .find((hook) => hook !== undefined) ?? (values.lineSpacing ? spacedLines : undefined);
+  const textHtml =
+    [...new Set((node.style ?? []).map((entry) => entry.property))]
+      .map((property) => cellRow(property)?.textHtml)
+      .find((hook) => hook !== undefined) ?? (values.lineSpacing ? spacedLines : undefined);
   if (node.text !== undefined)
     children.push(textHtml ? textHtml(htmlEscape(node.text), values, view) : htmlEscape(node.text));
   for (const child of node.children ?? []) {
