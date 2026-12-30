@@ -6,12 +6,39 @@ use std::{collections::BTreeMap, ffi::OsString, time::Duration};
 
 const ADB_LIMIT: Duration = Duration::from_secs(30);
 
-struct Emulator {
+pub(super) struct Emulator {
     adb: OsString,
-    serial: String,
+    pub(super) serial: String,
 }
 impl Emulator {
-    fn call(&self, args: &[&str]) -> Result<String> {
+    /// The emulator that `ANDROID_SERIAL` names. A real device is refused.
+    pub(super) fn selected(app: &str) -> Result<Self> {
+        let emulator = Self {
+            adb: env::var_os("DUI_ADB").unwrap_or_else(|| "adb".into()),
+            serial: env::var("ANDROID_SERIAL").map_err(|_| {
+                format!("Set ANDROID_SERIAL to a disposable emulator with {app} installed.")
+            })?,
+        };
+        ensure!(
+            emulator.call(&["shell", "getprop", "ro.kernel.qemu"])? == "1",
+            "Select an emulator."
+        );
+        Ok(emulator)
+    }
+    /// Give the display a size until the result is dropped.
+    pub(super) fn resize(&self, width: u64, height: u64) -> Result<Size<'_>> {
+        let restore = self.keep_size()?;
+        self.call(&["shell", "wm", "size", &format!("{width}x{height}")])?;
+        Ok(restore)
+    }
+    fn keep_size(&self) -> Result<Size<'_>> {
+        let size = self.call(&["shell", "wm", "size"])?;
+        Ok(Size {
+            emulator: self,
+            previous: override_size(&size).unwrap_or("reset").to_owned(),
+        })
+    }
+    pub(super) fn call(&self, args: &[&str]) -> Result<String> {
         let mut command = Command::new(&self.adb);
         command.args(["-s", &self.serial]).args(args);
         Ok(output_within(&mut command, Some(ADB_LIMIT))?
@@ -21,7 +48,7 @@ impl Emulator {
 }
 
 /// Restores the emulator's display size however the check ends.
-struct Size<'a> {
+pub(super) struct Size<'a> {
     emulator: &'a Emulator,
     previous: String,
 }
@@ -39,16 +66,7 @@ pub(super) fn check(c: &Case) -> Result<Value> {
     let fixture = env::current_dir()?.join("fixtures/android-compose");
     let spec = read(fixture.join("dui.json"))?;
     let package = string(&spec["package"]);
-    let emulator = Emulator {
-        adb: env::var_os("DUI_ADB").unwrap_or_else(|| "adb".into()),
-        serial: env::var("ANDROID_SERIAL").map_err(
-            |_| "Set ANDROID_SERIAL to a disposable emulator with the Compose fixture installed.",
-        )?,
-    };
-    ensure!(
-        emulator.call(&["shell", "getprop", "ro.kernel.qemu"])? == "1",
-        "Select an emulator."
-    );
+    let emulator = Emulator::selected("the Compose fixture")?;
     ensure!(
         emulator
             .call(&["shell", "pm", "path", package])?
@@ -62,11 +80,7 @@ pub(super) fn check(c: &Case) -> Result<Value> {
         .keep();
     println!("Compose captures: {}", captures.display());
     let manifest = captures.join("dui.json");
-    let size = emulator.call(&["shell", "wm", "size"])?;
-    let _restore = Size {
-        emulator: &emulator,
-        previous: override_size(&size).unwrap_or("reset").to_owned(),
-    };
+    let _restore = emulator.keep_size()?;
     let height = spec["height"].as_u64().ok_or("missing fixture height")?;
     let capture = |width: u64, phase: &str| -> Result<Controls> {
         let directory = captures.join(format!("{width}-{phase}"));

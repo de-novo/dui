@@ -1,10 +1,8 @@
 //! Explicit verification only. Never invoked by the viewer or mapping paths.
 #![deny(clippy::unwrap_used, clippy::wildcard_enum_match_arm)]
-#[path = "../../../../adapters/render-gpui/tools/real-apps/src/chrome.rs"]
-pub mod chrome;
 mod selectors;
 mod text;
-use chrome::Chrome;
+use dui_chromium::Chrome;
 use serde_json::{Value, json};
 use std::{
     env,
@@ -36,23 +34,6 @@ fn arguments(mut args: impl Iterator<Item = String>) -> Option<(String, PathBuf,
     Some((mode, cases?, out?))
 }
 
-fn browser() -> Result<String> {
-    env::var("DUI_CHROMIUM")
-        .into_iter()
-        .chain(
-            [
-                "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
-                "/usr/bin/google-chrome",
-                "/usr/bin/chromium",
-                "/usr/bin/chromium-browser",
-            ]
-            .into_iter()
-            .map(String::from),
-        )
-        .find(|s| Path::new(s).is_file())
-        .ok_or_else(|| "Chrome/Chromium binary not found; set DUI_CHROMIUM".into())
-}
-
 struct Page {
     chrome: Chrome,
     tab: String,
@@ -62,18 +43,14 @@ impl Page {
     fn open(binary: &str) -> Result<Self> {
         let mut chrome = Chrome::start(
             binary,
-            &["--disable-gpu", "--disable-dev-shm-usage", "--no-sandbox"],
+            &[
+                "--disable-gpu",
+                "--disable-dev-shm-usage",
+                "--no-sandbox",
+                "--hide-scrollbars",
+            ],
         )?;
-        let target = chrome.call(None, "Target.createTarget", json!({"url":"about:blank"}))?;
-        let attached = chrome.call(
-            None,
-            "Target.attachToTarget",
-            json!({"targetId":target["targetId"],"flatten":true}),
-        )?;
-        let tab = attached["sessionId"]
-            .as_str()
-            .ok_or("missing tab session")?
-            .to_owned();
+        let tab = chrome.open_tab()?;
         Ok(Self { chrome, tab })
     }
 
@@ -91,7 +68,7 @@ impl Page {
 
 fn run(mode: &str, cases: &Path, out: &Path) -> Result {
     if mode == "selectors" {
-        return selectors::measure(&mut Page::open(&browser()?)?, cases, out);
+        return selectors::measure(&mut Page::open(&dui_chromium::installed()?)?, cases, out);
     }
     let inputs: Value = serde_json::from_slice(&fs::read(cases)?)?;
     let plan = text::Plan::new(
@@ -99,7 +76,7 @@ fn run(mode: &str, cases: &Path, out: &Path) -> Result {
         &inputs,
         cases.parent().ok_or("missing fixture directory")?,
     )?;
-    let binary = browser()?;
+    let binary = dui_chromium::installed()?;
     let mut page = Page::open(&binary)?;
     let result = plan.measure(&mut page, &binary)?;
     fs::write(out, format!("{}\n", serde_json::to_string_pretty(&result)?))?;

@@ -1,6 +1,8 @@
 //! JavaScript MIME types shared by classic scripts, module responses and
 //! dedicated workers. DOM values can be longer than the CSS token buffer.
 use super::utf16;
+#[path = "script/source_map.rs"]
+mod source_map;
 pub const MODULES: [&str; 4] = ["", "javascript", "json", "css"];
 
 // https://mimesniff.spec.whatwg.org/#javascript-mime-type

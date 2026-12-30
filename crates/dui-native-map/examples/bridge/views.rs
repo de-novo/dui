@@ -76,7 +76,7 @@ impl Request {
     }
 }
 #[cfg(any(test, target_arch = "wasm32"))]
-fn projection(
+pub(super) fn projection(
     empty: bool,
     model: bool,
     content: bool,
@@ -98,7 +98,7 @@ fn projection(
     }
 }
 #[cfg(any(test, target_arch = "wasm32"))]
-fn stroke(paint: bool, width: bool) -> &'static str {
+pub(super) fn stroke(paint: bool, width: bool) -> &'static str {
     if paint {
         "paint"
     } else if width {

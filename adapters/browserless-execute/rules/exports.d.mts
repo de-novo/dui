@@ -1222,6 +1222,21 @@ export interface Rules {
   dui_sign_outcome(taken: number, asked: boolean, stored: boolean): number;
   dui_sign_password(): void;
   dui_sign_taken(submitted: boolean, prevented: boolean): number;
+  dui_source_answer(): number;
+  dui_source_map_decode(): number;
+  dui_source_map_find(map: number, line: number, column: number): number;
+  dui_source_map_input(length: number): number;
+  dui_source_own(project: number): number;
+  dui_source_path(index: number, root: number, source: number, map: number): number;
+  dui_source_provenance(
+    marker: number,
+    shipped: boolean,
+    document: boolean,
+    written: boolean,
+    original: boolean,
+    generated: boolean,
+    created: boolean,
+  ): number;
   dui_startup_begin(input: number): number;
   dui_startup_next(answer: number): number;
   dui_storage_cookie(start: number): number;
