@@ -272,6 +272,26 @@ export function installObservers(page: Page) {
   });
 }
 
+type Unparsed = { handle: MutationObserver; callback: MutationCallback };
+const unparsed: Unparsed[] = [];
+
+/** Runs `change`, a step of the parser. No observer of `scriptObserver` hears of it. */
+export function withoutParserRecords(change: () => void) {
+  for (const { handle, callback } of unparsed) {
+    const records = handle.takeRecords();
+    if (records.length) callback(records, handle);
+  }
+  change();
+  for (const { handle } of unparsed) handle.takeRecords();
+}
+
+/** Observes what scripts do with the document. The nodes that the parser inserts are no news. */
+export function scriptObserver(page: Page, callback: MutationCallback): MutationObserver {
+  const handle = hostObserver(page, callback);
+  unparsed.push({ handle, callback });
+  return handle;
+}
+
 export function hostObserver(page: Page, callback: MutationCallback): MutationObserver {
   // A monitor may start after an application has replaced the public
   // prototype, e.g. when a shadow root is attached. Keep the IDL methods

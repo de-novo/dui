@@ -1,6 +1,6 @@
 import { rules, putUnits, resourceResult, networkRules } from "../worker-rules.mts";
 // Link relations: the supported tokens, and preload and prefetch links answered from the build.
-import { hostObserver } from "../host/observers.mts";
+import { scriptObserver } from "../host/observers.mts";
 import { statSync } from "node:fs";
 // @ts-expect-error jsdom does not declare its Web IDL registry.
 import idlUtils from "jsdom/lib/generated/idl/utils.js";
@@ -44,7 +44,7 @@ export function installReferenceRelTokens() {
 // Stylesheet links are not handled here: jsdom fetches them through
 // `localResourceInterceptor` and fires `load` or `error` from that fetch's outcome.
 export function installLinkResources() {
-  const resourceObserver = hostObserver(window, (records) => {
+  const resourceObserver = scriptObserver(window, (records) => {
     for (const record of records) {
       for (const node of record.addedNodes) {
         if (!isElement(node) || node.localName !== "link") continue;

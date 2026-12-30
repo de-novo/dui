@@ -1,5 +1,5 @@
 // Resources of SVG image and use elements.
-import { hostObserver } from '../host/observers.mts';
+import { scriptObserver } from '../host/observers.mts';
 import { imageResponseDecision } from '../remote-rules.mjs';
 import { readArtifact, servedContentType } from '../host/artifacts.mjs';
 import { isElement } from '../host/node-type.mts';
@@ -127,7 +127,7 @@ function scanExternalResources(rootNode) {
   if (rootNode.querySelectorAll) for (const element of rootNode.querySelectorAll('image,use')) processExternalResource(element);
 }
 export function installExternalResources() {
-  const externalResourceObserver = hostObserver(window, (records) => {
+  const externalResourceObserver = scriptObserver(window, (records) => {
     for (const record of records) {
       if (record.type === 'attributes') processExternalResource(record.target);
       for (const node of record.addedNodes ?? []) scanExternalResources(node);

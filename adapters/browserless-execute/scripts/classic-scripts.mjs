@@ -1,5 +1,5 @@
 // Classic scripts of the document, inline and external.
-import { hostObserver } from '../host/observers.mts';
+import { scriptObserver } from '../host/observers.mts';
 import { lstatSync, realpathSync } from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
@@ -131,7 +131,7 @@ function insertModuleScript(script) {
   runInsertedScript(script, () => runInsertedModule(script));
 }
 export function installScriptObserver() {
-  const scriptObserver = hostObserver(window, (records) => {
+  const observer = scriptObserver(window, (records) => {
     const added = [];
     for (const record of records) {
       for (const node of record.addedNodes) {
@@ -152,5 +152,5 @@ export function installScriptObserver() {
       } else executeInlineScript(script);
     }
   });
-  scriptObserver.observe(window.document, { childList: true, subtree: true });
+  observer.observe(window.document, { childList: true, subtree: true });
 }

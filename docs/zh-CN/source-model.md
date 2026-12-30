@@ -272,7 +272,7 @@ v1 可选字段 `builtCssCascade.keyframes[].unconditionalStartTranslation` 记�
 
 在静态 HTML 中，解析器插入的经典脚本以该脚本之前、非惰性标记中的第一个 `<base href>` 为基准解析 `src`。后面的基准地址不影响先前的请求。文档 URL 仍决定源和路由。如果先执行的脚本在文件加载前更改了解析后的 URL，查看器会保留带标记的静态回退视图。文件缺失时不会在 `dist/` 下再次查找。
 
-每种执行模式都在解析完成的 DOM 和可用的本地样式表上按 [HTML 标准顺序](https://html.spec.whatwg.org/multipage/parsing.html#the-end)运行同一个文档生命周期。阻塞解析器的经典脚本在 `loading` 状态下按文档顺序执行，每个脚本之后先排空其微任务，外部文件还会触发脚本元素的 `load` 事件。内联经典脚本的调度属性仍然无效。随后就绪状态随 `readystatechange` 变为 `interactive`，延迟经典脚本与模块脚本在同一个保持文档顺序的队列中执行，每个脚本的微任务排空后才执行下一个。`DOMContentLoaded` 在 `interactive` 状态下派发。异步脚本在此之后、就绪状态变为 `complete` 之前按文档顺序执行；随后窗口收到 `load` 和 `persisted: false` 的 `pageshow`。该过程只在完整树上重现就绪状态，不模拟流式解析，也不在脚本之间推进虚拟计时器；异步脚本的文档顺序是对标准所允许的并发获取行为的确定性处理。执行报告以 `lifecycle.phases` 和 `lifecycle.events` 记录生命周期，静态文档验证要求该证据。报告中的 `executedDeferredScriptCount` 计入外部脚本总数。外部经典脚本含 `async`、延迟脚本与显式引导脚本并存、待处理请求发生变化、完整性或 UTF-8 校验失败时，保留带标记的静态回退视图。脚本执行本身不能证明生成元素的身份。
+每种执行模式都使用可用的本地样式表，按 [HTML 标准顺序](https://html.spec.whatwg.org/multipage/parsing.html#the-end)运行同一个文档生命周期。文档先完整解析。阻塞解析器的经典脚本在 `loading` 状态下按文档顺序执行，并且只能看到[自己结束标签之前的内容](https://html.spec.whatwg.org/multipage/parsing.html#parsing-main-incdata)：worker 先取出脚本之后的节点，脚本结束后再把相同的节点追加到解析器原先放置它们的元素中，样式表和框架不会因此重新加载。每个脚本之后先排空其微任务，外部文件还会触发脚本元素的 `load` 事件。内联经典脚本的调度属性仍然无效。随后就绪状态随 `readystatechange` 变为 `interactive`，延迟经典脚本与模块脚本在同一个保持文档顺序的队列中执行，每个脚本的微任务排空后才执行下一个。`DOMContentLoaded` 在 `interactive` 状态下派发。异步脚本在此之后、就绪状态变为 `complete` 之前按文档顺序执行；随后窗口收到 `load` 和 `persisted: false` 的 `pageshow`。延迟、模块和异步脚本能看到整个文档。脚本之间不推进虚拟计时器；异步脚本的文档顺序是对标准所允许的并发获取行为的确定性处理。执行报告以 `lifecycle.phases` 和 `lifecycle.events` 记录生命周期，静态文档验证要求该证据。报告中的 `executedDeferredScriptCount` 计入外部脚本总数。外部经典脚本含 `async`、延迟脚本与显式引导脚本并存、待处理请求发生变化、完整性或 UTF-8 校验失败时，保留带标记的静态回退视图。脚本执行本身不能证明生成元素的身份。
 
 仅含同步经典脚本、没有显式引导脚本或独立入口的静态文档也按相同顺序进入就绪状态，此时延迟队列为空。工作进程在执行下一个脚本前处理完当前脚本的微任务。外部脚本的 `load` 事件先于文档就绪。工作进程在执行前再次检查待处理的脚本请求。
 
@@ -359,7 +359,7 @@ HTML 中重复的 `data-*` 属性保留首个值和 `html-parse-recovered` 诊�
 
 当 `tr` 或 `col` 直接出现在 HTML `table` 下时，解析器在首个子元素前插入省略的 `tbody` 或 `colgroup`。连续的同级元素共享该分组。分组的起始标签长度为 0。分组与首个子元素的字节位置相同，但模型 ID 不同。CSS 选择器和执行路径都会识别该分组。显式分组保持不变。若表格内容需要移位，文档仍被视为不完整。
 
-[`fixtures/document-structure`](../../fixtures/document-structure) 中的小型应用为上述每种文档结构情况提供一个页面，并为 `base`、脚本顺序、没有 body 的页面、被截断的文件和重复的 `src` 各提供一个页面。`cargo run --locked -p dui-check --example document-structure -- --chrome` 在 390×844 和 1440×920 下分别用 dui 和 Chrome 运行每个页面，并比较脚本运行前的元素、每个脚本看到的文档以及加载后的文档。不带 `--chrome` 时，只检查 dui 运行哪些页面以及其余页面的原因。已知差异有一处：dui 的脚本已能看到位于它之后的元素（[#2812](https://github.com/de-novo/dui/issues/2812)）。该差异消失时示例会失败，以便删除对应条目。
+[`fixtures/document-structure`](../../fixtures/document-structure) 中的小型应用为上述每种文档结构情况提供一个页面，并为 `base`、脚本顺序、没有 body 的页面、被截断的文件和重复的 `src` 各提供一个页面。`cargo run --locked -p dui-check --example document-structure -- --chrome` 在 390×844 和 1440×920 下分别用 dui 和 Chrome 运行每个页面，并比较脚本运行前的元素、每个脚本看到的文档以及加载后的文档。不带 `--chrome` 时，只检查 dui 运行哪些页面以及其余页面的原因。
 
 ```mermaid
 flowchart LR

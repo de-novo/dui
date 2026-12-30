@@ -18,6 +18,7 @@ import {
 } from './classic-scripts.mjs';
 import { isImportMap, takeImportMap } from './document-import-map.mts';
 import { instantiateInlineDocumentModule } from './document-modules.mts';
+import { parseRest, parseTo } from './parser-position.mts';
 import { instantiateModule, linkInlineModule, linkModule, moduleRecords } from './module-graph.mjs';
 
 // The sandbox finishes loading the shipped DOM and local CSS before guest
@@ -26,7 +27,8 @@ import { instantiateModule, linkInlineModule, linkModule, moduleRecords } from '
 // scripts share one document-ordered queue at `interactive`, and readiness
 // then progresses through DOMContentLoaded, `complete`, window load and
 // pageshow. Each task boundary drains guest microtasks without advancing
-// virtual timers. The parser is not streamed: an asynchronous script runs in
+// virtual timers. A parser-blocking script finds only what stands before its
+// end (`parser-position.mts`). An asynchronous script runs in
 // document order after DOMContentLoaded, before the load event.
 export const lifecycleEvidence = { phases: [], events: [] };
 const lifecycleScriptAttributes = ['src', 'type', 'async', 'defer', 'nomodule', 'crossorigin',
@@ -216,9 +218,14 @@ export async function executeDocumentLifecycle(plan) {
     for (const entry of plan.entries) {
       if (entry.kind === 'importmap') takeImportMap(entry.script);
       if (entry.kind === 'classic' && entry.scheduling === 'parser') {
+        parseTo(entry.script);
+        // Observers of the page hear of the new nodes before the script runs:
+        // https://html.spec.whatwg.org/multipage/parsing.html#parsing-main-incdata
+        await hostTaskBoundary();
         if (!await executeClassicEntry(plan, entry)) return;
       }
     }
+    parseRest();
     readiness.setPhase('interactive');
     readiness.dispatch(doc, 'document', 'readystatechange', new window.Event('readystatechange'));
     await hostTaskBoundary();
@@ -238,6 +245,7 @@ export async function executeDocumentLifecycle(plan) {
       { persisted: false });
     await hostTaskBoundary();
   } finally {
+    parseRest();
     readiness.restore();
   }
 }

@@ -6,7 +6,7 @@ use serde_json::Value;
 use std::{fs, path::Path, process::Command};
 
 /// What each page shows after its scripts, as Chrome has it, or why the page stays static.
-const PAGES: [(&str, Result<[&str; 3], &str>); 9] = [
+const PAGES: [(&str, Result<[&str; 3], &str>); 10] = [
     (
         "charset-first",
         Ok(["order: ", "state: loading", "folder: /"]),
@@ -23,10 +23,18 @@ const PAGES: [(&str, Result<[&str; 3], &str>); 9] = [
         "base-first",
         Ok(["order: ", "state: loading", "folder: /shared/"]),
     ),
-    // The rest of what the first script finds here differs from Chrome (#2812).
+    // The first script finds nothing of what stands behind it, the second one the `base`.
     (
         "base-after-script",
-        Ok(["order: ", "state: loading", "folder: /shared/"]),
+        Ok(["folder: /", "script: /site.js", "script: /shared/site.js"]),
+    ),
+    (
+        "script-inside",
+        Ok([
+            "order: head without body: true",
+            "state: loading",
+            "script: /site.js",
+        ]),
     ),
     (
         "script-order",

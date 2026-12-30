@@ -541,6 +541,7 @@ fn static_document_recorded_scripts_require_exact_public_anonymous_inputs() {
 #[test]
 fn static_document_recorded_scripts_never_follow_mutated_requests() {
     let url = "https://assets.invalid/lib.js";
+    // No script finds the one behind it. An observer hears of it before it runs.
     for change in [
         "s.remove()",
         "s.src='./site.js'",
@@ -553,7 +554,7 @@ fn static_document_recorded_scripts_never_follow_mutated_requests() {
         let code = b"window.changed=true";
         let digest = base64::engine::general_purpose::STANDARD.encode(Sha256::digest(code));
         let tags = format!(
-            r#"<script>const s=document.querySelector('#external');{change}</script><script id="external" src="{url}" crossorigin="anonymous" integrity="sha256-{digest}"></script>"#
+            r#"<script>new MutationObserver(()=>{{const s=document.querySelector('#external');if(s){{{change}}}}}).observe(document,{{childList:true,subtree:true}})</script><script id="external" src="{url}" crossorigin="anonymous" integrity="sha256-{digest}"></script>"#
         );
         write_static_fixture(root.path(), "throw Error('substituted')", &tags);
         script_record(root.path(), url, code);

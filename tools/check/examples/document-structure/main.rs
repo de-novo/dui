@@ -25,12 +25,13 @@ type Result<T = ()> = std::result::Result<T, Box<dyn std::error::Error>>;
 const SIZES: [(u32, u32); 2] = [(390, 844), (1440, 920)];
 const UNREADABLE: &str = "cannot parse HTML document completely";
 /// Every page, with the reason of dui when it keeps the static preview.
-const PAGES: [(&str, Option<&str>); 9] = [
+const PAGES: [(&str, Option<&str>); 10] = [
     ("charset-first", None),
     ("tags-left-out", None),
     ("repeated-tags", None),
     ("base-first", None),
     ("base-after-script", None),
+    ("script-inside", None),
     ("script-order", None),
     (
         "head-only",
@@ -42,10 +43,7 @@ const PAGES: [(&str, Option<&str>); 9] = [
 
 /// Pages whose document after loading is known to differ from Chrome, with the issue. An entry
 /// goes when the difference is gone.
-const KNOWN: [(&str, &str); 1] = [(
-    "base-after-script",
-    "https://github.com/de-novo/dui/issues/2812",
-)];
+const KNOWN: [(&str, &str); 0] = [];
 
 /// The elements below `node` with their attributes, as `outline` of the pages writes them.
 const OUTLINE: &str = r#"(() => {
