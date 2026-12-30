@@ -1,4 +1,4 @@
-//! Row inputs from src/cell-rows/{boxes,motion,depth}.ts. Each named scene holds the children
+//! Row inputs from src/cell-rows/{boxes,motion,depth,vector}.ts. Each named scene holds the children
 //! of the common stage, before adding the parent, contrast or tested declaration.
 use super::fixture::{
     color, keyword, location, model, px, region_equal, source, stage, standard_spec, text,
@@ -18,8 +18,12 @@ static MOTION: LazyLock<Value> =
 
 static DEPTH: LazyLock<Value> =
     LazyLock::new(|| serde_json::from_str(include_str!("depth.json")).expect("depth row inputs"));
+#[path = "vector.rs"]
+mod vector;
+static VECTOR: LazyLock<Value> =
+    LazyLock::new(|| serde_json::from_str(include_str!("vector.json")).expect("vector row inputs"));
 fn table(p: &str) -> Option<&'static Value> {
-    [&*BOXES, &*MOTION, &*DEPTH]
+    [&*BOXES, &*MOTION, &*DEPTH, &*VECTOR]
         .into_iter()
         .find(|table| table["rows"].get(p).is_some())
 }
@@ -37,6 +41,9 @@ fn amount(p: &str, row: &Value, u: &str) -> f64 {
         && let Some(factor) = box_css::factor(u)
     {
         return 6. / factor;
+    }
+    if row["viewport"] == true && (u.contains('v') || u.starts_with("cq")) {
+        return 1.;
     }
     if row["small"] == true {
         return small_length(u);
@@ -90,7 +97,16 @@ fn pair(p: &str, row: &Value, input: &Value) -> Result<(Value, Value)> {
                 "clipShape" => values::clip_shape(word(&input["shape"]))?,
                 _ => return Err(format!("unsupported {p} input {input}").into()),
             };
-            let other = if &test == sample { contrast } else { sample };
+            let other = if let Some(v) = input["keyword"]
+                .as_str()
+                .and_then(|k| row["keywords"].get(k))
+            {
+                v
+            } else if &test == sample {
+                contrast
+            } else {
+                sample
+            };
             (test, other.clone())
         }
     })
@@ -106,6 +122,11 @@ impl Scene<'_> {
     fn build(&self, node: &Value, id: &str) -> Value {
         let tag = node["tag"].as_str().unwrap_or("div");
         let mut out = json!({"kind":"element","id":id,"tag":tag,"location":location()});
+        if let Some(props) = node["props"].as_object() {
+            for (k, v) in props {
+                out["props"][k] = json!({"kind":"literal","value":v});
+            }
+        }
         let mut style = vec![];
         let mut append = |p: &str, v: &Value| {
             style.push(json!({"property":p,"value":v,"from":source(&format!("{p}: fixture"))}))
@@ -175,7 +196,15 @@ impl Scene<'_> {
         }
         let mut declarations = vec![];
         for (p, v) in pairs {
-            if DEPTH["rows"].get(p).is_some() || p == "transform" {
+            if VECTOR["rows"].get(p).is_some()
+                || matches!(
+                    p,
+                    "fillPaint" | "strokePaint" | "transformOriginX" | "transformOriginY"
+                )
+                || (p == "transform" && v["operations"][0]["rotate"].is_object())
+            {
+                vector::write(p, v, &values, &mut declarations)?;
+            } else if DEPTH["rows"].get(p).is_some() || p == "transform" {
                 declarations.push(depth_css(p, v, &values)?);
             } else if MOTION["rows"].get(p).is_some() {
                 motion_css(p, v, &values, &mut declarations)?;
@@ -185,7 +214,8 @@ impl Scene<'_> {
         }
         let tag = word(&node["tag"]);
         let mut html = format!(
-            "<{tag} style=\"{}\">",
+            "<{tag}{} style=\"{}\">",
+            vector::attributes(node, &values),
             declarations.join("; ").replace('"', "&quot;")
         );
         for child in node["children"].as_array().into_iter().flatten() {
@@ -218,13 +248,18 @@ pub(super) fn draw(cell: &Value) -> Result<Value> {
         equal["tolerance"] = json!(0);
         differ["minDifferentPixels"] = row["min"].clone();
     }
-    let mut spec = standard_spec(
-        id,
-        &scene.html(&root, &Value::Null, false)?,
-        &scene.html(&root, &Value::Null, true)?,
-        &[equal, differ],
-        &[],
-    );
+    let html = |baseline| -> Result<String> {
+        let mut output = scene.html(&root, &Value::Null, baseline)?;
+        if VECTOR["rows"].get(p).is_some() {
+            vector::scope(
+                &root,
+                &mut output,
+                if baseline { "baseline" } else { "reference" },
+            );
+        }
+        Ok(output)
+    };
+    let mut spec = standard_spec(id, &html(false)?, &html(true)?, &[equal, differ], &[]);
     if DEPTH["rows"].get(p).is_some() {
         spec["capture"] = json!({"stagesInTurn":true});
     }
