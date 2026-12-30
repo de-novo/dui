@@ -6,6 +6,7 @@ use crate::{
     served_documents,
     served_inputs::{ServedInput, ServedInputs, ask, digest},
     served_texts::{PackedText, ServedTexts, as_before, imported},
+    served_words::{Variation, variation},
 };
 use std::{
     collections::{BTreeMap, BTreeSet},
@@ -31,7 +32,13 @@ pub(crate) struct ServedAnswers {
     naming_refused: BTreeSet<(ServedInput, String)>,
     /// Digests of an older text that differs in one stylesheet only.
     restyled: BTreeMap<(ServedInput, String), Arc<Restyle>>,
+    /// Of a document that the server writes anew for each request, the digests of an older text
+    /// that differs in more than that, or for which nobody can tell.
+    pub(crate) varied: Varied,
 }
+
+/// How the documents that `now` leaves out differ from the texts with these digests.
+pub(crate) type Varied = BTreeMap<(ServedInput, String), Variation>;
 
 /// A difference that needs no new execution.
 pub(crate) enum Harmless {
@@ -93,6 +100,12 @@ pub(crate) struct ServedChanges {
 pub(crate) struct SharedTexts(Arc<Mutex<ServedTexts>>);
 
 impl SharedTexts {
+    /// Keeps the document that a screen loaded. Its digest never comes back when the server writes
+    /// it anew for each request.
+    pub(crate) fn keep_loaded(&self, (digest, text): (String, PackedText)) {
+        self.lock().keep_loaded(digest, text);
+    }
+
     fn lock(&self) -> MutexGuard<'_, ServedTexts> {
         self.0.lock().unwrap_or_else(PoisonError::into_inner)
     }
@@ -108,8 +121,9 @@ impl ServedChanges {
 
     /// Asks the server for everything in `recorded` again; nothing when it does not answer. The
     /// shown page has the stylesheets `sheets` by now. An address that gets two different answers
-    /// in a row is left out: its text belongs to the request and not to the source. `first` gets
-    /// the answers as soon as they are there.
+    /// in a row is left out: its text belongs to the request and not to the source. What else a
+    /// document of that kind says is compared word for word. `first` gets the answers as soon as
+    /// they are there.
     pub(crate) fn look(
         &mut self,
         origin: &Url,
@@ -126,6 +140,7 @@ impl ServedChanges {
             .map(|(input, _)| input.clone())
             .collect();
         let again = self.answers(origin, changed)?;
+        let varied = self.varied(recorded, &now, &again);
         now.retain(|input, answer| again.get(input).is_none_or(|again| again == answer));
         self.texts.lock().retain(|digest| {
             let known = |answer: &Option<String>| answer.as_deref() == Some(digest);
@@ -133,10 +148,37 @@ impl ServedChanges {
         });
         let mut answers = ServedAnswers {
             now,
+            varied,
             ..ServedAnswers::default()
         };
         self.prove(origin, recorded, &again, &mut answers)?;
         Some(answers)
+    }
+
+    /// Compares the documents that got two different answers with those that the screens loaded.
+    fn varied(&self, recorded: &Recorded, now: &ServedInputs, again: &ServedInputs) -> Varied {
+        let mut varied = Varied::new();
+        for (input, again) in again.iter().filter(|(input, _)| input.is_document()) {
+            let (Some(Some(now)), Some(again)) = (now.get(input), again) else {
+                continue;
+            };
+            if now == again {
+                continue;
+            }
+            let text = |digest: &str| self.texts.lock().text(digest);
+            let answers = text(now).zip(text(again));
+            for before in recorded[input].iter().flatten() {
+                let loaded = text(before);
+                let variation = match (&loaded, &answers) {
+                    (Some(loaded), Some((now, again))) => variation(loaded, now, again),
+                    (None, _) | (_, None) => Variation::Unknown,
+                };
+                if variation != Variation::Request {
+                    varied.insert((input.clone(), before.clone()), variation);
+                }
+            }
+        }
+        varied
     }
 
     /// Which of the `changed` answers are another program than the one that the page `loaded`. A

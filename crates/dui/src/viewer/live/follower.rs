@@ -495,6 +495,9 @@ impl<'a> Follower<'a> {
                 state.screens.confirm(self.screen, state.revision);
             }
             Update::Picture(mut outcome, sheets) => {
+                if let Some(document) = outcome.document.take() {
+                    self.inner.texts.keep_loaded(document);
+                }
                 self.found.last = Some(Ended::of(&outcome));
                 self.loaded.extend(outcome.inputs.clone());
                 if outcome.picture.is_ok() {

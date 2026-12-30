@@ -70,6 +70,11 @@ impl ServedPage {
         })
     }
 
+    /// What the server answered.
+    pub(crate) fn text(&self) -> Option<Vec<u8>> {
+        fs::read(&self.html).ok()
+    }
+
     /// Makes the page the document that `options` execute.
     pub(crate) fn select(&self, options: &mut ExecuteOptions) {
         options.enabled = true;

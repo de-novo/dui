@@ -22,6 +22,15 @@ pub(crate) struct SaveWatch {
     files: ProjectFiles,
     looked: Instant,
     save: Option<Save>,
+    /// Between which looks the last save came, whoever heard of it.
+    last: Option<Saved>,
+}
+
+/// When a file was saved, as far as a look now and then can tell.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(crate) struct Saved {
+    pub(crate) after: Instant,
+    pub(crate) before: Instant,
 }
 
 /// A saved file that the page did not hear of.
@@ -64,12 +73,17 @@ impl SaveWatch {
             root,
             looked: now,
             save: None,
+            last: None,
         })
     }
 
     /// The file that the page did not hear of and that its picture does not have.
     pub(crate) fn look(&mut self, now: Instant, shown: Shown) -> Option<Unheard> {
         if let Some(file) = self.files.newest_save(&self.root) {
+            self.last = Some(Saved {
+                after: self.looked,
+                before: now,
+            });
             self.save = Some(Save {
                 file,
                 seen: now,
@@ -88,6 +102,10 @@ impl SaveWatch {
             return Some(Unheard::Opening(save.file.clone()));
         }
         (now.duration_since(save.waits) >= PATIENCE).then(|| Unheard::Silent(save.file.clone()))
+    }
+
+    pub(crate) fn last(&self) -> Option<Saved> {
+        self.last
     }
 
     /// One line about `file`, for a page of the application in `project` that loaded `urls`.

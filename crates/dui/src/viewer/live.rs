@@ -21,6 +21,8 @@ pub(super) use screens::ScreenSource;
 use crate::{
     served_changes::SharedTexts,
     served_inputs::{ServedInput, ServedInputs},
+    served_texts::PackedText,
+    silent_save::Saved,
 };
 use dui_ports::Words;
 use kept::Restylable;
@@ -177,6 +179,10 @@ struct Outcome {
     refused: Vec<ServedInput>,
     /// The scripts that its errors came from.
     failed: Vec<ServedInput>,
+    /// The document that it was made of, by its digest.
+    document: Option<(String, PackedText)>,
+    /// The server was asked for all of it after this.
+    began: Instant,
     /// The page, when it was loaded once and closed.
     kept: Option<Arc<dyn Restylable>>,
 }
@@ -471,8 +477,15 @@ impl LiveState {
             self.last_word = Some(now);
             if is_news {
                 self.last_news = Some(now);
+                self.screens.server_answered(now);
             }
         }
+    }
+
+    /// A file of the project was saved. The word of the server about it can have come before.
+    fn saved(&mut self, saved: Option<Saved>) {
+        self.screens
+            .saved(&self.shown, saved, self.last_news, self.revision);
     }
 
     /// The page listens from now on, or opens again for a save. What was saved before that, nobody

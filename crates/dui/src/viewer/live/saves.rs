@@ -1,4 +1,5 @@
-//! Names a saved file that the shown page did not hear of, beside the pictures.
+//! Names a saved file that the shown page did not hear of, beside the pictures, and says when a
+//! file was saved: only then a screen can be old that nobody can compare with the server.
 
 use super::{Inner, Openness, ended, screens::Note};
 use crate::silent_save::{LOOK, SaveWatch, Shown, Unheard};
@@ -15,6 +16,7 @@ pub(super) fn start(inner: &Arc<Inner>, cancel: &Arc<AtomicBool>) {
         let Some(mut watch) = SaveWatch::open(&session.source_root(), Instant::now()) else {
             return;
         };
+        let mut last = None;
         while !ended(&cancel) {
             thread::sleep(LOOK);
             let Some((page, shown, loaded)) = inner.lock().map(|state| {
@@ -29,6 +31,10 @@ pub(super) fn start(inner: &Arc<Inner>, cancel: &Arc<AtomicBool>) {
                 return;
             };
             let unheard = watch.look(Instant::now(), page);
+            if watch.last() != last {
+                last = watch.last();
+                inner.change(&cancel, |state| state.saved(last));
+            }
             let note = unheard.map(|unheard| match unheard {
                 Unheard::Opening(file) => Note::Opening(format!(
                     "{file} was saved. What it changes shows as soon as the screen is open."

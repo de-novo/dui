@@ -217,8 +217,12 @@ fn load_next(inner: &Inner, loader: usize, cancel: &AtomicBool) -> bool {
             });
         }
         Job::Load => {
-            let outcome = page::load(inner, &screen, &flag);
+            let mut outcome = page::load(inner, &screen, &flag);
+            let document = outcome.document.take();
             inner.change(&flag, |state| {
+                if let Some(document) = document {
+                    inner.texts.keep_loaded(document);
+                }
                 state.taken.remove(&screen);
                 if is_shown(state)
                     || !state.screens.contains(&screen)
@@ -274,6 +278,8 @@ mod tests {
             inputs: inputs("/bad.js", None),
             refused: Vec::new(),
             failed: Vec::new(),
+            document: None,
+            began: Instant::now(),
             kept: None,
         };
         state.screens.finish("shown", outcome, 2);

@@ -53,6 +53,7 @@ mod served_documents;
 mod served_inputs;
 mod served_page;
 mod served_texts;
+mod served_words;
 mod server_contracts;
 mod session_state;
 mod silent_save;

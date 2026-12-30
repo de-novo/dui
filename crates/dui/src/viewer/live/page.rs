@@ -12,8 +12,9 @@ use crate::{
         PreparedExpansion, ServedStep, StaysOpen,
     },
     restyle::{Restyle, SheetSwaps},
-    served_inputs::{ServedFacts, ServedInputs},
+    served_inputs::{ServedFacts, ServedInputs, digest},
     served_page::ServedPage,
+    served_texts::PackedText,
     viewer::{
         executed_card::{executed_card, expansion_request},
         execution::ExecutionWork,
@@ -277,6 +278,7 @@ fn after_the_end(inner: &Inner, screen: &str, last: Option<Ended>, cancel: &Atom
 /// Loads the page of `screen` once.
 pub(super) fn load(inner: &Inner, screen: &str, cancel: &Arc<AtomicBool>) -> Outcome {
     let mut end = None;
+    let began = Instant::now();
     let loaded = inner.source.work(screen, &inner.frame).and_then(|work| {
         let page = Page::open(&inner.common.origin, work, cancel)?;
         let request = page.request();
@@ -302,6 +304,8 @@ pub(super) fn load(inner: &Inner, screen: &str, cancel: &Arc<AtomicBool>) -> Out
             inputs: ServedInputs::default(),
             refused: Vec::new(),
             failed: Vec::new(),
+            document: None,
+            began,
             kept: None,
         },
         |(outcome, _)| outcome,
@@ -355,6 +359,9 @@ struct Page {
     inputs: Option<Value>,
     expand: ExpandOptions,
     execute: ExecuteOptions,
+    /// What the server answered for the page itself, by its digest.
+    document: Option<(String, PackedText)>,
+    began: Instant,
     /// The results name files in the folder of the page.
     _served: ServedPage,
 }
@@ -371,7 +378,10 @@ impl Page {
             inputs.as_ref(),
             work.state.as_deref(),
         )?;
+        let began = Instant::now();
         let served = ServedPage::open(origin, &address, cancel)?;
+        let document = served.text();
+        let document = document.and_then(|text| Some((digest(&text), PackedText::new(&text)?)));
         let mut execute = ExecuteOptions {
             archive_navigation: true,
             needs_picture: true,
@@ -388,6 +398,8 @@ impl Page {
             inputs,
             expand,
             execute,
+            document,
+            began,
             _served: served,
         })
     }
@@ -473,6 +485,8 @@ impl Page {
             inputs: served.inputs,
             refused: served.refused,
             failed: served.failed,
+            document: self.document.clone(),
+            began: self.began,
             kept: None,
         };
         (outcome, served.sheets)
