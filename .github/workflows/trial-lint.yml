@@ -1,0 +1,13 @@
+name: Trial lint
+on: { push: { branches: ["chore/trial-lint-*"] } }
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - run: rustup update stable --no-self-update && rustup default stable
+      - run: |
+          cargo test --locked -p dui-check --example gpui-pictures
+      - if: always()
+        run: |
+          cargo clippy --locked -p dui-check --example gpui-pictures --all-targets --no-deps -- -D warnings
