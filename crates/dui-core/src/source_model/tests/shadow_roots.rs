@@ -175,8 +175,8 @@ fn a_shadow_tree_that_is_not_drawn_is_named_once_for_each_kind_of_element() {
     // What the page hides is not missing.
     let mut hidden = model.clone();
     let style = json!({"property": "display", "value": {"kind": "keyword", "value": "none"},
-        "from": {"syntax": "stylesheet", "text": "display: none"},
-        "location": reference()["components"][0]["root"]["location"]});
+        "from": {"syntax": "stylesheet", "text": "display: none",
+            "location": reference()["components"][0]["root"]["location"]}});
     host(&mut hidden).style = vec![serde_json::from_value(style).expect("style")];
     assert!(hidden.undrawn_content().is_empty());
 

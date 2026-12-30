@@ -12,7 +12,7 @@ pub(in crate::viewer) fn undrawn(model: &Value) -> Option<String> {
     if !said.iter().any(|said| said["code"] == CODE) {
         return None;
     }
-    lines(&SourceModel::from_document(model).ok()?)
+    lines(SourceModel::from_document(model))
 }
 
 /// The same for a model as the viewers get it.
@@ -21,10 +21,14 @@ pub(super) fn undrawn_in(model: &[u8]) -> Option<String> {
     if !text.contains(CODE) {
         return None;
     }
-    lines(&SourceModel::from_json(text).ok()?)
+    lines(SourceModel::from_json(text))
 }
 
-fn lines(model: &SourceModel) -> Option<String> {
+fn lines<E>(model: Result<SourceModel, E>) -> Option<String> {
+    let Ok(model) = model else {
+        // It cannot say which one, and still never counts as complete.
+        return Some("the content of an element is missing".to_owned());
+    };
     let lines = model.undrawn_content();
     (!lines.is_empty()).then(|| lines.join("\n"))
 }

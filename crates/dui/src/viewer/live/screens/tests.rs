@@ -450,10 +450,13 @@ fn a_picture_without_the_content_of_an_element_is_not_called_current() {
     let root = &mut model["components"][0]["root"];
     root["tag"] = json!("x-card");
     root["shadowRoot"] = json!({"version": 1, "mode": "open", "slotAssignment": "named",
-        "projection": "omitted"});
+        "projection": "omitted", "omittedCause": "unsupported"});
     model["diagnostics"] = json!([{"code": "shadow-root-unresolved", "message": "a card"}]);
     let missing = "<x-card>: its content is missing";
     assert_eq!(super::super::undrawn(&model).as_deref(), Some(missing));
+    // A model that nobody can read does not count as complete either.
+    let unreadable = json!({"diagnostics": model["diagnostics"]});
+    assert!(super::super::undrawn(&unreadable).is_some());
 
     let mut screens = screens();
     let mut drawn = outcome(Ok(()), &[("/b", Some("2"))]);
