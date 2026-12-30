@@ -396,7 +396,7 @@ impl Builder<'_> {
         let own_display = keyword(&style.values, sm::StyleProperty::Display)
             .or_else(|| tag.as_deref().map(default_display));
         let display = own_display.unwrap_or_else(|| default_display("div"));
-        self.child_item_context.resolve_row_basis(&mut solver);
+        self.child_item_context.resolve_basis(&mut solver);
         self.child_item_context.resolve_block_minimum(
             &mut solver,
             display,
