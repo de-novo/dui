@@ -287,6 +287,20 @@ fn a_text_has_the_same_size_as_the_first_one_of_its_page_and_as_a_further_one() 
 }
 
 #[test]
+fn a_text_that_is_read_again_and_again_is_asked_for_once() {
+    // More reads than texts that one run may ask for.
+    let report = after_the_box("for (let i = 0; i < 300; i += 1) read('a'); read('b');");
+    let widths = rectangle_widths(&report);
+    assert_eq!(widths.len(), 302);
+    assert!(
+        widths[1..301].iter().all(|width| *width == 5.439),
+        "{widths:?}"
+    );
+    assert_eq!(widths[301], 5.615);
+    assert_eq!(round_count(&report), round_count(&after_the_box("")));
+}
+
+#[test]
 fn a_text_in_a_page_that_changed_after_the_first_one_gets_a_size_of_its_own() {
     let report = after_the_box(
         "read('ab'); read('abc');
