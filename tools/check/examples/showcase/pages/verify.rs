@@ -51,6 +51,8 @@ pub(crate) fn run(args: &[String]) -> Result {
         demo: !layout,
     };
     if !layout {
+        // The files show this at once. The browser would only find it at the first link.
+        server::local(&root, "/demo/").map_err(|error| format!("Missing demo: {error}"))?;
         installer(&base)?;
     }
     if !full {
