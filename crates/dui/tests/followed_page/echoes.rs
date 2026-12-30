@@ -232,7 +232,10 @@ fn a_save_while_the_map_fills_reaches_the_screens_that_are_open_already() {
         OTHERS.iter().filter(questions).count() >= 2
     });
     wait_until("dui sees that it is old", || !shows("three notes"));
-    println!("it is no longer current after {:?}", saved.elapsed());
+    let time = saved.elapsed();
+    println!("it is no longer current after {time:?}");
+    // A save does not wait for the screens that load, as the answers to dui do.
+    assert!(time < Duration::from_secs(20), "{time:?}");
     for path in OTHERS {
         server.release(path);
     }
