@@ -31,7 +31,8 @@ pub(super) struct Found {
     pub(super) last: Option<Ended>,
     /// A save that the page has not read and will not hear of.
     pub(super) missed: Option<ServedInputs>,
-    /// What the page had loaded when it ended because the server had a newer version of some of it.
+    /// What the page had loaded when it ended because the server had a newer version of some of it,
+    /// with that version.
     pub(super) overtaken: Option<ServedInputs>,
     /// The page listened and had missed nothing.
     pub(super) is_whole: bool,
@@ -275,8 +276,12 @@ impl<'a> Follower<'a> {
                 let screen = self.screen;
                 self.change(|state| state.screens.set_computing(Some(screen), state.revision));
                 let computes = || !ended(self.generation) && !ended(self.cancel) && !ended(&over);
-                if self.start.is_none() && is_overtaken(self.inner, screen, &inputs, &computes) {
-                    self.found.overtaken = Some(inputs);
+                if self.start.is_none()
+                    && let Some(newer) = is_overtaken(self.inner, screen, &inputs, &computes)
+                {
+                    let mut known = inputs;
+                    known.extend(newer);
+                    self.found.overtaken = Some(known);
                 }
                 self.found.overtaken.is_none()
             }
