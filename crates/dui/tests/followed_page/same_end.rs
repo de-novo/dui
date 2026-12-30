@@ -31,6 +31,8 @@ new EventSource('/events').onmessage = ({ data }) => {
 };";
 /// Longer than any clock waited that asked the server for another version of a page.
 const A_WHILE: Duration = Duration::from_secs(12);
+/// How long dui asks for a page that the server does not have, and a little more.
+const A_MINUTE: Duration = Duration::from_secs(63);
 /// An id that each answer has another one of, as a developer's server writes it.
 const WITH_ID: &str = EACH_LOAD;
 /// How wide the window is in which the page stays open.
@@ -52,8 +54,19 @@ type Open = fn(&Server, &[(&str, &str)]) -> Viewer;
 
 fn opened(id: &str, open: Open) -> (Server, Viewer) {
     let server = Server::default();
+    server.give("/", Some(page(id, "Notes")));
+    opened_on(server, id, open)
+}
+
+/// The server has no page for the address and sends one in its place.
+fn opened_in_place_of_a_missing_page() -> (Server, Viewer) {
+    let server = Server::default();
+    server.give_missing_page(&page("the same", "Nothing here"));
+    opened_on(server, "the same", Viewer::over)
+}
+
+fn opened_on(server: Server, id: &str, open: Open) -> (Server, Viewer) {
     let page = page(id, "Notes");
-    server.give("/", Some(page.clone()));
     server.give("/main.js", Some(script("one")));
     let viewer = open(
         &server,
@@ -145,28 +158,34 @@ fn outside_a_repository_only_scripts_are_asked_for() {
 /// The page stopped, and another window has it open and hears the server. Nothing asks the server any
 /// more, not for what that window heard before either.
 fn stopped_beside_a_window() -> (Server, Viewer) {
+    // dui looks at all screens up to five seconds after a word that it knows.
     let (server, viewer) = opened(WITH_ID, Viewer::over);
+    stop_beside_a_window(&server, &viewer, Duration::from_secs(8));
+    (server, viewer)
+}
+
+/// Returns when nobody asked the server anything for `rest`.
+fn stop_beside_a_window(server: &Server, viewer: &Viewer, rest: Duration) {
     let phone = viewer.beside();
     wait_until("the page opens in the other window", || {
         phone.cards_at(PHONE).values().all(is_current)
     });
     server.wait_for_the_open_page();
-    end_the_page(&server, &viewer);
-    stop_the_page(&server, &viewer);
+    end_the_page(server, viewer);
+    stop_the_page(server, viewer);
     let asked = || server.asked.lock().expect("asked").clone();
     let started = Instant::now();
     let mut before = asked();
     let mut since = Instant::now();
-    // dui looks at all screens up to five seconds after a word that it knows.
-    while since.elapsed() < Duration::from_secs(8) {
-        assert!(started.elapsed() < PATIENCE, "dui asks all the time");
+    while since.elapsed() < rest {
+        let is_patient = started.elapsed() < A_MINUTE + PATIENCE;
+        assert!(is_patient, "dui asks all the time");
         thread::sleep(Duration::from_millis(100));
         if asked() != before {
             (before, since) = (asked(), Instant::now());
         }
     }
     assert!(is_stopped(&viewer.card()), "{:?}", viewer.card());
-    (server, viewer)
 }
 
 /// Says one new word, once, as a server does.
@@ -302,4 +321,49 @@ fn a_save_between_the_second_end_and_the_stop_opens_it_again() {
         is_current(card) && viewer.picture(card).contains("Bare two")
     });
     assert!(card.picture.is_some());
+}
+
+#[test]
+fn a_missing_page_that_stopped_is_asked_for_a_minute_and_opened_after_a_save() {
+    let (server, viewer) = opened_in_place_of_a_missing_page();
+    end_the_page(&server, &viewer);
+    let card = stop_the_page(&server, &viewer);
+    assert!(card.reason.contains("cannot be kept open"), "{card:?}");
+    let [questions, pages] = [server.questions("/"), server.worker_requests("/")];
+    thread::sleep(A_MINUTE);
+    // At growing intervals: twelve times on a machine that is not busy.
+    let asked = server.questions("/") - questions;
+    assert!((5..=12).contains(&asked), "{asked} questions");
+    let asked = server.asked.lock().expect("asked").clone();
+    // Longer than any pause between two of these questions.
+    thread::sleep(Duration::from_secs(20));
+    assert_eq!(*server.asked.lock().expect("asked"), asked);
+    assert_eq!(server.worker_requests("/"), pages, "no page was opened");
+    assert_eq!(viewer.card(), card);
+
+    server.give("/main.js", Some(script("two")));
+    viewer.save_file("main.js", &script("two"));
+    let card = viewer.until("the save opens it again", is_current);
+    assert!(viewer.picture(&card).contains("Bare two"));
+}
+
+#[test]
+fn a_word_opens_a_missing_page_again_that_stopped_and_rests() {
+    let (server, viewer) = opened_in_place_of_a_missing_page();
+    stop_beside_a_window(&server, &viewer, Duration::from_secs(20));
+    let pages = server.worker_requests("/");
+    say_a_new_word(&server);
+    viewer.until("the word opens it again", is_current);
+    assert!(server.worker_requests("/") > pages);
+}
+
+#[test]
+fn a_missing_page_that_stopped_opens_when_the_server_has_it() {
+    let (server, viewer) = opened_in_place_of_a_missing_page();
+    end_the_page(&server, &viewer);
+    stop_the_page(&server, &viewer);
+    // The server says nothing of it.
+    server.give("/", Some(page("the same", "The real page")));
+    let card = viewer.until("the real page", is_current);
+    assert!(viewer.picture(&card).contains("The real page"));
 }

@@ -7,7 +7,7 @@ use super::{
     ended,
     follower::Found,
     missed::unchanged,
-    page::{say, wait_for_page},
+    page::{Retries, say},
     repair::{Ended, has_changed},
 };
 use crate::{served_inputs::ServedInputs, served_page::MissingPage, silent_save::ProjectFiles};
@@ -110,10 +110,8 @@ impl SameEnd {
             let failed = Condition::Failed(reason);
             state.screens.set_condition(screen, failed, revision);
         });
-        match &self.missing {
-            Some(missing) => wait_for_page(inner, missing, cancel),
-            None => wait(inner, screen, now, before.files, heard, cancel),
-        }
+        let missing = self.missing.as_ref();
+        wait(inner, screen, now, before.files, missing, heard, cancel);
         say(inner, screen, Condition::Loading, cancel);
         inner.change(cancel, LiveState::server_spoke);
         true
@@ -182,16 +180,19 @@ impl Looks {
 /// open. Without `files` nobody sees a save, so the server is asked for the scripts and stylesheets in
 /// `loaded`, more rarely with time. A change can hide behind what another page hears while dui asks,
 /// and behind what the server repeats. So dui asks for all of `loaded` again, and more rarely while
-/// the server says something new to that.
+/// the server says something new to that. It also asks for a `missing` page for about a minute, as
+/// long as for any other one that the server does not have.
 fn wait(
     inner: &Inner,
     screen: &str,
     loaded: ServedInputs,
     files: Option<ProjectFiles>,
+    missing: Option<&MissingPage>,
     heard: Heard,
     cancel: &AtomicBool,
 ) {
     let looks = Mutex::new(Looks::after(heard));
+    let retries = Mutex::new(Retries::new(Instant::now(), inner.news()));
     let is_undisturbed = || !ended(cancel) && Heard::by_now(inner).news == heard.news;
     let everything = loaded.clone();
     let is_same = || {
@@ -213,6 +214,12 @@ fn wait(
                 }
                 looks.end(began, Heard::by_now(inner), answered);
             }
+        }
+        if let Some(missing) = missing
+            && let Ok(mut retries) = retries.try_lock()
+            && retries.find(inner, missing, cancel)
+        {
+            return false;
         }
         is_undisturbed()
     };
