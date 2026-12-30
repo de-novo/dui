@@ -1,62 +1,91 @@
-# Chrome's answer to each cause of a difference between the two documents, at the size and time of the comparison.
-export npm_config_fund=false npm_config_audit=false COREPACK_ENABLE_STRICT=0 DUI_SKIP_CANVAS=1 npm_config_manage_package_manager_versions=false PNPM_CONFIG_MANAGE_PACKAGE_MANAGER_VERSIONS=false CARGO_PROFILE_DEV_DEBUG=0
-R=$PWD; W=$HOME/apps; B=$HOME/r; mkdir -p $W $B/pr $OUT/logs; echo "head $(git rev-parse HEAD)"; google-chrome --version
-cat > $B/pr/index.html <<'T'
-<!doctype html><html><head><noscript><link rel="stylesheet" href="x.css"></noscript></head><body><script>document.documentElement.setAttribute("data-hook",(()=>{const O={},D=document,t=(k,f)=>{try{O[k]=f()}catch(e){O[k]='! '+e.message}};
-const rec=f=>{const c=D.createElement('canvas');D.body.append(c);const m=new MutationObserver(()=>{});m.observe(c,{attributes:true,attributeOldValue:true});f(c);const r=m.takeRecords().map(r=>r.attributeName+':'+r.oldValue);c.remove();return r};
-t('canvas width=width',()=>rec(c=>{c.width=c.width}));t('canvas height=height',()=>rec(c=>{c.height=c.height}));t('canvas 0 twice',()=>rec(c=>{c.width=0;c.width=0}));
-t('canvas both 0',()=>rec(c=>{c.height=c.height;c.width=c.width;c.height=0;c.width=0}));
-t('defaultView is window',()=>D.defaultView===window);t('same own function',()=>{const g=window.getComputedStyle;window.getComputedStyle=function(){return 1};const r=[D.defaultView.getComputedStyle===window.getComputedStyle,D.defaultView.getComputedStyle(D.body)===1];window.getComputedStyle=g;return r});
-D.body.insertAdjacentHTML('beforeend','<div id=o style="position:relative;width:200px;height:50px"><div id=i style="width:60px;height:20px"><b id=s>x</b></div></div><div id=n style="display:none"></div>');const i=D.getElementById('i');
-t('offsetParent inside positioned',()=>i.offsetParent&&i.offsetParent.id);t('offsetParent of plain in body',()=>D.getElementById('o').offsetParent&&D.getElementById('o').offsetParent.localName);t('offsetParent display none',()=>String(D.getElementById('n').offsetParent));t('offsetParent detached',()=>String(D.createElement('div').offsetParent));
-const q=D.createElement('div');q.style.width='10px';
-t('detached rect',()=>JSON.stringify(q.getBoundingClientRect()));t('detached computed',()=>[getComputedStyle(q).width,getComputedStyle(q).height,getComputedStyle(q).display]);
-t('computed',()=>['width','height'].map(k=>getComputedStyle(i)[k]));t('style number',()=>{const e=D.createElement('p');e.style.transform='translateY(19.93812345px)';return [e.style.transform,e.getAttribute('style')]});
-t('framer number',()=>{const e=D.createElement('p');e.setAttribute('style','transform: translateY(19.93812345px)');return e.getAttribute('style')});
-
-const cv=D.createElement('canvas');D.body.append(cv);t('canvas computed',()=>[getComputedStyle(cv).width,getComputedStyle(cv).height]);
-const au=D.createElement('div');au.innerHTML='<p>text</p>';D.body.append(au);t('auto box computed',()=>[getComputedStyle(au).width,getComputedStyle(au.firstChild).height]);
-const st=(css)=>{const e=D.createElement('p');e.style.cssText=css;return e.getAttribute('style')};
-t('clip',()=>[st('clip:rect(0 0 0 0)'),st('position:absolute;border:0;height:1px;margin:-1px;padding:0;width:1px;clip:rect(0 0 0 0);overflow:hidden;white-space:nowrap;word-wrap:normal')]);
-t('outline',()=>{const e=D.createElement('p');e.style.outline='none';return [st('outline:none'),e.getAttribute('style'),e.style.outline]});
-t('font',()=>{const f='system-ui,"Segoe UI",Roboto,Helvetica,Arial,sans-serif,"Apple Color Emoji","Segoe UI Emoji"',e=D.createElement('p');e.style.fontFamily=f;D.body.append(e);return [e.getAttribute('style'),getComputedStyle(e).fontFamily]});
-t('min max',()=>{const e=D.createElement('p');Object.assign(e.style,{minHeight:'0px',maxHeight:'100%',height:'auto',minWidth:'0px',maxWidth:'100%',width:'auto'});return e.getAttribute('style')});
-t('translate',()=>st('transform:translate(0px, 0px)'));
-t('noscript',()=>[...D.querySelector('noscript').childNodes].map(n=>n.nodeName));
-t('StorageEvent',()=>{const e=new StorageEvent('storage',{key:'a',storageArea:localStorage});return e.storageArea===localStorage});
-t('digits',()=>['translateY(19.93812345px)','translateX(123.456789px)','scale(0.123456789)','rotate(12.3456789deg)'].map(x=>{const e=D.createElement('p');e.style.transform=x;return e.style.transform}).concat(['left','opacity','width'].map((k,i)=>{const e=D.createElement('p');e.style[k]=['12.3456789px','0.123456789','1234.56789px'][i];return e.style[k]})));
-return JSON.stringify(O)})())</script></body></html>
-T
-cat > $B/hook.html <<'T'
-<script>(()=>{const L=[],D=document,path=n=>{const p=[];for(;n&&n.nodeType===1;n=n.parentNode)p.unshift(n.localName+(n.id?'#'+n.id:''));return p.join('>')};
-const take=rs=>{for(const r of rs)L.push(['A',path(r.target),r.attributeName,r.oldValue,r.target.getAttribute(r.attributeName),r.target.isConnected])};
-const M=new MutationObserver(take);M.observe(D.documentElement,{attributes:true,attributeOldValue:true,subtree:true});
-const C={},hit=(k,e)=>{const s=(new Error).stack.split('\n').slice(3,7).map(x=>x.replace(/^\s*at /,'').replace(/\(?\S*\/([^\/]+)\)?$/,'$1')).join(' < ');const q=k+' | '+s;C[q]=(C[q]||0)+1};
-for(const k of ['offsetTop','offsetLeft']){const d=Object.getOwnPropertyDescriptor(HTMLElement.prototype,k);Object.defineProperty(HTMLElement.prototype,k,{...d,get(){hit(k);return d.get.call(this)}})}
-const g=window.getComputedStyle;window.getComputedStyle=function(...a){hit('getComputedStyle');return g.apply(window,a)};
-const P=CSSStyleDeclaration.prototype,v=P.getPropertyValue;P.getPropertyValue=function(n){if(n==='width'||n==='height')hit('getPropertyValue '+n+' = '+v.call(this,n));return v.call(this,n)};
-setTimeout(()=>{take(M.takeRecords());M.disconnect();window.__log=JSON.stringify({L,C});D.documentElement.setAttribute('data-hook',window.__log)},9000)})()</script>
-T
-set +e
-cargo build --locked -p dui-check --example showcase > $OUT/logs/show.log 2>&1
-show(){ cd $R; timeout 1500 target/debug/examples/showcase prepare --root $W --build $1 > $OUT/logs/$1.log 2>&1; echo "$1 $? $(git -C $W/$1 rev-parse HEAD)"; }
-npm install --prefix $W/pn12 pnpm@12.18.0 > /dev/null 2>&1; (export PATH=$W/pn12/node_modules/.bin:$PATH; show solid-codeimage); show svelte-vite-takeka
-(git init -q $W/vue; cd $W/vue; git fetch -q --depth=1 https://github.com/Whbbit1999/shadcn-vue-admin.git 8979c8e0b454b72071dde2d5d304e917ac142234 && git checkout -q -f FETCH_HEAD; npx -y pnpm@11.28.11 install --frozen-lockfile; node_modules/.bin/vite build) > $OUT/logs/vue.log 2>&1
-cd $R; node -e 'for(const p of require("./scripts/showcase-projects.json").projects)if(["solid-codeimage","svelte-vite-takeka"].includes(p.key))console.log(p.key,p.subdir,p.staticSubdir)' | while read -r k s d; do cp -a $W/$k/$s/$d $B/$k; done; cp -a $W/vue/dist $B/vue; ls $B
-cat > $B/run.mjs <<'T'
-import {spawn} from 'node:child_process';import fs from 'node:fs';import http from 'node:http';import os from 'node:os';import path from 'node:path';
-const B=process.argv[2],T={'.html':'text/html; charset=utf-8','.js':'text/javascript','.css':'text/css','.svg':'image/svg+xml','.png':'image/png','.woff2':'font/woff2','.json':'application/json','.wasm':'application/wasm'},hook=fs.readFileSync(B+'/hook.html','utf8');
-const serve=(d,port,h)=>http.createServer((q,s)=>{const p=path.normalize(decodeURIComponent(new URL(q.url,'http://x').pathname));let a=path.join(B,d,p);if(!fs.existsSync(a)||!fs.statSync(a).isFile())a=path.join(B,d,'index.html');s.writeHead(200,{'content-type':T[path.extname(a)]??'application/octet-stream'});let b=fs.readFileSync(a);if(h&&a.endsWith('index.html')){const t=b.toString(),i=t.match(/<head[^>]*>/);b=t.slice(0,i.index+i[0].length)+hook+t.slice(i.index+i[0].length)}s.end(b)}).listen(port,'127.0.0.1');
-serve('pr',7001);serve('svelte-vite-takeka',7002,1);serve('solid-codeimage',7003,1);serve('vue',7004);
-const sleep=ms=>new Promise(r=>setTimeout(r,ms)),b=spawn('google-chrome',['--headless=new','--remote-debugging-port=0','--user-data-dir='+fs.mkdtempSync(os.tmpdir()+'/c-'),'--no-sandbox','about:blank'],{stdio:['ignore','ignore','pipe']});process.on('exit',()=>b.kill());
-const ws=await new Promise(ok=>{let t='';b.stderr.on('data',d=>{t+=d;const m=t.match(/ws:\S+/);if(m)ok(m[0])})}),k=new WebSocket(ws);await new Promise(r=>k.onopen=r);let n=0;const w=new Map(),err=[];
-k.onmessage=e=>{const m=JSON.parse(e.data);if(m.id){w.get(m.id)?.(m);w.delete(m.id)}else if(m.method==='Runtime.exceptionThrown')err.push(m.params.exceptionDetails.exception?.description?.slice(0,300));else if(m.method==='Runtime.consoleAPICalled'&&m.params.type==='error')err.push(JSON.stringify(m.params.args.map(a=>a.description??a.value)).slice(0,300))};
-const call=(method,params={},sessionId)=>new Promise((ok,no)=>{w.set(++n,m=>m.error?no(Error(method+m.error.message)):ok(m.result));k.send(JSON.stringify({id:n,method,params,sessionId}))});
-const LOG='document.documentElement.dataset.hook',V=`JSON.stringify({w:[innerWidth,document.documentElement.clientWidth],now:new Date().toISOString(),font:[...new Set([...document.querySelectorAll('[font-family]')].map(e=>e.getAttribute('font-family')))],outline:[...new Set([...document.querySelectorAll('[style*=outline]')].map(e=>e.getAttribute('style')))].slice(0,5)})`;
-const out={};for(const [name,url,wait,ask] of [['probe','http://127.0.0.1:7001/',1500,LOG],['takeka','http://127.0.0.1:7002/',13000,LOG],['codeimage','http://127.0.0.1:7003/',13000,LOG],['vue /','http://127.0.0.1:7004/',6000,V],['vue /dashboard','http://127.0.0.1:7004/dashboard',6000,V],['vue /settings/appearance','http://127.0.0.1:7004/settings/appearance',6000,V],['vue /settings/notifications','http://127.0.0.1:7004/settings/notifications',6000,V]]){
-const {browserContextId}=await call('Target.createBrowserContext'),{targetId}=await call('Target.createTarget',{url:'about:blank',browserContextId}),{sessionId:s}=await call('Target.attachToTarget',{targetId,flatten:true});await call('Emulation.setDeviceMetricsOverride',{width:1440,height:920,deviceScaleFactor:1,mobile:false},s);await call('Emulation.setTimezoneOverride',{timezoneId:'Asia/Seoul'},s);await call('Page.enable',{},s);await call('Runtime.enable',{},s);
-await call('Page.addScriptToEvaluateOnNewDocument',{source:`{const D=Date,at=performance.now(),now=()=>1735689600000+Math.floor(performance.now()-at);globalThis.Date=class extends D{constructor(...a){a.length?super(...a):super(now())}static now(){return now()}}}`},s);
-err.length=0;await call('Page.navigate',{url},s);await sleep(wait);const v=(await call('Runtime.evaluate',{returnByValue:true,expression:ask},s)).result.value;out[name]={value:v&&JSON.parse(v),errors:[...err]};console.log(name,v?'read':'NOTHING',err.length,'errors');await call('Target.closeTarget',{targetId})}
-fs.writeFileSync(process.argv[3]+'/chrome.json',JSON.stringify(out,null,1));process.exit(Object.values(out).every(o=>o.value)?0:1);
-T
-timeout 300 node $B/run.mjs $B $OUT
+# Pictures of three pages with components in shadow trees: the browser viewer, dui desktop and Chrome.
+export CARGO_PROFILE_DEV_DEBUG=0 CARGO_TERM_COLOR=never; R=$PWD; W=$HOME/work; mkdir -p "$W/pages/card"; cd "$W"
+sudo apt-get install -y -q --no-install-recommends mesa-vulkan-drivers fonts-noto-color-emoji >/dev/null 2>&1
+mkdir trunk; curl -fsSL --retry 3 https://github.com/trunk-rs/trunk/releases/download/v0.22.2/trunk-x86_64-unknown-linux-gnu.tar.gz -o trunk.tgz
+echo '26fca8a9952e46cd7d8b8b9a2e2c1786c090fc14b8e10b6678ab4d0f9f1a385f  trunk.tgz' | sha256sum -c -; tar -xzf trunk.tgz -C trunk trunk; export PATH=$W/trunk:$PATH
+( git clone -q --filter=blob:none https://github.com/usememos/memos.git memos; cd memos; git checkout -q 953676f08144512d293696ce1828a09d568a6a61; cd web
+  npx -y pnpm@11.0.1 install --frozen-lockfile >"$W/pnpm.txt" 2>&1 && npx -y pnpm@11.0.1 build >>"$W/pnpm.txt" 2>&1; cp -r dist "$W/pages/memos" ) & memos=$!
+( mkdir sl; cd sl; npm pack -s @shoelace-style/shoelace@2.20.1 >/dev/null; tar -xzf *.tgz; mkdir -p "$W/pages/card"; cp -r package/cdn "$W/pages/card/shoelace" ) & card=$!
+cd "$W"; cp "$R/adapters/render-gpui/scripts/chromium.mts" .
+echo aW1wb3J0IGZzIGZyb20gIm5vZGU6ZnMiOwppbXBvcnQgeyBsYXVuY2hDaHJvbWUgfSBmcm9tICIuL2Nocm9taXVtLm10cyI7CmNvbnN0IFt1cmwsIG91dCwgY2xpY2ssIHNpemUgPSAiMTQ0MHg5MjAiXSA9IHByb2Nlc3MuYXJndi5zbGljZSgyKTsKY29uc3QgeyBjaHJvbWUsIGNhbGwgfSA9IGF3YWl0IGxhdW5jaENocm9tZSguLi4oc2l6ZS5zcGxpdCgieCIpLm1hcChOdW1iZXIpIGFzIFtudW1iZXIsIG51bWJlcl0pKTsKY29uc3Qgc2hvdCA9IGFzeW5jIChuYW1lOiBzdHJpbmcpID0+IGZzLndyaXRlRmlsZVN5bmMobmFtZSwgQnVmZmVyLmZyb20oKChhd2FpdCBjYWxsKCJQYWdlLmNhcHR1cmVTY3JlZW5zaG90IiwgeyBmb3JtYXQ6ICJwbmciIH0pKSBhcyB7IGRhdGE6IHN0cmluZyB9KS5kYXRhLCAiYmFzZTY0IikpOwpjb25zdCByZXN0ID0gKG1zOiBudW1iZXIpID0+IG5ldyBQcm9taXNlKChkb25lKSA9PiBzZXRUaW1lb3V0KGRvbmUsIG1zKSk7CmF3YWl0IGNhbGwoIlBhZ2UubmF2aWdhdGUiLCB7IHVybCB9KTsgYXdhaXQgcmVzdCgxMjAwMCk7IAppZiAoY2xpY2spIHsgZm9yIChjb25zdCBhdCBvZiBjbGljay5zcGxpdCgiOyIpKSB7IGNvbnN0IFt4LCB5XSA9IGF0LnNwbGl0KCIsIikubWFwKE51bWJlcik7CiAgZm9yIChjb25zdCB0eXBlIG9mIFsibW91c2VNb3ZlZCIsICJtb3VzZVByZXNzZWQiLCAibW91c2VSZWxlYXNlZCJdKSBhd2FpdCBjYWxsKCJJbnB1dC5kaXNwYXRjaE1vdXNlRXZlbnQiLCB7IHR5cGUsIHgsIHksIGJ1dHRvbjogdHlwZSA9PT0gIm1vdXNlTW92ZWQiID8gIm5vbmUiIDogImxlZnQiLCBjbGlja0NvdW50OiAxIH0pOwogIGF3YWl0IHJlc3QoMTUwMCk7IGF3YWl0IHNob3Qob3V0LnJlcGxhY2UoIi5wbmciLCAiLW1lbnUucG5nIikpOyB9IGF3YWl0IHJlc3QoMTQwMDApOyB9CmlmIChwcm9jZXNzLmVudi5LRVlTKSBmb3IgKGxldCBpID0gMTsgaSA8PSAxMjsgaSsrKSB7CiAgZm9yIChjb25zdCB0eXBlIG9mIFsia2V5RG93biIsICJrZXlVcCJdKSBhd2FpdCBjYWxsKCJJbnB1dC5kaXNwYXRjaEtleUV2ZW50IiwgeyB0eXBlLCBrZXk6ICItIiwgY29kZTogIk1pbnVzIiwgd2luZG93c1ZpcnR1YWxLZXlDb2RlOiAxODksIC4uLih0eXBlID09PSAia2V5RG93biIgPyB7IHRleHQ6ICItIiB9IDoge30pIH0pOwogIGF3YWl0IHJlc3QoNzAwKTsgaWYgKGkgJSAyID09PSAwKSBhd2FpdCBzaG90KG91dC5yZXBsYWNlKCIucG5nIiwgYC0ke2l9LnBuZ2ApKTsgfQphd2FpdCBzaG90KG91dCk7IGNocm9tZS5raWxsKCk7IHByb2Nlc3MuZXhpdCgwKTsK | base64 -d >view.mts; echo aW1wb3J0IGZzIGZyb20gIm5vZGU6ZnMiOwppbXBvcnQgeyBsYXVuY2hDaHJvbWUgfSBmcm9tICIuL2Nocm9taXVtLm10cyI7CmNvbnN0IFtzaXplLCBvdXQsIHVybF0gPSBwcm9jZXNzLmFyZ3Yuc2xpY2UoMik7CmNvbnN0IFt3LCBoXSA9IHNpemUuc3BsaXQoIngiKS5tYXAoTnVtYmVyKTsKY29uc3QgeyBjaHJvbWUsIGNhbGwgfSA9IGF3YWl0IGxhdW5jaENocm9tZSh3LCBoKTsKLy8gVGhlIHNhbWUgZml4ZWQgY2xvY2sgYXMgdGhlIHdvcmtlci4KYXdhaXQgY2FsbCgiUGFnZS5hZGRTY3JpcHRUb0V2YWx1YXRlT25OZXdEb2N1bWVudCIsIHsgc291cmNlOiBge2NvbnN0IEQ9RGF0ZSxvPTE3MzU2ODk2MDAwMDAtRC5ub3coKTsKZ2xvYmFsVGhpcy5EYXRlPWNsYXNzIGV4dGVuZHMgRHtjb25zdHJ1Y3RvciguLi5hKXthLmxlbmd0aD9zdXBlciguLi5hKTpzdXBlcihELm5vdygpK28pfXN0YXRpYyBub3coKXtyZXR1cm4gRC5ub3coKStvfX19YCB9KTsKYXdhaXQgY2FsbCgiUGFnZS5uYXZpZ2F0ZSIsIHsgdXJsOiB1cmwgfSk7CmF3YWl0IG5ldyBQcm9taXNlKChkb25lKSA9PiBzZXRUaW1lb3V0KGRvbmUsIDcwMDApKTsKY29uc3Qgc2hvdCA9IChhd2FpdCBjYWxsKCJQYWdlLmNhcHR1cmVTY3JlZW5zaG90IiwgeyBmb3JtYXQ6ICJwbmciIH0pKSBhcyB7IGRhdGE6IHN0cmluZyB9Owpmcy53cml0ZUZpbGVTeW5jKG91dCwgQnVmZmVyLmZyb20oc2hvdC5kYXRhLCAiYmFzZTY0IikpOwpjb25zdCByID0gYXdhaXQgY2FsbCgiUnVudGltZS5ldmFsdWF0ZSIsIHsgcmV0dXJuQnlWYWx1ZTogdHJ1ZSwgZXhwcmVzc2lvbjogIkpTT04uc3RyaW5naWZ5KFsuLi5kb2N1bWVudC5xdWVyeVNlbGVjdG9yQWxsKCdyZWxhdGl2ZS10aW1lJyldLm1hcChlPT5bZS5zaGFkb3dSb290LnRleHRDb250ZW50LGUuZ2V0Qm91bmRpbmdDbGllbnRSZWN0KCkudG9KU09OKCldKSkiIH0pOwpjb25zb2xlLmxvZyhzaXplLCBKU09OLnN0cmluZ2lmeSgociBhcyBhbnkpLnJlc3VsdC52YWx1ZSkpOwpjaHJvbWUua2lsbCgpOyBwcm9jZXNzLmV4aXQoMCk7Cg== | base64 -d >chrome.mts; echo PHNjcmlwdD5pZihsb2NhdGlvbi5wYXRobmFtZSE9PSIvZXhwbG9yZSIpaGlzdG9yeS5yZXBsYWNlU3RhdGUobnVsbCwiIiwiL2V4cGxvcmUiKTt7Y29uc3QgUj17IkF1dGhTZXJ2aWNlL1JlZnJlc2hUb2tlbiI6ICJDZ3RoWVdFdVltSmlMbU5qWXhJR0NJQ3UxN3NHIiwgIkF1dGhTZXJ2aWNlL0dldEN1cnJlbnRVc2VyIjogIkNpd0tDblZ6WlhKekwyMXBibUVTQkcxcGJtRWFCRTFwYm1GQUFrZ0JVZ1lJZ0wzM3R3WmFCZ2lBdmZlM0JnPT0iLCAiSW5zdGFuY2VTZXJ2aWNlL0dldEluc3RhbmNlUHJvZmlsZSI6ICJDZ1l3TGpNd0xqQWlBRG9zQ2dwMWMyVnljeTl0YVc1aEVnUnRhVzVoR2dSTmFXNWhRQUpJQVZJR0NJQzk5N2NHV2dZSWdMMzN0d1k9IiwgIkluc3RhbmNlU2VydmljZS9CYXRjaEdldEluc3RhbmNlU2V0dGluZ3MiOiAiQ2gwS0dXbHVjM1JoYm1ObEwzTmxkSFJwYm1kekwwZEZUa1ZTUVV3U0FBPT0iLCAiSW5zdGFuY2VTZXJ2aWNlL0dldEluc3RhbmNlU2V0dGluZyI6ICJDaGxwYm5OMFlXNWpaUzl6WlhSMGFXNW5jeTlIUlU1RlVrRk1FZ0E9IiwgIk1lbW9TZXJ2aWNlL0xpc3RNZW1vcyI6ICJDbkFLQ0cxbGJXOXpMMjB4RWdwMWMyVnljeTl0YVc1aEloOVhZWFJsY2lCMGFHVWdjR3hoYm5SeklHOXVJSFJvWlNCaVlXeGpiMjU1TUFNNEFYSUFlaDlYWVhSbGNpQjBhR1VnY0d4aGJuUnpJRzl1SUhSb1pTQmlZV3hqYjI1NWdnRUdDT0RTMGJzR2lnRUdDT0RTMGJzR0NtZ0tDRzFsYlc5ekwyMHlFZ3AxYzJWeWN5OXRhVzVoSWh0Q2IyOXJJSFJvWlNCMGNtRnBiaUIwYnlBcUtrSjFjMkZ1S2lvd0F6Z0JjZ0I2RzBKdmIyc2dkR2hsSUhSeVlXbHVJSFJ2SUNvcVFuVnpZVzRxS29JQkJnaUFvc0s3Qm9vQkJnaUFvc0s3Qmc9PSIsICJVc2VyU2VydmljZS9CYXRjaEdldFVzZXJzIjogIkNpd0tDblZ6WlhKekwyMXBibUVTQkcxcGJtRWFCRTFwYm1GQUFrZ0JVZ1lJZ0wzM3R3WmFCZ2lBdmZlM0JnPT0iLCAiVXNlclNlcnZpY2UvR2V0VXNlciI6ICJDZ3AxYzJWeWN5OXRhVzVoRWdSdGFXNWhHZ1JOYVc1aFFBSklBVklHQ0lDOTk3Y0dXZ1lJZ0wzM3R3WT0ifTt3aW5kb3cuX19hc2tlZD1bXTt3aW5kb3cuZmV0Y2g9YXN5bmMoaSxvKT0+e2NvbnN0IHU9U3RyaW5nKGkmJmkudXJsfHxpKSxrPXUuc3BsaXQoIm1lbW9zLmFwaS4iKVsxXXx8dTtfX2Fza2VkLnB1c2goayk7CmlmKGsgaW4gUilyZXR1cm4gbmV3IFJlc3BvbnNlKFVpbnQ4QXJyYXkuZnJvbShhdG9iKFJba10pLGM9PmMuY2hhckNvZGVBdCgwKSkse3N0YXR1czoyMDAsaGVhZGVyczp7ImNvbnRlbnQtdHlwZSI6ImFwcGxpY2F0aW9uL3Byb3RvIn19KTsKcmV0dXJuIG5ldyBSZXNwb25zZShuZXcgVWludDhBcnJheSgwKSx7c3RhdHVzOjIwMCxoZWFkZXJzOnsiY29udGVudC10eXBlIjoiYXBwbGljYXRpb24vcHJvdG8ifX0pfTsKZG9jdW1lbnQuYWRkRXZlbnRMaXN0ZW5lcigiRE9NQ29udGVudExvYWRlZCIsKCk9PnNldFRpbWVvdXQoKCk9PmRvY3VtZW50LmRvY3VtZW50RWxlbWVudC5zZXRBdHRyaWJ1dGUoImRhdGEtYXNrZWQiLF9fYXNrZWQuam9pbigiICIpKSwzMDAwKSl9PC9zY3JpcHQ+ | base64 -d >script.html; echo PCFkb2N0eXBlIGh0bWw+CjxodG1sIGxhbmc9ImVuIj48aGVhZD48bWV0YSBjaGFyc2V0PSJ1dGYtOCI+PHRpdGxlPlNob3A8L3RpdGxlPgo8bGluayByZWw9InN0eWxlc2hlZXQiIGhyZWY9Ii4vc2hvZWxhY2UvdGhlbWVzL2xpZ2h0LmNzcyI+CjxzdHlsZT5ib2R5e21hcmdpbjoyNHB4O2ZvbnQtZmFtaWx5OnNhbnMtc2VyaWZ9c2wtY2FyZHt3aWR0aDozMjBweH08L3N0eWxlPjwvaGVhZD4KPGJvZHk+PGgxPk9yZGVyIDEwMjQ8L2gxPjxzbC1jYXJkIGlkPSJvcmRlciI+WW91ciBvcmRlciBpcyByZWFkeS48L3NsLWNhcmQ+CjxzY3JpcHQgdHlwZT0ibW9kdWxlIj4KaW1wb3J0ICIuL3Nob2VsYWNlL2NvbXBvbmVudHMvY2FyZC9jYXJkLmpzIjsKY29uc3QgY2FyZCA9IGRvY3VtZW50LnF1ZXJ5U2VsZWN0b3IoIiNvcmRlciIpOwphd2FpdCBjYXJkLnVwZGF0ZUNvbXBsZXRlOwovLyBUaGUgdG90YWwgY29tZXMgbGF0ZXIsIGFzIGZyb20gYSBzZXJ2ZXIuCnNldFRpbWVvdXQoKCkgPT4gewogIGNvbnN0IHRvdGFsID0gZG9jdW1lbnQuY3JlYXRlRWxlbWVudCgiZGl2Iik7CiAgdG90YWwuc2xvdCA9ICJmb290ZXIiOwogIHRvdGFsLnRleHRDb250ZW50ID0gIlRvdGFsOiA0MiBFVVIiOwogIGNhcmQuYXBwZW5kKHRvdGFsKTsKfSwgNTApOwovLyBUaGUgc2FtZSBjYXJkIHdpdGhvdXQgdGhlIGNvbW1lbnRzIHRoYXQgTGl0IHdyaXRlcy4Kc2V0VGltZW91dCgoKSA9PiB7CiAgY29uc3Qgd2FsayA9IGRvY3VtZW50LmNyZWF0ZVRyZWVXYWxrZXIoY2FyZC5zaGFkb3dSb290LCBOb2RlRmlsdGVyLlNIT1dfQ09NTUVOVCksIGZvdW5kID0gW107CiAgd2hpbGUgKHdhbGsubmV4dE5vZGUoKSkgZm91bmQucHVzaCh3YWxrLmN1cnJlbnROb2RlKTsKICBmb3IgKGNvbnN0IGNvbW1lbnQgb2YgZm91bmQpIGNvbW1lbnQucmVtb3ZlKCk7Cn0sIDEwMCk7Cjwvc2NyaXB0PjwvYm9keT48L2h0bWw+Cg== | base64 -d >pages/card/index.html
+cat >dates.py <<'P'
+# What the server has for the page and what the layout draws of it, as text.
+import json,sys,glob,subprocess,time,urllib.request,urllib.parse
+def plain(m):
+    if 'sharedStyles' not in m: return m
+    D,L=m['sharedStyles']['declarations'],m['sharedStyles']['lists']
+    def walk(v):
+        if isinstance(v,list): return [walk(x) for x in v]
+        if not isinstance(v,dict): return v
+        v={k:walk(x) for k,x in v.items()}
+        if 'styleList' in v: v['style']=[D[i] for i in L[v.pop('styleList')]]
+        return v
+    return walk(m['model'])
+who,dui,port,home=sys.argv[1:5]
+raw=lambda p:urllib.request.urlopen(f'http://127.0.0.1:{port}{p}',timeout=60).read()
+key=json.loads(raw('/archive/runs.json'))
+key=(key if isinstance(key,list) else key.get('runs'))[0]['key']
+src=json.load(open(glob.glob(home+'/**/source-model.json',recursive=True,include_hidden=True)[0])); screen=src['screens'][0]['id']
+for w,h in ((390,844),(1440,920)):
+    since='';row={};end=time.time()+120
+    while time.time()<end:
+        a=json.loads(raw('/api/live?'+urllib.parse.urlencode({'run':key,'screen':screen,'width':w,'height':h})+since)); since='&since=%d'%a['revision']
+        row=next((x for x in a['screens'] if x['screen']==screen),row)
+        if row and row['condition']!='loading': break
+    print(who,w,h,row.get('condition'),row.get('reason'),flush=True)
+    if not row.get('picture'): continue
+    text=raw('/api/live/model?number=%d'%row['picture']['number']).decode(); open('m.json','w').write(text); m=plain(json.loads(text)); json.dump(m,open('m.json','w'))
+    print('  dates in the model:',[t for t in ('2 hours ago','Sun, Dec 29, 2024') if t in text])
+    r=subprocess.run([dui,'layout-boxes','m.json','--component',m['components'][0]['id'],'--width',str(w),'--height',str(h),'--tree-out','m.tree','--out','m.boxes'],capture_output=True,text=True)
+    if r.returncode: print('  layout failed',r.stderr[-300:]); continue
+    boxes=json.load(open('m.boxes')); lines=[t['text'] for b in boxes for t in b['textLines']]
+    print('  dates drawn:',[t for t in lines if 'ago' in t or '2024' in t],'of',len(lines),'lines; hosts',[(b['tag'],round(b['x'],1),round(b['y'],1),round(b['width'],1),round(b['height'],1)) for b in boxes if b['tag'] in('relative-time','sl-card')],flush=True)
+P
+wait $memos || { tail -30 "$W/pnpm.txt"; exit 1; }; wait $card
+python3 - <<'P'
+p='pages/memos/index.html'; s=open(p).read(); open(p,'w').write(s.replace('<head>','<head>'+open('script.html').read(),1))
+P
+export DUI_CHROMIUM=$(command -v google-chrome); code=0
+echo "== 1. memos and the card on the default document"
+cd "$R"; export DUI_GPUI_WEB_DIR=$R/adapters/render-gpui/target/web
+( cargo build --locked --manifest-path apps/desktop/Cargo.toml >"$W/desktop.txt" 2>&1 || { tail -40 "$W/desktop.txt"; exit 1; } ) & desk=$!
+cargo build --locked -p dui 2>&1 | tail -3
+cargo run --locked -q -p dui-check -- gpui-web-build --viewer 2>&1 | tail -3
+wait $desk
+D=$R/target/debug/dui; DD=$(ls "$R"/apps/desktop/target/debug/dui-desktop); export DUI_DESKTOP_BIN=$DD DUI_CHROMIUM=$(command -v google-chrome); $D --version
+cd "$W"
+p=47350
+for n in card memos; do p=$((p+1)); H=$W/home-$n; mkdir -p "$H"
+  ( cd pages/$n; HOME=$H timeout 120 $D map . --html-dir . --direct-only >"$OUT/map-$n.txt" 2>&1 ) || true
+  run=$(dirname "$(find "$H" -name source-model.json | head -1)")
+  HOME=$H timeout 900 $D open "$run" --port $p --no-open >"$OUT/open-$n.txt" 2>&1 &
+  ( cd pages/$n; python3 - $((p+100)) <<'P'
+import http.server,sys,os
+class H(http.server.SimpleHTTPRequestHandler):
+    def do_GET(self):
+        if not os.path.isfile('.'+self.path.split('?')[0]): self.path='/index.html'
+        super().do_GET()
+    def log_message(self,*a): pass
+http.server.ThreadingHTTPServer(('127.0.0.1',int(sys.argv[1])),H).serve_forever()
+P
+  ) & sleep 5
+  python3 dates.py head-$n $D $p "$H" || echo "the text answer failed, see the pictures"
+  node view.mts http://127.0.0.1:$p/ "$OUT/web-$n-390.png"; node view.mts http://127.0.0.1:$p/ "$OUT/web-$n-1440.png" 1327,28
+  node view.mts http://127.0.0.1:$p/ "$OUT/web-$n-phone.png" "" 390x844
+  curl -s "http://127.0.0.1:$p/api/runs" | head -c 1500 >"$OUT/runs-$n.txt" || true
+  for s in 390x844 1440x920; do node chrome.mts $s "$OUT/chrome-$n-$s.png" http://127.0.0.1:$((p+100))/ || true
+    HOME=$H timeout 200 $D desktop --run "$(basename "$run")" --view detail --width ${s%x*} --height ${s#*x} --snapshot-out "$OUT/desk-$n-$s.png" >"$OUT/desk-$n-$s.txt" 2>&1 || { echo "desktop $n $s failed"; tail -c 600 "$OUT/desk-$n-$s.txt"; }
+    grep -o '"condition":"[a-z]*"\|"label":"[^"]*missing[^"]*"\|"reason":"[^"]*missing[^"]*"' "$OUT/desk-$n-$s.txt" | sort | uniq -c || true; done
+done
+kill $(jobs -p) 2>/dev/null || true
+set +e; echo "== 2. the same on the document in Rust"
+cd "$R"; DUI_RUST_DOM=1 cargo build --locked -p dui 2>&1 | tail -3; cp target/debug/dui "$W/dui-rust"; cd "$W"
+H=$W/home-rust; mkdir -p "$H"; ( cd pages/memos; HOME=$H timeout 120 "$W/dui-rust" map . --html-dir . --direct-only >"$OUT/map-rust.txt" 2>&1 )
+HOME=$H timeout 600 "$W/dui-rust" open "$(dirname "$(find "$H" -name source-model.json | head -1)")" --port 47370 --no-open >"$OUT/open-rust.txt" 2>&1 & rust=$!
+sleep 5; python3 dates.py rust-memos "$W/dui-rust" 47370 "$H" || code=1
+node view.mts http://127.0.0.1:47370/ "$OUT/rust-memos-1440.png" 1327,28; node view.mts http://127.0.0.1:47370/ "$OUT/rust-memos-phone.png" "" 390x844; kill $rust || true
+echo "== 3. what a draft does not run"; cd "$R"
+cargo test --locked -p dui --test browserless_expand_cli >"$OUT/expand.txt" 2>&1 || code=1; grep -E "^test result|FAILED|panicked" "$OUT/expand.txt" | head -40
+cargo clippy --locked --workspace -- -D warnings -D clippy::unwrap_used >"$OUT/clippy.txt" 2>&1 && cargo clippy --locked --workspace --all-targets -- -D warnings >>"$OUT/clippy.txt" 2>&1 && echo "clippy workspace clean" || { code=1; grep -A6 "^error" "$OUT/clippy.txt" | head -40; }
+for m in adapters/render-gpui apps/desktop; do cargo clippy --locked --manifest-path $m/Cargo.toml --all-targets -- -D warnings >"$OUT/clippy-$(basename $m).txt" 2>&1 && echo "clippy $m clean" || { code=1; grep -A6 "^error" "$OUT/clippy-$(basename $m).txt" | head -40; }; done
+exit $code
