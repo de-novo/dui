@@ -284,6 +284,7 @@ impl Card {
 /// Call once at the start of each frame of a window that shows cards: images the painter
 /// let go of in earlier frames leave the GPU atlas.
 pub fn begin_frame(window: &mut Window) {
+    crate::shared::downsample::begin_frame();
     crate::raster::release(window);
 }
 

@@ -58,6 +58,15 @@ impl UiLang {
         }
     }
 
+    pub fn cards_wait(self, count: usize) -> String {
+        match self {
+            Self::En if count == 1 => "1 card waits to be drawn".to_owned(),
+            Self::En => format!("{count} cards wait to be drawn"),
+            Self::Ko => format!("카드 {count}개가 그릴 차례를 기다리는 중"),
+            Self::ZhCn => format!("{count} 张卡片等待绘制"),
+        }
+    }
+
     pub fn screens(self, count: usize) -> String {
         match self {
             Self::En => format!("{count} screens"),
@@ -250,6 +259,8 @@ pub struct Strings {
     pub unverified: &'static str,
     pub mock_data: &'static str,
     pub unrenderable: &'static str,
+    pub reads_map: &'static str,
+    pub waits_for_turn: &'static str,
     pub capture_evidence: &'static str,
     pub review_comments: &'static str,
     pub comment_placeholder: &'static str,
@@ -355,6 +366,8 @@ static EN: Strings = Strings {
     unverified: "Unverified",
     mock_data: "Mock data",
     unrenderable: "Unrenderable",
+    reads_map: "Reading the saved map",
+    waits_for_turn: "Waiting to be drawn",
     capture_evidence: "Capture evidence",
     review_comments: "Review comments",
     comment_placeholder: "Leave review feedback…",
@@ -452,6 +465,8 @@ static KO: Strings = Strings {
     unverified: "미검증",
     mock_data: "목 데이터",
     unrenderable: "렌더 불가",
+    reads_map: "저장된 맵을 읽는 중",
+    waits_for_turn: "그릴 차례를 기다리는 중",
     capture_evidence: "캡처 증거",
     review_comments: "리뷰 코멘트",
     comment_placeholder: "리뷰 의견을 입력하세요…",
@@ -549,6 +564,8 @@ static ZH_CN: Strings = Strings {
     unverified: "未验证",
     mock_data: "模拟数据",
     unrenderable: "无法渲染",
+    reads_map: "正在读取保存的地图",
+    waits_for_turn: "等待绘制",
     capture_evidence: "截图证据",
     review_comments: "评审评论",
     comment_placeholder: "输入评审意见…",

@@ -286,6 +286,12 @@ fn picture_filter(name: &str) -> String {
     }
 }
 
+fn text<'a>(row: &'a Value, key: &str) -> Result<&'a str> {
+    Ok(row[key]
+        .as_str()
+        .ok_or_else(|| format!("{}: no {key}", row["cell"]))?)
+}
+
 fn derive<'a>(cell: &'a str, web: &Value, verdicts: &Verdicts, proofs: &Proofs) -> Result<Row<'a>> {
     if cell.ends_with("=unresolved") {
         return Ok(unsupported(cell, "placeholder-only", UNRESOLVED));
@@ -304,6 +310,10 @@ fn derive<'a>(cell: &'a str, web: &Value, verdicts: &Verdicts, proofs: &Proofs) 
                 "the web renderer's picture of this value differs from Chrome's own drawing, so Chrome's picture of the model proves nothing",
             ),
             "placeholder-only" => unsupported(cell, "placeholder-only", UNRESOLVED),
+            // A host picture must not hide a picture that differs from Chrome's.
+            "picture-check-failed" => {
+                unsupported(cell, "picture-check-failed", text(web, "detail")?)
+            }
             reason => return Err(format!("{cell}: no words for the web reason {reason}").into()),
         });
     }
@@ -333,7 +343,8 @@ fn derive<'a>(cell: &'a str, web: &Value, verdicts: &Verdicts, proofs: &Proofs) 
                 picture_filter(&name)
             )),
             reason: None,
-            detail: None,
+            // Why a value that changes no pixel is supported all the same.
+            detail: web["detail"].as_str().map(str::to_owned),
         });
     }
     if verdict.starts_with("not drawn by Chrome") {
@@ -583,6 +594,31 @@ mod tests {
             )
         );
         assert_eq!(picture_filter("a'b"), r"'a'\''b.json'");
+        Ok(())
+    }
+
+    #[test]
+    fn a_host_does_not_prove_a_cell_that_fails_the_picture_check() -> Result {
+        let cell = "style.a=b";
+        let verdicts = Verdicts {
+            chrome: "chrome".into(),
+            options: Vec::new(),
+            pictures: BTreeMap::from([("style.a--b".into(), "equal".into())]),
+        };
+        let host: Proofs = serde_json::from_value(json!({
+            "hosts":{"uikit":{"host":"uikit","source":"SDK","options":[]}},
+            "cells":{"uikit style.a=b":"shown in label"}
+        }))?;
+        let web = |reason: &str| json!({"status":"any","reason":reason,"detail":"why"});
+        let row = |reason: &str, proofs: &Proofs| -> Result<_> {
+            let web = web(reason);
+            let row = derive(cell, &web, &verdicts, proofs)?;
+            Ok((row.status, row.reason))
+        };
+        let none = Proofs::default();
+        let failed = ("unsupported", Some("picture-check-failed"));
+        assert_eq!(row("picture-check-failed", &none)?, failed);
+        assert_eq!(row("picture-check-failed", &host)?, failed);
         Ok(())
     }
 
