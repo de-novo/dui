@@ -1,6 +1,7 @@
 //! Extracts the current source model and its map the way the archive was made.
 
 use super::{
+    executed_routes::routes_come_later,
     state::{Inner, state_discovery, state_edges, state_nodes},
     type_overlay::semantic_changed_paths,
 };
@@ -204,7 +205,9 @@ impl SourceExtractor {
             )?
         };
         if self.discovery["sourceModel"]["kind"] != "next-app-router" {
-            crate::map_links::resolve(&self.project, &mut extracted, &[]);
+            if !routes_come_later(&self.discovery, &self.entries) {
+                crate::map_links::resolve(&self.project, &mut extracted, &[]);
+            }
             return Ok((extracted, stats));
         }
         let routes = crate::nextjs::model_routes(&self.project)?;

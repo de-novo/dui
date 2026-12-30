@@ -315,7 +315,6 @@ export async function lineSpacingTest(cdp: ChromeCdp, scratch: string): Promise<
       ],
     },
     { lines: ["height", "line-height"] },
-    { spacingBetweenLines: true },
   );
   assert.deepEqual(result.lines, ["76px", "28px"]);
 }

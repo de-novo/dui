@@ -13,7 +13,7 @@ The Node platform tools use the WebAssembly build of `dui-native-map`. Install t
 ```sh
 rustup target add wasm32-unknown-unknown
 npm run build:native-map
-node scripts/platforms/native-samples.mjs --write
+cargo run --locked -p dui-native-map --example native-input-coverage -- --write
 npm run support:matrix -- --check
 python3 scripts/platforms/snapshot.py target/sdk-inputs
 python3 scripts/platforms/catalog.py target/sdk-inputs target/platforms
@@ -28,7 +28,7 @@ The [GTK look tools](../../crates/dui-native-map/examples/look/gtk) in Rust gene
 
 The [platform converter tests](../../crates/dui-native-map/examples/platforms/convert.rs) run a [Rust check](../../crates/dui-native-map/examples/native-input-coverage/main.rs) for every native input linked from `modelProperties[].sourceInputs`. It sends each spelling, including aliases, through `convertElements` with and without just that fact. A passing example changes the final value of a declared property on the same part and state, with a resolved value that the v1 reader accepts. Fixed fallback constants such as border-box sizing alone do not count. This checks that at least one value reaches the model. Other values, other destinations and pixel accuracy need separate tests.
 
-The check reuses the [sample builder](../../scripts/platforms/native-samples.mjs). For a group or conditional input that needs more context, add one ordered array of facts per line in [compound-inputs.jsonl](../../crates/dui-native-map/examples/native-input-coverage/compound-inputs.jsonl). Each fact names its full `input` and supplies its SDK value and any required unit or context. The check removes one fact at a time and retains its neighbors in order. An incomplete group can be unresolved in the removal control.
+The check reuses the [sample builder](../../crates/dui-native-map/examples/samples/mod.rs). For a group or conditional input that needs more context, add one ordered array of facts per line in [compound-inputs.jsonl](../../crates/dui-native-map/examples/native-input-coverage/compound-inputs.jsonl). Each fact names its full `input` and supplies its SDK value and any required unit or context. The check removes one fact at a time and retains its neighbors in order. An incomplete group can be unresolved in the removal control.
 
 The catalog reads the [matrix](../../rules/support-matrix.v1.json) for every spelling’s model destinations, including mirrored writes and additional properties specific to an alias. It checks that the registered writes appear there. Apple font metrics and trait measurements contribute source hashes without adding SDK names.
 
@@ -716,7 +716,7 @@ The host also answers what the constants alone do not:
 
 ### Recorded samples
 
-`scripts/platforms/native-samples.mjs` builds one sample fact for each write in the registry and records the result in [`fixtures/native-styles/samples.json`](../../fixtures/native-styles/samples.json). The converter test fails when the record is stale. The `native_style_fixtures` test in `dui-core` checks every recorded declaration, and every declaration in the per-platform fixtures, against the model's value rules for its property.
+`crates/dui-native-map/examples/samples/mod.rs` builds one sample fact for each write in the registry and records the result in [`fixtures/native-styles/samples.json`](../../fixtures/native-styles/samples.json). The converter test fails when the record is stale. The `native_style_fixtures` test in `dui-core` checks every recorded declaration, and every declaration in the per-platform fixtures, against the model's value rules for its property.
 
 ## Controls
 

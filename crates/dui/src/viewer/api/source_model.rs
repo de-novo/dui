@@ -20,11 +20,17 @@ pub(super) fn answer(request: &Request, state: &SharedState) -> Result<Response,
     let requested = request.query.get("run").map(String::as_str);
     let (run_key, root) = find_run(&mut *lock(state)?, requested)
         .ok_or_else(|| Response::error(404, "run-not-found"))?;
-    let slot = lock(state)?.hot_sessions.reserve(&run_key);
+    let (slot, may_execute) = {
+        let mut state = lock(state)?;
+        (
+            state.hot_sessions.reserve(&run_key),
+            state.execution_enabled,
+        )
+    };
     // Parse and validate once, outside the server lock. A simultaneous poll
     // and the first execution requests all wait for the same watcher.
     let session = slot
-        .get_or_init(|| start_hot_session(&root))
+        .get_or_init(|| start_hot_session(&root, may_execute))
         .as_ref()
         .map_err(|(status, reason)| {
             if let Ok(mut guard) = state.lock() {

@@ -149,6 +149,12 @@ impl ExecutionService {
         }
     }
 
+    /// Whether a page is being executed or waits for it.
+    pub(super) fn is_busy(&self) -> bool {
+        let state = self.inner.state.lock();
+        state.is_ok_and(|state| state.running > 0 || !state.queued.is_empty())
+    }
+
     pub(super) fn completions(&self) -> Option<u64> {
         self.inner.state.lock().ok().map(|state| state.completions)
     }
