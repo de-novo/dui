@@ -177,12 +177,19 @@ fn the_recorded_pages_of_flutters_routes_are_converted_as_they_are() {
     );
     let rows = recording::rows(&taken, |fact| Ok(convert(fact))).expect("route conversion");
     same!(rows, recorded["rows"]);
-    for (plain, field) in [(json!({}), "map"), (json!({"push":[{}]}), "x")] {
+    for (plain, expected) in [
+        (json!({}), "plain push: no frames"),
+        (json!({"push":[{}]}), "plain push frame 0: no top page"),
+        (
+            json!({"push":[{"top":{"x":null}},{"top":null}]}),
+            "plain push frame 1: no top page",
+        ),
+    ] {
         taken["plain"] = plain;
         assert_eq!(
             recording::rows(&taken, |_| panic!("invalid input should not convert"))
                 .expect_err("missing frames"),
-            format!("Cannot read properties of undefined (reading '{field}')")
+            expected
         );
     }
 }

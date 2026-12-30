@@ -26,11 +26,12 @@ pub fn rows(taken: &V, mut convert: impl FnMut(&V) -> Result<V, String>) -> Resu
                 let mut at = vec![];
                 let frames = taken[name][way]
                     .as_array()
-                    .ok_or("Cannot read properties of undefined (reading 'map')")?;
+                    .ok_or_else(|| format!("{name} {way}: no frames"))?;
                 for (index, frame) in frames.iter().enumerate() {
                     let sample = frame
                         .get(page)
-                        .ok_or("Cannot read properties of undefined (reading 'x')")?;
+                        .filter(|sample| sample.is_object())
+                        .ok_or_else(|| format!("{name} {way} frame {index}: no {page} page"))?;
                     if sample["x"].is_null() {
                         continue;
                     }
