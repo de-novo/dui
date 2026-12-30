@@ -33,6 +33,7 @@ use dui_ports::{
 use serde_json::{Value, json};
 use std::{
     borrow::Cow,
+    cell::Cell,
     fs,
     path::{Path, PathBuf},
     sync::{Arc, Mutex, MutexGuard, PoisonError, atomic::AtomicBool},
@@ -50,6 +51,8 @@ pub enum ServedStep<'a> {
     /// The page that stays open is open, and what it loaded, when it says so. What it came to is
     /// the last settled document.
     Opened(Option<Box<ServedFacts>>, FollowRevision),
+    /// The page that was opened to stay open is no such page, for this reason. Another one follows.
+    Refused(String),
     /// The open page hears the server from now on. What the server said before is lost.
     Listens,
     /// The page has loaded `inputs`, computes for long already and takes in nothing more until
@@ -233,6 +236,8 @@ impl<'a> ServedDocument<'a> {
                     // A save can reach the opening page before it listens. If the sizes it
                     // reused no longer fit, only the fresh execution can confirm the picture.
                     if opening && refuted && matches!(&step, ServedStep::Settled(page, _, _) if page.failure.is_none()) {
+                        let reason = self.known().refuted.clone().unwrap_or_default();
+                        take(ServedStep::Refused(reason));
                         return false;
                     }
                     take(step) && !refuted
@@ -242,6 +247,10 @@ impl<'a> ServedDocument<'a> {
                         if action_replay::needs_fresh_page(&active.state, &result.output)
                             || self.leaves_unseen(active, &result.output) =>
                     {
+                        if opening {
+                            let reason = "the steps that lead to the screen came to something else";
+                            take(ServedStep::Refused(reason.to_owned()));
+                        }
                         replay_again = true;
                         false
                     }
@@ -264,10 +273,16 @@ impl<'a> ServedDocument<'a> {
                     FollowStep::Listens => take(ServedStep::Listens),
                     FollowStep::Quiet => take(ServedStep::Quiet),
                     FollowStep::Unchanged(revision) => {
+                        // It is told what the opening page was told.
+                        let told = self.known().replies.clone();
+                        let mut answer = |page: &Value| told.as_ref()?.known(page);
                         if replaying
                             && (!confirms_replay(observation.as_ref(), || {
                                 dui_render_browserless::BrowserlessRenderer::new()
-                                    .execute_browserless(&job)
+                                    .execute_browserless_with_resize(
+                                        &job,
+                                        told.is_some().then_some(&mut answer),
+                                    )
                                     .ok()
                                     .map(|fresh| fresh.output)
                             }) || earlier.is_some()
@@ -313,7 +328,8 @@ impl<'a> ServedDocument<'a> {
     ) -> Option<OpenDocument<'l>> {
         let options = self.request.expand_options?;
         let (model_path, component) = (self.request.model_path, self.request.component);
-        let given = &self.known().given;
+        let known = self.known();
+        let given = &known.given;
         Some(OpenDocument {
             context: active,
             source: self.model,
@@ -321,6 +337,7 @@ impl<'a> ServedDocument<'a> {
             options: layout_options(options, active, self.plan.color_scheme),
             model_path,
             loaded,
+            repeated: Cell::new(known.replies.clone()),
             compact: (given.as_ref()).is_some_and(|given| given["compactFeedback"] == true),
             work: Work::new(model_path),
         })
@@ -413,11 +430,15 @@ impl<'a> ServedDocument<'a> {
 
     /// Writes the measurements that the last execution was given into `folder`.
     fn given(&self, folder: &Path) -> Result<Option<PathBuf>, String> {
-        let Some(given) = &self.known().given else {
+        let known = self.known();
+        let Some(given) = &known.given else {
             return Ok(None);
         };
         let file = folder.join("measurements.json");
-        let bytes = serde_json::to_vec(given).map_err(|error| error.to_string())?;
+        let mut given = given.clone();
+        // It repeats the last execution, so it can ask only for what that one could.
+        given["asksForLayouts"] = json!(known.replies.is_some());
+        let bytes = serde_json::to_vec(&given).map_err(|error| error.to_string())?;
         fs::write(&file, bytes).map_err(|error| error.to_string())?;
         Ok(Some(file))
     }

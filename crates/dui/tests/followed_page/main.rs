@@ -12,6 +12,7 @@ mod ended;
 mod just_selected;
 mod map_of_routes;
 mod measured_again;
+mod measured_texts;
 mod next_server;
 mod order_of_work;
 mod pictures_on_request;
