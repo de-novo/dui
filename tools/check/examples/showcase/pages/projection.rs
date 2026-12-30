@@ -53,6 +53,24 @@ enum Context {
     Token,
 }
 
+/// Where a value is. Its text is only put together when it matters, since a model has millions of
+/// values.
+#[derive(Clone, Copy)]
+enum At<'a> {
+    Root,
+    Items(&'a At<'a>),
+    Field(&'a At<'a>, &'a str),
+}
+impl std::fmt::Display for At<'_> {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::Root => f.write_str("$"),
+            Self::Items(parent) => write!(f, "{parent}[]"),
+            Self::Field(parent, name) => write!(f, "{parent}.{name}"),
+        }
+    }
+}
+
 struct Policy<'a> {
     roots: &'a [String],
     private: Regex,
@@ -60,7 +78,7 @@ struct Policy<'a> {
     component: Regex,
 }
 impl Policy<'_> {
-    fn inspect(&self, v: &Value, path: &str, ctx: Context) -> Result {
+    fn inspect(&self, v: &Value, path: At<'_>, ctx: Context) -> Result {
         match v {
             Value::String(s) => ensure!(
                 !self.private.is_match(s)
@@ -75,7 +93,7 @@ impl Policy<'_> {
                 for child in a {
                     self.inspect(
                         child,
-                        &format!("{path}[]"),
+                        At::Items(&path),
                         if child.is_array() {
                             Context::Plain
                         } else {
@@ -108,7 +126,7 @@ impl Policy<'_> {
                         if key == "children"
                             && v["kind"] == "element"
                             && v["tag"] == "code"
-                            && self.component.is_match(path)
+                            && self.component.is_match(&path.to_string())
                         {
                             Context::Code
                         } else if key == "parts" && ctx == Context::Code && v["kind"] == "text" {
@@ -119,11 +137,11 @@ impl Policy<'_> {
                     } else if child == "<script>"
                         && ((key == "text"
                             && v["tag"] == "code"
-                            && path == "$.cells[].renderTree[]")
+                            && path.to_string() == "$.cells[].renderTree[]")
                             || (key == "value"
                                 && v["kind"] == "literal"
                                 && ctx == Context::Part
-                                && path.ends_with(".parts[]")))
+                                && matches!(path, At::Items(At::Field(_, "parts")))))
                     {
                         Context::Token
                     } else {
@@ -135,7 +153,7 @@ impl Policy<'_> {
                         | "tag" | "location" | "file" => key,
                         _ => "*",
                     };
-                    self.inspect(child, &format!("{path}.{field}"), next)?;
+                    self.inspect(child, At::Field(&path, field), next)?;
                 }
             }
             Value::Null | Value::Bool(_) | Value::Number(_) => {}
@@ -151,7 +169,7 @@ pub(super) fn check(v: &Value, roots: &[String]) -> Result {
         script: Regex::new(r"(?i-u:<script\b)")?,
         component: Regex::new(r"^\$\.components\[\]\.root(\.children\[\])*$")?,
     }
-    .inspect(v, "$", Context::Plain)
+    .inspect(v, At::Root, Context::Plain)
 }
 
 fn image(path: &Path) -> Result<Vec<u8>> {
