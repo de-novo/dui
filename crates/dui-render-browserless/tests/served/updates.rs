@@ -331,3 +331,42 @@ fn update_answers_drop_the_headers_of_the_encoded_body() {
     );
     show(&page, "go", "||yes|basic|404|missing|204||yes");
 }
+
+/// Whoever keeps what each save replaces fills the memory of a page that stays open. Garbage may
+/// wait for its collection, so a stretch of saves counts with its lowest.
+#[test]
+fn a_page_that_draws_all_again_for_each_save_does_not_grow() {
+    let server = Server::new(
+        "<!doctype html><div id=root></div><script>
+  const draw = (data) => {
+    const list = document.createElement('ul');
+    for (let i = 0; i < 200; i++) {
+      const item = document.createElement('li');
+      item.className = 'item a' + data;
+      item.append('text ' + i, document.createElement('b'));
+      item.addEventListener('click', () => data);
+      list.append(item);
+    }
+    root.replaceChildren(list);
+  };
+  draw(0);
+  new EventSource('/events').onmessage = ({ data }) => draw(data);
+</script>",
+        &[],
+    );
+    let cap = (384 << 20).to_string();
+    let page = Page::follow(server, &["--heap-cap-bytes".into(), cap.into()]);
+    page.opened();
+    let measured: Vec<u64> = (1..=250)
+        .map(|save| {
+            let report = page.change(&save.to_string());
+            let checkpoints = report["memory"]["checkpoints"].as_array().expect("memory");
+            let last = checkpoints.last().expect("a checkpoint");
+            last["measuredBytes"].as_u64().expect("a number") >> 20
+        })
+        .collect();
+    for saves in [50..125, 175..250] {
+        let lowest = measured[saves].iter().min().expect("saves");
+        assert!(*lowest < measured[0] + 40, "{measured:?} MiB");
+    }
+}

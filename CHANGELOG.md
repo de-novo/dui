@@ -8,12 +8,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ## [Unreleased] — v0.0.1
 
 - Static HTML sites are no longer refused when a `dialog` contains another `dialog`, when two dialogs would get the same screen name, or when a stylesheet cannot be read (a missing `@import`, an address that is not HTTP or HTTPS). Such stylesheets are listed as unread with their reason. `rel="STYLESHEET"` is now read like `rel="stylesheet"`.
+- `dui desktop` now draws a screen that has no route, such as an entry component beside the router. If two screens without a route have the same name, neither is drawn, as before.
 - With `--server`, a run that dui cannot follow no longer stays silent. When dui finds no entry file in the project, or the project folder is gone, every card gives that reason, and the run list promises no current page.
+- `--server` now follows the development server of an Angular project, and a new route gets a card after a save. Before, no card showed a current page.
 - On a computer where each frame takes long, for example without a graphics card, the last screens of a map get their exact pictures after fewer frames.
 - Screens with a parameter in their route, such as `/orders/:id`, are now listed under that route instead of their component name, and `dui desktop` draws them. Runs stored earlier are read the same way, and their comments follow. If two screens of a run share the name, it stays as it was. Value sets saved for such a screen in the browser viewer are not listed under the new route.
+- With `--server`, a screen with a parameter in its address no longer shows the start page. dui opens it at the address that the selected state gives, or with `mock` as the value, and the card then says `mock data`.
 - With `--server`, new pictures keep coming while a file is saved every few seconds, also while the page is still opening. A picture of an older save is marked as old until the last one is there.
 - A saved map of all screens now keeps where a replay left a screen, with the state, the step and the element. Both viewers show such a link as observed when the card shows that state, and otherwise name the state in the details. Maps saved earlier are read as before; run `dui expand` again to add it.
+- `dui expand --explore --follow` no longer stops publishing when one path fails. The graph has the other paths and lists the failed one with its reason. The previous graph stays only after a save during the search, an interrupted run or a passed deadline.
 - With `--server`, the map of a Next.js app fills while any screen is open, and a Vue file that does not compile is named over the last good picture.
 - With `--server`, a Next.js page is drawn after its scripts have started: its charts are there and a click works. Before, the card changed again and again between the page with and without them.
+- With a running server, a page whose scripts wait for a size, such as one with a chart, now shows on its first opening as soon as it ran once, labelled as not final. The complete picture takes its place, or the label names the reason why there is none.
 
 [Unreleased]: https://github.com/de-novo/dui/commits/main

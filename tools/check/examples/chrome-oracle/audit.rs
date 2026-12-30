@@ -9,11 +9,11 @@
 //! attachment lost a rule that should have competed.
 
 pub(crate) mod color;
-mod compare;
+pub(crate) mod compare;
 mod fill;
 mod rows;
 mod selector;
-mod style;
+pub(crate) mod style;
 pub(crate) mod unverified;
 mod value;
 mod visibility;

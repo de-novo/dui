@@ -5,19 +5,19 @@
 use super::{
     super::{
         action_replay,
-        backend_requests::{REQUEST_STATES, offered_states},
+        backend_requests::{MOCKED_ANSWERS, REQUEST_STATES, offered_states},
         evidence_values::record_evidence,
-        page_errors::{has_failed, page_error_first},
+        page_errors::{has_failed, page_error_first, threw},
         probe::{converted_output, execute_probe_detailed, execution_job},
         probe_context::{ProbeContext, ProbeFailure},
         replay_departure,
         request::{ExecutionPreparation, PrepareModelRequest},
         runtime_fonts,
-        shown_state::{blank_picture, note_empty_page, note_unmounted_page},
+        shown_state::{blank_picture, is_empty_page, note_empty_page, note_unmounted_page},
     },
     BridgeStop, ExecutedRun, LayoutBridge, PreparedExpansion, document_files,
     first_run::{FirstRun, RecoveredReads, layout_options},
-    layout_bridge::{KnownGeometry, snapshot_routes},
+    layout_bridge::{KnownGeometry, TakeEarly, snapshot_routes},
     open_layout::{LoadedFonts, OpenDocument, Work},
     opening,
     plan::{ExecutionPlan, plan_execution},
@@ -35,6 +35,7 @@ use dui_ports::{
 use serde_json::{Value, json};
 use std::{
     borrow::Cow,
+    cell::Cell,
     collections::BTreeSet,
     fs,
     path::{Path, PathBuf},
@@ -48,11 +49,16 @@ pub enum ServedStep<'a> {
     Heard(Words),
     /// A settled document, or why it has none, and how long its steps took.
     Settled(Box<ExecutionPreparation<'a>>, Value, Option<FollowRevision>),
+    /// A document that runs again, because its scripts asked for sizes that were not known. What
+    /// it comes to with them follows.
+    Early(Box<ExecutionPreparation<'a>>, Value),
     /// The server said something that changed nothing in the document.
     Unchanged(FollowRevision),
     /// The page that stays open is open, and what it loaded, when it says so. What it came to is
     /// the last settled document.
     Opened(Option<Box<ServedFacts>>, FollowRevision),
+    /// The page that was opened to stay open is no such page, for this reason. Another one follows.
+    Refused(String),
     /// The open page hears the server from now on. What the server said before is lost.
     Listens,
     /// The page has loaded `inputs`, computes for long already and takes in nothing more until
@@ -116,7 +122,7 @@ pub(super) fn follow_page(
         known: &known,
     };
     let times = json!({ "loadMs": milliseconds(started) });
-    let (first, output) = document.settled(output, executed, times);
+    let (first, output) = document.settled(output, executed, times, Some(&mut *take));
     if !take(first) {
         return Ok(FollowEnd::Stopped);
     }
@@ -236,6 +242,8 @@ impl<'a> ServedDocument<'a> {
                     // A save can reach the opening page before it listens. If the sizes it
                     // reused no longer fit, only the fresh execution can confirm the picture.
                     if opening && refuted && matches!(&step, ServedStep::Settled(page, _, _) if page.failure.is_none()) {
+                        let reason = self.known().refuted.clone().unwrap_or_default();
+                        take(ServedStep::Refused(reason));
                         return false;
                     }
                     take(step) && !refuted
@@ -245,6 +253,10 @@ impl<'a> ServedDocument<'a> {
                         if action_replay::needs_fresh_page(&active.state, &result.output)
                             || self.leaves_unseen(active, &result.output) =>
                     {
+                        if opening {
+                            let reason = "the steps that lead to the screen came to something else";
+                            take(ServedStep::Refused(reason.to_owned()));
+                        }
                         replay_again = true;
                         false
                     }
@@ -267,10 +279,16 @@ impl<'a> ServedDocument<'a> {
                     FollowStep::Listens => take(ServedStep::Listens),
                     FollowStep::Quiet => take(ServedStep::Quiet),
                     FollowStep::Unchanged(revision) => {
+                        // It is told what the opening page was told.
+                        let told = self.known().replies.clone();
+                        let mut answer = |page: &Value| told.as_ref()?.known(page);
                         if replaying
                             && (!confirms_replay(observation.as_ref(), || {
                                 dui_render_browserless::BrowserlessRenderer::new()
-                                    .execute_browserless(&job)
+                                    .execute_browserless_with_resize(
+                                        &job,
+                                        told.is_some().then_some(&mut answer),
+                                    )
                                     .ok()
                                     .map(|fresh| fresh.output)
                             }, are_as_loaded) || earlier.is_some()
@@ -316,7 +334,8 @@ impl<'a> ServedDocument<'a> {
     ) -> Option<OpenDocument<'l>> {
         let options = self.request.expand_options?;
         let (model_path, component) = (self.request.model_path, self.request.component);
-        let given = &self.known().given;
+        let known = self.known();
+        let given = &known.given;
         Some(OpenDocument {
             context: active,
             source: self.model,
@@ -324,6 +343,7 @@ impl<'a> ServedDocument<'a> {
             options: layout_options(options, active, self.plan.color_scheme),
             model_path,
             loaded,
+            repeated: Cell::new(known.replies.clone()),
             compact: (given.as_ref()).is_some_and(|given| given["compactFeedback"] == true),
             work: Work::new(model_path),
         })
@@ -385,15 +405,17 @@ impl<'a> ServedDocument<'a> {
     }
 
     /// Draws a document that was just loaded. It loads again until the sizes that it is told are
-    /// those of its layout. Also gives the report of the last execution.
+    /// those of its layout, and `early` gets what it comes to without them. Also gives the report
+    /// of the last execution.
     pub(super) fn settled(
         &self,
         output: Value,
         executed: SourceModel,
         times: Value,
+        early: Option<Take<'_>>,
     ) -> (ServedStep<'a>, Value) {
         let run = ExecutedRun::new(output, executed, document_files(self.active));
-        self.drawn(run, times, |bridge| bridge)
+        self.drawn(run, times, |bridge| bridge, early)
     }
 
     /// Draws a later state of a document that stays as it is.
@@ -407,7 +429,7 @@ impl<'a> ServedDocument<'a> {
         // An error message instead of the page leaves what is known of the page.
         let resuming =
             |bridge: LayoutBridge<'a>| bridge.resuming(std::mem::take(&mut *self.known()));
-        self.drawn(run, times, resuming).0
+        self.drawn(run, times, resuming, None).0
     }
 
     pub(super) fn known(&self) -> MutexGuard<'a, KnownGeometry> {
@@ -416,11 +438,15 @@ impl<'a> ServedDocument<'a> {
 
     /// Writes the measurements that the last execution was given into `folder`.
     fn given(&self, folder: &Path) -> Result<Option<PathBuf>, String> {
-        let Some(given) = &self.known().given else {
+        let known = self.known();
+        let Some(given) = &known.given else {
             return Ok(None);
         };
         let file = folder.join("measurements.json");
-        let bytes = serde_json::to_vec(given).map_err(|error| error.to_string())?;
+        let mut given = given.clone();
+        // It repeats the last execution, so it can ask only for what that one could.
+        given["asksForLayouts"] = json!(known.replies.is_some());
+        let bytes = serde_json::to_vec(&given).map_err(|error| error.to_string())?;
         fs::write(&file, bytes).map_err(|error| error.to_string())?;
         Ok(Some(file))
     }
@@ -431,6 +457,7 @@ impl<'a> ServedDocument<'a> {
         mut run: ExecutedRun,
         mut times: Value,
         prepared: impl FnOnce(LayoutBridge<'a>) -> LayoutBridge<'a>,
+        early: Option<Take<'_>>,
     ) -> (ServedStep<'a>, Value) {
         if let Some(message) = ServedFacts::of(&run.output).message {
             let step = refused(self.model, message, None, &run.output);
@@ -447,7 +474,17 @@ impl<'a> ServedDocument<'a> {
                 options,
                 self.recovered,
             ));
-            let expanded = bridge.settle(&mut run, self.recovered);
+            let loaded = times.clone();
+            let mut early = early.map(|take| {
+                move |run: &ExecutedRun, expanded: ExpandedModel, layout: Option<&BoxTree>| {
+                    if !threw(&run.output) && !is_empty_page(&expanded.model, options, layout) {
+                        // An opening that is over ends at its next step as well.
+                        take(early_picture(run, expanded, loaded.clone()));
+                    }
+                }
+            });
+            let early = early.as_mut().map(|early| early as TakeEarly<'_>);
+            let expanded = bridge.settle(&mut run, self.recovered, early);
             layout = bridge.take_layout();
             let (known, steps) = bridge.into_known();
             *self.known() = known;
@@ -498,10 +535,27 @@ impl<'a> ServedDocument<'a> {
         if let Some(states) = offered_states(self.state, &context.state, output) {
             record_evidence(output, REQUEST_STATES, states);
         }
+        if let Some(address) = self.plan.made_up_address() {
+            record_evidence(output, MOCKED_ANSWERS, json!([address]));
+        }
         let (expanded, options) = expanded.zip(self.request.expand_options)?;
         note_empty_page(output, &expanded.model, options, layout);
         blank_picture(output, self.request)
     }
+}
+
+fn early_picture(run: &ExecutedRun, expanded: ExpandedModel, times: Value) -> ServedStep<'_> {
+    let preparation = ExecutionPreparation {
+        dependencies: Default::default(),
+        cache_reads: Default::default(),
+        evidence: run.output.get("metrics").cloned(),
+        failure: None,
+        expanded: Some(PreparedExpansion::Expanded(Box::new(expanded))),
+        runtime_fonts: runtime_fonts::blobs(&run.output),
+        model: Cow::Borrowed(&run.model),
+        served: ServedFacts::of(&run.output),
+    };
+    ServedStep::Early(Box::new(preparation), times)
 }
 
 pub(super) fn milliseconds(since: Instant) -> f64 {

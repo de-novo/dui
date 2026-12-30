@@ -14,7 +14,8 @@
 //!   takes the text's weight on its weight axis;
 //! - bold is faked when the text asks for 600 or more, the face counts as less than 600, and
 //!   the font itself is not bold;
-//! - italic is faked when the text asks for it and the font itself is not italic;
+//! - italic is faked when the text asks for it and the font itself is not italic, unless the
+//!   rule says `italic` or an `oblique` range that reaches 14 degrees (Chrome 159);
 //! - neither changes an advance.
 
 use super::aliases;
@@ -24,7 +25,7 @@ use super::registry::{self, FaceFile, PageFace};
 use crate::font_files::{FaceChanges, Palette, Shape};
 use dui_layout::{
     TextFont,
-    font_matching::{Wanted, matched},
+    font_matching::{FaceStyle, Wanted, matched},
 };
 use gpui::TextSystem;
 use std::{cell::RefCell, collections::BTreeMap, rc::Rc};
@@ -283,8 +284,11 @@ pub(crate) fn changes(
     let font_bold = instanced_weight.map_or(file.bold, |value| value >= 600.0);
     let size = request.size * planned.metrics.size_adjust.unwrap_or(1.0);
     let synthesis = request.synthesis;
+    let slanted = file.italic
+        || matches!(planned.ranges.style, FaceStyle::Italic)
+        || matches!(planned.ranges.style, FaceStyle::Oblique(_, high) if high >= 14.0);
     let shape = Shape {
-        slant: if synthesis.style && wanted.italic && !file.italic {
+        slant: if synthesis.style && wanted.italic && !slanted {
             SYNTHETIC_SLANT
         } else {
             0.0

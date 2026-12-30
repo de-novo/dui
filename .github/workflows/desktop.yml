@@ -54,13 +54,14 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
-      # Mesa draws without a graphics card. Two tests look at the pictures of the map.
+      # Mesa draws without a graphics card. Some tests look at pictures of cards and of the map.
       - name: Install GPUI Linux system dependencies
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
             build-essential \
             fonts-dejavu-core \
+            fonts-noto-color-emoji \
             pkg-config \
             libfontconfig-dev \
             libwayland-dev \

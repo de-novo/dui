@@ -366,6 +366,9 @@ pub fn compare(
                 row["unverified"] =
                     "text geometry depends on a font face whose screen applicability is unknown"
                         .into();
+            } else if !origin(actual) {
+                row["unverified"] =
+                    "box geometry depends on a transform that is not resolved".into();
             } else {
                 frames.score(&mut row, i, actual, dom);
             }

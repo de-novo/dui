@@ -69,7 +69,8 @@ impl<'a> Builder<'a> {
                 value: "block".to_owned(),
             },
         );
-        let (items, mut inline_tokens) = inline_content_for_parts(parts, self.env, self.measurer);
+        let (items, mut inline_tokens) =
+            inline_content_for_parts(parts, self.env, self.measurer, self.known);
         if let Some(marker) = marker {
             inline_tokens.insert(0, list_marker_token(marker, inherited, self.measurer));
         }

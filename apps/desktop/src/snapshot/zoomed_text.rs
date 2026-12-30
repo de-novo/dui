@@ -24,22 +24,22 @@ const ROWS: [(&str, u32); 4] = [
 const ROW: u32 = 40;
 const WIDTH: u32 = 240;
 /// Pixels to a point, so that a part of a pixel is little even at the smallest zoom.
-const DEVICE: f32 = 8.0;
+pub(super) const DEVICE: f32 = 8.0;
 
-fn location() -> Value {
+pub(super) fn location() -> Value {
     json!({"file":"app.tsx","line":1,"column":1,"start":0,"end":1})
 }
 
-fn declared(property: &str, value: Value) -> Value {
+pub(super) fn declared(property: &str, value: Value) -> Value {
     json!({"property":property,"value":value,
            "from":{"syntax":"inline","text":"test","location":location()}})
 }
 
-fn length(property: &str, value: u32) -> Value {
+pub(super) fn length(property: &str, value: u32) -> Value {
     declared(property, json!({"kind":"length","unit":"px","value":value}))
 }
 
-fn keyword(property: &str, value: &str) -> Value {
+pub(super) fn keyword(property: &str, value: &str) -> Value {
     declared(property, json!({"kind":"keyword","value":value}))
 }
 
@@ -69,6 +69,7 @@ fn page() -> Value {
 
 struct Sheet {
     card: Rc<Card>,
+    width: f32,
     zoom: f32,
 }
 
@@ -77,7 +78,7 @@ impl Render for Sheet {
         dui_render_gpui::begin_frame(window);
         div().size_full().bg(gpui_kit::white()).child(
             div()
-                .w(px(WIDTH as f32 * self.zoom))
+                .w(px(self.width * self.zoom))
                 .h_full()
                 .child(self.card.clone().element()),
         )
@@ -101,21 +102,17 @@ fn ink_widths(picture: &image::RgbaImage, zoom: f32) -> Vec<f64> {
         .collect()
 }
 
-/// `DUI_ZOOM_PICTURES` names a folder for the drawn cards.
-fn widths_at(zoom: f32) -> Vec<f64> {
+/// The card of `model`, `width` by `height` CSS pixels, at `zoom` in a window half as large again.
+pub(super) fn drawn_card(model: Value, (width, height): (u32, u32), zoom: f32) -> image::RgbaImage {
     let mut cx = drawn_app();
-    let extent = size(
-        px(WIDTH as f32 * 1.5),
-        px((ROW * ROWS.len() as u32) as f32 * 1.5),
-    );
+    let extent = size(px(width as f32 * 1.5), px(height as f32 * 1.5));
     let window = cx
         .open_window(extent, move |window, cx| {
-            let height = (ROW * ROWS.len() as u32) as f32;
-            let env = card_env(&page(), WIDTH as f32, height, None);
+            let env = card_env(&model, width as f32, height as f32, None);
             let text = window.text_system().clone();
-            let card = Card::lay_out(&page(), &env, None, text).expect("a card");
-            let card = Rc::new(card);
-            cx.new(|_| Sheet { card, zoom })
+            let card = Card::lay_out(&model, &env, None, text).expect("a card");
+            let (card, width) = (Rc::new(card), width as f32);
+            cx.new(|_| Sheet { card, width, zoom })
         })
         .expect("a window");
     cx.simulate_window_scale_factor_change(window.into(), DEVICE);
@@ -124,7 +121,12 @@ fn widths_at(zoom: f32) -> Vec<f64> {
         window.draw(cx).clear(cx);
     })
     .expect("a frame");
-    let picture = cx.capture_screenshot(window.into()).expect("a picture");
+    cx.capture_screenshot(window.into()).expect("a picture")
+}
+
+/// `DUI_ZOOM_PICTURES` names a folder for the drawn cards.
+fn widths_at(zoom: f32) -> Vec<f64> {
+    let picture = drawn_card(page(), (WIDTH, ROW * ROWS.len() as u32), zoom);
     if let Some(folder) = std::env::var_os("DUI_ZOOM_PICTURES") {
         let folder = PathBuf::from(folder);
         std::fs::create_dir_all(&folder).expect("a folder");
