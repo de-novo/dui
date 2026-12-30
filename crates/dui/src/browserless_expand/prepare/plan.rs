@@ -264,7 +264,7 @@ impl<'r> RoutedRequest<'r> {
             shell,
             base_url,
             mock_route_input: mock_route_input || options.made_up_address,
-            timeout: Duration::from_millis(options.timeout_ms.unwrap_or(10_000).max(1)),
+            timeout: options.cpu_limit(),
             memory_cap_bytes: options
                 .memory_mebibytes
                 .unwrap_or(384)

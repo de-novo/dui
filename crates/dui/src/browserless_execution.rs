@@ -36,8 +36,16 @@ pub(crate) fn run_bounded(
     budget: Duration,
     label: &str,
 ) -> Result<std::process::Output, String> {
+    run_within(command, budget::ProcessBudget::cpu(budget), label)
+}
+
+/// The same with a wall limit of its own.
+pub(crate) fn run_within(
+    command: &mut Command,
+    limits: budget::ProcessBudget,
+    label: &str,
+) -> Result<std::process::Output, String> {
     command.stdin(Stdio::null());
-    let limits = budget::ProcessBudget::cpu(budget);
     command.stdout(Stdio::piped()).stderr(Stdio::piped());
     let (mut child, group) = crate::interrupt::spawn_private(command).map_err(|e| e.to_string())?;
     let deadline = pipe::Deadline::new(limits.wall_backstop);

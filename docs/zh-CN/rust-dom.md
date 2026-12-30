@@ -135,7 +135,7 @@ worker 自己的文件按模块路径导入 jsdom。开发构建用 `adapters/ru
 | 4 | `email` 和 `range` 的值与有效性，提交前的原生验证 | `email`：astrowind、memos、angular-realworld 和另外四个。`range`：memos 音频、frigate | 输入后的登录表单相同；`email_input.rs` 和 `range_input.rs` 的主 window 用例 | 350 | 无 |
 | 5 | `new FormData(form, submitter)`、其列表和 `formdata` 事件 | React 和 Next.js 的表单操作，其等待状态可见。Shoelace 在该事件中加入字段的值 | 该模式的一个页面 | 200 | 4 |
 | 6 | 弹出层：`popovertarget`、显示与隐藏、`:popover-open`、`toggle` | astro-paper，文章的目录 | 对它的点击相同；它用到的 `popover.rs` 用例 | 300 | 无 |
-| 7 | `<iframe>` 作为有盒子而无文档的元素。按名称拒绝其 window | astrowind 和 memos，点击后的视频。dui 没有外部页面的应答 | 该点击相同 | 60 | 无 |
+| 7 | `<iframe>` 作为有盒子而无文档的元素。按名称拒绝其 window | memos `/explore`，嵌入视频的备忘录。dui 不加载外部页面 | 该屏幕相同 | 60 | 无 |
 | 8 | `dui-dom` 中的观察器状态 | frigate 的实时页面（`ResizeObserver`）、astrowind（`IntersectionObserver`）、frigate 设置（`MutationObserver`） | 这些界面在移动后的代码上相同 | 500 | 第 4 节 |
 | 9 | 脚本创建的样式表：`new CSSStyleSheet`、`replaceSync`、文档和影子树的 `adoptedStyleSheets` | Vuetify 和下面的包。十个应用的静止界面中没有 | 一个用 Vuetify 制作的页面相同 | 150 | 影子树需要 3 |
 
@@ -197,7 +197,7 @@ worker 自己的文件按模块路径导入 jsdom。开发构建用 `adapters/ru
 
 | 成员 | jsdom 目前绘制而将会消失的内容 | 谁在使用 | 代替它的内容 |
 |---|---|---|---|
-| `<iframe srcdoc>`，或来自同一服务器的框架 | 无。dui 目前也为框架绘制空盒子 | 没有应用写 `srcdoc`。在包中它只是属性列表里的名称 | 盒子，第 7 部分 |
+| `src` 是同一应用的屏幕，或在 HTML 文件中直接写有 `srcdoc` 的 `<iframe>` 的 window | 无。dui 单独运行该应用屏幕，并把它绘制在框架中（[源模型](../en/source-model.md#embedded-documents)）。这必须保持，且不需要框架的 window：`frame_documents.rs` 的三个测试在两种文档上都通过。`srcdoc` 只在页面尚未运行时绘制。运行之后，两种文档上都是空盒子 | 没有应用写 `srcdoc`。在包中它只是属性列表里的名称 | 相同的画面，随第 7 部分 |
 | 读取框架文档的脚本 | 从框架复制到页面的文本。周围页面保留 | 视频和幻灯片库，将图表保存为图片。React 和焦点辅助工具只在焦点位于框架内时询问 | `contentDocument` 和 `contentWindow` 都为 null，如同不在文档中的框架 |
 | `new Worker` | **只有 worker 计算的内容。** 周围页面保留 | frigate（配置编辑器，7 个文件）、memos（2）、astro-paper（搜索，1）。包中有 mathjax（语音）和 quasar | `error` 事件。它们各自是否会走另一条路尚未检查 |
 | 由 `Blob` 创建的 worker | 同上 | maplibre-gl 和 hls.js，两者都在点击之后或有网络应答时。地图还需要 dui 没有的 WebGL，因此目前也不绘制地图 | 同上 |
@@ -207,7 +207,7 @@ worker 自己的文件按模块路径导入 jsdom。开发构建用 `adapters/ru
 | 月份字段的 `valueAsNumber` 和步进 | **由月份计算出的文本** | 没有应用或包读取它 | 未决定。它不能不存在，因为其他字段共用该成员，而 `NaN` 会是编造的值。它以名称结束运行。正确的值约需十行 |
 | `createRange`、`indexedDB`、视频的 `buffered` | 尚未统计 | 没有静止界面调用 `createRange` | 未决定。它们以名称结束运行 |
 
-**这些行由维护者决定。** 在决定之前，没有任何一条线构建或移除它们。只有 worker 行和来自 `blob:` 地址的数据会失去 jsdom 绘制的内容：那时该内容缺失，只有报告说明这一点。web 语料库尚未统计。其中首屏内容使用 worker 的页面比这些查找所能显示的更多。
+**这些行由维护者决定。** 在决定之前，没有任何一条线构建或移除它们。只有 worker 行和来自 `blob:` 地址的数据会失去 jsdom 绘制的内容：那时该内容缺失，只有报告说明这一点。在 397 条路由中，Excalidraw `/` 使用了 FontFace 并读取了 indexedDB。Solid CodeImage `/` 和 `/404` 也读取了 indexedDB。这三条路由在存储为空和缺少该 API 时的初始正文相同。在 Solid CodeImage `/` 隐藏 createRange 后，编辑器光标元素消失了。
 
 `formdata` 事件于 2026-12-30 离开本表：Shoelace 用到它，因此它在第 5 部分。
 
@@ -253,6 +253,9 @@ worker 自己的文件按模块路径导入 jsdom。开发构建用 `adapters/ru
 
 1. 十个应用的每个界面，以及每个应用中一次改变页面的点击，在两个文档上相同，或差异已证明是 jsdom 的错误。报告写明已比较的界面数和全部界面数。
 2. 每个受支持框架的一个页面同样如此：React、Next.js、Vue、Svelte、Angular、Astro。web 语料库也是如此。每次停止都以缺少内容的名称列出。报告统计三组：带脚本比较、不带脚本比较、停止。
+
+   Web 语料库以[展示列表](../../scripts/showcase-projects.json)中的 15 个条目和 [large-router](../../fixtures/large-router) 为起点。统计构建生成的 HTML 页面、固定的起始路由以及 `dui map` 找到的具体路由。同一构建中的每条路由只计一次，包括 CoreUI 的两个条目以及与十个应用重叠的路由。构建失败的项目和没有具体地址的路由模板另列。计入十个应用中的具体路径，large-router 的两个参数使用 `one`。相同的 Next.js 错误文档只计一次。两个 Next.js 项目的映射都超时了，因此构建出的 HTML 可能遗漏客户端路由。在 `51fb5c02a` 上，比较覆盖了 397 条不同的路由。仓库跟踪的 73 个含脚本的 HTML 文件中，65 个是单独统计的测试样例。其余 8 个包括上面已统计的 large-router 入口和来自站点、实验及证据的 7 个文件。只有两个文档都执行了脚本才算带脚本比较。静态树一致本身无法证明脚本运行过。
+
 3. 除维护者移出计数的测试外，所有页面测试通过。
 4. 满足第 7 节的限制。
 5. 已统计能看到自己垃圾的页面。每个都保持在上限之下，或如第 7 节所述重新打开。
