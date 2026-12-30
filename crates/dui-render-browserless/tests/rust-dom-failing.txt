@@ -250,3 +250,6 @@ tests/worker_rejections.rs: uncanceled_worker_rejections_keep_bounded_text_witho
 src/lib.rs: tests::rust_dom::a_page_asks_what_css_the_browser_has
 src/lib.rs: tests::rust_dom::a_page_reads_the_cookies_of_its_state
 src/lib.rs: tests::rust_dom::an_api_that_is_not_built_fails_with_its_name
+src/lib.rs: tests::rust_dom::form_data_defers_the_gap_until_a_file_value_is_read
+src/lib.rs: tests::rust_dom::form_data_names_binary_writes_instead_of_coercing_them
+src/lib.rs: tests::rust_dom::form_data_request_bodies_are_not_strings

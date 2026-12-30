@@ -562,6 +562,8 @@ export function createDocument(wasm: Uint8Array<ArrayBuffer>, realm: vm.Context,
         if (!all.every((item) => handles.has(item))) throw wrong(what, "sequence");
         return new List(all, false);
       }
+      case "x":
+        return value instanceof Blob ? value : text(value);
       case "m":
         return handles.has(value) ? value : text(value);
       case "v":

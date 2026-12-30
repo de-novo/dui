@@ -3,7 +3,15 @@ use super::members::{Kind::*, Member};
 use super::value::{Answer, Value};
 use super::{Dom, Object, dom, illegal, missing};
 
-type Entries = Vec<(String, String)>;
+/// None retains the position and name of a file control until its value is read.
+pub(super) type Entries = Vec<(String, Option<String>)>;
+
+fn entry(value: &Option<String>) -> Answer<String> {
+    match value {
+        Some(text) => Ok(text.clone()),
+        None => missing("file entries in FormData"),
+    }
+}
 
 impl Dom {
     fn submit_button(&self, id: u32) -> Answer<bool> {
@@ -69,7 +77,7 @@ impl Dom {
                         format!("{name}.")
                     };
                     for axis in ["x", "y"] {
-                        entries.push((format!("{prefix}{axis}"), "0".into()));
+                        entries.push((format!("{prefix}{axis}"), Some("0".into())));
                     }
                     continue;
                 }
@@ -80,13 +88,13 @@ impl Dom {
             if self.is(id, "select") {
                 for option in self.options(id) {
                     if self.is_selected(option) && !self.is_disabled(option) {
-                        entries.push((name.to_owned(), self.value_of(option)?));
+                        entries.push((name.to_owned(), Some(self.value_of(option)?)));
                     }
                 }
             } else if kind == "file" {
-                return missing("file entries in FormData");
+                entries.push((name.to_owned(), None));
             } else {
-                entries.push((name.to_owned(), self.value_of(id)?));
+                entries.push((name.to_owned(), Some(self.value_of(id)?)));
             }
         }
         Ok(entries)
@@ -115,17 +123,27 @@ fn construct(_: u32, args: &[Value]) -> Answer {
 #[cfg(any(test, target_arch = "wasm32"))]
 pub fn pair(id: u32, index: usize) -> Answer<Option<[Value; 2]>> {
     dom(|dom| {
-        Ok(dom
-            .form_data(id)?
-            .get(index)
-            .map(|(name, value)| [name.clone().into(), value.clone().into()]))
+        let Some((name, value)) = dom.form_data(id)?.get(index) else {
+            return Ok(None);
+        };
+        Ok(Some([name.clone().into(), entry(value)?.into()]))
     })
+}
+
+fn text_value(args: &[Value]) -> Answer<String> {
+    if matches!(args[1], Value::Held(_)) {
+        return missing("FormData entry with a Blob");
+    }
+    if args.get(2).is_some_and(|v| !matches!(v, Value::Undefined)) {
+        return Err("TypeError: A filename requires a Blob.".into());
+    }
+    Ok(args[1].text().to_owned())
 }
 
 fn set(id: u32, args: &[Value]) -> Answer {
     dom(|dom| {
         let list = dom.form_data(id)?;
-        let (key, value) = (args[0].text(), args[1].text());
+        let (key, value) = (args[0].text(), text_value(args)?);
         let mut found = false;
         list.retain_mut(|(name, entry)| {
             if name != key {
@@ -135,11 +153,11 @@ fn set(id: u32, args: &[Value]) -> Answer {
                 return false;
             }
             found = true;
-            value.clone_into(entry);
+            *entry = Some(value.clone());
             true
         });
         if !found {
-            list.push((key.to_owned(), value.to_owned()));
+            list.push((key.to_owned(), Some(value)));
         }
         Ok(Value::Undefined)
     })
@@ -149,17 +167,17 @@ fn set(id: u32, args: &[Value]) -> Answer {
 pub const MEMBERS: &[Member] = &[
     Member("FormData", "", "OO", New, construct),
     Member("FormData", "get", "s", Call, |id, a| dom(|dom| {
-        Ok(dom.form_data(id)?.iter().find(|(name, _)| name == a[0].text()).map(|(_, value)| value.clone()).into())
+        Ok(dom.form_data(id)?.iter().find(|(name, _)| name == a[0].text()).map(|(_, value)| entry(value)).transpose()?.into())
     })),
     Member("FormData", "getAll", "s", Call, |id, a| dom(|dom| {
-        Ok(Value::Texts(dom.form_data(id)?.iter().filter(|(name, _)| name == a[0].text()).map(|(_, value)| value.clone()).collect()))
+        Ok(Value::Texts(dom.form_data(id)?.iter().filter(|(name, _)| name == a[0].text()).map(|(_, value)| entry(value)).collect::<Answer<_>>()?))
     })),
     Member("FormData", "has", "s", Call, |id, a| dom(|dom| Ok(dom.form_data(id)?.iter().any(|(name, _)| name == a[0].text()).into()))),
-    Member("FormData", "append", "ss", Call, |id, a| dom(|dom| {
-        dom.form_data(id)?.push((a[0].text().to_owned(), a[1].text().to_owned()));
+    Member("FormData", "append", "sxS", Call, |id, a| dom(|dom| {
+        dom.form_data(id)?.push((a[0].text().to_owned(), Some(text_value(a)?)));
         Ok(Value::Undefined)
     })),
-    Member("FormData", "set", "ss", Call, set),
+    Member("FormData", "set", "sxS", Call, set),
     Member("FormData", "delete", "s", Call, |id, a| dom(|dom| {
         dom.form_data(id)?.retain(|(name, _)| name != a[0].text());
         Ok(Value::Undefined)

@@ -65,7 +65,7 @@ enum Object {
     Signal(abort::Signal),
     Controller(u32),
     Validity(u32),
-    FormData(Vec<(String, String)>),
+    FormData(forms::Entries),
     Walker(walker::Walker),
     Exception {
         name: String,

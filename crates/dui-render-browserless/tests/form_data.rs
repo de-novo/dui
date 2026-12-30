@@ -732,3 +732,16 @@ return [first, [...it], pending.getAll("to"), pending.get("action"), first insta
         ])
     );
 }
+
+#[test]
+fn form_data_coerces_text_and_rejects_a_filename_without_a_blob() {
+    let observed = observe(
+        r#"
+const data = new FormData();
+data.append("a", { toString() { return "value"; } });
+try { data.set("a", "text", "name"); } catch (error) { return [error.name, data.get("a")]; }
+return null;
+"#,
+    );
+    assert_eq!(observed, json!(["TypeError", "value"]));
+}
