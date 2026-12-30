@@ -53,9 +53,24 @@ thread_local! {
     pub(super) static LAYOUTS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
 }
 
+/// How much of a page can be seen.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum Drawn {
+    Nothing,
+    /// Only boxes with `position: fixed` that leave the middle of the window free, such as a button
+    /// in a corner. An application can put them beside a page that is still empty.
+    EdgePieces,
+    Page,
+}
+
 /// Whether nothing can be seen in the body of a page: no text, no picture, no control and no painted
 /// box. Styles that `model` does not hold yet are not looked at.
 pub(super) fn draws_nothing(model: &SourceModel, page: &Page<'_>) -> bool {
+    drawn(model, page) == Drawn::Nothing
+}
+
+/// What can be seen of a page that has no layout yet.
+pub(super) fn drawn(model: &SourceModel, page: &Page<'_>) -> Drawn {
     #[cfg(test)]
     LAYOUTS.set(LAYOUTS.get() + 1);
     let input = LayoutInput {
@@ -70,20 +85,31 @@ pub(super) fn draws_nothing(model: &SourceModel, page: &Page<'_>) -> bool {
     // The place of a text says nothing here, so that any measure of it does.
     let mut measurer = DeterministicTextMeasurer::default();
     layout_model(model, &input, &mut measurer)
-        .is_ok_and(|tree| layout_draws_nothing(model, page.component, &tree))
+        .map_or(Drawn::Page, |tree| layout_drawn(model, page, &tree))
 }
 
 /// The same for a page that has its layout already.
-pub(super) fn layout_draws_nothing(model: &SourceModel, component: &str, tree: &BoxTree) -> bool {
+pub(super) fn layout_drawn(model: &SourceModel, page: &Page<'_>, tree: &BoxTree) -> Drawn {
     let mut components = model.components.iter();
-    let Some(component) = components.find(|one| one.id == component) else {
-        return false;
+    let Some(component) = components.find(|one| one.id == page.component) else {
+        return Drawn::Page;
     };
-    let mut seen = Seen::default();
+    let mut seen = Seen {
+        middle: (page.width / 2.0, page.height / 2.0),
+        ..Seen::default()
+    };
     seen.collect(&tree.root);
     let mut root = component.root.clone();
     root.attach_generated_boxes();
-    !seen.shows(&root, &Around::default())
+    if !seen.shows(&root, &Around::default()) {
+        return Drawn::Nothing;
+    }
+    seen.leaves_out_edge_pieces = true;
+    if seen.shows(&root, &Around::default()) {
+        Drawn::Page
+    } else {
+        Drawn::EdgePieces
+    }
 }
 
 /// Whether the DOM tree of an execution has a text with letters that no layout is needed to find:
@@ -145,6 +171,10 @@ struct Seen {
     sized: BTreeSet<String>,
     bordered: BTreeSet<String>,
     texts: BTreeMap<String, bool>,
+    /// The middle of the window, and the boxes that cover it.
+    middle: (f64, f64),
+    at_middle: BTreeSet<String>,
+    leaves_out_edge_pieces: bool,
 }
 
 impl Seen {
@@ -154,6 +184,12 @@ impl Seen {
         }
         if node.width > 0.0 && node.height > 0.0 {
             self.sized.insert(node.id.clone());
+            let (x, y) = self.middle;
+            if (node.x..=node.x + node.width).contains(&x)
+                && (node.y..=node.y + node.height).contains(&y)
+            {
+                self.at_middle.insert(node.id.clone());
+            }
             let border = &node.border;
             if border.top + border.right + border.bottom + border.left > 0.0 {
                 self.bordered.insert(node.id.clone());
@@ -170,6 +206,12 @@ impl Seen {
         }
     }
 
+    /// Whether a box of the node or of anything in it covers the middle of the window.
+    fn covers_middle(&self, node: &sm::Node) -> bool {
+        matches!(node, sm::Node::Element(element) if self.at_middle.contains(&element.id))
+            || (node.children().into_iter()).any(|child| self.covers_middle(child))
+    }
+
     fn shows(&self, node: &sm::Node, around: &Around<'_>) -> bool {
         if let sm::Node::Text(text) = node {
             return !around.hidden && self.texts.get(&text.id) == Some(&true);
@@ -183,6 +225,13 @@ impl Seen {
                 Some(StyleValue::Keyword { value }) if value != "none"
             );
             if NEVER_DRAWN.contains(&element.tag.as_str()) && !is_shown {
+                return false;
+            }
+            let is_fixed = matches!(
+                value(P::Position),
+                Some(StyleValue::Keyword { value }) if value == "fixed"
+            );
+            if self.leaves_out_edge_pieces && is_fixed && !self.covers_middle(node) {
                 return false;
             }
             if matches!(value(P::Opacity), Some(StyleValue::Number { value }) if *value <= 0.0) {
@@ -268,7 +317,7 @@ fn is_transparent(color: &StyleValue) -> bool {
 mod tests {
     use super::{
         super::{node_conversion::NodeConverter, placed_files::PlacedFiles},
-        Page, draws_nothing, has_plain_text,
+        Drawn, Page, drawn, has_plain_text,
     };
     use dui_core::source_model::SourceModel;
     use serde_json::{Value, json};
@@ -305,6 +354,10 @@ mod tests {
     }
 
     fn is_empty_page(body: &Value) -> bool {
+        drawn_page(body) == Drawn::Nothing
+    }
+
+    fn drawn_page(body: &Value) -> Drawn {
         let model: SourceModel = serde_json::from_value(json!({
             "schemaVersion":1,
             "extractor":{"name":"test","version":"0"},
@@ -318,7 +371,58 @@ mod tests {
             height: 844.0,
             root_font_size: None,
         };
-        draws_nothing(&model, &page)
+        drawn(&model, &page)
+    }
+
+    /// A painted box with `position` at this place of the window of 390 by 844 pixels.
+    fn placed(position: &str, [left, top, width, height]: [f64; 4], children: Value) -> Value {
+        let length = |property: &str, value: f64| json!({"property":property,"value":{"kind":"length","value":value,"unit":"px"}});
+        let style = json!([
+            keyword("position", position),
+            color("#336699"),
+            length("left", left),
+            length("top", top),
+            length("width", width),
+            length("height", height)
+        ]);
+        element("placed@0", "div", style, children)
+    }
+
+    #[test]
+    fn fixed_boxes_beside_the_middle_of_the_window_are_no_page() {
+        let body = |children: Value| {
+            drawn_page(&element(
+                "body@0",
+                "body",
+                json!([color("#ffffff")]),
+                children,
+            ))
+        };
+        let corner = [338.0, 792.0, 40.0, 40.0];
+        let none = || json!([]);
+        assert_eq!(
+            body(json!([placed("fixed", corner, none())])),
+            Drawn::EdgePieces
+        );
+        // A bar along the top, over the whole width.
+        let bar = [0.0, 0.0, 390.0, 3.0];
+        assert_eq!(
+            body(json!([placed("fixed", bar, none())])),
+            Drawn::EdgePieces
+        );
+        // A loading sign in the middle, and one that starts there and is moved back by a transform.
+        for sign in [[175.0, 402.0, 40.0, 40.0], [195.0, 422.0, 40.0, 40.0]] {
+            assert_eq!(body(json!([placed("fixed", sign, none())])), Drawn::Page);
+        }
+        let window = [0.0, 0.0, 390.0, 844.0];
+        assert_eq!(body(json!([placed("fixed", window, none())])), Drawn::Page);
+        // The same corner in the page itself, and a text beside the fixed one.
+        assert_eq!(
+            body(json!([placed("absolute", corner, none())])),
+            Drawn::Page
+        );
+        let beside = json!([placed("fixed", corner, none()), text("Orders")]);
+        assert_eq!(body(beside), Drawn::Page);
     }
 
     #[test]
