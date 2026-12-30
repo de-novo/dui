@@ -320,8 +320,8 @@ export function checkedProject(
 }
 
 type AndroidFile = { file: string; text: string };
-function androidFiles(androidFiles: { layout: AndroidFile } | { resources: AndroidFile[] }) {
-  const { read, error } = call({ androidFiles });
+function androidFiles(files: { layout: AndroidFile } | { resources: AndroidFile[] }) {
+  const { read, error } = call({ android_files: files });
   if (error) throw new Error(error);
   return read;
 }

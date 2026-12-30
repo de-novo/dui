@@ -250,9 +250,11 @@ pub fn read(file: &str, source: &str) -> Result<F, String> {
     let mut index = BTreeMap::new();
     let mut found = Vec::new();
     for node in nodes {
-        let parent = node.parent().and_then(|parent| index.get(&parent.id()));
+        let parent = node
+            .parent()
+            .and_then(|parent| index.get(&parent.id().get()));
         let parent = parent.map_or(F::Null, |at: &usize| number(*at as f64));
-        index.insert(node.id(), found.len());
+        index.insert(node.id().get(), found.len());
         found.push(element(node, parent, fields, &mut places));
     }
     Ok(F::List(found))

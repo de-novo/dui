@@ -9,7 +9,10 @@ use roxmltree::{Document, Node};
 
 /// A length as `{value, unit}`, a color as its four bytes, a number or the text itself.
 pub fn literal(raw: &str) -> F {
-    let amount = || raw.trim().parse().ok().filter(|v: &f64| v.is_finite());
+    let amount = || match raw.trim().strip_prefix("0x") {
+        Some(digits) => u32::from_str_radix(digits, 16).ok().map(f64::from),
+        None => raw.trim().parse().ok().filter(|v: &f64| v.is_finite()),
+    };
     resource_dimension(raw)
         .or_else(|| color(raw))
         .or_else(|| amount().map(number))

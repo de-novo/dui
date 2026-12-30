@@ -75,6 +75,17 @@ fn a_file_that_is_not_well_formed_is_refused_with_its_name() {
 }
 
 #[test]
+fn a_resource_is_a_color_a_length_a_number_or_its_own_text() {
+    let read = |raw| resources::literal(raw).to_json();
+    assert_eq!(read("7dp"), json!({"value": 7, "unit": "dp"}));
+    assert_eq!(read("#80112233"), json!([17.0, 34.0, 51.0, 128.0]));
+    assert_eq!([read(" 0.5 "), read("0x10")], [0.5, 16.0]);
+    for raw in ["#12345", "7in", "inf", "@color/other"] {
+        assert_eq!(read(raw), raw);
+    }
+}
+
+#[test]
 fn a_comment_does_not_end_the_text_of_a_resource() {
     let table = resources(&[File {
         file: "values/a.xml".into(),
@@ -86,6 +97,6 @@ fn a_comment_does_not_end_the_text_of_a_resource() {
     let numbers = json!([17.0, 34.0, 51.0, 255.0]);
     assert_eq!(
         table,
-        Ok(json!({"@dimen/a": {"value": 12.0, "unit": "dp"}, "@color/b": {"value": numbers}}))
+        Ok(json!({"@dimen/a": {"value": 12, "unit": "dp"}, "@color/b": {"value": numbers}}))
     );
 }
