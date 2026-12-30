@@ -1,11 +1,8 @@
-# The tests of this change, then its page tests with two broken rules, and a build of the head.
-cd "$GITHUB_WORKSPACE" 2>/dev/null || true; git rev-parse HEAD
-npm ci --no-audit --no-fund >$OUT/npm.txt 2>&1 || tail -5 $OUT/npm.txt
-f=crates/dui/src/browserless_expand/prepare/open_layout.rs; set +e
-cargo clippy --locked -p dui --all-targets -- -D warnings > $OUT/clippy.txt 2>&1; echo "clippy $?"; grep -A12 '^error' $OUT/clippy.txt | head -80
-cargo test --locked -p dui --bin dui -- files_read live_replies open_layout > $OUT/unit.txt 2>&1; echo "unit $?"; grep -aE '^test |^error|panicked' $OUT/unit.txt | head -40
-t() { cargo test --locked -p dui --test followed_page -- word_while_opening measured_texts > $OUT/$1.txt 2>&1; echo "== $1 ended with $?"; grep -aE '^test |^error|panicked|left:|right:|is missing' $OUT/$1.txt | cut -c1-400; }
-t head
-sed -i 's|^        self.has_heard = true;|&\n        self.repeated.set(None);|' $f; git diff --stat; t every-word-drops; git checkout -q $f
-sed -i 's|if !repeated.files_are_unchanged() {|if false \&\& !repeated.files_are_unchanged() {|' $f; git diff --stat; t no-look-at-files; git checkout -q $f
-cargo build --release --locked -p dui 2>&1 | tail -2; cp target/release/dui $OUT/dui
+set +e +o pipefail
+f() { grep -E -A9 "^error|FAILED|panicked|test result|^warning|the others show" | cut -c1-900 | head -${1:-60}; }
+L=crates/dui/src/viewer
+{ echo "== as it is"; cargo test --locked -p dui --bin dui -- viewer::live silent_save 2>&1 | f 80; cargo test --locked -p dui-ports -p dui-render-browserless --lib -- follow 2>&1 | f 80
+cargo test --locked -p dui --test followed_page 2>&1 | f 120
+echo "== a refused connection counts as a word"; sed -i 's/true => Words::Nothing/true => Words::New/' crates/dui-ports/src/follow.rs; git diff --stat | tail -1; cargo test --locked -p dui-ports -p dui-render-browserless --lib --no-fail-fast -- follow 2>&1 | f 60; cargo test --locked -p dui --test followed_page -- a_connection_that_never 2>&1 | f 60; git checkout -q crates
+echo "== nothing is heard as a word"; sed -i 's/if words == Words::Nothing {/if false {/' $L/live.rs; git diff --stat | tail -1; cargo test --locked -p dui --bin dui -- viewer::live::rest 2>&1 | f 60; git checkout -q crates; } | tee $OUT/log.txt
+exit 0
