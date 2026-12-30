@@ -171,6 +171,10 @@ pub fn layout_pending_style(style: &StyleDeclaration) -> bool {
         return true;
     };
     match style.property {
+        // Allowing synthesis is the default, including when a shorthand sets every part.
+        P::FontSynthesisWeight | P::FontSynthesisStyle | P::FontSynthesisPosition => {
+            value != "auto"
+        }
         P::TextJustify => value.contains("no-compress"),
         // Chrome has neither of these, so their size is not known.
         P::TextAutospace => value

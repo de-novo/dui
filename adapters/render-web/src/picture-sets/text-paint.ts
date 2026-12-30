@@ -1,7 +1,7 @@
 import { type Json } from "../cells.js";
 import { type SceneNode } from "../fixturelib.js";
 import { drawingPictures } from "../drawing-pictures.js";
-import { Style, el, div, run, picture, pictures } from "./kit.js";
+import { Style, el, div, picture, pictures } from "./kit.js";
 
 export function textPaintPictures(): void {
   {
