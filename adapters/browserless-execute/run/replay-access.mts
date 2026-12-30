@@ -172,6 +172,8 @@ import {
   currentRectangle,
   keepReadTimeSnapshot,
   noteTextProbe,
+  keepTextOpen,
+  measuresUnannounced,
   probeText,
   scheduledProbePaths,
   textRectangle,
@@ -232,13 +234,19 @@ export function transformNeedsVisualRect(element: Element) {
 let readTimeTarget: Element | undefined;
 const measuredParents = new WeakSet<Element>();
 
-function scheduledText(element: Element, found: Found, text: string | null): Found {
+function textAnswer(
+  element: Element,
+  found: Found,
+  text: string | null,
+  isScheduled: boolean,
+): Found | undefined {
   const box = text === null ? null : textRectangle(element, found.key, text);
+  if (!box && !isScheduled) return;
   const row = boxLookups[found.lookupIndex];
   if (row) {
     const dictionary: readonly (string | null)[] | undefined = layoutMeasurements.probeTexts;
     const ordinal = dictionary?.indexOf(text);
-    const id = ordinal === -1 && box && text !== null ? sha256Hex(text) : ordinal;
+    const id = (ordinal ?? -1) === -1 && box && text !== null ? sha256Hex(text) : ordinal;
     row.textRun = [
       id,
       box ? numeric(box.x) - viewportScroll.x : null,
@@ -387,7 +395,12 @@ export function rectangleLookup(element: Element, api: string): Found {
     capturingReadTime,
   );
   if (source === code.NO_TEXT) return { ...found, box: null, repeatable: false };
-  if (source === code.PROBE_TEXT) return scheduledText(element, found, text);
+  const isScheduled = source === code.PROBE_TEXT;
+  const isAsked = text !== null && source === code.CHECK && measuresUnannounced(!!found.box);
+  const answer = isScheduled || isAsked ? textAnswer(element, found, text, isScheduled) : undefined;
+  if (answer?.box) return answer;
+  if (text !== null) keepTextOpen(found.key);
+  if (answer) return answer;
   if (source === code.DIRECT) return found;
   if (source === code.CURRENT) return liveMetric(element, found);
   return (

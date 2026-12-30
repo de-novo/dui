@@ -61,6 +61,12 @@ for (const path of layoutMeasurements.probePaths ?? []) {
   putUnits(path);
   rules.dui_glyph_schedule();
 }
+// The run before measured these at their moment. The box at such a path has its last text only.
+for (const row of layoutMeasurements.lookups) {
+  if (!row?.textRun || typeof row.xpath !== "string") continue;
+  putUnits(row.xpath);
+  rules.dui_glyph_schedule();
+}
 export const scheduledProbePaths = {
   has(key: string) {
     putUnits(key);
@@ -105,6 +111,21 @@ export function noteTextProbe(key: string, text: string, lookup: boolean) {
   return true;
 }
 
+export function keepTextOpen(key: string) {
+  putUnits(key);
+  rules.dui_glyph_open();
+}
+
+/** Whether a text that no run before announced is measured now. */
+export function measuresUnannounced(measured: boolean) {
+  return !!rules.dui_glyph_unannounced(
+    liveResizeEnabled,
+    layoutMeasurements.round > 0,
+    layoutMeasurements.followRectangleReads === true,
+    measured,
+  );
+}
+
 function glyphRuns(which: number) {
   const count = rules.dui_glyph_count(which);
   return Array.from({ length: count }, (_, index) =>
@@ -135,7 +156,9 @@ type TextBatch = {
   url: string;
   scrollX: number;
   scrollY: number;
-  boxes: Record<string, Box> | null | undefined;
+  /** Names the page to a caller that keeps it for further texts. */
+  page: string;
+  boxes: Record<string, Box | null> | null | undefined;
   observer: HostObserver;
 };
 let textBatch: TextBatch | undefined;
@@ -185,11 +208,14 @@ function captureTextBatch(element: Element, key: string, text: string, previous:
   try {
     setCapturingReadTime(true);
     if (snapshotLimit(doc)) return;
+    const snapshot = liveDocumentSnapshot(doc);
+    const page = sha256Hex(JSON.stringify(snapshot));
     const bytes = JSON.stringify({
       rectangle: true,
       targets: [key],
-      probeTexts: liveRuns(text, previous),
-      ...liveDocumentSnapshot(doc),
+      probeTexts: previous.length ? liveRuns(text, previous) : [text],
+      textPage: page,
+      ...snapshot,
     });
     const size = Buffer.byteLength(bytes);
     const frame = rules.dui_glyph_frame(size);
@@ -204,6 +230,7 @@ function captureTextBatch(element: Element, key: string, text: string, previous:
       url: window.location.href,
       scrollX: viewportScroll.x,
       scrollY: viewportScroll.y,
+      page,
       boxes: replies[slot(digest)],
       observer: hostObserver(window, () => {
         batch.observer.disconnect();
@@ -224,18 +251,28 @@ function captureTextBatch(element: Element, key: string, text: string, previous:
   }
 }
 
+/**
+ * Asks for one more text in the page of the batch, which differs from the present one only in it.
+ * Returns false when the caller does not have that page any more, as after an earlier message.
+ */
+function addText(batch: TextBatch, text: string) {
+  const { page, boxes, key, url } = batch;
+  if (!boxes || Object.hasOwn(boxes, text) || !rules.dui_glyph_ask()) return true;
+  const asked = { rectangle: true, targets: [key], probeTexts: [text], sameTextPage: page };
+  boxes[text] = null;
+  try {
+    const answer = requestLayoutSnapshot(JSON.stringify({ ...asked, settledUrl: url }));
+    Object.assign(boxes, answer);
+    return !!answer;
+  } catch {
+    // The text stays without a size.
+    return true;
+  }
+}
+
 export function textRectangle(element: Element, key: string, text: string) {
-  const previous = layoutMeasurements.probeTexts;
-  if (
-    !previous ||
-    !rules.dui_glyph_live(
-      liveResizeEnabled,
-      previous.length,
-      text.length,
-      capturingReadTime,
-      hasElementScroll,
-    )
-  )
+  const previous = layoutMeasurements.probeTexts ?? [];
+  if (!rules.dui_glyph_live(liveResizeEnabled, text.length, capturingReadTime, hasElementScroll))
     return null;
   putUnits(text);
   if (!rules.dui_glyph_valid() || !element.isConnected || element.ownerDocument !== window.document)
@@ -254,6 +291,11 @@ export function textRectangle(element: Element, key: string, text: string) {
     )
   ) {
     prior?.observer.disconnect();
+    textBatch = undefined;
+    textBatch = captureTextBatch(element, key, text, previous);
+  }
+  if (textBatch && !addText(textBatch, text)) {
+    textBatch.observer.disconnect();
     textBatch = undefined;
     textBatch = captureTextBatch(element, key, text, previous);
   }

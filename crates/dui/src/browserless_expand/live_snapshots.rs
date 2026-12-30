@@ -221,7 +221,7 @@ fn snapshot_feedback(
     routes: &SnapshotRoutes<'_>,
     tools: &mut AnswerTools<'_, '_>,
     options: &dui_expand::ExpandOptions,
-) -> Option<Value> {
+) -> Option<(Value, TextPage)> {
     let (component, proof_url) = routes.resolve(snapshot)?;
     let mut bound_options;
     let options = if component == options.component {
@@ -280,6 +280,12 @@ fn snapshot_feedback(
     if reads["initialIntersection"] == true {
         reads["initialRem"] = json!(initial_intersection_rem(snapshot, &expanded.model, options));
     }
+    let viewport = MeasurementViewport {
+        width,
+        height,
+        root_font_size: options.root_font_size,
+        empty_cascade_complete,
+    };
     // Without a layout, or with other images in it, the answer needs one of its own.
     let own_layout = layout.is_none() && !reads["probeTexts"].is_array();
     let since = Instant::now();
@@ -288,12 +294,7 @@ fn snapshot_feedback(
         &mut reads,
         &expanded.model,
         component,
-        MeasurementViewport {
-            width,
-            height,
-            root_font_size: options.root_font_size,
-            empty_cascade_complete,
-        },
+        viewport,
         Some(&expanded.report.built_css_cascade),
         layout,
     );
@@ -301,7 +302,79 @@ fn snapshot_feedback(
         times.add(Step::Layout, since);
     }
     tools.pages.times.take_in_answer(times);
-    Some(measured.ok()?.answers)
+    let measured = measured.ok()?;
+    let page = TextPage {
+        model: expanded.model,
+        component: component.to_owned(),
+        viewport,
+    };
+    Some((measured.answers, page))
+}
+
+/// A page that a script measures one text after another in. Only the text differs between them.
+pub(super) struct TextPage {
+    model: SourceModel,
+    component: String,
+    viewport: MeasurementViewport,
+}
+
+impl TextPage {
+    /// The page of `snapshot` with the rectangles of the texts it asks for.
+    pub(super) fn of(
+        snapshot: &Value,
+        context: &ProbeContext,
+        model: &SourceModel,
+        routes: &SnapshotRoutes<'_>,
+        tools: &mut AnswerTools<'_, '_>,
+        options: &dui_expand::ExpandOptions,
+    ) -> Option<(Value, Self)> {
+        let reads = text_reads(snapshot)?;
+        let (answers, page) =
+            snapshot_feedback(snapshot, reads, context, model, routes, tools, options)?;
+        Some((probes(answers)?, page))
+    }
+
+    /// A page in which no text has a size.
+    #[cfg(test)]
+    pub(super) fn without_sizes(model: SourceModel) -> Self {
+        Self {
+            model,
+            component: String::new(),
+            viewport: MeasurementViewport {
+                width: 1440.0,
+                height: 920.0,
+                root_font_size: None,
+                empty_cascade_complete: true,
+            },
+        }
+    }
+
+    /// The rectangles of the further texts that `question` asks for. They come from the text
+    /// alone and its resolved style, as for the first text: neither uses the cascade report.
+    pub(super) fn answer(&self, question: &Value, fonts: &mut FontSession<'_>) -> Option<Value> {
+        let measured = measurement_feedback(
+            fonts,
+            &mut text_reads(question)?,
+            &self.model,
+            &self.component,
+            self.viewport,
+            None,
+            None,
+        );
+        probes(measured.ok()?.answers)
+    }
+}
+
+fn text_reads(question: &Value) -> Option<Value> {
+    let path = question["targets"][0].as_str()?;
+    let texts = question["probeTexts"].as_array()?;
+    let read = json!({"status":"unknown","xpath":path,"api":"getBoundingClientRect"});
+    Some(json!({"reads":[read],"probeTexts":texts}))
+}
+
+fn probes(mut answers: Value) -> Option<Value> {
+    let probes = answers.get_mut("probes")?.take();
+    probes.is_object().then_some(probes)
 }
 
 // Only scheduled rectangle paths and verified scroll flows consume this reply. Unrelated
@@ -449,7 +522,7 @@ pub(super) fn snapshot_boxes(
                 .map(|path| json!({"status":"unknown","xpath":path,"api":"getBoundingClientRect"})),
         );
     }
-    let mut feedback = snapshot_feedback(
+    let (mut feedback, _) = snapshot_feedback(
         snapshot,
         json!({"reads":reads,"probeTexts":snapshot.get("probeTexts"), "initialIntersection": snapshot["rectangle"] == true && snapshot["initialIntersection"] == true}),
         context,
@@ -502,7 +575,7 @@ pub(super) fn measure_read_time(
 ) -> Option<Value> {
     let path = request["xpath"].as_str()?;
     let reads = json!({"reads":[{"status":"unknown","xpath":path,"api":request["api"]}]});
-    let feedback = snapshot_feedback(snapshot, reads, context, model, routes, tools, options)?;
+    let (feedback, _) = snapshot_feedback(snapshot, reads, context, model, routes, tools, options)?;
     let rect = feedback["boxes"].get(path)?;
     if rect["sizeOnly"] == true || rect["hidden"] == true {
         return None;

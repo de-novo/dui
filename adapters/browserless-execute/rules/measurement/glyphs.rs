@@ -23,10 +23,13 @@ struct Probes {
     scheduled: BTreeSet<Vec<u16>>,
     seen: BTreeSet<Vec<u16>>,
     repeated: Vec<Vec<u16>>,
+    /// The paths of texts that no live layout answered.
+    open: BTreeSet<Vec<u16>>,
     observed: Vec<Vec<u16>>,
     words: Vec<Vec<u16>>,
     live: Vec<Vec<u16>>,
     next: usize,
+    asked: usize,
 }
 
 fn split(unit: &u16) -> bool {
@@ -87,7 +90,7 @@ impl Probes {
     }
 
     fn report(&mut self) -> bool {
-        if self.repeated.is_empty() {
+        if !self.repeated.iter().any(|key| self.open.contains(key)) {
             return false;
         }
         if !self.observed.is_empty() {
@@ -172,6 +175,38 @@ pub extern "C" fn dui_glyph_path() -> bool {
 pub extern "C" fn dui_glyph_observe() {
     utf16::read(|text| PROBES.with_borrow_mut(|p| p.observe(text)));
 }
+/// Only a text without an answer needs another run that is told of it.
+#[unsafe(no_mangle)]
+pub extern "C" fn dui_glyph_open() {
+    utf16::read(|key| {
+        PROBES.with_borrow_mut(|p| {
+            p.open.insert(key.to_vec());
+        })
+    });
+}
+
+/// Whether a text that nobody announced is measured when the script asks for it. A run
+/// that was told nothing or that repeats a failed start cannot do so.
+#[unsafe(no_mangle)]
+pub extern "C" fn dui_glyph_unannounced(
+    live: bool,
+    told: bool,
+    recovers: bool,
+    measured: bool,
+) -> bool {
+    live && told && !recovers && !measured
+}
+
+/// Reserves one more text for a page that the caller has laid out already.
+#[unsafe(no_mangle)]
+pub extern "C" fn dui_glyph_ask() -> bool {
+    PROBES.with_borrow_mut(|p| {
+        let allowed = p.asked < TEXT_LIMIT;
+        p.asked += usize::from(allowed);
+        allowed
+    })
+}
+
 #[unsafe(no_mangle)]
 pub extern "C" fn dui_glyph_report() -> bool {
     PROBES.with_borrow_mut(Probes::report)
@@ -235,12 +270,11 @@ pub extern "C" fn dui_glyph_eligible(absolute: bool, pre: bool, left: bool, top:
 #[unsafe(no_mangle)]
 pub extern "C" fn dui_glyph_live(
     enabled: bool,
-    previous: usize,
     length: usize,
     capturing: bool,
     scrolled: bool,
 ) -> bool {
-    enabled && previous > 0 && length <= MAX_TEXT as usize && !capturing && !scrolled
+    enabled && length <= MAX_TEXT as usize && !capturing && !scrolled
 }
 
 /// Only these mutations can leave other strings in the batch valid.
@@ -334,6 +368,7 @@ mod tests {
         for id in 0..TEXT_LIMIT {
             let path = &[id as u16];
             assert!(p.path(path));
+            p.open.insert(path.to_vec());
             if id == 0 {
                 assert!(!p.report());
             }
@@ -403,6 +438,8 @@ mod tests {
         assert!(!dui_glyph_report());
         utf16::write("key");
         assert!(dui_glyph_path());
+        assert!(!dui_glyph_report(), "every text was answered");
+        dui_glyph_open();
         assert!(dui_glyph_report());
         assert_eq!(dui_glyph_count(OBSERVED), 5);
         assert_eq!(dui_glyph_length(PATHS, 0), 3);
@@ -466,14 +503,28 @@ mod tests {
         assert!(!dui_glyph_content(1, true, false));
         assert!(dui_glyph_eligible(true, true, true, true));
         assert!(!dui_glyph_eligible(true, true, false, true));
-        assert!(dui_glyph_live(true, 1, 128, false, false));
-        assert!(!dui_glyph_live(true, 1, 129, false, false));
-        assert!(!dui_glyph_live(true, 0, 12, false, false));
-        assert!(!dui_glyph_live(false, 1, 12, false, false));
-        assert!(!dui_glyph_live(true, 1, 12, true, false));
-        assert!(!dui_glyph_live(true, 1, 12, false, true));
+        assert!(dui_glyph_live(true, 128, false, false));
+        assert!(!dui_glyph_live(true, 129, false, false));
+        assert!(!dui_glyph_live(false, 12, false, false));
+        assert!(!dui_glyph_live(true, 12, true, false));
+        assert!(!dui_glyph_live(true, 12, false, true));
         assert_eq!(LEAVES.len(), 3);
         assert!(CODES.contains(&("COMPACT", COMPACT)));
+    }
+
+    #[test]
+    fn an_unannounced_text_is_measured_only_in_a_run_that_was_told_sizes() {
+        assert!(dui_glyph_unannounced(true, true, false, false));
+        for [live, told, recovers, measured] in [
+            [false, true, false, false],
+            [true, false, false, false],
+            [true, true, true, false],
+            [true, true, false, true],
+        ] {
+            let at_once = dui_glyph_unannounced(live, told, recovers, measured);
+            assert!(!at_once);
+        }
+        assert_eq!((0..300).filter(|_| dui_glyph_ask()).count(), TEXT_LIMIT);
     }
 
     #[test]
