@@ -99,12 +99,13 @@ pub(crate) use evidence_props::{
 };
 pub(crate) use page_rects::shown_rects;
 pub use prepare::{KeptDocument, ServedStep, prepare_model, served_model};
-pub(crate) use prepare::{StaysOpen, load_served_model};
+pub(crate) use prepare::{StaysOpen, build_changed, load_served_model};
+pub(crate) use request::screen_limits;
 pub use request::{
     ExecuteOptions, ExecuteTimeSelection, ExecutionPreparation, PrepareModelRequest,
     PreparedExpansion,
 };
-pub(crate) use routes::normalize_route_path;
+pub(crate) use routes::{normalize_route_path, served_address};
 pub(crate) use runtime_stylesheets::KnownStylesheets;
 pub(crate) use selected_state::{layered_values, selected_state_name};
 pub use verification::{executed_verification, label_fallback, label_success};

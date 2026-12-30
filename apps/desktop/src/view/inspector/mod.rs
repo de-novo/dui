@@ -107,7 +107,9 @@ impl DuiDesktopView {
     /// The whole reason of the notice on the card, which has less room for it.
     fn notice_box(&self, run: &RunItem, screen: &ScreenItem) -> Option<Div> {
         let p = self.pal();
-        let notice = self.live_notice(run, screen, self.card_viewport_width(screen))?;
+        let width = self.card_viewport_width(screen);
+        let notice = (self.live_notice(run, screen, width))
+            .or_else(|| self.no_component(run, screen, width))?;
         let reason = notice.reason().iter();
         let title = small(self.lang.live_notice(&notice), p.removed);
         let lines = reason.map(|line| small(line.clone(), p.foreground));

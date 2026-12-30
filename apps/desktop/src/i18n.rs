@@ -98,11 +98,23 @@ impl UiLang {
         }
     }
 
+    /// The words for a card that is too narrow for the notice.
+    pub fn short_notice(self, notice: &LiveNotice) -> Option<&'static str> {
+        let title = notice.short_title()?;
+        Some(match self {
+            Self::En => title,
+            Self::Ko => "미완성",
+            Self::ZhCn => "未完成",
+        })
+    }
+
     /// Why the shown picture is not what the developer's running server has.
     pub fn live_notice(self, notice: &LiveNotice) -> &'static str {
         match (self, notice) {
             (Self::En, _) => notice.title(),
             (Self::Ko, LiveNotice::Loading) => "이전 화면: 불러오는 중",
+            (Self::Ko, LiveNotice::Measuring) => "미완성: 크기 계산 중",
+            (Self::Ko, LiveNotice::Partial(_)) => "미완성: 일부가 빠짐",
             (Self::Ko, LiveNotice::Opening(_)) => "아직 여는 중",
             (Self::Ko, LiveNotice::Computing) => "계산 중, 이전 화면일 수도",
             (Self::Ko, LiveNotice::Silent(_)) => "이전일 수도: 서버 무응답",
@@ -111,6 +123,8 @@ impl UiLang {
             (Self::Ko, LiveNotice::NotShown(_)) => "현재 페이지를 그리지 못함",
             (Self::Ko, LiveNotice::Unbuilt(_)) => "이전일 수도: 새 소스 있음",
             (Self::ZhCn, LiveNotice::Loading) => "旧画面：正在加载更改",
+            (Self::ZhCn, LiveNotice::Measuring) => "未完成：仍在计算尺寸",
+            (Self::ZhCn, LiveNotice::Partial(_)) => "未完成：缺少一部分",
             (Self::ZhCn, LiveNotice::Opening(_)) => "此界面仍在打开",
             (Self::ZhCn, LiveNotice::Computing) => "仍在计算，可能是旧画面",
             (Self::ZhCn, LiveNotice::Silent(_)) => "可能是旧画面：服务器无响应",
@@ -183,6 +197,7 @@ pub struct Strings {
     pub no_element_several: &'static str,
     pub verified: &'static str,
     pub unverified: &'static str,
+    pub mock_data: &'static str,
     pub unrenderable: &'static str,
     pub capture_evidence: &'static str,
     pub review_comments: &'static str,
@@ -286,6 +301,7 @@ static EN: Strings = Strings {
     no_element_several: "several elements have the ID that the step names",
     verified: "Verified",
     unverified: "Unverified",
+    mock_data: "Mock data",
     unrenderable: "Unrenderable",
     capture_evidence: "Capture evidence",
     review_comments: "Review comments",
@@ -381,6 +397,7 @@ static KO: Strings = Strings {
     no_element_several: "단계가 가리키는 ID를 가진 요소가 여러 개임",
     verified: "검증됨",
     unverified: "미검증",
+    mock_data: "목 데이터",
     unrenderable: "렌더 불가",
     capture_evidence: "캡처 증거",
     review_comments: "리뷰 코멘트",
@@ -476,6 +493,7 @@ static ZH_CN: Strings = Strings {
     no_element_several: "多个元素具有步骤所指的 ID",
     verified: "已验证",
     unverified: "未验证",
+    mock_data: "模拟数据",
     unrenderable: "无法渲染",
     capture_evidence: "截图证据",
     review_comments: "评审评论",
@@ -527,6 +545,8 @@ mod tests {
     fn a_small_card_has_room_for_every_notice_in_every_language() {
         let notices = [
             LiveNotice::Loading,
+            LiveNotice::Measuring,
+            LiveNotice::Partial(Vec::new()),
             LiveNotice::Opening(Vec::new()),
             LiveNotice::Computing,
             LiveNotice::Silent(Vec::new()),
@@ -541,6 +561,14 @@ mod tests {
                 let letters: usize = words.chars().map(|c| 1 + usize::from(!c.is_ascii())).sum();
                 assert!(letters <= 28, "{words}");
             }
+            // A picture that is not final never stands on a card without a word.
+            let short = language.short_notice(&LiveNotice::Measuring);
+            assert_eq!(
+                short,
+                language.short_notice(&LiveNotice::Partial(Vec::new()))
+            );
+            assert!(short.is_some());
+            assert_eq!(language.short_notice(&LiveNotice::Loading), None);
         }
     }
 }

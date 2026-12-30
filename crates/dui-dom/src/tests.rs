@@ -2,6 +2,11 @@ use super::value::{Host, THROWN};
 use super::*;
 use std::cell::{Cell, RefCell};
 
+mod custom;
+mod frames;
+mod popover;
+mod shadow;
+
 const PAGE: &str = r#"<!doctype html><html lang="en"><head><title>T</title></head><body><div id="root"></div></body></html>"#;
 const NOTHING: u32 = u32::MAX;
 
@@ -11,11 +16,16 @@ struct Page;
 const PREVENTS: u32 = 51;
 /// Throws.
 const THROWS: u32 = 52;
+/// Shows the popover `#other` and notes the error.
+const OPENS: u32 = 53;
+/// Hides the popover that hears it.
+const HIDES: u32 = 54;
 /// Options with `once`, `subtree` and `childList`.
 const OPTIONS: u32 = 60;
 const ATTRIBUTES: u32 = 61;
 
 thread_local! {
+    static MEASURE: Cell<Option<f64>> = const { Cell::new(None) };
     static DATE: Cell<f64> = const { Cell::new(0.0) };
     static SCROLL: Cell<[f64; 2]> = const { Cell::new([0.0; 2]) };
     static CALLS: RefCell<Vec<String>> = const { RefCell::new(Vec::new()) };
@@ -28,7 +38,12 @@ fn calls() -> String {
 }
 
 impl Host for Page {
-    fn call(&self, function: u32, _: Value, arguments: &[Value]) -> Answer {
+    fn call(&self, function: u32, this: Value, arguments: &[Value]) -> Answer {
+        let told = custom::told(function, &this, arguments);
+        if let Some(told) = told.or_else(|| shadow::told(function, &this, arguments)) {
+            note(told);
+            return Ok(Value::Undefined);
+        }
         let event = arguments.first().and_then(Value::object);
         let kind = event.map(|event| get(event, "type"));
         note(format!(
@@ -38,13 +53,39 @@ impl Host for Page {
         if function == PREVENTS {
             call(event.expect("an event"), "preventDefault", &[]).expect("an event");
         }
+        if function == OPENS {
+            let answer = call(query("#other"), "showPopover", &[Value::Undefined]);
+            note(answer.map_or_else(|error| error, |_| "shown".into()));
+        }
+        if function == HIDES {
+            let target = id(Ok(get(event.expect("an event"), "target")));
+            call(target, "hidePopover", &[])?;
+        }
         if function == THROWS {
             Err(THROWN.into())
         } else {
             Ok(Value::Undefined)
         }
     }
+    fn construct(&self, class: u32) -> Answer {
+        custom::construct(class)
+    }
+    fn promise(&self) -> Answer {
+        Ok(Value::Held(custom::PROMISE))
+    }
     fn property(&self, object: u32, name: &str, _: char) -> Answer {
+        if let Some(value) =
+            custom::property(object, name).or_else(|| shadow::property(object, name))
+        {
+            return Ok(value);
+        }
+        if object == 8000 {
+            return Ok(match name {
+                "disabled" => true.into(),
+                "media" => "print".into(),
+                _ => Value::Undefined,
+            });
+        }
         let known = object == OPTIONS && ["once", "subtree", "childList"].contains(&name)
             || object == ATTRIBUTES && name == "attributes";
         Ok(if known {
@@ -93,6 +134,12 @@ impl Host for Page {
     }
     fn matches_pattern(&self, _: &str, _: &str) -> bool {
         panic!("pattern requires V8")
+    }
+    fn used_size(&self, element: u32, name: &str, border_box: bool) -> Answer<Option<f64>> {
+        // A real measurement can reenter the document.
+        let tag = dom(|dom| dom.element(element).expect("element").name.clone());
+        note(format!("{tag}:{name}:{border_box}"));
+        Ok(MEASURE.get())
     }
     fn supports(&self, _: u32, _: &str, _: &str) -> Answer {
         Ok(Value::Bool(true))
@@ -293,6 +340,20 @@ fn markup_goes_in_and_comes_out() {
 }
 
 #[test]
+fn markup_in_an_element_with_raw_text_is_its_text() {
+    start("");
+    for name in ["noscript", "style", "script"] {
+        let made = call(DOCUMENT, "createElement", &[name.into(), Value::Undefined]);
+        let made = id(made);
+        set(made, "innerHTML", "<b>1 & 2</b>\r\n".into());
+        assert_eq!(get(made, "textContent"), "<b>1 & 2</b>\n".into(), "{name}");
+        assert_eq!(
+            (children_of(made), html(made)),
+            (1, "<b>1 & 2</b>\n".into())
+        );
+    }
+}
+#[test]
 fn a_parsed_element_knows_its_place() {
     start("é<style>a{}</style>");
     let page = PAGE.replace("<div id=\"root\"></div>", "é<style>a{}</style>");
@@ -305,6 +366,55 @@ fn a_parsed_element_knows_its_place() {
         &["style".into(), Value::Undefined],
     ));
     assert_eq!(place(made), Ok(Value::Null));
+}
+
+#[test]
+fn an_unrelated_change_requests_no_focus_frame() {
+    start("<div><input></div><section><p>status</p></section>");
+    call(query("input"), "focus", &[]).expect("focus");
+    set(query("p"), "className", "active".into());
+    set(query("p"), "textContent", "ready".into());
+    assert_eq!(calls(), "");
+    set(query("section"), "className", "next".into());
+    assert_eq!(calls(), "lost");
+}
+
+#[test]
+fn the_frame_checks_the_final_style_of_the_focused_field() {
+    for (target, name, value, loses_focus) in [
+        ("input", "style", "display:none", true),
+        ("div", "class", "gone", true),
+        ("div", "data-state", "closed", true),
+        ("div", "hidden", "", true),
+        ("input", "style", "visibility:hidden", true),
+        ("div", "style", "visibility:hidden", true),
+        ("div", "style", "opacity:0", false),
+        ("div", "style", "display:block", false),
+    ] {
+        start("<style>.gone, [data-state=closed] { display:none }</style><div><input></div>");
+        let field = query("input");
+        call(field, "focus", &[]).expect("focus");
+        listen(field, "blur", 1, Value::Undefined);
+        listen(field, "focusout", 2, Value::Undefined);
+        let parent = query("div");
+        let write = |id, key: &str, text: &str| {
+            call(id, "setAttribute", &[key.into(), text.into()]).expect("write");
+        };
+        write(parent, "style", "display:none");
+        write(parent, "style", "");
+        write(query(target), name, value);
+        assert_eq!(get(DOCUMENT, "activeElement"), Value::Object(field));
+        calls();
+        focus::fix().expect("frame");
+        focus::fix().expect("later frame");
+        let expected = if loses_focus { query("body") } else { field };
+        assert_eq!(
+            get(DOCUMENT, "activeElement"),
+            Value::Object(expected),
+            "{name}={value}"
+        );
+        assert_eq!(calls(), if loses_focus { "1:blur 2:focusout" } else { "" });
+    }
 }
 
 #[test]
@@ -398,6 +508,54 @@ fn an_api_that_is_not_built_has_no_number() {
     assert!(members::find("Element", "localName=").is_err());
     let error = members::find("Document", "createRange").expect_err("no function");
     assert_eq!(error, "the Rust DOM has no Document.createRange");
+}
+
+/// The answers of Chrome 159 for the same steps.
+#[test]
+fn a_dialog_is_modal_from_show_modal_until_it_closes_or_leaves() {
+    start("<main><dialog></dialog></main><dialog open></dialog>");
+    let dialog = query("main dialog");
+    let is_modal =
+        || call(dialog, "matches", &[":modal".into()]).expect("an answer") == true.into();
+    let mark = |on| dom(|dom| dom.mark_modal(dialog, on));
+    let open = |on: bool| set(dialog, "open", on.into());
+    assert!(!is_modal());
+    // `show()` and the attribute alone.
+    open(true);
+    assert!(!is_modal());
+    mark(true);
+    assert!(is_modal());
+    assert_eq!(query("dialog:modal"), dialog);
+    open(false);
+    assert!(is_modal());
+    open(true);
+    mark(false);
+    assert!(!is_modal());
+    mark(true);
+    let copy = id(call(dialog, "cloneNode", &[false.into()]));
+    assert_eq!(call(copy, "matches", &[":modal".into()]), Ok(false.into()));
+    let parent = query("main");
+    call(parent, "remove", &[]).expect("removed");
+    assert!(!is_modal());
+    call(query("body"), "append", &[Value::Object(parent)]).expect("back");
+    assert!(!is_modal());
+    mark(true);
+    call(query("body"), "append", &[Value::Object(dialog)]).expect("moved");
+    assert!(!is_modal());
+}
+
+#[test]
+fn a_rule_for_a_modal_dialog_counts_as_soon_as_it_is_modal() {
+    start("<style>dialog:modal{position:fixed}</style><dialog open></dialog>");
+    let dialog = query("dialog");
+    let style = id(call(
+        WINDOW,
+        "getComputedStyle",
+        &[Value::Object(dialog), Value::Undefined],
+    ));
+    assert_eq!(get(style, "position"), "absolute".into());
+    dom(|dom| dom.mark_modal(dialog, true));
+    assert_eq!(get(style, "position"), "fixed".into());
 }
 
 #[test]
@@ -653,6 +811,105 @@ fn computed_values_follow_the_other_properties() {
 }
 
 #[test]
+fn spaces_set_a_custom_property_but_the_empty_string_removes_it() {
+    start("<p></p>");
+    let el = query("p");
+    let style = get(el, "style").object().expect("style");
+    let write = |v: &str| {
+        call(
+            style,
+            "setProperty",
+            &["--x".into(), v.into(), Value::Undefined],
+        )
+        .expect("set");
+    };
+    write(" ");
+    assert_eq!(get(style, "length"), 1.0.into());
+    assert_eq!(get(style, "cssText"), "--x: ;".into());
+    set(style, "color", "var(--x, rgb(1,2,3))".into());
+    let computed = id(call(
+        WINDOW,
+        "getComputedStyle",
+        &[Value::Object(el), Value::Undefined],
+    ));
+    assert_eq!(get(computed, "color"), "rgb(0, 0, 0)".into());
+    write("");
+    assert_eq!(get(computed, "color"), "rgb(1, 2, 3)".into());
+    for css in ["--x:;", "--x: ;"] {
+        set(style, "cssText", css.into());
+        set(style, "zIndex", "5".into());
+        write("3");
+        assert_eq!(get(style, "cssText"), "--x: 3; z-index: 5;".into());
+    }
+}
+
+#[test]
+fn the_chat_border_keeps_the_zero_width_and_reset_parts() {
+    start("<div></div>");
+    let style = get(query("div"), "style").object().expect("style");
+    for css in [
+        "border: none; border-width: 0px",
+        "border: 0",
+        "border: 0px",
+    ] {
+        set(style, "cssText", css.into());
+        assert_eq!(get(style, "cssText"), "border: 0px;".into());
+        assert_eq!(get(style, "border"), "0px".into());
+    }
+    set(style, "border", "none".into());
+    set(style, "borderWidth", "0px".into());
+    assert_eq!(get(style, "cssText"), "border: 0px;".into());
+    assert_eq!(get(style, "border"), "0px".into());
+    set(
+        style,
+        "cssText",
+        "border: none; border-color: red; border-width: 0".into(),
+    );
+    assert_eq!(get(style, "borderColor"), "red".into());
+}
+
+#[test]
+fn a_chart_and_a_menu_serialize_their_style_values() {
+    start("<div></div>");
+    let style = get(query("div"), "style").object().expect("style");
+    for (name, given, expected) in [
+        ("fill", "url(#x)", r##"url("#x")"##),
+        ("backgroundImage", "url(a.png)", r#"url("a.png")"#),
+        ("backgroundImage", "url('b.png')", r#"url("b.png")"#),
+        ("transform", "translate(0, -200%)", "translate(0px, -200%)"),
+        (
+            "transform",
+            "translate3d(0,0,0)",
+            "translate3d(0px, 0px, 0px)",
+        ),
+        ("transform", "translateX(0)", "translateX(0px)"),
+        ("transform", "perspective(0)", "perspective(0px)"),
+        ("transform", "rotate(0)", "rotate(0deg)"),
+        ("transform", "skew(0)", "skew(0deg)"),
+        ("transform", "scale(0)", "scale(0)"),
+        (
+            "transform",
+            "matrix(1,0,0,1,0,0)",
+            "matrix(1, 0, 0, 1, 0, 0)",
+        ),
+        ("translate", "0 -5px", "0px -5px"),
+        ("rotate", "0", ""),
+    ] {
+        set(style, name, given.into());
+        assert_eq!(get(style, name), expected.into(), "{name}: {given}");
+    }
+    set(style, "cssText", "user-select: text".into());
+    set(style, "webkitUserSelect", "none".into());
+    assert_eq!(get(style, "cssText"), "user-select: none;".into());
+    assert_eq!(get(style, "length"), 1.0.into());
+    assert_eq!(get(style, "userSelect"), get(style, "webkitUserSelect"));
+    assert_eq!(
+        call(style, "getPropertyValue", &["-webkit-user-select".into()]),
+        Ok("none".into())
+    );
+}
+
+#[test]
 fn a_style_takes_no_value_that_its_property_does_not_have() {
     start("<p style='color: red; height: NaNpx; no-such: 1; --own: NaNpx'></p>");
     let paragraph = query("p");
@@ -703,6 +960,123 @@ fn a_length_of_zero_gets_its_unit() {
     }
 }
 #[test]
+fn repeating_a_shorthand_preserves_its_place_but_removes_an_override() {
+    start("<p style='outline:none;opacity:1'></p>");
+    let style = get(query("p"), "style").object().expect("style");
+    let before = dom(|dom| dom.version);
+    set(style, "outline", "none".into());
+    assert_eq!(dom(|dom| dom.version), before);
+    set(style, "outline", "solid".into());
+    assert_eq!(get(style, "cssText"), "outline: solid; opacity: 1;".into());
+    set(style, "margin", "1px".into());
+    set(style, "marginTop", "3px".into());
+    set(style, "margin", "1px".into());
+    assert_eq!(get(style, "marginTop"), "1px".into());
+}
+
+#[test]
+fn the_two_clip_path_names_share_one_declaration() {
+    start("<svg><g></g></svg>");
+    let style = get(query("g"), "style").object().expect("style");
+    set(style, "clipPath", "url(#a)".into());
+    let before = dom(|dom| dom.version);
+    set(style, "webkitClipPath", "url(#a)".into());
+    assert_eq!(dom(|dom| dom.version), before);
+    set(style, "WebkitClipPath", "url(#b)".into());
+    assert_eq!(get(style, "length"), 1.0.into());
+    assert_eq!(call(style, "item", &[0.0.into()]), Ok("clip-path".into()));
+    assert_eq!(get(style, "clipPath"), "url(\"#b\")".into());
+    assert_eq!(get(style, "webkitClipPath"), get(style, "clipPath"));
+}
+
+#[test]
+fn a_legacy_wrap_property_keeps_the_attribute_until_the_next_write() {
+    start("<p style='word-wrap: normal'></p>");
+    let element = query("p");
+    let style = get(element, "style").object().expect("style");
+    assert_eq!(get(style, "wordWrap"), "normal".into());
+    assert_eq!(get(style, "overflowWrap"), "normal".into());
+    assert_eq!(get(style, "cssText"), "overflow-wrap: normal;".into());
+    set(style, "wordWrap", "normal".into());
+    let attr = || call(element, "getAttribute", &["style".into()]);
+    assert_eq!(attr(), Ok("word-wrap: normal".into()));
+    set(style, "color", "red".into());
+    assert_eq!(attr(), Ok("overflow-wrap: normal; color: red;".into()));
+    assert_eq!(
+        call(style, "removeProperty", &["word-wrap".into()]),
+        Ok("normal".into())
+    );
+    assert_eq!(get(style, "overflowWrap"), "".into());
+    set(style, "background", "transparent".into());
+    assert_eq!(get(style, "background"), "none".into());
+    assert_eq!(
+        get(style, "cssText"),
+        "color: red; background: none;".into()
+    );
+}
+
+#[test]
+fn scroll_area_axes_serialize_at_the_first_part() {
+    start("<div></div>");
+    let style = get(query("div"), "style").object().expect("style");
+    let check = |writes: &[(&str, &str)], text: &str, read: &str, length: f64| {
+        set(style, "cssText", "".into());
+        for (key, value) in writes {
+            set(style, key, (*value).into());
+        }
+        assert_eq!(get(style, "cssText"), text.into(), "{writes:?}");
+        assert_eq!(get(style, "overflow"), read.into());
+        assert_eq!(get(style, "length"), length.into());
+    };
+    let x = ("overflowX", "scroll");
+    let y = ("overflowY", "hidden");
+    for writes in [
+        vec![("overflow", "scroll hidden")],
+        vec![x, y],
+        vec![y, x],
+        vec![("overflow", "hidden"), x],
+    ] {
+        check(&writes, "overflow: scroll hidden;", "scroll hidden", 2.0);
+    }
+    check(
+        &[x, ("color", "red"), y],
+        "overflow: scroll hidden; color: red;",
+        "scroll hidden",
+        3.0,
+    );
+    let before = dom(|dom| dom.version);
+    set(style, "overflowX", "scroll".into());
+    assert_eq!(dom(|dom| dom.version), before);
+    check(&[x], "overflow-x: scroll;", "", 1.0);
+    check(
+        &[("overflowX", "hidden"), y],
+        "overflow: hidden;",
+        "hidden",
+        2.0,
+    );
+    check(
+        &[
+            ("marginTop", "1px"),
+            ("marginRight", "1px"),
+            ("marginBottom", "1px"),
+            ("marginLeft", "1px"),
+        ],
+        "margin: 1px;",
+        "",
+        4.0,
+    );
+    set(
+        style,
+        "cssText",
+        "overflow-y: hidden !important; overflow-x: scroll".into(),
+    );
+    assert_eq!(
+        get(style, "cssText"),
+        "overflow-y: hidden !important; overflow-x: scroll;".into()
+    );
+}
+
+#[test]
 fn a_style_knows_the_parts_of_a_shorthand() {
     start("<p style='overflow: hidden; margin: -1px; border: 0; padding: 0 4px'></p>");
     let paragraph = query("p");
@@ -732,7 +1106,7 @@ fn a_style_knows_the_parts_of_a_shorthand() {
         (get(style, "cssText"), get(style, "margin"))
     };
     let both = |text: &str, margin: &str| (text.into(), margin.into());
-    let longer = both("margin: 1px 2px; margin-top: 4px;", "4px 2px 1px");
+    let longer = both("margin: 4px 2px 1px;", "4px 2px 1px");
     assert_eq!(text(&[("marginTop", "4px")]), longer);
     assert_eq!(get(style, "length"), Value::Number(4.0));
     // An important one is stronger than a later one.
@@ -802,7 +1176,12 @@ fn a_link_has_a_sheet_once_it_came() {
 #[test]
 fn a_computed_value_without_proof_is_refused() {
     for (css, body, name, why) in [
-        ("", "<p id=a>", "width", "it depends on the layout"),
+        (
+            "#a{margin-left:auto}",
+            "<p id=a>",
+            "margin-left",
+            "it depends on the layout",
+        ),
         (
             "@container (width > 1px){#a{z-index:1}}",
             "<p id=a>",
@@ -963,6 +1342,38 @@ fn a_node_ends_when_neither_the_document_nor_the_page_has_it() {
         error,
         format!("the Rust DOM freed object {} too early", tree[0])
     );
+}
+
+#[test]
+fn the_table_of_objects_does_not_grow_with_what_ended() {
+    start("<p></p>");
+    let kept = detached();
+    left(&kept, &[]);
+    // The first of these rounds fill the list that has no pages.
+    for _ in 0..60 {
+        for _ in 0..500 {
+            detached();
+        }
+        assert_eq!(left(&kept, &kept), kept);
+        assert!(dom(|dom| dom.objects.pages()) <= 1);
+    }
+    let new = detached();
+    assert!(new[0] > 90_000, "a number is never used again");
+    assert_eq!(left(&new, &new), new);
+}
+
+#[test]
+fn the_last_number_ends_the_run_by_name() {
+    start("");
+    dom(|dom| dom.objects.leave(1));
+    let last = id(call(DOCUMENT, "createElement", &["i".into()]));
+    assert_eq!(last, u32::MAX - 1);
+    crate::free::check().expect("one number was left");
+    let window = dom(|dom| dom.interface(0));
+    let _ = call(DOCUMENT, "createElement", &["b".into()]);
+    let error = crate::free::check().expect_err("no number is left");
+    assert_eq!(error, "the Rust DOM has no more numbers for objects");
+    assert_eq!(dom(|dom| dom.interface(0)), window);
 }
 
 #[test]
@@ -1172,6 +1583,72 @@ fn slider_rounds_ties_up_and_steps_from_the_current_grid() {
 }
 
 #[test]
+fn form_entries_preserve_order_and_only_the_chosen_button() {
+    start(
+        "<form><input name=a value=1><button name=b value=send></button><input name=a value=2><input disabled name=x><input type=checkbox name=y></form>",
+    );
+    let form = query("form");
+    let button = query("button");
+    let data = new("FormData", &[Value::Object(form), Value::Object(button)]);
+    assert_eq!(forms::pair(data, 1), Ok(Some(["b".into(), "send".into()])));
+    assert_eq!(forms::pair(data, 3), Ok(None));
+    assert_eq!(
+        call(data, "getAll", &["a".into()]),
+        Ok(Value::Texts(vec!["1".into(), "2".into()]))
+    );
+    call(data, "set", &["a".into(), "3".into()]).expect("replace");
+    assert_eq!(forms::pair(data, 0), Ok(Some(["a".into(), "3".into()])));
+    assert_eq!(forms::pair(data, 2), Ok(None));
+    let plain = new("FormData", &[Value::Object(form), Value::Undefined]);
+    assert_eq!(call(plain, "has", &["b".into()]), Ok(false.into()));
+}
+
+#[test]
+fn successful_submission_dispatches_formdata_after_submit() {
+    start("<form><button>Send</button></form>");
+    let form = query("form");
+    listen(form, "submit", 11, Value::Undefined);
+    listen(form, "formdata", 12, Value::Undefined);
+    call(form, "requestSubmit", &[Value::Undefined]).expect("submit");
+    assert!(calls().starts_with("11:submit 12:formdata"));
+    listen(form, "submit", PREVENTS, Value::Undefined);
+    call(form, "requestSubmit", &[Value::Undefined]).expect("cancel submit");
+    assert!(!calls().contains("12:formdata"));
+    call(form, "submit", &[]).expect("direct submit");
+    assert!(calls().starts_with("12:formdata"));
+}
+
+#[test]
+fn a_form_cloned_during_formdata_has_its_own_guard() {
+    start("<form><input name=field value=one></form>");
+    let form = query("form");
+    dom(|dom| {
+        dom.element_mut(form)
+            .expect("form")
+            .control
+            .constructing_entries = true
+    });
+    let copy = id(call(form, "cloneNode", &[true.into()]));
+    let data = new("FormData", &[Value::Object(copy), Value::Undefined]);
+    assert_eq!(call(data, "get", &["field".into()]), Ok("one".into()));
+    assert!(forms::dispatch_entries(form, None).is_err());
+}
+
+#[test]
+fn scroll_offsets_belong_to_one_element_and_are_not_cloned() {
+    start("<section></section>");
+    let el = query("section");
+    assert_eq!(get(el, "scrollTop"), Value::Number(0.0));
+    set(el, "scrollTop", Value::Number(33.5));
+    set(el, "scrollLeft", Value::Number(-2.5));
+    let copy = id(call(el, "cloneNode", &[false.into()]));
+    assert_eq!(get(copy, "scrollTop"), Value::Number(0.0));
+    assert_eq!(get(el, "scrollTop"), Value::Number(33.5));
+    assert_eq!(get(el, "scrollLeft"), Value::Number(-2.5));
+    assert_eq!(get(query("html"), "scrollLeft"), Value::Number(0.0));
+}
+
+#[test]
 fn a_script_changes_the_media_of_a_rule() {
     start("<style media=print></style><style>@media (hover: hover){p{color:red}}</style><p>x");
     let object = |id: u32, name: &str| get(id, name).object().expect("an object");
@@ -1232,4 +1709,261 @@ fn resting_pages_have_no_transition_animation_or_mask() {
         &["none", "none"],
     );
     assert!(styles("#a {mask-image:url(a.svg)}", "<div id=a>", "#a", "mask")[0].is_err());
+}
+
+#[test]
+fn constructed_sheets_follow_tree_sheets_and_live_with_the_root() {
+    start("<style>p{color:red}</style><p>x");
+    let sheet = new("CSSStyleSheet", &[]);
+    assert_eq!(get(sheet, "ownerNode"), Value::Null);
+    let list = get(sheet, "cssRules").object().expect("live rules");
+    let replace = |css: &str| call(sheet, "replaceSync", &[css.into()]).expect("replacement");
+    replace("@import 'ignored.css'; p{color:blue}");
+    assert_eq!(lists::length(list).expect("one rule"), 1);
+    let old = lists::at(list, 0).expect("rule").object().expect("object");
+    let style = id(call(
+        WINDOW,
+        "getComputedStyle",
+        &[Value::Object(query("p")), Value::Undefined],
+    ));
+    let color = || get(style, "color");
+    assert_eq!(color(), "rgb(255, 0, 0)".into());
+    set(DOCUMENT, "adoptedStyleSheets", Value::Objects(vec![sheet]));
+    assert_eq!(color(), "rgb(0, 0, 255)".into());
+    replace("p{color:green}");
+    assert_eq!(get(old, "parentStyleSheet"), Value::Null);
+    assert_eq!(color(), "rgb(0, 128, 0)".into());
+    set(sheet, "disabled", true.into());
+    assert_eq!(color(), "rgb(255, 0, 0)".into());
+    assert_eq!(left(&[], &[sheet]), [sheet]);
+    set(DOCUMENT, "adoptedStyleSheets", Value::Objects(vec![]));
+    assert!(left(&[], &[sheet]).is_empty());
+}
+
+#[test]
+fn an_element_sheet_cannot_be_adopted_or_replaced() {
+    start("<style>p{color:red}</style>");
+    let sheet = get(query("style"), "sheet").object().expect("sheet");
+    for result in [
+        rules::adopt(DOCUMENT, &[Value::Objects(vec![sheet])]),
+        call(sheet, "replaceSync", &["".into()]),
+    ] {
+        assert!(
+            result
+                .expect_err("a linked sheet")
+                .starts_with("NotAllowedError:")
+        );
+    }
+}
+
+#[test]
+fn constructed_sheet_options_control_the_cascade() {
+    start("<style>p{color:red}</style><p>x");
+    let sheet = new("CSSStyleSheet", &[Value::Held(8000)]);
+    assert_eq!(get(sheet, "disabled"), true.into());
+    let media = get(sheet, "media").object().expect("a media list");
+    assert_eq!(get(media, "mediaText"), "print".into());
+    call(sheet, "replaceSync", &["p{color:blue}".into()]).expect("replacement");
+    set(DOCUMENT, "adoptedStyleSheets", Value::Objects(vec![sheet]));
+    set(sheet, "disabled", false.into());
+    let style = id(call(
+        WINDOW,
+        "getComputedStyle",
+        &[Value::Object(query("p")), Value::Undefined],
+    ));
+    assert_eq!(get(style, "color"), "rgb(255, 0, 0)".into());
+}
+
+#[test]
+fn layout_sizes_are_read_on_demand_after_releasing_the_document() {
+    start("<div style='width:50%;box-sizing:border-box'></div>");
+    let el = query("div");
+    let style = id(call(
+        WINDOW,
+        "getComputedStyle",
+        &[Value::Object(el), Value::Undefined],
+    ));
+    assert_eq!(calls(), "");
+    assert_eq!(get(style, "width"), "50%".into());
+    assert_eq!(calls(), "div:width:true");
+    MEASURE.set(Some(123.25));
+    assert_eq!(
+        call(style, "getPropertyValue", &["width".into()]),
+        Ok("123.25px".into())
+    );
+    assert_eq!(calls(), "div:width:true");
+    MEASURE.set(None);
+    has_style("div{height:23px}", "<div id=a>", "height", &["23px"]);
+    assert_eq!(calls(), "");
+}
+
+#[test]
+fn canvas_defaults_apply_only_to_missing_or_invalid_sizes() {
+    start("<canvas height=invalid></canvas>");
+    let canvas = query("canvas");
+    assert_eq!(get(canvas, "width"), 300.0.into());
+    assert_eq!(get(canvas, "height"), 150.0.into());
+    for name in ["width", "height"] {
+        set(canvas, name, 0.0.into());
+        assert_eq!(get(canvas, name), 0.0.into());
+    }
+}
+
+#[test]
+fn a_failed_import_leaves_the_enclosing_sheet_in_the_cascade() {
+    let url = "https://static.test/a.css";
+    let css = format!("@import\"{url}\";p{{color:red}}");
+    assert_eq!(super::sheet::imports(&css), [url]);
+    assert!(super::sheet::imports("@import 'https://static.test/a.css' print;").is_empty());
+    start(&format!("<style>{css}</style><p>x"));
+    let style = call(
+        WINDOW,
+        "getComputedStyle",
+        &[Value::Object(query("p")), Value::Null],
+    )
+    .expect("style")
+    .object()
+    .expect("object");
+    let read = || call(style, "getPropertyValue", &["color".into()]);
+    assert!(read().expect_err("unresolved import").contains(url));
+    dom(|dom| {
+        dom.styles.failed_imports.insert(url.to_owned());
+        dom.version += 1;
+    });
+    assert_eq!(read(), Ok("rgb(255, 0, 0)".into()));
+}
+
+#[test]
+fn a_link_added_by_script_applies_only_when_loaded() {
+    start("<p>x");
+    let link = call(DOCUMENT, "createElement", &["link".into()])
+        .expect("link")
+        .object()
+        .expect("object");
+    set(link, "rel", "stylesheet".into());
+    set(link, "href", "late.css".into());
+    call(query("head"), "appendChild", &[Value::Object(link)]).expect("append");
+    let read = || {
+        let style = call(
+            WINDOW,
+            "getComputedStyle",
+            &[Value::Object(query("p")), Value::Null],
+        )
+        .expect("style")
+        .object()
+        .expect("object");
+        call(style, "getPropertyValue", &["row-gap".into()])
+    };
+    assert_eq!(read(), Ok("normal".into()));
+    dom(|dom| {
+        dom.styles
+            .linked
+            .insert(link, Some("p{row-gap:17px}".into()));
+        dom.renew_sheet(link);
+        dom.version += 1;
+    });
+    assert_eq!(read(), Ok("17px".into()));
+}
+
+#[test]
+fn display_needs_a_clock_only_when_a_keyframe_changes_it() {
+    let input = "<input id=a>";
+    has_style(
+        "@keyframes reset{from{display:block}} #a{display:block;animation:reset 10ms}",
+        input,
+        "display",
+        &["block"],
+    );
+    has_style(
+        "@keyframes reset{from{display:block}to{display:none}} #a{display:block;animation:reset 10ms}",
+        input,
+        "display",
+        &["the Rust DOM has no computed display (the animation reset)"],
+    );
+}
+
+#[test]
+fn transition_times_keep_the_order_of_the_tracks() {
+    has_style(
+        "#a{transition:height .15s,margin 350ms ease -20ms}",
+        "<div id=a>",
+        "transition-duration transition-delay",
+        &["0.15s, 0.35s", "0s, -0.02s"],
+    );
+}
+
+#[test]
+fn an_arrow_acquires_the_popover_as_offset_parent_when_it_opens() {
+    start(
+        r#"<aside style="display:none;position:absolute"><div style="position:absolute"></div></aside>"#,
+    );
+    let popup = query("aside");
+    let arrow = query("div");
+    assert_eq!(get(arrow, "offsetParent"), Value::Null);
+    set(
+        get(popup, "style").object().expect("style"),
+        "display",
+        "block".into(),
+    );
+    assert_eq!(get(arrow, "offsetParent"), Value::Object(popup));
+    assert_eq!(get(popup, "offsetParent"), get(DOCUMENT, "body"));
+}
+
+#[test]
+fn static_ancestors_can_hold_both_absolute_and_fixed_boxes() {
+    for position in ["absolute", "fixed"] {
+        for (style, holds) in [
+            ("translate:10px", true),
+            ("rotate:0deg", true),
+            ("scale:1", true),
+            ("filter:blur(0px)", true),
+            ("backdrop-filter:blur(1px)", true),
+            ("perspective:20px", true),
+            ("content-visibility:auto", true),
+            ("transform-style:preserve-3d", true),
+            ("container-type:inline-size", false),
+            ("contain:paint", true),
+            ("contain:layout", true),
+            ("contain:content", true),
+            ("contain:size", false),
+            ("contain:style", false),
+            ("contain:inline-size", false),
+            ("will-change:opacity", false),
+            ("will-change:scroll-position", false),
+            ("will-change:contents", false),
+            ("will-change:top", false),
+            ("will-change:width", false),
+            ("will-change:filter", true),
+            ("will-change:opacity,transform", true),
+            ("will-change:position", position == "absolute"),
+            ("opacity:.5", false),
+            ("isolation:isolate", false),
+            ("clip-path:inset(0)", false),
+            ("mix-blend-mode:multiply", false),
+        ] {
+            start(&format!(
+                "<aside style='{style}'><div style='position:{position}'></div></aside>"
+            ));
+            let child = query("div");
+            let expected = if holds {
+                Some(query("aside"))
+            } else if position == "fixed" {
+                None
+            } else {
+                Some(query("body"))
+            };
+            assert_eq!(
+                dom(|d| d.offset_parent(child)).expect(style),
+                expected,
+                "{style} {position}"
+            );
+        }
+    }
+    start("<aside style='will-change:color'><div style='position:absolute'></div></aside>");
+    let child = query("div");
+    assert!(
+        dom(|d| d.offset_parent(child))
+            .expect_err("unmeasured")
+            .contains("will-change: color")
+    );
 }

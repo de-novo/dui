@@ -22,6 +22,7 @@ use first_run::{ExecutedRun, FirstRun, document_files, execute_first};
 use layout_bridge::{BridgeStop, LayoutBridge};
 use plan::{ExecutionPlan, plan_execution};
 use report::write_execution_report_augmented;
+pub(crate) use reuse::build_changed;
 use reuse::{
     BuildSnapshot, CacheSlot, check_after_discovery, check_before_execution, verify_and_cache,
 };
@@ -185,7 +186,7 @@ fn prepare_executed<'a>(
         Some(options) => {
             let mut bridge = LayoutBridge::new(model, request, &plan, &active, options, &recovered);
             let expanded = bridge
-                .settle(&mut run, &recovered)
+                .settle(&mut run, &recovered, None)
                 .map_err(|stop| stopped_bridge(request, stop, &run.output, observed_redirect))?;
             layout = bridge.take_layout();
             expanded
@@ -204,7 +205,8 @@ fn prepare_executed<'a>(
         note_empty_page(&mut run.output, &expanded.model, options, layout.as_ref());
     }
     record_session_states(&mut run.output, chosen.offered.as_deref());
-    let answers = mocked_answers(&active.state, &run.output);
+    let mut answers = mocked_answers(&active.state, &run.output);
+    answers.extend(plan.made_up_address());
     if !answers.is_empty() {
         record_evidence(&mut run.output, MOCKED_ANSWERS, json!(answers));
     }
