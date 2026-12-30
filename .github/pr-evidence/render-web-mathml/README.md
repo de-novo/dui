@@ -13,3 +13,5 @@ Evidence for #2931. One small page with an inline and a display formula, mapped,
 The renamed elements stand in for a dui without its MathML code. No such build was made. Temml's markup was written to the page beforehand, because the page that runs Temml itself did not execute (`input-missing`).
 
 SHA-256 of all three KaTeX pictures: `c7d2a2ea952e8c4abfe371d45c3ddf066709ac791070c9ce3af21782653488b1` at 1440, `8691499b82b8184dbb0ff96406579b2c05e720d99edf1e2a9af718b594fc11d6` at 390.
+
+`chrome-katex-*.png` is the KaTeX page in Chrome 159.0.8154.112 at the same sizes. `katex-page.html` is its source. Put it beside `katex.js`, `katex.css` and `fonts/` from the `dist` folder of the npm package `katex@0.19.5`.

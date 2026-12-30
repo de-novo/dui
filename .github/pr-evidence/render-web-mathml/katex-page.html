@@ -1,0 +1,10 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Formula</title><meta name="viewport" content="width=device-width">
+<link rel="stylesheet" href="katex.css">
+<style>body{margin:24px;font:18px/1.6 sans-serif;background:#fff;color:#111}</style></head>
+<body><h1>Quadratic formula</h1><p>The roots are <span id="a"></span> for any a other than 0.</p><div id="b"></div><p>Text after the formula.</p>
+<script src="katex.js"></script><script>
+katex.render("x = \\frac{-b \\pm \\sqrt{b^2 - 4ac}}{2a}",document.getElementById('a'));
+katex.render("\\sum_{i=1}^{n} i^2 = \\frac{n(n+1)(2n+1)}{6}",document.getElementById('b'),{displayMode:true});
+
+</script></body></html>
