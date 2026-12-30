@@ -1,0 +1,173 @@
+//! Owns the note that a page may show less or too much, because a size or a place that decides
+//! about a part of it is not proven. An unproven answer that changes nothing to see gets no note.
+
+use super::{
+    model_queries::{element_style_value, literal_string},
+    visible::Boxes,
+};
+use dui_core::source_model::{Diagnostic, Element, Node, StyleProperty as P, StyleValue};
+use dui_expand::{BuiltCssCascadeReport, BuiltCssUndecidedContainerRule, ExpandedModel};
+use dui_layout::BoxTree;
+
+/// The code of the note. Both viewers read it.
+pub(crate) const UNPROVEN_SIZE: &str = "unproven-size";
+
+/// The questions of a script about the size of an element.
+const SIZE_READS: [&str; 7] = [
+    "ResizeObserver",
+    "clientHeight",
+    "clientWidth",
+    "getBoundingClientRect",
+    "getClientRects",
+    "offsetHeight",
+    "offsetWidth",
+];
+
+/// The elements of one kind: how many, and the first with a place in the source.
+#[derive(Default)]
+struct Parts {
+    count: usize,
+    first: Option<String>,
+}
+
+impl Parts {
+    fn add(&mut self, element: &Element) {
+        self.count += 1;
+        let location = &element.location;
+        // An element without a place in the source is located in the report of the execution.
+        if self.first.is_none() && location.file != "browserless-dom.json" {
+            self.first = Some(format!("{}:{}", location.file, location.line));
+        }
+    }
+
+    fn sentence(&self, what: &str) -> Option<String> {
+        let first = self.first.as_ref();
+        let first = first.map_or_else(String::new, |place| format!(" The first is at {place}."));
+        (self.count > 0).then(|| format!("{what} ({} element(s)).{first}", self.count))
+    }
+}
+
+struct Search<'a> {
+    report: &'a BuiltCssCascadeReport,
+    boxes: Option<Boxes>,
+    queries: Parts,
+    unseen: Parts,
+    empty: Parts,
+}
+
+/// The note for `component` of an expanded page. `layout` is the last one that was made of it.
+pub(super) fn unproven_size_diagnostic(
+    expanded: &ExpandedModel,
+    component: &str,
+    layout: Option<&BoxTree>,
+) -> Option<Diagnostic> {
+    let mut components = expanded.model.components.iter();
+    let page = components.find(|one| one.id == component)?;
+    let mut search = Search {
+        report: &expanded.report.built_css_cascade,
+        boxes: layout.map(Boxes::of),
+        queries: Parts::default(),
+        unseen: Parts::default(),
+        empty: Parts::default(),
+    };
+    search.look_at(&page.root);
+    let sentences = [
+        search.queries.sentence(
+            "The width of a container is not proven, so a style that depends on it is undecided",
+        ),
+        search.unseen.sentence(
+            "Whether a part of the page came into view is not proven, so it may be hidden",
+        ),
+        search
+            .empty
+            .sentence("A script got no proven size for a part of the page, and that part is empty"),
+    ];
+    let message: Vec<String> = sentences.into_iter().flatten().collect();
+    (!message.is_empty()).then(|| Diagnostic {
+        code: UNPROVEN_SIZE.to_owned(),
+        message: message.join(" "),
+        location: None,
+    })
+}
+
+impl Search<'_> {
+    fn look_at(&mut self, node: &Node) {
+        if let Node::Element(element) = node {
+            if is_keyword(element, P::Display, "none") {
+                return;
+            }
+            if self.waits_for_a_container(element) {
+                self.queries.add(element);
+            }
+            if waits_to_be_seen(element) {
+                self.unseen.add(element);
+            }
+            if self.stayed_empty(element) {
+                self.empty.add(element);
+            }
+            let shadow = element.shadow_root.as_ref();
+            for child in shadow
+                .and_then(|root| root.children.as_ref())
+                .into_iter()
+                .flatten()
+            {
+                self.look_at(child);
+            }
+        }
+        for child in node.children() {
+            self.look_at(child);
+        }
+    }
+
+    /// Whether a rule that waits for the width of its container leaves a value open here.
+    fn waits_for_a_container(&self, element: &Element) -> bool {
+        let rules = self.report.undecided_container_rules.get(&element.id);
+        let waits = |rule: &&BuiltCssUndecidedContainerRule| !rule.waiting_container_ids.is_empty();
+        let reasons = rules
+            .into_iter()
+            .flatten()
+            .filter(waits)
+            .flat_map(|rule| &rule.reasons);
+        let open: Vec<&String> = reasons.collect();
+        element.style.iter().any(|declaration| {
+            matches!(&declaration.value, StyleValue::Unresolved { reason, .. }
+                if open.iter().any(|one| reason.contains(one.as_str())))
+        })
+    }
+
+    /// Whether a script asked for the size of this element in vain, and nothing is drawn in the
+    /// room that it takes up. One without room, such as a mount point, is empty in any browser.
+    fn stayed_empty(&self, element: &Element) -> bool {
+        asked_in_vain(element, &SIZE_READS)
+            && !is_keyword(element, P::Visibility, "hidden")
+            && (self.boxes.as_ref()).is_some_and(|boxes| boxes.is_empty_room(element))
+    }
+}
+
+fn is_keyword(element: &Element, property: P, wanted: &str) -> bool {
+    matches!(element_style_value(Some(element), property),
+        Some(StyleValue::Keyword { value }) if value == wanted)
+}
+
+fn prop<'e>(element: &'e Element, name: &str) -> Option<&'e str> {
+    element.props.get(name).and_then(literal_string)
+}
+
+/// Whether one of the questions `reads` about the element got no proven answer.
+fn asked_in_vain(element: &Element, reads: &[&str]) -> bool {
+    prop(element, "data-dui-measurement") == Some("unresolved")
+        && prop(element, "data-dui-measurement-reads")
+            .is_some_and(|asked| asked.split(',').any(|read| reads.contains(&read)))
+}
+
+/// Whether the element is shown only once it came into view, and nobody could tell whether it did.
+fn waits_to_be_seen(element: &Element) -> bool {
+    let may_be_transparent = match element_style_value(Some(element), P::Opacity) {
+        Some(StyleValue::Number { value }) => *value <= 0.0,
+        Some(StyleValue::Unresolved { .. }) => true,
+        _ => false,
+    };
+    may_be_transparent && asked_in_vain(element, &["IntersectionObserver"])
+        || prop(element, "data-dui-image-status") == Some("pending")
+            && prop(element, "data-dui-image-reason") == Some("intersection-unknown")
+}

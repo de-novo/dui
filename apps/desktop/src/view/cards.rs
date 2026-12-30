@@ -240,16 +240,16 @@ impl DuiDesktopView {
         match model {
             CardModel::Painted(painted) => {
                 let gaps = painted.unverified.len();
+                let status = if painted.incomplete.is_empty() {
+                    (gaps > 0).then(|| format!("{} · {gaps}", tr.unverified))
+                } else {
+                    Some(tr.may_be_incomplete.to_owned())
+                };
                 frame
                     .child(self.visible_picture(&painted))
-                    .when(gaps > 0, |el| {
-                        el.children(status_badge(
-                            format!("{} · {gaps}", tr.unverified),
-                            p.glass,
-                            p.foreground,
-                            w,
-                        ))
-                    })
+                    .children(
+                        status.and_then(|words| status_badge(words, p.glass, p.foreground, w)),
+                    )
                     .children(notice)
                     .into_any_element()
             }

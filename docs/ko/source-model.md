@@ -91,6 +91,15 @@ TSX 추출기는 `workspace:` 프로토콜로 선언한 의존성의 설치된 �
 
 크기를 증명할 수 없는 `ResizeObserver` 알림은 보류합니다. 측정 시도를 미확정으로 기록하고 `measurementReads.pendingResizes`를 늘립니다. 이후 재실행에서 크기가 증명되어야 콜백을 전달합니다. 보류한 알림은 유한하지 않은 응답 수에 포함하지 않습니다. 보류한 알림이 있으면 선택한 화면은 여전히 `unverified (layout-read-unknown)`입니다. 각 테두리 변의 길이가 조건 없이 하나씩 0으로 결정되고 레이아웃의 네 변도 모두 0이면 전체 테두리 너비의 중복된 미확정 값은 측정을 막지 않습니다.
 
+<a id="unproven-size"></a>
+**증명되지 않아 그림을 바꾸는 크기.** 실행한 페이지의 `unproven-size` 진단은 페이지에 내용이 덜 보이거나 더 보일 수 있음을 뜻합니다. 다음과 같이 영향을 받는 요소가 있을 때만 남깁니다.
+
+- 컨테이너 쿼리의 규칙이 컨테이너 너비를 기다리느라 요소의 값이 미확정으로 남았습니다.
+- 투명하거나 불투명도가 미확정인 요소에 대해 `IntersectionObserver`가 답을 받지 못했거나, 위치를 알 수 없어 그림을 불러오지 않았습니다.
+- 스크립트가 요소의 크기를 물었지만 증명된 답을 받지 못했고, 요소가 차지하는 공간에 아무것도 그려지지 않습니다.
+
+메시지에는 해당하는 경우마다 한 문장이 있으며, 요소 수와 첫 요소의 소스 위치를 담습니다. 증명되지 않은 다른 답에는 이 진단을 남기지 않습니다. 화면이 여러 개인 모델에서는 `location`이 화면을 가리키고 메시지 앞에 화면 이름이 붙습니다.
+
 **CSS 줄 제한.** `-webkit-line-clamp: <integer>`는 `max-lines`, `block-ellipsis: ellipsis`, `continue: -webkit-legacy`의 단축 속성입니다. 이 제한은 지정된 `display`가 `-webkit-box` 또는 `-webkit-inline-box`이고 `-webkit-box-orient`가 `vertical`일 때만 적용되며, 이때 계산된 display는 `flow-root` 또는 `inline-block`이 됩니다([CSS Overflow 4 §webkit-line-clamp](https://drafts.csswg.org/css-overflow-4/#webkit-line-clamp) 및 [§continue](https://drafts.csswg.org/css-overflow-4/#continue); Chrome 158도 같게 계산합니다). 확장은 정확히 이 경우만 매핑합니다. 기존 display, `-webkit-box-orient: vertical`, 정수 `-webkit-line-clamp`가 각각 조건 없는 스타일시트 최종 선언 하나이면 `display: block`(또는 `inline-block`), `maxLines: N`, `blockEllipsis: ellipsis`가 되고 `-webkit-line-clamp` 선언을 출처로 씁니다. 사용한 기존 항목은 `unmodeledStyle`에서 빠집니다. `maxLines`가 있는 상자가 이미 독립 블록 서식 맥락을 만들므로 모델에는 `flow-root`가 없습니다. Chrome 158은 블록 축 overflow가 visible이면 제한 지점 뒤의 줄을 여전히 그리지만 명세는 그 줄을 숨깁니다. 그래서 `maxLines`는 블록 축 overflow 최종 값이 `hidden` 또는 `clip`이고 쓰기 모드가 가로로 증명된 경우에만 숫자가 됩니다. 그 밖에는 이유와 함께 미확정으로 남습니다. `-webkit-box-orient`가 가로이거나 미확정이거나, `-webkit-line-clamp: none`이거나, 제한이 없으면 기존 display는 미확정으로 남습니다. [WHATWG Compatibility Standard §3.4.4–§3.4.5](https://compat.spec.whatwg.org/#css-keyword-mappings)는 `-webkit-box`를 `flex`로, `-webkit-box-*` 개별 속성을 flex 속성으로 대응시키지만 값 표가 없고 두 대응 모두 웹 호환되지 않는다고 표시합니다. Chromium 158 지원 기준에는 표준 `line-clamp`, `max-lines`, `block-ellipsis`, `continue`가 없으므로 이 선언들은 Chrome과 똑같이 파싱 단계에서 버려집니다(20px 줄 네 개에 표준 `line-clamp: 2`를 주어도 Chrome 158에서는 80px 높이 그대로입니다).
 
 기존 상자 개별 속성 `-webkit-box-align`, `-webkit-box-direction`, `-webkit-box-lines`, `-webkit-box-orient`, `-webkit-box-pack`, `-webkit-line-clamp`는 기존 상자 자신에만, `-webkit-box-flex`와 `-webkit-box-ordinal-group`은 기존 상자의 항목에만 작용합니다. 상자 자신의 display(첫 번째 그룹) 또는 부모의 display(두 번째 그룹)가 레이아웃도 사용한 조건 없는 모델 키워드 하나이면 이 속성들은 기하에 영향을 줄 수 없으므로 레이아웃 읽기에서 제외합니다. 표시 방식이 미확정이거나 기존 상자 방식이면 불확실성을 유지합니다. 화면용 확장에서는 단독으로 쓰인 `not print`, `not screen`, `not all`과 `not all and (min-width:48rem)` 또는 이에 대응하는 최대 너비 조건처럼 지원하는 단일 너비 경계의 부정을 판정합니다. 실시간 사각형 응답에는 기존 바이트 한도 안에서 측정을 예약한 경로만 담습니다. 각 응답은 현재 문서에서 증명해야 합니다.

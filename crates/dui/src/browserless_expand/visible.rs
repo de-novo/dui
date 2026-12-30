@@ -86,6 +86,24 @@ pub(super) fn layout_draws_nothing(model: &SourceModel, component: &str, tree: &
     !seen.shows(&root, &Around::default())
 }
 
+/// The boxes of a page that has its layout, for questions about a part of it.
+pub(super) struct Boxes(Seen);
+
+impl Boxes {
+    pub(super) fn of(tree: &BoxTree) -> Self {
+        let mut seen = Seen::default();
+        seen.collect(&tree.root);
+        Self(seen)
+    }
+
+    /// Whether the element takes up room and nothing can be seen in it.
+    pub(super) fn is_empty_room(&self, element: &sm::Element) -> bool {
+        let mut part = sm::Node::Element(element.clone());
+        part.attach_generated_boxes();
+        self.0.sized.contains(&element.id) && !self.0.shows(&part, &Around::default())
+    }
+}
+
 /// Whether the DOM tree of an execution has a text with letters that no layout is needed to find:
 /// every element around it is a plain one, and nothing on it could hide the text or take its room.
 /// `false` says nothing about the page.

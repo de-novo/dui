@@ -1,6 +1,6 @@
 //! Trilingual UI strings (`en`, `ko`, `zh-CN`) aligned 1:1 with `apps/canvas/src/i18n/messages.ts`.
 use crate::model_card::Unpainted;
-use dui_render_gpui::viewer::live::LiveNotice;
+use dui_render_gpui::viewer::{live::LiveNotice, unproven_size::MAY_BE_INCOMPLETE};
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum UiLang {
@@ -183,6 +183,7 @@ pub struct Strings {
     pub no_element_several: &'static str,
     pub verified: &'static str,
     pub unverified: &'static str,
+    pub may_be_incomplete: &'static str,
     pub unrenderable: &'static str,
     pub capture_evidence: &'static str,
     pub review_comments: &'static str,
@@ -286,6 +287,7 @@ static EN: Strings = Strings {
     no_element_several: "several elements have the ID that the step names",
     verified: "Verified",
     unverified: "Unverified",
+    may_be_incomplete: MAY_BE_INCOMPLETE,
     unrenderable: "Unrenderable",
     capture_evidence: "Capture evidence",
     review_comments: "Review comments",
@@ -381,6 +383,7 @@ static KO: Strings = Strings {
     no_element_several: "단계가 가리키는 ID를 가진 요소가 여러 개임",
     verified: "검증됨",
     unverified: "미검증",
+    may_be_incomplete: "페이지가 불완전할 수 있음",
     unrenderable: "렌더 불가",
     capture_evidence: "캡처 증거",
     review_comments: "리뷰 코멘트",
@@ -476,6 +479,7 @@ static ZH_CN: Strings = Strings {
     no_element_several: "多个元素具有步骤所指的 ID",
     verified: "已验证",
     unverified: "未验证",
+    may_be_incomplete: "页面可能不完整",
     unrenderable: "无法渲染",
     capture_evidence: "截图证据",
     review_comments: "评审评论",

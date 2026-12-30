@@ -84,6 +84,7 @@ mod step_times;
 mod test_support;
 mod time_diagnostics;
 mod tree_validation;
+mod unproven_size;
 mod verification;
 mod visible;
 mod visual_rects;
@@ -102,4 +103,5 @@ pub use request::{
 pub(crate) use routes::normalize_route_path;
 pub(crate) use runtime_stylesheets::KnownStylesheets;
 pub(crate) use selected_state::{layered_values, selected_state_name};
+pub(crate) use unproven_size::UNPROVEN_SIZE;
 pub use verification::{executed_verification, label_fallback, label_success};

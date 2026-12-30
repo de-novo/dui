@@ -17,6 +17,7 @@ pub(super) fn card_report(
         "model": card.origin.label(),
         "report": report,
         "unverified": card.unverified,
+        "mayBeIncomplete": card.incomplete,
     })
 }
 

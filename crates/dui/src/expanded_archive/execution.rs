@@ -172,6 +172,14 @@ impl ArchiveExecution {
                 location: Some(screen.location.clone()),
             });
         }
+        let is_doubt = |note: &&sm::Diagnostic| note.code == runtime::UNPROVEN_SIZE;
+        for doubt in expanded.diagnostics.iter().filter(is_doubt) {
+            self.diagnostics.push(sm::Diagnostic {
+                code: doubt.code.clone(),
+                message: format!("{}: {}", screen.id, doubt.message),
+                location: Some(screen.location.clone()),
+            });
+        }
         let replay = (expanded.executed_document.as_ref()).and_then(|page| page.replay.as_ref());
         if let Some(departure) = replay.and_then(|replay| replay.departure.as_ref()) {
             self.diagnostics.push(sm::Diagnostic {

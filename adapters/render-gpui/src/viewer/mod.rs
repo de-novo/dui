@@ -22,6 +22,7 @@ mod rest;
 mod status;
 mod travel;
 mod ui;
+pub mod unproven_size;
 pub mod value_sets;
 pub use edge::dashes;
 pub use fixture::demo;

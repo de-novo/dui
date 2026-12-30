@@ -21,7 +21,7 @@ use dui_core::{
     action_replay::ReplayEvidence,
     source_model::{Edge, Screen, SourceModel},
 };
-use dui_render_gpui::viewer::links::ModelLinks;
+use dui_render_gpui::viewer::{links::ModelLinks, unproven_size::unproven_sizes};
 use dui_render_gpui::{Card, RenderEnv, card_env, screen_model_owned};
 use gpui_kit::WindowTextSystem;
 use serde::Deserialize as _;
@@ -353,6 +353,8 @@ pub struct PaintedCard {
     pub state: String,
     /// What the renderer could not resolve or draw, and how the model was chosen.
     pub unverified: Vec<String>,
+    /// Why the picture may show less or too much.
+    pub incomplete: Vec<String>,
 }
 
 #[derive(Clone)]
@@ -477,6 +479,8 @@ pub fn card_for_screen(
     match Card::lay_out(&model, &env, None, text) {
         Ok(card) => {
             let report = card.report(&model);
+            let incomplete = unproven_sizes(&model, &chosen.screen.id);
+            let incomplete = incomplete.into_iter().map(str::to_owned).collect();
             let unverified = chosen
                 .notes
                 .into_iter()
@@ -495,6 +499,7 @@ pub fn card_for_screen(
                 screen: chosen.screen.id,
                 state: (chosen.screen.shown_state).unwrap_or_else(|| run_model.default_state()),
                 unverified,
+                incomplete,
             }))
         }
         Err(reason) => CardModel::Unrenderable(Unpainted::LayoutFailed(reason)),
@@ -972,6 +977,27 @@ mod tests {
         );
         let wide = card_for_screen(&run, "screen-home", "/", (1440, 920), 1.0, text);
         assert!(matches!(wide, CardModel::Painted(card) if card.card.env.width == 1440.0));
+    }
+
+    #[gpui_kit::test]
+    fn a_card_keeps_why_its_page_may_be_incomplete(cx: &mut gpui_kit::TestAppContext) {
+        let window = cx.add_empty_window();
+        let text = window.update(|window, _| window.text_system().clone());
+        let mut reasons = |notes: Value| {
+            let dir = tempfile::tempdir().expect("test fixture");
+            let mut model = sample_model(vec![button()]);
+            model["diagnostics"] = notes;
+            write_run(dir.path(), &model);
+            let run = load_run_model(Some(dir.path()));
+            let card = card_for_screen(&run, "screen-home", "/", (390, 844), 1.0, text.clone());
+            let CardModel::Painted(painted) = card else {
+                panic!("a valid source model must paint");
+            };
+            painted.incomplete.clone()
+        };
+        let note = json!([{"code": "unproven-size", "message": "how wide?"}]);
+        assert_eq!(reasons(note), ["how wide?"]);
+        assert!(reasons(json!([])).is_empty());
     }
 
     /// A glyph of the test font is 0.6 of the font size wide, 8.4px at 14px: 8px in whole

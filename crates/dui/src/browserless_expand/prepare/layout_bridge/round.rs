@@ -15,6 +15,7 @@ use super::{
             runtime_fonts,
             step_times::Step,
             time_diagnostics::forget_late_changes,
+            unproven_size::unproven_size_diagnostic,
         },
         answers::{refuted_answer, told_at_the_opening},
         bridge_report::{MAX_ROUNDS, round_evidence},
@@ -312,7 +313,10 @@ impl LayoutBridge<'_> {
             model_path: self.model_path,
             options: &self.options,
         };
-        expansion.publish(&input, late)
+        let mut expanded = expansion.publish(&input, late)?;
+        let note = unproven_size_diagnostic(&expanded, self.component, self.finished.as_ref());
+        expanded.model.diagnostics.extend(note);
+        Ok(expanded)
     }
 
     /// Requests or measures the rectangle of one read. True when the next run can use it.
