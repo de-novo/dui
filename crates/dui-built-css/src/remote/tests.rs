@@ -320,3 +320,69 @@ fn rfc3339_formats_unix_seconds() {
     assert_eq!(rfc3339(1_735_689_600), "2025-01-01T00:00:00Z");
     assert_eq!(rfc3339(1_796_256_000 + 3_723), "2026-12-03T01:02:03Z");
 }
+
+/// Puts a file of `size` bytes among the blobs, last used `minutes` ago. It takes no real space.
+fn blob_used(cache: &Path, name: &str, size: u64, minutes: u64) -> std::path::PathBuf {
+    let path = cache.join("blobs").join(sha256_hex(name.as_bytes()));
+    fs::create_dir_all(cache.join("blobs")).expect("blobs");
+    let file = fs::File::create(&path).expect("blob");
+    file.set_len(size).expect("size");
+    let used = std::time::SystemTime::now() - std::time::Duration::from_secs(minutes * 60);
+    file.set_modified(used).expect("time");
+    path
+}
+
+#[test]
+fn a_full_cache_gives_up_what_was_not_used_for_the_longest_time() {
+    let cache = tempfile::tempdir().expect("tempdir");
+    let _guard = offline_cache_guard(cache.path());
+    let third = MAX_CACHE_BYTES / 3;
+    let newer = blob_used(cache.path(), "newer", third, 120);
+    let oldest = blob_used(cache.path(), "oldest", third, 300);
+    let in_use = blob_used(cache.path(), "in use", MAX_CACHE_BYTES - 2 * third, 5);
+    let picture = sha256_hex(b"picture");
+    store_blob(&picture, b"picture").expect("room for a new picture");
+    assert!(!oldest.exists());
+    assert!(newer.exists() && in_use.exists());
+    assert_eq!(cached_blob(&picture), Ok(Some(b"picture".to_vec())));
+}
+
+#[test]
+fn reading_a_blob_keeps_it_when_room_is_needed() {
+    let cache = tempfile::tempdir().expect("tempdir");
+    let _guard = offline_cache_guard(cache.path());
+    let shown = sha256_hex(b"shown");
+    store_blob(&shown, b"shown").expect("stored");
+    let long_ago = std::time::SystemTime::now() - std::time::Duration::from_secs(86_400);
+    let path = cache.path().join("blobs").join(&shown);
+    let file = fs::File::options().append(true).open(&path).expect("blob");
+    file.set_modified(long_ago).expect("time");
+    let other = blob_used(cache.path(), "other", MAX_CACHE_BYTES - 5, 120);
+    assert!(holds_blob(&shown));
+    store_blob(&sha256_hex(b"new"), b"new").expect("room");
+    assert!(path.exists() && !other.exists());
+}
+
+#[test]
+fn a_cache_full_of_blobs_in_use_removes_none_of_them() {
+    let cache = tempfile::tempdir().expect("tempdir");
+    let _guard = offline_cache_guard(cache.path());
+    let in_use = blob_used(cache.path(), "in use", MAX_CACHE_BYTES - 1, 5);
+    let small = blob_used(cache.path(), "small", 1, 300);
+    let error = store_blob(&sha256_hex(b"picture"), b"picture").expect_err("no room");
+    assert_eq!(error, "the remote resource cache is full of files in use");
+    assert!(in_use.exists() && small.exists());
+}
+
+#[test]
+fn the_entry_of_a_removed_blob_is_a_miss_and_can_be_stored_again() {
+    let cache = tempfile::tempdir().expect("tempdir");
+    let _guard = offline_cache_guard(cache.path());
+    let url = "https://cdn.example/a.css";
+    let sheet = resource(url, b"a{}");
+    store(cache.path(), &sheet).expect("stored");
+    fs::remove_file(cache.path().join("blobs").join(&sheet.sha256)).expect("removed");
+    assert!(cached(cache.path(), url, RequestMode::NoCors).is_none());
+    store(cache.path(), &sheet).expect("stored again");
+    assert!(cached(cache.path(), url, RequestMode::NoCors).is_some());
+}
