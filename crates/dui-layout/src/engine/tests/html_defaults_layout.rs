@@ -442,3 +442,25 @@ fn an_element_that_html_hides_stays_hidden_while_its_display_is_unknown() {
         assert!(boxes["main"].0 > 0.0, "{tag}: {boxes:?}");
     }
 }
+
+#[test]
+fn a_list_and_a_route_outlet_have_the_boxes_of_a_plain_container() {
+    // The roles say what an element is for. Neither has a space, a marker or a paint of its
+    // own: a marker is a part of its item, and an outlet shows only what is in it.
+    let boxes = |role: Option<sm::ElementRole>| {
+        let mut target = block(
+            "target",
+            "div",
+            vec![
+                text("words", "Ag"),
+                sm::Node::Element(block("item", "div", vec![text("one", "one")])),
+            ],
+        );
+        target.role = role;
+        let tree = layout_test_tree(block("root", "div", vec![sm::Node::Element(target)]));
+        ["root", "target", "item"].map(|id| place(box_by_id(&tree, id)))
+    };
+    let plain = boxes(None);
+    assert_eq!(boxes(Some(sm::ElementRole::List)), plain);
+    assert_eq!(boxes(Some(sm::ElementRole::RouteOutlet)), plain);
+}

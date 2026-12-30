@@ -203,3 +203,14 @@ fn a_mistake_takes_no_screen_away() {
     viewer.save_file(ROUTES, &routes.replace(A, ""));
     wait_until("the repair takes one away", || !has(&viewer, "route:/a"));
 }
+
+#[test]
+fn a_new_route_appears_after_the_page_source_gets_shorter() {
+    let server = Server::default();
+    let viewer = drawn(&server);
+    let pages = viewer.file(PAGES);
+    viewer.save_file(PAGES, &pages.replace("notes", "hi"));
+    let added = format!("{A} {{ path: \"/new\", element: <D /> }},");
+    reroute(&viewer, A, &added);
+    wait_until("the new route joins the map", || has(&viewer, "route:/new"));
+}

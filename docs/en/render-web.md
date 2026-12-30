@@ -20,7 +20,14 @@ Each generated fixture is validated by `dui-core` through the Rust crate `adapte
 
 The DOM renderer leaves to Chrome what Chrome draws itself, so that it stays the reference the GPUI renderer is compared with: multi-column containers use Chrome's own columns, breaks, fragmentation and column rules (`nativeColumns`, on by default; `nativeColumns: false` places whole blocks by hand and marks fragmentation unresolved), `wrapShape` becomes `shape-outside`, and the `firstLetter` and `firstLine` generated boxes become `::first-letter` and `::first-line` rules built through the CSS object model. A `dui:before` or `dui:after` box of `display: flex` or `grid` holds its content in one plain block, the anonymous item Chrome makes of a pseudo-element's content list. `imageCrop` is written as `object-view-box`. An image with `imageResolution` gets only a `srcset` with that density descriptor, because a `src` would be another 1x candidate. Web CSS has no content-image cut, so an img with `imageSlice` is drawn as its own border image (`border-image: url(...) <slice> fill / auto / 0 <repeat>`) with the content image moved out of its box; an img with padding, a border or an `imageResolution` other than 1 reports the cut instead, because a border image covers the border box and Chrome reads the slice numbers of an `image-set()` in its natural size. `foregroundLayers` are drawn on an absolutely positioned last child that covers the border box and inherits the box's border widths, padding and corners; a static box becomes `position: relative` for it, and one with an absolutely positioned descendant reports the layers instead, because that would move the descendant. `boxShape` is written as Chrome's own `border-shape`.
 
-A PNG file by itself is not proof. The checked command is the proof entry point and is recorded per cell in `rules/render/web.json`.
+The verdicts of `rules/render/web.json` come from another check. `gpui-pictures cells` compares what dui itself draws for a cell with the same reference page in Chrome, at both sizes. Up to 8 pixels may differ by more than 24 in a colour channel. The value has to show: without it, both the reference and what dui draws must differ from the reference by more than that. dui must not report a value that it does not draw. The check also draws six deliberately wrong pictures and fails when it does not see one of them. [`picture-check.json`](../../adapters/render-web/model-validator/picture-check.json) lists the cells that do not pass:
+
+- `failing`: 214 cells are not supported (`picture-check-failed`), each group with its reason and its issue. The check fails when one of them passes.
+- `cannotShow`: two cells, `role.list` and `role.routeOutlet`, change no pixel by definition. They are supported, and their row says why. Each names a test, and the check fails when the test is gone or when the cell does change a picture.
+
+This leaves 5,719 supported cells of 8,942. The check of the DOM renderer runs beside the new one until that renderer is removed ([#2903](https://github.com/de-novo/dui/issues/2903)). It writes no verdict.
+
+A PNG file by itself is not proof. The command of `gpui-pictures cells` is the proof entry point and is recorded per cell in `rules/render/web.json`.
 
 ## Commands
 
@@ -31,9 +38,18 @@ npm --prefix adapters/render-web run check
 npm --prefix adapters/render-web run check:cell -- style.width=length:px
 ```
 
+The comparison that writes the verdicts runs from the repository root. Set `DUI_CHROME` to name the browser.
+
+```sh
+cargo build --locked --manifest-path adapters/render-gpui/tools/draw-models/Cargo.toml \
+  --target-dir adapters/render-gpui/target
+cargo run --locked --release -q -p dui-check --example gpui-pictures -- cells
+cargo run --locked --release -q -p dui-check --example gpui-pictures -- cells --cell style.width=length:px
+```
+
 `generate` derives the complete cell list from `schemas/source-model.v1.schema.json` and from what `dui-core` accepts, writes fixtures under `adapters/render-web/fixtures`, and regenerates `rules/render/web.json`. It fails before it writes when a cell of the committed `web.json` is no longer derived, unless the call names it with `--drop <cell>`. `check` validates every fixture, validates the column against `rules/render/schema.json`, verifies that the column has every cell exactly once, renders supported cells in Chrome, and evaluates their pixel assertions. A cell that already has files of its own keeps its model in `fixtures/cells` and its capture spec in `fixtures/specs`. Every other cell is an entry of the cell set of its property family in `fixtures/cell-sets`, for example `style.border.json` for the `style.border*` cells, and its column row names it as `<set file>#<cell>`. `check` fails when a cell is stored in both forms, or when a stored fixture has no column row naming it. Chrome rasterizes a box turned in 3D a little differently at different places on the page, so a cell whose spec sets `capture.stagesInTurn` captures its reference and its baseline in turn at the target's place and compares those pixels.
 
-The Rust crate `model-validator` derives the cells, orders the column and stores the fixtures. It asks the TypeScript scenes (`dist/generate.js`) for the model and capture spec of each cell. Cells that no picture of Chrome proves are listed with their reason in [`unproven-cells.json`](../../adapters/render-web/model-validator/unproven-cells.json); a new one goes there. For some of them the file keeps the CSS declaration that Chrome does not parse. `cargo run --locked -p dui-check --example gpui-pictures -- unparsed` asks Chrome again and fails when it parses one, because the cell can then be proven. The commands `keywords`, `probe` and `validate` answer other tools: `keywords` prints the words of every property and `probe` says what a property accepts.
+The Rust crate `model-validator` derives the cells, orders the column and stores the fixtures. It asks the TypeScript scenes (`dist/generate.js`) for the model and capture spec of each cell. A value that the shared scenes hide has its scene in Rust, in [`shown/scenes.rs`](../../adapters/render-web/model-validator/src/shown/scenes.rs). There another value stands below the tested one, so that leaving the tested one out changes the picture. Cells that no picture of Chrome proves are listed with their reason in [`unproven-cells.json`](../../adapters/render-web/model-validator/unproven-cells.json); a new one goes there. For some of them the file keeps the CSS declaration that Chrome does not parse. `cargo run --locked -p dui-check --example gpui-pictures -- unparsed` asks Chrome again and fails when it parses one, because the cell can then be proven. The commands `keywords`, `probe` and `validate` answer other tools: `keywords` prints the words of every property and `probe` says what a property accepts.
 
 The crate is intentionally outside the root Cargo workspace and has its own lock file. The TypeScript package also has its own lock file; dependency versions are exact and represented in `dependency-catalog.json`.
 

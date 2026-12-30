@@ -114,12 +114,8 @@ impl Desk {
 
     fn frame(&mut self) {
         self.cx.run_until_parked();
-        self.cx
-            .update_window(self.handle, |_, window, cx| {
-                window.render_frame(cx);
-                window.render_frame(cx);
-            })
-            .expect("frame");
+        snapshot::settle(&mut self.cx, self.handle, &self.view).expect("cards");
+        snapshot::render_frame(&mut self.cx, self.handle).expect("frame");
     }
 
     fn press(&mut self, keys: &str) -> (usize, (usize, usize)) {
@@ -247,6 +243,50 @@ fn a_click_on_a_link_goes_and_one_that_inspects_does_not() {
             assert_eq!(desk.label(), label);
             assert_eq!(desk.press("enter"), (0, (0, 1)));
         }
+    }
+}
+
+/// The first link of the page is in front of a later box, and the picture is marked as one of a
+/// missing page at a made-up address.
+#[test]
+fn a_marked_card_gives_a_click_to_the_box_in_front() {
+    let mut model: Value = serde_json::from_str(&app()).expect("a model");
+    model["mockValues"] = json!([{"expression": "execution.url", "value": "/mock",
+        "provenance": "mock: dui made up the value in /mock"}]);
+    model["diagnostics"] = json!([{"code": "page-not-found", "severity": "warning",
+        "message": "The server answered with status 404."}]);
+    let rows = &mut model["components"][0]["root"]["children"];
+    let height = rows[0]["style"][0].clone();
+    let with = |property: &str, value: Value| {
+        let mut style = height.clone();
+        style["property"] = property.into();
+        style["value"] = value;
+        style
+    };
+    let mut cover = rows[0].clone();
+    cover["id"] = "cover".into();
+    cover["tag"] = "div".into();
+    cover["props"] = json!({});
+    let relative = with("position", json!({"kind": "keyword", "value": "relative"}));
+    let up = json!({"kind": "length", "value": -60, "unit": "px"});
+    let front = with("zIndex", json!({"kind": "number", "value": 40}));
+    let link = rows[0]["style"].as_array_mut().expect("styles");
+    link.extend([relative.clone(), front]);
+    let covering = cover["style"].as_array_mut().expect("styles");
+    covering.extend([relative, with("marginTop", up)]);
+    rows.as_array_mut().expect("rows").insert(1, cover);
+    for full in [false, true] {
+        let mut desk = Desk::of(&model.to_string(), full, (1440, 920));
+        let said = desk.cx.update_window(desk.handle, |_, window, _| {
+            let all = texts(window).into_iter();
+            all.map(|text| text.text().to_string()).collect::<Vec<_>>()
+        });
+        let said = said.expect("window");
+        let badge = "Mock data · Not found";
+        assert!(said.iter().any(|one| one.starts_with(badge)), "{said:?}");
+        desk.press("l");
+        assert_eq!(desk.label(), "/orders · Discovered");
+        assert_eq!(desk.click(Modifiers::default()), (1, (1, 0)), "1:1 {full}");
     }
 }
 

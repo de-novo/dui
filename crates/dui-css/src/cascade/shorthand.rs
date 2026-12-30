@@ -6,7 +6,7 @@ mod box_sides;
 pub(super) mod expand;
 mod expansion;
 mod flex;
-mod font;
+pub(super) mod font;
 mod grid;
 pub(super) mod list_style;
 pub(super) mod targets;
