@@ -134,7 +134,12 @@ fn plan(derived: &mut Derived, cells: &[Cell], drawn: &[&Cell]) -> Value {
 /// Send only the remaining scenes to TypeScript and interleave replies in plan order.
 fn draw(plan: &Value, mut store: impl FnMut(Value) -> Result<()>) -> Result<()> {
     let cells = plan["cells"].as_array().ok_or("missing cells")?;
-    let native = |cell: &Value| matches!(cell["group"].as_str(), Some("node" | "motion.trigger"));
+    let native = |cell: &Value| {
+        matches!(
+            cell["group"].as_str(),
+            Some("node" | "motion.trigger" | "motion.easing")
+        )
+    };
     let pending: Vec<_> = cells.iter().filter(|cell| !native(cell)).collect();
     let request = json!({"cells":pending,"acceptance":plan["acceptance"]});
     let mut child = Command::new("node")
