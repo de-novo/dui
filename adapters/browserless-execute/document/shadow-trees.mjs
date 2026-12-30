@@ -85,20 +85,24 @@ function slottableLightChildren(host) {
     return type === dom.ELEMENT || type === dom.TEXT;
   });
 }
+// A comment or a processing instruction draws nothing, and the serialized tree has none.
+const isUnseen = (node) => nodeKind(node) === dom.OTHER;
 function inspectShadowTree(root) {
   const out = {
     nodes: 0, slots: 0, nestedHosts: 0, styleOwners: 0, truncated: false,
   };
+  let visited = 0;
   const first = shadowFirst.call(root);
   const pending = first ? [first] : [];
   while (pending.length) {
-    if (out.nodes >= MAX_SHADOW_NODES_PER_ROOT) {
+    if (visited >= MAX_SHADOW_NODES_PER_ROOT) {
       out.truncated = true;
       return out;
     }
     const node = pending.pop();
     const type = nodeKind(node);
-    out.nodes += 1;
+    visited += 1;
+    if (!isUnseen(node)) out.nodes += 1;
     if (type === dom.TEXT && (nodeValue(node) ?? '').length > MAX_SHADOW_TEXT_CHARS) {
       out.truncated = true;
       return out;
@@ -243,7 +247,8 @@ function serializeShadowChildren(root, insertedByTimer, exactTimeState, pathByNo
 }
 // A tree with one unstyled node can be an empty live region or a plain default slot.
 function simplifyShadowProjection(boundary, host, root) {
-  const first = shadowFirst.call(root);
+  let first = shadowFirst.call(root);
+  while (first && isUnseen(first)) first = shadowNext.call(first);
   if (boundary.nodes === 1 && boundary.adoptedSheets === 0 && boundary.nestedHosts === 0 && boundary.styleOwners === 0) {
     if (!boundary.slots) {
       const region = emptyLiveRegion(host, first);
@@ -255,7 +260,8 @@ function simplifyShadowProjection(boundary, host, root) {
       const assigned = slotAssignment.call(first);
       boundary.assigned = assigned.length;
       const slottables = slottableLightChildren(host);
-      if (assigned.length === slottables.length) {
+      // The short form says that the host has no other child, not even a comment.
+      if (assigned.length === slottables.length && host.childNodes.length === slottables.length) {
         let identical = true;
         for (const [index, child] of slottables.entries()) {
           if (child !== assigned[index]) identical = false;

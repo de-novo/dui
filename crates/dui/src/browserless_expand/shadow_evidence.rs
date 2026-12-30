@@ -796,6 +796,25 @@ mod tests {
         bad["tree"]["children"][0]["shadowBoundary"]["children"][0]["shippedXpath"] =
             json!("/html[1]/body[1]/main[1]");
         assert!(validate_shadow_boundaries(&bad).is_err());
+        // The root lost an element, or a text, that the worker counted.
+        for lost in [
+            json!({"kind":"element","tag":"b","attributes":{},"shadowPath":"/b[1]","children":[],"childIndex":1}),
+            json!({"kind":"text","value":"","childIndex":1}),
+        ] {
+            let mut full = weaker.clone();
+            let boundary = &mut full["tree"]["children"][0]["shadowBoundary"];
+            boundary["nodes"] = json!(2);
+            let mut bad = full.clone();
+            let boundary = &mut full["tree"]["children"][0]["shadowBoundary"];
+            boundary["children"]
+                .as_array_mut()
+                .expect("children")
+                .push(lost);
+            assert!(validate_shadow_boundaries(&full).is_ok());
+            assert!(validate_shadow_boundaries(&bad).is_err());
+            bad["tree"]["children"][0]["shadowBoundary"]["nodes"] = json!(1);
+            assert!(validate_shadow_boundaries(&bad).is_ok());
+        }
         let mut bad = valid.clone();
         bad["documentScripts"]["shadowHostCount"] = json!(2);
         assert!(validate_shadow_boundaries(&bad).is_err());
