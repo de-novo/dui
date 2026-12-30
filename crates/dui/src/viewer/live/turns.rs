@@ -34,6 +34,9 @@ pub(super) struct Turns {
     is_nothing: bool,
     /// Whether it is only an answer to dui's own questions.
     is_own: bool,
+    /// Whether all of it came while dui asked the server something. New words count as well here,
+    /// other than for `is_own`.
+    is_answer: bool,
     /// When the last echo came that is no such answer.
     outside: Option<Instant>,
     /// Whether the last look was only for such answers, and nothing loaded since. What the server
@@ -65,6 +68,7 @@ impl Turns {
         let is_first = self.taking_in.is_none() || self.is_nothing;
         self.is_nothing = false;
         self.is_repeated = is_repeated && (self.is_repeated || is_first);
+        self.is_answer = dui_asks && (self.is_answer || is_first);
         let is_own = is_repeated && dui_asks && self.sees_saves;
         self.is_own = is_own && (self.is_own || is_first);
         if is_own {
@@ -86,6 +90,7 @@ impl Turns {
             self.is_repeated = true;
             self.is_unclear = false;
             self.is_own = false;
+            self.is_answer = false;
         }
         self.taking_in = Some(now);
     }
@@ -102,6 +107,11 @@ impl Turns {
     /// Whether the shown page takes in nothing that the server had not said before.
     pub(super) fn hears_only_repeats(&self) -> bool {
         self.taking_in.is_some() && self.is_repeated
+    }
+
+    /// Whether the shown page takes in only what the server said while dui asked it something.
+    pub(super) fn hears_only_answers(&self) -> bool {
+        self.taking_in.is_some() && self.is_answer
     }
 
     /// The shown page took in an echo, and has all of it.

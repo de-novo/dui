@@ -130,6 +130,8 @@ struct LiveState {
     last_word: Option<Instant>,
     /// The same without the echoes, which are answers to dui's own questions and no save.
     last_news: Option<Instant>,
+    /// The same without all that the server said while dui asked it something.
+    unasked_news: Option<Instant>,
     /// How often saved source files were heard of.
     saves: u64,
     /// Everything that the picture of the shown screen is made of was read after this.
@@ -152,7 +154,7 @@ enum Openness {
     Listening,
 }
 
-/// The last news of the server, and how often saved source files were heard of.
+/// The last news that is no answer of the server to dui, and how often saved source files were heard of.
 type News = (Option<Instant>, u64);
 
 /// Ends what holds a copy of its flag.
@@ -404,6 +406,7 @@ impl LiveState {
             page: Openness::Opening,
             last_word: None,
             last_news: None,
+            unasked_news: None,
             saves: 0,
             read_after: None,
             silence: None,
@@ -425,6 +428,7 @@ impl LiveState {
         self.turns.rest();
         self.last_word = None;
         self.last_news = None;
+        self.unasked_news = None;
         self.read_after = None;
         self.silence = None;
         self.sheets.clear();
@@ -442,7 +446,7 @@ impl LiveState {
         let is_repeated = words == Words::Repeated;
         let can_be_echo = is_repeated || self.screens.can_echo();
         self.turns.hear(now, can_be_echo, is_repeated, dui_asks);
-        self.take_as_word(now, !can_be_echo);
+        self.take_as_word(now, !can_be_echo, self.turns.hears_only_answers());
     }
 
     /// A word of the server can mean a change for any screen. What it only says again does not:
@@ -451,6 +455,7 @@ impl LiveState {
         let now = Instant::now();
         self.screens.set_computing(None, self.revision);
         let is_echo = self.screens.take_echo();
+        let is_answer = self.turns.hears_only_answers();
         if self.turns.hears_nothing() {
             self.turns.rest();
             return;
@@ -461,7 +466,7 @@ impl LiveState {
             self.turns.rest();
             self.turns.ask();
         }
-        self.take_as_word(now, !is_echo);
+        self.take_as_word(now, !is_echo, is_answer);
     }
 
     /// The server said only what it had said before, and the page is the same. The next question to
@@ -474,7 +479,7 @@ impl LiveState {
             return;
         }
         self.turns.end_echo(now);
-        self.take_as_word(now, false);
+        self.take_as_word(now, false, false);
     }
 
     /// A file was saved, and it was still the old one at `after`. When the server says something new
@@ -500,17 +505,24 @@ impl LiveState {
     /// The shown page tells no more what it heard last. When that is not clear, it counts as news.
     fn stop_hearing(&mut self) -> bool {
         if self.hears_something_unclear() {
-            self.last_news = Some(Instant::now());
+            let now = Some(Instant::now());
+            self.last_news = now;
+            if !self.turns.hears_only_answers() {
+                self.unasked_news = now;
+            }
         }
         self.turns.rest()
     }
 
     /// What a page says before it listens is no answer to a save.
-    fn take_as_word(&mut self, now: Instant, is_news: bool) {
+    fn take_as_word(&mut self, now: Instant, is_news: bool, is_answer: bool) {
         if self.page == Openness::Listening {
             self.last_word = Some(now);
             if is_news {
                 self.last_news = Some(now);
+                if !is_answer {
+                    self.unasked_news = Some(now);
+                }
             }
         }
     }
@@ -521,6 +533,11 @@ impl LiveState {
         let now = Some(Instant::now());
         self.last_word = now;
         self.last_news = now;
+        self.unasked_news = now;
+    }
+
+    fn news(&self) -> News {
+        (self.unasked_news, self.saves)
     }
 
     /// Whether there can have been a save since the last news was `last_news`. What the shown page
@@ -589,9 +606,7 @@ impl Inner {
     }
 
     fn news(&self) -> News {
-        self.lock()
-            .map(|state| (state.last_news, state.saves))
-            .unwrap_or_default()
+        self.lock().map(|state| state.news()).unwrap_or_default()
     }
 
     /// Changes what is known, unless `cancel` ended the work that found it out. A newer order

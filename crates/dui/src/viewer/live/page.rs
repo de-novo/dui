@@ -226,7 +226,10 @@ impl Retries {
     fn find(&mut self, inner: &Inner, missing: &MissingPage, cancel: &AtomicBool) -> bool {
         let now = Instant::now();
         self.hear(now, inner.news());
-        self.are_due(now) && inner.wait_for_quiet(&|| !ended(cancel)) && missing.is_there(cancel)
+        // What the server says to this question is no news, or the questions would never end.
+        self.are_due(now)
+            && inner.wait_for_quiet(&|| !ended(cancel))
+            && inner.common.asking.during(|| missing.is_there(cancel))
     }
 
     /// The questions begin again when there is other `news`.
@@ -674,12 +677,15 @@ fn epoch_ms() -> f64 {
 
 #[cfg(test)]
 mod tests {
-    use super::{Refusals, Retries, is_refusal};
+    use super::{
+        super::{Openness, asking::Asking},
+        LiveState, Refusals, Retries, is_refusal,
+    };
     use crate::{
         served_inputs::{ServedInput, ServedInputs},
         viewer::live::follower::Found,
     };
-    use dui_ports::FollowEnd;
+    use dui_ports::{FollowEnd, Words};
     use std::time::{Duration, Instant};
 
     fn loaded(answer: &str) -> ServedInputs {
@@ -731,5 +737,57 @@ mod tests {
         assert_eq!(asked(7200, (None, 1)), first);
         assert_eq!(asked(10800, (Some(start), 1)), first);
         assert!(asked(14400, (Some(start), 1)).is_empty());
+    }
+
+    /// The questions in an hour to a server that says `words` to all open pages for each of them.
+    fn questions_to_a_server_that_speaks_of_each(words: Words, is_marked: bool) -> usize {
+        let mut state = LiveState::new(vec!["shown".to_owned()], 1);
+        state.page = Openness::Listening;
+        let asking = Asking::default();
+        let start = Instant::now();
+        let mut retries = Retries::new(start, state.news());
+        let mut questions = 0;
+        for second in 0..3600 {
+            let now = start + Duration::from_secs(second);
+            retries.hear(now, state.news());
+            if !retries.are_due(now) {
+                continue;
+            }
+            questions += 1;
+            let mut speak = || {
+                state.server_heard(words, asking.is_recent(Instant::now()));
+                state.server_spoke();
+            };
+            if is_marked {
+                asking.during(speak);
+            } else {
+                speak();
+            }
+        }
+        questions
+    }
+
+    #[test]
+    fn a_server_that_speaks_of_each_question_for_a_missing_page_gets_those_of_one_minute() {
+        for words in [Words::New, Words::Repeated] {
+            assert_eq!(questions_to_a_server_that_speaks_of_each(words, true), 12);
+        }
+        // Without the mark each answer is news, and the minute begins again.
+        assert!(questions_to_a_server_that_speaks_of_each(Words::New, false) > 1000);
+    }
+
+    #[test]
+    fn a_word_between_two_questions_for_a_missing_page_is_news() {
+        let mut state = LiveState::new(vec!["shown".to_owned()], 1);
+        state.page = Openness::Listening;
+        let before = state.news();
+        state.server_heard(Words::New, true);
+        state.server_spoke();
+        assert_eq!(state.news(), before, "an answer");
+        // The page takes both in at once.
+        state.server_heard(Words::New, true);
+        state.server_heard(Words::New, false);
+        state.server_spoke();
+        assert_ne!(state.news(), before);
     }
 }
