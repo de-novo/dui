@@ -63,6 +63,7 @@ fn a_screen_of_the_router_outlives_the_first_reading_and_a_save() {
         layout_chain: Vec::new(),
         ends_at: None,
         shown_state: None,
+        departures: Vec::new(),
         origin: Origin::Syntax,
         location: location("App.tsx"),
     };

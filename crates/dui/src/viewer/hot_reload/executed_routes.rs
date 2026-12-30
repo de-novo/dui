@@ -380,6 +380,7 @@ mod tests {
             layout_chain: Vec::new(),
             ends_at: None,
             shown_state: None,
+            departures: Vec::new(),
             origin: Origin::Syntax,
             location: location("router.tsx"),
         }
