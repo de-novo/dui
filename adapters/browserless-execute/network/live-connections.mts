@@ -4,6 +4,7 @@ import http from "node:http";
 import { sha256Hex } from "../host/digest.mjs";
 import { followMode, servedMode } from "../host/options.mts";
 import { window } from "../host/sandbox.mjs";
+import { wallClockNow } from "../host/wall-clock.mts";
 import { noteServerWords } from "../run/server-words.mts";
 import { noteUpdateClient } from "../run/update-client.mts";
 import { EventStreamParser, type StreamEvent } from "./event-stream.mts";
@@ -15,6 +16,17 @@ import { takingServerEvent } from "./update-requests.mts";
 
 // How long a browser waits before it connects to a stream again, unless the stream says it.
 const RECONNECTION_MS = 3000;
+
+/** The longest wait before an address that no connection could be opened to is asked again. */
+const LONGEST_RETRY_MS = 30_000;
+/** By address: how often in a row no connection opened, and until when it is left alone. */
+const refused = new Map<string, { times: number; until: number }>();
+/** A page tries again after a while, but its own clock lets no time pass: it would never rest. */
+function noteRefusal(address: string) {
+  const times = (refused.get(address)?.times ?? 0) + 1;
+  const wait = Math.min(1000 * 2 ** (times - 1), LONGEST_RETRY_MS);
+  refused.set(address, { times, until: wallClockNow() + wait });
+}
 
 type Delivery = () => void;
 const waiting: { delivery: Delivery; message: boolean }[] = [];
@@ -108,7 +120,9 @@ export function liveConnections(PendingWebSocket: any, PendingEventSource: any) 
     static CLOSED = 3;
     readyState = 0;
     binaryType = "blob";
-    #socket!: WebSocket;
+    /** None until the address may be asked again. */
+    #socket: WebSocket | null = null;
+    readonly #address!: string;
     /** Among the open connections. */
     #counted = false;
     /** Who ended the connection first: a page often closes what has failed already. */
@@ -121,20 +135,31 @@ export function liveConnections(PendingWebSocket: any, PendingEventSource: any) 
       connections.opened += 1;
       noteUpdateClient();
       network.answered.push({ url: target.href, type: "WebSocket", source: "local-server" });
-      this.#socket = new (globalThis as any).WebSocket(target.href, {
+      this.#address = target.href;
+      const wait = (refused.get(target.href)?.until ?? 0) - wallClockNow();
+      if (wait > 0) setTimeout(() => this.#connect(target, protocols), wait).unref();
+      else this.#connect(target, protocols);
+    }
+    #connect(target: URL, protocols?: string | string[]) {
+      if (this.#endedBy) return;
+      const socket: WebSocket = new (globalThis as any).WebSocket(target.href, {
         protocols: protocols ?? [],
         headers: { origin: servedOrigin },
       });
-      this.#socket.binaryType = "arraybuffer";
-      this.#socket.addEventListener("open", () =>
+      this.#socket = socket;
+      let hasOpened = false;
+      socket.binaryType = "arraybuffer";
+      socket.addEventListener("open", () => {
+        hasOpened = true;
+        refused.delete(target.href);
         deliver(() => {
           this.readyState = 1;
           this.#counted = true;
           connections.open += 1;
           this.dispatchEvent(new window.Event("open"));
-        }),
-      );
-      this.#socket.addEventListener("message", ({ data }) =>
+        });
+      });
+      socket.addEventListener("message", ({ data }) =>
         deliver(() => {
           connections.messages += 1;
           noteServerWords(data);
@@ -146,13 +171,14 @@ export function liveConnections(PendingWebSocket: any, PendingEventSource: any) 
           );
         }, data),
       );
-      this.#socket.addEventListener("error", () => {
+      socket.addEventListener("error", () => {
+        if (!hasOpened && !this.#endedBy) noteRefusal(target.href);
         this.#endedBy ??= "server";
         deliver(() => this.dispatchEvent(new window.Event("error")));
         // Node 22 says no more of a connection that never opened. A browser closes it (WebSockets §3).
         if (!this.#counted) this.#closed({ code: 1006, reason: "", wasClean: false });
       });
-      this.#socket.addEventListener("close", (event) => this.#closed(event));
+      socket.addEventListener("close", (event) => this.#closed(event));
     }
     /** The connection ended: the page is told once. */
     #closed({ code, reason, wasClean }: { code: number; reason: string; wasClean: boolean }) {
@@ -172,22 +198,27 @@ export function liveConnections(PendingWebSocket: any, PendingEventSource: any) 
       return this.binaryType === "arraybuffer" ? bytes.buffer : new window.Blob([bytes]);
     }
     get url() {
-      return this.#socket.url;
+      return this.#socket?.url ?? this.#address;
     }
     get protocol() {
-      return this.#socket.protocol;
+      return this.#socket?.protocol ?? "";
     }
     send(data: string) {
       if (signInAttempt.running) {
         network.pending.push({ url: this.url, type: "WebSocket" });
         return;
       }
+      if (!this.#socket) {
+        throw new window.DOMException("Still in CONNECTING state.", "InvalidStateError");
+      }
       this.#socket.send(data);
     }
     close(code?: number, reason?: string) {
       this.#endedBy ??= "page";
+      if (this.readyState === 3) return;
       this.readyState = 2;
-      this.#socket.close(code, reason);
+      if (this.#socket) this.#socket.close(code, reason);
+      else this.#closed({ code: 1006, reason: "", wasClean: false });
     }
   }
   for (const [name, value] of Object.entries({ CONNECTING: 0, OPEN: 1, CLOSING: 2, CLOSED: 3 })) {
