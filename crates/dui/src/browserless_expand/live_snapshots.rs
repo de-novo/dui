@@ -5,6 +5,7 @@ use super::{
     executed_model::model_with_executed_root,
     execution_evidence::bind_executed_styles,
     measurement_feedback::{MeasurementViewport, measurement_feedback},
+    model_queries::{element_style_value, literal_string},
     probe_context::ProbeContext,
     shadow_evidence::validate_shadow_boundaries,
     step_times::{Step, StepTimes},
@@ -199,6 +200,14 @@ impl SnapshotRoutes<'_> {
     }
 }
 
+/// What the layout of a snapshot answers.
+pub(super) struct SnapshotBoxes {
+    pub(super) boxes: Value,
+    /// The scripts that the page displays, so their text is laid out too. Nothing when one of
+    /// them has no path.
+    pub(super) shown_scripts: Option<BTreeSet<String>>,
+}
+
 /// What the layouts of one page after another leave behind.
 #[derive(Default)]
 pub(super) struct AnsweredPages {
@@ -221,7 +230,7 @@ fn snapshot_feedback(
     routes: &SnapshotRoutes<'_>,
     tools: &mut AnswerTools<'_, '_>,
     options: &dui_expand::ExpandOptions,
-) -> Option<Value> {
+) -> Option<SnapshotBoxes> {
     let (component, proof_url) = routes.resolve(snapshot)?;
     let mut bound_options;
     let options = if component == options.component {
@@ -277,6 +286,7 @@ fn snapshot_feedback(
     if context.is_cancelled() {
         return None;
     }
+    let shown_scripts = shown_scripts(&expanded.model, component);
     if reads["initialIntersection"] == true {
         reads["initialRem"] = json!(initial_intersection_rem(snapshot, &expanded.model, options));
     }
@@ -301,7 +311,33 @@ fn snapshot_feedback(
         times.add(Step::Layout, since);
     }
     tools.pages.times.take_in_answer(times);
-    Some(measured.ok()?.answers)
+    Some(SnapshotBoxes {
+        boxes: measured.ok()?.answers,
+        shown_scripts,
+    })
+}
+
+/// The paths of the scripts that a style of the page displays. The others have no box.
+fn shown_scripts(model: &SourceModel, component: &str) -> Option<BTreeSet<String>> {
+    let is_shown = |element: &sm::Element| {
+        element.tag == "script"
+            && element_style_value(Some(element), sm::StyleProperty::Display).is_none_or(
+                |value| !matches!(value, sm::StyleValue::Keyword { value } if value == "none"),
+            )
+    };
+    let page = model.components.iter().find(|page| page.id == component)?;
+    let mut paths = BTreeSet::new();
+    let mut waiting = vec![&page.root];
+    while let Some(node) = waiting.pop() {
+        if let sm::Node::Element(element) = node
+            && is_shown(element)
+        {
+            let path = element.props.get("data-dui-execution-xpath");
+            paths.insert(path.and_then(literal_string)?.to_owned());
+        }
+        waiting.extend(node.children());
+    }
+    Some(paths)
 }
 
 // Only scheduled rectangle paths and verified scroll flows consume this reply. Unrelated
@@ -425,7 +461,7 @@ pub(super) fn snapshot_boxes(
     tools: &mut AnswerTools<'_, '_>,
     options: &dui_expand::ExpandOptions,
     retry: Option<(&BTreeSet<String>, &mut RectangleTrace)>,
-) -> Option<Value> {
+) -> Option<SnapshotBoxes> {
     let paths = snapshot["targets"].as_array()?;
     if (paths.is_empty() && snapshot["rectangle"] != true) || paths.len() > 256 {
         return None;
@@ -449,7 +485,10 @@ pub(super) fn snapshot_boxes(
                 .map(|path| json!({"status":"unknown","xpath":path,"api":"getBoundingClientRect"})),
         );
     }
-    let mut feedback = snapshot_feedback(
+    let SnapshotBoxes {
+        boxes: mut feedback,
+        shown_scripts,
+    } = snapshot_feedback(
         snapshot,
         json!({"reads":reads,"probeTexts":snapshot.get("probeTexts"), "initialIntersection": snapshot["rectangle"] == true && snapshot["initialIntersection"] == true}),
         context,
@@ -462,7 +501,10 @@ pub(super) fn snapshot_boxes(
         trace.observe(&feedback, sites, dependent);
     }
     if snapshot.get("probeTexts").is_some() {
-        return feedback.get_mut("probes").map(Value::take);
+        return Some(SnapshotBoxes {
+            boxes: feedback.get_mut("probes").map(Value::take)?,
+            shown_scripts,
+        });
     }
     // Callbacks can read the observed element or a sibling synchronously.
     // Return the same proven metrics as ordinary layout, with no style or DOM data.
@@ -483,10 +525,13 @@ pub(super) fn snapshot_boxes(
         {
             map.insert("_invariance".to_owned(), invariance);
         }
-        Some(boxes)
     } else {
-        delivery_reply(boxes, &targets)
+        boxes = delivery_reply(boxes, &targets)?;
     }
+    Some(SnapshotBoxes {
+        boxes,
+        shown_scripts,
+    })
 }
 
 /// Run normal cascade and layout on one captured document. Return only
@@ -502,7 +547,8 @@ pub(super) fn measure_read_time(
 ) -> Option<Value> {
     let path = request["xpath"].as_str()?;
     let reads = json!({"reads":[{"status":"unknown","xpath":path,"api":request["api"]}]});
-    let feedback = snapshot_feedback(snapshot, reads, context, model, routes, tools, options)?;
+    let feedback =
+        snapshot_feedback(snapshot, reads, context, model, routes, tools, options)?.boxes;
     let rect = feedback["boxes"].get(path)?;
     if rect["sizeOnly"] == true || rect["hidden"] == true {
         return None;
