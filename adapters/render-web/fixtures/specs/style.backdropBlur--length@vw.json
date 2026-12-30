@@ -28,8 +28,8 @@
       "input": {
         "fontScale": 1.5
       },
-      "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div style=\"width: 60px; height: 30px; flex-shrink: 0; background-color: #cc0000\"></div><div style=\"width: 60px; height: 30px; flex-shrink: 0; background-color: #0000cc\"></div><div style=\"position: absolute; top: 0px; left: 0px; width: 120px; height: 60px; backdrop-filter: blur(1px); backdrop-filter: blur(6vw)\"></div></div>",
-      "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div style=\"width: 60px; height: 30px; flex-shrink: 0; background-color: #cc0000\"></div><div style=\"width: 60px; height: 30px; flex-shrink: 0; background-color: #0000cc\"></div><div style=\"position: absolute; top: 0px; left: 0px; width: 120px; height: 60px; backdrop-filter: blur(1px)\"></div></div>",
+      "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative; padding-top: 20px\"><div style=\"width: 60px; height: 30px; flex-shrink: 0; background-color: #cc0000\"></div><div style=\"width: 60px; height: 30px; flex-shrink: 0; background-color: #0000cc\"></div><div style=\"position: absolute; top: 20px; left: 0px; width: 120px; height: 60px; backdrop-filter: blur(1px); backdrop-filter: blur(6vw)\"></div></div>",
+      "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative; padding-top: 20px\"><div style=\"width: 60px; height: 30px; flex-shrink: 0; background-color: #cc0000\"></div><div style=\"width: 60px; height: 30px; flex-shrink: 0; background-color: #0000cc\"></div><div style=\"position: absolute; top: 20px; left: 0px; width: 120px; height: 60px; backdrop-filter: blur(1px)\"></div></div>",
       "actions": [],
       "assertions": [
         {
@@ -89,8 +89,8 @@
       "input": {
         "fontScale": 1.5
       },
-      "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div style=\"width: 60px; height: 30px; flex-shrink: 0; background-color: #cc0000\"></div><div style=\"width: 60px; height: 30px; flex-shrink: 0; background-color: #0000cc\"></div><div style=\"position: absolute; top: 0px; left: 0px; width: 120px; height: 60px; backdrop-filter: blur(1px); backdrop-filter: blur(6vw)\"></div></div>",
-      "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div style=\"width: 60px; height: 30px; flex-shrink: 0; background-color: #cc0000\"></div><div style=\"width: 60px; height: 30px; flex-shrink: 0; background-color: #0000cc\"></div><div style=\"position: absolute; top: 0px; left: 0px; width: 120px; height: 60px; backdrop-filter: blur(1px)\"></div></div>",
+      "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative; padding-top: 20px\"><div style=\"width: 60px; height: 30px; flex-shrink: 0; background-color: #cc0000\"></div><div style=\"width: 60px; height: 30px; flex-shrink: 0; background-color: #0000cc\"></div><div style=\"position: absolute; top: 20px; left: 0px; width: 120px; height: 60px; backdrop-filter: blur(1px); backdrop-filter: blur(6vw)\"></div></div>",
+      "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative; padding-top: 20px\"><div style=\"width: 60px; height: 30px; flex-shrink: 0; background-color: #cc0000\"></div><div style=\"width: 60px; height: 30px; flex-shrink: 0; background-color: #0000cc\"></div><div style=\"position: absolute; top: 20px; left: 0px; width: 120px; height: 60px; backdrop-filter: blur(1px)\"></div></div>",
       "actions": [],
       "assertions": [
         {
