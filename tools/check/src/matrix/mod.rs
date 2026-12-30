@@ -101,6 +101,8 @@ fn summarize(cells: Vec<Cell>) -> Result<Summary> {
             let mut item = json!({"status":status});
             if let Some(reason) = reason {
                 item["reason"] = reason.into()
+            } else if let Some(note) = detail {
+                item["note"] = note.into()
             }
             summary.other.insert(cell, item);
             continue;
