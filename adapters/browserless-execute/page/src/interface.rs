@@ -1,7 +1,7 @@
 //! Interfaces of the page (Web IDL §3.7). A `Proxy` hands `this` and `new.target` to Rust, and the
 //! page reads "[native code]" as the source of its functions, as it does in a browser.
 use crate::{Output, construct, fixed, function, get, host};
-use js_sys::{Array, Function, JsString, Object, Proxy, Reflect};
+use js_sys::{Array, Function, JsString, Object, Promise, Proxy, Reflect};
 use std::cell::{Cell, OnceCell, RefCell};
 use wasm_bindgen::prelude::*;
 
@@ -63,6 +63,7 @@ struct Classes {
     range_error: Function,
     event: Function,
     progress: Function,
+    then: Function,
 }
 fn classes<T>(read: impl FnOnce(&Classes) -> T) -> T {
     CLASSES.with(|classes| read(classes.get().expect("the interfaces are installed")))
@@ -78,6 +79,7 @@ pub fn bind_classes() -> Output<()> {
         range_error: function(&window, "RangeError")?,
         event: function(&window, "Event")?,
         progress: function(&window, "ProgressEvent")?,
+        then: function(Promise::resolve(&JsValue::NULL).as_ref(), "then")?,
     };
     CLASSES
         .with(|slot| slot.set(classes))
@@ -151,7 +153,7 @@ pub fn exception(name: &str, message: &JsValue) -> JsValue {
         construct(&page.exception, &[message.clone(), name.into()])
     }))
 }
-pub fn type_error(message: &str) -> JsValue {
+pub fn type_error(message: impl Into<JsValue>) -> JsValue {
     thrown(classes(|page| {
         construct(&page.type_error, &[message.into()])
     }))
@@ -186,13 +188,68 @@ extern "C" {
 }
 /// Runs `task` where the page's own microtasks run, in the order of the queue.
 pub fn microtask(task: impl FnOnce() -> Output<()> + 'static) {
-    queue_microtask(&Closure::once_into_js(move || {
-        let _entered = Entered::new(usize::MAX)?;
-        task()
-    }));
+    queue_microtask(&Closure::once_into_js(move || guarded(task)));
 }
 
-fn define(target: &JsValue, name: &JsValue, value: &JsValue, flags: &[&str]) -> Output<()> {
+/// Runs code of ours that the host calls. A trap in it ends the run as one in a page's call does.
+pub fn guarded<T>(run: impl FnOnce() -> Output<T>) -> Output<T> {
+    let _entered = Entered::new(usize::MAX)?;
+    run()
+}
+/// A function that gets a value, once.
+pub fn once(run: impl FnOnce(JsValue) -> Output + 'static) -> Function {
+    Closure::once_into_js(move |value| guarded(|| run(value))).unchecked_into()
+}
+/// A function of ours for `bound`. There is one for all of its calls.
+pub fn step(run: impl Fn(JsValue, JsValue) -> Output + 'static) -> Function {
+    let place = TRAPS.with_borrow(Vec::len);
+    let function = Closure::<dyn Fn(JsValue, JsValue) -> Output>::new(move |state, value| {
+        let _entered = Entered::new(place)?;
+        run(state, value)
+    })
+    .into_js_value();
+    TRAPS.with_borrow_mut(|traps| traps.push(function.clone()));
+    function.unchecked_into()
+}
+#[wasm_bindgen]
+extern "C" {
+    type Step;
+    #[wasm_bindgen(method)]
+    fn bind(this: &Step, context: &JsValue, state: &Array) -> Function;
+}
+/// `step` with a state that the function alone holds, so that both go when the page drops it.
+pub fn bound<const N: usize>(step: &Function, state: [JsValue; N]) -> Function {
+    let state = state.iter().collect();
+    step.unchecked_ref::<Step>()
+        .bind(&JsValue::UNDEFINED, &state)
+}
+pub fn state<const N: usize>(state: &JsValue) -> [JsValue; N] {
+    let state: &Array = state.unchecked_ref();
+    std::array::from_fn(|index| state.get(index as u32))
+}
+/// Continues when the promise ends, and returns the promise of what `done` makes of the value. As
+/// `await` does, it ignores a `then` that the page has put in the place of the engine's own.
+pub fn then(promise: &Promise, done: &Function, failed: &JsValue) -> Output {
+    classes(|page| page.then.call2(promise, done, failed))
+}
+/// `then` where a promise is made. Its `reject` gets the error of a used up stack.
+pub fn then_or_reject(promise: &Promise, done: &Function, failed: &JsValue, reject: &Function) {
+    if let Err(error) = then(promise, done, failed) {
+        // With no stack for this either, the promise stays open.
+        let _ = reject.call1(&JsValue::UNDEFINED, &error);
+    }
+}
+/// Ends a promise by its two functions.
+pub fn settle(resolve: &JsValue, reject: &JsValue, value: Output) -> Output {
+    let (end, value) = match value {
+        Ok(value) => (resolve, value),
+        Err(error) => (reject, error),
+    };
+    end.unchecked_ref::<Function>()
+        .call1(&JsValue::UNDEFINED, &value)
+}
+
+pub fn define(target: &JsValue, name: &JsValue, value: &JsValue, flags: &[&str]) -> Output<()> {
     let property = crate::object(&[("value", value.clone())])?;
     for flag in flags {
         Reflect::set(&property, &(*flag).into(), &true.into())?;
@@ -252,7 +309,7 @@ impl Interface {
         });
         let refused = name.to_owned();
         let apply = trap(move |_this, _args| {
-            Err(type_error(&format!(
+            Err(type_error(format!(
                 "Failed to construct '{refused}': Please use the 'new' operator, this DOM object \
                  constructor cannot be called as a function."
             )))

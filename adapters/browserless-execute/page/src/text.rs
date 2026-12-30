@@ -1,7 +1,7 @@
 //! Strings of the page. They are UTF-16 and may hold lone surrogates, which a Rust `String` would
 //! replace, so only decisions read them here.
 use crate::Output;
-use js_sys::JsString;
+use js_sys::{JsString, Uint8Array};
 use wasm_bindgen::prelude::*;
 
 #[wasm_bindgen]
@@ -32,7 +32,17 @@ pub fn number_or_zero(value: &JsValue) -> f64 {
 }
 /// The length in UTF-8, where a lone surrogate takes the place of U+FFFD.
 pub fn encoded_length(text: &JsString) -> usize {
-    char::decode_utf16(text.iter())
-        .map(|unit| unit.map_or(3, char::len_utf8))
-        .sum()
+    text.as_string().map_or(0, |text| text.len())
+}
+
+#[wasm_bindgen]
+extern "C" {
+    pub type TextDecoder;
+    #[wasm_bindgen(constructor, catch)]
+    pub fn new(label: &JsString) -> Result<TextDecoder, JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn decode(this: &TextDecoder, bytes: &Uint8Array) -> Result<JsString, JsValue>;
+}
+pub fn decode_utf8(bytes: &Uint8Array) -> Output<JsString> {
+    TextDecoder::new(&"utf-8".into())?.decode(bytes)
 }

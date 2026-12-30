@@ -4,9 +4,12 @@
 //! it would be a root for the collector and keep both alive.
 #[cfg(feature = "checks")]
 mod checks;
+mod exports;
+mod fetch;
 mod handlers;
 mod host;
 mod interface;
+mod network;
 mod request;
 mod text;
 
@@ -21,6 +24,14 @@ fn fixed(text: &'static str) -> JsValue {
 }
 fn get(object: &JsValue, key: &'static str) -> Output {
     Reflect::get(object, &fixed(key))
+}
+/// `value?.key`, without a property of a text or a number.
+fn field(value: &JsValue, key: &'static str) -> Output {
+    if value.is_object() || value.is_function() {
+        get(value, key)
+    } else {
+        Ok(JsValue::UNDEFINED)
+    }
 }
 fn function(object: &JsValue, key: &'static str) -> Output<Function> {
     get(object, key)?.dyn_into()
@@ -42,10 +53,15 @@ fn object(fields: &[(&'static str, JsValue)]) -> Output<Object> {
     Ok(object)
 }
 
-/// Installs the interfaces on the window of the document.
+/// Installs `fetch` on the window of the document, before the first call of any interface.
+#[wasm_bindgen(js_name = installFetch)]
+pub fn install_fetch() -> Output<()> {
+    host::watch_panics();
+    interface::bind_classes()?;
+    fetch::install()
+}
 #[wasm_bindgen(js_name = installXhr)]
 pub fn install_xhr() -> Output<()> {
-    host::watch_panics();
     request::install()?;
     #[cfg(feature = "checks")]
     checks::install()?;

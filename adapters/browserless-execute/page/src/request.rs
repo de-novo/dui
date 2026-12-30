@@ -10,9 +10,10 @@ use crate::{
     handlers::handler_attributes,
     host,
     interface::{self, Call, Interface, exception, fire, fire_progress, type_error},
+    network::{absolute_url, declared::Parts, record},
     text::{encoded_length, number_or_zero, text, units, unsigned},
 };
-use answer::{Answer, Parts};
+use answer::Answer;
 use js_sys::{Array, JsString, Uint8Array};
 use rules::{DONE, HEADERS_RECEIVED, Kind, LOADING, OPENED, UNSENT};
 use state::{Request, Requests};
@@ -44,7 +45,6 @@ fn invalid_access(message: &str) -> JsValue {
 }
 
 pub fn install() -> Output<()> {
-    interface::bind_classes()?;
     let window = host::window();
     let events = function(&window, "EventTarget")?;
     let target = Interface::new("XMLHttpRequestEventTarget", &events, &events, |_| Ok(()))?;
@@ -188,7 +188,7 @@ impl Handle {
     fn open(&self, page: &Call) -> Output {
         let method = checked_method(&page.arg(0))?;
         let url = text(&page.arg(1))?;
-        let absolute = answer::absolute_url(&url)?;
+        let absolute = absolute_url(&url)?;
         if absolute.is_falsy() {
             let message = JsString::from("\"")
                 .concat(&url)
@@ -239,7 +239,7 @@ impl Handle {
         self.state.sent.set(true);
         let answer = || {
             let facts = answer::facts(&method, &url, &self.state, &body)?;
-            answer::find(&url, &method, &facts)
+            answer::find(&url, &facts)
         };
         if self.state.synchronous() {
             let Answer::Received(received) = answer()? else {
@@ -428,7 +428,7 @@ impl Handle {
     }
     fn stop_waiting(&self) -> Output<()> {
         match self.state.waiting.take() {
-            Some(entry) => answer::abort_waiting(&entry),
+            Some(entry) => record::abort(&entry).map(drop),
             None => Ok(()),
         }
     }

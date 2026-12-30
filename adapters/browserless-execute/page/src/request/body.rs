@@ -1,6 +1,9 @@
 //! The received bytes as the page asks for them (XMLHttpRequest §3.7).
 use super::rules::{Kind, marked_encoding};
-use crate::{Output, call, construct, function, get, host, object, text::text};
+use crate::{
+    Output, call, construct, function, get, host, object,
+    text::{TextDecoder, decode_utf8, text},
+};
 use js_sys::{Array, JsString, Uint8Array};
 use wasm_bindgen::prelude::*;
 
@@ -22,15 +25,6 @@ extern "C" {
     #[wasm_bindgen(method)]
     fn set(this: &Parameters, name: &str, value: &JsString);
 }
-#[wasm_bindgen]
-extern "C" {
-    type TextDecoder;
-    #[wasm_bindgen(constructor, catch)]
-    fn new(label: &JsString) -> Result<TextDecoder, JsValue>;
-    #[wasm_bindgen(method, catch)]
-    fn decode(this: &TextDecoder, bytes: &Uint8Array) -> Result<JsString, JsValue>;
-}
-
 pub fn parse_mime(text: &JsString) -> Output<Option<Mime>> {
     if text.length() == 0 {
         Ok(None)
@@ -78,10 +72,6 @@ pub fn decode(bytes: &Uint8Array, mime: &Mime) -> Output<JsString> {
         None => decode_utf8(bytes),
     }
 }
-fn decode_utf8(bytes: &Uint8Array) -> Output<JsString> {
-    TextDecoder::new(&"utf-8".into())?.decode(bytes)
-}
-
 fn parsed_document(bytes: &Uint8Array, mime: &Mime) -> Output {
     let (html, xml) = (mime.is_html(), mime.is_xml());
     if !html && !xml {

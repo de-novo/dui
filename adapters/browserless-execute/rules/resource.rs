@@ -7,16 +7,15 @@ mod resources;
 #[path = "../network/routing.rs"]
 mod routing;
 use super::{network, utf16};
-use observations::{Abort, DeferredAborts, Outcome, Replay, ServedInputs};
+use observations::{Outcome, Replay, ServedInputs};
 use resources::{address, declared, headers};
-use routing::{Declared, Inline, Recording, RemoteAnswer, Route};
+use routing::Route;
 use std::{cell::RefCell, fmt::Write};
 
 thread_local! {
     static RESULT:RefCell<Vec<u16>>=const { RefCell::new(Vec::new()) };
     static INPUTS:RefCell<ServedInputs>=RefCell::default();
     static REPLAY:RefCell<Replay>=RefCell::default();
-    static ABORTS:RefCell<DeferredAborts<u32>>=RefCell::default();
 }
 
 fn input<T>(f: impl FnOnce(&str) -> T) -> T {
@@ -196,103 +195,14 @@ pub extern "C" fn dui_resource_snapshot() -> usize {
         result(&out)
     })
 }
-#[unsafe(no_mangle)]
-pub extern "C" fn dui_resource_abort(id: u32, defer: bool) -> u32 {
-    input(|s| {
-        let mut parts = s.splitn(3, '\0');
-        ABORTS.with_borrow_mut(|a| {
-            match a.abort(
-                defer,
-                id,
-                parts.next().unwrap_or_default(),
-                parts.next(),
-                parts.next().unwrap_or_default(),
-            ) {
-                Abort::Reject(id) => id,
-                Abort::KeepLatest { forget } => forget.unwrap_or(0),
-            }
-        })
-    })
-}
 
 fn route(action: Route) -> usize {
     result(match action {
-        Route::Inline => "inline",
-        Route::Declared => "declared",
-        Route::ScheduleDeclared => "schedule",
-        Route::Update => "update",
         Route::LocalFile => "local",
-        Route::RejectBlob => "blob",
-        Route::Fail(reason) | Route::Wait(reason) => reason,
+        Route::Wait(reason) => reason,
     })
 }
 
-#[unsafe(no_mangle)]
-pub extern "C" fn dui_resource_scheme() -> usize {
-    input(|s| route(routing::scheme(s)))
-}
-
-#[unsafe(no_mangle)]
-pub extern "C" fn dui_resource_fetch(
-    written: bool,
-    failed: bool,
-    held: bool,
-    unknown: bool,
-) -> usize {
-    route(routing::after_declaration(if written {
-        Declared::Written
-    } else if failed {
-        Declared::Failure("failed")
-    } else if held {
-        Declared::Held
-    } else if unknown {
-        Declared::Unknown
-    } else {
-        Declared::Missing
-    }))
-}
-#[unsafe(no_mangle)]
-pub extern "C" fn dui_resource_inline(
-    budget: u32,
-    failed: bool,
-    unknown: bool,
-    written: bool,
-) -> usize {
-    route(routing::inline_source(budget, || {
-        if failed {
-            Inline::Failed
-        } else if unknown {
-            Inline::Unknown
-        } else if written {
-            Inline::Written
-        } else {
-            Inline::Missing
-        }
-    }))
-}
-#[unsafe(no_mangle)]
-pub extern "C" fn dui_resource_decoded(valid: bool) -> usize {
-    route(routing::decoded_inline(valid))
-}
-#[unsafe(no_mangle)]
-pub extern "C" fn dui_resource_remote(fail: bool) -> usize {
-    input(|outcome| {
-        let recording = match outcome {
-            "" => Recording::Missing,
-            "accepted" => Recording::Accepted,
-            "opaque" => Recording::Opaque,
-            "refused" => Recording::Refused("refused"),
-            _ => Recording::Unavailable("unavailable"),
-        };
-        result(match routing::remote(recording, None, fail) {
-            RemoteAnswer::Respond { opaque: true, .. } => "opaque",
-            RemoteAnswer::Respond { opaque: false, .. } => "accepted",
-            RemoteAnswer::Refuse { .. } => "refused",
-            RemoteAnswer::FailState(_) => "state",
-            RemoteAnswer::Pending(reason) => reason,
-        })
-    })
-}
 #[unsafe(no_mangle)]
 pub extern "C" fn dui_resource_destination(module: bool) -> usize {
     input(|s| result(&routing::link_destination(module, s)))

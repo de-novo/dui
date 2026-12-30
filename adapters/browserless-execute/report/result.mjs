@@ -1,5 +1,5 @@
 // The execution result: every piece of evidence, assembled and written once.
-import { unfinishedCalls } from '../network/xhr.mts';
+import { unfinishedCalls } from '../host/page-objects.mts';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { defaultLocale, defaultTimezone, determinismSchemaVersion } from '../determinism.mts';
