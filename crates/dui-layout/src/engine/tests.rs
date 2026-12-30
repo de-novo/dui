@@ -43,6 +43,7 @@ mod formula_layout;
 mod frame_size_layout;
 mod generated_image_layout;
 mod grid_layout;
+mod growing_boxes;
 mod html_defaults_layout;
 mod image_crop_layout;
 mod image_resolution_layout;
