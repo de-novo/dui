@@ -261,8 +261,8 @@ fn round_count(report: &Value) -> usize {
 #[test]
 fn a_run_that_measured_each_of_its_texts_is_the_last_one() {
     // The element ends with another text than the run before left in it.
-    let report = transient_text_report("read('ab'); if (read('abcd') > 0) read('a');");
-    assert_eq!(rectangle_widths(&report), [11.055, 21.929, 5.439]);
+    let report = transient_text_report("read('ab'); if (read('abcd') > 0) read('ab');");
+    assert_eq!(rectangle_widths(&report), [11.055, 21.929, 11.055]);
     assert_eq!(round_count(&report), 2, "{}", report["layoutBridge"]);
 }
 
