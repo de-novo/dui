@@ -9,7 +9,15 @@ publish = false
 
 [dependencies]
 dui-core = { path = "../../../crates/dui-core" }
-serde_json = "=1.0.154"
+base64 = "0.22"
+flate2 = "1.1.11"
+# The fixtures keep the key order and the exact numbers they are written with.
+serde_json = { version = "=1.0.154", features = ["float_roundtrip", "preserve_order"] }
+sha2 = "0.10.9"
+
+[lints.clippy]
+unwrap_used = "deny"
+wildcard_enum_match_arm = "deny"
 
 # A check asks about hundreds of thousands of values: unoptimized that takes minutes.
 [profile.dev]

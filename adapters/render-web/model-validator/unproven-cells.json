@@ -1,0 +1,402 @@
+{
+  "withoutProofProperties": [
+    {
+      "reason": "Chrome 161 rejects font-synthesis-position. Neither subscript nor superscript changed the reference pixels with synthesis disabled.",
+      "properties": ["fontSynthesisPosition"]
+    },
+    {
+      "reason": "a strut draws nothing: it only sizes lines by its font's metrics, and a weight or slant of one family keeps the same line metrics, so no line box changes",
+      "properties": ["lineStrutFontWeight", "lineStrutFontStyle"]
+    },
+    {
+      "reason": "scroll markers draw nothing of their own: the model has no ::scroll-marker boxes and no :target-current styles, so a marker group is an empty box and a marker link looks the same current or not",
+      "properties": ["scrollMarkerGroup", "scrollMarkers"]
+    },
+    {
+      "reason": "fading the content at the edges it can scroll past (SwiftUI scrollEdgeEffectStyle, Android fading edges) has no CSS property",
+      "properties": ["scrollEdgeEffect", "scrollEdgeEffectLength"]
+    },
+    {
+      "reason": "native materials, tints and shading: CSS has no property and no construction of the same meaning",
+      "properties": [
+        "contentTintColor",
+        "contentTintMode",
+        "surfaceMaterial",
+        "surfaceMaterialTint",
+        "contentVibrancy",
+        "materialUnion",
+        "surfaceReflection",
+        "surfaceRelief",
+        "surfaceLightingBlend",
+        "materialUnionDistance",
+        "dynamicRangeHeadroom",
+        "toneMapping",
+        "materialActivity",
+        "materialEmphasis",
+        "surfaceMaterialSystem",
+        "imageMinification",
+        "imageMinificationBias",
+        "edgeAntialiasing",
+        "lensFocusOffsetX",
+        "lensFocusOffsetY",
+        "shadowOutline",
+        "cornerRadiusBasis",
+        "cornerFillColor",
+        "borderDashLength",
+        "borderDashGap",
+        "blurRamp",
+        "surfaceLighting",
+        "shaderEffect",
+        "grainTexture",
+        "shadowBlurStyle",
+        "backgroundExtension",
+        "textLetterpress",
+        "concentricCornerMinimum",
+        "contentRedaction",
+        "contentPrivacy"
+      ]
+    },
+    {
+      "reason": "CSS cuts overflow along the round corners of the box itself",
+      "properties": ["overflowClipRadius"]
+    },
+    {
+      "reason": "replicated copies of a layer (Core Animation replicator) have no CSS counterpart",
+      "properties": [
+        "repeatedCopies",
+        "repeatedCopyOffsetX",
+        "repeatedCopyOffsetY",
+        "repeatedCopyScale",
+        "repeatedCopyTurn",
+        "repeatedCopyRedStep",
+        "repeatedCopyGreenStep",
+        "repeatedCopyBlueStep",
+        "repeatedCopyOpacityStep",
+        "repeatedCopyColor",
+        "repeatedCopyDelay"
+      ]
+    },
+    {
+      "reason": "system symbol images and their rendering modes have no CSS counterpart",
+      "properties": [
+        "symbolRenderingMode",
+        "symbolVariableValue",
+        "symbolVariant",
+        "symbolSecondaryColor",
+        "symbolTertiaryColor",
+        "symbolScale",
+        "symbolColorRenderingMode",
+        "symbolVariableValueMode"
+      ]
+    },
+    {
+      "reason": "parts of native controls that HTML controls do not have",
+      "properties": [
+        "controlTrackColor",
+        "controlThumbColor",
+        "controlSize",
+        "tickMarks",
+        "tickMarkSide",
+        "wheelCurvature",
+        "wheelOffAxis",
+        "wheelCompactness",
+        "wheelPerspective",
+        "popoverArrowEdge",
+        "popoverArrowWidth",
+        "popoverArrowHeight",
+        "popoverArrowOffset",
+        "tickMarkPositions",
+        "majorTickMarks",
+        "trackGap"
+      ]
+    },
+    {
+      "reason": "the caret and the selection are drawn only in focused, edited text, which a still capture never shows, and CSS has no caret size or selection geometry",
+      "properties": [
+        "caretColor",
+        "caretShape",
+        "caretWidth",
+        "caretHeight",
+        "caretCornerRadius",
+        "selectionHighlightHeight",
+        "selectionHighlightWidth",
+        "selectionHandles",
+        "selectionHandleColor",
+        "caretLayer",
+        "caretOffsetX",
+        "caretOffsetY",
+        "caretAspectRatio"
+      ]
+    },
+    {
+      "reason": "native container placement and insets that CSS layout has no counterpart for",
+      "properties": [
+        "anchorPlacement",
+        "edgeConstraint",
+        "safeAreaInsets",
+        "slotPlacement",
+        "depthAlignment",
+        "fittingAlternative",
+        "maxItemsPerLine",
+        "spacePriority",
+        "scrollbarPlacement",
+        "scrollbarInsetTop",
+        "scrollbarInsetBottom",
+        "scrollbarInsetStart",
+        "scrollbarInsetEnd",
+        "opticalInsetTop",
+        "opticalInsetBottom",
+        "opticalInsetStart",
+        "opticalInsetEnd",
+        "pixelSnapping",
+        "initialScrollPosition",
+        "initialScrollOffsetX",
+        "initialScrollOffsetY",
+        "contentHuggingX",
+        "contentHuggingY",
+        "contentResistanceX",
+        "contentResistanceY",
+        "layoutQuarterTurns",
+        "baselineGroupPosition",
+        "baselineChild",
+        "flexShareRounding",
+        "widthStep",
+        "heightStep",
+        "rowStripeColor",
+        "scrollEdgeLine",
+        "scrollbarThickness"
+      ]
+    },
+    {
+      "reason": "native text layout rules that CSS has no property or construction for",
+      "properties": [
+        "fontExtentPadding",
+        "truncationPosition",
+        "overlongLineAlign",
+        "truncationTightening",
+        "listMarkerFormat",
+        "fontLeading",
+        "glyphHinting",
+        "glyphPlacement",
+        "truncationTighteningLimit",
+        "textWidthMeasure",
+        "textBackgroundSpreadTop",
+        "textBackgroundSpreadBottom",
+        "textBackgroundSpreadStart",
+        "textBackgroundSpreadEnd",
+        "textBackgroundJoin",
+        "textBackgroundHeight",
+        "textFitStep",
+        "textFitSizes",
+        "fontFallback",
+        "fallbackFontSpacing",
+        "textScale",
+        "paragraphSpacingBefore",
+        "textExclusion",
+        "lineHeightMode",
+        "fontMetricsRounding",
+        "fontAscentOverride",
+        "fontDescentOverride",
+        "fontTracking",
+        "listMarkerGap",
+        "listMarkerSize",
+        "tabStops",
+        "invisibleCharacterMarks",
+        "fixedGlyphAdvance",
+        "tallScriptGlyphVariant"
+      ]
+    },
+    {
+      "reason": "drafts Chrome does not implement: the reference engine ignores the CSS property or parses it without drawing it, so nothing can prove a drawing",
+      "properties": [
+        "hangingPunctuation",
+        "lineGridSnap",
+        "avoidLineBreakInside",
+        "textDecorationSkipSpaces",
+        "masonryTolerance",
+        "imageResolution"
+      ]
+    },
+    {
+      "reason": "the drawing depends on the fonts or dictionaries of the capture machine (CJK punctuation metrics, automatic hyphenation), which differ between the macOS and Linux captures",
+      "properties": ["textSpacingTrim", "hyphenationLimits"]
+    },
+    {
+      "reason": "CSS has no line height relative to the font's normal line height (NSParagraphStyle.lineHeightMultiple)",
+      "properties": ["lineHeightMultiple"]
+    },
+    {
+      "reason": "CSS anchor positioning keeps an overflowing box inside its original containing block, whose edges no property moves in, and the room to them also decides the fallback and the size from the area, which only a second placement could follow",
+      "properties": ["placementMarginTop", "placementMarginBottom", "placementMarginLeft", "placementMarginRight"]
+    },
+    {
+      "reason": "a CSS box shadow is never drawn under its box, and CSS has no shadow of a light source, which this part of it belongs to",
+      "properties": ["elevationUnderBox"]
+    },
+    {
+      "reason": "the block of a progress bar without a value follows the clock of the page, and no property puts it at a place",
+      "properties": ["activityOffset"]
+    },
+    {
+      "reason": "-webkit-font-smoothing changes the glyphs only in macOS Chrome, so the Linux capture cannot show it",
+      "properties": ["glyphSmoothing"]
+    },
+    {
+      "reason": "no visible effect in a still, standard-dynamic-range capture without forced colors or text autosizing",
+      "properties": ["dynamicRangeLimit", "systemColorOverride", "textSizeAdjust", "topLayer"]
+    }
+  ],
+  "withoutProofCells": [
+    {
+      "reason": "The test fonts have no petite capitals. Chrome draws the small-caps fallback, so these pictures cannot distinguish a petite request from the corresponding small capitals.",
+      "cells": ["style.fontVariantCaps=petite-caps", "style.fontVariantCaps=all-petite-caps"]
+    },
+    {
+      "reason": "Neither test font has titling alternates. Chrome accepts titling-caps but paints the same glyphs as normal.",
+      "cells": ["style.fontVariantCaps=titling-caps"]
+    },
+    {
+      "reason": "Chrome 161 rejects oblique-only and paints the same italic and oblique text as auto.",
+      "cells": ["style.fontSynthesisStyle=oblique-only"]
+    },
+    {
+      "reason": "CSS paints the border below the content. The web adapter's foreground overlay draws fill layers only.",
+      "cells": ["style.foregroundLayers=border"]
+    },
+    {
+      "reason": "Chrome's -webkit-text-security takes only none, disc, circle and square, so a mask of a character the model names has no CSS to draw it",
+      "cells": ["style.textMask=text"]
+    },
+    {
+      "reason": "CSS scroll-initial-target takes only none and nearest, so browsers drop the target that scrolls no further than it takes to show the box",
+      "cells": ["style.initialScrollTarget=into-view"]
+    },
+    {
+      "reason": "listed without a recorded reason when the multicolumn cells were first proven",
+      "cells": ["style.columnFill=balance-all"]
+    }
+  ],
+  "unparsedByChrome": {
+    "style.cornerTopLeftShape=continuous": ["corner-top-left-shape", "continuous"],
+    "style.cornerTopRightShape=continuous": ["corner-top-right-shape", "continuous"],
+    "style.cornerBottomRightShape=continuous": ["corner-bottom-right-shape", "continuous"],
+    "style.cornerBottomLeftShape=continuous": ["corner-bottom-left-shape", "continuous"],
+    "style.combinedUprightText=digits 2": ["text-combine-upright", "digits 2"],
+    "style.combinedUprightText=digits 3": ["text-combine-upright", "digits 3"],
+    "style.combinedUprightText=digits 4": ["text-combine-upright", "digits 4"],
+    "style.rubyPosition=alternate": ["ruby-position", "alternate"],
+    "style.rubyPosition=alternate over": ["ruby-position", "alternate over"],
+    "style.rubyPosition=alternate under": ["ruby-position", "alternate under"],
+    "style.rubyPosition=inter-character": ["ruby-position", "inter-character"],
+    "style.breakBefore=avoid-region": ["break-before", "avoid-region"],
+    "style.breakBefore=all": ["break-before", "all"],
+    "style.breakBefore=always": ["break-before", "always"],
+    "style.breakBefore=region": ["break-before", "region"],
+    "style.breakAfter=avoid-region": ["break-after", "avoid-region"],
+    "style.breakAfter=all": ["break-after", "all"],
+    "style.breakAfter=always": ["break-after", "always"],
+    "style.breakAfter=region": ["break-after", "region"],
+    "style.breakInside=avoid-region": ["break-inside", "avoid-region"],
+    "style.scrollSnapType=mandatory": ["scroll-snap-type", "mandatory"],
+    "style.scrollSnapType=proximity": ["scroll-snap-type", "proximity"],
+    "style.offsetPositionX=auto": ["offset-position", "auto normal"],
+    "style.offsetPositionY=auto": ["offset-position", "normal auto"],
+    "style.imageSampling=smooth": ["image-rendering", "smooth"],
+    "style.imageSampling=high-quality": ["image-rendering", "high-quality"],
+    "style.textJustify=ruby": ["text-justify", "ruby"],
+    "style.textJustify=no-compress": ["text-justify", "no-compress"],
+    "style.textFit=grow-shrink": ["text-fit", "grow-shrink"],
+    "style.textFit=consistent": ["text-fit", "consistent"],
+    "style.textFit=per-line": ["text-fit", "per-line"],
+    "style.textFit=per-line-all": ["text-fit", "per-line-all"],
+    "style.textBoxEdge=text ideographic": ["text-box-edge", "text ideographic"],
+    "style.textBoxEdge=text ideographic-ink": ["text-box-edge", "text ideographic-ink"],
+    "style.textBoxEdge=ideographic text": ["text-box-edge", "ideographic text"],
+    "style.textBoxEdge=ideographic ideographic": ["text-box-edge", "ideographic ideographic"],
+    "style.textBoxEdge=ideographic ideographic-ink": ["text-box-edge", "ideographic ideographic-ink"],
+    "style.textBoxEdge=ideographic alphabetic": ["text-box-edge", "ideographic alphabetic"],
+    "style.textBoxEdge=ideographic-ink text": ["text-box-edge", "ideographic-ink text"],
+    "style.textBoxEdge=ideographic-ink ideographic": ["text-box-edge", "ideographic-ink ideographic"],
+    "style.textBoxEdge=ideographic-ink ideographic-ink": ["text-box-edge", "ideographic-ink ideographic-ink"],
+    "style.textBoxEdge=ideographic-ink alphabetic": ["text-box-edge", "ideographic-ink alphabetic"],
+    "style.textBoxEdge=cap ideographic": ["text-box-edge", "cap ideographic"],
+    "style.textBoxEdge=cap ideographic-ink": ["text-box-edge", "cap ideographic-ink"],
+    "style.textBoxEdge=ex ideographic": ["text-box-edge", "ex ideographic"],
+    "style.textBoxEdge=ex ideographic-ink": ["text-box-edge", "ex ideographic-ink"],
+    "style.textAutospace=auto": ["text-autospace", "auto"],
+    "style.textAutospace=ideograph-alpha": ["text-autospace", "ideograph-alpha"],
+    "style.textAutospace=ideograph-numeric": ["text-autospace", "ideograph-numeric"],
+    "style.textAutospace=punctuation": ["text-autospace", "punctuation"],
+    "style.textAutospace=insert": ["text-autospace", "insert"],
+    "style.textAutospace=replace": ["text-autospace", "replace"]
+  },
+  "assertionFailed": [
+    {
+      "reason": "the font-metric and screen units have no length fixed in the scene, so the cell's amount lands on no published Material level, and the adapter reports a height between levels",
+      "cells": [
+        "style.elevation=length:ch",
+        "style.elevation=length:ex",
+        "style.elevation=length:cap",
+        "style.elevation=length:ic",
+        "style.elevation=length:lh",
+        "style.elevation=length:rlh",
+        "style.elevation=length:rex",
+        "style.elevation=length:rch",
+        "style.elevation=length:rcap",
+        "style.elevation=length:ric",
+        "style.elevation=length:vw",
+        "style.elevation=length:vh",
+        "style.elevation=length:svw",
+        "style.elevation=length:svh",
+        "style.elevation=length:lvw",
+        "style.elevation=length:lvh",
+        "style.elevation=length:dvw",
+        "style.elevation=length:dvh",
+        "style.elevation=length:vmin",
+        "style.elevation=length:vmax",
+        "style.elevation=length:cqw",
+        "style.elevation=length:cqh",
+        "style.elevation=length:cqi",
+        "style.elevation=length:cqb",
+        "style.elevation=length:cqmin",
+        "style.elevation=length:cqmax",
+        "style.elevation=clamp"
+      ]
+    },
+    {
+      "reason": "a normal strut line height with a leading in font sizes has no CSS line height, which takes normal only with the font's own leading, so the adapter reports it",
+      "cells": ["style.lineStrutLineHeight=normal"]
+    },
+    {
+      "reason": "Chrome draws Porter-Duff compositing of two pictures (SVG feComposite, with arithmetic for clear, modulate, plus and plus-darker), but mix-blend-mode has none and CSS cannot composite an element with what lies under it, so the adapter reports these blend modes",
+      "cells": [
+        "style.blendMode=plus-darker",
+        "style.blendMode=plus",
+        "style.blendMode=modulate",
+        "style.blendMode=clear",
+        "style.blendMode=source",
+        "style.blendMode=destination",
+        "style.blendMode=source-in",
+        "style.blendMode=source-out",
+        "style.blendMode=source-atop",
+        "style.blendMode=destination-over",
+        "style.blendMode=destination-in",
+        "style.blendMode=destination-out",
+        "style.blendMode=destination-atop",
+        "style.blendMode=xor"
+      ]
+    },
+    {
+      "reason": "CSS has no shadow of a light source, whose band fades by a falloff of its own rather than a blur, so the reference cannot draw a window or overhead light",
+      "cells": ["style.elevationLight=window", "style.elevationLight=overhead"]
+    },
+    {
+      "reason": "CSS puts the leading evenly around the text and the reference can put it all above or below, but no CSS construction splits it in the ratio of the font's ascent to its descent",
+      "cells": ["style.leadingDistribution=proportional", "style.lineStrutLeadingDistribution=proportional"]
+    },
+    {
+      "reason": "a strut height in font sizes with the font's own leading has no CSS line height, which cannot add that leading to it, so the adapter reports it",
+      "cells": ["style.lineStrutLeading=font"]
+    }
+  ]
+}
