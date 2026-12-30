@@ -178,7 +178,9 @@ function decorationInputCell(cell: Cell): { model: Json; spec: Json } | undefine
   const scene = textScene();
   const target = findTarget(scene);
   if (!target) throw new Error("text decoration input scene has no target");
-  target.style = [...(target.style ?? []), ...declarations];
+  // `none` shows only where another line is below it.
+  const below = form === "none" ? [decl("textDecorationLine", keyword("underline"))] : [];
+  target.style = [...(target.style ?? []), ...below, ...declarations];
   const model = baseModel(scene);
   const referenceScene = withoutDecorationLonghands(clone(scene));
   const referenceTarget = findTarget(referenceScene);

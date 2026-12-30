@@ -46,7 +46,7 @@ struct View {
     file: String,
     size: (u64, u64),
     model: Value,
-    /// The model without the tested value, for a cell of a style property.
+    /// The model without what the cell tests. A control has none.
     without: Option<Value>,
     spec: Value,
     /// A deliberately wrong picture, which has to fail.
