@@ -1,10 +1,10 @@
 // Stands in for the files of the worker that correct or extend the inside of jsdom. `build.rs`
 // lists them. Each export has the name and the type that the rest of the worker expects.
 import { bindParameters } from "../browserless-execute/host/parameters.mts";
+import type { HostObserver, HostRecord } from "../browserless-execute/host/observers.mts";
 import { define, window } from "../browserless-execute/host/sandbox.mjs";
-import type { Define, Realm } from "../browserless-execute/popover/state.mts";
-import { installToggleEvent } from "../browserless-execute/popover/toggle-event.mts";
 import { rules } from "../browserless-execute/worker-rules.mts";
+import { enqueueVirtualTask } from "../browserless-execute/time/timer-arguments.mts";
 import type { SelectedMedia } from "../browserless-execute/style/window-facts/media-answers.mts";
 import {
   viewportSize,
@@ -15,7 +15,54 @@ import { List } from "./objects.mts";
 import { hooks } from "./engine/hooks.mts";
 import { implForWrapper } from "./engine/utils.mts";
 
+import {
+  rectangleLookup,
+  transformNeedsVisualRect,
+} from "../browserless-execute/run/replay-access.mts";
+import {
+  noteNonFiniteLayoutAnswer,
+  recordMeasurementRead,
+  roundedMeasurement,
+} from "../browserless-execute/layout/past-reads.mts";
+
+hooks.usedSize = (element, name, borderBox) => {
+  const api = "getComputedStyle." + name;
+  const found = rectangleLookup(element, api);
+  const box = found.box;
+  const width = name === "width";
+  const resize = box?.resize;
+  let answer = borderBox
+    ? width
+      ? resize?.borderWidth
+      : resize?.borderHeight
+    : width
+      ? resize?.contentWidth
+      : resize?.contentHeight;
+  if (
+    answer === undefined &&
+    borderBox &&
+    box &&
+    !box.visualRectRequired &&
+    !transformNeedsVisualRect(element)
+  ) {
+    answer = width ? box.width : box.height;
+  }
+  if (answer === undefined || !Number.isFinite(answer) || answer < 0) {
+    recordMeasurementRead(element, api, {
+      ...found,
+      box: null,
+      metricUnavailable: box ? true : undefined,
+    });
+    noteNonFiniteLayoutAnswer(element, api);
+    return undefined;
+  }
+  recordMeasurementRead(element, api, found, roundedMeasurement(answer));
+  return answer;
+};
+
 const NOTHING = 0xffffffff;
+// The clock of the host would mix them with the timers of the page in another order each time.
+hooks.later = (run) => void enqueueVirtualTask(run, { kind: "document" });
 const refuse = (what: string) => (): never => {
   throw current().refuse(what);
 };
@@ -49,9 +96,14 @@ export function installFrames() {
   define("Worker", Worker);
 }
 /** An observer of the worker itself. The page cannot replace its methods. */
-export function hostObserver(_page: object, callback: MutationCallback): MutationObserver {
+export function hostObserver(
+  _page: object,
+  callback: (records: HostRecord[]) => void,
+): HostObserver {
   const page = current();
-  const observer = page.member("MutationObserver", "", NOTHING, callback) as MutationObserver;
+  const take = () => page.heard(handle);
+  const run = () => callback(take());
+  const observer = page.member("MutationObserver", "", NOTHING, run) as MutationObserver;
   const handle = page.handle(observer)!;
   page.call("own_observer", [handle]);
   const own = (name: string) => ({
@@ -60,7 +112,7 @@ export function hostObserver(_page: object, callback: MutationCallback): Mutatio
   return Object.defineProperties(observer, {
     disconnect: own("disconnect"),
     observe: own("observe"),
-    takeRecords: own("takeRecords"),
+    takeRecords: { value: take },
   });
 }
 
@@ -114,15 +166,14 @@ export function mediaMatcher(_target: Window, _size: WindowSize, selected: Selec
   };
 }
 
-// popover. Its methods and properties fail.
+// popover.
 export const installPopoverInterfaces = nothing;
-export function installPopoverSupport(page: Realm, { defineGlobal }: { defineGlobal: Define }) {
-  installToggleEvent(page, defineGlobal);
+export function installPopoverSupport() {
   return {
     serializableState(element: unknown) {
       const inner = implForWrapper(element);
       if (inner?.nodeType !== 1 || inner.getAttributeNS(null, "popover") === null) return undefined;
-      return refuse("state of a popover")();
+      return { open: inner._isShown };
     },
   };
 }

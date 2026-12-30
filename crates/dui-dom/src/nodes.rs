@@ -33,7 +33,7 @@ fn name(this: u32) -> Answer {
             Kind::Element(element) => element.qualified().into(),
             Kind::Text(_) => "#text".into(),
             Kind::Comment(_) => "#comment".into(),
-            Kind::Fragment => "#document-fragment".into(),
+            Kind::Fragment | Kind::Shadow(_) => "#document-fragment".into(),
         })
     })
 }
@@ -70,7 +70,7 @@ fn set_text(this: u32, new: &str) -> Answer {
         && dom(|dom| {
             matches!(
                 dom.node(this).map(|n| &n.kind),
-                Ok(Kind::Element(_) | Kind::Fragment)
+                Ok(Kind::Element(_) | Kind::Fragment | Kind::Shadow(_))
             )
         })
     {
@@ -356,11 +356,19 @@ fn whole(this: u32) -> Answer {
     })
 }
 fn root(this: u32, a: &[Value]) -> Answer {
-    // There is no shadow root yet, so `composed` changes nothing. A page can still see the read.
-    if let Value::Held(options) = a[0] {
-        super::host()?.property(options, "composed", 'B')?;
-    }
-    dom(|dom| Ok(Value::Object(dom.root(this))))
+    let composed = if let Value::Held(options) = a[0] {
+        super::host()?.property(options, "composed", 'B')?.is_true()
+    } else {
+        false
+    };
+    dom(|dom| {
+        let root = if composed {
+            dom.top(this)
+        } else {
+            dom.root(this)
+        };
+        Ok(Value::Object(root))
+    })
 }
 /// The namespace of a prefix, from the outside of a node.
 fn namespace(dom: &Dom, id: u32, prefix: Option<&str>) -> Option<String> {
@@ -454,8 +462,6 @@ pub const MEMBERS: &[Member] = &[
     Member("Element", "webkitMatchesSelector", "s", Call, matches),
     Member("Element", "insertAdjacentElement", "so", Call, |this, a| insert_adjacent(this, a[0].text(), &a[1])),
     Member("Element", "insertAdjacentText", "ss", Call, |this, a| insert_adjacent(this, a[0].text(), &a[1]).map(|_| Value::Undefined)),
-    Member("Element", "shadowRoot", "", Get, |_, _| Ok(Value::Null)),
-    Member("Element|Text", "assignedSlot", "", Get, |_, _| Ok(Value::Null)),
     Member("HTMLTemplateElement", "content", "", Get, |this, _| dom(|dom| Ok(dom.element(this)?.content.map_or(Value::Null, Value::Object)))),
     Member("CharacterData", "data", "", Get, |this, _| dom(|dom| Ok(dom.data(this)?.into()))),
     Member("CharacterData", "data", "z", Set, |this, a| set_value(this, a[0].text())),

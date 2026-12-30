@@ -144,6 +144,7 @@ pub(crate) use model_nodes::{
     descendant_text, drawn_children, literal_prop, selected_option_text, string_prop, text_content,
 };
 pub use page_fonts::registered_font_bytes;
+pub use paint_images::{SavedImage, use_saved_images};
 pub(crate) use paint_images::{
     decode_raster, fill_image_bytes, fill_paint_image, image_with_opacity, orient_paint_images,
     render_image,

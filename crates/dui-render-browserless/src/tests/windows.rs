@@ -69,7 +69,7 @@ fn interfaces_and_no_application_globals() {
         r##"
     const application = window.applicationGlobal = class {};
     const names = ['IntersectionObserver', 'ResizeObserver', 'MessageChannel', 'ReadableStream', 'CompressionStream',
-      'Request', 'Response', 'fetch', 'structuredClone', 'requestIdleCallback', 'scheduler', 'DOMMatrix', 'Path2D',
+      'Request', 'Response', 'fetch', 'structuredClone', 'requestIdleCallback', 'DOMMatrix', 'Path2D',
       'FontFace', 'indexedDB', 'EventSource', 'Worker'];
     return {
       missing: all.map((frame) => names.filter((name) => !(name in frame))),

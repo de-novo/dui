@@ -101,7 +101,7 @@ pub(super) fn projection(
         .filter(|edge| edge["kind"] == "linksTo")
         .count();
     if discovery.is_null() {
-        discovery = json!({"kind":"framework-route-inventory"});
+        discovery = json!({"kind":super::DISCOVERY});
     }
     discovery["declared"] = json!(nodes.len());
     discovery["resolvedRelations"] = json!(resolved_relations);

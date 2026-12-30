@@ -27,6 +27,13 @@ pub enum Kind {
     Text(String),
     Comment(String),
     Fragment,
+    /// The root of a shadow tree. It has no parent.
+    Shadow(Shadow),
+}
+pub struct Shadow {
+    pub host: u32,
+    /// A page does not find it through its host.
+    pub is_closed: bool,
 }
 #[derive(Default)]
 pub struct Document {
@@ -52,8 +59,15 @@ pub struct Element {
     /// Where the parser found it: where its start tag starts and ends and where its end tag starts.
     pub place: Option<[usize; 3]>,
     pub control: super::controls::Control,
+    /// Element-local offsets. Geometry and the viewport belong to the worker.
+    pub scroll: [f64; 2],
     /// The content of a `template`.
     pub content: Option<u32>,
+    pub custom: super::custom::State,
+    /// What its class got from `attachInternals`.
+    pub internals: Option<u32>,
+    /// The root of its shadow tree.
+    pub shadow: Option<u32>,
 }
 
 impl Node {
@@ -70,6 +84,9 @@ impl Node {
         names.objects.push(*owner);
         let near = [parent, first, last, previous, next];
         names.objects.extend(near.into_iter().flatten());
+        if let Kind::Shadow(Shadow { host, is_closed: _ }) = kind {
+            names.objects.push(*host);
+        }
         let Kind::Element(element) = kind else {
             return;
         };
@@ -78,18 +95,25 @@ impl Node {
             style,
             sheet,
             content,
+            shadow,
             namespace: _,
             prefix: _,
             name: _,
             interface: _,
             place: _,
-            control: _,
+            control,
+            custom: _,
+            internals,
+            scroll: _,
         } = &**element;
+        names.objects.extend(internals);
         names
             .objects
             .extend(attributes.iter().filter_map(|a| a.node));
+        names.objects.extend(control.validity);
         names.objects.extend(style);
         names.objects.extend(content);
+        names.objects.extend(shadow);
         if let Some(Sheet {
             id,
             media,
@@ -119,7 +143,7 @@ impl Node {
             Kind::Comment(_) => 8,
             Kind::Document(_) => 9,
             Kind::Doctype(_) => 10,
-            Kind::Fragment => 11,
+            Kind::Fragment | Kind::Shadow(_) => 11,
         }
     }
 }
@@ -202,7 +226,7 @@ impl Dom {
     }
     pub fn is_connected(&self, id: u32) -> bool {
         matches!(
-            self.node(self.root(id)),
+            self.node(self.top(id)),
             Ok(Node {
                 kind: Kind::Document(_),
                 ..
@@ -241,7 +265,8 @@ impl Dom {
                     | Kind::Doctype(_)
                     | Kind::Element(_)
                     | Kind::Comment(_)
-                    | Kind::Fragment => None,
+                    | Kind::Fragment
+                    | Kind::Shadow(_) => None,
                 })
                 .collect(),
         }
@@ -270,11 +295,11 @@ impl Dom {
         let hierarchy = |what: &str| Err(format!("HierarchyRequestError: {what}"));
         if !matches!(
             self.node(parent)?.kind,
-            Kind::Document(_) | Kind::Element(_) | Kind::Fragment
+            Kind::Document(_) | Kind::Element(_) | Kind::Fragment | Kind::Shadow(_)
         ) {
             return hierarchy("This node cannot have children.");
         }
-        if self.ancestors(parent).any(|id| id == child) {
+        if self.outside(parent).any(|id| id == child) {
             return hierarchy("The new child contains the parent.");
         }
         if before.is_some_and(|before| self.parent(before) != Some(parent)) {
@@ -309,6 +334,9 @@ impl Dom {
             self.link(parent, node, before)?;
             self.own(node, owner)?;
         }
+        for &node in &nodes {
+            self.tell_connected(node);
+        }
         self.renew_sheet(parent);
         self.version += 1;
         self.record(Change::tree(parent, nodes, Vec::new(), previous, before))
@@ -318,8 +346,7 @@ impl Dom {
         if self.node(node)?.owner == owner {
             return Ok(());
         }
-        let below: Vec<_> = std::iter::once(node).chain(self.below(node)).collect();
-        for node in below {
+        for node in self.whole(node) {
             self.node_mut(node)?.owner = owner;
         }
         Ok(())
@@ -331,7 +358,7 @@ impl Dom {
         let mut elements = 0;
         for &node in nodes {
             match self.node(node)?.kind {
-                Kind::Document(_) | Kind::Fragment => {
+                Kind::Document(_) | Kind::Fragment | Kind::Shadow(_) => {
                     return hierarchy("This node cannot be a child.");
                 }
                 Kind::Doctype(_) if !in_document => {
@@ -347,9 +374,9 @@ impl Dom {
         if in_document && elements + self.elements(parent).filter(|id| *id != child).count() > 1 {
             return hierarchy("A document has one root element.");
         }
-        if elements > 0 && self.root(parent) == DOCUMENT {
+        if elements > 0 && self.top(parent) == DOCUMENT {
             for &node in nodes {
-                let frame = std::iter::once(node).chain(self.below(node)).find(|id| {
+                let frame = self.whole(node).into_iter().find(|id| {
                     ["iframe", "frame", "object", "embed"]
                         .iter()
                         .any(|name| self.is(*id, name))
@@ -375,11 +402,16 @@ impl Dom {
         (node.parent, node.previous, node.next) = (Some(parent), previous, before);
         Ok(())
     }
-    /// The focus goes back to the body with a removed element, without an event.
+    /// The focus goes back to the body with a removed element, without an event. A removed dialog
+    /// is modal no more.
     fn lose_focus(&mut self, node: u32) {
-        let inside = |id: u32| self.ancestors(id).any(|id| id == node);
-        if self.focused.is_some_and(inside) {
+        let inside = |id: u32| self.outside(id).any(|id| id == node);
+        let [focused, modal] = [self.focused, self.modal].map(|id| id.is_some_and(inside));
+        if focused {
             self.focused = None;
+        }
+        if modal {
+            self.modal = None;
         }
     }
     fn unlink(&mut self, node: u32) -> Answer<()> {
@@ -408,6 +440,8 @@ impl Dom {
         self.renew_sheets(node);
         self.renew_sheet(parent);
         self.lose_focus(node);
+        self.hide_removed(node);
+        self.tell_disconnected(node);
         self.unlink(node)?;
         self.version += 1;
         self.record(Change::tree(parent, Vec::new(), vec![node], previous, next))
@@ -427,6 +461,8 @@ impl Dom {
             self.leave(child);
             self.renew_sheets(child);
             self.lose_focus(child);
+            self.hide_removed(child);
+            self.tell_disconnected(child);
             self.unlink(child)?;
         }
         self.version += 1;
@@ -439,7 +475,7 @@ impl Dom {
                 Kind::Fragment => self.children(node).collect(),
                 _ => vec![node],
             };
-            if self.ancestors(parent).any(|id| nodes.contains(&id)) {
+            if self.outside(parent).any(|id| nodes.contains(&id)) {
                 return Err("HierarchyRequestError: The new child contains the parent.".into());
             }
             self.detach(node)?;
@@ -496,6 +532,9 @@ impl Dom {
         let node = self.node(id)?;
         let kind = match &node.kind {
             Kind::Document(_) => return missing("Node.cloneNode of a document"),
+            Kind::Shadow(_) => {
+                return Err("NotSupportedError: A shadow root cannot be copied.".into());
+            }
             Kind::Doctype(parts) => Kind::Doctype(parts.clone()),
             Kind::Text(data) => Kind::Text(data.clone()),
             Kind::Comment(data) => Kind::Comment(data.clone()),
@@ -510,11 +549,16 @@ impl Dom {
                 sheet: None,
                 place: None,
                 control: element.control.clone(),
+                scroll: [0.0; 2],
                 content: None,
+                custom: super::custom::State::default(),
+                internals: None,
+                shadow: None,
             })),
         };
         let content = self.element(id).ok().and_then(|element| element.content);
         let copy = self.make(kind, owner);
+        self.upgrade(copy);
         if let Some(content) = content {
             let content = self.clone_node(content, deep, owner)?;
             self.element_mut(copy)?.content = Some(content);
@@ -535,9 +579,11 @@ impl Dom {
     pub fn set_data(&mut self, id: u32, new: String) -> Answer<()> {
         let old = match &mut self.node_mut(id)?.kind {
             Kind::Text(data) | Kind::Comment(data) => std::mem::replace(data, new),
-            Kind::Document(_) | Kind::Doctype(_) | Kind::Element(_) | Kind::Fragment => {
-                return illegal();
-            }
+            Kind::Document(_)
+            | Kind::Doctype(_)
+            | Kind::Element(_)
+            | Kind::Fragment
+            | Kind::Shadow(_) => return illegal(),
         };
         if let Some(parent) = self.parent(id) {
             self.renew_sheet(parent);
@@ -548,7 +594,11 @@ impl Dom {
     pub fn data(&self, id: u32) -> Answer<&str> {
         match &self.node(id)?.kind {
             Kind::Text(data) | Kind::Comment(data) => Ok(data),
-            Kind::Document(_) | Kind::Doctype(_) | Kind::Element(_) | Kind::Fragment => illegal(),
+            Kind::Document(_)
+            | Kind::Doctype(_)
+            | Kind::Element(_)
+            | Kind::Fragment
+            | Kind::Shadow(_) => illegal(),
         }
     }
 }
