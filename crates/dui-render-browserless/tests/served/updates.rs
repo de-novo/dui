@@ -334,41 +334,64 @@ fn update_answers_drop_the_headers_of_the_encoded_body() {
     show(&page, "go", "||yes|basic|404|missing|204||yes");
 }
 
-/// Whoever keeps what each save replaces fills the memory of a page that stays open. Garbage may
-/// wait for its collection, so a stretch of saves counts with its lowest.
-#[test]
-fn a_page_that_draws_all_again_for_each_save_does_not_grow() {
+/// What the worker counts toward its cap after each save, in MiB. The page draws all again.
+fn measured_after_saves(start: &str, items: u32, saves: usize) -> (Vec<u64>, Value) {
     let server = Server::new(
-        "<!doctype html><div id=root></div><script>
-  const draw = (data) => {
+        &format!(
+            "<!doctype html><div id=root></div><p id=stays></p><script>
+  {start}
+  const draw = (data) => {{
     const list = document.createElement('ul');
-    for (let i = 0; i < 200; i++) {
+    for (let i = 0; i < {items}; i++) {{
       const item = document.createElement('li');
       item.className = 'item a' + data;
       item.append('text ' + i, document.createElement('b'));
       item.addEventListener('click', () => data);
       list.append(item);
-    }
+    }}
     root.replaceChildren(list);
-  };
+  }};
   draw(0);
-  new EventSource('/events').onmessage = ({ data }) => draw(data);
-</script>",
+  new EventSource('/events').onmessage = ({{ data }}) => {{ draw(data); globalThis.drawn?.(); }};
+</script>"
+        ),
         &[],
     );
     let cap = (384 << 20).to_string();
     let page = Page::follow(server, &["--heap-cap-bytes".into(), cap.into()]);
     page.opened();
-    let measured: Vec<u64> = (1..=250)
+    let mut last = Value::Null;
+    let measured = (1..=saves)
         .map(|save| {
-            let report = page.change(&save.to_string());
-            let checkpoints = report["memory"]["checkpoints"].as_array().expect("memory");
-            let last = checkpoints.last().expect("a checkpoint");
-            last["measuredBytes"].as_u64().expect("a number") >> 20
+            last = page.change(&save.to_string());
+            let checkpoints = last["memory"]["checkpoints"].as_array().expect("memory");
+            let entry = checkpoints.last().expect("a checkpoint");
+            entry["measuredBytes"].as_u64().expect("a number") >> 20
         })
         .collect();
+    (measured, last)
+}
+
+/// Whoever keeps what each save replaces fills the memory of a page that stays open. Garbage may
+/// wait for its collection, so a stretch of saves counts with its lowest.
+#[test]
+fn a_page_that_draws_all_again_for_each_save_does_not_grow() {
+    let (measured, _) = measured_after_saves("", 200, 250);
     for saves in [50..125, 175..250] {
         let lowest = measured[saves].iter().min().expect("saves");
         assert!(*lowest < measured[0] + 40, "{measured:?} MiB");
     }
+}
+
+/// A page that can see its garbage go stays open as long, and finds what it still has.
+#[test]
+fn a_page_with_a_weak_reference_stays_open_for_500_saves() {
+    let start = "stays.own = 'own';
+  const seen = new WeakRef(stays);
+  globalThis.drawn = () => { document.body.dataset.seen = seen.deref()?.own; };";
+    let (measured, last) = measured_after_saves(start, 100, 500);
+    let lowest = measured[400..].iter().min().expect("saves");
+    assert!(*lowest < measured[0] + 40, "{measured:?} MiB");
+    let html = last["html"].as_str().expect("HTML");
+    assert!(html.contains(r#"data-seen="own""#), "{html}");
 }

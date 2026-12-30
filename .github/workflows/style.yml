@@ -192,8 +192,10 @@ jobs:
           cargo test --locked -p dui-check --example capture-chrome-reference -- --skip inputs::
           cargo test --locked -p dui-check --example check-inspect
           cargo test --locked -p dui-check --example chrome-measure
+          cargo test --locked -p dui-check --example compare-chrome-motion
           cargo test --locked -p dui-check --example compiler-oracles
           cargo test --locked -p dui-check --example document-structure
+          cargo test --locked -p dui-check --example compare-html-defaults
           cargo test --locked -p dui-check --example flutter_theme
           cargo test --locked -p dui-check --example ios-panels
           cargo test --locked -p dui-check --example marker-oracle
