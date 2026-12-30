@@ -1,7 +1,7 @@
 //! Opt-in comparison of motion fixtures with Chrome.
 #![deny(clippy::unwrap_used, clippy::wildcard_enum_match_arm)]
 mod browser;
-#[path = "../comparison/mod.rs"]
+#[path = "../compare-html-defaults/comparison.rs"]
 mod comparison;
 use comparison::{ROOT, Result, Run, copy_tree, option, path};
 mod expand;

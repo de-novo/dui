@@ -1,7 +1,6 @@
 //! Opt-in comparison of built HTML fixtures with Chrome.
 #![deny(clippy::unwrap_used, clippy::wildcard_enum_match_arm)]
 mod browser;
-#[path = "../comparison/mod.rs"]
 mod comparison;
 use comparison::{ROOT, Result, Run, copy_tree, option, path};
 mod expand;
