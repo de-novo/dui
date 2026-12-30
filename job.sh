@@ -1,16 +1,11 @@
-# Real apps with the program before and after a change: every screen live with the program before and after, its model and its pictures
-# at 1440x920 and 390x844. The program before runs twice, to see what differs between two equal runs.
+# How many screens of ten apps say that they may be incomplete, at both sizes, and some of these pages in Chrome.
 R=$PWD; W=$HOME/w; mkdir -p $W $OUT/logs; export npm_config_fund=false npm_config_audit=false NEXT_TELEMETRY_DISABLED=1 ASTRO_TELEMETRY_DISABLED=1 NG_CLI_ANALYTICS=false BROWSER=none HUSKY=0
-APPS="shadcn-store astrowind astro-paper frigate angular-realworld"
-sudo apt-get install -y -q --no-install-recommends mesa-vulkan-drivers libegl1 libgl1-mesa-dri fonts-liberation psmisc > $OUT/logs/apt.log 2>&1
+APPS="next-shadcn-admin shadcn-store shadcn-admin shadcn-vue-admin angular-realworld astrowind astro-paper memos frigate large-router"
+sudo apt-get install -y -q --no-install-recommends mesa-vulkan-drivers libegl1 libgl1-mesa-dri fonts-liberation fonts-dejavu-core fonts-noto-color-emoji psmisc ffmpeg pkg-config libfontconfig-dev libwayland-dev libxkbcommon-dev libxcb1-dev libxkbcommon-x11-dev libvulkan1 > $OUT/logs/apt.log 2>&1
 b(){ cargo build --release --locked -p dui --bin dui && cargo build --release --locked --manifest-path adapters/render-gpui/tools/draw-models/Cargo.toml --target-dir adapters/render-gpui/target --bin draw-models && cp target/release/dui $W/dui-$1 && cp adapters/render-gpui/target/release/draw-models $W/draw-$1; }
 cp -R fixtures/large-router $W/large-router-src
-# First: is the commit of the program before here?
-git cat-file -e 9d4c5f9e9f3f1bde40408daa944076be9615b0f3^{commit} || git fetch -q origin 9d4c5f9e9f3f1bde40408daa944076be9615b0f3 || { echo "the commit before is missing"; exit 1; }
 git rev-parse HEAD; b new > $OUT/logs/build-new.log 2>&1 || { tail -n 30 $OUT/logs/build-new.log; exit 1; }
-git checkout -q -f 9d4c5f9e9f3f1bde40408daa944076be9615b0f3; git rev-parse HEAD; b old > $OUT/logs/build-old.log 2>&1 || { tail -n 30 $OUT/logs/build-old.log; exit 1; }
-cp $W/dui-old $W/dui-old2; cp $W/draw-old $W/draw-old2
-VS="old new old2" MORE=
+VS=new MORE=1
 cat > $W/ask.cjs <<'J'
 const [port,w,h,out,...only]=process.argv.slice(2),fs=require('fs');const b='http://127.0.0.1:'+port,t0=Date.now();
 const js=async(u,ms=45000)=>(await fetch(u,{signal:AbortSignal.timeout(ms)})).json();
@@ -24,22 +19,49 @@ for(const screen of list){let since,last,t=Date.now();while(Date.now()-t<(+proce
  done[screen]={file:f,...last};console.log(((Date.now()-t0)/1000).toFixed(0),screen,last?.condition,(last?.reason||'').slice(0,160));fs.writeFileSync(out+'/screens.json',JSON.stringify(done,null,1))}
 process.exit()})().catch(e=>{console.log(String(e));process.exit(1)});
 J
-cat > $W/cmp.py <<'J'
-import glob,os,re,sys,hashlib,shutil
-W,OUT=sys.argv[1:]
-def norm(b):
-    # Differ between two equal runs: run ids, the build, temporary folders, times of a download, and the hash of the page with these in it.
-    for a,r in((rb'\b000\d{13}-[A-Za-z0-9_-]{6}',b'RUN'),(rb'0\.0\.1-dev\+[0-9a-f]+',b'BUILD'),(rb'/tmp/dui-\w{6}(/\.tmp\w{6})?',b'/tmp/T'),(rb'\?X-Amz-[^"]*',b''),(rb'\bfaq-[a-z0-9]{6}\b',b'faq-ID'),(rb'"fetchedAt":\s?"[^"]*"',b'"fetchedAt":""'),(rb'("path":\s?"browserless-dom\.json"[^{}]{0,80}"sha256":\s?")[0-9a-f]{64}',rb'\1')): b=re.sub(a,r,b)
-    return b
-def read(v,sub,end,f=lambda b:b): return {os.path.basename(p):hashlib.sha256(f(open(p,'rb').read())).hexdigest() for p in glob.glob(f'{W}/out-{v}/{sub}*{end}')}
-for what,sub,end,f in(('models','','.model.json',norm),('pictures','pic/','.png',lambda b:b)):
-    o,n,o2=(read(v,sub,end,f) for v in('old','new','old2'))
-    d=lambda a,b:sorted(k for k in a.keys()|b.keys() if a.get(k)!=b.get(k))
-    print(f'RESULT {what}: old {len(o)} new {len(n)} again {len(o2)}; old/new different {len(d(o,n))} {d(o,n)[:12]}; old/again different {len(d(o,o2))} {d(o,o2)[:12]}')
-    for k in d(o,n)[:12]:
-        for v in('old','new','old2'):
-            p=f'{W}/out-{v}/{sub}{k}'
-            if os.path.exists(p): os.makedirs(f'{OUT}/diff/{v}',exist_ok=True); shutil.copy(p,f'{OUT}/diff/{v}/{k}')
+cat > $W/more.sh <<'MORE_END'
+# The same screens in the narrow window, and some pages in Chrome.
+HOME=$H node $W/ask.cjs $V 390 844 $O/narrow > $L-narrow.log 2>&1; tail -n 1 $L-narrow.log; cp $O/narrow/screens.json $L-narrow-screens.json
+case $A in astrowind) LOOK="/ /about /blog";; astro-paper) LOOK=/posts/astro-paper-v5;; frigate) LOOK=/;; shadcn-vue-admin) LOOK=/marketing;; next-shadcn-admin) LOOK="/dashboard/default /dashboard/default-v1";; shadcn-admin) LOOK="/tasks /users";; shadcn-store) LOOK=/settings/profile;; *) LOOK=;; esac
+[ -n "$LOOK" ] && { mkdir -p $T/look; CHROME=$(which google-chrome) node $W/chrome.mjs $T/look http://localhost:$P $LOOK; for r in $LOOK; do echo "route:$r" | sed 's/[^A-Za-z0-9_-]\+/_/g'; done > $T/keep; }
+MORE_END
+cat > $W/count.py <<'J'
+import glob,json,os,shutil,sys
+A,O,OUT=sys.argv[1:]
+for size,d in(('1440x920',O),('390x844',O+'/narrow')):
+    n=0; noted=[]
+    for p in sorted(glob.glob(d+'/*.model.json')):
+        n+=1; m=json.load(open(p)); m=m.get('model',m)
+        w=[x.get('message','') for x in m.get('diagnostics',[]) if x.get('code')=='unproven-size']
+        if w: noted.append((os.path.basename(p)[:-11],w))
+    print(f'RESULT {A} {size}: {n} screens drawn, {len(noted)} with the words')
+    for name,w in noted: print('   ',name,'|',' || '.join(w)[:600])
+    if A=='shadcn-vue-admin':
+        for p in glob.glob(d+'/*marketing*.model.json'): print('   data pictures in',os.path.basename(p),open(p).read().count('data:image'))
+J
+cat > $W/chrome.mjs <<'J'
+// node chrome.mjs OUT BASE ROUTE…: each page of an app in Chrome at both sizes, after it is still, and where its elements are
+import { spawn } from "node:child_process"; import fs from "node:fs"; import os from "node:os";
+const [out, base, ...routes] = process.argv.slice(2); const dir = fs.mkdtempSync(os.tmpdir() + "/chrome-");
+const b = spawn(process.env.CHROME, ["--headless=new", "--remote-debugging-port=0", `--user-data-dir=${dir}`, "--no-sandbox", "--hide-scrollbars", "about:blank"], { stdio: ["ignore", "ignore", "pipe"] });
+const ws = await new Promise((ok) => { let t = ""; b.stderr.on("data", (d) => { t += d; const m = t.match(/ws:\S+/); if (m) ok(m[0]); }); });
+const sock = new WebSocket(ws); await new Promise((r) => (sock.onopen = r)); let id = 0; const wait = new Map();
+sock.onmessage = (e) => { const m = JSON.parse(e.data); if (m.id) { wait.get(m.id)?.(m); wait.delete(m.id); } };
+const call = (method, params = {}, sessionId) => new Promise((ok, no) => { wait.set(++id, (m) => (m.error ? no(new Error(method + m.error.message)) : ok(m.result))); sock.send(JSON.stringify({ id, method, params, sessionId })); });
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const facts = `JSON.stringify([...document.querySelectorAll('[class*="@"],[class*="toc"],.toc-side nav,[class*="opacity-0"]')].map(e=>{const r=e.getBoundingClientRect(),s=getComputedStyle(e);return{tag:e.tagName,cls:e.className.toString().slice(0,140),display:s.display,dir:s.flexDirection,opacity:s.opacity,cols:s.gridTemplateColumns.slice(0,60),x:r.x|0,y:r.y|0,w:r.width|0,h:r.height|0}}))`;
+for (const route of routes) for (const [width, height] of [[1440, 920], [390, 844]]) {
+  const { targetId } = await call("Target.createTarget", { url: "about:blank" });
+  const { sessionId: s } = await call("Target.attachToTarget", { targetId, flatten: true });
+  await call("Page.enable", {}, s);
+  await call("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile: false }, s);
+  await call("Page.navigate", { url: base + route }, s); await sleep(+process.env.REST || 9000);
+  const name = `${out}/${(route.replace(/[^\w-]+/g, "_") || "_")}-${width}`;
+  fs.writeFileSync(name + ".png", Buffer.from((await call("Page.captureScreenshot", { format: "png" }, s)).data, "base64"));
+  fs.writeFileSync(name + ".json", (await call("Runtime.evaluate", { expression: facts }, s)).result.value ?? "[]");
+  console.log("chrome", route, width); await call("Target.closeTarget", { targetId });
+}
+b.kill(); await new Promise((r) => b.on("exit", r)); fs.rmSync(dir, { recursive: true, force: true }); process.exit(0);
 J
 cat > $W/app.sh <<'APP_END'
 # app.sh APP PORT: installs one app, runs each program of $VS live on it, draws what it shows, removes the app.
@@ -82,12 +104,106 @@ for v in $VS; do O=$T/out-$v; H=$T/home-$v; mkdir -p $O/pic $O/narrow $H; L=$O0/
  for m in $O/narrow/*.model.json; do [ -f "$m" ] && printf "$m\t$O/pic/$(basename $m .model.json)-390.png\t390\t844\n"; done >> $O/draw.txt
  [ -s $O/draw.txt ] && $W/draw-$v $O/draw.txt > $L-draw.log 2>&1; echo "$A $v draw $?"
 done
-python3 -I $W/cmp.py $T $OUT/$A | sed "s/^RESULT/RESULT $A/"
-mkdir -p $OUT/some/$A; for p in $(ls $T/out-new/pic/*.png | head -4); do cp $p $OUT/some/$A/; done
+python3 -I $W/count.py $A $T/out-new $OUT
+mkdir -p $OUT/pic/$A; for r in $(cat $T/keep 2>/dev/null); do cp $T/out-new/pic/$r-*.png $OUT/pic/$A/; done; [ -d $T/look ] && cp -R $T/look $OUT/pic/$A/chrome
 rm -rf $T
 APP_END
+cat > $W/viewer.mjs <<'VIEWER_END'
+// node viewer.mjs OUT URL BEFORE AFTER PAGE: the web viewer at both sizes: the card, the chosen card, then a save; the save is also a video
+import { spawn, execFileSync } from "node:child_process"; import fs from "node:fs"; import os from "node:os";
+const [out, url, before, after, page] = process.argv.slice(2);
+const dir = fs.mkdtempSync(os.tmpdir() + "/viewer-"); fs.mkdirSync(dir + "/f");
+const b = spawn(process.env.CHROME, ["--headless=new", "--remote-debugging-port=0", `--user-data-dir=${dir}/p`, "--no-sandbox", "--enable-unsafe-swiftshader", "--use-angle=swiftshader", "--hide-scrollbars", "about:blank"], { stdio: ["ignore", "ignore", "pipe"] });
+const ws = await new Promise((ok) => { let t = ""; b.stderr.on("data", (d) => { t += d; const m = t.match(/ws:\S+/); if (m) ok(m[0]); }); });
+const sock = new WebSocket(ws); await new Promise((r) => (sock.onopen = r)); let id = 0, frames = []; const wait = new Map();
+const call = (method, params = {}, sessionId) => new Promise((ok, no) => { wait.set(++id, (m) => (m.error ? no(new Error(method + m.error.message)) : ok(m.result))); sock.send(JSON.stringify({ id, method, params, sessionId })); });
+sock.onmessage = (e) => { const m = JSON.parse(e.data); if (m.id) { wait.get(m.id)?.(m); wait.delete(m.id); } else if (m.method === "Page.screencastFrame") { const f = `${dir}/f/${String(frames.length).padStart(5, "0")}.jpg`; fs.writeFileSync(f, Buffer.from(m.params.data, "base64")); frames.push([f, m.params.metadata.timestamp]); call("Page.screencastFrameAck", { sessionId: m.params.sessionId }, m.sessionId).catch(() => {}); } };
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms)); let bad = 0;
+for (const [width, height] of [[1440, 920], [390, 844]]) {
+  fs.copyFileSync(before, page); await sleep(3000);
+  const { targetId } = await call("Target.createTarget", { url: "about:blank" }); const s = (await call("Target.attachToTarget", { targetId, flatten: true })).sessionId;
+  await call("Page.enable", {}, s); await call("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile: width < 600 }, s);
+  const state = async () => JSON.parse((await call("Runtime.evaluate", { expression: "document.documentElement?.dataset.duiGpui || '{}'" }, s)).result.value ?? "{}");
+  const shot = async (name) => { fs.writeFileSync(`${out}/web-${name}-${width}.png`, Buffer.from((await call("Page.captureScreenshot", { format: "png" }, s)).data, "base64")); fs.writeFileSync(`${out}/web-${name}-${width}.json`, JSON.stringify(await state(), null, 1)); };
+  const live = async () => (await state()).live?.[0] ?? {};
+  const until = async (what, test) => { for (let n = 0; n < 450; n++) { if (test(await state())) return; await sleep(200); } bad++; console.log("no", what, width); };
+  await call("Page.navigate", { url }, s);
+  await until("live picture", (v) => v.ready && v.live?.[0]?.condition === "current"); await sleep(3000);
+  await shot("card");
+  search: for (const fy of [0.5, 0.4, 0.3, 0.6, 0.2]) for (const fx of [0.5, 0.35, 0.65, 0.2]) {
+    const x = width * fx, y = height * fy;
+    for (const type of ["mousePressed", "mouseReleased"]) await call("Input.dispatchMouseEvent", { type, x, y, button: "left", clickCount: 1 }, s);
+    await sleep(1200); if ((await state()).selection) { console.log("chosen at", x, y); break search; }
+  }
+  if (!(await state()).selection) { bad++; console.log("nothing chosen", width); }
+  await sleep(2000); await shot("chosen");
+  const number = (await live()).number; frames = [];
+  await call("Page.startScreencast", { format: "jpeg", quality: 85, maxWidth: width, maxHeight: height }, s); await sleep(3000);
+  fs.copyFileSync(after, page);
+  await until("picture after the save", (v) => v.live?.[0]?.condition === "current" && v.live[0].number !== number); await sleep(4000);
+  await shot("saved"); await call("Page.stopScreencast", {}, s);
+  fs.writeFileSync(dir + "/l", frames.map(([f, t], i) => `file '${f}'\nduration ${((frames[i + 1]?.[1] ?? t + 2) - t).toFixed(3)}`).join("\n"));
+  execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", dir + "/l", "-vf", "fps=20,pad=ceil(iw/2)*2:ceil(ih/2)*2", "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "24", `${out}/save-${width}.mp4`]);
+  console.log("web", width, frames.length, "frames"); await call("Target.closeTarget", { targetId });
+}
+b.kill(); await new Promise((r) => b.on("exit", r)); fs.rmSync(dir, { recursive: true, force: true }); process.exit(bad ? 1 : 0);
+VIEWER_END
+cat > $W/viewers.sh <<'VIEWERS_END'
+# Both viewers on one small page whose chart draws only when it knows its width: the words, their reason, and a save that ends them.
+# Needs $W/dui-new, $OUT and the checkout in $R.
+L=$W/look; mkdir -p $L/app $OUT/look; cd $L/app
+cat > package.json <<'J'
+{"name":"report","private":true,"type":"module","scripts":{"build":"vite build"},"devDependencies":{"vite":"8.3.8"}}
+J
+cat > main.js <<'J'
+const chart = document.querySelector('.chart');
+// Like a chart library: nothing is drawn until the width is known.
+if (chart.getBoundingClientRect().width > 0) {
+  for (const [month, height] of [['Jan', 60], ['Feb', 95], ['Mar', 80], ['Apr', 130], ['May', 150]]) {
+    const bar = document.createElement('div');
+    bar.className = 'bar';
+    bar.style.height = `${height}px`;
+    bar.textContent = month;
+    chart.append(bar);
+  }
+}
+J
+page(){ cat <<H
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Report</title><style>
+body{margin:0;padding:24px;font:16px sans-serif;background:#f8fafc;color:#0f172a}h1{font-size:24px;margin:0 0 8px}p{margin:0 0 24px}
+.chart{width:300px;height:180px;display:flex;align-items:flex-end;gap:10px;background:#fff;border:1px solid #cbd5e1;padding:12px}
+.bar{width:48px;background:#2563eb;color:#fff;font-size:12px;text-align:center}
+$1</style></head><body><h1>Sales</h1><p>Orders by month</p><div class="chart"></div><script type="module" src="/main.js"></script></body></html>
+H
+}
+page '.chart{content-visibility:auto}' > $L/before.html; page '' > $L/after.html; cp $L/before.html index.html
+npm install --ignore-scripts > $OUT/look/install.log 2>&1; cp index.html $L/x; node_modules/.bin/vite build >> $OUT/look/install.log 2>&1
+mkdir -p $L/fake; echo v > $L/fake/index.html; : > $L/fake/v.wasm
+P=5601 V=6601; export HOME0=$HOME; H=$L/home; mkdir -p $H
+HOME=$H $W/dui-new map . > $OUT/look/map.json 2> $OUT/look/map.err; echo "look map $?"; run=$(python3 -I -c 'import json,sys;print(json.load(open(sys.argv[1]))["output"])' $OUT/look/map.json)
+env -u CI setsid node_modules/.bin/vite --port $P --strictPort --host localhost > $OUT/look/dev.log 2>&1 < /dev/null & D=$!
+curl -s -o /dev/null --retry 60 --retry-connrefused --retry-delay 1 http://localhost:$P/
+HOME=$H DUI_GPUI_WEB_DIR=${WEB:-$L/fake} setsid $W/dui-new serve "$run" --port $V --server http://localhost:$P > $OUT/look/serve.log 2>&1 < /dev/null & S=$!
+curl -s -o /dev/null --retry 60 --retry-connrefused --retry-delay 1 http://127.0.0.1:$V/
+[ -n "$ASK" ] && { mkdir -p $L/a $L/b; EACH=60000 node $ASK $V 1440 920 $L/a; cp $L/after.html index.html; sleep 5; EACH=60000 node $ASK $V 1440 920 $L/b; cp $L/before.html index.html; grep -o 'unproven-size' $L/a/*.model.json | sort | uniq -c; echo after; grep -o 'unproven-size' $L/b/*.model.json | sort | uniq -c; }
+[ -n "$WEB" ] && { CHROME=$(which google-chrome) node $W/viewer.mjs $OUT/look http://127.0.0.1:$V/ $L/before.html $L/after.html $L/app/index.html; echo "look web $?"; }
+kill -- -$S; sleep 2; cp $L/before.html index.html
+for size in "1440 920" "390 844"; do set -- $size; for when in before after; do [ -n "$DESK" ] || break; cp $L/$when.html index.html; sleep 1
+ for view in overview detail; do
+  HOME=$H DUI_DESKTOP_BIN=$DESK timeout 150 $W/dui-new desktop --server http://localhost:$P --view $view --screen / --theme light --width $1 --height $2 --snapshot-pictures 1 --snapshot-out $OUT/look/desktop-$when-$view-$1.png > $OUT/look/desktop-$when-$view-$1.json 2> $OUT/look/desktop-$when-$view-$1.err; echo "look desktop $when $view $1 $?"; python3 -I -c 'import json,sys;d=json.load(open(sys.argv[1]));print("   ",json.dumps(d.get("liveCard"))[:300]);print("   ",[e["label"][:120] for e in d["elements"] if "incomplete" in e["label"] or "size" in e["label"]])' $OUT/look/desktop-$when-$view-$1.json
+ done; done; done
+kill -- -$D; cd $R
+VIEWERS_END
 export W R OUT VS MORE
-# Two apps beside each other: two of the heavy ones never wait for one lane.
-set -- $APPS; i=0; : > $W/queue; for a in $APPS; do echo "$a $((5480+i))" >> $W/queue; i=$((i+1)); done
-lane(){ while :; do l=$(flock $W/lock bash -c "head -n 1 $W/queue; sed -i 1d $W/queue"); [ -n "$l" ] || break; bash $W/app.sh $l 2>&1; done; }
-lane & lane & wait; df -h / | tail -n 1; [ ! -e $W/bad ] || { echo "an app was not compared"; exit 1; }
+# Two lanes. The heavy apps are all in the first one, so that no two of them are open together.
+sudo fallocate -l 12G /mnt/more.swap 2>/dev/null && sudo chmod 600 /mnt/more.swap && sudo mkswap -q /mnt/more.swap && sudo swapon /mnt/more.swap || echo "no more swap"; free -m | tail -n 2
+(while :; do echo "$(date +%T) $(free -m | awk 'NR==2{print $7" MB free"} NR==3{print $3" MB swapped"}' | tr '\n' ' ')"; sleep 20; done) > $OUT/logs/memory.log 2>&1 & MEM=$!
+lane(){ p=$1; shift; for a in "$@"; do bash $W/app.sh $a $p 2>&1; p=$((p+1)); done; }
+lane 5480 next-shadcn-admin shadcn-store frigate shadcn-admin & A1=$!
+lane 5490 shadcn-vue-admin memos large-router angular-realworld astro-paper astrowind & A2=$!
+wait $A1 $A2; kill $MEM; echo "least free: $(sort -k2 -n $OUT/logs/memory.log | head -n 1)"
+# Both viewers, on a small page.
+(set -e; rustup target add wasm32-unknown-unknown; T=$HOME/trunk; mkdir -p $T; curl -fsSL --retry 3 https://github.com/trunk-rs/trunk/releases/download/v0.22.2/trunk-x86_64-unknown-linux-gnu.tar.gz -o $T/t.tgz; echo "26fca8a9952e46cd7d8b8b9a2e2c1786c090fc14b8e10b6678ab4d0f9f1a385f  $T/t.tgz" | sha256sum -c -; tar -xzf $T/t.tgz -C $T trunk; PATH=$T:$PATH cargo run --locked -p dui-check -- gpui-web-build --viewer) > $OUT/logs/web-viewer.log 2>&1; echo "RESULT web viewer built $?"
+cargo build --release --locked --manifest-path apps/desktop/Cargo.toml > $OUT/logs/desktop.log 2>&1; echo "RESULT desktop built $?"
+WEB=$R/adapters/render-gpui/target/web DESK=$(ls $R/apps/desktop/target/release/dui-desktop $R/target/release/dui-desktop 2>/dev/null | head -n 1); export WEB DESK; ls $WEB; ASK= bash $W/viewers.sh
+df -h / | tail -n 1; [ ! -e $W/bad ] || { echo "an app was not compared"; exit 1; }
