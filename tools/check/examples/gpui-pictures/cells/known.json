@@ -1,6 +1,5 @@
 {
   "undecided": {
-    "style.baselineSource=last": "One edge of the box is 1px away from Chrome's.",
     "style.initialLetterSize=normal": "84 pixels of the letters differ from Chrome's.",
     "style.mathShift=inherit": "The stage gives every line 24px, which the two sides may add up differently.",
     "style.wrapShapeMargin=length:svh": "18 and 12 pixels of the wrapped text differ from Chrome's."

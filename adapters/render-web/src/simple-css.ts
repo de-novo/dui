@@ -119,8 +119,6 @@ export function simpleCss(
     perspectiveDistance: ["perspective", same],
     transformDepthMode: ["transform-style", { shared: "preserve-3d" }],
     backFaceVisibility: ["backface-visibility", same],
-    verticalGlyphOrientation: ["text-orientation", same],
-    combinedUprightText: ["text-combine-upright", same],
     hangingPunctuation: ["hanging-punctuation", same],
     lineGridSnap: ["line-snap", same],
     avoidLineBreakInside: ["wrap-inside", same],
@@ -132,13 +130,10 @@ export function simpleCss(
     breakAfter: ["break-after", same],
     columnHeight: ["column-height", same],
     columnWrap: ["column-wrap", same],
-    balancedLineCount: ["flex-line-count", same],
     containment: ["contain", same],
     containedIntrinsicWidth: ["contain-intrinsic-width", same],
     containedIntrinsicHeight: ["contain-intrinsic-height", same],
     contentVisibility: ["content-visibility", same],
-    embeddedContentSizing: ["frame-sizing", same],
-    marginTrim: ["margin-trim", same],
     wrapShapeMargin: ["shape-margin", same],
     wrapShapeImageThreshold: ["shape-image-threshold", same],
     placementVisibility: ["position-visibility", same],
@@ -183,20 +178,14 @@ export function simpleCss(
     contentLanguage: ["-webkit-locale", same],
     fontSynthesisWeight: ["font-synthesis-weight", same],
     fontSynthesisStyle: ["font-synthesis-style", same],
-    fontSynthesisSmallCaps: ["font-synthesis-small-caps", same],
     fontVariantCaps: ["font-variant-caps", same],
     fontSynthesisPosition: ["font-synthesis-position", same],
-    fontPalette: ["font-palette", same],
     textAlignLast: ["text-align-last", same],
     textJustify: ["text-justify", same],
     textBoxTrim: ["text-box-trim", { start: "trim-start", end: "trim-end", both: "trim-both" }],
     textBoxEdge: ["text-box-edge", same],
-    textEmphasisMark: ["text-emphasis-style", same],
-    textEmphasisColor: ["text-emphasis-color", same],
-    textEmphasisPosition: ["text-emphasis-position", same],
     textAutospace: ["text-autospace", same],
     textSpacingTrim: ["text-spacing-trim", same],
-    baselineSource: ["baseline-source", same],
     minimumLinesBeforeBreak: ["orphans", same],
     minimumLinesAfterBreak: ["widows", same],
     mathDepth: ["math-depth", same],
@@ -286,15 +275,10 @@ export function simpleCss(
   };
   pair("perspective-origin", "perspectiveOriginX", "perspectiveOriginY", ["50%", "50%"]);
   pair("overflow-clip-margin", "overflowClipBox", "overflowClipMargin", ["padding-box", "0px"]);
-  pair("text-decoration-inset", "textDecorationInsetStart", "textDecorationInsetEnd", [
-    "0px",
-    "0px",
-  ]);
 
   // The second part only means something next to a number.
   for (const [css, property, before, after] of [
     ["initial-letter", "initialLetterSize", undefined, values.initialLetterSink],
-    ["font-size-adjust", "fontSizeAdjust", values.fontSizeAdjustMetric, undefined],
   ] as const) {
     const value = values[property];
     if (!value) continue;

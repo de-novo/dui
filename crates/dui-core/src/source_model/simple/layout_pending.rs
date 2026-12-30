@@ -48,7 +48,6 @@ pub fn layout_pending(property: StyleProperty) -> bool {
                 | P::LineStrutLeading
                 | P::LineStrutLeadingDistribution
                 | P::LineStrutMode
-                | P::BalancedLineCount
                 | P::WillChange
                 | P::InitialScrollTarget
                 | P::InitialScrollPosition
@@ -73,7 +72,6 @@ pub fn layout_pending(property: StyleProperty) -> bool {
                 | P::TopLayer
                 | P::ContainedIntrinsicWidth
                 | P::ContainedIntrinsicHeight
-                | P::MarginTrim
                 | P::PlacementVisibility
                 | P::SafeAreaInsets
                 | P::EdgeConstraint
@@ -117,8 +115,6 @@ pub fn layout_pending(property: StyleProperty) -> bool {
                 | P::OffsetAnchorY
                 | P::OffsetPositionX
                 | P::OffsetPositionY
-                | P::TextEmphasisMark
-                | P::TextEmphasisPosition
                 | P::TruncationPosition
                 | P::OverlongLineAlign
                 | P::FirstBaselineOffset
@@ -139,8 +135,6 @@ pub fn layout_pending(property: StyleProperty) -> bool {
                 | P::RubyOverhang
                 | P::TruncationTightening
                 | P::FixedGlyphAdvance
-                | P::FontSizeAdjust
-                | P::FontSizeAdjustMetric
                 // Drawn over the end corner. It takes no space.
                 | P::ResizeHandle
         )
@@ -166,6 +160,11 @@ pub fn layout_pending(property: StyleProperty) -> bool {
 pub fn layout_pending_style(style: &StyleDeclaration) -> bool {
     use StyleProperty as P;
     if !layout_pending(style.property) {
+        return false;
+    }
+    if style.property.retired()
+        && (style.property.simple()).is_some_and(|row| row.is_initial(&style.value))
+    {
         return false;
     }
     let StyleValue::Keyword { value } = &style.value else {
