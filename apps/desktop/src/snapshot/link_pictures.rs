@@ -1,5 +1,5 @@
 //! Draws both viewers while somebody follows the links of a saved run.
-use super::{capture, drawn_app, open_offscreen, open_view, render_frame};
+use super::{capture, drawn_app, open_offscreen, open_view, render_frame, settle};
 use crate::options::{LaunchOptions, ViewMode};
 use dui_render_gpui::viewer::{Archive, Viewer};
 use gpui_kit::{AnyWindowHandle, AppContext as _, HeadlessAppContext, test::TestWindowExt as _};
@@ -12,7 +12,13 @@ fn folder(name: &str) -> PathBuf {
 }
 
 /// Presses each key and draws what follows.
-fn draw(cx: &mut HeadlessAppContext, handle: AnyWindowHandle, name: &str, keys: &[&str]) {
+fn draw(
+    cx: &mut HeadlessAppContext,
+    handle: AnyWindowHandle,
+    name: &str,
+    keys: &[&str],
+    frame: impl Fn(&mut HeadlessAppContext) -> Result<(), String>,
+) {
     let out = folder("DUI_LINK_PICTURES");
     fs::create_dir_all(&out).expect("folder");
     for (step, key) in std::iter::once(&"").chain(keys).enumerate() {
@@ -22,7 +28,7 @@ fn draw(cx: &mut HeadlessAppContext, handle: AnyWindowHandle, name: &str, keys: 
         }
         for _ in 0..400 {
             cx.run_until_parked();
-            render_frame(cx, handle).expect("frame");
+            frame(cx).expect("frame");
             let asked = cx.update_window(handle, |_, window, cx| window.simulate_next_frame(cx));
             if asked.expect("window") == 0 {
                 break;
@@ -58,7 +64,8 @@ fn draw_the_links_of_a_saved_run() {
             "backspace",
             "shift-backspace",
         ];
-        draw(&mut cx, handle, &format!("viewer-{name}"), &keys);
+        let frame = |cx: &mut HeadlessAppContext| render_frame(cx, handle);
+        draw(&mut cx, handle, &format!("viewer-{name}"), &keys, frame);
         for full_1x in [false, true] {
             let mut cx = drawn_app();
             let opts = LaunchOptions {
@@ -69,9 +76,11 @@ fn draw_the_links_of_a_saved_run() {
                 full_1x,
                 ..LaunchOptions::default()
             };
-            let (handle, _) = open_offscreen(&mut cx, opts).expect("window");
+            let (handle, view) = open_offscreen(&mut cx, opts).expect("window");
             let keys = ["l", "l", "enter", "backspace", "shift-backspace"];
-            draw(&mut cx, handle, &format!("desktop-{name}-{full_1x}"), &keys);
+            let frame = |cx: &mut HeadlessAppContext| settle(cx, handle, &view);
+            let name = format!("desktop-{name}-{full_1x}");
+            draw(&mut cx, handle, &name, &keys, frame);
         }
     }
 }

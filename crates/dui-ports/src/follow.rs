@@ -19,6 +19,8 @@ struct Arrivals {
     count: u64,
     /// When the first result was refused since one was shown.
     refused: Option<Instant>,
+    /// When the server said something last.
+    said: Option<Instant>,
 }
 
 /// Lays out a document that stays open, for what its own scripts measure.
@@ -71,6 +73,7 @@ impl FollowQueue {
     /// The server said `word`, which is an update when some of it is new. What is said again
     /// supersedes no result: a server that never stops would keep each one from being shown.
     pub fn said(&self, word: &str) {
+        lock(&self.arrivals).said = Some(Instant::now());
         let mut said = lock(&self.said);
         let mut is_new = false;
         for fact in facts(word) {
@@ -117,6 +120,12 @@ impl FollowRevision {
     /// A worker that opened another document cannot confirm this one's results.
     pub fn covers(&self, previous: &Self) -> bool {
         Arc::ptr_eq(&self.queue, &previous.queue) && self.through >= previous.through
+    }
+
+    /// When the server said something last, also what the page has not taken in yet. Whoever holds the
+    /// page up while waiting for a word of the server finds it here.
+    pub fn last_word(&self) -> Option<Instant> {
+        lock(&self.queue).said
     }
 
     /// Skip work already known to be obsolete. A true result does not authorize
