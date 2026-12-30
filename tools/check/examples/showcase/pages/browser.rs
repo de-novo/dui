@@ -365,11 +365,11 @@ fn landing(base: &str, root: &Path) -> Result {
         meta["canonical"] == "https://dui.sh/"
             && meta["type"] == "SoftwareApplication"
             && !text(&meta, "description").is_empty(),
-        "Invalid landing metadata"
+        "Invalid landing metadata {meta}"
     );
     let image = Url::parse(string(&meta, "image")?)?;
     for name in [image.path(), "sitemap.xml", "robots.txt"] {
-        server::local(root, name)?;
+        server::local(root, name).map_err(|error| format!("landing: missing {name}: {error}"))?;
     }
     Ok(())
 }
