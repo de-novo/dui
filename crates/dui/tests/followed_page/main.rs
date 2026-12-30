@@ -16,6 +16,7 @@ mod next_server;
 mod order_of_work;
 mod pictures_on_request;
 mod plain_site;
+mod resized;
 mod routes;
 mod same_twice;
 mod saved_sources;

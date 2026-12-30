@@ -15,6 +15,7 @@ use super::{
         step_times::{Step, StepTimes},
         verification::non_finite_layout_answers,
     },
+    answers::OutdatedSize,
     bridge_report::{BridgeReport, MAX_ROUNDS},
     first_run::{ExecutedRun, RecoveredReads, layout_options},
     kept_answers::{self, KeptAnswers, StartingAnswers},
@@ -120,6 +121,10 @@ pub(super) struct KnownGeometry {
     pub(super) given: Option<Value>,
     /// The first of them that the layout does not confirm.
     pub(super) refuted: Option<String>,
+    /// A layout has confirmed all of them, so they were right when the page got them.
+    pub(super) confirmed: bool,
+    /// An open page has yet to hear of the size of an observed element.
+    pub(super) outdated: Option<OutdatedSize>,
 }
 
 impl<'a> LayoutBridge<'a> {
@@ -171,6 +176,8 @@ impl<'a> LayoutBridge<'a> {
                 containers: kept_containers.sizes().clone(),
                 given: told.cloned(),
                 refuted: None,
+                confirmed: false,
+                outdated: None,
             },
             loaded_fonts: BTreeSet::new(),
             fonts_stayed: false,

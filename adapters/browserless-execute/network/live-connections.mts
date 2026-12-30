@@ -49,6 +49,8 @@ function deliver(delivery: Delivery, said?: string | ArrayBuffer) {
 export function hasQueuedMessage(): boolean {
   return waiting.some(({ message }) => message);
 }
+/** Whether the page has something of its connections to take in. */
+export const hasEvents = () => waiting.length > 0;
 /** Resolves when the server sent something. */
 export function serverSpoke(): Promise<void> {
   if (waiting.length) return Promise.resolve();
