@@ -378,9 +378,30 @@ The step that leaves the screen is recorded as `departure`:
 }
 ```
 
-`step` is the zero-based index in `steps`, which names the action. All later steps are `unvisited`: they belong to a run of the destination. The source keeps the model of its own page before that step. dui runs the steps up to there again and rejects the result when they do not repeat. A graph trace has no page for the step and lists it as a gap with the reason `departure`. Exploration does not continue from it. An archive of all screens names the destination in the diagnostic `browserless-replay-departure`.
+`step` is the zero-based index in `steps`, which names the action. All later steps are `unvisited`: they belong to a run of the destination. The source keeps the model of its own page before that step. dui runs the steps up to there again and rejects the result when they do not repeat. A graph trace has no page for the step and lists it as a gap with the reason `departure`. Exploration does not continue from it. An archive of all screens keeps the step in [`Screen.departures`](#saved-departures) and names the destination in the diagnostic `browserless-replay-departure`.
 
 `inputs` holds only names. To run the destination with the same values, replay the same steps from `initialState`. `route` and `via` are paths without query or fragment. An external `route` is an origin and path, or only the scheme of an address such as `mailto:`. A path can hold a private value itself, so review it before sharing a model or graph. Coverage reports show [reviewed paths only](web-viewer.md) and do not copy `departure`.
+
+<a id="saved-departures"></a>
+
+**In an archive of all screens.** `dui expand --all-screens` writes each such step into the optional list `departures` of its screen:
+
+```json
+{
+  "state": "signed-out", "replay": "open-orders", "step": 1, "action": "click",
+  "element": "src/Login.tsx#Login/4",
+  "route": "/orders",
+  "to": { "kind": "screen", "screen": "route:/orders" },
+  "inputs": { "queryKeys": [], "storage": [], "sessionStorage": [], "cookies": [] }
+}
+```
+
+- `state` is the state in which the run began the step that left, also when it is `default`. The names of states are only in `source-inputs.json`, not in the model. The model check therefore asks for a name and doesn't claim that such a state exists. After a state is renamed, the old name stays until the next `dui expand`.
+- `element` is the element of this screen that the step acted on. When there is none, `elementReason` says why: `treeAddress` (the step names its target by its place in the page), `history` (a step back or forward), `missing` or `several` (no element, or more than one, has that ID).
+- `replay` is the name you gave the replay, written as it is. Don't put private data in it.
+- If the run can't tell the state, there is no entry, and the diagnostic stays with its reason.
+
+The viewer marks a link as observed only for the state that the card shows. A step seen in another state leaves the link as it is, and the details name that state. If one element led to different places, all of them are listed. A screen that no replay left has no list. An archive from before keeps only the diagnostic, and its text is never read as data.
 
 Run `cargo test --locked -p dui --test browserless_expand_cli replay_navigation::` for these cases at 390×844 and 1440×920.
 

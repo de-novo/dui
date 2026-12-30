@@ -185,11 +185,38 @@ pub(super) fn hold_strut(
     let strut = item.leading.strut(1.0);
     let changes =
         strut.0 > over || strut.1 > under || item.align != super::inline_align::Align::default();
-    changes.then(|| InlineChar {
+    changes.then(|| strut_mark(item, index))
+}
+
+fn strut_mark(item: &InlineItem, index: usize) -> InlineChar {
+    InlineChar {
         edge: Some(0.0),
         node_id: Some(STRUT.into()),
         ..InlineChar::mark(PLACEHOLDER, Some(index), item.style.clone())
-    })
+    }
+}
+
+/// Gives each inline box of a run without any content a place on a line without height. Such
+/// a line does not exist for anything else (CSS 2.1 §9.4.2), but its boxes have a rectangle
+/// there: a script can observe an empty `span` between two blocks.
+pub(super) fn hold_boxes_without_content(items: &[InlineItem], chars: &mut Vec<InlineChar>) {
+    let keeps_place = |part: &InlineChar| part.ch == PLACEHOLDER && part.node_id.is_some();
+    if items.is_empty()
+        || items.iter().any(|item| item.atomic)
+        || !chars
+            .iter()
+            .all(|part| keeps_place(part) || is_empty(std::slice::from_ref(part)))
+    {
+        return;
+    }
+    chars.retain(keeps_place);
+    for (index, item) in items.iter().enumerate() {
+        let held = chars.iter().any(|part| part.item == Some(index))
+            || items.iter().any(|inner| inner.parent == Some(index));
+        if !held {
+            chars.push(strut_mark(item, index));
+        }
+    }
 }
 
 /// Whether an inline box with these characters has no content of its own: they are white

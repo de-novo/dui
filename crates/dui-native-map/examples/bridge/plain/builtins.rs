@@ -19,6 +19,10 @@ pub(super) fn lasting(name: &str, make: impl FnOnce() -> Outcome) -> Outcome {
 pub(super) fn host(name: &str) -> Js {
     LASTING.with_borrow(|all| all.get(name).cloned().map_or(NONE, hold))
 }
+/// The value of an Android attribute that sets nothing. It is always the same.
+pub(super) fn nothing() -> Js {
+    lasting("nothing", || Ok(fresh())).unwrap_or(NONE)
+}
 pub(super) fn nil() -> Js {
     hold(Value::Null)
 }
@@ -110,9 +114,9 @@ pub(super) fn push(target: Js, more: Js) -> Outcome {
 }
 /// A copy without some members.
 pub(super) fn without(source: Js, names: Js) -> Outcome {
-    let out = fresh();
-    for name in source.fields().filter(|&name| !includes(names, name)) {
-        set(out, name, get(source, name))
+    let out = spread(source, NONE);
+    for name in entries(names) {
+        leave_out(out, name)
     }
     Ok(out)
 }
@@ -128,4 +132,51 @@ pub(super) fn missing(message: Js) -> Js {
 pub(super) fn answer(request: Js) -> Outcome {
     let reply = wire(request)?;
     Ok(if null(reply) { NONE } else { reply })
+}
+/// The message of a fact that nobody gave. Any other failure stays one.
+pub(super) fn reason_of(failed: Js) -> Outcome {
+    match string_value(failed).strip_prefix("Error: ") {
+        Some(reason) => Ok(text(reason)),
+        None => Err(failed),
+    }
+}
+/// What a map holds for a value.
+pub(super) fn found_in(map: Js, key: Js) -> Outcome {
+    let pair = entries(map).find(|&pair| equal(at(pair, 0), key));
+    Ok(pair.map_or(NONE, |pair| at(pair, 1)))
+}
+/// What `typeof` answers.
+pub(super) fn kind(v: Js) -> Js {
+    text(match value(v) {
+        Value::Missing => "undefined",
+        Value::Bool(_) => "boolean",
+        Value::Number(_) => "number",
+        Value::Text(_) => "string",
+        Value::Operation(_) => "function",
+        Value::Null | Value::Instant(_) | Value::List(_) | Value::Record(_) => "object",
+    })
+}
+/// The JSON of a value. Nothing has none.
+pub(super) fn serialize(v: Js) -> Outcome {
+    if matches!(value(v), Value::Missing | Value::Operation(_)) {
+        return Ok(NONE);
+    }
+    let json = serde_json::to_string(&date_host::fact_of(&value(v)));
+    let json = json.map_err(|error| failure("Error", &error.to_string()))?;
+    Ok(text(&json))
+}
+/// The items of a list or the signs of a text, at most `most` of them. `refusal` is what the
+/// failure says about any other value.
+pub(super) fn items(source: Js, refusal: &str, most: Option<u32>) -> Outcome {
+    let all = if is_string(source) {
+        let out = array();
+        push(out, source)?;
+        out
+    } else if is_array(source) {
+        source
+    } else {
+        return Err(failure("TypeError", refusal));
+    };
+    let most = most.map_or(f64::INFINITY, f64::from);
+    Ok(slice(all, 0., most))
 }

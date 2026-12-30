@@ -181,7 +181,7 @@ impl Context {
         if clean.is_empty() {
             return Ok(opaque(text));
         }
-        let tree = host.syntax("expr.ts", &format!("({clean});"))?;
+        let tree = host.syntax(&format!("({clean});"))?;
         let node = tree
             .root()
             .first("statements")

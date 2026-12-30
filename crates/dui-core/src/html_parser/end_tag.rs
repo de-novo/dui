@@ -117,6 +117,15 @@ impl Parser {
     }
 
     pub(super) fn process_end_tag(&mut self, tag: String, token_start: usize, token_end: usize) {
+        if self.ignores_end_tag(&tag) {
+            // The text around the tag stays one text.
+            if !self.has_pending_text() && self.can_ignore_flow_end(&tag) {
+                self.pending_ignored_end = Some(token_start);
+            } else {
+                self.note_recovery(token_start, HtmlRecovery::IgnoredTag);
+            }
+            return;
+        }
         self.flush_text();
         let ends_raw_capture = self.raw_capture.as_ref().is_some_and(|capture| {
             self.nodes[capture.element]
@@ -139,10 +148,6 @@ impl Parser {
         }
         let Some(match_pos) = match_pos else {
             if tag == "p" && self.recover_paragraph_end(token_start) {
-                return;
-            }
-            if self.can_ignore_flow_end(&tag) {
-                self.pending_ignored_end = Some(token_start);
                 return;
             }
             self.note_error(token_start);

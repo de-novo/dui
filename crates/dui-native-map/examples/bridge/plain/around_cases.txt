@@ -1,0 +1,599 @@
+[{"platform":"Android","path":"R.attr.actionBarTheme","value":"@style/Warm"},{"platform":"Android","path":"R.attr.background","value":{"api":"R.attr.colorPrimary"},"on":"actionBar"}]
+[{"platform":"Android","path":"R.style.Warm"}]
+err TypeError: Cannot convert undefined or null to object
+
+[{"platform":"Android","path":"R.attr.actionBarPopupTheme","value":"@style/Warm"},{"platform":"Android","path":"R.attr.background","value":{"api":"R.attr.colorPrimary"},"on":"popup"}]
+[{"platform":"Android","path":"R.style.Warm","value":{"colorPrimary":[180,60,20,255]}}]
+ok [{"platform":"Android","path":"R.attr.background","value":[180,60,20,255],"on":"popup"}]
+
+[{"platform":"Android","path":"R.attr.actionBarPopupTheme","value":"@style/Warm"},{"platform":"Android","path":"R.attr.background","on":"popup"}]
+[]
+ok [{"platform":"Android","path":"R.attr.actionBarPopupTheme","value":"$undefined","problem":"It depends on the values of the theme, and the facts around the element do not include R.style.Warm"},{"platform":"Android","path":"R.attr.background","on":"popup"}]
+
+[{"platform":"Android","path":"R.attr.adjustViewBounds","value":true}]
+[{"platform":"Android","path":"android.graphics.drawable.Drawable.intrinsicSize","value":{"width":320,"height":180}}]
+ok [{"platform":"Android","path":"model","value":"$undefined","unit":"$undefined","model":{"property":"aspectRatio","value":{"kind":"number","value":1.777778}}}]
+
+[{"platform":"Android","path":"R.attr.adjustViewBounds","value":true}]
+[]
+ok [{"platform":"Android","path":"R.attr.adjustViewBounds","value":"$undefined","problem":"It depends on the size of the picture, and the facts around the element do not include android.graphics.drawable.Drawable.intrinsicSize"}]
+
+[{"platform":"Android","path":"R.attr.adjustViewBounds","value":true}]
+[{"platform":"Android","path":"android.graphics.drawable.Drawable.intrinsicSize","value":""}]
+ok [{"platform":"Android","path":"R.attr.adjustViewBounds","value":"$undefined","problem":"the width of the picture is not one number"}]
+
+[{"platform":"Android","path":"R.attr.adjustViewBounds","value":true}]
+[{"platform":"Android","path":"android.graphics.drawable.Drawable.intrinsicSize","value":{"width":320}}]
+ok [{"platform":"Android","path":"R.attr.adjustViewBounds","value":"$undefined","problem":"the height of the picture is not one number"}]
+
+[{"platform":"Android","path":"R.attr.clipOrientation","value":"horizontal"}]
+[{"platform":"Android","path":"android.graphics.drawable.Drawable.level","value":4000},{"platform":"Android","path":"android.graphics.drawable.Drawable.bounds","value":{"width":100,"height":40}}]
+ok [{"platform":"Android","path":"model","value":"$undefined","unit":"$undefined","model":{"property":"clipShape","value":{"kind":"clipShape","clips":[{"shape":{"inset":{"top":{"value":0,"unit":"px"},"right":{"value":60,"unit":"px"},"bottom":{"value":0,"unit":"px"},"left":{"value":0,"unit":"px"}}}}]}}}]
+
+[{"platform":"Android","path":"R.attr.clipOrientation","value":"horizontal"}]
+[{"platform":"Android","path":"android.graphics.drawable.Drawable.level","value":4000}]
+ok [{"platform":"Android","path":"R.attr.clipOrientation","value":"$undefined","problem":"It depends on the size of the drawable, and the facts around the element do not include android.graphics.drawable.Drawable.bounds"}]
+
+[{"platform":"Android","path":"R.attr.clipOrientation","value":"horizontal"}]
+[{"platform":"Android","path":"android.graphics.drawable.Drawable.level","value":4000},{"platform":"Android","path":"android.graphics.drawable.Drawable.bounds","value":[]}]
+ok [{"platform":"Android","path":"R.attr.clipOrientation","value":"$undefined","problem":"the width of the drawable is not one number"}]
+
+[{"platform":"Android","path":"R.attr.clipOrientation","value":"horizontal"}]
+[{"platform":"Android","path":"android.graphics.drawable.Drawable.level","value":4000},{"platform":"Android","path":"android.graphics.drawable.Drawable.bounds","value":{"width":100}}]
+ok [{"platform":"Android","path":"R.attr.clipOrientation","value":"$undefined","problem":"the height of the drawable is not one number"}]
+
+[{"platform":"Android","path":"R.attr.clipOrientation","value":"horizontal"}]
+[{"platform":"Android","path":"android.graphics.drawable.Drawable.level","value":true},{"platform":"Android","path":"android.graphics.drawable.Drawable.bounds","value":{"width":100,"height":40}}]
+ok [{"platform":"Android","path":"R.attr.clipOrientation","value":"$undefined","problem":"android.graphics.drawable.Drawable.level is not one number"}]
+
+[{"platform":"Android","path":"R.attr.scaleWidth","value":0.5},{"platform":"Android","path":"R.attr.scaleHeight","value":0.25},{"platform":"Android","path":"R.attr.scaleGravity","value":"right|bottom"}]
+[{"platform":"Android","path":"android.graphics.drawable.Drawable.level","value":4000},{"platform":"Android","path":"android.graphics.drawable.Drawable.bounds","value":{"width":100,"height":40}}]
+ok [{"platform":"Android","path":"R.attr.layout_x","value":30,"unit":"dp","on":"drawable"},{"platform":"Android","path":"R.attr.layout_y","value":6,"unit":"dp","on":"drawable"},{"platform":"Android","path":"R.attr.layout_width","value":70,"unit":"dp","on":"drawable"},{"platform":"Android","path":"R.attr.layout_height","value":34,"unit":"dp","on":"drawable"}]
+
+[{"platform":"Android","path":"R.attr.scaleWidth","value":["a"]},{"platform":"Android","path":"R.attr.scaleHeight","value":0.25},{"platform":"Android","path":"R.attr.scaleGravity","value":"right|bottom"}]
+[{"platform":"Android","path":"android.graphics.drawable.Drawable.level","value":4000},{"platform":"Android","path":"android.graphics.drawable.Drawable.bounds","value":{"width":100,"height":40}}]
+ok [{"platform":"Android","path":"R.attr.scaleWidth","value":"$undefined","problem":"scaleWidth is not one number"},{"platform":"Android","path":"R.attr.scaleHeight","value":"$undefined","problem":"scaleWidth is not one number"},{"platform":"Android","path":"R.attr.scaleGravity","value":"$undefined","problem":"scaleWidth is not one number"}]
+
+[{"platform":"Android","path":"R.attr.scaleWidth","value":0.5},{"platform":"Android","path":"R.attr.scaleHeight","value":""},{"platform":"Android","path":"R.attr.scaleGravity","value":"right|bottom"}]
+[{"platform":"Android","path":"android.graphics.drawable.Drawable.level","value":4000},{"platform":"Android","path":"android.graphics.drawable.Drawable.bounds","value":{"width":100,"height":40}}]
+ok [{"platform":"Android","path":"R.attr.scaleWidth","value":"$undefined","problem":"scaleHeight is not one number"},{"platform":"Android","path":"R.attr.scaleHeight","value":"$undefined","problem":"scaleHeight is not one number"},{"platform":"Android","path":"R.attr.scaleGravity","value":"$undefined","problem":"scaleHeight is not one number"}]
+
+[{"platform":"Android","path":"R.attr.variablePadding","value":true}]
+[]
+ok [{"platform":"Android","path":"R.attr.variablePadding","value":"$undefined","problem":"It depends on the padding of each state of the drawable, and the facts around the element do not include android.graphics.drawable.StateListDrawable.paddings"}]
+
+[{"platform":"Android","path":"R.attr.variablePadding","value":{}}]
+[{"platform":"Android","path":"android.graphics.drawable.StateListDrawable.paddings","value":{"default":{"left":4,"right":4},"pressed":{"left":8,"top":2}}}]
+ok [{"platform":"Android","path":"R.attr.paddingLeft","value":8,"unit":"dp","direction":"ltr"},{"platform":"Android","path":"R.attr.paddingTop","value":2,"unit":"dp","direction":"ltr"},{"platform":"Android","path":"R.attr.paddingRight","value":4,"unit":"dp","direction":"ltr"},{"platform":"Android","path":"R.attr.paddingBottom","value":0,"unit":"dp","direction":"ltr"}]
+
+[{"platform":"Android","path":"R.attr.variablePadding","value":true}]
+[{"platform":"Android","path":"android.graphics.drawable.StateListDrawable.paddings","value":{"default":{"left":"","right":4},"pressed":{"left":8,"top":2}}}]
+ok [{"platform":"Android","path":"R.attr.variablePadding","value":"$undefined","problem":"left is not one number"}]
+
+[{"platform":"Android","path":"R.attr.layoutMode","value":"opticalBounds"}]
+[{"platform":"Android","path":"android.graphics.drawable.Drawable.opticalInsets","value":{"left":3,"top":2,"right":3,"bottom":5},"on":"child"}]
+ok [{"platform":"Android","path":"R.attr.layout_marginLeft","value":-3,"unit":"dp","direction":"ltr","on":"child"},{"platform":"Android","path":"R.attr.layout_marginTop","value":-2,"unit":"dp","direction":"ltr","on":"child"},{"platform":"Android","path":"R.attr.layout_marginRight","value":-3,"unit":"dp","direction":"ltr","on":"child"},{"platform":"Android","path":"R.attr.layout_marginBottom","value":-5,"unit":"dp","direction":"ltr","on":"child"}]
+
+[{"platform":"Android","path":"R.attr.layoutMode","value":"opticalBounds"}]
+[]
+ok [{"platform":"Android","path":"R.attr.layoutMode","value":"$undefined","problem":"It depends on the optical insets of the child, and the facts around the element do not include android.graphics.drawable.Drawable.opticalInsets@child"}]
+
+[{"platform":"Android","path":"R.attr.stateListAnimator","value":"@animator/raise"}]
+[{"platform":"Android","path":"R.animator.raise","value":[{"state":"pressed","sets":{"translationZ":4}},{"sets":{"translationZ":0}}]}]
+ok [{"platform":"Android","path":"R.attr.translationZ","value":4,"unit":"dp","state":"pressed"},{"platform":"Android","path":"R.attr.translationZ","value":0,"unit":"dp"}]
+
+[{"platform":"Android","path":"R.attr.stateListAnimator","value":"@animator/raise"}]
+[]
+ok [{"platform":"Android","path":"R.attr.stateListAnimator","value":"$undefined","problem":"It depends on the states of the animator, and the facts around the element do not include R.animator.raise"}]
+
+[{"platform":"Android","path":"R.attr.stateListAnimator","value":"@animator/raise"}]
+[{"platform":"Android","path":"R.animator.raise"}]
+err TypeError: Cannot read properties of undefined (reading 'flatMap')
+
+[{"platform":"Android","path":"R.attr.dropDownAnchor","value":"field"}]
+[{"platform":"Android","path":"android.view.View.bounds","value":{"left":20,"top":100,"right":220,"bottom":148},"on":"field"},{"platform":"Android","path":"android.view.View.bounds","value":{"left":180,"top":100,"right":220,"bottom":148}}]
+ok [{"platform":"Android","path":"R.attr.layout_x","value":-160,"unit":"dp","on":"popup"},{"platform":"Android","path":"R.attr.layout_y","value":48,"unit":"dp","on":"popup"},{"platform":"Android","path":"R.attr.layout_width","value":200,"unit":"dp","on":"popup"}]
+
+[{"platform":"Android","path":"R.attr.dropDownAnchor","value":"field"}]
+[{"platform":"Android","path":"android.view.View.bounds","value":{"left":180,"top":100,"right":220,"bottom":148}}]
+ok [{"platform":"Android","path":"R.attr.dropDownAnchor","value":"$undefined","problem":"It depends on the place of the view from which the list hangs, and the facts around the element do not include android.view.View.bounds@field"}]
+
+[{"platform":"Android","path":"R.attr.dropDownAnchor","value":"field"}]
+[{"platform":"Android","path":"android.view.View.bounds","value":{"left":20,"top":100,"right":220,"bottom":148},"on":"field"}]
+ok [{"platform":"Android","path":"R.attr.dropDownAnchor","value":"$undefined","problem":"It depends on the place of the view itself, and the facts around the element do not include android.view.View.bounds"}]
+
+[{"platform":"Android","path":"R.attr.dropDownAnchor","value":"field"}]
+[{"platform":"Android","path":"android.view.View.bounds","value":{"left":20,"top":100,"bottom":148},"on":"field"},{"platform":"Android","path":"android.view.View.bounds","value":{"left":180,"top":100,"right":220,"bottom":148}}]
+ok [{"platform":"Android","path":"R.attr.dropDownAnchor","value":"$undefined","problem":"right is not one number"}]
+
+[{"platform":"Android","path":"R.attr.fadeScrollbars","value":true},{"platform":"Android","path":"R.attr.scrollbars","value":"vertical"}]
+[{"platform":"Android","path":"android.view.View.isScrolling","value":false}]
+ok [{"platform":"Android","path":"R.attr.scrollbars","value":"none","unit":"$undefined"}]
+
+[{"platform":"Android","path":"R.attr.fadeScrollbars","value":true},{"platform":"Android","path":"R.attr.scrollbars","value":"vertical"}]
+[]
+ok [{"platform":"Android","path":"R.attr.fadeScrollbars","value":"$undefined","problem":"It depends on whether the view is being scrolled, and the facts around the element do not include android.view.View.isScrolling"},{"platform":"Android","path":"R.attr.scrollbars","value":"vertical"}]
+
+[{"platform":"Android","path":"R.attr.fastScrollEnabled","value":true}]
+[{"platform":"Android","path":"android.widget.AbsListView.count","value":200},{"platform":"Android","path":"android.widget.AbsListView.childCount","value":12},{"platform":"Android","path":"android.view.View.isScrolling","value":false}]
+ok [{"platform":"Android","path":"R.attr.visibility","value":"gone","unit":"$undefined","on":"fastScroll"}]
+
+[{"platform":"Android","path":"R.attr.fastScrollEnabled","value":true}]
+[{"platform":"Android","path":"android.widget.AbsListView.childCount","value":12},{"platform":"Android","path":"android.view.View.isScrolling","value":false}]
+ok [{"platform":"Android","path":"R.attr.fastScrollEnabled","value":"$undefined","problem":"It depends on how many items the list has, and the facts around the element do not include android.widget.AbsListView.count"}]
+
+[{"platform":"Android","path":"R.attr.fastScrollEnabled","value":true}]
+[{"platform":"Android","path":"android.widget.AbsListView.count","value":200},{"platform":"Android","path":"android.view.View.isScrolling","value":false}]
+ok [{"platform":"Android","path":"R.attr.fastScrollEnabled","value":"$undefined","problem":"It depends on how many of them it shows, and the facts around the element do not include android.widget.AbsListView.childCount"}]
+
+[{"platform":"Android","path":"R.attr.fastScrollEnabled","value":true}]
+[{"platform":"Android","path":"android.widget.AbsListView.count","value":200},{"platform":"Android","path":"android.widget.AbsListView.childCount","value":12}]
+ok [{"platform":"Android","path":"R.attr.fastScrollEnabled","value":"$undefined","problem":"It depends on whether the list is being scrolled, and the facts around the element do not include android.view.View.isScrolling"}]
+
+[{"platform":"Android","path":"R.attr.fastScrollEnabled","value":true}]
+[{"platform":"Android","path":"android.widget.AbsListView.count","value":200},{"platform":"Android","path":"android.widget.AbsListView.childCount","value":{"width":10,"height":20}},{"platform":"Android","path":"android.view.View.isScrolling","value":false}]
+ok [{"platform":"Android","path":"R.attr.fastScrollEnabled","value":"$undefined","problem":"android.widget.AbsListView.childCount is not one number"}]
+
+[{"platform":"Android","path":"R.attr.fastScrollOverlayPosition","value":"aboveThumb"}]
+[{"platform":"Android","path":"android.view.View.size","value":{"width":300,"height":600}},{"platform":"Android","path":"android.view.View.size","value":{"width":80,"height":60},"on":"fastScroll/text"},{"platform":"Android","path":"android.widget.AbsListView.fastScrollThumbMiddle","value":300}]
+ok [{"platform":"Android","path":"R.attr.layout_y","value":240,"unit":"dp","on":"fastScroll/text"}]
+
+[{"platform":"Android","path":"R.attr.fastScrollOverlayPosition","value":"aboveThumb"}]
+[{"platform":"Android","path":"android.view.View.size","value":{"width":80,"height":60},"on":"fastScroll/text"},{"platform":"Android","path":"android.widget.AbsListView.fastScrollThumbMiddle","value":300}]
+ok [{"platform":"Android","path":"R.attr.fastScrollOverlayPosition","value":"$undefined","problem":"It depends on the size of the list, and the facts around the element do not include android.view.View.size"}]
+
+[{"platform":"Android","path":"R.attr.fastScrollOverlayPosition","value":"aboveThumb"}]
+[{"platform":"Android","path":"android.view.View.size","value":{"width":300,"height":600}},{"platform":"Android","path":"android.widget.AbsListView.fastScrollThumbMiddle","value":300}]
+ok [{"platform":"Android","path":"R.attr.fastScrollOverlayPosition","value":"$undefined","problem":"It depends on the size of the text of the handle, and the facts around the element do not include android.view.View.size@fastScroll/text"}]
+
+[{"platform":"Android","path":"R.attr.fastScrollOverlayPosition","value":"aboveThumb"}]
+[{"platform":"Android","path":"android.view.View.size","value":{"width":300,"height":600}},{"platform":"Android","path":"android.view.View.size","value":{"width":80,"height":60},"on":"fastScroll/text"}]
+ok [{"platform":"Android","path":"R.attr.fastScrollOverlayPosition","value":"$undefined","problem":"It depends on the middle of the handle, and the facts around the element do not include android.widget.AbsListView.fastScrollThumbMiddle"}]
+
+[{"platform":"Android","path":"R.attr.fastScrollOverlayPosition"}]
+[{"platform":"Android","path":"android.view.View.size","value":{"width":300,"height":600}},{"platform":"Android","path":"android.view.View.size","value":{"width":80,"height":60},"on":"fastScroll/text"},{"platform":"Android","path":"android.widget.AbsListView.fastScrollThumbMiddle","value":300}]
+ok [{"platform":"Android","path":"R.attr.fastScrollOverlayPosition","value":"$undefined","problem":"The place of the text is not one of atThumb, aboveThumb and floating"}]
+
+[{"platform":"Android","path":"R.attr.headerDividersEnabled","value":false},{"platform":"Android","path":"R.attr.divider","value":{"drawable":"shape","solid":[0,0,0,40],"size":{"width":{"value":1,"unit":"dp"},"height":{"value":1,"unit":"dp"}}},"owner":"ListView"}]
+[]
+ok [{"platform":"Android","path":"R.attr.divider","value":{"drawable":"shape","solid":[0,0,0,0],"size":{"width":{"value":1,"unit":"dp"},"height":{"value":1,"unit":"dp"}}},"unit":"$undefined","on":"header","owner":"ListView"},{"platform":"Android","path":"R.attr.divider","value":{"drawable":"shape","solid":[0,0,0,40],"size":{"width":{"value":1,"unit":"dp"},"height":{"value":1,"unit":"dp"}}},"owner":"ListView"}]
+
+[{"platform":"Android","path":"R.attr.headerDividersEnabled","value":false},{"platform":"Android","path":"R.attr.divider","value":{"solid":[0,0,0,40],"size":{"width":{"value":1,"unit":"dp"},"height":{"value":1,"unit":"dp"}}},"owner":"ListView"}]
+[]
+ok [{"platform":"Android","path":"R.attr.headerDividersEnabled","value":"$undefined","problem":"The facts do not include the divider of the list"},{"platform":"Android","path":"R.attr.divider","value":{"solid":[0,0,0,40],"size":{"width":{"value":1,"unit":"dp"},"height":{"value":1,"unit":"dp"}}},"owner":"ListView"}]
+
+[{"platform":"Android","path":"R.attr.autoLink","value":"web|phone"}]
+[{"platform":"Android","path":"android.text.util.Linkify.links","value":[{"kind":"web","start":4,"end":20},{"kind":"email","start":24,"end":30}]},{"platform":"Android","path":"R.attr.textColorLink","value":[0,90,200,255]}]
+ok [{"platform":"Android","path":"model","value":"$undefined","unit":"$undefined","model":{"property":"textDecorationLine","value":{"kind":"keyword","value":"underline"}},"on":"link-1"},{"platform":"Android","path":"R.attr.textColor","value":[0,90,200,255],"unit":"$undefined","on":"link-1"}]
+
+[{"platform":"Android","path":"R.attr.autoLink","value":"web|phone"}]
+[{"platform":"Android","path":"R.attr.textColorLink","value":[0,90,200,255]}]
+ok [{"platform":"Android","path":"R.attr.autoLink","value":"$undefined","problem":"It depends on the links in the text, and the facts around the element do not include android.text.util.Linkify.links"}]
+
+[{"platform":"Android","path":"R.attr.autoLink","value":"web|phone"}]
+[{"platform":"Android","path":"android.text.util.Linkify.links","value":[{"kind":"web","start":4,"end":20},{"kind":"email","start":24,"end":30}]}]
+ok [{"platform":"Android","path":"R.attr.autoLink","value":"$undefined","problem":"It depends on the color of links, and the facts around the element do not include R.attr.textColorLink"}]
+
+[{"platform":"Android","path":"R.attr.font","value":"@font/noto","on":"file-1"},{"platform":"Android","path":"R.attr.ttcIndex","value":2,"on":"file-1"}]
+[{"platform":"Android","path":"font.familyName","value":"Noto Sans KR","on":"@font/noto#2"}]
+ok [{"platform":"Android","path":"R.attr.fontFamily","value":"Noto Sans KR","on":"$undefined","unit":"$undefined"}]
+
+[{"platform":"Android","path":"R.attr.font","value":"@font/noto","on":"file-1"},{"platform":"Android","path":"R.attr.ttcIndex","value":2,"on":"file-1"}]
+[]
+ok [{"platform":"Android","path":"R.attr.font","value":"$undefined","on":"file-1","problem":"It depends on the family name in the font @font/noto#2, and the facts around the element do not include font.familyName@@font/noto#2"},{"platform":"Android","path":"R.attr.ttcIndex","value":"$undefined","on":"file-1","problem":"It depends on the family name in the font @font/noto#2, and the facts around the element do not include font.familyName@@font/noto#2"}]
+
+[{"platform":"Android","path":"R.attr.ttcIndex","value":2,"on":"file-1"}]
+[{"platform":{"width":10,"height":20},"path":"font.familyName","value":"Noto Sans KR","on":"@font/noto#2"}]
+ok [{"platform":"Android","path":"R.attr.ttcIndex","value":"$undefined","on":"file-1","problem":"The facts do not include the file of the font"}]
+
+[{"platform":"Android","path":"R.attr.font","value":[1,2,3],"on":"file-1"},{"platform":"Android","path":"R.attr.ttcIndex","value":2,"on":"file-1"}]
+[{"platform":"Android","path":"font.familyName","value":"Noto Sans KR","on":"@font/noto#2"}]
+ok [{"platform":"Android","path":"R.attr.font","value":"$undefined","on":"file-1","problem":"It depends on the family name in the font 1,2,3#2, and the facts around the element do not include font.familyName@1,2,3#2"},{"platform":"Android","path":"R.attr.ttcIndex","value":"$undefined","on":"file-1","problem":"It depends on the family name in the font 1,2,3#2, and the facts around the element do not include font.familyName@1,2,3#2"}]
+
+[{"platform":"Android","path":"R.attr.font","value":"@font/noto","on":"file-1"},{"path":"R.attr.ttcIndex","value":2,"on":"file-1"}]
+[{"platform":"Android","path":"font.familyName","value":"Noto Sans KR","on":"@font/noto#2"}]
+ok [{"platform":"Android","path":"R.attr.font","value":"$undefined","on":"file-1","problem":"It depends on the family name in the font @font/noto, and the facts around the element do not include font.familyName@@font/noto"},{"path":"R.attr.ttcIndex","value":2,"on":"file-1"}]
+
+[{"platform":"Android","path":"R.attr.useLocalePreferredLineHeightForMinimum","value":true}]
+[{"platform":"Android","path":"font.localeMetrics","value":{"ascent":17,"descent":6}},{"platform":"Android","path":"font.metrics","value":{"size":16,"ascent":15,"descent":4}}]
+ok [{"platform":"Android","path":"model","value":"$undefined","unit":"$undefined","model":{"property":"lineStrutLineHeight","value":{"kind":"number","value":1.4375}}},{"platform":"Android","path":"model","value":"$undefined","unit":"$undefined","model":{"property":"lineStrutLeadingDistribution","value":{"kind":"number","value":0.5}}},{"platform":"Android","path":"model","value":"$undefined","unit":"$undefined","model":{"property":"lineStrutLeading","value":{"kind":"number","value":0}}}]
+
+[{"platform":"Android","path":"R.attr.useLocalePreferredLineHeightForMinimum","value":true}]
+[{"platform":"Android","path":"font.metrics","value":{"size":16,"ascent":15,"descent":4}}]
+ok [{"platform":"Android","path":"R.attr.useLocalePreferredLineHeightForMinimum","value":"$undefined","problem":"It depends on the metrics of the font for the user's language, and the facts around the element do not include font.localeMetrics"}]
+
+[{"platform":"Android","path":"R.attr.useLocalePreferredLineHeightForMinimum","value":true}]
+[{"platform":"Android","path":"font.localeMetrics","value":{"ascent":17,"descent":6}}]
+ok [{"platform":"Android","path":"R.attr.useLocalePreferredLineHeightForMinimum","value":"$undefined","problem":"It depends on the metrics of the view's font, and the facts around the element do not include font.metrics"}]
+
+[{"platform":"Android","path":"R.attr.useLocalePreferredLineHeightForMinimum","value":true}]
+[{"platform":"Android","path":"font.localeMetrics","value":{"ascent":17,"descent":6}},{"platform":"Android","path":"font.metrics","value":{"size":16,"ascent":15}}]
+ok [{"platform":"Android","path":"R.attr.useLocalePreferredLineHeightForMinimum","value":"$undefined","problem":"the descent in the metrics of the view's font is not one number"}]
+
+[{"platform":"Android","path":"R.attr.useLocalePreferredLineHeightForMinimum","value":true}]
+[{"platform":"Android","path":"font.localeMetrics","value":{"ascent":"-0","descent":6}},{"platform":"Android","path":"font.metrics","value":{"size":16,"ascent":15,"descent":4}}]
+ok [{"platform":"Android","path":"R.attr.useLocalePreferredLineHeightForMinimum","value":"$undefined","problem":"the ascent in the metrics of the font for the user's language is not one number"}]
+
+[{"platform":"Android","path":"R.attr.windowTranslucentStatus","value":true}]
+[{"platform":"Android","path":"android.R.color.system_neutral2_900","value":[27,27,31,255]}]
+ok [{"platform":"Android","path":"R.attr.background","value":[27,27,31,128],"unit":"$undefined","on":"statusBar"}]
+
+[{"platform":"Android","path":"R.attr.windowTranslucentStatus","value":true}]
+[]
+ok [{"platform":"Android","path":"R.attr.windowTranslucentStatus","value":"$undefined","problem":"It depends on the dark neutral color of the system, and the facts around the element do not include android.R.color.system_neutral2_900"}]
+
+[{"platform":"Android","path":"R.attr.windowTranslucentNavigation","value":true}]
+[{"platform":"Android","path":"android.R.color.system_neutral2_900","value":0}]
+err TypeError: observed is not iterable (cannot read property Symbol(Symbol.iterator))
+
+[{"platform":"Android","path":"R.attr.windowShowWallpaper","value":true}]
+[{"platform":"Android","path":"android.app.WallpaperManager.drawable","value":{"drawable":"image","path":"wallpaper.png"}}]
+ok [{"platform":"Android","path":"R.attr.background","value":{"drawable":"image","path":"wallpaper.png"},"unit":"$undefined","on":"behindWindow"}]
+
+[{"platform":"Android","path":"R.attr.windowShowWallpaper","value":true}]
+[]
+ok [{"platform":"Android","path":"R.attr.windowShowWallpaper","value":"$undefined","problem":"It depends on the picture of the wallpaper, and the facts around the element do not include android.app.WallpaperManager.drawable"}]
+
+[{"platform":"Android","path":"R.attr.maxAspectRatio","value":1.5}]
+[{"platform":"Android","path":"android.util.DisplayMetrics.size","value":{"width":400,"height":800}}]
+ok [{"platform":"Android","path":"R.attr.layout_width","value":400,"unit":"dp","on":"window"},{"platform":"Android","path":"R.attr.layout_height","value":600,"unit":"dp","on":"window"}]
+
+[{"platform":"Android","path":"R.attr.maxAspectRatio","value":1.5}]
+[]
+ok [{"platform":"Android","path":"R.attr.maxAspectRatio","value":"$undefined","problem":"It depends on the size of the display, and the facts around the element do not include android.util.DisplayMetrics.size"}]
+
+[{"platform":"Android","path":"R.attr.maxAspectRatio","value":1.5}]
+[{"platform":"Android","path":"android.util.DisplayMetrics.size","value":{"width":400}}]
+ok [{"platform":"Android","path":"R.attr.maxAspectRatio","value":"$undefined","problem":"height is not one number"}]
+
+[{"platform":"Android","path":"R.attr.defaultWidth","value":500,"unit":"dp"}]
+[{"platform":"Android","path":"android.util.DisplayMetrics.size","value":{"width":400,"height":800}},{"platform":"Android","path":"android.app.Activity.isInMultiWindowMode","value":true}]
+ok [{"platform":"Android","path":"R.attr.layout_width","value":500,"unit":"dp","on":"window"}]
+
+[{"platform":"Android","path":"R.attr.defaultWidth","unit":"dp"}]
+[{"platform":"Android","path":"android.util.DisplayMetrics.size","value":{"width":400,"height":800}}]
+ok [{"platform":"Android","path":"R.attr.defaultWidth","unit":"dp","value":"$undefined","problem":"It depends on whether the app runs in a window that the user may move, and the facts around the element do not include android.app.Activity.isInMultiWindowMode"}]
+
+[{"platform":"Android","path":"R.attr.defaultWidth","unit":"dp"}]
+[{"platform":"Android","path":"android.util.DisplayMetrics.size","value":{"width":400,"height":800}},{"platform":"Android","path":"android.app.Activity.isInMultiWindowMode","value":true}]
+ok [{"platform":"Android","path":"R.attr.defaultWidth","unit":"dp","value":"$undefined","problem":"R.attr.defaultWidth is not one number"}]
+
+[{"platform":"Android","path":"R.attr.defaultHeight","value":50,"unit":"percent"}]
+[{"platform":"Android","path":"android.util.DisplayMetrics.size","value":{"width":400,"height":800}},{"platform":"Android","path":"android.app.Activity.isInMultiWindowMode","value":true}]
+ok [{"platform":"Android","path":"R.attr.layout_height","value":400,"unit":"dp","on":"window"}]
+
+[{"platform":"Android","path":"R.attr.defaultHeight","value":50,"unit":"percent"}]
+[{"platform":"Android","path":"android.util.DisplayMetrics.size","value":{"width":400,"height":800}},{"platform":"Android","value":true}]
+ok [{"platform":"Android","path":"R.attr.defaultHeight","value":"$undefined","unit":"percent","problem":"measurement is not one number"}]
+
+[{"platform":"Android","path":"R.attr.targetCellWidth","value":3}]
+[{"platform":"Android","path":"android.appwidget.AppWidgetManager.cellSize","value":{"width":73,"height":102}}]
+ok [{"platform":"Android","path":"R.attr.layout_width","value":219,"unit":"dp"}]
+
+[{"platform":"Android","path":"R.attr.targetCellWidth","value":3}]
+[]
+ok [{"platform":"Android","path":"R.attr.targetCellWidth","value":"$undefined","problem":"It depends on the size of one cell of the launcher, and the facts around the element do not include android.appwidget.AppWidgetManager.cellSize"}]
+
+[{"platform":"Android","path":"R.attr.targetCellWidth","value":3}]
+[{"platform":"Android","value":{"width":73,"height":102}}]
+ok [{"platform":"Android","path":"R.attr.targetCellWidth","value":"$undefined","problem":"width is not one number"}]
+
+[{"platform":"Android","path":"R.attr.targetCellWidth","value":{}}]
+[{"platform":"Android","path":"android.appwidget.AppWidgetManager.cellSize","value":{"width":73,"height":102}}]
+ok [{"platform":"Android","path":"R.attr.targetCellWidth","value":"$undefined","problem":"targetCellWidth is not one number"}]
+
+[{"platform":"Android","path":"R.attr.targetCellHeight","value":3}]
+[{"platform":"Android","path":"android.appwidget.AppWidgetManager.cellSize","value":{"width":73,"height":102}}]
+ok [{"platform":"Android","path":"R.attr.layout_height","value":306,"unit":"dp"}]
+
+[{"platform":"Android","path":"R.attr.targetCellHeight","value":""}]
+[{"platform":"Android","path":"android.appwidget.AppWidgetManager.cellSize","value":{"width":73,"height":102}}]
+ok [{"platform":"Android","path":"R.attr.targetCellHeight","value":"$undefined","problem":"targetCellHeight is not one number"}]
+
+[{"platform":"Android","path":"R.attr.windowLayoutInDisplayCutoutMode","value":"default"}]
+[{"platform":"Android","path":"android.view.WindowInsets.displayCutout","value":{"top":32}},{"platform":"Android","path":"android.view.WindowInsets.systemBars","value":{"top":24,"bottom":48}},{"platform":"Android","path":"android.util.DisplayMetrics.size","value":{"width":400,"height":800}}]
+ok [{"platform":"Android","path":"R.attr.paddingTop","value":32,"unit":"dp","on":"behindWindow"}]
+
+[{"platform":"Android","path":"R.attr.windowLayoutInDisplayCutoutMode","value":"default"}]
+[{"platform":"Android","path":"android.view.WindowInsets.systemBars","value":{"top":24,"bottom":48}},{"platform":"Android","path":"android.util.DisplayMetrics.size","value":{"width":400,"height":800}}]
+ok [{"platform":"Android","path":"R.attr.windowLayoutInDisplayCutoutMode","value":"$undefined","problem":"It depends on the cutout of the display, and the facts around the element do not include android.view.WindowInsets.displayCutout"}]
+
+[{"platform":"Android","path":"R.attr.windowOptOutEdgeToEdgeEnforcement","value":true}]
+[{"platform":"Android","path":"android.view.WindowInsets.systemBars","value":{"top":24,"bottom":48}}]
+ok [{"platform":"Android","path":"R.attr.paddingTop","value":24,"unit":"dp","on":"window"},{"platform":"Android","path":"R.attr.paddingBottom","value":48,"unit":"dp","on":"window"}]
+
+[{"platform":"Android","path":"R.attr.windowOptOutEdgeToEdgeEnforcement","value":true}]
+[]
+ok [{"platform":"Android","path":"R.attr.windowOptOutEdgeToEdgeEnforcement","value":"$undefined","problem":"It depends on the system bars, and the facts around the element do not include android.view.WindowInsets.systemBars"}]
+
+[{"platform":"Android","path":"R.attr.windowOptOutEdgeToEdgeEnforcement","value":true}]
+[{"platform":"Android","value":{"top":24,"bottom":48}}]
+ok [{"platform":"Android","path":"R.attr.windowOptOutEdgeToEdgeEnforcement","value":"$undefined","problem":"top is not one number"}]
+
+[{"platform":"Android","path":"R.attr.uiOptions","value":"splitActionBarWhenNarrow"}]
+[{"platform":"Android","path":"android.R.bool.split_action_bar_is_narrow","value":false}]
+ok [{"platform":"Android","path":"R.attr.visibility","value":"gone","unit":"$undefined","on":"splitBar"}]
+
+[{"platform":"Android","path":"R.attr.uiOptions","value":"splitActionBarWhenNarrow"}]
+[]
+ok [{"platform":"Android","path":"R.attr.uiOptions","value":"$undefined","problem":"It depends on whether the screen is narrow, and the facts around the element do not include android.R.bool.split_action_bar_is_narrow"}]
+
+[{"platform":"Android","path":"R.attr.supportsRtl","value":true}]
+[{"platform":"Android","path":"android.content.res.Configuration.layoutDirection","value":"rtl"}]
+ok [{"platform":"Android","path":"R.attr.layoutDirection","value":"rtl","unit":"$undefined","on":"window"}]
+
+[{"platform":"Android","path":"R.attr.supportsRtl","value":true}]
+[]
+ok [{"platform":"Android","path":"R.attr.supportsRtl","value":"$undefined","problem":"It depends on the direction of the user's language, and the facts around the element do not include android.content.res.Configuration.layoutDirection"}]
+
+[{"platform":"Android","path":"R.attr.textCursorDrawable","value":{"drawable":"shape","solid":[0,90,200,255],"size":{"width":{"value":3,"unit":"dp"}}}}]
+[]
+ok [{"platform":"Android","path":"model","value":"$undefined","unit":"$undefined","model":{"property":"caretColor","value":{"kind":"color","value":"#005ac8ff"}}},{"platform":"Android","path":"model","value":"$undefined","unit":"$undefined","model":{"property":"caretWidth","value":{"kind":"length","value":3,"unit":"dp"}}}]
+
+[{"platform":"Android","path":"R.attr.textCursorDrawable","value":{"value":3}}]
+[]
+ok [{"platform":"Android","path":"R.attr.textCursorDrawable","value":"$undefined","problem":"The text cursor is a picture, and the model has a cursor of one color"}]
+
+[{"platform":"Android","path":"R.attr.thumbPosition","value":"midpoint"}]
+[{"platform":"Android","path":"android.view.View.size","value":{"width":40,"height":48},"on":"fastScroll/thumb"}]
+ok [{"platform":"Android","path":"R.attr.layout_marginTop","value":24,"unit":"dp","on":"fastScroll/track"},{"platform":"Android","path":"R.attr.layout_marginBottom","value":24,"unit":"dp","on":"fastScroll/track"}]
+
+[{"platform":"Android","path":"R.attr.thumbPosition","value":"midpoint"}]
+[]
+ok [{"platform":"Android","path":"R.attr.thumbPosition","value":"$undefined","problem":"It depends on the size of the handle, and the facts around the element do not include android.view.View.size@fastScroll/thumb"}]
+
+[{"platform":"Android","path":"R.attr.thumbPosition","value":"-0"}]
+[{"platform":"Android","path":"android.view.View.size","value":{"width":40,"height":48},"on":"fastScroll/thumb"}]
+ok [{"platform":"Android","path":"R.attr.thumbPosition","value":"$undefined","problem":"The place of the handle is not one of midpoint and inside"}]
+
+[{"platform":"Android","path":"R.attr.scaleWidth","value":0.5}]
+[{"platform":"Android","path":"android.graphics.drawable.Drawable.bounds","value":{"width":100,"height":40}}]
+ok [{"platform":"Android","path":"R.attr.scaleWidth","value":"$undefined","problem":"It depends on the level of the drawable, and the facts around the element do not include android.graphics.drawable.Drawable.level"}]
+
+[{"platform":"Compose","path":"androidx.compose.foundation.layout.WindowInsetsPaddingKt.windowInsetsPadding","value":{"api":"androidx.compose.material3.TopAppBarDefaults.windowInsets"},"direction":"ltr"}]
+[{"platform":"Compose","path":"androidx.compose.foundation.layout.WindowInsets.Companion.systemBars","value":{"top":{"value":24,"unit":"dp"},"bottom":{"value":48,"unit":"dp"}}},{"platform":"Compose","path":"androidx.compose.foundation.layout.WindowInsets.Companion.displayCutout","value":{"left":{"value":30,"unit":"dp"}}}]
+ok [{"platform":"Compose","path":"androidx.compose.foundation.layout.WindowInsetsPaddingKt.windowInsetsPadding","value":{"left":{"value":30,"unit":"dp"},"right":{"value":0,"unit":"dp"},"top":{"value":24,"unit":"dp"}},"direction":"ltr"}]
+
+[{"platform":"Compose","path":"androidx.compose.foundation.layout.WindowInsetsPaddingKt.windowInsetsPadding","value":{"api":"androidx.compose.material3.DrawerDefaults.windowInsets"},"direction":"ltr"}]
+[{"platform":"Compose","path":"androidx.compose.foundation.layout.WindowInsets.Companion.systemBars","value":{"top":{"value":24,"unit":"dp"},"bottom":{"value":48,"unit":"dp"}}},{"platform":"Compose","path":"androidx.compose.foundation.layout.WindowInsets.Companion.displayCutout","value":{"left":{"value":30,"unit":"dp"}}}]
+ok [{"platform":"Compose","path":"androidx.compose.foundation.layout.WindowInsetsPaddingKt.windowInsetsPadding","value":"$undefined","direction":"ltr","problem":"It depends on whether the text runs from left to right, and the facts around the element do not include androidx.compose.ui.platform.CompositionLocalsKt.LocalLayoutDirection"}]
+
+[{"platform":"Compose","path":"androidx.compose.foundation.layout.WindowInsetsPaddingKt.windowInsetsPadding","value":{"api":"androidx.compose.material3.BottomSheetDefaults.windowInsets"},"direction":"ltr"}]
+[]
+ok [{"platform":"Compose","path":"androidx.compose.foundation.layout.WindowInsetsPaddingKt.windowInsetsPadding","value":"$undefined","direction":"ltr","problem":"It depends on the parts of the screen that the system covers, and the facts around the element do not include androidx.compose.foundation.layout.WindowInsets.Companion.safeDrawing"}]
+
+[{"platform":"Compose","path":"androidx.compose.foundation.layout.WindowInsetsPaddingKt.windowInsetsPadding","value":{"api":"androidx.compose.material3.BottomSheetDefaults.modalWindowInsets"},"direction":"ltr"}]
+[{"platform":"Compose","path":"androidx.compose.foundation.layout.WindowInsets.Companion.safeDrawing","value":{"top":{"unit":"dp"},"bottom":{"value":48,"unit":"dp"},"left":{"value":30,"unit":"dp"}}}]
+ok [{"platform":"Compose","path":"androidx.compose.foundation.layout.WindowInsetsPaddingKt.windowInsetsPadding","value":"$undefined","direction":"ltr","problem":"an inset is not one number"}]
+
+[{"platform":"Compose","path":[1,2,3],"value":{"rulers":{"value":{"api":"androidx.compose.ui.layout.WindowInsetsRulers.maximum","args":{}}}}}]
+[{"platform":"Compose","path":"androidx.compose.ui.layout.LayoutCoordinates.size","value":{"width":400,"height":800}},{"platform":"Compose","path":"androidx.compose.ui.layout.WindowInsetsRulers.Companion.StatusBars","value":{"top":{"value":24,"unit":"dp"}},"on":"maximum"}]
+ok [{"platform":"Compose","path":[1,2,3],"value":"$undefined","problem":"The value names no part of the system"}]
+
+[{"platform":"Compose","path":"androidx.compose.foundation.BorderKt.border","value":{"width":{"value":{"api":"androidx.compose.ui.unit.Dp.Companion.Hairline"}},"color":{"value":[0,0,0,255]}}}]
+[{"platform":"Compose","path":"androidx.compose.ui.platform.CompositionLocalsKt.LocalDensity","value":2.5}]
+ok [{"platform":"Compose","path":"androidx.compose.foundation.BorderKt.border","value":{"width":{"value":0.4,"unit":"dp"},"color":{"value":[0,0,0,255]}}}]
+
+[{"platform":"Compose","path":"androidx.compose.foundation.BorderKt.border","value":{"width":{"value":{"api":"androidx.compose.ui.unit.Dp.Companion.Hairline"}},"color":{"value":[0,0,0,255]}}}]
+[]
+ok [{"platform":"Compose","path":"androidx.compose.foundation.BorderKt.border","value":"$undefined","problem":"It depends on the pixels of the screen in one dp, and the facts around the element do not include androidx.compose.ui.platform.CompositionLocalsKt.LocalDensity"}]
+
+[{"platform":"Compose","path":"androidx.compose.foundation.BackgroundKt.background","value":{"color":{"value":{"api":"androidx.compose.material3.SurfaceKt.Surface.color","args":{"surface":{"value":[254,247,255,255]},"surfaceTint":{"value":[103,80,164,255]},"elevation":{"value":3,"unit":"dp"}}}}}}]
+[{"platform":"Compose","path":"androidx.compose.material3.SurfaceKt.LocalAbsoluteTonalElevation","value":3},{"platform":"Compose","path":"androidx.compose.material3.ColorSchemeKt.LocalTonalElevationEnabled","value":true}]
+ok [{"platform":"Compose","path":"androidx.compose.foundation.BackgroundKt.background","value":{"color":{"value":[238,229,245,255]}}}]
+
+[{"platform":"Compose","path":"androidx.compose.foundation.BackgroundKt.background","value":{"color":{"value":{"api":"androidx.compose.material3.SurfaceKt.Surface.color","args":{"surface":{"value":[254,247,255,255]},"surfaceTint":{"value":[103,80,164,255]},"elevation":{"value":3,"unit":"dp"}}}}}}]
+[{"platform":"Compose","path":"androidx.compose.material3.ColorSchemeKt.LocalTonalElevationEnabled","value":true}]
+ok [{"platform":"Compose","path":"androidx.compose.foundation.BackgroundKt.background","value":"$undefined","problem":"It depends on the elevation of the surfaces around the element, and the facts around the element do not include androidx.compose.material3.SurfaceKt.LocalAbsoluteTonalElevation"}]
+
+[{"platform":"Compose","path":"androidx.compose.foundation.BackgroundKt.background","value":{"color":{"value":{"api":"androidx.compose.material3.SurfaceKt.Surface.color","args":{"surface":{"value":[254,247,255,255]},"surfaceTint":{"value":[103,80,164,255]},"elevation":{"value":3,"unit":"dp"}}}}}}]
+[]
+ok [{"platform":"Compose","path":"androidx.compose.foundation.BackgroundKt.background","value":"$undefined","problem":"It depends on whether surfaces are tinted by their elevation, and the facts around the element do not include androidx.compose.material3.ColorSchemeKt.LocalTonalElevationEnabled"}]
+
+[{"platform":"Compose","path":"androidx.compose.ui.text.TextStyle.fontFamily","value":{"api":"androidx.compose.ui.text.font.DeviceFontFamilyNameFontKt.Font","args":{"familyName":{"value":"sans-serif-condensed"}}}}]
+[]
+ok [{"platform":"Compose","path":"androidx.compose.ui.text.TextStyle.fontFamily","value":"sans-serif-condensed"}]
+
+[{"platform":"Compose","path":[1,2,3],"value":{"api":"androidx.compose.ui.text.font.DeviceFontFamilyNameFontKt.Font","args":{"familyName":{"value":"sans-serif-condensed"}}}}]
+[]
+ok [{"platform":"Compose","path":[1,2,3],"value":"sans-serif-condensed"}]
+
+[{"platform":"Compose","path":"androidx.compose.ui.text.TextStyle.fontFamily","value":{"api":"androidx.compose.ui.text.font.FontKt.toFontFamily","args":{"font":{"value":{"api":"androidx.compose.ui.text.font.FontKt.Font","args":{"resId":{"value":"R.font.inter"}}}}}}}]
+[]
+ok [{"platform":"Compose","path":"androidx.compose.ui.text.TextStyle.fontFamily","value":"$undefined","problem":"It depends on the family name in the font R.font.inter, and the facts around the element do not include androidx.compose.ui.text.font.Typeface.fontFamily@R.font.inter"}]
+
+[{"platform":"Compose","path":"androidx.compose.ui.text.TextStyle.fontFamily","value":{"api":"androidx.compose.ui.text.font.FontKt.toFontFamily","args":{"font":{}}}}]
+[1]
+ok [{"platform":"Compose","path":"androidx.compose.ui.text.TextStyle.fontFamily","value":"$undefined","problem":"The value names no font"}]
+
+[{"platform":"Compose","path":"androidx.compose.ui.text.TextStyle.fontFamily","value":{"api":"androidx.compose.ui.text.font.AndroidTypeface_androidKt.FontFamily","args":{"typeface":{"value":{"file":"assets/inter.ttf"}}}}}]
+[]
+ok [{"platform":"Compose","path":"androidx.compose.ui.text.TextStyle.fontFamily","value":"$undefined","problem":"It depends on the family name in the font assets/inter.ttf, and the facts around the element do not include androidx.compose.ui.text.font.Typeface.fontFamily@assets/inter.ttf"}]
+
+[{"platform":"Compose","path":"androidx.compose.ui.draw.ClipKt.clip","value":{"shape":{"value":{"api":"androidx.compose.ui.graphics.Shape.createOutline","args":{"result":{"value":{"path":{"segments":[{"op":"moveTo","x":0,"y":0},{"op":"lineTo","x":40,"y":10},{"op":"lineTo","x":0,"y":20},{"op":"close"}]}}}}}}}}]
+[]
+ok [{"platform":"Compose","path":"androidx.compose.ui.draw.ClipKt.clip","value":{"shape":{"value":{"shape":"Outline","outline":{"path":{"segments":[{"op":"moveTo","x":0,"y":0},{"op":"lineTo","x":40,"y":10},{"op":"lineTo","x":0,"y":20},{"op":"close"}]}}}}}}]
+
+[{"platform":"Compose","path":"androidx.compose.ui.draw.ClipKt.clip","value":{"shape":{"value":{"api":"androidx.compose.foundation.shape.GenericShape.createOutline","args":{"width":10,"height":20}}}}}]
+[]
+ok [{"platform":"Compose","path":"androidx.compose.ui.draw.ClipKt.clip","value":"$undefined","problem":"androidx.compose.foundation.shape.GenericShape.createOutline is code of the app, and the facts do not include what it returns"}]
+
+[{"platform":"Compose","path":"androidx.compose.foundation.BackgroundKt.background","value":{"color":{"value":{"api":"androidx.compose.material3.DynamicTonalPaletteKt.dynamicDarkColorScheme","args":{"role":{"value":"primaryContainer"}}}}}}]
+[]
+ok [{"platform":"Compose","path":"androidx.compose.foundation.BackgroundKt.background","value":"$undefined","problem":"It depends on the colors that the system makes from the wallpaper, and the facts around the element do not include android.R.color.system_primary_container_dark"}]
+
+[{"platform":"Compose","path":"androidx.compose.foundation.BackgroundKt.background","value":{"color":{"value":{"api":"androidx.compose.material3.DynamicTonalPaletteKt.dynamicDarkColorScheme","args":{"role":{}}}}}}]
+[{"platform":"Compose","path":[],"value":[200,220,255,255]}]
+ok [{"platform":"Compose","path":"androidx.compose.foundation.BackgroundKt.background","value":"$undefined","problem":"The value names no role of the color scheme"}]
+
+[{"platform":"Compose","path":"androidx.compose.foundation.lazy.grid.LazyGridDslKt.LazyVerticalGrid","value":{"columns":{"value":{"api":"androidx.compose.foundation.lazy.grid.GridCells.Adaptive","args":{"minSize":{"value":100,"unit":"dp"}}}},"horizontalArrangement.space":{"value":10,"unit":"dp"}}}]
+[{"platform":"Compose","path":"androidx.compose.ui.unit.Constraints.maxWidth","value":360}]
+ok [{"platform":"Compose","path":"androidx.compose.foundation.lazy.grid.LazyGridDslKt.LazyVerticalGrid","value":{"columns":{"value":{"cells":"Fixed","count":3}},"horizontalArrangement.space":{"value":10,"unit":"dp"}}}]
+
+[{"platform":"Compose","path":"androidx.compose.foundation.lazy.grid.LazyGridDslKt.LazyVerticalGrid","value":{"columns":{"value":{"api":"androidx.compose.foundation.lazy.grid.GridCells.Adaptive"}},"horizontalArrangement.space":{"value":10,"unit":"dp"}}}]
+[{"platform":"Compose","path":"androidx.compose.ui.unit.Constraints.maxWidth","value":360}]
+ok [{"platform":"Compose","path":"androidx.compose.foundation.lazy.grid.LazyGridDslKt.LazyVerticalGrid","value":"$undefined","problem":"minSize is not one number"}]
+
+[{"platform":"Compose","path":"androidx.compose.foundation.lazy.grid.LazyGridDslKt.LazyVerticalGrid","value":{"columns":{"value":{"api":"androidx.compose.foundation.lazy.grid.GridCells.FixedSize","args":{"size":{"value":100,"unit":"dp"}}}},"horizontalArrangement.space":{"value":10,"unit":"dp"}}}]
+[{"platform":"Compose","path":"androidx.compose.ui.unit.Constraints.maxWidth"}]
+ok [{"platform":"Compose","path":"androidx.compose.foundation.lazy.grid.LazyGridDslKt.LazyVerticalGrid","value":"$undefined","problem":"androidx.compose.ui.unit.Constraints.maxWidth is not one number"}]
+
+[{"platform":"Compose","path":"androidx.compose.foundation.lazy.grid.LazyGridDslKt.LazyVerticalGrid","value":{"columns":{"value":{"api":"androidx.compose.foundation.lazy.grid.GridCells.FixedSize","args":{"size":{"value":100,"unit":"dp"}}}},"horizontalArrangement.space":{"value":3}}}]
+[1]
+ok [{"platform":"Compose","path":"androidx.compose.foundation.lazy.grid.LazyGridDslKt.LazyVerticalGrid","value":"$undefined","problem":"It depends on the room for the grid, and the facts around the element do not include androidx.compose.ui.unit.Constraints.maxWidth"}]
+
+[{"platform":"Compose","path":"androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridDslKt.LazyVerticalStaggeredGrid","value":{"columns":{"value":{"api":"androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells.Adaptive","args":{"minSize":{"value":100,"unit":"dp"}}}},"horizontalArrangement.space":{"value":10,"unit":"dp"}}}]
+[{"platform":"Compose","path":"androidx.compose.ui.unit.Constraints.maxWidth","value":360}]
+ok [{"platform":"Compose","path":"androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridDslKt.LazyVerticalStaggeredGrid","value":{"columns":{"value":{"cells":"Fixed","count":3}},"horizontalArrangement.space":{"value":10,"unit":"dp"}}}]
+
+[{"platform":"Compose","path":"androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridDslKt.LazyVerticalStaggeredGrid","value":{"columns":{"value":{"api":"androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells.FixedSize","args":{}}},"horizontalArrangement.space":{"value":10,"unit":[1,2,3]}}}]
+[{"platform":"Compose","path":"androidx.compose.ui.unit.Constraints.maxWidth","value":360}]
+ok [{"platform":"Compose","path":"androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridDslKt.LazyVerticalStaggeredGrid","value":"$undefined","problem":"size is not one number"}]
+
+[{"platform":"Compose","path":"androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridDslKt.LazyVerticalStaggeredGrid","value":{"columns":{"value":{"api":"androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells.calculateCrossAxisCellSizes","args":{}}}}}]
+[]
+ok [{"platform":"Compose","path":"androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridDslKt.LazyVerticalStaggeredGrid","value":"$undefined","problem":"androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells.calculateCrossAxisCellSizes is code of the app, and the facts do not include what it returns"}]
+
+[{"platform":"Compose","path":"androidx.compose.ui.text.TextStyle.baselineShift","value":{"api":"androidx.compose.ui.text.style.BaselineShift.Companion.Subscript"}}]
+[{"platform":"Compose","path":"androidx.compose.ui.platform.CompositionLocalsKt.LocalDensity","value":2},{"platform":"Compose","path":"font.ascent","value":15.3}]
+ok [{"platform":"Compose","path":"androidx.compose.ui.text.TextStyle.baselineShift","value":-8,"unit":"dp"}]
+
+[{"platform":"Compose","path":"androidx.compose.ui.text.TextStyle.baselineShift","value":{"api":"androidx.compose.ui.text.style.BaselineShift.Companion.Subscript"}}]
+[{"platform":"Compose","path":"androidx.compose.ui.platform.CompositionLocalsKt.LocalDensity","value":2}]
+ok [{"platform":"Compose","path":"androidx.compose.ui.text.TextStyle.baselineShift","value":"$undefined","problem":"It depends on the ascent of the font at its size, and the facts around the element do not include font.ascent"}]
+
+[{"platform":"Compose","path":"androidx.compose.ui.text.TextStyle.baselineShift","value":{"api":"androidx.compose.ui.text.style.BaselineShift.Companion.Subscript"}}]
+[{"platform":"Compose","path":"androidx.compose.ui.platform.CompositionLocalsKt.LocalDensity"},{"platform":"Compose","path":"font.ascent","value":15.3}]
+ok [{"platform":"Compose","path":"androidx.compose.ui.text.TextStyle.baselineShift","value":"$undefined","problem":"androidx.compose.ui.platform.CompositionLocalsKt.LocalDensity is not one number"}]
+
+[{"platform":"Compose","path":"androidx.compose.ui.text.TextStyle.baselineShift","value":{"api":"androidx.compose.ui.text.style.BaselineShift","args":{"multiplier":{}}}}]
+[{"platform":"Compose","path":"androidx.compose.ui.platform.CompositionLocalsKt.LocalDensity","value":2},{"platform":"Compose","path":"font.ascent","value":15.3}]
+ok [{"platform":"Compose","path":"androidx.compose.ui.text.TextStyle.baselineShift","value":"$undefined","problem":"multiplier is not one number"}]
+
+[{"platform":"Compose","path":"androidx.compose.ui.text.TextStyle.baselineShift","value":{"api":"androidx.compose.ui.text.style.BaselineShift","args":{"multiplier":{"value":0.3}}}}]
+[{"platform":"Compose","path":"androidx.compose.ui.platform.CompositionLocalsKt.LocalDensity","value":2},{"platform":"Compose","path":"font.ascent","value":[1,2,3]}]
+ok [{"platform":"Compose","path":"androidx.compose.ui.text.TextStyle.baselineShift","value":"$undefined","problem":"font.ascent is not one number"}]
+
+[{"platform":"Compose","path":"androidx.compose.foundation.style.AppearanceScope.background","value":[0,0,255,255]},{"platform":"Compose","path":"androidx.compose.foundation.style.StyleStateKt.triStateToggleOn","value":{"facts":[{"path":"androidx.compose.foundation.style.AppearanceScope.background","value":[255,0,0,255]}]}}]
+[{"platform":"Compose","path":"androidx.compose.foundation.style.MutableStyleState.isChecked","value":true}]
+ok [{"platform":"Compose","path":"androidx.compose.foundation.style.AppearanceScope.background","value":[0,0,255,255]},{"platform":"Compose","from":"$undefined","path":"androidx.compose.foundation.style.AppearanceScope.background","value":[255,0,0,255]}]
+
+[{"platform":"Compose","path":"androidx.compose.foundation.style.AppearanceScope.background","value":[0,0,255,255]},{"platform":"Compose","path":"androidx.compose.foundation.style.StyleStateKt.disabled","value":{"facts":[{"path":"androidx.compose.foundation.style.AppearanceScope.background","value":[255,0,0,255]}]}}]
+[{"platform":"Compose","path":"androidx.compose.foundation.style.MutableStyleState.isDisabled","value":true}]
+ok [{"platform":"Compose","path":"androidx.compose.foundation.style.AppearanceScope.background","value":[0,0,255,255]},{"platform":"Compose","from":"$undefined","path":"androidx.compose.foundation.style.AppearanceScope.background","value":[255,0,0,255]}]
+
+[{"platform":"Compose","path":"androidx.compose.foundation.style.AppearanceScope.background","value":[0,0,255,255]},{"platform":"Compose","path":"androidx.compose.foundation.style.StyleStateKt.dragged","value":{"facts":[{"path":"androidx.compose.foundation.style.AppearanceScope.background","value":[255,0,0,255]}]}}]
+[{"platform":"Compose","path":"androidx.compose.foundation.style.MutableStyleState.isDragged","value":true}]
+ok [{"platform":"Compose","path":"androidx.compose.foundation.style.AppearanceScope.background","value":[0,0,255,255]},{"platform":"Compose","from":"$undefined","path":"androidx.compose.foundation.style.AppearanceScope.background","value":[255,0,0,255]}]
+
+[{"platform":"Compose","path":"androidx.compose.foundation.style.AppearanceScope.background","value":[0,0,255,255]},{"platform":"Compose","path":"androidx.compose.foundation.style.StyleStateScope.state","value":{"key":"androidx.compose.foundation.style.StyleStateKey.Companion.Enabled","facts":[{"path":"androidx.compose.foundation.style.AppearanceScope.background","value":[255,0,0,255]}]}}]
+[{"platform":"Compose","path":"androidx.compose.foundation.style.MutableStyleState.isEnabled","value":true}]
+ok [{"platform":"Compose","path":"androidx.compose.foundation.style.AppearanceScope.background","value":[0,0,255,255]},{"platform":"Compose","from":"$undefined","path":"androidx.compose.foundation.style.AppearanceScope.background","value":[255,0,0,255]}]
+
+[{"platform":"Compose","path":"androidx.compose.foundation.style.AppearanceScope.background","value":[0,0,255,255]},{"platform":"Compose","path":"androidx.compose.foundation.style.StyleStateScope.state","value":{"key":[1,2,3],"facts":[{"path":"androidx.compose.foundation.style.AppearanceScope.background","value":[255,0,0,255]}]}}]
+[{"platform":"Compose","path":"androidx.compose.foundation.style.MutableStyleState.isEnabled","value":true}]
+err TypeError: path.split is not a function
+
+[{"platform":"Compose","path":"androidx.compose.foundation.style.AppearanceScope.background","value":[0,0,255,255]},{"platform":"Compose","path":"androidx.compose.foundation.style.StyleStateKt.focused","value":{"facts":[{"path":"androidx.compose.foundation.style.AppearanceScope.background","value":[255,0,0,255]}]}}]
+[{"platform":"Compose","path":"androidx.compose.foundation.style.MutableStyleState.isFocused","value":true}]
+ok [{"platform":"Compose","path":"androidx.compose.foundation.style.AppearanceScope.background","value":[0,0,255,255]},{"platform":"Compose","from":"$undefined","path":"androidx.compose.foundation.style.AppearanceScope.background","value":[255,0,0,255]}]
+
+[{"platform":"Compose","path":"androidx.compose.foundation.style.AppearanceScope.background","value":[0,0,255,255]},{"platform":"Compose","path":"androidx.compose.foundation.style.StyleStateKt.hovered","value":{"facts":[{"path":"androidx.compose.foundation.style.AppearanceScope.background","value":[255,0,0,255]}]}}]
+[{"platform":"Compose","path":"androidx.compose.foundation.style.MutableStyleState.isHovered","value":true}]
+ok [{"platform":"Compose","path":"androidx.compose.foundation.style.AppearanceScope.background","value":[0,0,255,255]},{"platform":"Compose","from":"$undefined","path":"androidx.compose.foundation.style.AppearanceScope.background","value":[255,0,0,255]}]
+
+[{"platform":"Compose","path":"androidx.compose.foundation.style.AppearanceScope.background","value":[0,0,255,255]},{"platform":"Compose","path":"androidx.compose.foundation.style.StyleStateKt.hovered","value":false}]
+[{"platform":"Compose","path":"androidx.compose.foundation.style.MutableStyleState.isHovered","value":true}]
+ok [{"platform":"Compose","path":"androidx.compose.foundation.style.AppearanceScope.background","value":[0,0,255,255]},{"platform":"Compose","path":"androidx.compose.foundation.style.StyleStateKt.hovered","value":"$undefined","problem":"androidx.compose.foundation.style.StyleStateKt.hovered is code of the app, and the facts do not include the properties it sets"}]
+
+[{"platform":"Compose","path":"androidx.compose.foundation.style.AppearanceScope.background","value":[0,0,255,255]},{"platform":"Compose","path":"androidx.compose.foundation.style.StyleStateKt.pressed","value":{"facts":[{"path":"androidx.compose.foundation.style.AppearanceScope.background","value":[255,0,0,255]}]}}]
+[{"platform":"Compose","path":"androidx.compose.foundation.style.MutableStyleState.isPressed","value":true}]
+ok [{"platform":"Compose","path":"androidx.compose.foundation.style.AppearanceScope.background","value":[0,0,255,255]},{"platform":"Compose","from":"$undefined","path":"androidx.compose.foundation.style.AppearanceScope.background","value":[255,0,0,255]}]
+
+[{"platform":"Compose","path":"androidx.compose.foundation.style.AppearanceScope.background","value":[0,0,255,255]},{"platform":"Compose","path":"androidx.compose.foundation.style.StyleStateKt.selected","value":{"facts":[{"path":"androidx.compose.foundation.style.AppearanceScope.background","value":[255,0,0,255]}]}}]
+[{"platform":"Compose","path":"androidx.compose.foundation.style.MutableStyleState.isSelected","value":true}]
+ok [{"platform":"Compose","path":"androidx.compose.foundation.style.AppearanceScope.background","value":[0,0,255,255]},{"platform":"Compose","from":"$undefined","path":"androidx.compose.foundation.style.AppearanceScope.background","value":[255,0,0,255]}]
+
+[{"platform":"Compose","path":"androidx.compose.foundation.style.AppearanceScope.background","value":[0,255,255]},{"platform":"Compose","path":"androidx.compose.foundation.style.StyleStateKt.selected","value":{}}]
+[{"platform":"Compose","path":"androidx.compose.foundation.style.MutableStyleState.isSelected","value":true}]
+ok [{"platform":"Compose","path":"androidx.compose.foundation.style.AppearanceScope.background","value":[0,255,255]},{"platform":"Compose","path":"androidx.compose.foundation.style.StyleStateKt.selected","value":"$undefined","problem":"androidx.compose.foundation.style.StyleStateKt.selected is code of the app, and the facts do not include the properties it sets"}]
+
+[{"platform":"Compose","path":"androidx.compose.foundation.style.AppearanceScope.background","value":[0,0,255,255]},{"platform":"Compose","path":"androidx.compose.foundation.style.StyleStateKt.dragged","value":{"width":10,"height":20}}]
+[{"platform":"Compose","path":"androidx.compose.foundation.style.StyleState.isDragged","value":true}]
+ok [{"platform":"Compose","path":"androidx.compose.foundation.style.AppearanceScope.background","value":[0,0,255,255]},{"platform":"Compose","path":"androidx.compose.foundation.style.StyleStateKt.dragged","value":"$undefined","problem":"androidx.compose.foundation.style.StyleStateKt.dragged is code of the app, and the facts do not include the properties it sets"}]
+
+[{"platform":"Compose","path":"androidx.compose.foundation.style.AppearanceScope.background","value":[0,0,255,255]},{"platform":"Compose","path":"androidx.compose.foundation.style.StyleStateKt.pressed","value":{"facts":{"a":1}}}]
+[{"platform":"Compose","path":"androidx.compose.foundation.style.StyleState.isPressed","value":true}]
+ok [{"platform":"Compose","path":"androidx.compose.foundation.style.AppearanceScope.background","value":[0,0,255,255]},{"platform":"Compose","path":"androidx.compose.foundation.style.StyleStateKt.pressed","value":"$undefined","problem":"androidx.compose.foundation.style.StyleStateKt.pressed is code of the app, and the facts do not include the properties it sets"}]
+
+[{"platform":"Compose","path":"androidx.compose.foundation.style.AppearanceScope.background","value":[0,0,255,255]},{"platform":"Compose","path":"androidx.compose.foundation.style.StyleStateScope.state","value":{"key":"PlayingStateKey","facts":[{"path":"androidx.compose.foundation.style.AppearanceScope.background","value":[255,0,0,255]}]}}]
+[]
+ok [{"platform":"Compose","path":"androidx.compose.foundation.style.AppearanceScope.background","value":[0,0,255,255]},{"platform":"Compose","path":"androidx.compose.foundation.style.StyleStateScope.state","value":"$undefined","problem":"The block holds in one state of the element, and the facts around it do not include PlayingStateKey"}]
+
+[{"platform":"Compose","path":"androidx.compose.foundation.style.AppearanceScope.background","value":[0,0,255,255]},{"platform":"Compose","path":"androidx.compose.foundation.style.StyleStateKt.checked","value":{"facts":[{"path":"androidx.compose.foundation.style.AppearanceScope.background","value":[255,0,0,255]}]}}]
+[{"platform":"Compose","path":"androidx.compose.foundation.style.StyleState.triStateToggle","value":"androidx.compose.ui.state.ToggleableState.On"}]
+ok [{"platform":"Compose","path":"androidx.compose.foundation.style.AppearanceScope.background","value":[0,0,255,255]},{"platform":"Compose","from":"$undefined","path":"androidx.compose.foundation.style.AppearanceScope.background","value":[255,0,0,255]}]
+
+[{"platform":"Compose","path":"androidx.compose.foundation.style.AppearanceScope.background","value":[0,0,255,255]},{"platform":"Compose","path":"androidx.compose.foundation.style.StyleStateKt.checked","value":{}}]
+[{"platform":"Compose","path":"androidx.compose.foundation.style.StyleState.triStateToggle","value":"androidx.compose.ui.state.ToggleableState.On"}]
+ok [{"platform":"Compose","path":"androidx.compose.foundation.style.AppearanceScope.background","value":[0,0,255,255]},{"platform":"Compose","path":"androidx.compose.foundation.style.StyleStateKt.checked","value":"$undefined","problem":"androidx.compose.foundation.style.StyleStateKt.checked is code of the app, and the facts do not include the properties it sets"}]
+
+[{"platform":"Compose","path":"androidx.compose.foundation.style.AppearanceScope.background","value":[0,0,255,255]},{"platform":"Compose","path":"androidx.compose.foundation.style.StyleStateKt.disabled","value":null}]
+[{"platform":"Compose","path":"androidx.compose.foundation.style.StyleState.isEnabled","value":false}]
+ok [{"platform":"Compose","path":"androidx.compose.foundation.style.AppearanceScope.background","value":[0,0,255,255]},{"platform":"Compose","path":"androidx.compose.foundation.style.StyleStateKt.disabled","value":"$undefined","problem":"androidx.compose.foundation.style.StyleStateKt.disabled is code of the app, and the facts do not include the properties it sets"}]
+
+[{"platform":"Compose","path":"androidx.compose.foundation.style.AppearanceScope.background","value":[0,0,255,255]},{"platform":"Compose","path":"androidx.compose.foundation.style.StyleStateKt.focused","value":{}}]
+[{"platform":"Compose","path":"androidx.compose.foundation.style.StyleState.isFocused","value":true}]
+ok [{"platform":"Compose","path":"androidx.compose.foundation.style.AppearanceScope.background","value":[0,0,255,255]},{"platform":"Compose","path":"androidx.compose.foundation.style.StyleStateKt.focused","value":"$undefined","problem":"androidx.compose.foundation.style.StyleStateKt.focused is code of the app, and the facts do not include the properties it sets"}]
+
+[{"platform":"Compose","path":"androidx.compose.foundation.style.AppearanceScope.background","value":[0,0,255,255]},{"platform":"Compose","path":"androidx.compose.foundation.style.StyleStateKt.triStateToggleOff","value":{"facts":[{"path":"androidx.compose.foundation.style.AppearanceScope.background","value":[255,0,0,255]}]}}]
+[{"platform":"Compose","path":"androidx.compose.foundation.style.StyleState.triStateToggle","value":"androidx.compose.ui.state.ToggleableState.Off"}]
+ok [{"platform":"Compose","path":"androidx.compose.foundation.style.AppearanceScope.background","value":[0,0,255,255]},{"platform":"Compose","from":"$undefined","path":"androidx.compose.foundation.style.AppearanceScope.background","value":[255,0,0,255]}]
+
+[{"platform":"Compose","path":"androidx.compose.foundation.style.AppearanceScope.background","value":[0,0,255,255]},{"platform":"Compose","path":"androidx.compose.foundation.style.StyleStateKt.triStateToggleOff"}]
+[{"platform":"Compose","path":"androidx.compose.foundation.style.StyleState.triStateToggle","value":"androidx.compose.ui.state.ToggleableState.Off"}]
+ok [{"platform":"Compose","path":"androidx.compose.foundation.style.AppearanceScope.background","value":[0,0,255,255]},{"platform":"Compose","path":"androidx.compose.foundation.style.StyleStateKt.triStateToggleOff","value":"$undefined","problem":"androidx.compose.foundation.style.StyleStateKt.triStateToggleOff is code of the app, and the facts do not include the properties it sets"}]
+
+[{"platform":"Compose","path":"androidx.compose.foundation.style.AppearanceScope.background","value":[0,0,255,255]},{"platform":"Compose","path":"androidx.compose.foundation.style.StyleStateKt.triStateToggleOn","value":{}}]
+[{"platform":"Compose","path":"androidx.compose.foundation.style.StyleState.triStateToggle"}]
+ok [{"platform":"Compose","path":"androidx.compose.foundation.style.AppearanceScope.background","value":[0,0,255,255]},{"platform":"Compose","path":"androidx.compose.foundation.style.StyleStateKt.triStateToggleOn","value":"$undefined","problem":"androidx.compose.foundation.style.StyleStateKt.triStateToggleOn is code of the app, and the facts do not include the properties it sets"}]
+
+[{"platform":"Compose","path":"androidx.compose.foundation.style.AppearanceScope.background","value":[0,0,255,255]},{"platform":"Compose","path":"androidx.compose.foundation.style.StyleStateScope.state"}]
+[{"platform":"Compose","value":true}]
+ok [{"platform":"Compose","path":"androidx.compose.foundation.style.AppearanceScope.background","value":[0,0,255,255]},{"platform":"Compose","path":"androidx.compose.foundation.style.StyleStateScope.state","value":"$undefined","problem":"androidx.compose.foundation.style.StyleStateScope.state is code of the app, and the facts do not include the properties it sets"}]
+
+[{"platform":"Compose","path":"androidx.compose.foundation.style.AppearanceScope.background","value":[0,0,255,255]},{"platform":"Compose","path":"androidx.compose.foundation.style.StyleStateScope.state","value":{"facts":[{"path":"androidx.compose.foundation.style.AppearanceScope.background","value":[255,0,0,255]}]}}]
+[{"platform":"Compose","path":"androidx.compose.foundation.style.StyleState.triStateToggle","value":"androidx.compose.ui.state.ToggleableState.On"}]
+ok [{"platform":"Compose","path":"androidx.compose.foundation.style.AppearanceScope.background","value":[0,0,255,255]},{"platform":"Compose","path":"androidx.compose.foundation.style.StyleStateScope.state","value":"$undefined","problem":"The block holds in one state, and its facts do not include the key of the state"}]
+
+[{"platform":"Flutter","path":"painting.BoxDecoration.color","value":{"api":"cupertino.CupertinoDynamicColor","args":{"color":{"value":[0,20,30,255]},"darkColor":{"value":[10,20,30,255]},"highContrastColor":{"value":[20,20,30,255]},"darkHighContrastColor":{"value":[30,20,30,255]},"elevatedColor":{"value":[40,20,30,255]},"darkElevatedColor":{"value":[50,20,30,255]},"highContrastElevatedColor":{"value":[60,20,30,255]},"darkHighContrastElevatedColor":{"value":[70,20,30,255]}}}}]
+[{"platform":"Flutter","path":"cupertino.CupertinoThemeData.brightness","value":{}},{"platform":"Flutter","path":"widgets.MediaQueryData.highContrast","value":false},{"platform":"Flutter","path":"cupertino.CupertinoUserInterfaceLevel.data","value":"base"}]
+ok [{"platform":"Flutter","path":"painting.BoxDecoration.color","value":[0,20,30,255]}]
+
+[{"platform":"Flutter","path":"painting.BoxDecoration.color","value":{"api":"cupertino.CupertinoDynamicColor","args":[]}}]
+[{"platform":"Flutter","path":"cupertino.CupertinoThemeData.brightness","value":"light"},{"platform":"Flutter","path":"widgets.MediaQueryData.highContrast","value":true},{"platform":"Flutter","path":"cupertino.CupertinoUserInterfaceLevel.data","value":"base"}]
+ok [{"platform":"Flutter","path":"painting.BoxDecoration.color","value":"$undefined","problem":"The color has no member for the light appearance"}]
+
+[{"platform":"Flutter","path":"painting.BoxDecoration.color","value":{"api":"material.MaterialAccentColor.shade400","args":[]}}]
+[]
+ok [{"platform":"Flutter","path":"painting.BoxDecoration.color","value":"$undefined","problem":"The swatch has no shade 400"}]
+
+[{"platform":"Flutter","path":"painting.TextStyle.color","value":{"api":"dart:ui.SystemColorPalette.accentColorText"}}]
+[{"platform":"Flutter","path":"dart:ui.SystemColorPalette.accentColorText","value":[1,2,3,255]}]
+ok [{"platform":"Flutter","path":"painting.TextStyle.color","value":[1,2,3,255]}]
+
+[{"platform":"Flutter","path":"painting.TextStyle.color","value":{"api":"dart:ui.SystemColorPalette.grayText"}}]
+[]
+ok [{"platform":"Flutter","path":"painting.TextStyle.color","value":"$undefined","problem":"It depends on the colors of the system, and the facts around the element do not include dart:ui.SystemColorPalette.grayText"}]
+
+[{"platform":"Flutter","path":"widgets.Opacity.opacity","value":{"api":"animation.Tween","args":{"begin":0.2,"end":1}}}]
+[{"platform":"Flutter","path":"animation.Animation.value","value":0.25}]
+ok [{"platform":"Flutter","path":"widgets.Opacity.opacity","value":0.4}]
+
+[{"platform":"Flutter","path":"widgets.Opacity.opacity","value":{"api":"animation.Tween","args":{"begin":0.2,"end":1}}}]
+[]
+ok [{"platform":"Flutter","path":"widgets.Opacity.opacity","value":"$undefined","problem":"It depends on how far the animation is, and the facts around the element do not include animation.Animation.value"}]
+
+[{"platform":"Flutter","path":"painting.BoxDecoration.color","value":{"api":"material.ColorScheme.shadow"}}]
+[]
+ok [{"platform":"Flutter","path":"painting.BoxDecoration.color","value":"$undefined","problem":"It depends on the theme of the app, and the facts around the element do not include material.ColorScheme.shadow"}]
