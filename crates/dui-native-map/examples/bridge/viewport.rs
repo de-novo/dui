@@ -33,14 +33,6 @@ fn number(v: Js, name: Js) -> Outcome {
         )))
     }
 }
-#[unsafe(no_mangle)]
-pub extern "C" fn viewport_number() -> u32 {
-    match number(Js(1), Js(2)) {
-        Ok(n) => n.0,
-        Err(e) => e.0,
-    }
-}
-
 fn dp(on: Js) -> Js {
     object([("unit", text("dp")), ("on", on)])
 }

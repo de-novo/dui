@@ -78,6 +78,12 @@ pub(super) fn last_name(v: Js) -> Js {
 pub(super) fn single(operation: Js, item: Js) -> Outcome {
     callback(operation, &[item])
 }
+pub(super) fn pair(operation: Js, first: Js, second: Js) -> Outcome {
+    callback(operation, &[first, second])
+}
+pub(super) fn triple(operation: Js, first: Js, second: Js, third: Js) -> Outcome {
+    callback(operation, &[first, second, third])
+}
 /// Two texts as one, or the sum of two numbers.
 pub(super) fn add(a: Js, b: Js) -> Js {
     if is_number(a) && is_number(b) {
