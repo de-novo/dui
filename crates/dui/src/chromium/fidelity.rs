@@ -1,6 +1,6 @@
 //! Owns measuring how faithfully a run's HTML snapshots draw its screens.
 
-use super::{install::executable, render_back::Mismatch};
+use super::{executable, render_back::Mismatch};
 use dui_ports::RenderBackJob;
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};

@@ -5,12 +5,10 @@
 mod api_evidence;
 mod api_rules;
 mod auth_session;
-mod cdp;
 mod connection;
 mod fidelity;
 mod full_page;
 mod html_snapshot;
-mod install;
 mod keyboard;
 mod live_proxy;
 mod login;
@@ -58,8 +56,8 @@ mod transitions;
 mod visit;
 
 pub use connection::Browser;
+pub use dui_chromium::{executable, missing_detail, version_tag};
 pub(crate) use fidelity::snapshot_render_back;
-pub use install::{executable, missing_detail, version_tag};
 pub use login::capture_login_session;
 pub(crate) use render_back::render_back_in;
 pub(crate) use render_tree::render_tree;

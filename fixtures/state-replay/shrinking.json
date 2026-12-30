@@ -1,0 +1,15 @@
+{
+  "defaultState": "default",
+  "states": {
+    "default": {
+      "execution": {
+        "resources": {
+          "/items": { "status": 200, "body": [], "provenance": "synthetic catalog" }
+        },
+        "variants": [
+          { "kind": "response", "path": "/items", "response": { "status": 503, "body": [] } }
+        ]
+      }
+    }
+  }
+}
