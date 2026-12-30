@@ -63,7 +63,7 @@ pub(crate) fn support(values: &Values, property: &str) -> Option<Result<(), &'st
 }
 
 /// The font properties an issue of the legacy reader can name. The layout decides them.
-const LAYOUT_DECIDES: [&str; 8] = [
+const LAYOUT_DECIDES: [&str; 6] = [
     "fontSize",
     "letterSpacing",
     "wordSpacing",
