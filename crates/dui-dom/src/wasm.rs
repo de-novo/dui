@@ -530,6 +530,23 @@ extern "C" fn tell(target: u32) {
     let tell = || events::fire(target, "Event", &text(0)?, false, false, &[]);
     answer(tell().map(Value::from));
 }
+/// Slot 0 contains the linked sheet. Ask the same resource interceptor for its imports.
+#[unsafe(no_mangle)]
+extern "C" fn sheet_imports() {
+    answer(text(0).map(|css| Value::Texts(crate::sheet::imports(&css))));
+}
+/// Slot 0 contains an absolute address that failed in this document.
+#[unsafe(no_mangle)]
+extern "C" fn failed_import() {
+    answer(text(0).map(|url| {
+        dom(|dom| {
+            if dom.styles.failed_imports.insert(url) {
+                dom.version += 1;
+            }
+        });
+        Value::Undefined
+    }));
+}
 /// The sheet of a link came with the text in slot 0, or it failed and there is none.
 #[unsafe(no_mangle)]
 extern "C" fn sheet_came(link: u32) {

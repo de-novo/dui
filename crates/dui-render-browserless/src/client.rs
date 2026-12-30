@@ -51,7 +51,7 @@ pub(crate) fn worker_command(
 ) -> Command {
     // `rust-dom suites` counts the tests whose output has this line.
     #[cfg(rust_dom)]
-    println!("a page runs on the Rust DOM");
+    eprintln!("a page runs on the Rust DOM");
     let mut command = Command::new(resolve_program(node));
     command
         .arg("--experimental-vm-modules")
