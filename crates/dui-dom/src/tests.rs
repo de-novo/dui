@@ -258,6 +258,57 @@ fn a_prevented_click_leaves_a_box_as_it_was() {
 }
 
 #[test]
+fn an_observer_of_the_worker_hears_only_between_its_start_and_its_end() {
+    start("<p><i><b></b></i></p>");
+    let [p, i, b] = ["p", "i", "b"].map(query);
+    let [own, other] = [70, 71].map(|run| new("MutationObserver", &[Value::Held(run)]));
+    observers::own(own).expect("an observer");
+    let all = Value::Undefined;
+    let watch = || observers::watch(own, crate::DOCUMENT, 1 | 2 | 4 | 8, &all).expect("options");
+    let heard = || {
+        let heard = observers::heard(own).expect("an observer of the worker");
+        let end = heard
+            .iter()
+            .map(|record| (record[1].clone(), record[4].clone()));
+        end.collect::<Vec<_>>()
+    };
+    let name = |id: u32, name: &str| (Value::Object(id), Value::from(name));
+    call(other, "observe", &[Value::Object(p), Value::Held(OPTIONS)]).expect("options");
+    set(b, "id", "before".into());
+    watch();
+    set(b, "id", "inside".into());
+    call(i, "remove", &[]).expect("a removal");
+    set(b, "title", "in a removed tree".into());
+    let removal = (Value::Object(p), Value::Null);
+    assert_eq!(heard(), [name(b, "id"), removal, name(b, "title")]);
+    set(b, "lang", "nobody takes it".into());
+    call(own, "disconnect", &[]).expect("an end");
+    set(p, "id", "between".into());
+    assert_eq!(heard(), []);
+    // The tree that was removed the last time is not in the document.
+    watch();
+    set(b, "id", "removed before".into());
+    set(p, "id", "inside".into());
+    assert_eq!(heard(), [name(p, "id")]);
+    // Two starts are one.
+    watch();
+    set(p, "id", "once".into());
+    assert_eq!(heard(), [name(p, "id")]);
+    let page = call(other, "takeRecords", &[]).expect("records");
+    assert!(matches!(page, Value::Objects(all) if all.len() == 1));
+    // Only some attributes, and nothing below.
+    let names = Value::Texts(vec!["id".into()]);
+    observers::watch(own, p, 1 | 16, &names).expect("options");
+    call(own, "disconnect", &[]).expect("an end");
+    observers::watch(own, p, 1 | 16, &names).expect("options");
+    for (node, attribute) in [(p, "title"), (p, "id"), (b, "id")] {
+        set(node, attribute, "some".into());
+    }
+    assert_eq!(heard(), [name(p, "id")]);
+    observers::watch(own, p, 8, &all).expect_err("nothing to observe");
+}
+
+#[test]
 fn observers_of_the_worker_wait_apart_from_those_of_the_page() {
     start("");
     let body = query("body");

@@ -511,6 +511,11 @@ extern "C" fn notify(own: bool) {
 extern "C" fn own_observer(id: u32) {
     answer(observers::own(id));
 }
+/// Slot 0 has the names of the attributes, or nothing. See `observers::watch`.
+#[unsafe(no_mangle)]
+extern "C" fn watch(id: u32, target: u32, flags: u32) {
+    answer(read(0).and_then(|names| observers::watch(id, target, flags, &names)));
+}
 thread_local! {
     static HEARD: RefCell<std::vec::IntoIter<[Value; 7]>> = RefCell::default();
 }
