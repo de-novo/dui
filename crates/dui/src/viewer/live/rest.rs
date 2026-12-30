@@ -178,10 +178,8 @@ fn take_answers(state: &mut LiveState, shown: &str, answers: ServedAnswers, word
     // What a screen loaded since the last look was asked for the first time now.
     let found_news = differs(&state.answers, &answers.now);
     let news = state.turns.news();
-    let answers = state.turns.answers();
-    state
-        .screens
-        .try_again(shown, news, answers, state.revision);
+    let given = state.turns.answers();
+    state.screens.try_again(shown, news, given, state.revision);
     state.screens.compare(shown, &answers, state.revision);
     state.answers = answers.now;
     found_news
