@@ -3,18 +3,47 @@ name: GPUI renderer adapter
 on:
   pull_request:
     paths:
+      # The adapter is a workspace of its own with its own Cargo.lock. These are its files, the
+      # crates it depends on, and what they and its tests read.
       - "adapters/render-gpui/**"
-      - "crates/dui-layout/**"
+      - "adapters/render-web/fixtures/cell-fonts/**"
       - "crates/dui-core/**"
-      - "Cargo.lock"
+      - "crates/dui-layout/**"
+      - "fixtures/mesh-gradients/**"
+      - "fixtures/native-core-image/**"
+      - "fixtures/native-corners/**"
+      - "fixtures/native-glass/**"
+      - "fixtures/native-materials/**"
+      - "fixtures/native-motion/**"
+      - "rules/control-parts.v1.json"
+      - "rules/controls/**"
+      - "rules/input/native.v1.json"
+      - "rules/served-content-types.v1.json"
+      - "rules/text/**"
+      - "schemas/source-model.v1.schema.json"
+      - "Cargo.toml"
       - ".github/workflows/render-gpui.yml"
   push:
     branches: [main]
     paths:
+      # Same inputs as pull_request.
       - "adapters/render-gpui/**"
-      - "crates/dui-layout/**"
+      - "adapters/render-web/fixtures/cell-fonts/**"
       - "crates/dui-core/**"
-      - "Cargo.lock"
+      - "crates/dui-layout/**"
+      - "fixtures/mesh-gradients/**"
+      - "fixtures/native-core-image/**"
+      - "fixtures/native-corners/**"
+      - "fixtures/native-glass/**"
+      - "fixtures/native-materials/**"
+      - "fixtures/native-motion/**"
+      - "rules/control-parts.v1.json"
+      - "rules/controls/**"
+      - "rules/input/native.v1.json"
+      - "rules/served-content-types.v1.json"
+      - "rules/text/**"
+      - "schemas/source-model.v1.schema.json"
+      - "Cargo.toml"
       - ".github/workflows/render-gpui.yml"
   workflow_dispatch:
 
@@ -22,9 +51,10 @@ permissions:
   contents: read
 
 concurrency:
-  # A new commit on the same pull request cancels the superseded run. Push, tag and manual runs
-  # get their own group (the run id), so they are never cancelled or queued behind another run.
-  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  # A new commit on the same pull request cancels the superseded run. On main the running commit
+  # finishes and only the newest waiting push is kept, so main always reaches a result.
+  # Each manual run has its own group.
+  group: ${{ github.workflow }}-${{ github.event_name == 'workflow_dispatch' && github.run_id || github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
