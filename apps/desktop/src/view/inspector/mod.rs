@@ -139,7 +139,7 @@ impl DuiDesktopView {
         let p = self.pal();
         let width = self.card_viewport_width(screen);
         let height = crate::layout::viewport_height(width);
-        let CardModel::Painted(painted) = self.model_card(run, screen, width, height) else {
+        let Ok(CardModel::Painted(painted)) = self.model_card(run, screen, width, height) else {
             return None;
         };
         let title = i18n::strings(self.lang).may_be_incomplete;
