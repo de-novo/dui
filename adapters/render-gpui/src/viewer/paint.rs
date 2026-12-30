@@ -389,7 +389,8 @@ impl Viewer {
     }
 
     pub(super) fn paint(&self, window: &mut Window, cx: &mut App) {
-        crate::raster::release(window);
+        crate::begin_frame(window);
+        crate::shared::downsample::on_map(self.rest.rests());
         let colors = Palette::new(self.dark());
         let mut rects = vec![None; self.archive.cards.len()];
         let rect_at = self.card_rects();
