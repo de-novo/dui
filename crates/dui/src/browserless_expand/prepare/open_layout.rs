@@ -12,6 +12,7 @@ use crate::archive_text::FontSession;
 use dui_core::source_model::SourceModel;
 use dui_expand::ExpandOptions;
 use dui_ports::OpenLayout;
+use dui_render_browserless::{MORE_TEXTS, is_further_text};
 use serde_json::{Value, json};
 use std::{
     cell::Cell,
@@ -78,6 +79,8 @@ pub(super) struct Work<'a> {
     replies: LiveReplies,
     spent: Duration,
     layouts: u32,
+    /// Further texts in pages that were laid out. They have a limit of their own.
+    texts: usize,
     refused: Option<&'static str>,
 }
 
@@ -89,15 +92,21 @@ impl<'a> Work<'a> {
             replies: LiveReplies::new(),
             spent: Duration::ZERO,
             layouts: 0,
+            texts: 0,
             refused: None,
         }
     }
 
-    /// Why no further layout may begin.
-    fn limit(&self, cancelled: bool) -> Option<&'static str> {
+    /// Why no further layout, or further text in a page that is laid out, may begin.
+    fn limit(&self, cancelled: bool, is_text: bool) -> Option<&'static str> {
+        let is_full = if is_text {
+            self.texts >= MORE_TEXTS
+        } else {
+            self.layouts >= LAYOUTS
+        };
         if cancelled {
             Some("cancelled")
-        } else if self.layouts >= LAYOUTS {
+        } else if is_full {
             Some("layout-limit")
         } else if self.spent >= TIME {
             Some("time-limit")
@@ -114,6 +123,7 @@ impl OpenLayout for OpenDocument<'_> {
         work.replies = LiveReplies::new();
         work.spent = Duration::ZERO;
         work.layouts = 0;
+        work.texts = 0;
         work.refused = None;
     }
 
@@ -121,7 +131,9 @@ impl OpenLayout for OpenDocument<'_> {
         if let Some(repeated) = self.repeated.get_mut() {
             return repeated.known(snapshot);
         }
-        if let Some(limit) = self.work.limit(self.context.is_cancelled()) {
+        let bytes = serde_json::to_vec(snapshot).map_or(usize::MAX, |bytes| bytes.len());
+        let is_text = is_further_text(snapshot, bytes);
+        if let Some(limit) = self.work.limit(self.context.is_cancelled(), is_text) {
             self.work.refused = Some(limit);
             return None;
         }
@@ -152,7 +164,11 @@ impl OpenLayout for OpenDocument<'_> {
             reply_paths: &paths,
         }
         .answer(snapshot);
-        work.layouts += 1;
+        if is_text {
+            work.texts += 1;
+        } else {
+            work.layouts += 1;
+        }
         work.spent += since.elapsed();
         answer
     }
@@ -178,12 +194,17 @@ mod tests {
     #[test]
     fn the_layouts_of_one_message_are_limited_in_number_and_time() {
         let mut work = Work::new(Path::new("/model"));
-        assert_eq!(work.limit(false), None);
-        assert_eq!(work.limit(true), Some("cancelled"));
+        assert_eq!(work.limit(false, false), None);
+        assert_eq!(work.limit(true, false), Some("cancelled"));
         work.spent = TIME;
-        assert_eq!(work.limit(false), Some("time-limit"));
+        assert_eq!(work.limit(false, false), Some("time-limit"));
+        assert_eq!(work.limit(false, true), Some("time-limit"));
         work.layouts = LAYOUTS;
-        assert_eq!(work.limit(false), Some("layout-limit"));
+        assert_eq!(work.limit(false, false), Some("layout-limit"));
+        work.spent = Duration::ZERO;
+        assert_eq!(work.limit(false, true), None, "it needs no layout");
+        work.texts = MORE_TEXTS;
+        assert_eq!(work.limit(false, true), Some("layout-limit"));
     }
 
     #[test]

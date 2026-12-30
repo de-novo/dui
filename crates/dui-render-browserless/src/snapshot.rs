@@ -46,6 +46,15 @@ pub(crate) fn reply(
     to_worker.flush()
 }
 
+/// Whether a request of `bytes` asks only for one more text in a page that is laid out already.
+/// Such ones have a limit of their own, [`MORE_TEXTS`]. A larger one counts as a page.
+pub fn is_further_text(request: &Value, bytes: usize) -> bool {
+    bytes <= wire::TEXT && request["sameTextPage"].is_string()
+}
+
+/// How many further texts one run may ask for.
+pub const MORE_TEXTS: usize = wire::TEXTS;
+
 /// Why a run got no more layouts, as an open page names it too.
 pub(crate) const LAYOUT_LIMIT: &str = "layout-limit";
 
@@ -93,18 +102,24 @@ pub(crate) fn snapshot_exchange(
     // Count a compact, uncompressed rectangle as half a frame. Even
     // with twelve of them there is room for a full observer delivery.
     let mut units = wire::BUDGET;
-    for _ in 0..wire::MAX_FRAMES {
-        if header[0] != 0 {
-            break;
-        }
+    let mut pages = wire::MAX_FRAMES;
+    let mut texts = MORE_TEXTS;
+    let more = |left: usize, taken: usize| left.checked_sub(taken).ok_or(ErrorKind::QuotaExceeded);
+    while header[0] == 0 {
         let request = request(&mut from_worker, u32::from_be_bytes(header))?;
         let snapshot = decode_snapshot(&request);
+        let is_text = snapshot
+            .as_ref()
+            .is_some_and(|snapshot| is_further_text(snapshot, request.len()));
         let compact = request.len() <= wire::COMPACT
             && request.first() != Some(&0)
             && snapshot.as_ref().is_some_and(|s| s["rectangle"] == true);
-        units = units
-            .checked_sub(if compact { 1 } else { 2 })
-            .ok_or(ErrorKind::QuotaExceeded)?;
+        if is_text {
+            texts = more(texts, 1)?;
+        } else {
+            pages = more(pages, 1)?;
+            units = more(units, if compact { 1 } else { 2 })?;
+        }
         let answer = snapshot.and_then(|snapshot| measure(&snapshot));
         reply(&mut to_worker, answer.as_ref())?;
         // A clean close has no next byte. A partial header is a truncated frame.
@@ -113,9 +128,6 @@ pub(crate) fn snapshot_exchange(
             Err(err) if err.kind() == ErrorKind::UnexpectedEof => return Ok(output),
             Err(err) => return Err(err),
         }
-    }
-    if header[0] == 0 {
-        return Err(std::io::Error::from(ErrorKind::QuotaExceeded));
     }
     output.extend_from_slice(&header);
     drop(to_worker);

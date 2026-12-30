@@ -165,16 +165,12 @@ read('ab');
 }
 
 #[test]
-fn one_off_positioned_text_stays_on_ordinary_feedback() {
-    let report = transient_text_report("read('single');");
+fn a_positioned_text_read_once_has_its_size_at_the_read() {
+    let report = transient_text_report("read('a');");
     let read = &report["measurementReads"]["reads"][0];
     assert_eq!(read["status"], "known", "{read}");
-    assert!(read.get("readTime").is_none());
-    assert!(
-        report["measurementReads"]["lookups"][0]
-            .get("textRun")
-            .is_none()
-    );
+    assert_eq!(read["answer"]["width"], 5.439, "{read}");
+    assert_eq!(read["readTime"], true, "{read}");
 }
 
 #[test]
@@ -284,6 +280,20 @@ fn a_text_has_the_same_size_as_the_first_one_of_its_page_and_as_a_further_one() 
     let further = rectangle_widths(&after_the_box("read('a'); read('abcd'); read('ab');"));
     assert_eq!(first, [240.0, 11.055, 21.929, 5.439]);
     assert_eq!(further, [240.0, 5.439, 21.929, 11.055]);
+}
+
+#[test]
+fn a_chart_can_ask_for_many_texts_in_one_run() {
+    // Pages have a limit of 13. The first text belongs to its page, and 256 others may follow.
+    for (count, extra_rounds) in [(40, 0), (257, 0), (300, 1)] {
+        let script = format!("for (let i = 0; i < {count}; i += 1) read('t' + i);");
+        let report = after_the_box(&script);
+        let widths = rectangle_widths(&report);
+        assert_eq!(widths.len(), count + 1);
+        assert!(widths.iter().all(|width| *width > 0.0), "{widths:?}");
+        let expected = round_count(&after_the_box("")) + extra_rounds;
+        assert_eq!(round_count(&report), expected, "{count}");
+    }
 }
 
 #[test]

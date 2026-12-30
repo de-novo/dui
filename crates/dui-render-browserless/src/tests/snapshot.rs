@@ -165,6 +165,41 @@ fn exact_request_and_reply_caps_work_in_short_reads_and_writes() {
 }
 
 #[test]
+fn further_texts_have_a_limit_beside_the_one_of_pages() {
+    let frame = |body: &str| {
+        let length = u32::try_from(body.len()).expect("length");
+        [&length.to_be_bytes()[..], body.as_bytes()].concat()
+    };
+    let text = |size: usize| {
+        let body = r#"{"rectangle":true,"sameTextPage":"page"}"#;
+        frame(&format!("{body:size$}"))
+    };
+    let page = frame(r#"{"rectangle":true}"#);
+    let small = text(4_096);
+    let large = text(4_097);
+    let answered = |parts: &[(&[u8], usize)]| {
+        let mut input: Vec<u8> = parts
+            .iter()
+            .flat_map(|(part, count)| part.repeat(*count))
+            .collect();
+        input.extend_from_slice(b"{}");
+        let mut answers = 0;
+        let exchanged = answer_worker(input.as_slice(), Vec::new(), &mut |_| {
+            answers += 1;
+            None
+        });
+        (answers, exchanged.refused)
+    };
+    assert_eq!(answered(&[(&page, 13), (&small, 256)]), (269, None));
+    assert_eq!(answered(&[(&small, 257)]), (256, Some(LAYOUT_LIMIT)));
+    assert_eq!(
+        answered(&[(&small, 40), (&page, 14)]),
+        (53, Some(LAYOUT_LIMIT))
+    );
+    assert_eq!(answered(&[(&large, 14)]), (13, Some(LAYOUT_LIMIT)));
+}
+
+#[test]
 fn only_too_many_requests_are_named_as_the_layout_limit() {
     let line = br#"{"settled":true}"#;
     for (count, tail, refused) in [
