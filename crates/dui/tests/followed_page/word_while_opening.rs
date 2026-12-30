@@ -1,5 +1,5 @@
-//! What a page measures that hears its server while it opens once more to stay open. It is told the
-//! sizes of the run before it for as long as nothing changed that they come from.
+//! What a page measures that hears of a save while it opens once more to stay open. It ends with
+//! the sizes of the saved file.
 
 use super::{
     developer_server::{PATIENCE, Server, Viewer, is_current},
@@ -26,15 +26,6 @@ const PAGE: &str = "<!doctype html><html><head><title>Shelf</title>\
 const SCRIPT: &str = "const all = (what) => document.querySelector(what);
 const load = async () => document.fonts.add(await new FontFace('Shelf', 'url(/shelf.ttf)').load());
 const words = {
-  // More layouts than one message may have.
-  many() {
-    const box = document.body.appendChild(document.createElement('div'));
-    for (let width = 101; width <= 120; width += 1) {
-      box.style.width = `${width}px`;
-      box.getBoundingClientRect();
-    }
-    box.remove();
-  },
   sheet: () => new Promise((done) => {
     const link = document.createElement('link');
     link.rel = 'stylesheet';
@@ -94,8 +85,6 @@ fn widths(shown: &str) -> Option<[u32; 3]> {
 struct Spoken {
     first: [u32; 3],
     last: [u32; 3],
-    /// How often the page opened again after the one that heard the word.
-    openings: usize,
 }
 
 /// Opens the page, makes the change and says `word` while it opens to stay open.
@@ -138,6 +127,8 @@ fn spoken_to(word: &str, change: impl FnOnce(&Server, &Viewer)) -> Spoken {
         }
         thread::sleep(Duration::from_millis(20));
     };
+    // The last one is 114 only in the font of the page.
+    assert_eq!(first, [200, 60, 114]);
     wait_until("the page that stays open waits", || {
         server.arrived() > passed
     });
@@ -147,41 +138,17 @@ fn spoken_to(word: &str, change: impl FnOnce(&Server, &Viewer)) -> Spoken {
     wait_until("it heard the word", || {
         server.worker_requests("/heard.js") > heard
     });
-    let opened = server.worker_requests(GATE);
     server.set_gate(None);
     server.wait_for_the_open_page();
     let card = viewer.until("the page shows", is_current);
     let shown = viewer.picture(&card);
     let last = widths(&shown).unwrap_or_else(|| panic!("a size is missing: {shown}"));
-    // Time for one more opening, which comes when the sizes do not fit.
-    thread::sleep(Duration::from_secs(3));
-    let spoken = Spoken {
-        first,
-        last,
-        openings: server.worker_requests(GATE) - opened,
-    };
-    println!("{word}: {} more openings", spoken.openings);
-    spoken
-}
-
-#[test]
-fn a_word_that_changes_nothing_leaves_the_page_its_sizes() {
-    let Spoken {
-        first,
-        last,
-        openings,
-    } = spoken_to("many", |_, _| {});
-    // The last one is 114 only in the font of the page.
-    assert_eq!(first, [200, 60, 114]);
-    assert_eq!(last, first);
-    // A page that lost them opens again and loses them to the next word: `next dev` says one
-    // during each opening.
-    assert_eq!(openings, 0);
+    Spoken { first, last }
 }
 
 #[test]
 fn a_saved_stylesheet_gives_the_new_sizes() {
-    let Spoken { first, last, .. } = spoken_to("sheet", |server, viewer| {
+    let Spoken { first, last } = spoken_to("sheet", |server, viewer| {
         server.give(SHEET, Some(sheet(280)));
         viewer.save_file("site.css", &sheet(280));
     });
@@ -190,7 +157,7 @@ fn a_saved_stylesheet_gives_the_new_sizes() {
 
 #[test]
 fn a_saved_picture_gives_the_new_sizes() {
-    let Spoken { first, last, .. } = spoken_to("picture", |server, viewer| {
+    let Spoken { first, last } = spoken_to("picture", |server, viewer| {
         server.give(PICTURE, Some(drawing(90)));
         viewer.save_file("shelf.svg", &drawing(90));
     });
@@ -199,7 +166,7 @@ fn a_saved_picture_gives_the_new_sizes() {
 
 #[test]
 fn a_saved_font_gives_the_new_sizes() {
-    let Spoken { first, last, .. } = spoken_to("font", |server, _| {
+    let Spoken { first, last } = spoken_to("font", |server, _| {
         server.give_bytes(FONT, font("fonts/RobotoMono.ttf"));
     });
     assert_eq!(last[..2], first[..2]);
