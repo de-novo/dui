@@ -21,7 +21,7 @@ Node 平台工具使用 `dui-native-map` 的 WebAssembly 构建。只需安装�
 ```sh
 rustup target add wasm32-unknown-unknown
 npm run build:native-map
-node scripts/platforms/native-samples.mjs --write
+cargo run --locked -p dui-native-map --example native-input-coverage -- --write
 npm run support:matrix -- --check
 python3 scripts/platforms/snapshot.py target/sdk-inputs
 python3 scripts/platforms/catalog.py target/sdk-inputs target/platforms
