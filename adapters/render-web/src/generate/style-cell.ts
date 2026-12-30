@@ -105,7 +105,7 @@ export function mappingFor(property: string): string {
   return (
     custom[property] ??
     cellRow(property)?.mapping ??
-    `CSS property mapping implemented by adapters/render-web/src/browser/ for ${property}`
+    `dui's own picture of ${property} is compared with the CSS of the reference page in Chrome by \`gpui-pictures cells\``
   );
 }
 
