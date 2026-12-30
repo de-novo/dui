@@ -54,6 +54,7 @@ export function installDialogClose() {
           this.dispatchEvent(closingToggle('toggle'));
         }, dialogTask));
         this.removeAttribute('open');
+        dom.markModal?.(this, false);
         if (value !== undefined) this.returnValue = value;
         enqueueVirtualTask(() => this.dispatchEvent(new window.Event('close')), dialogTask);
       },
@@ -97,6 +98,8 @@ export function mappedDialogActivation(binding) {
         previous = doc.activeElement;
         this.open = true;
         rules.dui_dialog_opened();
+        // Only the DOM in Rust answers `:modal`.
+        dom.markModal?.(this, true);
         (this.querySelector('[autofocus]') ?? this.querySelector(focusable) ?? this).focus();
       },
     });

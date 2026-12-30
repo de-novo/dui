@@ -954,11 +954,7 @@ export interface Rules {
   dui_post_origin(target: number, valid: boolean, same: boolean): number;
   dui_post_target(single: number): number;
   dui_post_transfers(iterable: boolean, dictionary: boolean): number;
-  dui_priority_change(old: number, next: number, busy: boolean, dependent: boolean): number;
-  dui_priority_label(): number;
   dui_priority_left(left: number, conditional: boolean): number;
-  dui_priority_rank(priority: number, continuation: boolean): number;
-  dui_priority_source(explicit: number, live: boolean): number;
   dui_probe_next(completed: number, event: number): number;
   dui_query_error(
     object: boolean,
@@ -1148,8 +1144,6 @@ export interface Rules {
   dui_resource_snapshot(): number;
   dui_response_kind(cross: boolean, no_cors: boolean): number;
   dui_rest(count: number, settled: number, horizon: number): number;
-  dui_scheduler_delay_valid(delay: number): number;
-  dui_scheduler_step(stage: number, delay: number, abort: boolean): number;
   dui_script_mime(classic: boolean, no_module: boolean): number;
   dui_scroll_aligned(flow: boolean, identical: boolean, lookups: boolean, aligned: boolean): number;
   dui_scroll_alignment(
@@ -1363,7 +1357,6 @@ export interface Rules {
   dui_task_mutation(live: boolean, current: boolean): number;
   dui_task_observing(): number;
   dui_task_pending(): number;
-  dui_task_priority(id: number, priority: number): void;
   dui_task_remove(id: number): void;
   dui_task_repeat(): number;
   dui_task_report(): number;

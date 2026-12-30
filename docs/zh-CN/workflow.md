@@ -233,6 +233,8 @@ flowchart LR
 
 **适用的检查** — [架构 §6.2](../en/architecture.md#62-automated-checks-ci-fails-on-any-violation) 中的 CI 检查：工作区 lint、核心纯度、`npm run check:deps`、`npm run check:licenses`、`npm run support:matrix -- --check` 是否最新、fixture。crate 源码、Cargo 清单或 Rust 构建和测试读取的其他输入变化时，`Rust workspace tests` 工作流会运行 `cargo test --locked --workspace`；它覆盖被修改 crate 的测试和 `insta` 快照，包括 `dui` 的每个集成测试目标。仅文档的 PR 不需要 CI；作者确认链接有效、三种语言结构一致（见下）。检查失败时修代码，绝不放宽检查。
 
+**草稿 PR 只运行部分检查**。草稿状态下，`Source style` 只运行 `style-source`，`Rust workspace tests` 只测试改动的 crate，且不含 `browserless_expand_cli`。取消草稿后会在同一提交上运行全部检查，因此准备好接受完整检查时应立即取消草稿。草稿没有名为 `cargo test --locked --workspace`、`style` 或 `render-web` 的检查。推送与取消草稿相隔仅几秒时，GitHub 可能会丢失该事件。如果这些名称没有出现，请将 PR 转为草稿后再取消草稿。
+
 **在本地比较 PR 捕获结果**。在干净的基准检出目录中构建 `dui`。在待比较的检出目录运行 `cargo run --locked -p dui-check --example pr-captures -- DUI BASE_DIR HEAD_DIR BASE_SHA HEAD_SHA`。依次传入基准可执行文件、两个检出目录的路径以及两个完整的提交 ID。显式执行此项验证时请设置 `DUI_CHROMIUM`。Rust 工具使用同一个可执行文件捕获两个版本，从 Git 索引中的文件构建 Workspace，并在各自独立的新主目录中核对归档。退出码 `0` 表示没有新增回归，`2` 表示无法判断，`5` 表示存在回归。仅在一侧存在的项目单独列出。使用 `cargo test --locked -p dui-check --example pr-captures` 运行离线用例。
 
 **PR 验证编辑（2026-12-12 决定，[#1041](https://github.com/de-novo/dui/issues/1041)）** — `.github/workflows/pr-verification.yml` 保留触发类型中的 `pull_request` `edited`、`permissions: contents: read` 以及单个不跳过的 `Compare base and head captures` 作业。GitHub 没有单独的基准分支变更触发器，且允许作者同时修改 `title`、`body` 和 `base`；移除 `edited` 会丢失基准分支变更覆盖，工作流级并发控制在作业条件之前生效，条件跳过的 `skipped` 作业会被视为通过并可能掩盖先前的失败，而且在 `contents: read` 权限下没有原子且无提权的方式能在并发运行、重试、基准分支前移和 fork PR 场景中证明并复用 `(PR, base ref, base SHA, head SHA, verifier)` 的权威结论。
@@ -267,6 +269,8 @@ flowchart LR
 1. 所有必需检查通过。
 2. 与 `main` 没有合并冲突。
 3. 没有未解决的评审阻碍。
+
+就第一条而言，`cargo test --locked --workspace`、`style` 和 `render-web` 必须在确切的 head 提交上各自为绿色。缺失、跳过或取消的检查不算通过，须重新运行。只有当 PR 没有改动任何会启动 `Rust workspace tests` 的文件时，`cargo test --locked --workspace` 才可以缺失。
 
 此时负责人（维护者或负责该仓库的代理）可以无需额外批准直接合并。一个 PR 一个目的。
 

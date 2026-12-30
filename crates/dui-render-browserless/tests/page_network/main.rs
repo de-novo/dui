@@ -4,6 +4,7 @@ use serde_json::{Value, json};
 use std::fs;
 use std::{path::Path, process::Command};
 mod fetch;
+#[cfg(unix)]
 mod served;
 mod shared;
 mod storage;

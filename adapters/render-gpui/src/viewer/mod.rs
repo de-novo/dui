@@ -107,6 +107,7 @@ pub fn builtin_showcase() -> Vec<ProjectBundle> {
             comments: None,
             writable_comments: false,
             follows_server: false,
+            cannot_follow: None,
             built_execution: false,
             glyph_fonts: false,
         },
@@ -148,6 +149,7 @@ pub fn builtin_showcase() -> Vec<ProjectBundle> {
             comments: Some("showcase/workspace/comments.json".into()),
             writable_comments: false,
             follows_server: false,
+            cannot_follow: None,
             built_execution: false,
             glyph_fonts: false,
         },
@@ -184,6 +186,7 @@ pub fn builtin_showcase() -> Vec<ProjectBundle> {
             comments: Some("showcase/dispatch/comments.json".into()),
             writable_comments: false,
             follows_server: false,
+            cannot_follow: None,
             built_execution: false,
             glyph_fonts: false,
         },
@@ -288,6 +291,8 @@ pub struct Viewer {
     live: live::LiveScreens,
     /// Whether the server's picture of a screen in view is on its way.
     live_awaited: bool,
+    /// Why the map may lack a screen or have one too many.
+    routes_note: Option<live::RoutesNote>,
 }
 
 impl Viewer {
@@ -313,6 +318,7 @@ impl Viewer {
                 comments: None,
                 writable_comments: false,
                 follows_server: false,
+                cannot_follow: None,
                 built_execution: false,
                 glyph_fonts: false,
             },
@@ -344,6 +350,7 @@ impl Viewer {
                     comments: None,
                     writable_comments: false,
                     follows_server: false,
+                    cannot_follow: None,
                     built_execution: false,
                     glyph_fonts: false,
                 },
@@ -413,6 +420,7 @@ impl Viewer {
             paint_failures: Default::default(),
             live: live::LiveScreens::default(),
             live_awaited: false,
+            routes_note: None,
         };
         viewer.restore_visit(window);
         viewer
@@ -920,6 +928,7 @@ impl Viewer {
         }
         self.active_project = index;
         self.live.clear();
+        self.routes_note = None;
         self.built_selection = self.built_selection.wrapping_add(1);
         self.loading_project = None;
         self.filter.clear();

@@ -34,7 +34,7 @@ mod stylesheet;
 mod tests;
 mod together;
 
-pub use cache::{MAX_CACHE_BYTES, cache_root, cached, cached_blob, store};
+pub use cache::{MAX_CACHE_BYTES, cache_root, cached, cached_blob, holds_blob, store, store_blob};
 pub use network::public_ip;
 pub use stylesheet::{FetchedStylesheet, StylesheetIntake, fetch_stylesheet};
 pub use together::{MAX_AT_ONCE, MAX_AT_ONCE_PER_HOST, Wanted, fetch_all};

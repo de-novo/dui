@@ -3,6 +3,7 @@ import { EventEmitter } from "node:events";
 import vm from "node:vm";
 import urls from "whatwg-url/webidl2js-wrapper.js";
 import wasm from "dui-dom.wasm";
+import { rules } from "../../browserless-execute/worker-rules.mts";
 import { createDocument } from "../objects.mts";
 import { current, open } from "./current.mts";
 import environment from "./environment.mts";
@@ -48,6 +49,7 @@ export class JSDOM {
       report: (error) => reportException(this.window, error),
       refused: end,
       collect,
+      later: (run) => hooks.later(run),
       activate(element, event) {
         const inner = implForWrapper(element);
         if (inner._activationBehavior) inner._activationBehavior(event);
@@ -70,6 +72,8 @@ export class JSDOM {
       traverse(delta) {
         implForWrapper(page.global.history)._window._sessionHistory.traverseByDelta(delta);
       },
+      scroll: (axis) => rules.dui_scroll_view(axis),
+      usedSize: (...args) => hooks.usedSize(...args),
       loseFocus: () => hooks.focusLost(),
       notImplemented: (what) => hooks.notImplemented(what),
     });
@@ -101,6 +105,11 @@ export class JSDOM {
   getInternalVMContext() {
     return this.#realm;
   }
+  /** The worker opened this dialog with `showModal`, or closed it. */
+  markModal(dialog: Element, modal: boolean) {
+    const page = current();
+    page.call("mark_modal", [page.handle(dialog)!, Number(modal)]);
+  }
   /** Where the parser found an element. None for one that the page made. */
   nodeLocation(node: Element) {
     const page = current();
@@ -118,7 +127,7 @@ export class JSDOM {
     const maker = page.handle(member("Document", "implementation", DOCUMENT))!;
     const other = page.handle(member("DOMImplementation", "createHTMLDocument", maker, ""))!;
     const template = page.handle(member("Document", "createElement", other, "template"))!;
-    member("Element", "innerHTML", template, markup);
+    member("Element", "innerHTML=", template, markup);
     return member("HTMLTemplateElement", "content", template) as DocumentFragment;
   }
 }
@@ -164,9 +173,14 @@ function loadStyleSheets(load: Load) {
     }
   };
   look();
-  const watch = page.member("MutationObserver", "", NOTHING, look);
-  page.call("own_observer", [page.handle(watch)!]);
+  const watch = page.member("MutationObserver", "", NOTHING, () => {
+    // What nobody takes stays, and keeps its nodes.
+    page.heard(handle);
+    look();
+  });
+  const handle = page.handle(watch)!;
+  page.call("own_observer", [handle]);
   const options = { childList: true, subtree: true, attributeFilter: ["href", "rel", "type"] };
   const document = page.object(DOCUMENT);
-  page.member("MutationObserver", "observe", page.handle(watch)!, document, options);
+  page.member("MutationObserver", "observe", handle, document, options);
 }
