@@ -172,13 +172,11 @@ fn kept_bytes_decide_on_both_sides_of_the_cap() {
 show('done');"
         )
     };
-    // The Rust DOM itself keeps about 12 MiB less than jsdom.
-    let (fits, exceeds) = if cfg!(rust_dom) { (92, 104) } else { (80, 92) };
     for _ in 0..2 {
-        let under = run_module(&kept(fits), 128, "");
+        let under = run_module(&kept(80), 128, "");
         assert_eq!(shown(&under), "done");
 
-        let over = run_module(&kept(exceeds), 128, "");
+        let over = run_module(&kept(92), 128, "");
         assert_eq!(over["failure"]["code"], "memory-cap-exceeded", "{over}");
         assert_eq!(over["failure"]["error"]["checkpoint"], "module-evaluated");
         assert!(collected_at(&over, "module-evaluated"));
