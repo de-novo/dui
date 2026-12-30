@@ -192,7 +192,7 @@ pub(crate) fn are_as_loaded(inputs: &ServedInputs) -> bool {
         return inputs.is_empty();
     };
     let wanted = inputs.keys().cloned().collect();
-    ask(&origin, wanted, |_, body| digest(&body)).as_ref() == Some(inputs)
+    ask(&origin, wanted, &at_once, |_, body| digest(&body)).as_ref() == Some(inputs)
 }
 
 /// What a newer state of the server means for a screen.
