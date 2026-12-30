@@ -115,6 +115,9 @@ fn a_definition_upgrades_the_parsed_elements_in_their_order() {
     let class = |name: &str| call(registry, "get", &[name.into()]).expect("an answer");
     assert_eq!(class("x-a"), Value::Held(CLASS));
     assert_eq!(class("x-b"), Value::Undefined);
+    let defined = |id: u32| call(id, "matches", &[":defined".into()]);
+    assert_eq!(defined(before), Ok(true.into()));
+    assert_eq!(defined(find("x-b")), Ok(false.into()));
 }
 
 #[test]

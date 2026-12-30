@@ -5,7 +5,7 @@
 use super::members::{Kind::*, Member};
 use super::tree::{Element, HTML};
 use super::value::{Answer, THROWN, Value};
-use super::{DOCUMENT, Dom, ELEMENTS, Object, dom, free::Names, host, illegal};
+use super::{DOCUMENT, Dom, ELEMENTS, dom, free::Names, host, illegal};
 use std::collections::{BTreeMap, VecDeque};
 
 /// These names belong to SVG and MathML.
