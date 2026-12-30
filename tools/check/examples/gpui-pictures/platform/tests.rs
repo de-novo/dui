@@ -52,3 +52,76 @@ fn picture([width, height]: [usize; 2], ground: Color, blocks: &[Block]) -> Imag
 fn json(text: &str) -> Result<Json> {
     super::json::parse(&text.replace('\'', "\""))
 }
+
+#[test]
+fn density_comes_only_from_recorded_screens() -> Result<()> {
+    use super::{
+        native::Native,
+        styles::{Styles, android_picture_density},
+    };
+    let data = super::json::read(&repo().join("rules/controls/measured/android-layouts.v1.json"))?;
+    let system = &data["system"];
+    let native = Native::new(repo());
+    let styles = Styles {
+        repo: repo(),
+        native: &native,
+        dimensions: super::dimensions,
+    };
+    let cases = &data["cases"];
+    for scale in [1., 2.] {
+        let density = android_picture_density(system, scale);
+        assert_eq!(density, Some(scale));
+        for name in ["layout.auto_size_step", "layout.auto_size_presets"] {
+            let case = &cases[name];
+            for scheme in ["light", "dark"] {
+                assert!(!case["scenes"][scheme].is_none());
+                let node = styles.android_tree(case, scheme, density)?;
+                assert!(
+                    node["unresolvedStyle"].is_none()
+                        || node["unresolvedStyle"] == Json::Arr(vec![])
+                );
+                let declarations = node["style"].items();
+                let get = |property: &str| {
+                    let mut matches = declarations.iter().filter(|d| d["property"].is(property));
+                    let d = matches.next().expect("missing style");
+                    assert!(matches.next().is_none() && d["when"].is_none());
+                    &d["value"]
+                };
+                assert!(get("glyphPlacement")["value"].is("pixel"));
+                if name == "layout.auto_size_step" {
+                    assert_eq!(
+                        get("textFitStep"),
+                        &obj! {"kind"=>"length","unit"=>"sp","value"=>7}
+                    );
+                } else {
+                    assert!(!declarations.iter().any(|d| d["property"].is("textFitStep")));
+                    assert!(get("textFitSizes")["value"].is(r#""12 17 40""#));
+                }
+            }
+        }
+    }
+    for (record, scale) in [
+        (Json::Absent, 2.),
+        (obj! {}, 1.),
+        (obj! {"scales"=>[2]}, 1.),
+        (system.clone(), 1.5),
+        (obj! {"scales"=>[3]}, 3.),
+    ] {
+        let density = android_picture_density(&record, scale);
+        assert_eq!(density, None);
+        let node = styles.android_tree(&cases["layout.auto_size_step"], "light", density)?;
+        assert!(
+            node["unresolvedStyle"]
+                .items()
+                .iter()
+                .any(|d| d["reason"].str().is_some_and(|s| s.contains("density")))
+        );
+        assert!(
+            !node["style"]
+                .items()
+                .iter()
+                .any(|d| d["property"].is("glyphPlacement"))
+        );
+    }
+    Ok(())
+}

@@ -19,7 +19,6 @@ import { decorationRows } from "./decoration.js";
 import { topLayerRows } from "./top-layer.js";
 import { lensRows } from "./lens.js";
 import { effectRows } from "./effects.js";
-import { frameRows } from "./frames.js";
 import { listImageRows } from "./list-images.js";
 import { textRows } from "./text.js";
 import { typesettingRows } from "./typesetting.js";
@@ -49,7 +48,6 @@ function build(): Map<string, CellRow> {
     decorationRows(),
     topLayerRows(),
     lensRows(),
-    frameRows(),
     listImageRows(),
   ]) {
     for (const [property, entry] of Object.entries(table)) {
