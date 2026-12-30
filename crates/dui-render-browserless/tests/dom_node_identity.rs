@@ -216,3 +216,32 @@ Object.defineProperties(offscreen, { nodeType: { value: 1 }, isConnected: { valu
     assert_eq!(canvases[1]["kind"], "offscreen-canvas");
     assert_eq!(canvases[1]["connected"], false);
 }
+
+#[test]
+fn a_text_comes_back_as_it_was_written() {
+    let result = execute(
+        "<p></p>",
+        r#"
+const p = document.querySelector("p");
+const long = "가나".repeat(400000);
+const texts = {
+  empty: "",
+  short: "a",
+  alone: "\uFEFFa\uD800b\uDC00",
+  border: "x".repeat(8191) + "\u{1F600}" + "y".repeat(8191),
+  long: "\uDC00" + "가나".repeat(9000) + "\uD83D",
+  "larger than the memory so far": long + long + long,
+};
+const text = p.appendChild(document.createTextNode("?"));
+const wrong = [];
+for (const [name, written] of Object.entries(texts)) {
+  text.data = written;
+  if (text.data !== written || p.textContent !== written) wrong.push(name);
+}
+p.title = "wrong: " + wrong;
+p.textContent = "";
+"#,
+    );
+    let p = &result["tree"]["children"][1]["children"][0];
+    assert_eq!(p["attributes"]["title"], "wrong: ");
+}

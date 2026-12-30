@@ -352,12 +352,9 @@ export function createDocument(compiled: WebAssembly.Module, realm: vm.Context, 
     return end;
   }
   function textAt(from: number, length: number) {
-    const text = new Uint16Array(rust.memory.buffer, rust.out() + from * 2, length);
-    let value = "";
-    for (let i = 0; i < length; i += 8192) {
-      value += String.fromCharCode(...text.subarray(i, i + 8192));
-    }
-    return value;
+    // Not a `TextDecoder`: it would replace a surrogate that stands alone.
+    const at = rust.out() + from * 2;
+    return Buffer.from(rust.memory.buffer, at, length * 2).toString("utf16le");
   }
   function read(slot = 0): any {
     start();
