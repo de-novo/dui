@@ -18,6 +18,7 @@ pub(super) fn card_report(
         "report": report,
         "unverified": card.unverified,
         "mayBeIncomplete": card.incomplete,
+        "madeUpAddress": card.made_up_address,
     })
 }
 

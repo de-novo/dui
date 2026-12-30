@@ -106,7 +106,7 @@ impl DuiDesktopView {
         let card = &painted.card;
         let shown_width = card.env.width.min(1280.0).min(self.stage_width());
         let scale = shown_width / card.env.width.max(1.0);
-        let badge = if painted.unverified.is_empty() && painted.incomplete.is_empty() {
+        let badge = if painted.badge(i18n::strings(self.lang)).is_none() {
             0.0
         } else {
             BADGE_ROOM

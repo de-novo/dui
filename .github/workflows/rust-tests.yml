@@ -2,6 +2,9 @@ name: Rust workspace tests
 
 on:
   pull_request:
+    # `ready_for_review`: a draft runs only a part of the checks, see `parts`. Leaving draft
+    # runs all of them on the same commit.
+    types: [opened, synchronize, reopened, ready_for_review]
     paths:
       # Rust crates plus every repository file their build scripts, include_str!/include_bytes!
       # or tests read: the browserless worker, rules, schemas, fixtures, stacks and npm inputs.
@@ -46,9 +49,15 @@ jobs:
       matrix:
         # Every test of the workspace is in one part: the slowest test binary, whose tests are
         # dealt out to three jobs, the other targets of its crate, and the other crates.
-        part: [browserless-expand 1/3, browserless-expand 2/3, browserless-expand 3/3, dui, libraries]
+        # A draft gets one job in their place. It tests only the crates that the draft changes.
+        part: ${{ fromJSON(github.event.pull_request.draft
+          && '["draft (changed crates only, no browserless-expand)"]'
+          || '["browserless-expand 1/3", "browserless-expand 2/3", "browserless-expand 3/3", "dui", "libraries"]') }}
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          # A draft compares the tested merge commit with its first parent, the base.
+          fetch-depth: ${{ github.event.pull_request.draft && 2 || 1 }}
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
           node-version: 26
@@ -87,6 +96,17 @@ jobs:
         env:
           PART: ${{ matrix.part }}
         run: |
+          dui_targets() { # Every test target of `dui` except browserless_expand_cli
+            # Named one by one from the files, so that a new test file is run here.
+            targets=(--bins)
+            for file in crates/dui/tests/*.rs crates/dui/tests/*/main.rs; do
+              name="${file#crates/dui/tests/}"
+              name="${name%/main.rs}"
+              name="${name%.rs}"
+              [ "$name" = browserless_expand_cli ] || targets+=(--test "$name")
+            done
+            cargo test --locked -p dui "${targets[@]}"
+          }
           case "$PART" in
             browserless-expand*)
               # Deal the binary's own list out in turn, so a new test always lands in one job
@@ -113,17 +133,35 @@ jobs:
               deal "$lists/others" "$(nproc)"
               exit "$failed" ;;
             dui)
-              # Named one by one from the files, so that a new test file is run here.
-              targets=(--bins)
-              for file in crates/dui/tests/*.rs crates/dui/tests/*/main.rs; do
-                name="${file#crates/dui/tests/}"
-                name="${name%/main.rs}"
-                name="${name%.rs}"
-                [ "$name" = browserless_expand_cli ] || targets+=(--test "$name")
-              done
-              cargo test --locked -p dui "${targets[@]}" ;;
+              dui_targets ;;
             libraries)
               cargo test --locked --workspace --exclude dui ;;
+            draft*)
+              git diff --name-only --no-renames HEAD^1 HEAD > "$RUNNER_TEMP/changed"
+              crates=()
+              for dir in $(sed -nE 's#^((crates|tools)/[^/]+)/.*#\1#p' "$RUNNER_TEMP/changed" | sort -u); do
+                # A folder without a manifest is no crate, or the draft deletes it.
+                [ ! -f "$dir/Cargo.toml" ] || crates+=("$(sed -n '/^name = /{s/.*"\(.*\)"/\1/p;q}' "$dir/Cargo.toml")")
+              done
+              {
+                echo "### Draft: this is not a full check"
+                echo "- Tested: ${crates[*]:-nothing, no crate is changed}"
+                echo "- Not tested: browserless_expand_cli, the crates that use the changed ones, every other crate, the oldest supported Node.js"
+                echo "- Changed files outside these crates, whose effect is not tested:"
+                grep -vE '^(crates|tools)/[^/]+/' "$RUNNER_TEMP/changed" | sed 's/^/  - /' || echo "  - none"
+                echo "- All tests run when the pull request leaves draft."
+              } | tee -a "$GITHUB_STEP_SUMMARY"
+              failed=0
+              libraries=()
+              for crate in "${crates[@]}"; do
+                [ "$crate" = dui ] || libraries+=(-p "$crate")
+              done
+              [ "${#libraries[@]}" = 0 ] || cargo test --locked "${libraries[@]}" || failed=1
+              if [[ " ${crates[*]} " = *" dui "* ]]; then
+                npm ci --prefix fixtures/large-router
+                dui_targets || failed=1
+              fi
+              exit "$failed" ;;
           esac
       # The oldest Node that dui names as supported (crates/dui-render-browserless/src/node.rs).
       # These are the last steps, so that no other one runs with it, and it has no cache.
@@ -142,9 +180,13 @@ jobs:
           grep -qE '^test result: ok\. [1-9][0-9]* passed' "$RUNNER_TEMP/routes"
   # One check of the name used before the split, green only when every part is.
   test:
-    name: cargo test --locked --workspace
+    # A draft has no check of this name, and a missing name is not a pass. GitHub shows the
+    # expression itself as the name of a job that is skipped.
+    name: ${{ github.event.pull_request.draft && 'cargo test --locked --workspace (not run on a draft)' || 'cargo test --locked --workspace' }}
     needs: parts
-    if: always()
+    # Not `always()`: a superseded run would wait for a free runner just for this job.
+    # On main the round itself says it: a failed part makes it red.
+    if: ${{ !cancelled() && github.event_name != 'push' && !github.event.pull_request.draft }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

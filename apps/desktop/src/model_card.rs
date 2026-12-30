@@ -16,7 +16,7 @@
 //! becomes [`CardModel::Unrenderable`] with a reason. What the renderer reports it could not
 //! resolve or draw is listed in [`PaintedCard::unverified`].
 
-use crate::i18n::UiLang;
+use crate::i18n::{Strings, UiLang};
 use dui_core::{
     action_replay::ReplayEvidence,
     source_model::{Edge, Screen, SourceModel},
@@ -56,6 +56,7 @@ pub struct RunDocument {
 #[derive(Clone, Debug)]
 pub struct ScreenRef {
     pub id: String,
+    pub name: String,
     pub route: Option<String>,
     pub route_template: Option<String>,
     pub component: String,
@@ -67,6 +68,7 @@ impl ScreenRef {
     fn of(screen: &Screen) -> Self {
         Self {
             id: screen.id.clone(),
+            name: screen.name.clone(),
             route: screen.route.clone(),
             route_template: screen.route_template.clone(),
             component: screen.component.clone(),
@@ -355,6 +357,34 @@ pub struct PaintedCard {
     pub unverified: Vec<String>,
     /// Why the picture may show less or too much.
     pub incomplete: Vec<String>,
+    /// The address of the page, when dui made up a value in it.
+    pub made_up_address: Option<String>,
+}
+
+impl PaintedCard {
+    /// What the badge says about the picture.
+    pub fn badge(&self, words: &Strings) -> Option<String> {
+        let mock = self.made_up_address.is_some();
+        let mock = mock.then(|| words.mock_data.to_owned());
+        if !self.incomplete.is_empty() {
+            // First, because a narrow card cuts the end.
+            let parts = [Some(words.may_be_incomplete.to_owned()), mock];
+            return Some(parts.into_iter().flatten().collect::<Vec<_>>().join(" · "));
+        }
+        let gaps = self.unverified.len();
+        let gaps = (gaps > 0).then(|| format!("{} · {gaps}", words.unverified));
+        let parts: Vec<_> = mock.into_iter().chain(gaps).collect();
+        (!parts.is_empty()).then(|| parts.join(" · "))
+    }
+}
+
+/// `dui` lists the address among the mocked values of a model, as the input `execution.url`.
+fn made_up_address(model: &Value) -> Option<String> {
+    let values = model["mockValues"].as_array()?;
+    let address = values
+        .iter()
+        .find(|value| value["expression"] == "execution.url")?;
+    address["value"].as_str().map(str::to_owned)
 }
 
 #[derive(Clone)]
@@ -382,7 +412,7 @@ impl fmt::Display for Unpainted {
 }
 
 /// The model screen a desktop screen row stands for: same id, or the route the run
-/// recorded as its path. No fuzzy matching.
+/// recorded as its path, or its name where it has no route. No fuzzy matching.
 pub fn find_model_screen<'a>(
     model: &'a RunDocument,
     screen_id: &str,
@@ -404,6 +434,18 @@ fn find_screen<'a>(screens: &'a [ScreenRef], screen_id: &str, path: &str) -> Opt
             screens
                 .iter()
                 .find(|screen| screen.route_template.as_deref() == Some(path))
+        })
+        .or_else(|| {
+            // The row of a screen without a route has the screen's name as its path. A native
+            // row can share its path with another one, and its ID tells.
+            if screen_id != dui_core::model::Screen::derive_id(path).as_str() {
+                return None;
+            }
+            let mut named =
+                (screens.iter()).filter(|screen| screen.route.is_none() && screen.name == path);
+            let screen = named.next()?;
+            // An old run also has the name for a screen with a route template.
+            (named.next().is_none() && screen.route_template.is_none()).then_some(screen)
         })
 }
 
@@ -500,6 +542,7 @@ pub fn card_for_screen(
                 state: (chosen.screen.shown_state).unwrap_or_else(|| run_model.default_state()),
                 unverified,
                 incomplete,
+                made_up_address: made_up_address(&model),
             }))
         }
         Err(reason) => CardModel::Unrenderable(Unpainted::LayoutFailed(reason)),
@@ -780,6 +823,41 @@ mod tests {
     }
 
     #[test]
+    fn a_screen_without_a_route_is_found_by_its_name_only_when_no_other_has_it() {
+        let screen = |id: &str, template: Option<&str>| {
+            let mut screen = instance_source_model()["screens"][0].clone();
+            screen["id"] = json!(id);
+            screen["name"] = json!("App");
+            screen.as_object_mut().expect("a screen").remove("route");
+            if let Some(template) = template {
+                screen["routeTemplate"] = json!(template);
+            }
+            screen
+        };
+        let row = dui_core::model::Screen::derive_id("App");
+        let find = |id: &str, screens: Vec<Value>| {
+            let mut doc = instance_source_model();
+            doc["screens"] = json!(screens);
+            let run = run(ModelLoad::Missing, ModelLoad::Loaded(model(&doc)));
+            choose_screen(&run, id, "App").map(|chosen| chosen.screen.id)
+        };
+        let app = || screen("src/App.tsx#App", None);
+        let none = Err(Unpainted::NoScreen("App".to_owned()));
+        assert_eq!(
+            find(row.as_str(), vec![app()]),
+            Ok("src/App.tsx#App".into())
+        );
+        // Two screens with one name share one row, so it cannot say which of them it is.
+        let other = screen("src/admin/App.tsx#App", None);
+        assert_eq!(find(row.as_str(), vec![app(), other]), none);
+        let template = || screen("route-template:/a/:id", Some("/a/:id"));
+        assert_eq!(find(row.as_str(), vec![template(), app()]), none);
+        assert_eq!(find(row.as_str(), vec![template()]), none);
+        // The ID of a native row also depends on its declaration.
+        assert_eq!(find("another declaration", vec![app()]), none);
+    }
+
+    #[test]
     fn declared_expanded_model_name_is_honoured_and_cannot_escape() {
         let dir = tempfile::tempdir().expect("test fixture");
         fs::write(
@@ -951,7 +1029,13 @@ mod tests {
     #[gpui_kit::test]
     fn saved_run_cards_are_laid_out_by_the_renderer_card(cx: &mut gpui_kit::TestAppContext) {
         let dir = tempfile::tempdir().expect("test fixture");
-        write_run(dir.path(), &sample_model(vec![button()]));
+        let mut model = sample_model(vec![button()]);
+        model["mockValues"] = json!([{
+            "expression": "execution.url",
+            "value": "/tag/mock",
+            "provenance": "mock: dui made up the value in /tag/mock"
+        }]);
+        write_run(dir.path(), &model);
         fs::write(
             dir.path().join(DEFAULT_EXPANDED_MODEL_FILE),
             r#"{"files": []}"#,
@@ -975,6 +1059,12 @@ mod tests {
             "{:?}",
             painted.unverified
         );
+        assert_eq!(painted.made_up_address.as_deref(), Some("/tag/mock"));
+        let gaps = painted.unverified.len();
+        assert_eq!(
+            painted.badge(crate::i18n::strings(UiLang::En)),
+            Some(format!("Mock data · Unverified · {gaps}"))
+        );
         let wide = card_for_screen(&run, "screen-home", "/", (1440, 920), 1.0, text);
         assert!(matches!(wide, CardModel::Painted(card) if card.card.env.width == 1440.0));
     }
@@ -987,17 +1077,23 @@ mod tests {
             let dir = tempfile::tempdir().expect("test fixture");
             let mut model = sample_model(vec![button()]);
             model["diagnostics"] = notes;
+            model["mockValues"] = json!([{"expression": "execution.url", "value": "/tag/mock", "provenance": "mock"}]);
             write_run(dir.path(), &model);
             let run = load_run_model(Some(dir.path()));
             let card = card_for_screen(&run, "screen-home", "/", (390, 844), 1.0, text.clone());
             let CardModel::Painted(painted) = card else {
                 panic!("a valid source model must paint");
             };
-            painted.incomplete.clone()
+            let badge = painted.badge(crate::i18n::strings(UiLang::En));
+            (painted.incomplete.clone(), badge.unwrap_or_default())
         };
         let note = json!([{"code": "unproven-size", "message": "how wide?"}]);
-        assert_eq!(reasons(note), ["how wide?"]);
-        assert!(reasons(json!([])).is_empty());
+        let (why, badge) = reasons(note);
+        assert_eq!(why, ["how wide?"]);
+        assert_eq!(badge, "Page may be incomplete · Mock data");
+        let (why, badge) = reasons(json!([]));
+        assert!(why.is_empty());
+        assert!(!badge.contains("incomplete"), "{badge}");
     }
 
     /// A glyph of the test font is 0.6 of the font size wide, 8.4px at 14px: 8px in whole

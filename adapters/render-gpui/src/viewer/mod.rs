@@ -292,6 +292,8 @@ pub struct Viewer {
     live: live::LiveScreens,
     /// Whether the server's picture of a screen in view is on its way.
     live_awaited: bool,
+    /// Why the map may lack a screen or have one too many.
+    routes_note: Option<live::RoutesNote>,
 }
 
 impl Viewer {
@@ -419,6 +421,7 @@ impl Viewer {
             paint_failures: Default::default(),
             live: live::LiveScreens::default(),
             live_awaited: false,
+            routes_note: None,
         };
         viewer.restore_visit(window);
         viewer
@@ -926,6 +929,7 @@ impl Viewer {
         }
         self.active_project = index;
         self.live.clear();
+        self.routes_note = None;
         self.built_selection = self.built_selection.wrapping_add(1);
         self.loading_project = None;
         self.filter.clear();

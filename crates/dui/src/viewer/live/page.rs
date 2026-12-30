@@ -21,7 +21,7 @@ use crate::{
 };
 use dui_core::source_model::{SourceModel, share_styles};
 use dui_expand::ExpandOptions;
-use dui_ports::{FollowEnd, FollowRevision};
+use dui_ports::{FollowEnd, FollowRevision, Words};
 use serde_json::{Value, json};
 use std::{
     path::{Path, PathBuf},
@@ -34,7 +34,7 @@ use url::Url;
 const RETRY: Duration = Duration::from_secs(1);
 /// What the page of a screen says while it is opened and stays open.
 pub(super) enum PageStep {
-    Heard,
+    Heard(Words),
     Unchanged(FollowRevision),
     /// The end of an execution and the stylesheets of the document.
     Settled(Outcome, Vec<Arc<str>>, Option<FollowRevision>),
@@ -313,11 +313,21 @@ struct Page {
 impl Page {
     fn open(origin: &Url, work: ExecutionWork, cancel: &Arc<AtomicBool>) -> Result<Self, String> {
         let (inputs, expand) = expansion_request(&work)?;
-        let served = ServedPage::open(origin, work.route.as_deref().unwrap_or("/"), cancel)?;
+        let screens = &work.model.source().screens;
+        let screen = screens
+            .iter()
+            .find(|known| work.screen.as_ref() == Some(&known.id));
+        let (address, is_made_up) = browserless_expand::served_address(
+            screen.ok_or("screen-not-found")?,
+            inputs.as_ref(),
+            work.state.as_deref(),
+        )?;
+        let served = ServedPage::open(origin, &address, cancel)?;
         let mut execute = ExecuteOptions {
             archive_navigation: true,
             needs_picture: true,
             route: work.route.clone(),
+            made_up_address: is_made_up,
             language: expand.values.environment.language.clone(),
             cancellation: Some(Arc::clone(cancel)),
             ..ExecuteOptions::default()
@@ -360,7 +370,7 @@ impl Page {
 
     fn step(&self, step: ServedStep<'_>) -> PageStep {
         match step {
-            ServedStep::Heard => PageStep::Heard,
+            ServedStep::Heard(words) => PageStep::Heard(words),
             ServedStep::Listens => PageStep::Listens,
             ServedStep::Quiet => PageStep::Quiet,
             ServedStep::Opened(facts, revision) => PageStep::Opened(facts, revision),

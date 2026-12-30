@@ -320,21 +320,6 @@ fn script(export: &str, args: V) -> V {
     call(&format!("scripts/platforms/{export}"), args)
 }
 
-/// A script function in the same steps as the ones that its arguments refer to. A file goes
-/// as its text, since a generator may write its rows in the order of the keys.
-fn steps_of(steps: &[(&str, &str, V)]) -> V {
-    let steps = steps.iter().map(|(held, export, args)| {
-        let export = json!({"$export": format!("scripts/platforms/{export}")});
-        json!(["$call", [held, export, args]])
-    });
-    let mut last = batch(steps.collect()).pop().expect("a step");
-    assert!(!known(&last["error"]), "{last}");
-    last["value"].take()
-}
-fn file_of(path: &str) -> V {
-    json!({"$json": crate::android_proofs::text(path)})
-}
-
 fn converted_tree(root: impl Js) -> V {
     call("convertedTree", json!([root]))
 }
@@ -500,6 +485,7 @@ mod shader_run;
 mod sheets;
 mod simulator;
 mod started;
+mod swift;
 mod symbol_configurations;
 mod symbol_looks;
 mod symbols;

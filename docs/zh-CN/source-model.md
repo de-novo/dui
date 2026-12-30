@@ -693,6 +693,8 @@ JSON Schema 检查形状、枚举、模式和必填字段。Rust 读取器（`So
 
 渲染器读取 `dui-core` 中的 `SourceModel`。`dui-core` 没有 I/O，并且可以构建为 `wasm32-unknown-unknown`，因此桌面查看器和网页画布共用同一个读取器。所有属性都映射到 flexbox 引擎。参考目标 [GPUI](roadmap.md#default-pipeline) 的映射如下。以这种方式绘制的卡片标注为近似。
 
+[Rust 读取器](../../crates/dui-native-map/examples/platforms/swift/mod.rs) 对每棵已记录的 Swift 树逐一与 Mac 验证所用的 JavaScript 读取器比较结果。运行 `npm run build:native-map` 后执行 `cargo test --locked -p dui-native-map --example native-map-tools recorded_calls_match_with_and_without_app_state`，检查着色器和 Core Image 的程序、参数、位置和未确定项。只有通过编译器刷新语法树时才需要 Xcode。
+
 | 模型 | GPUI |
 | --- | --- |
 | `direction` `row`、`column`、`row-reverse`、`column-reverse` | `flex_row`、`flex_col` 以及相应的 Taffy 反向方向 |
@@ -718,3 +720,5 @@ JSON Schema 检查形状、枚举、模式和必填字段。Rust 读取器（`So
 源码可证明的惰性属性只从模型 props 绘制。预览交付受支持的视觉属性，包括 `aria-busy`，以及名称为小写标记的 `data-*` 状态属性。保留给查看器的名称 `data-model-*` 和 `data-dui-*` 仍由查看器控制。布尔值 `aria-busy` 写成字符串 `true` 或 `false`。数据属性上的布尔值 `true` 写成字符串 `true`；布尔值 `false`、null 和未知值保持缺席。字符串和数字通过 DOM 属性 API 写入，因此序列化后的标记会转义它们。事件处理函数和不受支持的属性留在元素之外。shadow host 保持 inert。
 
 对于在 Lingo i18n.json 中声明单个 JSON 目录路径模板的项目，TypeScript 适配器可预览 i18next 字面量键。推断的 $previewLocale 上下文插槽将 locale.source 用作静态预览的默认语言。可通过 sourceInputs 提供已知的请求语言。缺失键、插值和动态键会显示在卡片诊断中。
+
+运行 `cargo run --locked -p dui-check --example compare-chrome-motion`，将 `adapters/render-gpui/fixtures/motion-cases.json` 中的页面与 Chrome 比较。可用 `--filter` 筛选，或用 `--cases` 指定 包含测试用例数组的 JSON 文件。
