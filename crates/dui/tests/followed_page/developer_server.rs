@@ -2,7 +2,7 @@
 
 use serde_json::Value;
 use std::{
-    cell::RefCell,
+    cell::{Cell, RefCell},
     collections::{BTreeMap, BTreeSet},
     fs,
     io::{BufRead as _, BufReader, ErrorKind, Read as _, Write as _},
@@ -675,8 +675,21 @@ impl Viewer {
     pub fn until_it_listens(&self, server: &Server, updates: [&str; 2]) -> Card {
         let mut card = self.until("the page opens", is_current);
         for (number, update) in updates.iter().enumerate() {
-            server.update(&format!("/listens.js?{number}"), update);
-            card = next(self, "the page listens", &card);
+            let part = format!("/listens.js?{number}");
+            server.give(&part, Some((*update).to_owned()));
+            // A page that is executed once listens too and can take the update with it, so it is
+            // told until it shows. The page that stays open loads the part once.
+            let told = Cell::new(None::<Instant>);
+            card = self.until("the page listens", |now| {
+                if told
+                    .get()
+                    .is_none_or(|told| told.elapsed() > Duration::from_secs(1))
+                {
+                    server.tell(&part);
+                    told.set(Some(Instant::now()));
+                }
+                is_current(now) && now.picture != card.picture
+            });
         }
         card
     }
