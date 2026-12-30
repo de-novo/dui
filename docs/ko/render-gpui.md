@@ -26,6 +26,7 @@ Node 26, 저장소 의존성, 빌드된 dui CLI, Chromium, Trunk 0.22.2가 설�
 ```sh
 rustup target add wasm32-unknown-unknown
 SHOWCASE_PROJECTS=dui-site npm run build:pages-demo
+cargo run --locked -p dui-check --example showcase -- stage target/pages
 npm run verify:pages-demo
 cargo run --manifest-path adapters/render-gpui/Cargo.toml --locked --bin dui-render-gpui -- --map site/demo/archive/workspace
 ```

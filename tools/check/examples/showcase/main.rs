@@ -48,6 +48,7 @@ const USAGE: &str = "usage: showcase COMMAND
   site [--check]
   stage DIR [--source-only]
   export-captured-model RUN DIR HOME
+  demo
   verify [--layout-only | --pages-only] SITE";
 
 /// The two reviewed screen sizes.
@@ -71,6 +72,7 @@ fn run() -> Result {
         "pixels" => pixels::run(rest),
         "site" => site::run(rest),
         "stage" => pages::stage::run(rest),
+        "demo" => pages::build::run(rest),
         "verify" => pages::verify::run(rest),
         "export-captured-model" => pages::export::run(rest),
         _ => Err(USAGE.into()),

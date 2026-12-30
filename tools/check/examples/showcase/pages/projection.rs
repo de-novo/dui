@@ -1,5 +1,5 @@
 //! Project private model documents into public, self-contained evidence.
-use super::{MODELS, text};
+use super::{MODELS, omit, text};
 use crate::{Result, files, repository};
 use regex::Regex;
 use serde_json::{Value, json};
@@ -38,7 +38,7 @@ fn prepare(v: &mut Value) -> Result {
         }
         for field in ["props", "propSources"] {
             if let Some(attrs) = v.get_mut(field).and_then(Value::as_object_mut) {
-                attrs.remove("dangerouslySetInnerHTML");
+                omit(attrs, "dangerouslySetInnerHTML");
             }
         }
         Ok(())
@@ -282,10 +282,12 @@ pub(super) fn project(model: &mut Value, products: bool) -> Result {
                 if let Some(p) = product(&approved, node) {
                     ensure!(matches(node, p), "Conflicting approved image reference");
                 } else {
-                    node["props"]
-                        .as_object_mut()
-                        .ok_or("Missing image properties")?
-                        .remove("assetSrc");
+                    omit(
+                        node["props"]
+                            .as_object_mut()
+                            .ok_or("Missing image properties")?,
+                        "assetSrc",
+                    );
                     note(
                         &mut notes,
                         node,

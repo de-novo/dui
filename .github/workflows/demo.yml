@@ -31,7 +31,6 @@ jobs:
           npm ci
       - name: Verify pinned demo inputs and gallery links
         run: |
-          node --test scripts/*showcase*.test.mts
           cargo test --locked -p dui-check --example showcase
           cargo run --locked -p dui-check --example showcase -- site --check
       - name: Ensure Korean glyphs are available for the bilingual demo

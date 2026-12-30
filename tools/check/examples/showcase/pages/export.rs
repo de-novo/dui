@@ -1,23 +1,38 @@
-//! Export a captured run as an archive that a viewer can publish. Private inputs stay in the run.
-use super::{MODELS, list, projection, required};
-use crate::{Result, VIEWPORTS, catalog, command, files, overview};
+//! Export captured and mapped runs as archives that a viewer can publish. Private inputs stay in
+//! the run.
+use super::{
+    MODELS,
+    expand::{self, Dui},
+    list,
+    model::{self, Choice},
+    omit, projection, required,
+};
+use crate::{
+    Result,
+    catalog::{self, Archive, Project},
+    command, files, overview, repository,
+};
 use serde_json::{Value, json};
 use std::{
     fs,
-    io::{Read, Seek},
+    io::{self, Read, Seek},
     path::Path,
     process::Command,
-    time::{Duration, Instant},
 };
 
-/// CPU time one screen may use. The heaviest showcase screen needs about the default of the CLI,
-/// so slower machines crossed that.
-const SCREEN_EXECUTION_MS: &str = "20000";
-const REPORT_LIMIT: u64 = 64 * 1024 * 1024;
 const AUDIT_LIMIT: u64 = 16 * 1024 * 1024;
 
 fn write(path: &Path, value: &Value) -> Result {
     Ok(fs::write(path, serde_json::to_vec(value)?)?)
+}
+
+fn write_graph(graph: &Value, destination: &Path, private: &[String]) -> Result {
+    projection::check(graph, private)?;
+    write(&destination.join("graph.json"), graph)?;
+    write(
+        &destination.join("overview.json"),
+        &overview::decode(graph)?,
+    )
 }
 
 fn dimensions(path: &Path) -> Option<[u32; 2]> {
@@ -28,7 +43,7 @@ fn dimensions(path: &Path) -> Option<[u32; 2]> {
 
 /// What the archive keeps of one captured cell.
 fn cell(run: &Path, raw: &Value) -> Value {
-    let mut entry = json!({"image":raw["image"].as_str()});
+    let mut entry = json!({});
     for key in [
         "path",
         "scenario",
@@ -37,12 +52,16 @@ fn cell(run: &Path, raw: &Value) -> Value {
         "planIndex",
         "status",
         "reason",
+        "image",
         "locale",
         "overlay",
     ] {
         if let Some(value) = raw.get(key) {
             entry[key] = value.clone();
         }
+    }
+    if !raw["image"].is_string() {
+        entry["image"] = Value::Null;
     }
     if let Some(image) = raw["image"].as_str()
         && catalog::is_relative(image)
@@ -69,10 +88,10 @@ fn cell(run: &Path, raw: &Value) -> Value {
 pub(super) fn enrich(run: &Path) -> Result<Value> {
     let mut graph: Value = files::json(&run.join("graph.json"))?;
     // An archive carries the captures and the model, never the local execution bundle.
-    graph
-        .as_object_mut()
-        .ok_or("Invalid archive graph")?
-        .remove("sourceInputs");
+    omit(
+        graph.as_object_mut().ok_or("Invalid archive graph")?,
+        "sourceInputs",
+    );
     let file = run.join("report.json");
     if !file.exists() {
         return Ok(graph);
@@ -99,97 +118,14 @@ pub(super) fn enrich(run: &Path) -> Result<Value> {
     Ok(graph)
 }
 
-/// Every retained screen either ran or fell back. Only a screen that ran can be unverified.
-pub(super) fn diagnostics(report: &Value, screens: usize) -> Result {
-    let count = |key: &str| report["execution"][key].as_u64();
-    let complete = count("executed")
-        .zip(count("unverified"))
-        .zip(count("staticFallback"))
-        .is_some_and(|((executed, unverified), fallback)| {
-            unverified <= executed && executed.checked_add(fallback) == Some(screens as u64)
-        });
-    ensure!(complete, "Invalid Pages execution diagnostics");
-    Ok(())
-}
-
-/// The CLI runs the screens of one viewport one after another. This deadline for all of them does
-/// not change the limits of a single run.
-pub(super) fn deadline(screens: usize) -> Duration {
-    Duration::from_secs((screens as u64).saturating_mul(90).clamp(300, 900))
-}
-
-pub(super) fn expand_command(
-    binary: &Path,
-    input: &Path,
-    output: &Path,
-    [width, height]: [u32; 2],
-    home: &str,
-) -> Command {
-    let mut command = Command::new(binary);
-    command
-        .args(["expand", "--all-screens"])
-        .arg(input)
-        .args(["--width", &width.to_string()])
-        .args(["--height", &height.to_string()])
-        .arg("--out")
-        .arg(output)
-        .args(["--scrollbar", "overlay", "--execute"])
-        .args(["--execute-timeout-ms", SCREEN_EXECUTION_MS])
-        .env("HOME", home)
-        .env("DUI_OFFLINE", "1");
-    command
-}
-
-/// Expands every screen at both sizes and publishes the results. Names them in the graph.
-fn expand(
-    binary: &Path,
-    run: &Path,
-    destination: &Path,
-    home: &str,
-    graph: &mut Value,
-    products: bool,
-) -> Result {
-    let input = run.join("source-model.json");
-    let screens = required(&files::json(&input)?, "screens")?.len();
-    ensure!(screens > 0, "Captured model has no screens");
-    let mut models = vec![];
-    for (size, name) in VIEWPORTS.into_iter().zip(MODELS) {
-        let [width, height] = size;
-        let output = run.join(format!("pages-{name}"));
-        let started = Instant::now();
-        let reply = command::output(
-            &mut expand_command(binary, &input, &output, size, home),
-            deadline(screens),
-            REPORT_LIMIT,
-        )
-        .map_err(|error| format!("Failed to expand at {width}×{height}: {error}"))?;
-        let report: Value = serde_json::from_str(&reply)?;
-        ensure!(
-            report["screens"] == screens,
-            "Failed to expand at {width}×{height}: {reply}"
-        );
-        diagnostics(&report, screens)?;
-        eprintln!(
-            "[pages-demo] {width}×{height} screens={screens} elapsedMs={} {}",
-            started.elapsed().as_millis(),
-            report["execution"]
-        );
-        projection::publish(&output, &destination.join(name), home, true, products)?;
-        models.push(json!({"width":width,"height":height,"expandedModel":name}));
-    }
-    graph["viewportModels"] = models.into();
-    graph["expandedModel"] = MODELS[0].into();
-    Ok(())
-}
-
 /// Publishes the audit of a run. Findings give the audit an exit code of its own, so only its
 /// report counts.
-fn audit(binary: &Path, run: &Path, destination: &Path, home: &str, private: &[String]) -> Result {
+fn audit(dui: Dui<'_>, run: &Path, destination: &Path, private: &[String]) -> Result {
     let mut stdout = tempfile::tempfile()?;
-    Command::new(binary)
+    Command::new(dui.binary)
         .arg("audit")
         .arg(run)
-        .env("HOME", home)
+        .env("HOME", dui.home)
         .stdout(stdout.try_clone()?)
         .status()?;
     ensure!(
@@ -204,7 +140,7 @@ fn audit(binary: &Path, run: &Path, destination: &Path, home: &str, private: &[S
     }
     let mut audit: Value = serde_json::from_str(&text)?;
     // The absolute path of the temporary run.
-    audit.as_object_mut().ok_or("Invalid audit")?.remove("run");
+    omit(audit.as_object_mut().ok_or("Invalid audit")?, "run");
     projection::check(&audit, private)?;
     write(&destination.join("audit.json"), &audit)
 }
@@ -236,36 +172,26 @@ pub(super) fn content(graph: &Value, cells: &[Value], name: &str) -> Result<[usi
     Ok([drawn, previews, native])
 }
 
-/// A captured run already has its source map. A second map would separate the captured locale
-/// rows from their screens.
-fn export(binary: &Path, run: &Path, destination: &Path, home: &str) -> Result<Value> {
-    let name = destination
-        .file_name()
-        .and_then(|name| name.to_str())
-        .ok_or("Missing archive name")?;
-    let products = name == "locale-products";
-    let mut graph = enrich(run)?;
-    fs::create_dir_all(destination)?;
-    expand(binary, run, destination, home, &mut graph, products)?;
-    if products {
-        projection::stage(run, destination)?;
+/// Writes the graph, the audit, the given models and the captures of a run.
+fn archive(
+    dui: Dui<'_>,
+    run: &Path,
+    destination: &Path,
+    graph: &Value,
+    models: &[&str],
+) -> Result<Stats> {
+    let private = [dui.home.to_owned(), run.display().to_string()];
+    write_graph(graph, destination, &private)?;
+    audit(dui, run, destination, &private)?;
+    for model in models {
+        projection::publish(
+            &run.join(model),
+            &destination.join(model),
+            dui.home,
+            false,
+            false,
+        )?;
     }
-    let private = [home.to_owned(), run.display().to_string()];
-    projection::check(&graph, &private)?;
-    write(&destination.join("graph.json"), &graph)?;
-    write(
-        &destination.join("overview.json"),
-        &overview::decode(&graph)?,
-    )?;
-    audit(binary, run, destination, home, &private)?;
-    let model = "source-model.json";
-    projection::publish(
-        &run.join(model),
-        &destination.join(model),
-        home,
-        false,
-        false,
-    )?;
     for entry in fs::read_dir(run)? {
         let entry = entry?;
         let file = entry.file_name();
@@ -274,13 +200,156 @@ fn export(binary: &Path, run: &Path, destination: &Path, home: &str) -> Result<V
             fs::copy(entry.path(), destination.join(&file))?;
         }
     }
-    let cells = list(&graph, "cells");
-    content(&graph, cells, name)?;
-    let verified = cells
-        .iter()
-        .filter(|cell| cell["status"] == "verified")
-        .count();
-    Ok(json!({"cells":cells.len(),"verified":verified}))
+    let cells = list(graph, "cells");
+    content(graph, cells, &destination.display().to_string())?;
+    Ok(Stats {
+        cells: cells.len(),
+        verified: cells
+            .iter()
+            .filter(|cell| cell["status"] == "verified")
+            .count(),
+    })
+}
+
+pub(super) struct Stats {
+    pub cells: usize,
+    pub verified: usize,
+}
+
+/// Archives the evidence of a captured run. Its model comes from a separate map.
+pub(super) fn captured(
+    dui: Dui<'_>,
+    run: &Path,
+    destination: &Path,
+    license: Option<&Path>,
+) -> Result<Stats> {
+    let graph = enrich(run)?;
+    fs::create_dir_all(destination)?;
+    let mut models = vec!["source-model.json", MODELS[0]];
+    models.retain(|name| run.join(name).exists());
+    let stats = archive(dui, run, destination, &graph, &models)?;
+    if let Some(directory) = license {
+        let mut files = fs::read_dir(directory)?.collect::<io::Result<Vec<_>>>()?;
+        files.sort_by_key(fs::DirEntry::file_name);
+        if let Some(file) = files.iter().find(|file| {
+            let name = file.file_name().to_string_lossy().to_ascii_lowercase();
+            matches!(name.split('.').next(), Some("license" | "licence"))
+        }) {
+            fs::copy(file.path(), destination.join("LICENSE"))?;
+        }
+    }
+    Ok(stats)
+}
+
+/// Archives the model of a mapped run. Captures of the same project move aside, since they have
+/// their own IDs and can include screens that only exist at runtime.
+pub(super) fn mapped(
+    dui: Dui<'_>,
+    run: &Path,
+    archive: &Path,
+    key: &str,
+    spec: Option<(&Project, &Archive)>,
+) -> Result {
+    const INPUTS: &str = "source-inputs.json";
+    let destination = archive.join(key);
+    let fixture = repository()
+        .join("adapters/render-gpui/fixtures/showcase")
+        .join(key);
+    fs::create_dir_all(&destination)?;
+    let mut graph: Value = files::json(&run.join("graph.json"))?;
+    omit(
+        graph.as_object_mut().ok_or("Invalid archive graph")?,
+        "sourceInputs",
+    );
+    if key == "workspace" {
+        fs::copy(fixture.join(INPUTS), destination.join(INPUTS))?;
+        graph["sourceInputs"] = INPUTS.into();
+    }
+    let source = run.join("source-model.json");
+    ensure!(
+        source.exists() && run.join(MODELS[0]).exists(),
+        "dui map did not emit source-model.json and expanded-model.json for {key}"
+    );
+    if matches!(key, "workspace" | "dispatch") {
+        for field in ["diff", "comments"] {
+            let file = format!("{field}.json");
+            fs::copy(fixture.join(&file), destination.join(&file))?;
+            graph[field] = file.into();
+        }
+    } else if destination.join("graph.json").exists() {
+        fs::rename(
+            destination.join("graph.json"),
+            destination.join("capture.json"),
+        )?;
+    }
+    // The CLI finds the assets and the private execution inputs beside its input.
+    let input = run.join("pages-source-model.json");
+    let model: Value = files::json(&source)?;
+    let total = required(&model, "screens")?.len();
+    ensure!(
+        total > 0 && !required(&model, "components")?.is_empty(),
+        "Empty source-model.json for {key}"
+    );
+    let mut kept = total;
+    if let Some((project, limits)) =
+        spec.filter(|(_, limits)| limits.model_routes.is_some() || total > limits.max_routes)
+    {
+        let capture = destination.join("capture.json");
+        let captured: Value = if capture.exists() {
+            files::json(&capture)?
+        } else {
+            Value::Null
+        };
+        let choice = Choice {
+            limit: limits.max_routes,
+            routes: limits.model_routes.as_deref(),
+            start: limits.start_path.as_deref().unwrap_or(&project.route),
+            cells: list(&captured, "cells"),
+            hints: &graph["screenDiscovery"]["navigationTargets"],
+        };
+        let ids = model::select(required(&model, "screens")?, &choice)?;
+        let pruned = model::prune(model, &ids)?;
+        write(&input, &pruned)?;
+        let screens = required(&pruned, "screens")?;
+        model::prune_graph(&mut graph, screens)?;
+        kept = screens.len();
+    } else {
+        fs::copy(&source, &input)?;
+    }
+    projection::publish(
+        &input,
+        &destination.join("source-model.json"),
+        dui.home,
+        false,
+        false,
+    )?;
+    let private = [dui.home.to_owned(), run.display().to_string()];
+    projection::check(&graph, &private)?;
+    let mut models = expand::viewports(dui, &input, &destination, false)?;
+    if graph["sourceInputs"] == INPUTS {
+        expand::states(dui, &input, &destination, &mut models)?;
+    }
+    graph["viewportModels"] = models.into();
+    graph["expandedModel"] = MODELS[0].into();
+    write_graph(&graph, &destination, &private)?;
+    eprintln!("[pages-demo] exported model for {key}: {kept}/{total} screens");
+    Ok(())
+}
+
+/// A captured run already has its source map. A second map would separate the captured locale
+/// rows from their screens.
+fn export(dui: Dui<'_>, run: &Path, destination: &Path) -> Result<Stats> {
+    let products = destination.ends_with("locale-products");
+    let mut graph = enrich(run)?;
+    fs::create_dir_all(destination)?;
+    let model = "source-model.json";
+    graph["viewportModels"] =
+        expand::viewports(dui, &run.join(model), destination, products)?.into();
+    graph["expandedModel"] = MODELS[0].into();
+    if products {
+        projection::stage(run, destination)?;
+    }
+    archive(dui, run, destination, &graph, &[model])
 }
 
 pub(crate) fn run(args: &[String]) -> Result {
@@ -288,7 +357,11 @@ pub(crate) fn run(args: &[String]) -> Result {
         return Err(crate::USAGE.into());
     };
     let binary = command::dui()?;
-    let result = export(&binary, Path::new(run), Path::new(destination), home)?;
-    println!("{result}");
+    let dui = Dui {
+        binary: &binary,
+        home,
+    };
+    let Stats { cells, verified } = export(dui, Path::new(run), Path::new(destination))?;
+    println!("{}", json!({"cells":cells,"verified":verified}));
     Ok(())
 }
