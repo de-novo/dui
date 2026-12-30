@@ -256,6 +256,44 @@ fn a_scrolling_page_has_one_gutter() {
     }
 }
 
+/// `visible` is `auto` on the viewport (CSS Overflow 3 §3.3), so a page that hides its overflow on
+/// one axis has the other one as a page without any rule does.
+#[test]
+fn an_axis_that_is_auto_on_the_viewport_leaves_the_page_proven() {
+    let axes = |x: &str, y: &str| vec![(P::OverflowX, keyword(x)), (P::OverflowY, keyword(y))];
+    for environment in [Some(CLASSIC), None] {
+        for overflow in [
+            axes("hidden", "visible"),
+            axes("visible", "hidden"),
+            axes("auto", "auto"),
+        ] {
+            let on_root = page(390.0, overflow.clone(), Vec::new());
+            let on_body = page(390.0, Vec::new(), overflow.clone());
+            for root in [on_root, on_body] {
+                let (tree, facts) = lay_out(root, environment, SIZES[0]);
+                assert_page(&tree, 390.0, 0.0, 0.0);
+                for id in ["html", "body"] {
+                    let fact = &facts[id];
+                    assert!(fact.inline_size_input_proven, "{overflow:?} {id}");
+                    assert!(
+                        fact.scrollbar_inline_unknowns.is_empty(),
+                        "{overflow:?} {id}"
+                    );
+                    assert!(
+                        fact.scrollbar_block_unknowns.is_empty(),
+                        "{overflow:?} {id}"
+                    );
+                }
+            }
+        }
+        // The body scrolls by itself when the root has an overflow of its own.
+        let own = page(390.0, axes("hidden", "auto"), axes("hidden", "auto"));
+        let (_, facts) = lay_out(own, environment, SIZES[0]);
+        assert!(facts["html"].scrollbar_inline_unknowns.is_empty());
+        assert!(!facts["body"].scrollbar_inline_unknowns.is_empty());
+    }
+}
+
 /// `scrollbarGutter` of the body does not reach the viewport, unlike its overflow.
 #[test]
 fn a_gutter_of_the_body_is_not_that_of_the_viewport() {

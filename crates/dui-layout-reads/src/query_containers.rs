@@ -597,8 +597,8 @@ mod tests {
         let css = dui_css::StylesheetFile::parse(
             "compiled.css",
             "
-            body { margin: 0; overflow-x: hidden; }
-            main { display:flex; flex-direction:column; container-type:inline-size }
+            body { margin: 0 }
+            main { display:flex; flex-direction:column; container-type:inline-size; overflow-y:auto }
             section { display:flex; container-type:inline-size; container-name:panel }
             aside { display:flex }
             b { display:none } i { display:inline }
