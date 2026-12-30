@@ -53,7 +53,6 @@ struct Scene {
     /// The tree, whose `target` gets the values. It inherits from the node `parent`, or from
     /// the root when there is none.
     tree: fn() -> Node,
-    mapping: Option<&'static str>,
     /// The value of a cell that names only a kind, such as a number.
     value: Option<Val>,
     /// The cells this scene is for, by the text after `=`. Empty when it is for all.
@@ -140,6 +139,8 @@ fn tested(cell: &Cell, scene: &Scene) -> Option<Val> {
             model: json!({ "kind": "token", "token": TOKEN, "resolved": scene.other.model }),
             css: scene.other.css.clone(),
         },
+        // It shows a placeholder, which is not the value of a scene.
+        "unresolved" => return None,
         _ => scene.value.clone()?,
     })
 }
@@ -186,14 +187,6 @@ pub fn draw(cell: &Cell) -> Result<Option<Value>> {
         .ok_or("missing target")?
         .style
         .push(of(&value));
-    let mapping = scene.mapping.map_or_else(
-        || {
-            format!(
-                "CSS property mapping implemented by adapters/render-web/src/browser/ for {property}"
-            )
-        },
-        str::to_owned,
-    );
     let mut model = model(&shown, (cell.kind() == "token").then_some(&scene.other));
     let mut face = String::new();
     if scene.font {
@@ -204,7 +197,7 @@ pub fn draw(cell: &Cell) -> Result<Option<Value>> {
         "cell": cell.id,
         "model": model,
         "spec": spec(&cell.id, &html(&shown), &html(&baseline)),
-        "mapping": mapping,
+        "mapping": scenes::mapping(property),
     })))
 }
 
@@ -300,6 +293,7 @@ mod tests {
         let mut drawn = std::collections::BTreeSet::new();
         for cell in cells::derive()?.cells {
             let Some(built) = draw(&cell)? else { continue };
+            assert_ne!(cell.kind(), "unresolved", "{}", cell.id);
             let model = built["model"].to_string();
             SourceModel::from_json(&model).map_err(|error| format!("{}: {error:?}", cell.id))?;
             let view = &built["spec"]["views"][0];

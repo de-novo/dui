@@ -38,7 +38,7 @@
             "property": "width",
             "value": {
               "kind": "length",
-              "value": 160.0,
+              "value": 160,
               "unit": "px"
             },
             "from": {
@@ -57,7 +57,7 @@
             "property": "height",
             "value": {
               "kind": "length",
-              "value": 100.0,
+              "value": 100,
               "unit": "px"
             },
             "from": {
@@ -94,7 +94,7 @@
             "property": "fontSize",
             "value": {
               "kind": "length",
-              "value": 20.0,
+              "value": 20,
               "unit": "px"
             },
             "from": {
@@ -126,6 +126,24 @@
                 "end": 1
               }
             }
+          },
+          {
+            "property": "position",
+            "value": {
+              "kind": "keyword",
+              "value": "relative"
+            },
+            "from": {
+              "syntax": "inline",
+              "text": "position: fixture",
+              "location": {
+                "file": "src/Fixture.tsx",
+                "line": 1,
+                "column": 1,
+                "start": 0,
+                "end": 1
+              }
+            }
           }
         ],
         "children": [
@@ -142,29 +160,10 @@
             },
             "style": [
               {
-                "property": "fontSize",
-                "value": {
-                  "kind": "length",
-                  "value": 20.0,
-                  "unit": "px"
-                },
-                "from": {
-                  "syntax": "inline",
-                  "text": "fontSize: fixture",
-                  "location": {
-                    "file": "src/Fixture.tsx",
-                    "line": 1,
-                    "column": 1,
-                    "start": 0,
-                    "end": 1
-                  }
-                }
-              },
-              {
                 "property": "width",
                 "value": {
                   "kind": "length",
-                  "value": 150.0,
+                  "value": 80,
                   "unit": "px"
                 },
                 "from": {
@@ -180,33 +179,15 @@
                 }
               },
               {
-                "property": "fontFamily",
-                "value": {
-                  "kind": "keyword",
-                  "value": "DuiCellOptical"
-                },
-                "from": {
-                  "syntax": "inline",
-                  "text": "fontFamily: fixture",
-                  "location": {
-                    "file": "src/Fixture.tsx",
-                    "line": 1,
-                    "column": 1,
-                    "start": 0,
-                    "end": 1
-                  }
-                }
-              },
-              {
-                "property": "lineHeight",
+                "property": "height",
                 "value": {
                   "kind": "length",
-                  "value": 30.0,
+                  "value": 50,
                   "unit": "px"
                 },
                 "from": {
                   "syntax": "inline",
-                  "text": "lineHeight: fixture",
+                  "text": "height: fixture",
                   "location": {
                     "file": "src/Fixture.tsx",
                     "line": 1,
@@ -217,25 +198,69 @@
                 }
               },
               {
-                "property": "fontVariationAxes",
+                "property": "background",
                 "value": {
-                  "kind": "fontVariationAxes",
-                  "axes": [
-                    {
-                      "tag": "opsz",
-                      "value": 400.0,
-                      "origin": "optical-sizing"
-                    },
-                    {
-                      "tag": "wght",
-                      "value": 200.0,
-                      "origin": "font-matching"
-                    }
-                  ]
+                  "kind": "color",
+                  "value": "#dddddd"
                 },
                 "from": {
                   "syntax": "inline",
-                  "text": "fontVariationAxes: fixture",
+                  "text": "background: fixture",
+                  "location": {
+                    "file": "src/Fixture.tsx",
+                    "line": 1,
+                    "column": 1,
+                    "start": 0,
+                    "end": 1
+                  }
+                }
+              },
+              {
+                "property": "borderWidth",
+                "value": {
+                  "kind": "length",
+                  "value": 2,
+                  "unit": "px"
+                },
+                "from": {
+                  "syntax": "inline",
+                  "text": "borderWidth: fixture",
+                  "location": {
+                    "file": "src/Fixture.tsx",
+                    "line": 1,
+                    "column": 1,
+                    "start": 0,
+                    "end": 1
+                  }
+                }
+              },
+              {
+                "property": "borderStyle",
+                "value": {
+                  "kind": "keyword",
+                  "value": "solid"
+                },
+                "from": {
+                  "syntax": "inline",
+                  "text": "borderStyle: fixture",
+                  "location": {
+                    "file": "src/Fixture.tsx",
+                    "line": 1,
+                    "column": 1,
+                    "start": 0,
+                    "end": 1
+                  }
+                }
+              },
+              {
+                "property": "borderColor",
+                "value": {
+                  "kind": "color",
+                  "value": "#111111"
+                },
+                "from": {
+                  "syntax": "inline",
+                  "text": "borderColor: fixture",
                   "location": {
                     "file": "src/Fixture.tsx",
                     "line": 1,
@@ -248,19 +273,9 @@
               {
                 "property": "fontVariationAxes",
                 "value": {
-                  "kind": "fontVariationAxes",
-                  "axes": [
-                    {
-                      "tag": "opsz",
-                      "value": 20.0,
-                      "origin": "optical-sizing"
-                    },
-                    {
-                      "tag": "wght",
-                      "value": 700.0,
-                      "origin": "font-matching"
-                    }
-                  ]
+                  "kind": "unresolved",
+                  "text": "fontVariationAxes: unresolved fixture",
+                  "reason": "cell fixture"
                 },
                 "from": {
                   "syntax": "inline",
@@ -278,55 +293,25 @@
             "children": [
               {
                 "kind": "text",
-                "id": "words",
+                "id": "target/text",
+                "parts": [
+                  {
+                    "kind": "literal",
+                    "value": "Ag\nMoon"
+                  }
+                ],
                 "location": {
                   "file": "src/Fixture.tsx",
                   "line": 1,
                   "column": 1,
                   "start": 0,
                   "end": 1
-                },
-                "parts": [
-                  {
-                    "kind": "literal",
-                    "value": "Ag jy"
-                  }
-                ]
+                }
               }
             ]
           }
         ]
       }
     }
-  ],
-  "documentStyle": {
-    "fontFaces": [
-      {
-        "id": "face-DuiCellOptical",
-        "family": "DuiCellOptical",
-        "screenEvidence": {
-          "status": "applies",
-          "media": ""
-        },
-        "sources": [
-          {
-            "kind": "asset",
-            "path": "fixtures/cell-fonts/cell-optical.ttf",
-            "asset": "asset-7424492bfcb766dcf00496650928520fb6732cee97c86e939eed126d1402e89e.ttf",
-            "sha256": "7424492bfcb766dcf00496650928520fb6732cee97c86e939eed126d1402e89e",
-            "bytes": 6636,
-            "format": "truetype"
-          }
-        ],
-        "origin": "syntax",
-        "location": {
-          "file": "src/Fixture.tsx",
-          "line": 1,
-          "column": 1,
-          "start": 0,
-          "end": 1
-        }
-      }
-    ]
-  }
+  ]
 }

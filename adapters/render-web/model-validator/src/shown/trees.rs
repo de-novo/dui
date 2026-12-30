@@ -459,6 +459,13 @@ pub fn field() -> Node {
     alone(tagged(target, "input"))
 }
 
+/// A control that the browser draws itself, unless the appearance is `none`.
+pub fn checkbox() -> Node {
+    let mut target = node("target", [("width", px(40.0)), ("height", px(40.0))]);
+    target.attributes = vec![("type", "checkbox"), ("checked", "")];
+    alone(tagged(target, "input"))
+}
+
 fn shape(
     tag: &'static str,
     attributes: Vec<(&'static str, &'static str)>,
