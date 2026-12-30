@@ -14,11 +14,6 @@ src/lib.rs: tests::fixed_inputs::hardware
 src/lib.rs: tests::fixed_inputs::realm_clock
 src/lib.rs: tests::fixed_inputs::timeline::delivery_does_not_replace_a_nested_frames_creation_time
 src/lib.rs: tests::fixed_inputs::timer_receivers
-src/lib.rs: tests::fonts::a_recorded_response_that_is_no_font_is_recorded_as_refused
-src/lib.rs: tests::fonts::a_served_file_that_is_no_font_is_recorded_as_refused
-src/lib.rs: tests::fonts::compressed_fonts_are_checked_before_selection_and_pending_stops_fallback
-src/lib.rs: tests::fonts::shorthand_selects_the_live_face_and_keeps_syntax_errors
-src/lib.rs: tests::fonts::source_hints_caps_and_repeated_network_observations_survive_loading
 src/lib.rs: tests::limits::an_observer_of_garbage_in_a_frame_or_a_worker_counts
 src/lib.rs: tests::limits::registries_of_frames_and_workers_call_back_in_the_same_order
 src/lib.rs: tests::rendered_text::fragment_offsets_preserve_surrogates
@@ -134,6 +129,7 @@ tests/http_exchange.rs: request_bodies_keep_their_evidence
 tests/image_loading/main.rs: detached_load_inserts_a_visible_image_once
 tests/intersection_options.rs: frozen_attributes_and_errors_belong_to_the_constructor_window
 tests/intersection_options.rs: missing_boxes_clips_and_frame_coordinates_do_not_reuse_unrelated_evidence
+tests/media_ranges.rs: a_frame_has_its_own_class_with_the_codes_of_a_media_error
 tests/media_ranges.rs: borrowed_members_check_the_receiver_before_converting_an_argument
 tests/media_ranges.rs: conversion_callbacks_cannot_redirect_native_operations_through_page_globals
 tests/media_ranges.rs: conversion_is_reentrant_and_propagates_the_original_thrown_value
@@ -163,7 +159,6 @@ tests/range_input.rs: reactions_see_the_selected_value_and_only_authored_attribu
 tests/range_input.rs: type_changes_keep_other_value_modes_and_validity_flags_live
 tests/served.rs: interfaces::a_text_event_comes_from_create_event_and_is_filled_by_init_text_event
 tests/served.rs: modules::modules_and_script_order
-tests/served.rs: page::called_script
 tests/served.rs: page::named_modules
 tests/url_parameters.rs: coercion_cannot_be_repeated_through_a_replaced_window_string
 tests/url_parameters.rs: construction_errors_belong_to_the_interface_window

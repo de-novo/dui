@@ -104,7 +104,7 @@ export class JSDOM {
       "hardwareConcurrency",
       () => implementation.prototype.hardwareConcurrency,
     );
-    loadStyleSheets(resources.interceptors[0]);
+    loadStyleSheets(resources.interceptors[0], virtualConsole);
   }
   getInternalVMContext() {
     return this.#realm;
@@ -153,7 +153,7 @@ function answer(prototype: object, name: string, read: (self: unknown) => unknow
 
 const SHEETS = `link[rel~="stylesheet" i][href]:is(:not([type]), [type=""], [type="text/css"])`;
 /** Tells each style sheet link of the document whether its sheet came. */
-function loadStyleSheets(load: Load) {
+function loadStyleSheets(load: Load, messages: VirtualConsole) {
   const page = current();
   const asked = new WeakMap<Element, string>();
   const read = (name: string, link: number) => page.member("HTMLLinkElement", name, link) as string;
@@ -169,9 +169,27 @@ function loadStyleSheets(load: Load) {
         page.call("tell", [page.handle(links[i])!], event);
       };
       load(href, links[i])
-        .then(async (answer) => (answer.ok ? { text: await answer.text() } : undefined))
+        .then(async (answer) => {
+          if (!answer.ok) return;
+          const text = await answer.text();
+          const imports = page.call("sheet_imports", [], text) as string[];
+          let event = "load";
+          for (let j = 0; j < imports.length; j++) {
+            const url = imports[j];
+            const ok = await load(url, links[i]).then(
+              (response) => response.ok,
+              () => false,
+            );
+            if (ok) continue;
+            event = "error";
+            page.call("failed_import", [], url);
+            const error = new Error('Could not load link: "' + url + '"');
+            messages.emit("jsdomError", Object.assign(error, { type: "resource-loading" }));
+          }
+          return { text, event };
+        })
         .then(
-          (sheet) => (sheet ? tell("load", sheet.text) : tell("error")),
+          (sheet) => (sheet ? tell(sheet.event, sheet.text) : tell("error")),
           () => tell("error"),
         );
     }
