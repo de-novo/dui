@@ -501,3 +501,36 @@ fn neighbouring_text_nodes_are_one_item_with_their_spaces() {
     let spaced = text_beside_an_icon("flex", &[" ", "Ann", " "]);
     assert_eq!(spaced.len(), 1, "{spaced:?}");
 }
+
+#[test]
+fn order_places_the_items_and_keeps_the_source_order_of_equal_ones() {
+    use sm::StyleProperty as P;
+    let places = |display: &str, orders: [Option<f64>; 3]| {
+        let items = ["a", "b", "c"].into_iter().zip(orders).map(|(id, order)| {
+            let mut item = element(id, "div", vec![]);
+            item.style.extend([
+                declaration(P::Width, px(20.0)),
+                declaration(P::Height, px(10.0)),
+            ]);
+            let order = order.map(|value| sm::StyleValue::Number { value });
+            item.style
+                .extend(order.map(|value| declaration(P::Order, value)));
+            sm::Node::Element(item)
+        });
+        let mut root = displayed(element("root", "div", items.collect()), display);
+        root.style.push(declaration(P::Width, px(20.0 * 3.0)));
+        if display == "grid" {
+            let tracks = fixed_grid_tracks(&[20.0, 20.0, 20.0]);
+            root.style.push(declaration(P::GridTemplateColumns, tracks));
+        }
+        let tree = layout_test_tree(root);
+        ["a", "b", "c"].map(|id| box_by_id(&tree, id).x)
+    };
+    for display in ["flex", "grid"] {
+        assert_eq!(places(display, [None, None, None]), [0.0, 20.0, 40.0]);
+        assert_eq!(places(display, [Some(1.0), None, None]), [40.0, 0.0, 20.0]);
+        assert_eq!(places(display, [None, None, Some(-1.0)]), [20.0, 40.0, 0.0]);
+        let equal = [Some(2.0), Some(1.0), Some(1.0)];
+        assert_eq!(places(display, equal), [40.0, 0.0, 20.0]);
+    }
+}
