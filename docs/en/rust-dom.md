@@ -1,5 +1,7 @@
 # Document in Rust: design
 
+English | [简体中文](../zh-CN/rust-dom.md) | [한국어](../ko/rust-dom.md)
+
 This design binds the work on [#2749](https://github.com/de-novo/dui/issues/2749): the document worker runs on a document in Rust, so that jsdom and the code that only serves it can be deleted. Today the shipped worker uses jsdom. The document in Rust is an internal developer build (`DUI_RUST_DOM=1`), off by default, and changes no support claim. **Changing the default and removing jsdom each need the maintainer's approval.**
 
 Numbers are from `e61158934`, 2026-12-30, unless another source is named. "About" marks an estimate.
@@ -69,7 +71,7 @@ Agreed with the owner of #2930:
 
 1. **One WebAssembly module, one instance and one memory per worker.** Today there are three: the rules, `XMLHttpRequest` with `fetch`, and this document. Rust calls Rust inside of it, without JavaScript between.
 2. **Two ways to bind, each for its case.** A member of the document is a plain function that finds the number of its object and calls a raw export: many calls, small values. wasm-bindgen serves few calls with values of the page: promises, callbacks, requests. An attribute through wasm-bindgen costs about 3,500 instructions, and an empty raw export with its lookup 155.
-3. **Tried on 2026-12-30 with `dui-dom` and the page objects in one module.** Seven built pages gave the same report as with two modules, apart from the metrics and memory fields, and two of them made their requests through it. The module has 2.90 MB instead of 3.42. An empty page takes 2.7% fewer instructions, and the seven pages 2.3% fewer in the median, the worst 4.1% more. Its profile is `opt-level = 3` without LTO: with the size profile of today two apps cost 9.8% more. **Not proven:** the page tests on one module, a trap that now ends both parts, and how much of the gain comes from `panic = "abort"`.
+3. **Tried on 2026-12-30 with `dui-dom` and the page objects in one module.** Seven built pages gave the same report as with two modules, apart from the metrics and memory fields, and two of them made their requests through it. The module has 2.90 MB instead of 3.42. An empty page takes 2.7% fewer instructions, and the seven pages 2.3% fewer in the median, the worst 4.1% more. Its profile is `opt-level = 3` without LTO: with the size profile of today two apps cost 9.8% more. A trap ends both parts, and the run ends with its reason ([#3073](https://github.com/de-novo/dui/pull/3073)). No trap was tried while the report is written. **Not proven:** the page tests on one module, and how much of the gain comes from `panic = "abort"`.
 4. **The document starts the module,** because it makes the window. The page objects need the window, so their imports are attached after it. There is one document instance for each worker: documents that a page makes live in it, and a frame has none.
 5. The jsdom build links the module without `dui-dom`, by a Cargo feature.
 6. Everyone in the module keeps three rules: no borrow of our state while code of the page runs, a panic or trap ends the run, and one stack of 1 MiB for all.
@@ -84,22 +86,45 @@ Agreed with the owner of #2930:
 
 A part is built when a screen or a named pattern reaches it. Its first pull request names that screen. The sizes are Rust lines without tests.
 
-The comparison runs built pages of ten pinned apps on both documents, 89 screens. A page that has a server runs from a local one, the others from their files. "With scripts" means that the scripts of the page ran on both.
+The comparison runs built pages of ten pinned apps on both documents, 89 screens. The two Next.js apps run from a local server, the others from their files. "With scripts" means that the scripts of the page ran on both.
 
-| 2026-12-30, `e61158934` | Screens |
+| 2026-12-30, main `90d2f24b6` with all open branches of the three lanes | Screens |
 |---|---:|
-| Compared with scripts | 29 |
-| of these equal | 21 |
-| differ only in the content of `<noscript>`. jsdom reads it as elements, but where scripts run it is text ([HTML standard](https://html.spec.whatwg.org/multipage/scripting.html#the-noscript-element)) | 5 |
-| lost the text that a script writes into `<style>` ([#3050](https://github.com/de-novo/dui/pull/3050)) | 3 |
-| Compared without scripts, because the only script is on another host | 1 |
-| Stopped | 59 |
+| All | 89 |
+| Stopped | 0 |
+| No content of their own on either document: memos without its server | 4 |
+| Scripts ran on both and the page shows content of its own | 85 |
+| of these equal | 50 |
+| of these different, all listed below | 35 |
 
-"Equal" leaves out two things: labels on form fields ([#3045](https://github.com/de-novo/dui/pull/3045)), and `background: transparent`, which jsdom writes as `none`.
+**What the 35 differences are.** Every one is in a text or in the content of `<noscript>`. No element is missing.
 
-The 59 stop first at: custom elements 18, a selector of view transitions 19, `attachShadow` 18, computed `mask` 2, `scrollTop` 2. Behind these, in the two Next.js apps, three more came up: the indexes of a form ([#3064](https://github.com/de-novo/dui/pull/3064)), invalid values in inline styles ([#3067](https://github.com/de-novo/dui/pull/3067)) and `@supports (animation-timeline: scroll())`.
+| Difference: jsdom, then the document in Rust | Screens | Who is right |
+|---|---:|---|
+| `clip: rect(0px 0px 0px 0px)`, then with commas, in the live region of Next.js. Four of these screens also have a `min-size` that jsdom makes up | 24 | We are. Chrome 159 writes commas |
+| `<noscript>` read as elements, then as text | 5 | We are, by the [HTML standard](https://html.spec.whatwg.org/multipage/scripting.html#the-noscript-element): where scripts run it is text |
+| `overflow: hidden scroll`, then `overflow-x` and `overflow-y` apart | 3 | **jsdom is. Ours is wrong** and is fixed in lane B |
+| Font names without quotes, then `"Segoe UI"` with them. Both screens also have the next row | 2 | We are. Chrome 159 keeps the quotes of a name with a space |
+| Only `outline: medium`, then `outline: none` | 1 | Not measured in Chrome yet. Both mean no outline |
 
-**Next.js counts as covered** when its scripts ran on both documents and a click changed the page. An earlier version of this text counted its 24 screens as equal. Their scripts had not run: from files, the worker refuses a page with `async` scripts.
+On main alone it was 29 with scripts and 59 stopped. "Own content" is counted because a page with an empty root is the same on every document and proves nothing. memos `/explore` was run again with a server that answers: 397 elements, two of them `<relative-time>` with a shadow tree, no difference.
+
+**One click for each app**, which has to change the page. The controls and the markup after it are compared.
+
+| App | Click | Controls after it | Text |
+|---|---|---|---|
+| astro-paper | Theme switch | equal | equal |
+| astrowind | Menu in the header | equal | equal |
+| large-router | Link to another route | equal | equal |
+| angular-realworld | Link to another route | equal | equal, but for `<noscript>` |
+| frigate | Button "Add Camera Group", opens a dialog | equal, 21 | `outline: medium` |
+| shadcn-admin | Button in the side bar | equal | `outline: medium` |
+| next-shadcn-admin | Button on the first screen | equal | `clip` with commas |
+| shadcn-vue-admin | Menu button | stops at the selector `:modal` | |
+| shadcn-store | Menu button | stops at the selector `:modal` | |
+| memos | Not chosen yet. It needs its server | | |
+
+**Next.js counts as covered** when its scripts ran on both documents and a click changed the page. The first half holds for all 24 screens, the second for one of its two apps. An earlier version of this text counted them as equal although their scripts had not run: from files, the worker refuses a page with `async` scripts.
 
 | # | Part | Who needs it | Acceptance | Size, about | Needs |
 |---|---|---|---|---:|---|
@@ -111,6 +136,16 @@ The 59 stop first at: custom elements 18, a selector of view transitions 19, `at
 | 6 | Popovers: `popovertarget`, show and hide, `:popover-open`, `toggle` | astro-paper, the table of contents of a post | the click on it equal; the cases of `popover.rs` that it reaches | 300 | none |
 | 7 | `<iframe>` as an element with a box and no document. Its window is refused by name | astrowind and memos, a video after its click. dui has no answer for the foreign page | the click equal | 60 | none |
 | 8 | State of the observers in `dui-dom` | frigate's live page (`ResizeObserver`), astrowind (`IntersectionObserver`), frigate settings (`MutationObserver`) | those screens equal on the moved code | 500 | section 4 |
+| 9 | Sheets made by a script: `new CSSStyleSheet`, `replaceSync`, `adoptedStyleSheets` of the document and of a shadow tree | Vuetify and the packages below. No screen of the ten apps at rest | one page made with Vuetify equal | 150 | 3 for shadow trees |
+
+**What the first version of part 3 leaves out.** jsdom has both. Until they are built, they end the run by name.
+
+| Left out | Who needs it |
+|---|---|
+| `::slotted()` for an element that is in a slot | 6 of the 75 packages of section 6: Shoelace, Web Awesome, Ionic, Ionicons, Swiper, Framework7. None of the ten apps |
+| Part 9 | The same six in their shadow trees. In the document: Vuetify for its theme, PrimeNG, React Aria, and react-resizable-panels, which both Next.js apps ship |
+
+Both are counted again in the web corpus.
 
 ### Tests that leave the count
 
@@ -132,15 +167,15 @@ The 59 stop first at: custom elements 18, a selector of view transitions 19, `at
 
 ### Time
 
-An estimate of 2026-12-30, 17:00 KST. "Work" is the working time of an agent, "rounds" are rounds of checks of 10 to 20 minutes.
+An estimate of 2026-12-30, 18:00 KST. "Work" is the working time of an agent, "rounds" are rounds of checks of 10 to 20 minutes.
 
 | Lane | What is left | Work | Rounds |
 |---|---|---|---:|
-| A | 1 and 3 are open as [#3054](https://github.com/de-novo/dui/pull/3054) and [#3060](https://github.com/de-novo/dui/pull/3060). Then 6 and 7 | 2 to 4 h | 5 |
-| B | 2, 4 and 5 are open as [#3053](https://github.com/de-novo/dui/pull/3053), [#3055](https://github.com/de-novo/dui/pull/3055) and [#3056](https://github.com/de-novo/dui/pull/3056). Then what the comparison of all branches shows | 2 to 4 h | 4 |
-| C | The omissions, the cost of a change, pages without freeing, clicks, part 8, one module | 8 to 14 h | 9 |
+| A | 1, 3 and 6 are open as [#3054](https://github.com/de-novo/dui/pull/3054), [#3060](https://github.com/de-novo/dui/pull/3060) and [#3072](https://github.com/de-novo/dui/pull/3072). Then 7 | 1 to 3 h | 4 |
+| B | 2, 4, 5 and 9 are open as [#3053](https://github.com/de-novo/dui/pull/3053), [#3055](https://github.com/de-novo/dui/pull/3055), [#3056](https://github.com/de-novo/dui/pull/3056), [#3071](https://github.com/de-novo/dui/pull/3071) and [#3079](https://github.com/de-novo/dui/pull/3079). Then `:modal`, `overflow` and what the comparison shows next | 2 to 4 h | 4 |
+| C | The omissions, the cost of a change, the memory of a page that stays open, pages without freeing, clicks, part 8, one module | 8 to 14 h | 9 |
 
-**The switch can be proposed on 2027-01-02 at the earliest.** Lane C is the longest and decides it. Three things can move the date by days, and none of them can be estimated yet: what the frameworks of section 8 and the web corpus still show, what stands behind the first stop of the 59 screens, and the decision on section 6.
+**The switch can be proposed on 2027-01-02 at the earliest.** Lane C is the longest and decides it. Three things can move the date by days, and none of them can be estimated yet: what the frameworks of section 8 and the web corpus still show, what comes after `:modal` in the two menus, and the decision on section 6.
 
 ## 6. Decided omissions
 
@@ -186,11 +221,28 @@ Measured on one quiet machine, first screen alone, both documents in turn, at le
 | An empty page | not above jsdom | not measured on this machine |
 | 60,000 changes of one text ([#2911](https://github.com/de-novo/dui/pull/2911)) | under the cap, peak not above jsdom | 453 against 516 MB |
 | Reading a member | 1 µs | 0.4 to 0.8 µs, `querySelector` 1.0. jsdom: 0.1 and 0.7 |
-| Changing an attribute or making an element | not above jsdom | **Not met:** 21 and 18 µs against 5 and 10, in a loop of 200,000. It is work for lane C |
+| Changing an attribute or making an element | not above jsdom | **Not met:** 8.7 and 21.7 µs with [#3070](https://github.com/de-novo/dui/pull/3070), before 19.7 and 24.8, against 6.5 and 16.4. In a loop of 200,000 on a busy machine. It is work for lane C |
 
-**Profile of 2026-12-30.** The number, text and object forms of section 1 stay as they are: most of the time of a change went into records for the observers of the worker itself, which no page can see. Kept in Rust, they take a changed attribute to about 9 µs. Making an element then costs most in reading the stack for the place in the source, on both documents. [#3057](https://github.com/de-novo/dui/pull/3057) makes that cheaper on both, so the limit is measured against the faster jsdom.
+**Profile of 2026-12-30.** The number, text and object forms of section 1 stay as they are: most of the time of a change went into records for the observers of the worker itself, which no page can see. Kept in Rust, they take a changed attribute to 8.7 µs. Making an element then costs most in reading the stack for the place in the source, on both documents. [#3057](https://github.com/de-novo/dui/pull/3057) makes that cheaper on both, so the limit is measured against the faster jsdom.
 
-**A page that is never freed.** A page test saves 500 times on one open page that uses `WeakRef` and gives its memory at the end, on both documents. When such a page reaches the cap, it is opened again and the report says so. It does not fail. Not built yet.
+**A page that stays open.** Measured on 2026-12-30: one page, about 600 nodes replaced per save, the memory limit of 384 MiB that dui ships. "Measured" is what the worker counts toward the limit.
+
+| 250 saves | Process at the end | Measured |
+|---|---:|---:|
+| jsdom on main | 344 MB | 41 MiB at first, then up to 200, never below 101 |
+| jsdom with [#3089](https://github.com/de-novo/dui/pull/3089) | 187 MB | 42 to 43 MiB |
+| Rust DOM with #3089 | 387 MB | 50 to 57 MiB at its lowest, at most 141 between two collections |
+
+**The Rust DOM needs twice the process memory of jsdom here.** The limit "not above jsdom" is not met on a page that stays open. Its first collection comes at 32 MiB of its own, and the memory of WebAssembly never shrinks. This is work for lane C.
+
+**The same page with a `WeakRef`, 500 saves.** Section 3 says that nothing is freed then.
+
+| | Saves on one open page | Measured | Process at the end |
+|---|---:|---:|---:|
+| jsdom with #3089 | 500 | 42 to 43 MiB | 187 MB |
+| Rust DOM with #3089 | 158, then the page is opened again | up to 302 MiB | 471 MB |
+
+The run on the Rust DOM does not fail: it ends with `{"follow":"reload","because":"memory"}`, and the page is opened again and says so. State that only the open page had is lost then. jsdom does not need that here, so this is a loss against jsdom, and the maintainer has to know it before the switch. A page test with 500 saves comes with the work of lane C.
 
 ## 8. When the switch is proposed
 
@@ -214,7 +266,7 @@ Three lanes with files of their own. The tables `members.rs` and `names.txt` are
 | Lane | Parts | Files |
 |---|---|---|
 | A, elements | 1, 3, 6, 7 | `tree.rs`, `nodes.rs`, `markup.rs`, `lists.rs`, `events.rs`, new `custom.rs`, `shadow.rs`, `popover.rs` |
-| B, styles and forms | 2, 4, 5 | `selector.rs`, `sheet.rs`, `rules.rs`, `style.rs`, `computed.rs`, `media.rs`, `controls.rs`, `focus.rs`, new `forms.rs` |
+| B, styles and forms | 2, 4, 5, 9 | `selector.rs`, `sheet.rs`, `rules.rs`, `style.rs`, `computed.rs`, `media.rs`, `controls.rs`, `focus.rs`, new `forms.rs` |
 | C, border and life | 8, section 4, the limits, abort signals, the comparison | `wasm.rs`, `value.rs`, `free.rs`, `observers.rs`, `abort.rs`, `window.rs`, `adapters/rust-dom`, `build.rs` |
 
 A comes first, because it opens the most screens. If there are only two lanes, B's part 2 goes to A and the rest of B to C. Each pull request says which screens it opens, how the count of page tests changes and how many lines of `adapters/rust-dom` it adds and removes.
