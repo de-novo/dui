@@ -48,7 +48,8 @@ pub fn without(cell: &str, model: &Value) -> Option<Value> {
     let mut plain = model.clone();
     let (group, name) = cell.split_once('.')?;
     match group {
-        // dui draws the marker that the model has beside the declaration.
+        // What the model derives from the declaration goes with it. Only a list item has that:
+        // dui draws the marker beside the declaration.
         "style" if name.starts_with("listStyle") => drop_markers(&mut plain),
         "style" => match name.split_once('=')? {
             (property, "inherit") => drop_where(&mut plain, &|entry| {

@@ -118,20 +118,30 @@
                     {
                       "kind": "element",
                       "id": "root.0.0",
-                      "tag": "circle",
+                      "tag": "path",
                       "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1},
                       "props": {
-                        "cx": {"kind":"literal","value":"50.5"},
-                        "cy": {"kind":"literal","value":"45.5"},
-                        "r": {"kind":"literal","value":"30"}
+                        "d": {
+                          "kind": "literal",
+                          "value": "M10 10H140M10 20H140M10 30H140M10 40H140M10 50H140"
+                        }
                       },
                       "style": [
                         {
-                          "property": "fillPaint",
-                          "value": {"kind":"color","value":"#4040ff"},
+                          "property": "strokePaint",
+                          "value": {"kind":"color","value":"#0000ff"},
                           "from": {
                             "syntax": "inline",
-                            "text": "fillPaint: fixture",
+                            "text": "strokePaint: fixture",
+                            "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                          }
+                        },
+                        {
+                          "property": "strokeWidth",
+                          "value": {"kind":"length","value":1,"unit":"px"},
+                          "from": {
+                            "syntax": "inline",
+                            "text": "strokeWidth: fixture",
                             "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
                           }
                         },
@@ -173,8 +183,8 @@
             "referenceStage": {"x":0,"y":128,"width":180,"height":120},
             "baselineStage": {"x":0,"y":256,"width":180,"height":120},
             "input": {"fontScale":1.5},
-            "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><svg viewBox=\"0 0 150 95\" style=\"display: block; width: 150px; height: 95px; color: #111111; font-size: 20px\"><circle cx=\"50.5\" cy=\"45.5\" r=\"30\" style=\"fill: #4040ff; shape-rendering: crispEdges; shape-rendering: auto; color: #111111; font-size: 20px\"></circle></svg></div>",
-            "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><svg viewBox=\"0 0 150 95\" style=\"display: block; width: 150px; height: 95px; color: #111111; font-size: 20px\"><circle cx=\"50.5\" cy=\"45.5\" r=\"30\" style=\"fill: #4040ff; shape-rendering: crispEdges; color: #111111; font-size: 20px\"></circle></svg></div>",
+            "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><svg viewBox=\"0 0 150 95\" style=\"display: block; width: 150px; height: 95px; color: #111111; font-size: 20px\"><path d=\"M10 10H140M10 20H140M10 30H140M10 40H140M10 50H140\" style=\"stroke: #0000ff; stroke-width: 1px; shape-rendering: crispEdges; shape-rendering: auto; color: #111111; font-size: 20px\"></path></svg></div>",
+            "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><svg viewBox=\"0 0 150 95\" style=\"display: block; width: 150px; height: 95px; color: #111111; font-size: 20px\"><path d=\"M10 10H140M10 20H140M10 30H140M10 40H140M10 50H140\" style=\"stroke: #0000ff; stroke-width: 1px; shape-rendering: crispEdges; color: #111111; font-size: 20px\"></path></svg></div>",
             "actions": [],
             "assertions": [
               {
@@ -197,8 +207,8 @@
             "referenceStage": {"x":0,"y":128,"width":180,"height":120},
             "baselineStage": {"x":0,"y":256,"width":180,"height":120},
             "input": {"fontScale":1.5},
-            "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><svg viewBox=\"0 0 150 95\" style=\"display: block; width: 150px; height: 95px; color: #111111; font-size: 20px\"><circle cx=\"50.5\" cy=\"45.5\" r=\"30\" style=\"fill: #4040ff; shape-rendering: crispEdges; shape-rendering: auto; color: #111111; font-size: 20px\"></circle></svg></div>",
-            "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><svg viewBox=\"0 0 150 95\" style=\"display: block; width: 150px; height: 95px; color: #111111; font-size: 20px\"><circle cx=\"50.5\" cy=\"45.5\" r=\"30\" style=\"fill: #4040ff; shape-rendering: crispEdges; color: #111111; font-size: 20px\"></circle></svg></div>",
+            "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><svg viewBox=\"0 0 150 95\" style=\"display: block; width: 150px; height: 95px; color: #111111; font-size: 20px\"><path d=\"M10 10H140M10 20H140M10 30H140M10 40H140M10 50H140\" style=\"stroke: #0000ff; stroke-width: 1px; shape-rendering: crispEdges; shape-rendering: auto; color: #111111; font-size: 20px\"></path></svg></div>",
+            "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><svg viewBox=\"0 0 150 95\" style=\"display: block; width: 150px; height: 95px; color: #111111; font-size: 20px\"><path d=\"M10 10H140M10 20H140M10 30H140M10 40H140M10 50H140\" style=\"stroke: #0000ff; stroke-width: 1px; shape-rendering: crispEdges; color: #111111; font-size: 20px\"></path></svg></div>",
             "actions": [],
             "assertions": [
               {
@@ -334,20 +344,30 @@
                     {
                       "kind": "element",
                       "id": "root.0.0",
-                      "tag": "circle",
+                      "tag": "path",
                       "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1},
                       "props": {
-                        "cx": {"kind":"literal","value":"50.5"},
-                        "cy": {"kind":"literal","value":"45.5"},
-                        "r": {"kind":"literal","value":"30"}
+                        "d": {
+                          "kind": "literal",
+                          "value": "M10 10H140M10 20H140M10 30H140M10 40H140M10 50H140"
+                        }
                       },
                       "style": [
                         {
-                          "property": "fillPaint",
-                          "value": {"kind":"color","value":"#4040ff"},
+                          "property": "strokePaint",
+                          "value": {"kind":"color","value":"#0000ff"},
                           "from": {
                             "syntax": "inline",
-                            "text": "fillPaint: fixture",
+                            "text": "strokePaint: fixture",
+                            "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                          }
+                        },
+                        {
+                          "property": "strokeWidth",
+                          "value": {"kind":"length","value":1,"unit":"px"},
+                          "from": {
+                            "syntax": "inline",
+                            "text": "strokeWidth: fixture",
                             "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
                           }
                         },
@@ -389,8 +409,8 @@
             "referenceStage": {"x":0,"y":128,"width":180,"height":120},
             "baselineStage": {"x":0,"y":256,"width":180,"height":120},
             "input": {"fontScale":1.5},
-            "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><svg viewBox=\"0 0 150 95\" style=\"display: block; width: 150px; height: 95px; color: #111111; font-size: 20px\"><circle cx=\"50.5\" cy=\"45.5\" r=\"30\" style=\"fill: #4040ff; shape-rendering: geometricPrecision; shape-rendering: optimizeSpeed; color: #111111; font-size: 20px\"></circle></svg></div>",
-            "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><svg viewBox=\"0 0 150 95\" style=\"display: block; width: 150px; height: 95px; color: #111111; font-size: 20px\"><circle cx=\"50.5\" cy=\"45.5\" r=\"30\" style=\"fill: #4040ff; shape-rendering: geometricPrecision; color: #111111; font-size: 20px\"></circle></svg></div>",
+            "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><svg viewBox=\"0 0 150 95\" style=\"display: block; width: 150px; height: 95px; color: #111111; font-size: 20px\"><path d=\"M10 10H140M10 20H140M10 30H140M10 40H140M10 50H140\" style=\"stroke: #0000ff; stroke-width: 1px; shape-rendering: geometricPrecision; shape-rendering: optimizeSpeed; color: #111111; font-size: 20px\"></path></svg></div>",
+            "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><svg viewBox=\"0 0 150 95\" style=\"display: block; width: 150px; height: 95px; color: #111111; font-size: 20px\"><path d=\"M10 10H140M10 20H140M10 30H140M10 40H140M10 50H140\" style=\"stroke: #0000ff; stroke-width: 1px; shape-rendering: geometricPrecision; color: #111111; font-size: 20px\"></path></svg></div>",
             "actions": [],
             "assertions": [
               {
@@ -413,8 +433,8 @@
             "referenceStage": {"x":0,"y":128,"width":180,"height":120},
             "baselineStage": {"x":0,"y":256,"width":180,"height":120},
             "input": {"fontScale":1.5},
-            "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><svg viewBox=\"0 0 150 95\" style=\"display: block; width: 150px; height: 95px; color: #111111; font-size: 20px\"><circle cx=\"50.5\" cy=\"45.5\" r=\"30\" style=\"fill: #4040ff; shape-rendering: geometricPrecision; shape-rendering: optimizeSpeed; color: #111111; font-size: 20px\"></circle></svg></div>",
-            "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><svg viewBox=\"0 0 150 95\" style=\"display: block; width: 150px; height: 95px; color: #111111; font-size: 20px\"><circle cx=\"50.5\" cy=\"45.5\" r=\"30\" style=\"fill: #4040ff; shape-rendering: geometricPrecision; color: #111111; font-size: 20px\"></circle></svg></div>",
+            "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><svg viewBox=\"0 0 150 95\" style=\"display: block; width: 150px; height: 95px; color: #111111; font-size: 20px\"><path d=\"M10 10H140M10 20H140M10 30H140M10 40H140M10 50H140\" style=\"stroke: #0000ff; stroke-width: 1px; shape-rendering: geometricPrecision; shape-rendering: optimizeSpeed; color: #111111; font-size: 20px\"></path></svg></div>",
+            "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><svg viewBox=\"0 0 150 95\" style=\"display: block; width: 150px; height: 95px; color: #111111; font-size: 20px\"><path d=\"M10 10H140M10 20H140M10 30H140M10 40H140M10 50H140\" style=\"stroke: #0000ff; stroke-width: 1px; shape-rendering: geometricPrecision; color: #111111; font-size: 20px\"></path></svg></div>",
             "actions": [],
             "assertions": [
               {
@@ -550,20 +570,30 @@
                     {
                       "kind": "element",
                       "id": "root.0.0",
-                      "tag": "circle",
+                      "tag": "path",
                       "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1},
                       "props": {
-                        "cx": {"kind":"literal","value":"50.5"},
-                        "cy": {"kind":"literal","value":"45.5"},
-                        "r": {"kind":"literal","value":"30"}
+                        "d": {
+                          "kind": "literal",
+                          "value": "M10 10H140M10 20H140M10 30H140M10 40H140M10 50H140"
+                        }
                       },
                       "style": [
                         {
-                          "property": "fillPaint",
-                          "value": {"kind":"color","value":"#4040ff"},
+                          "property": "strokePaint",
+                          "value": {"kind":"color","value":"#0000ff"},
                           "from": {
                             "syntax": "inline",
-                            "text": "fillPaint: fixture",
+                            "text": "strokePaint: fixture",
+                            "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                          }
+                        },
+                        {
+                          "property": "strokeWidth",
+                          "value": {"kind":"length","value":1,"unit":"px"},
+                          "from": {
+                            "syntax": "inline",
+                            "text": "strokeWidth: fixture",
                             "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
                           }
                         },
@@ -605,8 +635,8 @@
             "referenceStage": {"x":0,"y":128,"width":180,"height":120},
             "baselineStage": {"x":0,"y":256,"width":180,"height":120},
             "input": {"fontScale":1.5},
-            "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><svg viewBox=\"0 0 150 95\" style=\"display: block; width: 150px; height: 95px; color: #111111; font-size: 20px\"><circle cx=\"50.5\" cy=\"45.5\" r=\"30\" style=\"fill: #4040ff; shape-rendering: geometricPrecision; shape-rendering: crispEdges; color: #111111; font-size: 20px\"></circle></svg></div>",
-            "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><svg viewBox=\"0 0 150 95\" style=\"display: block; width: 150px; height: 95px; color: #111111; font-size: 20px\"><circle cx=\"50.5\" cy=\"45.5\" r=\"30\" style=\"fill: #4040ff; shape-rendering: geometricPrecision; color: #111111; font-size: 20px\"></circle></svg></div>",
+            "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><svg viewBox=\"0 0 150 95\" style=\"display: block; width: 150px; height: 95px; color: #111111; font-size: 20px\"><path d=\"M10 10H140M10 20H140M10 30H140M10 40H140M10 50H140\" style=\"stroke: #0000ff; stroke-width: 1px; shape-rendering: geometricPrecision; shape-rendering: crispEdges; color: #111111; font-size: 20px\"></path></svg></div>",
+            "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><svg viewBox=\"0 0 150 95\" style=\"display: block; width: 150px; height: 95px; color: #111111; font-size: 20px\"><path d=\"M10 10H140M10 20H140M10 30H140M10 40H140M10 50H140\" style=\"stroke: #0000ff; stroke-width: 1px; shape-rendering: geometricPrecision; color: #111111; font-size: 20px\"></path></svg></div>",
             "actions": [],
             "assertions": [
               {
@@ -629,8 +659,8 @@
             "referenceStage": {"x":0,"y":128,"width":180,"height":120},
             "baselineStage": {"x":0,"y":256,"width":180,"height":120},
             "input": {"fontScale":1.5},
-            "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><svg viewBox=\"0 0 150 95\" style=\"display: block; width: 150px; height: 95px; color: #111111; font-size: 20px\"><circle cx=\"50.5\" cy=\"45.5\" r=\"30\" style=\"fill: #4040ff; shape-rendering: geometricPrecision; shape-rendering: crispEdges; color: #111111; font-size: 20px\"></circle></svg></div>",
-            "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><svg viewBox=\"0 0 150 95\" style=\"display: block; width: 150px; height: 95px; color: #111111; font-size: 20px\"><circle cx=\"50.5\" cy=\"45.5\" r=\"30\" style=\"fill: #4040ff; shape-rendering: geometricPrecision; color: #111111; font-size: 20px\"></circle></svg></div>",
+            "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><svg viewBox=\"0 0 150 95\" style=\"display: block; width: 150px; height: 95px; color: #111111; font-size: 20px\"><path d=\"M10 10H140M10 20H140M10 30H140M10 40H140M10 50H140\" style=\"stroke: #0000ff; stroke-width: 1px; shape-rendering: geometricPrecision; shape-rendering: crispEdges; color: #111111; font-size: 20px\"></path></svg></div>",
+            "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><svg viewBox=\"0 0 150 95\" style=\"display: block; width: 150px; height: 95px; color: #111111; font-size: 20px\"><path d=\"M10 10H140M10 20H140M10 30H140M10 40H140M10 50H140\" style=\"stroke: #0000ff; stroke-width: 1px; shape-rendering: geometricPrecision; color: #111111; font-size: 20px\"></path></svg></div>",
             "actions": [],
             "assertions": [
               {
@@ -766,20 +796,30 @@
                     {
                       "kind": "element",
                       "id": "root.0.0",
-                      "tag": "circle",
+                      "tag": "path",
                       "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1},
                       "props": {
-                        "cx": {"kind":"literal","value":"50.5"},
-                        "cy": {"kind":"literal","value":"45.5"},
-                        "r": {"kind":"literal","value":"30"}
+                        "d": {
+                          "kind": "literal",
+                          "value": "M10 10H140M10 20H140M10 30H140M10 40H140M10 50H140"
+                        }
                       },
                       "style": [
                         {
-                          "property": "fillPaint",
-                          "value": {"kind":"color","value":"#4040ff"},
+                          "property": "strokePaint",
+                          "value": {"kind":"color","value":"#0000ff"},
                           "from": {
                             "syntax": "inline",
-                            "text": "fillPaint: fixture",
+                            "text": "strokePaint: fixture",
+                            "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                          }
+                        },
+                        {
+                          "property": "strokeWidth",
+                          "value": {"kind":"length","value":1,"unit":"px"},
+                          "from": {
+                            "syntax": "inline",
+                            "text": "strokeWidth: fixture",
                             "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
                           }
                         },
@@ -821,8 +861,8 @@
             "referenceStage": {"x":0,"y":128,"width":180,"height":120},
             "baselineStage": {"x":0,"y":256,"width":180,"height":120},
             "input": {"fontScale":1.5},
-            "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><svg viewBox=\"0 0 150 95\" style=\"display: block; width: 150px; height: 95px; color: #111111; font-size: 20px\"><circle cx=\"50.5\" cy=\"45.5\" r=\"30\" style=\"fill: #4040ff; shape-rendering: crispEdges; shape-rendering: geometricPrecision; color: #111111; font-size: 20px\"></circle></svg></div>",
-            "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><svg viewBox=\"0 0 150 95\" style=\"display: block; width: 150px; height: 95px; color: #111111; font-size: 20px\"><circle cx=\"50.5\" cy=\"45.5\" r=\"30\" style=\"fill: #4040ff; shape-rendering: crispEdges; color: #111111; font-size: 20px\"></circle></svg></div>",
+            "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><svg viewBox=\"0 0 150 95\" style=\"display: block; width: 150px; height: 95px; color: #111111; font-size: 20px\"><path d=\"M10 10H140M10 20H140M10 30H140M10 40H140M10 50H140\" style=\"stroke: #0000ff; stroke-width: 1px; shape-rendering: crispEdges; shape-rendering: geometricPrecision; color: #111111; font-size: 20px\"></path></svg></div>",
+            "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><svg viewBox=\"0 0 150 95\" style=\"display: block; width: 150px; height: 95px; color: #111111; font-size: 20px\"><path d=\"M10 10H140M10 20H140M10 30H140M10 40H140M10 50H140\" style=\"stroke: #0000ff; stroke-width: 1px; shape-rendering: crispEdges; color: #111111; font-size: 20px\"></path></svg></div>",
             "actions": [],
             "assertions": [
               {
@@ -845,8 +885,8 @@
             "referenceStage": {"x":0,"y":128,"width":180,"height":120},
             "baselineStage": {"x":0,"y":256,"width":180,"height":120},
             "input": {"fontScale":1.5},
-            "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><svg viewBox=\"0 0 150 95\" style=\"display: block; width: 150px; height: 95px; color: #111111; font-size: 20px\"><circle cx=\"50.5\" cy=\"45.5\" r=\"30\" style=\"fill: #4040ff; shape-rendering: crispEdges; shape-rendering: geometricPrecision; color: #111111; font-size: 20px\"></circle></svg></div>",
-            "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><svg viewBox=\"0 0 150 95\" style=\"display: block; width: 150px; height: 95px; color: #111111; font-size: 20px\"><circle cx=\"50.5\" cy=\"45.5\" r=\"30\" style=\"fill: #4040ff; shape-rendering: crispEdges; color: #111111; font-size: 20px\"></circle></svg></div>",
+            "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><svg viewBox=\"0 0 150 95\" style=\"display: block; width: 150px; height: 95px; color: #111111; font-size: 20px\"><path d=\"M10 10H140M10 20H140M10 30H140M10 40H140M10 50H140\" style=\"stroke: #0000ff; stroke-width: 1px; shape-rendering: crispEdges; shape-rendering: geometricPrecision; color: #111111; font-size: 20px\"></path></svg></div>",
+            "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><svg viewBox=\"0 0 150 95\" style=\"display: block; width: 150px; height: 95px; color: #111111; font-size: 20px\"><path d=\"M10 10H140M10 20H140M10 30H140M10 40H140M10 50H140\" style=\"stroke: #0000ff; stroke-width: 1px; shape-rendering: crispEdges; color: #111111; font-size: 20px\"></path></svg></div>",
             "actions": [],
             "assertions": [
               {
@@ -991,20 +1031,30 @@
                     {
                       "kind": "element",
                       "id": "root.0.0",
-                      "tag": "circle",
+                      "tag": "path",
                       "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1},
                       "props": {
-                        "cx": {"kind":"literal","value":"50.5"},
-                        "cy": {"kind":"literal","value":"45.5"},
-                        "r": {"kind":"literal","value":"30"}
+                        "d": {
+                          "kind": "literal",
+                          "value": "M10 10H140M10 20H140M10 30H140M10 40H140M10 50H140"
+                        }
                       },
                       "style": [
                         {
-                          "property": "fillPaint",
-                          "value": {"kind":"color","value":"#4040ff"},
+                          "property": "strokePaint",
+                          "value": {"kind":"color","value":"#0000ff"},
                           "from": {
                             "syntax": "inline",
-                            "text": "fillPaint: fixture",
+                            "text": "strokePaint: fixture",
+                            "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                          }
+                        },
+                        {
+                          "property": "strokeWidth",
+                          "value": {"kind":"length","value":1,"unit":"px"},
+                          "from": {
+                            "syntax": "inline",
+                            "text": "strokeWidth: fixture",
                             "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
                           }
                         },
@@ -1046,8 +1096,8 @@
             "referenceStage": {"x":0,"y":128,"width":180,"height":120},
             "baselineStage": {"x":0,"y":256,"width":180,"height":120},
             "input": {"fontScale":1.5},
-            "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><svg viewBox=\"0 0 150 95\" style=\"display: block; width: 150px; height: 95px; shape-rendering: crispEdges; color: #111111; font-size: 20px\"><circle cx=\"50.5\" cy=\"45.5\" r=\"30\" style=\"fill: #4040ff; shape-rendering: geometricPrecision; shape-rendering: crispEdges; color: #111111; font-size: 20px\"></circle></svg></div>",
-            "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><svg viewBox=\"0 0 150 95\" style=\"display: block; width: 150px; height: 95px; shape-rendering: crispEdges; color: #111111; font-size: 20px\"><circle cx=\"50.5\" cy=\"45.5\" r=\"30\" style=\"fill: #4040ff; shape-rendering: geometricPrecision; color: #111111; font-size: 20px\"></circle></svg></div>",
+            "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><svg viewBox=\"0 0 150 95\" style=\"display: block; width: 150px; height: 95px; shape-rendering: crispEdges; color: #111111; font-size: 20px\"><path d=\"M10 10H140M10 20H140M10 30H140M10 40H140M10 50H140\" style=\"stroke: #0000ff; stroke-width: 1px; shape-rendering: geometricPrecision; shape-rendering: crispEdges; color: #111111; font-size: 20px\"></path></svg></div>",
+            "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><svg viewBox=\"0 0 150 95\" style=\"display: block; width: 150px; height: 95px; shape-rendering: crispEdges; color: #111111; font-size: 20px\"><path d=\"M10 10H140M10 20H140M10 30H140M10 40H140M10 50H140\" style=\"stroke: #0000ff; stroke-width: 1px; shape-rendering: geometricPrecision; color: #111111; font-size: 20px\"></path></svg></div>",
             "actions": [],
             "assertions": [
               {
@@ -1070,8 +1120,8 @@
             "referenceStage": {"x":0,"y":128,"width":180,"height":120},
             "baselineStage": {"x":0,"y":256,"width":180,"height":120},
             "input": {"fontScale":1.5},
-            "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><svg viewBox=\"0 0 150 95\" style=\"display: block; width: 150px; height: 95px; shape-rendering: crispEdges; color: #111111; font-size: 20px\"><circle cx=\"50.5\" cy=\"45.5\" r=\"30\" style=\"fill: #4040ff; shape-rendering: geometricPrecision; shape-rendering: crispEdges; color: #111111; font-size: 20px\"></circle></svg></div>",
-            "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><svg viewBox=\"0 0 150 95\" style=\"display: block; width: 150px; height: 95px; shape-rendering: crispEdges; color: #111111; font-size: 20px\"><circle cx=\"50.5\" cy=\"45.5\" r=\"30\" style=\"fill: #4040ff; shape-rendering: geometricPrecision; color: #111111; font-size: 20px\"></circle></svg></div>",
+            "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><svg viewBox=\"0 0 150 95\" style=\"display: block; width: 150px; height: 95px; shape-rendering: crispEdges; color: #111111; font-size: 20px\"><path d=\"M10 10H140M10 20H140M10 30H140M10 40H140M10 50H140\" style=\"stroke: #0000ff; stroke-width: 1px; shape-rendering: geometricPrecision; shape-rendering: crispEdges; color: #111111; font-size: 20px\"></path></svg></div>",
+            "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><svg viewBox=\"0 0 150 95\" style=\"display: block; width: 150px; height: 95px; shape-rendering: crispEdges; color: #111111; font-size: 20px\"><path d=\"M10 10H140M10 20H140M10 30H140M10 40H140M10 50H140\" style=\"stroke: #0000ff; stroke-width: 1px; shape-rendering: geometricPrecision; color: #111111; font-size: 20px\"></path></svg></div>",
             "actions": [],
             "assertions": [
               {
@@ -1207,20 +1257,30 @@
                     {
                       "kind": "element",
                       "id": "root.0.0",
-                      "tag": "circle",
+                      "tag": "path",
                       "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1},
                       "props": {
-                        "cx": {"kind":"literal","value":"50.5"},
-                        "cy": {"kind":"literal","value":"45.5"},
-                        "r": {"kind":"literal","value":"30"}
+                        "d": {
+                          "kind": "literal",
+                          "value": "M10 10H140M10 20H140M10 30H140M10 40H140M10 50H140"
+                        }
                       },
                       "style": [
                         {
-                          "property": "fillPaint",
-                          "value": {"kind":"color","value":"#4040ff"},
+                          "property": "strokePaint",
+                          "value": {"kind":"color","value":"#0000ff"},
                           "from": {
                             "syntax": "inline",
-                            "text": "fillPaint: fixture",
+                            "text": "strokePaint: fixture",
+                            "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                          }
+                        },
+                        {
+                          "property": "strokeWidth",
+                          "value": {"kind":"length","value":1,"unit":"px"},
+                          "from": {
+                            "syntax": "inline",
+                            "text": "strokeWidth: fixture",
                             "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
                           }
                         },
@@ -1276,8 +1336,8 @@
             "referenceStage": {"x":0,"y":128,"width":180,"height":120},
             "baselineStage": {"x":0,"y":256,"width":180,"height":120},
             "input": {"fontScale":1.5},
-            "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><svg viewBox=\"0 0 150 95\" style=\"display: block; width: 150px; height: 95px; color: #111111; font-size: 20px\"><circle cx=\"50.5\" cy=\"45.5\" r=\"30\" style=\"fill: #4040ff; shape-rendering: geometricPrecision; shape-rendering: crispEdges; color: #111111; font-size: 20px\"></circle></svg></div>",
-            "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><svg viewBox=\"0 0 150 95\" style=\"display: block; width: 150px; height: 95px; color: #111111; font-size: 20px\"><circle cx=\"50.5\" cy=\"45.5\" r=\"30\" style=\"fill: #4040ff; shape-rendering: geometricPrecision; color: #111111; font-size: 20px\"></circle></svg></div>",
+            "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><svg viewBox=\"0 0 150 95\" style=\"display: block; width: 150px; height: 95px; color: #111111; font-size: 20px\"><path d=\"M10 10H140M10 20H140M10 30H140M10 40H140M10 50H140\" style=\"stroke: #0000ff; stroke-width: 1px; shape-rendering: geometricPrecision; shape-rendering: crispEdges; color: #111111; font-size: 20px\"></path></svg></div>",
+            "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><svg viewBox=\"0 0 150 95\" style=\"display: block; width: 150px; height: 95px; color: #111111; font-size: 20px\"><path d=\"M10 10H140M10 20H140M10 30H140M10 40H140M10 50H140\" style=\"stroke: #0000ff; stroke-width: 1px; shape-rendering: geometricPrecision; color: #111111; font-size: 20px\"></path></svg></div>",
             "actions": [],
             "assertions": [
               {
@@ -1300,8 +1360,8 @@
             "referenceStage": {"x":0,"y":128,"width":180,"height":120},
             "baselineStage": {"x":0,"y":256,"width":180,"height":120},
             "input": {"fontScale":1.5},
-            "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><svg viewBox=\"0 0 150 95\" style=\"display: block; width: 150px; height: 95px; color: #111111; font-size: 20px\"><circle cx=\"50.5\" cy=\"45.5\" r=\"30\" style=\"fill: #4040ff; shape-rendering: geometricPrecision; shape-rendering: crispEdges; color: #111111; font-size: 20px\"></circle></svg></div>",
-            "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><svg viewBox=\"0 0 150 95\" style=\"display: block; width: 150px; height: 95px; color: #111111; font-size: 20px\"><circle cx=\"50.5\" cy=\"45.5\" r=\"30\" style=\"fill: #4040ff; shape-rendering: geometricPrecision; color: #111111; font-size: 20px\"></circle></svg></div>",
+            "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><svg viewBox=\"0 0 150 95\" style=\"display: block; width: 150px; height: 95px; color: #111111; font-size: 20px\"><path d=\"M10 10H140M10 20H140M10 30H140M10 40H140M10 50H140\" style=\"stroke: #0000ff; stroke-width: 1px; shape-rendering: geometricPrecision; shape-rendering: crispEdges; color: #111111; font-size: 20px\"></path></svg></div>",
+            "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><svg viewBox=\"0 0 150 95\" style=\"display: block; width: 150px; height: 95px; color: #111111; font-size: 20px\"><path d=\"M10 10H140M10 20H140M10 30H140M10 40H140M10 50H140\" style=\"stroke: #0000ff; stroke-width: 1px; shape-rendering: geometricPrecision; color: #111111; font-size: 20px\"></path></svg></div>",
             "actions": [],
             "assertions": [
               {
