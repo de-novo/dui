@@ -644,8 +644,11 @@ export function createDocument(wasm: Uint8Array<ArrayBuffer>, realm: vm.Context,
         }
         const given = form === "T" ? [new.target] : values;
         const made = invoke(index, NOTHING, form, given, name) as object;
-        if ((new.target as unknown) !== make && new.target.prototype) {
-          Object.setPrototypeOf(made, new.target.prototype as object);
+        if ((new.target as unknown) !== make) {
+          // The engine read `prototype` for `this`. A page may count or answer each read.
+          const own = Object.getPrototypeOf(this) as object;
+          // It takes this one when `prototype` is no object. The class keeps its own then.
+          if (own !== page.Object) Object.setPrototypeOf(made, own);
         }
         return made;
       },
