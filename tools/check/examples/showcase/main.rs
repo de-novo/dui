@@ -3,11 +3,12 @@
 #![deny(clippy::unwrap_used, clippy::wildcard_enum_match_arm)]
 
 macro_rules! ensure {
-    ($check:expr, $($message:tt)+) => {
-        if !$check {
+    ($check:expr, $($message:tt)+) => {{
+        let satisfied = $check;
+        if !satisfied {
             return Err(format!($($message)+).into());
         }
-    };
+    }};
 }
 
 mod args;
