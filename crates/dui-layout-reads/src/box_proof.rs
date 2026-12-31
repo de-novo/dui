@@ -214,6 +214,83 @@ impl<'a> Context<'a> {
         false
     }
 
+    /// Whether this inline box is in the flow and adds no margin, border or padding to its lines.
+    fn has_bare_edges(&self, id: &str, element: &sm::Element) -> bool {
+        use sm::StyleProperty as P;
+        let is_zero = |property| {
+            matches!(
+                style_value(element, property),
+                None | Some(
+                    sm::StyleValue::Length { value: 0.0, .. }
+                        | sm::StyleValue::Number { value: 0.0 }
+                )
+            )
+        };
+        !may_transform_overflow(element)
+            && horizontal_axis(&self.elements, id)
+            && matches!(self.style_keyword(id, P::Position), None | Some("static"))
+            && self
+                .style_keyword(id, P::Display)
+                .unwrap_or_else(|| dui_layout::default_display(&element.tag))
+                == "inline"
+            && own_geometry_unknowns(element, None, false, &Default::default(), false).is_empty()
+            && !element.style.iter().any(|d| {
+                (d.when.is_some() || value_unresolved(&d.value))
+                    && undecided_value_affects_geometry(d.property, false)
+            })
+            && [
+                P::BorderWidth,
+                P::BorderLeftWidth,
+                P::BorderRightWidth,
+                P::BorderTopWidth,
+                P::BorderBottomWidth,
+                P::PaddingStart,
+                P::PaddingEnd,
+                P::PaddingTop,
+                P::PaddingBottom,
+                P::MarginStart,
+                P::MarginEnd,
+                P::MarginTop,
+                P::MarginBottom,
+            ]
+            .into_iter()
+            .all(is_zero)
+    }
+
+    /// Whether nothing but blocks is in this inline box and beside it. The parts of the box
+    /// around the blocks are then lines without height (CSS 2.1 §9.4.2), and no font moves
+    /// another box.
+    fn has_empty_parts(&self, id: &str, element: &sm::Element) -> bool {
+        let is_block = |node: &sm::Node| {
+            matches!(node, sm::Node::Element(child)
+                if matches!(
+                    self.display_value(&child.id),
+                    Some("block" | "flex" | "grid" | "table" | "flow-root" | "list-item")
+                ) && self.in_flow(&child.id) && !self.may_float(&child.id))
+        };
+        let is_self = |node: &sm::Node| matches!(node, sm::Node::Element(one) if one.id == id);
+        let parent = self
+            .elements
+            .get(id)
+            .and_then(|entry| entry.parent.as_deref());
+        element.generated_text.is_none()
+            && element.generated_boxes.is_none()
+            && element.shadow_root.is_none()
+            && element.children.iter().all(is_block)
+            && !self.may_float(id)
+            && self.has_bare_edges(id, element)
+            && parent.is_some_and(|parent| {
+                let around = self.elements[parent].element;
+                self.display(parent) == Some("block")
+                    && around.generated_text.is_none()
+                    && around.generated_boxes.is_none()
+                    && around
+                        .children
+                        .iter()
+                        .all(|node| is_self(node) || is_block(node))
+            })
+    }
+
     pub(super) fn compute_local_proof(&mut self, id: &str) -> LocalProof {
         self.check_local_box(id, None)
     }
@@ -224,7 +301,6 @@ impl<'a> Context<'a> {
     // containing block, even if the child is narrower. Use its border
     // box only when the two coincide. Never invent a principal box.
     pub(super) fn split_inline_child(&self, id: &str) -> Option<&'a str> {
-        use sm::StyleProperty as P;
         let union = self.boxes.get(id);
         if union.is_none() && self.fact(id).is_some() {
             return None;
@@ -243,44 +319,8 @@ impl<'a> Context<'a> {
             || self.position(&child.id) != "static"
             || self.may_float(&child.id)
             || self.may_float(id)
-            || may_transform_overflow(element)
             || may_transform_overflow(child)
-            || !horizontal_axis(&self.elements, id)
-            || !matches!(self.style_keyword(id, P::Position), None | Some("static"))
-            || self
-                .style_keyword(id, P::Display)
-                .unwrap_or_else(|| dui_layout::default_display(&element.tag))
-                != "inline"
-            || !own_geometry_unknowns(element, None, false, &Default::default(), false).is_empty()
-            || element.style.iter().any(|d| {
-                (d.when.is_some() || value_unresolved(&d.value))
-                    && undecided_value_affects_geometry(d.property, false)
-            })
-            || [
-                P::BorderWidth,
-                P::BorderLeftWidth,
-                P::BorderRightWidth,
-                P::BorderTopWidth,
-                P::BorderBottomWidth,
-                P::PaddingStart,
-                P::PaddingEnd,
-                P::PaddingTop,
-                P::PaddingBottom,
-                P::MarginStart,
-                P::MarginEnd,
-                P::MarginTop,
-                P::MarginBottom,
-            ]
-            .into_iter()
-            .any(|p| {
-                !matches!(
-                    style_value(element, p),
-                    None | Some(
-                        sm::StyleValue::Length { value: 0.0, .. }
-                            | sm::StyleValue::Number { value: 0.0 }
-                    )
-                )
-            })
+            || !self.has_bare_edges(id, element)
         {
             return None;
         }
@@ -375,7 +415,23 @@ impl<'a> Context<'a> {
                 self.scrollbar_geometry_applicable(id),
             );
         };
-        if let Some(reason) = self.unproven_feature(id, element, node, display, &without_effect) {
+        if finite(node)
+            && display == "inline"
+            && !self.float_inapplicable(id)
+            && self.broken_around_a_block(element)
+            && self.split_inline_child(id).is_none()
+        {
+            return if self.has_empty_parts(id, element) {
+                LocalProof::untainted_unknown(
+                    "the rectangle of an inline box around blocks is not proven",
+                )
+            } else {
+                LocalProof::unproven_box(
+                    "the lines of an inline box broken around a block take their height from a font",
+                )
+            };
+        }
+        if let Some(reason) = self.unproven_feature(id, element, node, &without_effect) {
             return LocalProof::unproven_box(reason);
         }
         self.own_geometry_proof(id, element, node, flow, without_effect)
@@ -460,21 +516,10 @@ impl<'a> Context<'a> {
         id: &str,
         element: &sm::Element,
         node: &BoxNode,
-        display: &str,
         without_effect: &WithoutEffect,
     ) -> Option<String> {
         if !finite(node) {
             return Some("box is not finite".to_owned());
-        }
-        if display == "inline"
-            && !self.float_inapplicable(id)
-            && self.broken_around_a_block(element)
-            && self.split_inline_child(id).is_none()
-        {
-            return Some(
-                "the lines of an inline box broken around a block take their height from a font"
-                    .to_owned(),
-            );
         }
         if without_effect.vertical_align_unproven {
             return Some(
