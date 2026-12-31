@@ -1,6 +1,6 @@
 //! Pages that show the time.
 
-use super::developer_server::{Server, Viewer, is_current};
+use super::developer_server::{Card, Server, Viewer, is_current, next};
 use std::{thread, time::Duration};
 
 /// How long the page is left alone. No timer of dui that opens pages again is that short.
@@ -32,10 +32,8 @@ new EventSource('/events');";
     );
 }
 
-#[test]
-fn a_page_with_a_running_clock_is_left_alone_at_rest() {
-    let server = Server::default();
-    let script = "const note = document.createElement('p');
+/// A page with its own running clock, which loads itself again for each save.
+const RUNNING: &str = "const note = document.createElement('p');
 document.querySelector('main').append(note);
 const started = Date.now() - 180_000;
 const show = () => {
@@ -44,16 +42,29 @@ const show = () => {
 };
 show();
 setInterval(show, 1000);
-new EventSource('/events');";
-    let viewer = Viewer::open(&server, script);
-    let first = viewer.until("the first picture", is_current);
+new EventSource('/events').onmessage = () => location.reload();";
+
+/// Leaves the page alone and expects no question to the server and the same picture.
+fn is_left_alone(server: &Server, viewer: &Viewer, words: &str) -> Card {
     server.wait_for_the_open_page();
-    let card = viewer.card();
+    let card = viewer.until("the open page", is_current);
+    let picture = viewer.picture(&card);
+    assert!(picture.contains(words), "{picture}");
     let asked = || server.asked.lock().expect("asked").clone();
     let before = asked();
-    let picture = viewer.picture(&card);
-    assert!(picture.contains("3 minutes ago"), "{picture}");
     thread::sleep(REST);
     assert_eq!(asked(), before, "the server is asked again");
-    assert_eq!(viewer.card(), card, "after {first:?}");
+    assert_eq!(viewer.card(), card);
+    card
+}
+
+#[test]
+fn a_page_with_a_running_clock_is_left_alone_at_rest() {
+    let server = Server::default();
+    let viewer = Viewer::open(&server, RUNNING);
+    let first = is_left_alone(&server, &viewer, "3 minutes ago");
+    // The fresh load after a save has another time, and that is no reason for one more.
+    server.save(Some(RUNNING.replace("minutes ago", "minutes old")));
+    next(&viewer, "the save", &first);
+    is_left_alone(&server, &viewer, "3 minutes old");
 }
