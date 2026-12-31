@@ -30,11 +30,14 @@ cargo test -p dui-native-map --example native-map-tools
 cargo test -p dui-core --test native_style_fixtures
 ```
 
-첫 명령은 측정한 Cupertino 색상을 확인한다. 표를 갱신하려면 `--write`를 덧붙인다. 두 번째 명령은 Flutter 호스트의 기록으로 경로 표본을 다시 만든다. `TAKEN.json`을 생략하면 `DUI_FLUTTER`로 기록한다.
+첫 명령은 측정한 Cupertino 색상을 확인한다. 표를 갱신하려면 `--write`를 덧붙인다. 두 번째 명령은 Flutter 호스트의 기록으로 경로 표본을 다시 만든다. 세 번째 명령은 스크롤 물리 표본을 같은 방식으로 만든다. `TAKEN.json`을 생략하면 `DUI_FLUTTER`로 기록한다. 마지막 두 명령은 그 호스트를 실행해 컨트롤과 스타일 사례를 기록과 비교한다. 새로 기록하려면 `--write`를 덧붙인다.
 
 ```sh
 cargo run --locked -p dui-native-map --example flutter-records -- cupertino
 cargo run --locked -p dui-native-map --example flutter-records -- routes TAKEN.json
+cargo run --locked -p dui-native-map --example flutter-records -- physics TAKEN.json
+cargo run --locked -p dui-native-map --example flutter-records -- controls
+cargo run --locked -p dui-native-map --example flutter-records -- controls --styles
 ```
 
 Rust가 규칙 파일을 선택하고 주변 정보를 검증한다. `context-proof.mts`는 실행 중인 변환기와 Node 파일 API를 연결한다. Wasm 빌드에는 파일 시스템과 모듈 로더가 없다. 인수가 `--write`와 정확히 일치할 때만 주변 정보 픽스처를 갱신한다.
