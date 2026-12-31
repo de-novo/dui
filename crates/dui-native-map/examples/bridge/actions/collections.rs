@@ -15,7 +15,7 @@ fn appearance(family: &str, value: Js) -> Outcome {
 /// while it serializes the layout, because their identity is lost on the wire.
 fn placement(action: &str, value: Js) -> Outcome {
     let request = object([("placement", text(action)), ("value", value)]);
-    let result = pair(builtins::host("call"), request, builtins::host("anchor"))?;
+    let result = builtins::wire_with_anchors(request)?;
     let error = result.field("error");
     if truth(error) {
         Err(missing(error))
@@ -31,7 +31,7 @@ fn frames(layout: Js, counts: Js, view: Js, scale: Js) -> Outcome {
         ("view", view),
         ("scale", scale),
     ]);
-    projected("frame_sources", &[placement("frames", value)?])
+    Ok(cells::framed(placement("frames", value)?))
 }
 fn compositional(layout: Js, items: Js, view: Js, given: Js) -> Outcome {
     let mut counts = given.field("numberOfItems");
@@ -42,7 +42,7 @@ fn compositional(layout: Js, items: Js, view: Js, given: Js) -> Outcome {
     if extras == NONE {
         extras = array()
     }
-    let facts = projected("frame_observations", &[counts, items])?;
+    let facts = cells::observed_frames(counts, items);
     let value = object([
         ("layout", layout),
         ("counts", counts),
@@ -52,17 +52,11 @@ fn compositional(layout: Js, items: Js, view: Js, given: Js) -> Outcome {
     if !truth(order) {
         return Ok(NONE);
     }
-    let views = projected("ordered_views", &[order, items, extras])?;
-    let error = views.field("error");
-    if truth(error) {
-        Err(missing(error))
-    } else {
-        Ok(views)
-    }
+    cells::ordered_views(order, items, extras)
 }
 fn place(found: Js, layout: Js, given: Js) -> Outcome {
-    let items = projected("collection_items", &[found.field("children")])?;
-    let args = projected("layout_args", &[layout])?;
+    let items = cells::nodes(found.field("children"));
+    let args = cells::layout_args(layout);
     let framed = entries(items).any(|item| item.field("arguments").yes("frame"));
     let out = appearance(
         "collection",
@@ -90,8 +84,7 @@ fn place(found: Js, layout: Js, given: Js) -> Outcome {
     } else {
         NONE
     };
-    projected("apply_layout", &[found, out, views])?;
-    Ok(NONE)
+    cells::apply_layout(found, out, views)
 }
 fn own_size(found: Js, frame: Js) -> Outcome {
     let request = object([("own", boolean(true)), ("frame", frame)]);
@@ -103,13 +96,13 @@ fn own_size(found: Js, frame: Js) -> Outcome {
     Ok(NONE)
 }
 fn laid_in(found: Js, columns: Js, rule: Js, given: Js) -> Outcome {
-    if !truth(projected("collection_columns", &[columns])?) {
+    if !cells::is_count(columns) {
         return Ok(no());
     }
     if truth(get(given, rule.field("laidIn"))) {
         return Ok(NONE);
     }
-    let layout = projected("grid_layout", &[columns, given])?;
+    let layout = cells::grid_layout(columns, given);
     place(found, layout, given)
 }
 fn grid(found: Js, cells: Js, rule: Js, given: Js) -> Outcome {
@@ -136,10 +129,7 @@ fn grid(found: Js, cells: Js, rule: Js, given: Js) -> Outcome {
         None,
     )?;
     let backdrop = rule.field("backdrop");
-    let facts = projected(
-        "grid_observations",
-        &[cells, given.field("selectedCell"), selected],
-    )?;
+    let facts = cells::observed_cells(cells, given.field("selectedCell"), selected);
     let count = numeric(as_number(columns));
     let out = appearance(
         "grid",
@@ -159,11 +149,8 @@ fn grid(found: Js, cells: Js, rule: Js, given: Js) -> Outcome {
             ("color", get(given, backdrop.field("color"))),
         ]),
     )?;
-    projected(
-        "cell_rows",
-        &[found, cells, out, count, height, across, down],
-    )?;
-    Ok(NONE)
+    let sizes = [height, across, down];
+    cells::cell_rows(found, cells, out, as_number(count), sizes)
 }
 pub(super) fn apply(op: &str, [a, b, c, d, _]: [Js; 5]) -> Outcome {
     let (rule, given) = (c.field("rule"), c.field("given"));
