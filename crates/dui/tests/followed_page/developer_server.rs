@@ -130,6 +130,13 @@ impl Server {
         *self.next.lock().expect("next dev") = Some(Next::default());
     }
 
+    /// Says that `next dev` rendered something, which changes nothing in an open page.
+    pub fn tell_as_next_dev(&self) {
+        if let Some(next) = &mut *self.next.lock().expect("next dev") {
+            next.sockets.iter_mut().for_each(next_dev::say_nothing_new);
+        }
+    }
+
     /// Whether the page that asked for `path` with this `key` has a connection now.
     fn connected(&self, stream: &mut TcpStream, path: &str, key: &str) -> bool {
         let mut next = self.next.lock().expect("next dev");

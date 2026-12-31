@@ -28,6 +28,7 @@ use super::{
 use crate::served_inputs::{
     ServedFacts, ServedInput, ServedInputs, are_as_loaded, loaded_by_words, lost, refusal,
 };
+use crate::served_words::{Variation, compare};
 use dui_core::source_model::SourceModel;
 use dui_expand::ExpandedModel;
 use dui_layout::BoxTree;
@@ -585,13 +586,16 @@ fn document_text(output: &Value) -> (Value, ServedInputs) {
 /// still look identical while the same action now has a different effect.
 /// Recheck the bounded case in a one-shot worker, keeping the subscription
 /// open on a heartbeat. A failed recheck also requires a fresh opening.
+///
+/// Some servers write a new id into each document. When the fresh page differs, another one tells
+/// which words belong to the request. No other word may differ.
 fn confirms_replay(
     original: Option<&ReplayObservation>,
-    rerun: impl FnOnce() -> Option<Value>,
+    mut rerun: impl FnMut() -> Option<Value>,
     are_as_loaded: impl FnOnce(&ServedInputs) -> bool,
 ) -> bool {
-    let Some((original, fresh)) = original.zip(rerun().as_ref().and_then(replay_observation))
-    else {
+    let mut observe = || rerun().as_ref().and_then(replay_observation);
+    let Some((original, fresh)) = original.zip(observe()) else {
         return false;
     };
     // The page can have heard a word while it opened, and loaded a file for it. A fresh one does
@@ -602,9 +606,22 @@ fn confirms_replay(
             original.of_words.contains(input) && !fresh.inputs.contains_key(input)
         })
         .collect::<ServedInputs>();
-    original.facts == fresh.facts
-        && inputs == fresh.inputs
-        && (of_words.is_empty() || are_as_loaded(&of_words))
+    let is_same = original.facts == fresh.facts && inputs == fresh.inputs
+        || observe().is_some_and(|again| {
+            let [now, again] = [&fresh, &again].map(|it| observed_text(&it.facts, &it.inputs));
+            let compared = compare(&observed_text(&original.facts, &inputs), &now, &again);
+            compared == Variation::Request.into()
+        });
+    is_same && (of_words.is_empty() || are_as_loaded(&of_words))
+}
+
+/// All that was observed as one text, to compare it word for word.
+fn observed_text(facts: &Value, inputs: &ServedInputs) -> String {
+    let inputs = inputs
+        .iter()
+        .map(|(input, digest)| json!([input.url, input.destination, digest]))
+        .collect::<Vec<_>>();
+    json!([facts, inputs]).to_string()
 }
 
 struct ReplayObservation {
@@ -717,6 +734,30 @@ mod replay_tests {
         ));
         assert!(!confirms_replay(before.as_ref(), || None, nothing_more));
         assert!(!confirms_replay(None, || Some(page), nothing_more));
+    }
+
+    #[test]
+    fn only_words_that_differ_with_each_request_leave_a_replayed_page_open() {
+        let page = |id: &str, digest: &str, label: &str| {
+            json!({
+                "tree":{"script":format!("self.request = '{id}'"),"text":label},
+                "completedWithoutFatalError":true,
+                "replayFacts":[{"index":0,"result":"dispatched"}],
+                "served":{"inputs":[{"url":"http://127.0.0.1/","destination":"document","sha256":digest}]}
+            })
+        };
+        let before = replay_observation(&page("k3x9f0aa", "11aa", "Count 1"));
+        let confirms = |label: &str| {
+            let mut fresh = [
+                page("p0a1z7bb", "22bb", label),
+                page("z8q7w1cc", "33cc", label),
+            ]
+            .into_iter();
+            confirms_replay(before.as_ref(), || fresh.next(), nothing_more)
+        };
+        assert!(confirms("Count 1"));
+        assert!(!confirms("Count 2"), "the click does something else now");
+        assert!(!confirms("Sum 1"));
     }
 
     #[test]

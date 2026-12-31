@@ -5,8 +5,12 @@
 //! This server only says what Next.js 16.4 says. A later Next.js can say something else, and these
 //! tests do not notice that.
 
-use super::developer_server::{Server, Viewer};
+use super::developer_server::{Card, PATIENCE, Server, Viewer, is_current, next};
 use serde_json::json;
+use std::{
+    thread,
+    time::{Duration, Instant},
+};
 
 const SOURCE: &str = "'use client';
 import { useEffect, useState } from 'react';
@@ -42,6 +46,12 @@ function takeOver() {
 
 /// What the first card shows that is not `loading` any more, after these `steps`.
 fn first_card(steps: &serde_json::Value) -> String {
+    let (_server, viewer, card) = opened(steps);
+    viewer.picture(&card)
+}
+
+/// The viewer with that card.
+fn opened(steps: &serde_json::Value) -> (Server, Viewer, Card) {
     let server = Server::default();
     server.speak_as_next_dev();
     server.give("/", Some(PAGE.to_owned()));
@@ -73,7 +83,7 @@ fn first_card(steps: &serde_json::Value) -> String {
     );
     let card = viewer.until("the first card", |card| card.condition != "loading");
     assert_eq!(card.condition, "current", "{card:?}");
-    viewer.picture(&card)
+    (server, viewer, card)
 }
 
 #[test]
@@ -88,4 +98,51 @@ fn a_click_on_a_button_of_the_client_part_works() {
     let shown = first_card(&json!([{"kind": "click", "targetId": "count"}]));
     assert!(shown.contains("Good afternoon"), "{shown}");
     assert!(shown.contains("Count 1"), "{shown}");
+}
+
+/// The cards that show until the server was asked for no document for two seconds.
+fn until_rest(server: &Server, viewer: &Viewer) -> Vec<Card> {
+    let (mut cards, mut asked, mut since) = (vec![viewer.card()], 0, Instant::now());
+    let started = Instant::now();
+    while since.elapsed() < Duration::from_secs(2) {
+        assert!(started.elapsed() < PATIENCE, "no rest: {cards:?}");
+        thread::sleep(Duration::from_millis(10));
+        let card = viewer.card();
+        if cards.last() != Some(&card) {
+            cards.push(card);
+        }
+        if server.questions("/") != asked {
+            (asked, since) = (server.questions("/"), Instant::now());
+        }
+    }
+    cards
+}
+
+/// `next dev` speaks to every page when it renders any other one.
+#[test]
+fn a_word_that_changes_nothing_leaves_a_clicked_page_open() {
+    let (server, viewer, _) = opened(&json!([{"kind": "click", "targetId": "count"}]));
+    let opening = until_rest(&server, &viewer);
+    let card = opening.last().expect("a card");
+    assert!(is_current(card), "{opening:?}");
+    for _ in 0..2 {
+        let before = server.questions("/");
+        server.tell_as_next_dev();
+        let cards = until_rest(&server, &viewer);
+        assert!(server.questions("/") > before, "nobody took the word in");
+        assert_eq!(cards, std::slice::from_ref(card));
+    }
+    assert!(viewer.picture(card).contains("Count 1"));
+}
+
+#[test]
+fn a_word_after_a_saved_handler_shows_what_the_click_does_now() {
+    let (server, viewer, first) = opened(&json!([{"kind": "click", "targetId": "count"}]));
+    until_rest(&server, &viewer);
+    let saved = CLIENT.replace("`Count ${++count}`", "`Total ${++count}`");
+    server.give("/_next/static/chunks/main.js", Some(saved));
+    server.tell_as_next_dev();
+    let card = next(&viewer, "the new click", &viewer.card());
+    assert_ne!(card, first);
+    assert!(viewer.picture(&card).contains("Total 1"));
 }
