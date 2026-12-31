@@ -1984,14 +1984,6 @@ fn an_editor_puts_its_caret_in_one_node() {
     assert_eq!(get(selection, "isCollapsed"), true.into());
     assert_eq!(call(selection, "toString", &[]), Ok("".into()));
     assert!(put_caret(&text, 7.0, 7.0).is_err_and(|e| e.starts_with("IndexSizeError: ")));
-    let across = [
-        text.clone(),
-        0.0.into(),
-        Value::Object(query("i")),
-        0.0.into(),
-    ];
-    let error = call(selection, "setBaseAndExtent", &across).expect_err("not built");
-    assert!(error.contains("across different nodes"), "{error}");
     assert_eq!(selected().1, 6.0.into());
     call(selection, "removeAllRanges", &[]).expect("nothing is selected");
     assert_eq!(
@@ -2057,10 +2049,8 @@ fn a_caret_follows_what_the_page_changes() {
     let last = call(DOCUMENT, "createTextNode", &["split".into()]).expect("a text");
     call(of(&body), "appendChild", std::slice::from_ref(&last)).expect("added");
     put_caret(&last, 4.0, 4.0).expect("a caret");
-    call(of(&last), "splitText", &[2.0.into()]).expect("split");
-    let selection = id(call(DOCUMENT, "getSelection", &[]));
-    let ask = members::invoke(member(selection, "anchorNode", "G", 3), selection, &[]);
-    assert!(ask.is_err_and(|e| e.contains("two boundaries in one node")));
+    let rest = call(of(&last), "splitText", &[2.0.into()]).expect("split");
+    assert_eq!(selected(), at(&rest, 2.0, 2.0));
 }
 
 #[test]
@@ -2509,4 +2499,112 @@ fn a_name_of_the_window_is_found_again_until_an_element_or_its_name_changes() {
     assert_eq!(named("look"), Value::Undefined);
     call(look, "remove", &[]).expect("gone");
     assert_eq!(named("new"), Value::Undefined);
+}
+
+/// A range with these two ends.
+fn range_of(start: (&Value, f64), end: (&Value, f64)) -> u32 {
+    let range = id(call(DOCUMENT, "createRange", &[]));
+    call(range, "setStart", &[start.0.clone(), start.1.into()]).expect("start");
+    call(range, "setEnd", &[end.0.clone(), end.1.into()]).expect("end");
+    range
+}
+fn compared(range: u32, how: f64, other: u32) -> Answer {
+    call(
+        range,
+        "compareBoundaryPoints",
+        &[how.into(), Value::Object(other)],
+    )
+}
+#[test]
+fn a_selection_goes_over_several_nodes_in_both_directions() {
+    start("<div><p>one</p><p>two</p></div><i></i>");
+    let first = get(query("p"), "firstChild");
+    let second = get(query("p + p"), "firstChild");
+    let selection = id(call(DOCUMENT, "getSelection", &[]));
+    let select = |a: &Value, from: f64, b: &Value, to: f64| {
+        let ends = [a.clone(), from.into(), b.clone(), to.into()];
+        call(selection, "setBaseAndExtent", &ends)
+    };
+    let own = |name| get(selection, name);
+    for (a, from, b, to) in [(&first, 2.0, &second, 1.0), (&second, 1.0, &first, 2.0)] {
+        select(a, from, b, to).expect("both are in the document");
+        assert_eq!(
+            (own("anchorNode"), own("anchorOffset")),
+            (a.clone(), from.into())
+        );
+        assert_eq!(
+            (own("focusNode"), own("focusOffset")),
+            (b.clone(), to.into())
+        );
+        assert_eq!(own("isCollapsed"), false.into());
+        let range = id(call(selection, "getRangeAt", &[0.0.into()]));
+        assert_eq!(
+            get(range, "commonAncestorContainer"),
+            Value::Object(query("div"))
+        );
+        let same = range_of((&first, 2.0), (&second, 1.0));
+        assert_eq!(compared(range, 0.0, same), Ok(0.0.into()));
+        assert_eq!(compared(range, 2.0, same), Ok(0.0.into()));
+        // The text between two nodes is not built and says so.
+        assert!(call(range, "toString", &[]).is_err_and(|e| e.contains("across different nodes")));
+    }
+    // An end outside of the document changes nothing.
+    let loose = call(DOCUMENT, "createElement", &["b".into()]).expect("made");
+    select(&first, 0.0, &loose, 0.0).expect("no error");
+    assert_eq!(own("anchorNode"), second);
+}
+#[test]
+fn ends_of_ranges_are_compared_in_the_order_of_the_tree() {
+    start("<div><b>ab</b>cd</div>");
+    let (div, b) = (Value::Object(query("div")), Value::Object(query("b")));
+    let ab = get(query("b"), "firstChild");
+    let point = |node: &Value, at| range_of((node, at), (node, at));
+    let order = |a, b| compared(a, 0.0, b).expect("one tree");
+    // In the order of the tree: before <b>, inside it, in its text, after it.
+    let places = [
+        point(&div, 0.0),
+        point(&b, 0.0),
+        point(&ab, 1.0),
+        point(&b, 1.0),
+        point(&div, 1.0),
+    ];
+    for (i, a) in places.iter().enumerate() {
+        for (j, b) in places.iter().enumerate() {
+            let expected = f64::from(i.cmp(&j) as i8);
+            assert_eq!(order(*a, *b), expected.into(), "{i} and {j}");
+        }
+    }
+    let after = id(call(DOCUMENT, "createRange", &[]));
+    call(after, "setStartAfter", std::slice::from_ref(&b)).expect("it has a parent");
+    assert_eq!(order(after, places[4]), 0.0.into());
+    let wide = range_of((&div, 0.0), (&div, 2.0));
+    assert_eq!(compared(wide, 1.0, places[2]), Ok(1.0.into()));
+    assert_eq!(compared(wide, 3.0, places[2]), Ok((-1.0).into()));
+    assert!(compared(wide, 4.0, wide).is_err_and(|e| e.starts_with("NotSupportedError: ")));
+    let loose = call(DOCUMENT, "createElement", &["b".into()]).expect("made");
+    let other = point(&loose, 0.0);
+    assert!(compared(wide, 0.0, other).is_err_and(|e| e.starts_with("WrongDocumentError: ")));
+    let alone = call(after, "setStartAfter", &[loose]);
+    assert!(alone.is_err_and(|e| e.starts_with("InvalidNodeTypeError: ")));
+}
+#[test]
+fn the_ends_of_a_range_stay_at_their_text_when_it_is_split_and_joined() {
+    start("<p>abcdef</p>");
+    let p = Value::Object(query("p"));
+    let text = get(query("p"), "firstChild");
+    let inside = range_of((&text, 1.0), (&text, 5.0));
+    let around = range_of((&p, 0.0), (&p, 1.0));
+    let rest = call(id(Ok(text.clone())), "splitText", &[3.0.into()]).expect("split");
+    let is = |range, start: (&Value, f64), end: (&Value, f64)| {
+        let expected = range_of(start, end);
+        assert_eq!(compared(range, 0.0, expected), Ok(0.0.into()), "start");
+        assert_eq!(compared(range, 2.0, expected), Ok(0.0.into()), "end");
+    };
+    is(inside, (&text, 1.0), (&rest, 2.0));
+    is(around, (&p, 0.0), (&p, 2.0));
+    let between = range_of((&p, 1.0), (&p, 1.0));
+    call(query("p"), "normalize", &[]).expect("joined");
+    is(inside, (&text, 1.0), (&text, 5.0));
+    is(between, (&text, 3.0), (&text, 3.0));
+    is(around, (&p, 0.0), (&p, 1.0));
 }

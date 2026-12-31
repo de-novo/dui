@@ -231,7 +231,7 @@ impl Object {
             Self::Internals(own) => own.names(names),
             Self::Computed(own) => names.objects.push(own.element),
             Self::Reader(reader) => reader.names(names),
-            Self::Range(range) => names.objects.extend(range.node),
+            Self::Range(range) => names.objects.extend(range.nodes()),
             Self::Controller(id)
             | Self::Validity(id)
             | Self::Style(id)
