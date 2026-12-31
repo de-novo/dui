@@ -5,10 +5,10 @@ use std::{io::Cursor, path::Path};
 /// A channel may differ by this much, out of 255.
 const TOLERANCE: u8 = 12;
 
-struct Screen {
-    width: u32,
+pub(crate) struct Screen {
+    pub(crate) width: u32,
     height: u32,
-    rgba: Vec<[u8; 4]>,
+    pub(crate) rgba: Vec<[u8; 4]>,
 }
 
 fn differs(a: [u8; 4], b: [u8; 4]) -> bool {
@@ -18,7 +18,7 @@ fn differs(a: [u8; 4], b: [u8; 4]) -> bool {
         .any(|(a, b)| a.abs_diff(b) > TOLERANCE)
 }
 
-fn decode(bytes: &[u8]) -> Result<Screen> {
+pub(crate) fn raster(bytes: &[u8]) -> Result<Screen> {
     let mut decoder = png::Decoder::new(Cursor::new(bytes));
     decoder.set_transformations(png::Transformations::normalize_to_color8());
     let mut reader = decoder.read_info()?;
@@ -35,6 +35,16 @@ fn decode(bytes: &[u8]) -> Result<Screen> {
             [] => [0; 4],
         })
         .collect::<Vec<_>>();
+    Ok(Screen {
+        width: info.width,
+        height: info.height,
+        rgba,
+    })
+}
+
+fn decode(bytes: &[u8]) -> Result<Screen> {
+    let screen = raster(bytes)?;
+    let rgba = &screen.rgba;
     ensure!(
         rgba.iter().all(|pixel| pixel[3] == 255),
         "Expected opaque viewport"
@@ -42,11 +52,7 @@ fn decode(bytes: &[u8]) -> Result<Screen> {
     let first = *rgba.first().ok_or("Empty viewport")?;
     let ink = rgba.iter().filter(|pixel| differs(**pixel, first)).count();
     ensure!(ink * 1000 >= rgba.len(), "Empty viewport");
-    Ok(Screen {
-        width: info.width,
-        height: info.height,
-        rgba,
-    })
+    Ok(screen)
 }
 
 /// Refuses a blank screen. A single screen has nothing to differ from.

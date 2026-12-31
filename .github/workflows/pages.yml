@@ -60,7 +60,7 @@ jobs:
         run: |
           export DUI_CHROMIUM="$(command -v google-chrome)"
           cargo run --locked -p dui-check --example showcase -- stage target/pages
-          DUI_SITE_DIR=target/pages node scripts/verify-pages-demo.mts --pages-only
+          cargo run --locked -p dui-check --example showcase -- verify --pages-only target/pages
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
