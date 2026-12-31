@@ -7,7 +7,7 @@
 //! for the life of the process; [`registered_bytes`] says how much that is.
 
 use super::plan::{self, PlannedFace, Refused, Source};
-use crate::font_files::{self, FaceChanges};
+use crate::font_files::{self, FaceChanges, FormulaFace};
 use gpui::TextSystem;
 use serde_json::Value;
 use sha2::{Digest, Sha256};
@@ -173,6 +173,9 @@ thread_local! {
     static PAGES: RefCell<BTreeMap<String, Weak<Page>>> = const { RefCell::new(BTreeMap::new()) };
     static FILES: RefCell<BTreeMap<String, Weak<FaceFile>>> = const { RefCell::new(BTreeMap::new()) };
     static PREPARED: RefCell<BTreeMap<String, Result<String, String>>> =
+        const { RefCell::new(BTreeMap::new()) };
+    /// The formula tables of the prepared faces, by the family GPUI knows them by.
+    static FORMULAS: RefCell<BTreeMap<String, Rc<FormulaFace>>> =
         const { RefCell::new(BTreeMap::new()) };
     /// The files of the prepared faces and the family GPUI knows each by, without those whose
     /// glyphs are pictures in colour.
@@ -355,6 +358,11 @@ pub(crate) fn prepared(
     }
     let result = font_files::prepare(&file.bytes, changes).and_then(|face| {
         let size = face.bytes.len();
+        if let Some(formulas) = FormulaFace::read(&face.bytes, 0) {
+            FORMULAS.with(|known| {
+                (known.borrow_mut()).insert(face.family.clone(), Rc::new(formulas));
+            });
+        }
         let file: Arc<[u8]> = Arc::from(face.bytes.as_slice());
         system
             .add_fonts(vec![Cow::Owned(face.bytes)])
@@ -419,6 +427,11 @@ pub(crate) fn prepared_face(family: &str) -> Option<usize> {
 /// The font file of the prepared face at a place [`prepared_face`] gave.
 pub(crate) fn prepared_file(at: usize) -> Option<Arc<[u8]>> {
     PREPARED_FILES.with(|files| files.borrow().get(at).map(|(_, file)| file.clone()))
+}
+
+/// The formula tables of the prepared face with the family name `family`.
+pub(crate) fn formula_face(family: &str) -> Option<Rc<FormulaFace>> {
+    FORMULAS.with(|known| known.borrow().get(family).cloned())
 }
 
 /// The bytes of every face prepared for the text system so far.

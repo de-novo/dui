@@ -109,9 +109,12 @@ export function shorthandCssTextForProperty(
   return text;
 }
 
-/** Whether a value counts from the element it is on: a length in font units. Written on the
- * child in place of `inherit` it would count again. */
+/** Whether a value counts from the element it is on: a length in font units, a script level
+ * that is a step from the parent's, or the size that goes with one. Written on the child in
+ * place of `inherit` it would count again. */
 function countsAgain(property: string, value: Json | undefined): boolean {
+  if (value?.kind === "keyword")
+    return property === "mathDepth" || (property === "fontSize" && value.value === "math");
   return FONT_RELATIVE_INHERITED_PROPERTIES.has(property) && isFontRelativeValue(value);
 }
 

@@ -1197,19 +1197,19 @@ An element's `style` is a list of declarations. Each has a `property`, a `value`
 | Color | `color`, `background`, `borderColor` | color |
 | | `opacity` | number |
 | Typography | `fontFamily` | any keyword |
-| | `fontSize` | length. The keyword `math` is [retired](#retired-styles) |
+| | `fontSize` | length, or keyword `math` |
 | | `letterSpacing` | length or `normal` |
 | | `textShadow` | `textShadows` |
 | | `fontWeight` | number |
 | | `fontStyle` | `normal`, `italic` |
-| | `textTransform` | `none`, `uppercase`, `lowercase`, or `capitalize`. `math-auto` is [retired](#retired-styles) |
+| | `textTransform` | `none`, `uppercase`, `lowercase`, `capitalize`, or `math-auto`: a text of one letter is drawn as its mathematical italic ([MathML Core §4.2](https://www.w3.org/TR/mathml-core/#math-auto-transform)) |
 | | `lineHeight` | length, number or `normal` |
 | | `textAlign` | `start`, `center`, `end`, `justify` |
 | Radius and border | `borderRadius`, `borderWidth` | length |
 
 The keyword `stretch` for `justifyContent` requires the `JustifyContentStretch` reader feature. It packs flex items at the main start, including reversed directions, and distributes spare space to eligible automatic grid tracks.
 
-`display` accepts `grid`, `flex`, `inline-flex`, `block`, `inline`, `inline-block`, `inline-grid`, `contents`, `table`, `inline-table`, `table-cell`, `table-row`, `table-row-group`, `table-header-group`, `table-footer-group`, `table-column`, `table-column-group`, `table-caption`, `list-item` and `none`. `math` and `block math` are [retired](#retired-styles). The table display keywords are neutral box roles; native renderers may approximate unsupported table internals but must not treat absence as evidence of one.
+`display` accepts `grid`, `flex`, `inline-flex`, `block`, `inline`, `inline-block`, `inline-grid`, `contents`, `table`, `inline-table`, `table-cell`, `table-row`, `table-row-group`, `table-header-group`, `table-footer-group`, `table-column`, `table-column-group`, `table-caption`, `list-item`, `math`, `block math` and `none`. `math` is a MathML formula in a line of text (`inline math` in CSS) and `block math` one on lines of its own; both are also the display of the parts of a formula. The table display keywords are neutral box roles; native renderers may approximate unsupported table internals but must not treat absence as evidence of one.
 
 The additive v1 style vocabulary adds these properties. As with the original vocabulary, `unresolved` is accepted everywhere and `inherit` remains the universal keyword; an absent property means "not specified" and has no new default.
 
@@ -1463,9 +1463,9 @@ The additive v1 style vocabulary adds these properties. As with the original voc
 | `baselineSource` | keyword: `auto`, `first`, `last` | CSS Inline 3 [`baseline-source`](https://drafts.csswg.org/css-inline-3/#propdef-baseline-source). [Retired](#retired-styles): dui does not apply it. |
 | `minimumLinesBeforeBreak` | integer number at least 1 | Inherited. CSS Fragmentation 4 [`orphans`](https://drafts.csswg.org/css-break-4/#propdef-orphans): the least number of lines left before a break. |
 | `minimumLinesAfterBreak` | integer number at least 1 | Inherited. CSS Fragmentation 4 [`widows`](https://drafts.csswg.org/css-break-4/#propdef-widows): the least number of lines carried after a break. |
-| `mathStyle` | keyword: `normal`, `compact` | Inherited. MathML Core [`math-style`](https://w3c.github.io/mathml-core/#propdef-math-style): whether formulas are laid out tall or compact. [Retired](#retired-styles): dui does not apply it. |
-| `mathDepth` | whole number, `add(<whole number>)`, or keyword `auto-add` | Inherited. MathML Core [`math-depth`](https://w3c.github.io/mathml-core/#propdef-math-depth): how many script levels deep a part of a formula is. [Retired](#retired-styles): dui does not apply it. |
-| `mathShift` | keyword: `normal`, `compact` | Inherited. MathML Core [`math-shift`](https://w3c.github.io/mathml-core/#propdef-math-shift): how far superscripts are raised. [Retired](#retired-styles): dui does not apply it. |
+| `mathStyle` | keyword: `normal`, `compact` | Inherited. MathML Core [`math-style`](https://w3c.github.io/mathml-core/#propdef-math-style): whether formulas are laid out tall or compact. |
+| `mathDepth` | whole number, `add(<whole number>)`, or keyword `auto-add` | Inherited. MathML Core [`math-depth`](https://w3c.github.io/mathml-core/#propdef-math-depth): how many script levels deep a part of a formula is. `fontSize: math` scales by the levels between the parent and the element, and `auto-add` is one level deeper inside a `compact` formula. |
+| `mathShift` | keyword: `normal`, `compact` | Inherited. MathML Core [`math-shift`](https://w3c.github.io/mathml-core/#propdef-math-shift): how far superscripts are raised. |
 | `elevation` | nonnegative length without `%` | The height above the surface that casts a platform shadow (Android `elevation`, WinUI `Translation.Z`). |
 | `elevationAmbientColor` | color | The ambient part of the elevation shadow (Android `outlineAmbientShadowColor`). |
 | `elevationSpotColor` | color | The directional part of the elevation shadow (Android `outlineSpotShadowColor`). |
@@ -1728,7 +1728,7 @@ For `overflow-wrap: break-word`, the viewer checks every nonblank text node agai
 
 **Font selection in the GPUI painter.** The family list is read as Chrome for Testing 159 on macOS reads it: `cursive`, `fantasy` and `math` use Apple Chancery, Papyrus and STIX Two Math, and names Chrome does not match (`-apple-system`, `ui-serif`, `ui-sans-serif`, `ui-monospace`, `ui-rounded`, `SF Mono`, `.SF NS Mono`) fall through to the next family. `sans-serif` is Arial, and a list without an installed family ends in Times New Roman. A character no listed family has gets the font macOS picks to go with the first one. A line with `line-height: normal` has the room that the first available font and every font of its text need, each with its ascent, descent and line gap rounded to whole pixels. The value of a password field is always painted masked, with discs unless `textMask` names another mark; `textMask: none` on it is reported. gpui 0.3 has one application-wide text rendering mode, so `glyphSmoothing` applies when the whole document uses one value: `grayscale` and `subpixel` set that mode and `auto` keeps the platform default. A document that mixes values, `none` (GPUI has no aliased mode) and any non-`auto` value in the map viewer, which draws every card in one application, are reported.
 
-**Ruby, MathML and page fonts in the GPUI painter.** The shared layout places ruby annotations over or under their base with `rubyAlign`, `rubyPosition` and `rubyOverhang`, and lines make room for them. An annotation beside each character (`rubyPosition: inter-character`) is drawn over its base and reported. dui does not lay out `<math>` formulas; [Shared layout](layout.md#formulas) says what it shows instead. The painter draws the fonts a page brings itself (`documentStyle.fontFaces`) from the archive's bytes, with the matching, descriptors and palettes [GPUI renderer](render-gpui.md#page-fonts) describes; a face that cannot be drawn is reported by family as unrenderable `fontFamily` with the reason.
+**Ruby, MathML and page fonts in the GPUI painter.** The shared layout places ruby annotations over or under their base with `rubyAlign`, `rubyPosition` and `rubyOverhang`, and lines make room for them. An annotation beside each character (`rubyPosition: inter-character`) is drawn over its base and reported. `dui-layout` sets `<math>` formulas; [Shared layout](layout.md#formulas) describes them. The painter draws the fonts a page brings itself (`documentStyle.fontFaces`) from the archive's bytes, with the matching, descriptors and palettes [GPUI renderer](render-gpui.md#page-fonts) describes; a face that cannot be drawn is reported by family as unrenderable `fontFamily` with the reason.
 
 `row-reverse` and `column-reverse` keep the main axis of `row` and `column` while exchanging main-start and main-end. Platform mapping is: Web/CSS uses `flex-direction: row-reverse` or `column-reverse`; GPUI/Taffy and shared dui-layout use their reverse flex-direction variants; SwiftUI/AppKit, Compose, GTK and WinUI compose reversed child order with reversed start/end packing where their layout path can represent it, and otherwise report `direction` through the platform unrenderable marker. A renderer must never silently treat a reversed direction as `row` or `column`.
 
@@ -2206,9 +2206,11 @@ Vertical text keeps mixed orientation and sideways writing modes. Emphasis marks
 
 Fonts use their default palette and size. The `font-synthesis-small-caps` switch is unsupported. Default small-cap synthesis and the `@font-face` descriptor `size-adjust` remain.
 
-A style that no named screen shows and that no app uses can be retired: `RETIRED_STYLES` in `dui-core` lists it, and the converters, the layout, the renderers, the cells and the support matrix leave it out. Its name stays in the version 1 schema, so a map saved earlier still opens, and a value other than the initial one is reported as not applied. On a new page the CSS property is an [unmodeled property](#6-style). A real value is recorded in `unmodeledStyle` and reported on its element, which is drawn with all its other styles. The initial value, `initial`, and `unset`, `revert` or `inherit` where they give the initial value leave no record. `revert-layer` and a value with `var()` are reported, because the property has no value rules any more. `RETIRED_KEYWORDS` lists single words of other styles, which are treated in the same way: a new page records the value as unresolved, and the element is drawn without it.
+A style that no named screen shows and that no app uses can be retired: `RETIRED_STYLES` in `dui-core` lists it, and the converters, the layout, the renderers, the cells and the support matrix leave it out. Its name stays in the version 1 schema, so a map saved earlier still opens, and a value other than the initial one is reported as not applied. On a new page the CSS property is an [unmodeled property](#6-style). A real value is recorded in `unmodeledStyle` and reported on its element, which is drawn with all its other styles. The initial value, `initial`, and `unset`, `revert` or `inherit` where they give the initial value leave no record. `revert-layer` and a value with `var()` are reported, because the property has no value rules any more.
 
 ## 11. Drawing the model
+
+**MathML formulas.** Shared layout reads `mathStyle`, `mathDepth` and `mathShift` to size and place fractions and scripts. The model keeps the formula tree. A comparison that still differs from Chrome stays listed in the [support matrix](support-matrix.md).
 
 A renderer reads `SourceModel` from `dui-core`, which has no I/O and builds for `wasm32-unknown-unknown`, so the desktop viewer and a web canvas share one reader. Every property maps onto a flexbox engine. [GPUI](roadmap.md#default-pipeline), the reference target, maps them as follows. Cards drawn this way are labeled approximate.
 

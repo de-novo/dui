@@ -121,6 +121,11 @@ for (const [property, name, style] of trackSumPictures) {
   picture(property, name, [div({ display: "grid", background: "#dddddd", ...style }, items)]);
 }
 
+for (const [name, content] of Object.entries(askModel("formula-pictures").files as Record<string, string>)) {
+  if (files.has(name)) throw new Error(`two pictures are called ${name}`);
+  files.set(name, content);
+}
+
 const dir = resolve(adapterRoot, "fixtures/pictures");
 const check = process.argv.includes("--check");
 const pictureCount = [...files.keys()].filter((name) => name.endsWith(".json")).length;

@@ -126,6 +126,7 @@ impl Glyphs for WindowGlyphs<'_> {
             None,
         );
         super::vertical_forms::apply(&mut line, (text, &runs), &fragment.style);
+        super::formula_text::apply(&mut line, fragment);
         apply_tracking(&mut line, text, &fragment.style.font);
         if glyph_ink::may_change_form(
             (&line, &runs),

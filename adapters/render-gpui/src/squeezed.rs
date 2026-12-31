@@ -40,6 +40,7 @@ mod tests {
             marker_symbol: None,
             turn: None,
             squeeze,
+            glyphs: Vec::new(),
             x: 2.0,
             y: 3.0,
             width: 11.0,

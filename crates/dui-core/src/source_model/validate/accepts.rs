@@ -273,8 +273,7 @@ pub fn style_keywords(property: StyleProperty) -> Vec<&'static str> {
     let mut words = Vec::new();
     let mut add = |more: &[&'static str]| {
         for word in more {
-            let retired = crate::source_model::RETIRED_KEYWORDS.contains(&(property, *word));
-            if *word != "inherit" && !retired && !words.contains(word) {
+            if *word != "inherit" && !words.contains(word) {
                 words.push(*word);
             }
         }

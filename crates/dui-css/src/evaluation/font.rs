@@ -83,6 +83,7 @@ pub fn font_size_token(raw: &str) -> bool {
                 | "xxx-large"
                 | "smaller"
                 | "larger"
+                | "math"
         )
 }
 

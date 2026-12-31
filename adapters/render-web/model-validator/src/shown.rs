@@ -5,7 +5,7 @@
 //! its value: the two pages differ, and a model without its last declaration looks like the
 //! baseline. `scenes.rs` has the table. `dist/generate.js` does not see these cells.
 mod css;
-mod font;
+pub(crate) mod font;
 mod scenes;
 mod trees;
 

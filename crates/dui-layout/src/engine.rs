@@ -64,6 +64,7 @@ mod list_marker_box;
 mod list_marker_shape;
 mod marker_image;
 mod marker_text;
+mod math;
 mod max_items_per_line;
 mod model_text;
 mod multicol;

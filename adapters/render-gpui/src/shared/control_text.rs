@@ -381,6 +381,7 @@ impl Line<'_> {
                     marker_symbol: None,
                     turn: None,
                     squeeze: None,
+                    glyphs: Vec::new(),
                     x: start,
                     y,
                     width,

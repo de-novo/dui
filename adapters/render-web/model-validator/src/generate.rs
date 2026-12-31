@@ -5,6 +5,9 @@ mod motion;
 mod node;
 mod placeholder;
 mod rows;
+pub fn formula_pictures() -> crate::Result<serde_json::Value> {
+    rows::formula_pictures()
+}
 mod scroll;
 use crate::{
     Result, adapter_root,
