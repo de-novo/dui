@@ -134,6 +134,11 @@ impl Parser {
         }
     }
 
+    pub(super) fn at_fragment_context(&self, tag: &str) -> bool {
+        self.stack.len() == self.fragment_depth
+            && self.stack.last().is_some_and(|top| top.tag == tag)
+    }
+
     pub(super) fn current_parent(&self) -> usize {
         self.stack.last().map_or(0, |entry| entry.index)
     }
@@ -277,6 +282,13 @@ impl Parser {
             return;
         }
         let mut text = text;
+        if self.at_fragment_context("colgroup") && !text.chars().all(is_html_whitespace_char) {
+            self.note_recovery(start, HtmlRecovery::IgnoredTag);
+            text.retain(is_html_whitespace_char);
+            if text.is_empty() {
+                return;
+            }
+        }
         let Some(parent) = self.text_parent(&text, start) else {
             return;
         };

@@ -70,10 +70,13 @@ impl Parser {
             return false;
         }
         let mut is_inside = false;
-        for open in self.stack.iter().rev() {
+        for (depth, open) in self.stack.iter().enumerate().rev() {
             match open.tag.as_str() {
                 // Foreign content that holds HTML, such as `foreignObject`.
                 _ if open.namespace != Namespace::Html => is_inside = true,
+                // A cell or caption context uses body rules. Only a real
+                // table inside the fragment can put its parts in scope.
+                "td" | "th" | "caption" if depth < self.fragment_depth => continue,
                 "table" => return false,
                 name if is_table_part(name) => return false,
                 "template" if !is_inside && !self.has_body_rules(open.index) => return false,

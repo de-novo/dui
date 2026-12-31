@@ -14,9 +14,7 @@ impl Parser {
     // Never infer scope through a table, template or foreign integration point.
     fn recover_paragraph_end(&mut self, at: usize) -> bool {
         let parent = self.current_parent();
-        let paragraph_context =
-            self.stack.len() == self.fragment_depth && self.nodes[parent].tag() == Some("p");
-        if (paragraph_context || self.holds_ended_paragraph(parent))
+        if (self.at_fragment_context("p") || self.holds_ended_paragraph(parent))
             && self.allows_implied_paragraph()
         {
             self.insert_synthetic_html_element("p", parent, at, false);
