@@ -1,112 +1,118 @@
-# Two states of a public app with made-up answers: its copy button and a covered card, on each document of the worker, beside Chrome.
-export npm_config_fund=false npm_config_audit=false COREPACK_ENABLE_STRICT=0 DUI_SKIP_CANVAS=1 npm_config_manage_package_manager_versions=false PNPM_CONFIG_MANAGE_PACKAGE_MANAGER_VERSIONS=false CARGO_PROFILE_DEV_DEBUG=0
-R=$PWD; W=$HOME/app; mkdir -p $W $OUT/logs $OUT/pic $OUT/m; echo "head $(git rev-parse HEAD)"
-(sudo apt-get update && sudo apt-get install -y --no-install-recommends build-essential fonts-dejavu-core pkg-config libfontconfig-dev libwayland-dev libxkbcommon-dev libxcb1-dev libxkbcommon-x11-dev libvulkan1 mesa-vulkan-drivers) > $OUT/logs/apt.log 2>&1
-(cd $W; git init -q .; git fetch -q --depth=1 https://github.com/usememos/memos.git 953676f08144512d293696ce1828a09d568a6a61; git checkout -q -f FETCH_HEAD); A=$W/web
-(cd $A; npx -y pnpm@11.0.1 install --frozen-lockfile; node_modules/.bin/vite build) > $OUT/logs/app.log 2>&1; tail -2 $OUT/logs/app.log; date +%T
-for v in 0 1; do DUI_RUST_DOM=$v cargo build --locked -p dui; cp target/debug/dui $HOME/dui$v; done > $OUT/logs/dui.log 2>&1; date +%T
-cargo build --locked --manifest-path apps/desktop/Cargo.toml > $OUT/logs/desk.log 2>&1; K=$R/apps/desktop/target/debug/dui-desktop; date +%T
-cat > $HOME/mk.py <<'T'
-# mk.py DIST OUT: the build of memos with canned answers, one page for each state
-import base64,json,sys,os,shutil
-import base64,json
-def v(n):
-    o=b''
-    while True:
-        b=n&127; n>>=7
-        if n: o+=bytes([b|128])
-        else: return o+bytes([b])
-def F(*fs):
-    o=b''
-    for n,x in fs:
-        if isinstance(x,bool): x=int(x)
-        if isinstance(x,int): o+=v(n<<3)+v(x)
-        else:
-            if isinstance(x,str): x=x.encode()
-            o+=v(n<<3|2)+v(len(x))+x
-    return o
-T=lambda s:F((1,s)); now=1735689600
-user=F((1,'users/mina'),(2,'mina'),(3,'Mina'),(8,2),(9,1),(10,T(now-86400*90)),(11,T(now-86400*90)))
-memo=lambda i,c,age,vis=3:F((1,f'memos/m{i}'),(2,'users/mina'),(4,c),(6,vis),(7,1),(14,b''),(15,c),(16,T(now-age)),(17,T(now-age)))
-gen=F((1,'instance/settings/GENERAL'),(2,b''))
-R={'AuthService/RefreshToken':F((1,'aaa.bbb.ccc'),(2,T(now+86400))),'AuthService/GetCurrentUser':F((1,user)),'InstanceService/GetInstanceProfile':F((1,'0.30.0'),(4,''),(7,user)),
-'InstanceService/BatchGetInstanceSettings':F((1,gen)),
-'InstanceService/GetInstanceSetting':gen,
-'MemoService/ListMemos':F((1,memo(1,'Water the plants on the balcony',7200)),(1,memo(2,'Book the train to **Busan**',86400*3))),
-'UserService/BatchGetUsers':F((1,user)),'UserService/GetUser':user}
-def memo2(i,c,age,tags): return F((1,f'memos/m{i}'),(2,'users/mina'),(4,c),(6,3),(7,1),*[(13,t) for t in tags],(14,b''),(15,c),(16,T(now-age)),(17,T(now-age)))
-R['MemoService/ListMemos']=F((1,memo2(1,'Water the plants on the balcony',7200,[])),(1,memo2(2,'Gift for Yuna is a red bicycle, hidden behind the shelf in the cellar.\n\nPick up the bell on Friday #secret',86400*3,['secret'])))
-R['UserService/ListUserSettings']=F((1,F((1,'users/mina/settings/TAGS'),(4,F((1,F((1,'secret'),(2,F((2,True))))))))))
-click='''const S=ms=>new Promise(r=>setTimeout(r,ms)),find=async f=>{for(let i=0;i<60;i++){const e=f();if(e)return e;await S(50)}throw Error("not found: "+f)};
-const hit=e=>{for(const [t,C] of [["pointerdown",PointerEvent],["mousedown",MouseEvent],["pointerup",PointerEvent],["mouseup",MouseEvent],["click",MouseEvent]])e.dispatchEvent(new C(t,{bubbles:true,cancelable:true,button:0,detail:1,pointerType:"mouse"}))};
-const log=[];const P=Range.prototype,o=P.selectNodeContents;P.selectNodeContents=function(n){log.push(n.nodeName+":"+n.textContent.slice(0,40));return o.call(this,n)};
-'''
-ACT={'plain':'','env':'log.push(String(isSecureContext),typeof navigator.clipboard,typeof document.execCommand,location.origin);','copy':'''hit(await find(()=>document.querySelector('[aria-haspopup="menu"][aria-label="More"]')));log.push("menu");
-const item=r=>find(()=>[...document.querySelectorAll('[role=menuitem]')].find(e=>r.test(e.textContent)));const sub=await item(/^Copy$/);sub.focus();await S(100);sub.dispatchEvent(new KeyboardEvent("keydown",{key:"ArrowRight",code:"ArrowRight",bubbles:true,cancelable:true}));log.push("submenu");hit(await item(/^Copy link/i));log.push("clicked");await find(()=>/copied/i.test(document.body.innerText||document.body.textContent));log.push("toast");''',
-'home':'''const at=()=>{const s=getSelection(),n=s.anchorNode;return [n&&n.nodeName,n&&n.textContent.slice(0,20),s.anchorOffset,s.focusOffset,s.anchorNode===s.focusNode,s.rangeCount,s.isCollapsed]};document.addEventListener("selectionchange",()=>{window.__sc=1+(window.__sc||0)});
-await find(()=>document.activeElement&&document.activeElement.closest("[contenteditable]"));await find(()=>getSelection().rangeCount);await S(300);log.push(at());log.push("selectionchange "+(window.__sc>0));''',
-'key':'''const at=()=>{const s=getSelection(),n=s.anchorNode;return [n&&n.nodeName,n&&n.textContent.slice(0,20),s.anchorOffset,s.focusOffset,s.rangeCount]};
-hit(await find(()=>document.querySelector('[aria-haspopup="menu"][aria-label="More"]')));hit(await find(()=>[...document.querySelectorAll('[role=menuitem]')].find(e=>/^Edit$/.test(e.textContent))));
-await find(()=>document.activeElement&&document.activeElement.closest("[contenteditable]"));await find(()=>getSelection().rangeCount);await S(300);log.push(at());
-for(const k of ["ArrowUp","ArrowLeft","Home","ArrowDown"]){document.activeElement.dispatchEvent(new KeyboardEvent("keydown",{key:k,code:k,bubbles:true,cancelable:true}));await S(60);log.push([k,...at()])}''',
-'cover':'''await find(()=>document.querySelector("canvas"));await S(300);const c=document.querySelector("canvas"),b=c.getBoundingClientRect();log.push("canvas "+[c.width,c.height,"ready" in c.dataset,b.width,b.height]);'''}
-def page(act): return '''<script>{const R=%s;const D0=Date;if(D0.now()>1.75e12){const off=D0.now()-1735689600000;globalThis.Date=class extends D0{constructor(...a){a.length?super(...a):super(D0.now()-off)}static now(){return D0.now()-off}}}window.fetch=async(i,o)=>{const u=String(i&&i.url||i),k=u.split("memos.api.")[1]||u;
-if(k in R)return new Response(Uint8Array.from(atob(R[k]),c=>c.charCodeAt(0)),{status:200,headers:{"content-type":"application/proto"}});
-return new Response(new Uint8Array(0),{status:200,headers:{"content-type":"application/proto"}})};
-document.addEventListener("DOMContentLoaded",async()=>{%s try{%s}catch(e){log.push("ERR "+e.message)}for(const e of [document.documentElement,document.body])e.setAttribute("data-hook",JSON.stringify(log))})}</script>'''%(json.dumps({k:base64.b64encode(b).decode() for k,b in R.items()}),click,act)
-dist,out=sys.argv[1:]
-if not os.path.exists(out): shutil.copytree(dist,out)
-s=open(dist+'/index.html').read(); i=s.index('<head>')+6
-for n,a in ACT.items(): open(f'{out}/{n}.html','w').write(s[:i]+page(a)+s[i:])
-T
-cat > $HOME/addr.py <<'T'
-# Give each page its route before the app starts and its own address back when the app has drawn it.
-import sys
-for n in ('copy','cover','home','key'):
-    f=f'{sys.argv[1]}/{n}.html'; s=open(f).read(); at='/' if n=='home' else '/explore'
-    if 'const own=' in s: continue
-    i=s.index('<head>')+6
-    s=s[:i]+'<script>if(location.pathname=="/%s.html"){const own=location.href;history.replaceState(null,"","%s");const back=()=>document.querySelector("#root main,#root [contenteditable],#root article")?history.replaceState(history.state,"",own):setTimeout(back,20);addEventListener("DOMContentLoaded",back)}</script>'%(n,at)+s[i:]
-    open(f,'w').write(s)
-T
-python3 -I $HOME/mk.py $A/dist $HOME/d; python3 -I $HOME/addr.py $HOME/d; ls $HOME/d | head -20
-cat > $HOME/srv.py <<'T'
-import http.server,os,sys
-root,state,port=sys.argv[1:]
-class H(http.server.SimpleHTTPRequestHandler):
-    def __init__(s,*a): super().__init__(*a,directory=root)
-    def do_GET(s):
-        if not os.path.isfile(root+s.path.split('?')[0]): s.path='/'+state+'.html'
-        super().do_GET()
-    def log_message(s,*a): pass
-http.server.ThreadingHTTPServer(('127.0.0.1',int(port)),H).serve_forever()
-T
-python3 $HOME/srv.py $HOME/d copy 5991 & python3 $HOME/srv.py $HOME/d cover 5992 & python3 $HOME/srv.py $HOME/d home 5993 & python3 $HOME/srv.py $HOME/d key 5994 & sleep 1
-cat > $HOME/shot.mjs <<'T'
-import {spawn} from 'node:child_process';import fs from 'node:fs';import os from 'node:os';
-const out=process.argv[2],sleep=ms=>new Promise(r=>setTimeout(r,ms)),dir=fs.mkdtempSync(os.tmpdir()+'/c-');
-const b=spawn('google-chrome',['--headless=new','--remote-debugging-port=0',`--user-data-dir=${dir}`,'--no-sandbox','--lang=en-US','--host-resolver-rules=MAP app.test 127.0.0.1','about:blank'],{stdio:['ignore','ignore','pipe'],env:{...process.env,TZ:'Asia/Seoul'}});process.on('exit',()=>b.kill());
-const ws=await new Promise(ok=>{let t='';b.stderr.on('data',d=>{t+=d;const m=t.match(/ws:\S+/);if(m)ok(m[0])})}),sock=new WebSocket(ws);await new Promise(r=>sock.onopen=r);let id=0;const wait=new Map();
-sock.onmessage=e=>{const m=JSON.parse(e.data);if(m.id){wait.get(m.id)?.(m);wait.delete(m.id)}};
-const call=(method,params={},sessionId)=>new Promise((ok,no)=>{wait.set(++id,m=>m.error?no(Error(method+m.error.message)):ok(m.result));sock.send(JSON.stringify({id,method,params,sessionId}))});
-for(const [w,h] of [[1440,920],[390,844]])for(const [p,port,at] of [['copy',5991,'/explore'],['cover',5992,'/explore'],['home',5993,'/'],['key',5994,'/explore']]){const {targetId}=await call('Target.createTarget',{url:'about:blank'}),{sessionId:s}=await call('Target.attachToTarget',{targetId,flatten:true});await call('Emulation.setDeviceMetricsOverride',{width:w,height:h,deviceScaleFactor:1,mobile:false},s);await call('Page.enable',{},s);await call('Page.navigate',{url:`http://app.test:${port}${at}`},s);
-let v;for(let i=0;i<100;i++){await sleep(100);v=(await call('Runtime.evaluate',{returnByValue:true,expression:`document.documentElement.getAttribute('data-hook')`},s)).result.value;if(v)break}await sleep(400);
-fs.writeFileSync(`${out}/${p}-${w}-chrome.png`,Buffer.from((await call('Page.captureScreenshot',{format:'png'},s)).data,'base64'));console.log('CHROME',p,w,v)}
-process.exit();
-T
-google-chrome --version; timeout 120 node $HOME/shot.mjs $OUT/pic
-U=$HOME; cd $U/d; export HOME=$HOME/h; mkdir -p $HOME $U/x
-timeout 600 $U/dui0 map . --html-dir . --direct-only > $OUT/logs/map.json 2> $OUT/logs/map.err || { tail -5 $OUT/logs/map.err; exit 1; }
-run=$(python3 -I -c 'import json,sys;print(json.load(open(sys.argv[1]))["output"])' $OUT/logs/map.json); case $run in /*) ;; *) run=$U/d/$run;; esac; date +%T; : > $U/list; bad=0
-ex(){ v=$1 p=$2 w=$3 k=$4; h=$([ $w = 390 ] && echo 844 || echo 920); $U/dui$v --offline expand $run/source-model.json --component "$p.html#document" --execute --execute-html $U/d/$p.html --execute-root $U/d --execute-base-url http://app.test/$p.html --width $w --height $h --out $U/x/$k.json --omit-expansion-report --execution-report $U/x/$k-report.json > $OUT/logs/$k.json 2> $OUT/logs/$k.err || { bad=1; tail -3 $OUT/logs/$k.err; }
- python3 -I - $OUT/logs/$k.json $U/x/$k-report.json $k <<'P' || bad=1
-import json,sys,re,html
-e=json.load(open(sys.argv[1])).get("execution") or {}; print(sys.argv[3],e.get("status"),str(e.get("reason") or "")[:300])
-r=json.load(open(sys.argv[2])); m=re.findall(r'data-hook="([^"]*)"',r.get("html") or ""); print("  hook",html.unescape(m[-1])[:900] if m else None)
-print("  failure",str(r.get("failure"))[:300],"missing",str(r.get("missingBrowserApis"))[:300]); sys.exit(e.get("status")!="executed")
-P
-}
-for w in 1440 390; do h=$([ $w = 390 ] && echo 844 || echo 920); for v in 0 1; do n=$([ $v = 1 ] && echo rust || echo jsdom); for p in copy cover home key; do k=$p-$w-$n; ex $v $p $w $k; [ -s $U/x/$k.json ] && printf '%s\t%s\t%s\t%s\n' $U/x/$k.json $OUT/pic/$k.png $w $h >> $U/list; done; done; done
-for i in 2 3 4; do ex 1 home 1440 home-again-$i; cmp $U/x/home-again-$i.json $U/x/home-1440-rust.json && echo "run $i: same model"; done; date +%T
-cd $R; $K --draw-cards $U/list > $OUT/logs/draw.log 2>&1 || bad=1
-for p in copy cover home key; do for w in 1440 390; do cmp $OUT/pic/$p-$w-jsdom.png $OUT/pic/$p-$w-rust.png && echo "$p $w same file" || true; done; done; ls -l $OUT/pic; exit $bad
+set +e; set -uo pipefail; rc=0
+git fetch -q --depth=1 https://github.com/de-novo/dui.git trial/3203-gap-main3 && git checkout -q -f --detach FETCH_HEAD || exit 1; git log -1 --oneline
+part(){ echo "== $1"; }
+part build; cargo test --locked -p dui --no-run 2>&1 | tail -60 > "$OUT/build.txt" || { cat "$OUT/build.txt"; exit 1; }
+part units; cargo test --locked -p dui --bin dui viewer::live 2>&1 | tail -40; [ "${PIPESTATUS[0]}" = 0 ] || rc=1
+for i in 1 2 3; do part "fresh load $i"; cargo test --locked -p dui --test followed_page fresh_load 2>&1 | tail -45; [ "${PIPESTATUS[0]}" = 0 ] || rc=1; done
+part pages; cargo test --locked -p dui --test followed_page 2>&1 | tail -80; [ "${PIPESTATUS[0]}" = 0 ] || rc=1
+part clippy; cargo clippy --locked -p dui --all-targets -- -D warnings 2>&1 | tail -80; [ "${PIPESTATUS[0]}" = 0 ] || rc=1
+part release; cargo build --release --locked -p dui 2>&1 | tail -n 2; [ "${PIPESTATUS[0]}" = 0 ] || rc=1; cp target/release/dui "$OUT/dui-new" && strip "$OUT/dui-new"
+part film; (
+set +e; set -uo pipefail; new=$(git rev-parse HEAD); main=c252fd1206a2eeb2acbf57dcc9b4fd463161c37a
+Q=$HOME/.cache/dui-save-sync-parts; mkdir -p $Q/apps $Q/bin
+( command -v google-chrome-stable >/dev/null || { curl -fsSL -o /tmp/chrome.deb https://dl.google.com/linux/direct/google-chrome-stable_current_amd64.deb && sudo apt-get install -y -q /tmp/chrome.deb; } ) > "$OUT/chrome.txt" 2>&1 &
+( cd $Q/apps; git init -q shadcn-vue-admin; cd shadcn-vue-admin; git fetch -q --depth 1 https://github.com/Whbbit1999/shadcn-vue-admin.git 8979c8e0b454b72071dde2d5d304e917ac142234 && git checkout -q FETCH_HEAD && npx -y pnpm@11.28.11 install --frozen-lockfile ) > "$OUT/app.txt" 2>&1 &
+t=$(mktemp -d); (cd "$t" && curl -fsSL --retry 3 https://github.com/trunk-rs/trunk/releases/download/v0.22.2/trunk-x86_64-unknown-linux-gnu.tar.gz -o trunk.tar.gz && echo '26fca8a9952e46cd7d8b8b9a2e2c1786c090fc14b8e10b6678ab4d0f9f1a385f  trunk.tar.gz' | sha256sum -c - && tar -xzf trunk.tar.gz trunk) || exit 1
+PATH="$t:$PATH" cargo run --locked -p dui-check -- gpui-web-build --viewer > "$OUT/web.txt" 2>&1 || { tail -30 "$OUT/web.txt"; exit 1; }
+cp -r adapters/render-gpui/target/web $Q/bin/web
+build(){ git cat-file -e $1 2>/dev/null || git fetch -q --depth=1 https://github.com/de-novo/dui.git $1; git checkout -q -f --detach $1; cargo build --release --locked -p dui 2>&1 | tail -n 1; cp target/release/dui $Q/bin/dui-$2; }
+cp target/release/dui $Q/bin/dui-new; build $main main; git checkout -q -f --detach $new; wait; tail -3 "$OUT/app.txt"; google-chrome-stable --version
+base64 -d > $Q/film-fresh.js <<'B'
+Ly8gVGhlIHJlYWwgYnJvd3NlciB2aWV3ZXIgd2hpbGUgc29tZWJvZHkgc2F2ZXMgdGhlIG9wZW4g
+c2NyZWVuLiBhcmdzOiBXeEggcG9ydCBvdXQgOyBlbnYgRFVJIFdFQgovLyBXcml0ZXMgZnJhbWVz
+IE5OTk4uanBnLCB0aW1lcy5qc29uIChzYXZlcywgZnJhbWVzLCB3aGF0IHRoZSBjYXJkIHNheXMp
+IGFuZCBzdGlsbHMuCmNvbnN0IGZzPXJlcXVpcmUoJ2ZzJyksb3M9cmVxdWlyZSgnb3MnKSxjcD1y
+ZXF1aXJlKCdjaGlsZF9wcm9jZXNzJyk7CmNvbnN0IFssLHNpemUscG9ydCxvdXRdPXByb2Nlc3Mu
+YXJndixbVyxIaF09c2l6ZS5zcGxpdCgneCcpLm1hcChOdW1iZXIpLFA9b3MuaG9tZWRpcigpKycv
+LmNhY2hlL2R1aS1zYXZlLXN5bmMtcGFydHMnLGFwcD1QKycvYXBwcy9zaGFkY24tdnVlLWFkbWlu
+Jyxob21lPVArJy9hcHBob21lcy9maWxtLXZ1ZScsc2NyZWVuPScvaGVscC1jZW50ZXInOwpjb25z
+dCBmPWFwcCsnL3NyYy9wYWdlcy9oZWxwLWNlbnRlci52dWUnLGZpbmQ9J3RpdGxlPSJIZWxwIENl
+bnRlciInLG9yaWc9ZnMucmVhZEZpbGVTeW5jKGYsJ3V0ZjgnKS5yZXBsYWNlKC90aXRsZT0iU2F2
+ZSBcZCIvLGZpbmQpO2lmKG9yaWcuc3BsaXQoZmluZCkubGVuZ3RoIT09Mil0aHJvdyAndGV4dCc7
+CmZzLnJtU3luYyhvdXQse3JlY3Vyc2l2ZTp0cnVlLGZvcmNlOnRydWV9KTtmcy5ta2RpclN5bmMo
+b3V0LHtyZWN1cnNpdmU6dHJ1ZX0pO2ZzLm1rZGlyU3luYyhob21lLHtyZWN1cnNpdmU6dHJ1ZX0p
+O2ZzLndyaXRlRmlsZVN5bmMoZixvcmlnKTsKY29uc3Qgc2xlZXA9bXM9Pm5ldyBQcm9taXNlKHI9
+PnNldFRpbWVvdXQocixtcykpLGVudj17Li4ucHJvY2Vzcy5lbnYsSE9NRTpob21lLEJST1dTRVI6
+J25vbmUnLERVSV9HUFVJX1dFQl9ESVI6cHJvY2Vzcy5lbnYuV0VCfTtkZWxldGUgZW52LkNJOwpj
+b25zdCBraWRzPVtdLHByb2Y9ZnMubWtkdGVtcFN5bmMoUCsnL2Nocm9tZS0nKSxzdGFydD0oYyxh
+LG89e30pPT57Y29uc3Qgaz1jcC5zcGF3bihjLGEse3N0ZGlvOidpZ25vcmUnLGRldGFjaGVkOnRy
+dWUsLi4ub30pO2tpZHMucHVzaChrKTtyZXR1cm4ga307CmxldCBvdmVyPWZhbHNlO2NvbnN0IGVu
+ZD1hc3luYyBjb2RlPT57aWYob3ZlcilyZXR1cm47b3Zlcj10cnVlO2Zvcihjb25zdCBwIG9mIGtp
+ZHMpdHJ5e3Byb2Nlc3Mua2lsbCgtcC5waWQsJ1NJR1RFUk0nKX1jYXRjaHt9O2ZzLndyaXRlRmls
+ZVN5bmMoZixvcmlnKTthd2FpdCBzbGVlcCgxNTAwKTtmcy5ybVN5bmMocHJvZix7cmVjdXJzaXZl
+OnRydWUsZm9yY2U6dHJ1ZSxtYXhSZXRyaWVzOjV9KTtwcm9jZXNzLmV4aXQoY29kZSl9OwpzZXRU
+aW1lb3V0KCgpPT57Y29uc29sZS5sb2coJ3RvbyBsb25nJyk7ZW5kKDEpfSw0NjAwMDApOwpjb25z
+dCBnZXQ9YXN5bmMgdT0+e2ZvcihsZXQgaT0wO2k8MzAwO2krKyl7dHJ5e3JldHVybiBhd2FpdCBm
+ZXRjaCh1KX1jYXRjaHthd2FpdCBzbGVlcCgzMDApfX10aHJvdyB1fTsKKGFzeW5jKCk9Pntjb25z
+dCBydW4wPUpTT04ucGFyc2UoY3AuZXhlY0ZpbGVTeW5jKHByb2Nlc3MuZW52LkRVSSxbJ21hcCcs
+YXBwXSx7ZW52LG1heEJ1ZmZlcjoxPDwyOH0pKS5vdXRwdXQ7CnN0YXJ0KCdub2RlX21vZHVsZXMv
+LmJpbi92aXRlJyxbJy0tcG9ydCcscG9ydCwnLS1zdHJpY3RQb3J0JywnLS1ob3N0JywnbG9jYWxo
+b3N0J10se2N3ZDphcHAsZW52fSk7Y29uc3QgYmFzZT1gaHR0cDovL2xvY2FsaG9zdDoke3BvcnR9
+YDthd2FpdChhd2FpdCBnZXQoYmFzZStzY3JlZW4pKS50ZXh0KCk7CmNvbnN0IGM9c3RhcnQocHJv
+Y2Vzcy5lbnYuRFVJLFsnc2VydmUnLHJ1bjAsJy0tcG9ydCcsJzAnLCctLXNlcnZlcicsYmFzZV0s
+e2VudixzdGRpbzpbJ2lnbm9yZScsJ3BpcGUnLGZzLm9wZW5TeW5jKG91dCsnL2R1aS5lcnInLCd3
+JyldfSk7CmNvbnN0IGQ9YXdhaXQgbmV3IFByb21pc2UoKHIseCk9PntjLnN0ZG91dC5vbmNlKCdk
+YXRhJyx0PT5yKFN0cmluZyh0KS50cmltKCkpKTtjLm9uY2UoJ2V4aXQnLCgpPT54KCdkdWkgZW5k
+ZWQnKSl9KSxydW49KGF3YWl0KGF3YWl0IGZldGNoKGQrJy9hcmNoaXZlL3J1bnMuanNvbicpKS5q
+c29uKCkpWzBdLmtleTsKY29uc3QgY3BvcnQ9K3BvcnQrMTAwO3N0YXJ0KCdnb29nbGUtY2hyb21l
+LXN0YWJsZScsWyctLWhlYWRsZXNzPW5ldycsYC0tcmVtb3RlLWRlYnVnZ2luZy1wb3J0PSR7Y3Bv
+cnR9YCxgLS11c2VyLWRhdGEtZGlyPSR7cHJvZn1gLCctLW5vLWZpcnN0LXJ1bicsJy0tdXNlLWFu
+Z2xlPXN3aWZ0c2hhZGVyJywnLS1lbmFibGUtdW5zYWZlLXN3aWZ0c2hhZGVyJywnLS1oaWRlLXNj
+cm9sbGJhcnMnLCdhYm91dDpibGFuayddKTsKY29uc3QgcGFnZT0oYXdhaXQoYXdhaXQgZ2V0KGBo
+dHRwOi8vMTI3LjAuMC4xOiR7Y3BvcnR9L2pzb25gKSkuanNvbigpKS5maW5kKHg9PngudHlwZT09
+J3BhZ2UnKSx3PW5ldyBXZWJTb2NrZXQocGFnZS53ZWJTb2NrZXREZWJ1Z2dlclVybCk7YXdhaXQg
+bmV3IFByb21pc2Uocj0+dy5vbm9wZW49cik7bGV0IGlkPTA7Y29uc3Qgd2FpdD17fSxjYWxsPSht
+ZXRob2QscGFyYW1zPXt9KT0+bmV3IFByb21pc2Uocj0+e3dhaXRbKytpZF09cjt3LnNlbmQoSlNP
+Ti5zdHJpbmdpZnkoe2lkLG1ldGhvZCxwYXJhbXN9KSl9KTsKY29uc3QgYXNrZWQ9W107dy5vbm1l
+c3NhZ2U9bT0+e2NvbnN0IHg9SlNPTi5wYXJzZShtLmRhdGEpO2lmKHguaWQpe3dhaXRbeC5pZF0/
+Lih4LnJlc3VsdCk7cmV0dXJufWlmKHgubWV0aG9kPT0nTmV0d29yay5yZXF1ZXN0V2lsbEJlU2Vu
+dCcmJi9hcGlcL2xpdmVcPy8udGVzdCh4LnBhcmFtcy5yZXF1ZXN0LnVybCkpYXNrZWQucHVzaCh4
+LnBhcmFtcy5yZXF1ZXN0LnVybCl9Owphd2FpdCBjYWxsKCdQYWdlLmVuYWJsZScpO2F3YWl0IGNh
+bGwoJ05ldHdvcmsuZW5hYmxlJyk7YXdhaXQgY2FsbCgnRW11bGF0aW9uLnNldERldmljZU1ldHJp
+Y3NPdmVycmlkZScse3dpZHRoOlcsaGVpZ2h0OkhoLGRldmljZVNjYWxlRmFjdG9yOjEsbW9iaWxl
+Olc8NjAwfSk7YXdhaXQgY2FsbCgnUGFnZS5uYXZpZ2F0ZScse3VybDpkKycvP3J1bj0nK3J1bn0p
+Owpjb25zdCBncmFiPWFzeW5jIHE9PkJ1ZmZlci5mcm9tKChhd2FpdCBjYWxsKCdQYWdlLmNhcHR1
+cmVTY3JlZW5zaG90JyxxP3tmb3JtYXQ6J2pwZWcnLHF1YWxpdHk6cX06e2Zvcm1hdDoncG5nJ30p
+KS5kYXRhLCdiYXNlNjQnKSxzaG90PWFzeW5jKG4scSk9PmZzLndyaXRlRmlsZVN5bmMoYCR7b3V0
+fS8ke259YCxhd2FpdCBncmFiKHEpKTsKY29uc3QgZXY9YXN5bmMgZT0+KGF3YWl0IGNhbGwoJ1J1
+bnRpbWUuZXZhbHVhdGUnLHtleHByZXNzaW9uOmUscmV0dXJuQnlWYWx1ZTp0cnVlfSkpPy5yZXN1
+bHQ/LnZhbHVlOwpmb3IobGV0IGk9MDtpPDIwMCYmIWF3YWl0IGV2KCchIXdpbmRvdy5fX2R1aUdw
+dWlEaXNwYXRjaCcpO2krKylhd2FpdCBzbGVlcCgzMDApO2F3YWl0IHNsZWVwKDQwMDApOwphd2Fp
+dCBldihgd2luZG93Ll9fZHVpR3B1aURpc3BhdGNoKCdzZWxlY3QnLCcke3NjcmVlbn0nKWApOwpj
+b25zdCBjYXJkPWFzeW5jKCk9Pihhd2FpdChhd2FpdCBmZXRjaCgoYXNrZWQuYXQoLTEpfHwnJyku
+cmVwbGFjZSgvJnNpbmNlPVxkKy8sJycpKSkuanNvbigpKS5zY3JlZW5zOwovLyBVbnRpbCBub3Ro
+aW5nIGxvYWRzLCB0aGUgY2FyZCBpcyBjdXJyZW50IGFuZCB0aGUgdmlld2VyIGRyYXdzIHRoZSBz
+YW1lIHR3aWNlLgpsZXQgY2FsbT1EYXRlLm5vdygpLG9sZD0nJyxsYXN0PScnO2NvbnN0IHMwPURh
+dGUubm93KCk7d2hpbGUoRGF0ZS5ub3coKS1jYWxtPDcwMDAmJkRhdGUubm93KCktczA8MjQwMDAw
+KXthd2FpdCBzbGVlcCg3MDApO2xldCBub3c9Jyc7dHJ5e2NvbnN0IGw9YXdhaXQgY2FyZCgpO25v
+dz1sLm1hcCh4PT54LnNjcmVlbit4LmNvbmRpdGlvbit4LnBpY3R1cmU/Lm51bWJlcikuam9pbigp
+O2lmKGwuZmluZCh4PT54LnNjcmVlbj09J3JvdXRlOicrc2NyZWVuKT8uY29uZGl0aW9uIT0nY3Vy
+cmVudCd8fGwuc29tZSh4PT54LmNvbmRpdGlvbj09J2xvYWRpbmcnKSlub3crPURhdGUubm93KCl9
+Y2F0Y2h7bm93PVN0cmluZyhEYXRlLm5vdygpKX1jb25zdCBwPShhd2FpdCBncmFiKCkpLnRvU3Ry
+aW5nKCdiYXNlNjQnKTtpZihub3chPT1vbGR8fHAhPT1sYXN0KXtvbGQ9bm93O2xhc3Q9cDtjYWxt
+PURhdGUubm93KCl9fQpjb25zb2xlLmxvZygnY2FsbSBhZnRlcicsRGF0ZS5ub3coKS1zMCxhc2tl
+ZC5hdCgtMSksYXdhaXQgZXYoYChzPT5KU09OLnN0cmluZ2lmeShbcy5zZWxlY3RlZCxzLnpvb20s
+cy5zZWxlY3RlZEJvdW5kc10pKShKU09OLnBhcnNlKGRvY3VtZW50LmRvY3VtZW50RWxlbWVudC5k
+YXRhc2V0LmR1aUdwdWkpKWApKTsKYXdhaXQgc2hvdCgnYmVmb3JlLnBuZycpO2NvbnN0IHRpbWVz
+PXtzYXZlczpbXSxmcmFtZXM6W10sc2F5czpbXX0sdDA9RGF0ZS5ub3coKTtsZXQgZ289dHJ1ZSxu
+PTA7CmNvbnN0IGZpbG09KGFzeW5jKCk9Pnt3aGlsZShnbyl7Y29uc3QgYXQ9RGF0ZS5ub3coKSxr
+PVN0cmluZyhuKyspLnBhZFN0YXJ0KDQsJzAnKSsnLmpwZyc7YXdhaXQgc2hvdChrLDg1KTt0aW1l
+cy5mcmFtZXMucHVzaChbYXQtdDAsa10pO2F3YWl0IHNsZWVwKE1hdGgubWF4KDAsMTUwLShEYXRl
+Lm5vdygpLWF0KSkpfX0pKCk7CmNvbnN0IHdhdGNoPShhc3luYygpPT57d2hpbGUoZ28pe3RyeXtj
+b25zdCB4PShhd2FpdCBjYXJkKCkpLmZpbmQoeD0+eC5zY3JlZW49PSdyb3V0ZTonK3NjcmVlbiks
+az14LmNvbmRpdGlvbisnICcreC5waWN0dXJlPy5udW1iZXI7aWYodGltZXMuc2F5cy5hdCgtMSk/
+LlsxXSE9PWspdGltZXMuc2F5cy5wdXNoKFtEYXRlLm5vdygpLXQwLGtdKX1jYXRjaHt9YXdhaXQg
+c2xlZXAoNjApfX0pKCk7CmF3YWl0IHNsZWVwKDIwMDApO2Zvcihjb25zdCBpIG9mIFsxLDJdKXt0
+aW1lcy5zYXZlcy5wdXNoKFtEYXRlLm5vdygpLXQwLGldKTtmcy53cml0ZUZpbGVTeW5jKGYsb3Jp
+Zy5yZXBsYWNlKGZpbmQsYHRpdGxlPSJTYXZlICR7aX0iYCkpO2F3YWl0IHNsZWVwKGk9PTE/MTYw
+MDA6MjAwMDApO2F3YWl0IHNob3QoYGFmdGVyLSR7aX0ucG5nYCl9CmdvPWZhbHNlO2F3YWl0IGZp
+bG07YXdhaXQgd2F0Y2g7dGltZXMuZW5kPURhdGUubm93KCktdDA7ZnMud3JpdGVGaWxlU3luYyhv
+dXQrJy90aW1lcy5qc29uJyxKU09OLnN0cmluZ2lmeSh0aW1lcykpO2NvbnNvbGUubG9nKEpTT04u
+c3RyaW5naWZ5KFt0aW1lcy5zYXZlcyx0aW1lcy5zYXlzLHRpbWVzLmZyYW1lcy5sZW5ndGhdKSk7
+ZW5kKDApfSkoKS5jYXRjaChlPT57Y29uc29sZS5sb2coJ2ZhaWxlZCcsZSk7ZW5kKDEpfSk7Cg==
+B
+export WEB=$Q/bin/web; p=7420
+for s in 1440x920 390x844; do for v in new main; do p=$((p+1)); echo "== $v $s"; DUI=$Q/bin/dui-$v timeout 480 node $Q/film-fresh.js $s $p "$OUT/$v-$s"; done; done
+exit 0
+) || rc=1
+exit $rc
