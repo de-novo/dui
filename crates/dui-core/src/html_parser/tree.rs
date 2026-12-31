@@ -43,6 +43,8 @@ pub(super) struct Parser {
     comments: Vec<HtmlComment>,
     doctype: Option<[String; 3]>,
     pub(super) stack: Vec<StackEntry>,
+    /// Depth of the synthetic fragment ancestors, excluded from end-tag searches.
+    pub(super) fragment_depth: usize,
     recovery: HtmlRecovery,
     pub(super) pending_ignored_end: Option<usize>,
     pub(super) implicit_paragraph_ends: Vec<usize>,
@@ -80,6 +82,7 @@ impl Parser {
             comments: Vec::new(),
             doctype: None,
             stack: Vec::new(),
+            fragment_depth: 0,
             recovery: HtmlRecovery::None,
             pending_ignored_end: None,
             implicit_paragraph_ends: Vec::new(),

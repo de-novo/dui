@@ -2550,6 +2550,37 @@ fn markup_is_read_as_the_element_around_a_range_says() {
     assert_eq!(circle(at("body"), icon), "http://www.w3.org/2000/svg");
     assert_eq!(html(query("p")), "a<b></b>");
 }
+#[test]
+fn fragment_context_is_not_an_open_ancestor() {
+    let mut results = Vec::new();
+    let mut wanted = Vec::new();
+    for (tag, input, expected) in [
+        ("p", "a</p>b", "a<p></p>b"),
+        ("li", "a</li>b", "ab"),
+        ("div", "a</div>b", "ab"),
+        ("p", "a<p>x</p>b", "a<p>x</p>b"),
+        ("div", "a<div>x</div>b", "a<div>x</div>b"),
+        ("p", "a<div>x</div>b", "a<div>x</div>b"),
+        ("li", "a<li>x</li>b", "a<li>x</li>b"),
+        ("p", "a<p>x<div>y</div>b", "a<p>x</p><div>y</div>b"),
+        ("li", "a<li>x<li>y</li>b", "a<li>x</li><li>y</li>b"),
+    ] {
+        start("<p>start</p><ul><li>item</li></ul><div>block</div>");
+        let element = query(tag);
+        for node in [Value::Object(element), get(element, "firstChild")] {
+            let range = range_of((&node, 0.0), (&node, 0.0));
+            let fragment = id(call(range, "createContextualFragment", &[input.into()]));
+            let holder = id(call(DOCUMENT, "createElement", &["div".into()]));
+            call(holder, "append", &[Value::Object(fragment)]).expect("inserted");
+            results.push(html(holder));
+            wanted.push(expected);
+        }
+        set(element, "innerHTML", input.into());
+        results.push(html(element));
+        wanted.push(expected);
+    }
+    assert_eq!(results, wanted);
+}
 fn compared(range: u32, how: f64, other: u32) -> Answer {
     call(
         range,
