@@ -1,4 +1,4 @@
-use super::super::review::message;
+use super::super::review::{dimensions, message};
 use super::{
     Browser, JsCast, JsValue, Reflect, Result,
     controls::{input, select},
@@ -138,13 +138,7 @@ impl Browser {
         self.state.replace(state.clone());
         root.style().set_property(
             "--rail",
-            &format!(
-                "{}px",
-                state
-                    .get("railWidth")
-                    .filter(|v| !v.is_null())
-                    .unwrap_or(&Value::from(48))
-            ),
+            &format!("{}px", state["railWidth"].as_f64().unwrap_or(48.0)),
         )?;
         root.set_attribute(
             "data-focused",
@@ -172,7 +166,7 @@ impl Browser {
         {
             search.set_value(state["filter"].as_str().unwrap_or_default());
         }
-        let dimensions = format!("{}×{}", state["viewport"][0], state["viewport"][1]);
+        let dimensions = dimensions(&state["viewport"]);
         let viewport = node("#viewport");
         if viewport.text_content().as_deref() != Some(&dimensions) {
             viewport.set_text_content(Some(&dimensions))

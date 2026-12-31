@@ -1,5 +1,10 @@
 use serde_json::Value;
 
+pub(super) fn dimensions(viewport: &Value) -> String {
+    let pixels = |v: &Value| v.as_f64().map_or_else(|| v.to_string(), |n| n.to_string());
+    format!("{}×{}", pixels(&viewport[0]), pixels(&viewport[1]))
+}
+
 pub(super) fn signature(value: &Value) -> String {
     let runs = value
         .as_array()
@@ -59,6 +64,12 @@ pub(super) fn message(state: &Value, notice: &str, updated: bool, dimensions: &s
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn viewport_label_keeps_fractional_pixels_but_drops_trailing_zeroes() {
+        assert_eq!(dimensions(&serde_json::json!([390.0, 844.0])), "390×844");
+        assert_eq!(dimensions(&serde_json::json!([390.5, 844])), "390.5×844");
+    }
     use serde_json::json;
     #[test]
     fn archive_revision_covers_each_run_and_both_manifest_forms() {
