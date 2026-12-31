@@ -279,7 +279,7 @@ pub(crate) fn serialize_svg_node(
         out.push_str("/>");
     } else {
         out.push('>');
-        let mut child_scope = scope.child(node, tag);
+        let mut child_scope = scope.child(node, tag).seen_as(node, &declarations);
         child_scope.anchor = anchor;
         child_scope.aligned = aligned;
         child_scope.marked = marked;
@@ -679,7 +679,7 @@ fn serialize_children(
             Ok(()) => out.push_str(&part),
             // Leaving the element out changes nothing else in the drawing.
             Err(error) if inline_svg::may_drop(scope, child) => {
-                inline_svg::drop_child(child, &error, scope, walk);
+                inline_svg::drop_child(child, &error, (scope, env), walk);
             }
             Err(error) => return Err(error),
         }
@@ -738,7 +738,8 @@ pub(crate) fn serialize_svg_with(
 ) -> Result<(), String> {
     let scope = inline_svg::SvgScope {
         droppable: true,
-        defined: false,
+        unseen: false,
+        invisible: false,
         viewport: None,
         nested: false,
         anchor: Default::default(),

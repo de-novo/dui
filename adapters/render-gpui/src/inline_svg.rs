@@ -91,8 +91,11 @@ pub(crate) struct SvgScope {
     /// resource (clip path, mask, marker, pattern, filter, gradient, symbol), a `switch` or
     /// text, the element shapes what other elements draw, so it is never left out.
     pub droppable: bool,
-    /// Whether the element is in `defs`, where nothing is seen by itself.
-    pub defined: bool,
+    /// Whether nothing of the element is seen, whatever it says itself: it is in `defs`, or in
+    /// an element with `display: none` or without opacity.
+    pub unseen: bool,
+    /// Whether the element inherits `visibility: hidden`, which it can end for itself.
+    pub invisible: bool,
     /// The user-space size of the nearest viewport.
     pub viewport: Option<(f64, f64)>,
     /// Whether the element is inside the outermost drawing rather than that drawing.
@@ -108,6 +111,27 @@ pub(crate) struct SvgScope {
 }
 
 impl SvgScope {
+    /// The scope with what `node` says about being seen.
+    pub fn seen_as(self, node: &Value, declarations: &[&Value]) -> SvgScope {
+        let own = |name: &str| match last(declarations, name) {
+            Some(style) => style["value"]["value"].clone(),
+            None => crate::literal_prop(node, name).unwrap_or_default(),
+        };
+        let opacity = own("opacity");
+        let opacity = opacity
+            .as_f64()
+            .or_else(|| opacity.as_str()?.trim().parse().ok());
+        SvgScope {
+            unseen: self.unseen || own("display") == "none" || opacity == Some(0.0),
+            invisible: match own("visibility").as_str() {
+                Some("hidden" | "collapse") => true,
+                Some("visible") => false,
+                Some(_) | None => self.invisible,
+            },
+            ..self
+        }
+    }
+
     /// The scope of the children of `node`.
     pub fn child(self, node: &Value, tag: &str) -> SvgScope {
         // A clip path, mask or filter on a group can depend on the bounding box of all its
@@ -145,7 +169,8 @@ impl SvgScope {
         };
         SvgScope {
             droppable,
-            defined: self.defined || tag == "defs",
+            unseen: self.unseen || tag == "defs",
+            invisible: self.invisible,
             viewport,
             nested: true,
             anchor: self.anchor,
@@ -481,11 +506,23 @@ fn is_resource(tag: &str) -> bool {
     )
 }
 
+/// Whether the page shows `node` or something in it.
+fn is_seen(node: &Value, scope: SvgScope, env: &crate::RenderEnv) -> bool {
+    let scope = scope.seen_as(node, &crate::svg_files::svg_declarations(node, env).0);
+    let mut children = node["children"].as_array().into_iter().flatten();
+    !scope.unseen && (!scope.invisible || children.any(|child| is_seen(child, scope, env)))
+}
+
 /// Notes that `child` is left out for the reason `error`.
-pub(crate) fn drop_child(child: &Value, error: &str, scope: SvgScope, walk: &mut SvgWalk) {
+pub(crate) fn drop_child(
+    child: &Value,
+    error: &str,
+    (scope, env): (SvgScope, &crate::RenderEnv),
+    walk: &mut SvgWalk,
+) {
     let tag = child["tag"].as_str().unwrap_or("text");
     let dropped = format!("{tag}: {error}");
-    if !scope.defined && !is_resource(tag) && tag != "marker" {
+    if !is_resource(tag) && tag != "marker" && is_seen(child, scope, env) {
         walk.dropped_in_sight.push(dropped.clone());
     }
     walk.dropped.push(dropped);
@@ -1475,6 +1512,44 @@ mod tests {
             let (reason, all) = missing.expect("named");
             assert!(reason.contains("foreignObject") && !all, "{reason}");
         }
+    }
+
+    #[test]
+    fn a_part_that_the_page_hides_is_not_named() {
+        let word = |value: &str| json!({"kind":"keyword","value":value});
+        let object = |style: Value, inside: Value| {
+            let inside = vec![el("div", json!({}), inside, vec![])];
+            el("foreignObject", json!({}), style, inside)
+        };
+        let group = |attrs: Value, style: Value, part: Value| el("g", attrs, style, vec![part]);
+        let plain = || object(json!({}), json!({}));
+        let named = |part: Value| {
+            super::missing(&drawing(vec![part, rect(8.0, 8.0)]), &page(true)).is_some()
+        };
+        let none = json!({"display": word("none")});
+        let hidden = json!({"visibility": word("hidden")});
+        let shown = json!({"visibility": word("visible")});
+        let clear = json!({"opacity": {"kind":"number","value":0.0}});
+        assert!(named(plain()));
+        for style in [&none, &hidden, &clear] {
+            assert!(!named(object(style.clone(), json!({}))), "{style}");
+            assert!(!named(group(json!({}), style.clone(), plain())), "{style}");
+        }
+        for attrs in [
+            json!({"display":"none"}),
+            json!({"visibility":"hidden"}),
+            json!({"opacity":"0"}),
+        ] {
+            assert!(!named(group(attrs.clone(), json!({}), plain())), "{attrs}");
+        }
+        // Only `visibility` can be taken back further inside.
+        assert!(named(object(hidden.clone(), shown.clone())));
+        assert!(named(group(
+            json!({}),
+            hidden,
+            object(shown.clone(), json!({}))
+        )));
+        assert!(!named(group(json!({}), none, object(shown, json!({})))));
     }
 
     /// Chrome clips the rect of an objectBoundingBox clip path against the box of every
