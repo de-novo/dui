@@ -32,6 +32,20 @@ pub(crate) struct ServedPage {
     answer: Value,
 }
 
+/// The address of a page that the server answered with status 404.
+#[derive(Clone)]
+pub(crate) struct MissingPage(Url);
+
+impl MissingPage {
+    /// Whether the server has the page now. This asks for a document: see `Inner::wait_for_quiet`.
+    pub(crate) fn is_there(&self, cancel: &AtomicBool) -> bool {
+        let target = &self.0[Position::BeforePath..Position::AfterQuery];
+        server_at(&self.0)
+            .and_then(|server| loopback::get_page(server, target, Some(cancel)).ok())
+            .is_some_and(|page| page.status != 404)
+    }
+}
+
 impl ServedPage {
     /// A live route can be superseded before the server sends any HTML.
     pub(crate) fn open(origin: &Url, route: &str, cancel: &AtomicBool) -> Result<Self, String> {
@@ -71,6 +85,16 @@ impl ServedPage {
         })
     }
 
+    /// The page that the server does not have, when this one only says so.
+    pub(crate) fn missing(&self) -> Option<MissingPage> {
+        (self.answer["status"] == 404).then(|| MissingPage(self.url.clone()))
+    }
+
+    /// The document as the last execution had it from the server, or the first answer before any.
+    pub(crate) fn text(&self) -> Option<Vec<u8>> {
+        fs::read(&self.html).ok()
+    }
+
     /// Has the page run with this document. Without this, its process asks the server once more,
     /// which not every server may be asked at that time.
     pub(crate) fn give(&self) -> Result<(), String> {
@@ -106,8 +130,11 @@ fn ask(
 ) -> Result<(Vec<u8>, Value), String> {
     let target = &url[Position::BeforePath..Position::AfterQuery];
     let server = server_at(url).ok_or("no server on this computer")?;
-    let page = loopback::get_with_cancellation(server, target, "document", limits, cancel)
-        .map_err(|error| error.to_string())?;
+    let page = match limits {
+        Some(_) => loopback::get_with_limits(server, target, "document", limits),
+        None => loopback::get_page(server, target, cancel),
+    };
+    let page = page.map_err(|error| error.to_string())?;
     let address = url.join(&page.path).map_err(|error| error.to_string())?;
     let answer = json!({ "status": page.status, "final": address.as_str(), "type": page.kind });
     Ok((page.body, answer))

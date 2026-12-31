@@ -298,7 +298,10 @@ impl Dom {
             tasks,
             popovers,
             listener: _,
-            has_frames: _,
+            has_loads: _,
+            has_shadows: _,
+            // Its trees keep them, and a slot that left one is not shown.
+            slots: _,
             address: _,
             cookies: _,
             version: _,
@@ -419,6 +422,7 @@ impl Dom {
             self.implementations.remove(id);
             self.popovers.targets.remove(id);
             self.observers.forget(*id);
+            self.slots.remove(id);
         }
         self.styles.forget(lost);
         self.lists

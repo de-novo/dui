@@ -463,10 +463,10 @@ fn rest(
             {
                 continue;
             }
-            let reason = text_limits::reason(property)
+            let reason = retired_reason(property)
+                .or_else(|| text_limits::reason(property))
                 .or_else(|| placement_limits::reason(property))
                 .or_else(|| effect_limits::reason(property))
-                .or_else(|| retired_reason(property))
                 .unwrap_or("no native GPUI API");
             issues.push(unsupported(property, reason));
         }
@@ -475,8 +475,9 @@ fn rest(
 
 /// Only a map saved by an earlier version still holds such a style.
 fn retired_reason(property: &str) -> Option<&'static str> {
-    crate::computed_style::simple_style(property)?
-        .property
-        .retired()
-        .then_some("dui no longer applies this style")
+    let retired = property == "wrapShape"
+        || crate::computed_style::simple_style(property)?
+            .property
+            .retired();
+    retired.then_some("dui no longer applies this style")
 }

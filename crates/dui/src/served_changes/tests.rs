@@ -7,7 +7,8 @@ use std::{
 };
 
 /// Answers with the text of a path, whatever its query says. `/random` has another one each
-/// time, and what has no text is refused.
+/// time, `{{id}}` stands for one, `{{saves}}` for a number
+/// that grows after the first answer, and what has no text is refused.
 struct Server {
     origin: Url,
     files: Arc<Mutex<BTreeMap<String, String>>>,
@@ -33,7 +34,14 @@ impl Server {
                 let path = target.split('?').next().expect("path");
                 let body = match path {
                     "/random" => Some(number.to_string()),
-                    _ => served.lock().expect("files").get(path).cloned(),
+                    _ => {
+                        let text = served.lock().expect("files").get(path).cloned();
+                        text.map(|text| {
+                            let saves = if number == 0 { "1" } else { "2" };
+                            let text = text.replace("{{saves}}", saves);
+                            text.replace("{{id}}", &number.to_string())
+                        })
+                    }
                 };
                 let (status, body) = body.map_or((500, String::new()), |body| (200, body));
                 let length = body.len();
@@ -420,4 +428,75 @@ fn a_document_whose_script_has_only_another_address_is_the_same() {
     ] {
         assert!(!same_document(page, &after, &other), "{after}");
     }
+}
+
+/// A document with a word of the request, and a count of saves beside it in a script.
+fn counted(saves: u8, title: &str) -> String {
+    format!("<h1>{title}</h1><script>id=\"{{{{id}}}}\";saves=\"{saves}\"</script>")
+}
+
+/// Which of the pages that were loaded with the first text differ in more than the request when
+/// the server has the second one by now.
+fn varied(pages: &[(&str, String, String)]) -> Vec<String> {
+    let server = Server::new(&[]);
+    let mut changes = ServedChanges::default();
+    let mut recorded = Recorded::new();
+    for (path, loaded, now) in pages {
+        let loaded = loaded.replace("{{id}}", "0");
+        let text = PackedText::new(loaded.as_bytes()).expect("packed");
+        let digest = digest(loaded.as_bytes());
+        changes.texts.keep_loaded((digest.clone(), text));
+        let document = ServedInput {
+            destination: "document".to_owned(),
+            ..server.script(path)
+        };
+        recorded.insert(document, BTreeSet::from([Some(digest)]));
+        server.save(&[(path, now)]);
+    }
+    let answers = changes.look(&server.origin, &recorded, &[], |_| ());
+    let varied = answers.expect("the server answers").varied;
+    assert!(varied.values().all(|it| *it == Variation::Source));
+    let paths = varied.into_keys();
+    paths
+        .map(|(input, _)| input.url[server.origin.as_str().len() - 1..].to_owned())
+        .collect()
+}
+
+#[test]
+fn a_count_that_grew_in_all_documents_is_no_change() {
+    let (before, now) = (|| counted(1, "Notes"), || counted(2, "Notes"));
+    assert!(varied(&[("/a", before(), now()), ("/b", before(), now())]).is_empty());
+    // One page alone does not tell whose number it is.
+    assert_eq!(varied(&[("/a", before(), now())]), ["/a"]);
+    // Nor do two that differ in it.
+    let other = counted(3, "Notes");
+    let pages = [("/a", before(), now()), ("/b", before(), other)];
+    assert_eq!(varied(&pages), ["/a", "/b"]);
+}
+
+#[test]
+fn a_word_that_changed_beside_the_count_draws_its_page_only() {
+    let before = || counted(1, "Notes");
+    let pages = [
+        ("/a", before(), counted(2, "Notes")),
+        ("/b", before(), counted(2, "Papers")),
+    ];
+    assert_eq!(varied(&pages), ["/b"]);
+}
+
+#[test]
+fn a_number_that_a_page_shows_or_that_gets_smaller_is_no_count() {
+    let shown = [counted(1, "3 notes"), counted(1, "4 notes")];
+    let smaller = [counted(2, "Notes"), counted(1, "Notes")];
+    for [before, now] in [shown, smaller] {
+        let pages = ["/a", "/b"].map(|path| (path, before.clone(), now.clone()));
+        assert_eq!(varied(&pages), ["/a", "/b"]);
+    }
+}
+
+#[test]
+fn a_count_that_grows_while_dui_asks_is_no_change() {
+    let now = counted(1, "Notes").replace("saves=\"1\"", "saves=\"{{saves}}\"");
+    let pages = ["/a", "/b", "/c"].map(|path| (path, counted(1, "Notes"), now.clone()));
+    assert!(varied(&pages).is_empty());
 }

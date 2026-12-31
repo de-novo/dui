@@ -1,4 +1,19 @@
 {"property":"baseline-source","value":"last"}
 {"property":"flex-line-count","value":"4"}
+{"property":"font-palette","value":"dark"}
+{"property":"font-size-adjust","value":"0.6"}
+{"property":"font-synthesis-small-caps","value":"none"}
 {"property":"frame-sizing","value":"content-width"}
 {"property":"margin-trim","value":"block"}
+{"property":"math-depth","value":"add(1)"}
+{"property":"math-shift","value":"compact"}
+{"property":"math-style","value":"compact"}
+{"property":"shape-image-threshold","value":"0.5"}
+{"property":"shape-margin","value":"10px"}
+{"property":"shape-outside","value":"circle(50%)"}
+{"property":"text-combine-upright","value":"all"}
+{"property":"text-decoration-inset","value":"3px 12%"}
+{"property":"text-emphasis-color","value":"red"}
+{"property":"text-emphasis-position","value":"under right"}
+{"property":"text-emphasis-style","value":"dot"}
+{"property":"text-orientation","value":"upright"}

@@ -64,7 +64,6 @@ pub(super) fn has_content(painter: &SharedPainter<'_>, node: &BoxNode) -> bool {
         || !node.text_lines.is_empty()
         || !node.inline_ellipses.is_empty()
         || !node.inline_fragments.is_empty()
-        || !node.formula_lines.is_empty()
         || is_picture(painter, node)
         || super::canvas::is_drawn(painter, &node.id)
 }

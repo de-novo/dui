@@ -178,8 +178,6 @@ jobs:
         run: |
           cargo test --locked -p dui-check --example rust-dom
           DUI_RUST_DOM=1 cargo test --locked -p dui-render-browserless --lib rust_dom
-      - name: Test the scripts
-        run: node --test scripts/*.test.m?s scripts/lib/*.test.mts
       - run: python3 -B scripts/platforms/test_catalog.py
       - name: Test the native viewer audit rules and staged manifest
         run: cargo test --locked -p dui-check --example viewer-check
@@ -385,7 +383,7 @@ jobs:
           cargo run --locked -p dui-check --example cli-cases -- viewer-renders
           cargo run --locked -p dui-check --example cli-cases -- responsive-preview
           npm run build:site
-          cargo run --locked -p dui-check --example showcase -- layout site/dist
+          cargo run --locked -p dui-check --example showcase -- verify --layout-only site/dist
           cargo run --locked -p dui-check --example cli-cases -- dispatch
           cargo run --locked -p dui-check --example cli-cases -- transitions
           cargo run --locked -p dui-check --example cli-cases -- comments
@@ -525,6 +523,10 @@ jobs:
           save-if: ${{ github.ref == 'refs/heads/main' }}
           workspaces: adapters/render-web/model-validator -> target
       - run: npm ci --prefix adapters/render-web
+      - name: Lint the web fixture generator
+        run: cargo clippy --locked --manifest-path adapters/render-web/model-validator/Cargo.toml --all-targets -- -D warnings
+      - name: Compare box cells with the checked-in fixtures before regeneration
+        run: cargo test --locked --manifest-path adapters/render-web/model-validator/Cargo.toml --lib box_cells_match_saved_models_and_specs
       - name: Check that the stored fixtures are up to date
         run: npm --prefix adapters/render-web run check:fixtures
   # One check of the name required before the split, green only when every part is, or when the

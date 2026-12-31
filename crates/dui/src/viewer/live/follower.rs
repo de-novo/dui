@@ -10,6 +10,7 @@ use super::{
 use crate::{
     served_changes::ServedChanges,
     served_inputs::{ServedFacts, ServedInput, ServedInputs},
+    served_page::MissingPage,
 };
 use dui_ports::{FOLLOW_PATIENCE, FOLLOW_QUIET, FollowRevision, Words};
 use serde_json::{Value, json};
@@ -40,12 +41,16 @@ pub(super) struct Found {
     pub(super) was_open: bool,
     /// Why it could not stay open.
     pub(super) refused: Option<String>,
+    /// The page that the server does not have, with this one in its place.
+    pub(super) missing: Option<MissingPage>,
+    /// It ended because the server has the real page or something new.
+    pub(super) is_answered: bool,
 }
 
 /// Only the latest prepared result is retained. A later update that makes no
 /// change can confirm the same picture without repeating layout or serialization.
 enum Update {
-    Picture(Outcome, Vec<Arc<str>>),
+    Picture(Box<Outcome>, Vec<Arc<str>>),
     Confirm(Option<Box<ServedFacts>>),
     Unchanged,
 }
@@ -316,7 +321,7 @@ impl<'a> Follower<'a> {
                         return true;
                     }
                 }
-                self.publish(revision, Update::Picture(outcome, sheets))
+                self.publish(revision, Update::Picture(Box::new(outcome), sheets))
             }
             PageStep::Early(model, times) => {
                 let screen = self.screen;
@@ -342,6 +347,8 @@ impl<'a> Follower<'a> {
             PageStep::Opened(facts, revision) => {
                 self.found.was_open = true;
                 self.has_opened = true;
+                // All that it heard before is in what it came to. A later word is heard after this.
+                self.hears = false;
                 // A later change that computes for long can be repaired again.
                 self.start = None;
                 if self.is_behind {
@@ -570,6 +577,9 @@ impl<'a> Follower<'a> {
                 state.screens.confirm(self.screen, state.revision);
             }
             Update::Picture(mut outcome, sheets) => {
+                if let Some(document) = outcome.document.take() {
+                    self.inner.texts.keep_loaded(document);
+                }
                 self.found.last = Some(Ended::of(&outcome));
                 self.loaded.extend(outcome.inputs.clone());
                 if outcome.picture.is_ok() {
@@ -583,7 +593,7 @@ impl<'a> Follower<'a> {
                     &mut outcome.inputs,
                     &state.answers,
                 );
-                let lost = state.screens.finish(self.screen, outcome, state.revision);
+                let lost = state.screens.finish(self.screen, *outcome, state.revision);
                 self.found.lost = lost.filter(|_| first);
                 if self.found.lost.is_none() {
                     state.sheets = sheets;
