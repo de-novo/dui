@@ -707,7 +707,7 @@ fn publish_pages(project: &Path) -> Reply {
         "A page with parameters has one screen. dui does not run getStaticPaths, so its addresses are not known without a build.",
         "Settings of the Astro configuration, integrations that add pages and files in public/ are not read.",
     ]);
-    if let Some(note) = settings::note(&model) {
+    if let Some(note) = settings::note(&model.diagnostics) {
         discovery["settingsUnread"] = note["reason"].clone();
     }
     let files: Vec<_> = model.files.iter().map(|file| &file.path).collect();
