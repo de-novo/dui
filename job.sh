@@ -1,51 +1,26 @@
-set -eo pipefail
-export DUI_CHROMIUM="$(command -v google-chrome)" DUI_GATES_OUT="$OUT/gates"
-test -x "$DUI_CHROMIUM"
-command -v ffmpeg || sudo apt-get install -y ffmpeg
-(
-  sed -n '/^        rustup target add/,/test "$(\.\/trunk --version)/p' .github/actions/setup-trunk/action.yml | sed 's/^        //' > "$RUNNER_TEMP/setup.sh"
-  source "$RUNNER_TEMP/setup.sh"
-  cp trunk "$RUNNER_TEMP/trunk"
-)
-export PATH="$RUNNER_TEMP:$PATH"
-trunk --version
-cargo run --locked -p dui-check -- gpui-web-build --viewer
-wc -c adapters/render-gpui/target/web/*.wasm
-gzip -9nc adapters/render-gpui/target/web/*.wasm | wc -c
-cargo build --locked -p dui
-npm ci --prefix adapters/render-gpui/fixtures/workspace
-npm run build --prefix adapters/render-gpui/fixtures/workspace
-g=crates/dui/src/chromium/replay_reference/viewer/gates
-cat > "$RUNNER_TEMP/pinch.rs" <<'RS'
-        let start=self.wait("pinch map",|s|s["zoom"].is_number())?["zoom"].as_f64().ok_or("zoom")?;
-        self.page.call("Emulation.setTouchEmulationEnabled",json!({"enabled":true,"maxTouchPoints":5}))?;
-        let x=f64::from(self.width)/2.;
-        let y=f64::from(self.height)/2.;
-        for (kind,d) in [("touchStart",30.),("touchMove",45.),("touchMove",60.)]{
-            self.page.call("Input.dispatchTouchEvent",json!({"type":kind,"touchPoints":[{"x":x-d,"y":y,"id":1},{"x":x+d,"y":y,"id":2}]}))?;
-            thread::sleep(Duration::from_millis(100));
-        }
-        self.page.call("Input.dispatchTouchEvent",json!({"type":"touchEnd","touchPoints":[]}))?;
-        let end=self.wait("two finger zoom",|s|s["zoom"].as_f64().is_some_and(|z|z>start*1.1))?;
-        result["pinch"]=json!([start,end["zoom"]]);
-        self.page.call("Emulation.setTouchEmulationEnabled",json!({"enabled":false}))?;
-        assert_eq!(controls::attr(self.page,"#status","aria-live")?.as_deref(),Some("polite"));
-        assert_eq!(controls::attr(self.page,"#status","role")?.as_deref(),Some("status"));
-        result["aria"]=controls::value(self.page,"#status","textContent")?;
-        assert!(result["aria"].as_str().is_some_and(|s|s.contains("screens")));
-RS
-cat > "$RUNNER_TEMP/reopen.rs" <<'RS'
-        self.select_thread(&added,id)?;
-        self.page.click("#resolve",0)?;
-        self.wait("reopened comment",|s|find(s,"id",id).is_some_and(|v|v["status"]=="open"))?;
-        report["reopened"]=json!(true);
-        self.page.click("#resolve",0)?;
-        self.wait("resolved again",is_resolved)?;
-RS
-sed -i "/self.city(host.url()/r $RUNNER_TEMP/pinch.rs" "$g/journey.rs"
-sed -i "/self.frame(\"live-comment\")/i REOPEN_PLACE" "$g/journey/comments.rs"
-sed -i "/REOPEN_PLACE/r $RUNNER_TEMP/reopen.rs" "$g/journey/comments.rs"
-sed -i '/REOPEN_PLACE/d' "$g/journey/comments.rs"
-grep -q 'reopened comment' "$g/journey/comments.rs"
-sha256sum "$g/journey.rs" "$g/journey/comments.rs"
-cargo test --locked -p dui --bin dui chromium::replay_reference::viewer::gates::switch -- --ignored --exact --nocapture
+# The desktop viewer with one public app that has a dynamic route: number of screens and pictures, with main and with one change. No times.
+set +e; set -uo pipefail
+BASE=7426a56d84ffff00756345638622cf263a133224
+D=$PWD W=$HOME/work; mkdir -p $W/bin; code=0
+(sudo apt-get install -y -q --no-install-recommends mesa-vulkan-drivers libvulkan1 imagemagick fonts-noto-core fonts-noto-color-emoji > $OUT/apt.log 2>&1; echo "packages $?"; mkdir -p $W/nsa; cd $W/nsa; git init -q; git fetch -q --depth 1 https://github.com/arhamkhnz/next-shadcn-admin-dashboard.git 9a84df667f3b8f9e9bc5d150555f2fc83d8a5637 && git checkout -q FETCH_HEAD; npm ci --no-audit --no-fund > $OUT/nsa.install 2>&1; echo "app $?") & apps=$!
+npm ci --no-audit --no-fund > $OUT/npm.log 2>&1
+cargo build --release --locked -p dui > $OUT/build-dui.log 2>&1 || { tail -30 $OUT/build-dui.log; exit 5; }
+desk(){ cargo build --release --locked --manifest-path apps/desktop/Cargo.toml > $OUT/build-$1.log 2>&1 || { tail -30 $OUT/build-$1.log; exit 5; }; cp apps/desktop/target/release/dui-desktop $W/bin/dui-desktop-$1 || exit 5; echo "desktop $1 built"; }
+desk after; git fetch -q --depth 1 origin $BASE && git checkout -q $BASE -- apps && rm -f apps/desktop/src/store/without_cells.rs && desk before; wait $apps
+export NEXT_TELEMETRY_DISABLED=1 BROWSER=none HOME=$W/home; mkdir -p $HOME; X=$D/target/release/dui; cd $W/nsa; rm -rf .next
+timeout 600 $X map . > $OUT/map.json 2> $OUT/map.err </dev/null; R=$(python3 -c "import json;print(json.load(open('$OUT/map.json'))['output'])"); python3 -c "import json;g=json.load(open('$R/graph.json'));print('screens in the archive',sum(n['kind']=='screen' for n in g['nodes']))"
+node node_modules/next/dist/bin/next dev -p 4162 > $OUT/dev.log 2>&1 </dev/null & dev=$!
+for i in $(seq 90); do curl -s -m 60 -o /dev/null http://localhost:4162/unauthorized && break; sleep 1; done; curl -s -m 100 -o /dev/null http://localhost:4162/dashboard/nothing-here
+shot(){ local v=$1 n=$2; shift 2; cp $W/bin/dui-desktop-$v $D/target/release/dui-desktop; timeout 500 $X desktop --home $HOME/.dui --snapshot-pictures 1 --snapshot-out $OUT/$v.$n.png "$@" > $OUT/$v.$n.json 2> $OUT/$v.$n.err </dev/null; echo "== $v $n exit $?"
+ python3 - $OUT/$v.$n.json <<'P'
+import json,sys
+t=open(sys.argv[1]).read(); d=json.loads(t[t.index('{'):]); s=d.get('summary') or {}
+print('   summary',json.dumps(s)[:500]); live=d.get('live') or []; rows=live if isinstance(live,list) else live.get('screens',[]); print('   live rows',len(rows),[ (r.get('screen'),r.get('condition'),str(r.get('reason'))[:80]) for r in rows if 'not-found' in str(r.get('screen'))])
+print('   labels',[e['label'] for e in d.get('elements',[]) if any(w in str(e.get('label')) for w in('not-found','Mock','mock'))][:8])
+P
+}
+for v in before after; do shot $v overview.1440 --view overview --width 1440 --height 920; done
+shot after overview.390 --view overview --width 390 --height 844
+shot before card.1440 --server http://localhost:4162 --screen '/dashboard/*not-found' --view detail --width 1440 --height 920
+for s in "1440 920" "390 844"; do shot after card.${s% *} --server http://localhost:4162 --screen '/dashboard/*not-found' --view detail --width ${s% *} --height ${s#* }; done
+kill $dev; wait $dev 2>/dev/null; ls $OUT/*.png; for f in before.overview.1440 after.overview.1440 after.overview.390 after.card.1440 after.card.390; do [ -s $OUT/$f.png ] || code=1; done; exit $code
