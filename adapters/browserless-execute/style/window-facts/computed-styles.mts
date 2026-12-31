@@ -1,11 +1,30 @@
 // A computed style is worked out when a property is read, with the size of the window of its element.
 // @ts-expect-error jsdom ships no types for its own modules.
 import resolver from "jsdom/lib/jsdom/living/css/resolve.js";
+import shorthands from "jsdom/lib/jsdom/living/css/properties/shorthands.js";
 // @ts-expect-error jsdom ships no types for its own modules.
 import styleStates from "jsdom/lib/jsdom/living/css/utils/style.js";
 import { measurement, putUnits, readUnits, rules } from "../../worker-rules.mts";
 import { forWindow } from "./environment.mts";
 import type { WindowSize } from "./environment.mts";
+
+// jsdom also writes the shorthands of drafts: `min-width` and `min-height` of 0 came back as
+// `min-size: 0px`. Chrome 159 has none of these and keeps the single properties.
+for (const name of [
+  "border-block-end-radius",
+  "border-block-start-radius",
+  "border-bottom-radius",
+  "border-inline-end-radius",
+  "border-inline-start-radius",
+  "border-left-radius",
+  "border-right-radius",
+  "border-top-radius",
+  "caret",
+  "max-size",
+  "min-size",
+  "text-spacing",
+])
+  shorthands.delete(name);
 
 const frameSizes = new WeakMap<object, WindowSize>();
 
@@ -80,4 +99,11 @@ export function installSvgFontSizes() {
       if (kind !== fonts.INHERIT) return resolved;
     }
   };
+}
+
+/** The update client needs the inset declarations before layout resolves auto sides. */
+export function clientStyle(view: Window, element: Element): string {
+  const { display, position, top, right, bottom, left, width, height } =
+    view.getComputedStyle(element);
+  return [display, position, top, right, bottom, left, width, height].join("\0");
 }

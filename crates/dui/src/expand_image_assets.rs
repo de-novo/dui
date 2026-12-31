@@ -1,11 +1,11 @@
 mod executed;
+mod files_read;
 mod fill_images;
 mod format;
 mod natural_size;
 mod paths;
 mod remote;
 mod style_images;
-mod wrap_shape_alpha;
 
 use crate::expanded_json::Document;
 use dui_core::image_header::NaturalSize;
@@ -13,11 +13,13 @@ use dui_core::source_model as sm;
 use dui_core::source_model::{Node, SourceModel};
 use dui_lang_html::shown_image_type;
 pub(crate) use executed::ExecutedImages;
+pub(crate) use files_read::FilesRead;
+use files_read::Place;
 pub(crate) use fill_images::paints_with_a_picture;
 use format::{CssImageEvidence, image_magic_matches, intrinsic_dimensions, svg_intrinsic_evidence};
 use paths::{
-    asset_name_parts, page_folder, parent_directory, project_image_path, project_root_near_model,
-    served_image_path, served_root_of, served_root_path,
+    asset_name_parts, page_folder, parent_directory, project_root_near_model, served_root_of,
+    served_root_path,
 };
 use remote::RemoteImages;
 use serde_json::Value;
@@ -71,6 +73,7 @@ struct Materializer {
     /// The SVG images of this run, for their natural sizes.
     svg_bytes: BTreeMap<String, Vec<u8>>,
     remote: RemoteImages,
+    files: FilesRead,
 }
 
 /// The loaded candidate's CSS size already includes density and orientation.
@@ -209,15 +212,23 @@ impl Materializer {
         Some(dimensions)
     }
 
+    fn in_project(&mut self, src: &str) -> Option<(PathBuf, &'static str)> {
+        let place = Place::Project(self.project.clone()?, src.to_owned());
+        self.files.find(place)
+    }
+
+    fn in_served_output(&mut self, url_path: &str) -> Option<(PathBuf, &'static str)> {
+        let place = Place::Served(self.served_root.clone()?, url_path.to_owned());
+        self.files.find(place)
+    }
+
     fn materialize(&mut self, src: &str) -> Option<(String, Option<NaturalSize>)> {
-        let project = self.project.as_ref()?;
-        let (path, extension) = project_image_path(project, src)?;
+        let (path, extension) = self.in_project(src)?;
         self.materialize_file(&path, extension)
     }
 
     fn materialize_served(&mut self, url_path: &str) -> Option<(String, Option<NaturalSize>)> {
-        let served_root = self.served_root.as_ref()?;
-        let (path, extension) = served_image_path(served_root, url_path)?;
+        let (path, extension) = self.in_served_output(url_path)?;
         self.materialize_file(&path, extension)
     }
 
@@ -290,15 +301,13 @@ impl Materializer {
     }
 
     fn project_css_image(&mut self, path: &str) -> Option<Option<CssImageEvidence>> {
-        let project = self.project.as_ref()?;
-        let (file, extension) = project_image_path(project, path)?;
+        let (file, extension) = self.in_project(path)?;
         Some(self.validate_css_file(&file, extension))
     }
 
     fn served_css_image(&mut self, path: &str) -> Option<Option<CssImageEvidence>> {
-        let served_root = self.served_root.as_ref()?;
         let url_path = format!("/{}", path.trim_start_matches('/'));
-        let (file, extension) = served_image_path(served_root, &url_path)?;
+        let (file, extension) = self.in_served_output(&url_path)?;
         Some(self.validate_css_file(&file, extension))
     }
 
@@ -317,10 +326,8 @@ impl Materializer {
     fn publish_css_image(&mut self, path: &str) -> Option<(Value, CssImageEvidence)> {
         let url_path = format!("/{}", path.trim_start_matches('/'));
         let (file, extension) = self
-            .served_root
-            .as_ref()
-            .and_then(|root| served_image_path(root, &url_path))
-            .or_else(|| project_image_path(self.project.as_ref()?, path))?;
+            .in_served_output(&url_path)
+            .or_else(|| self.in_project(path))?;
         let bytes = read_image(&file)?;
         let extension = shown_image_type(extension, &bytes)?;
         let digest = format!("{:x}", Sha256::digest(&bytes));
@@ -481,7 +488,6 @@ fn materialize_node_in(
     if node.get("kind").and_then(Value::as_str) == Some("element") {
         materialize_marker_images(node, materializer, outcome);
         fill_images::materialize_fill_images(node, materializer, outcome);
-        wrap_shape_alpha::materialize_wrap_shapes(node, materializer, outcome);
         materialize_own_image(node, materializer, outcome, generated);
         materialize_generated_boxes(node, materializer, outcome);
         if let Some(document) = node.get_mut("embeddedDocument") {
@@ -520,10 +526,11 @@ fn materialize_document(
 /// execution measures a document whose images have finished loading, so the
 /// deterministic layout feedback needs the same intrinsic evidence before it can
 /// answer those measurements. Resolution, containment, digest, size, and magic
-/// validation are identical to materialization; only the file copies are skipped.
-pub fn annotate_intrinsic_dimensions(model: &mut SourceModel, model_path: &Path) {
+/// validation are identical to materialization; only the file copies are skipped. Gives the
+/// files that it looked for.
+pub fn annotate_intrinsic_dimensions(model: &mut SourceModel, model_path: &Path) -> FilesRead {
     let Some(archive) = parent_directory(model_path) else {
-        return;
+        return FilesRead::default();
     };
     let project = project_root_near_model(model_path);
     let served_root = model
@@ -544,11 +551,13 @@ pub fn annotate_intrinsic_dimensions(model: &mut SourceModel, model_path: &Path)
         written_names: BTreeSet::new(),
         svg_bytes: BTreeMap::new(),
         remote: RemoteImages::of(model.executed_document.as_ref()),
+        files: FilesRead::default(),
     };
     let mut outcome = MaterializeOutcome::default();
     for component in &mut model.components {
         annotate_node(&mut component.root, &mut materializer, &mut outcome);
     }
+    materializer.files
 }
 
 // Share all validation and ordering with publication. Give the JSON materializer
@@ -614,6 +623,7 @@ fn materialize_expanded_model_with_destinations(
         written_names: BTreeSet::new(),
         svg_bytes: BTreeMap::new(),
         remote: RemoteImages::of_metadata(&document.metadata),
+        files: FilesRead::default(),
     };
     document.visit_assets(|node| materialize_node(node, &mut materializer, &mut outcome));
     outcome.copied = materializer.written_names.len();

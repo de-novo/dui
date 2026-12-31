@@ -143,6 +143,8 @@ pub struct Agent {
     pending: [BTreeSet<Id>; 2],
     /// Without an observer no mutation needs a record.
     active: BTreeSet<Id>,
+    /// The slots that show other nodes now, in the order in which that happened.
+    signals: Vec<Id>,
     /// The nodes that a page asked an observer to watch, each with the observer.
     targets: BTreeSet<(Id, Id)>,
     silent: bool,
@@ -151,6 +153,7 @@ impl Agent {
     /// Those that have something to hear.
     pub fn names(&self, names: &mut Names) {
         names.objects.extend(self.pending.iter().flatten());
+        names.objects.extend(&self.signals);
     }
     /// The observers of a node. It keeps them, and they do not keep it.
     pub fn of(&self, node: Id) -> impl Iterator<Item = Id> {
@@ -177,7 +180,27 @@ impl Dom {
     pub fn record(&mut self, change: Change) -> Answer<()> {
         let Change(record) = change;
         self.focus_changed(record.target, &record.added, &record.removed);
-        if self.observers.silent || self.observers.active.is_empty() {
+        match (record.kind, &record.name) {
+            ("childList", _) => {
+                self.children_changed(record.target, record.added.iter().chain(&record.removed))?
+            }
+            (_, Some(name)) if record.namespace.is_none() => {
+                self.slots_renamed(record.target, name, record.old.as_deref())?;
+            }
+            _ => {}
+        }
+        if self.observers.silent {
+            return Ok(());
+        }
+        let style = match record.kind {
+            "childList" => Some(record.target),
+            "characterData" => self.parent(record.target),
+            _ => None,
+        };
+        if let Some(style) = style {
+            self.load_style(style)?;
+        }
+        if self.observers.active.is_empty() {
             return Ok(());
         }
         // DOM standard, "replace all": no record for a node that was and stays empty.
@@ -208,8 +231,9 @@ impl Dom {
         let mut shared: [Option<Rc<Record>>; 2] = [None, None];
         for (&id, effect) in &recipients {
             let is_own = self.observer(id)?.own.is_some();
+            let waits = !is_own && !self.observers.signals.is_empty();
             let pending = &mut self.observers.pending[usize::from(is_own)];
-            if pending.is_empty() {
+            if pending.is_empty() && !waits {
                 host()?.microtask(is_own);
             }
             pending.insert(id);
@@ -233,6 +257,19 @@ impl Dom {
         }
         Ok(())
     }
+    /// DOM standard, "signal a slot change". The event comes after the observers of the page.
+    pub fn signal_slot(&mut self, slot: Id) -> Answer<()> {
+        let Agent {
+            signals, pending, ..
+        } = &mut self.observers;
+        if signals.is_empty() && pending[0].is_empty() {
+            host()?.microtask(false);
+        }
+        if !signals.contains(&slot) {
+            signals.push(slot);
+        }
+        Ok(())
+    }
     fn observer(&mut self, id: Id) -> Answer<&mut Observer> {
         match self.objects.get_mut(id as usize) {
             Some(Object::Observer(observer)) => Ok(observer),
@@ -243,7 +280,15 @@ impl Dom {
 
 /// Delivers what was recorded, to the observers in the order of their creation.
 pub fn notify(own: bool) -> Answer<()> {
-    let mut waiting = dom(|dom| std::mem::take(&mut dom.observers.pending[usize::from(own)]));
+    let (mut waiting, signals) = dom(|dom| {
+        let all = &mut dom.observers;
+        let signals = if own {
+            Vec::new()
+        } else {
+            std::mem::take(&mut all.signals)
+        };
+        (std::mem::take(&mut all.pending[usize::from(own)]), signals)
+    });
     while let Some(id) = waiting.pop_first() {
         let (records, callback, hears) = dom(|dom| {
             dom.observers.registrations.clear_transients(id, None);
@@ -263,6 +308,9 @@ pub fn notify(own: bool) -> Answer<()> {
             host()?.report();
         }
     }
+    for slot in signals {
+        super::events::fire(slot, "Event", "slotchange", true, false, &[])?;
+    }
     Ok(())
 }
 
@@ -276,17 +324,22 @@ fn observe(this: Id, arguments: &[Value]) -> Answer {
             options.filter = names.iter().map(|n| n.encode_utf16().collect()).collect();
             present |= ATTRIBUTE_FILTER;
         }
-        for (name, flag) in FLAGS {
-            let value = host()?.property(given, name, 'B')?;
-            if value != Value::Undefined {
+        let values = host()?.flags(given, &FLAGS.map(|(name, _)| name))?;
+        for ((_, flag), value) in FLAGS.iter().zip(values) {
+            if value.is_some() {
                 present |= flag;
             }
-            if value.is_true() {
+            if value == Some(true) {
                 flags |= flag;
             }
         }
     }
-    if !options.configure(present, flags | (present & ATTRIBUTE_FILTER)) {
+    flags |= present & ATTRIBUTE_FILTER;
+    register(this, target, options, [present, flags])
+}
+/// `given` has the options that are there, and those of them that say yes.
+fn register(this: Id, target: Id, mut options: Options, given: [u32; 2]) -> Answer {
+    if !options.configure(given[0], given[1]) {
         return Err("TypeError: The options of the observer say nothing to observe.".into());
     }
     dom(|dom| {
@@ -333,6 +386,15 @@ pub fn own(this: Id) -> Answer {
         dom.observer(this)?.own = Some(Vec::new());
         Ok(Value::Undefined)
     })
+}
+/// `observe` for an observer of the worker, which starts at each timer. It gives its options as
+/// `flags` and no object that must be read. `names` has the attributes if it wants only some.
+pub fn watch(this: Id, target: Id, flags: u32, names: &Value) -> Answer {
+    let mut options = Options::default();
+    if let Value::Texts(names) = names {
+        options.filter = names.iter().map(|n| n.encode_utf16().collect()).collect();
+    }
+    register(this, target, options, [flags; 2])
 }
 /// Takes all that an observer of the worker heard, and gives each record as its kind, its target,
 /// the nodes that came and went, the name and the namespace of the attribute and the old text.

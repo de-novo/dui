@@ -3,7 +3,7 @@ use crate::viewer::{
     hot_reload::{HotSession, newer_than_pictures},
     http::{JSON, NO_STORE, Request, Response},
     json_file::read_optional_json,
-    live::{ScreenSource, sent_model},
+    live::{ScreenSource, sent_model, undrawn},
     run_list::built_project,
     state::{SharedState, lock},
 };
@@ -23,6 +23,8 @@ struct Picture {
     archive: PathBuf,
     pictured: u128,
     result: Weak<Value>,
+    /// The elements whose content is missing in it.
+    undrawn: Option<String>,
 }
 
 #[derive(Default)]
@@ -32,12 +34,14 @@ pub(in crate::viewer) struct Pictures {
 }
 
 impl Pictures {
+    /// The number of the picture, and what it does not show of the page.
     pub(super) fn publish(
         &mut self,
         source: &ScreenSource,
         result: &Arc<Value>,
         pictured: u128,
-    ) -> u64 {
+    ) -> (u64, Option<String>) {
+        let model = &result["model"];
         let result = Arc::downgrade(result);
         self.entries
             .retain(|entry| entry.result.strong_count() != 0);
@@ -46,20 +50,22 @@ impl Pictures {
             .iter()
             .find(|entry| entry.result.ptr_eq(&result))
         {
-            return entry.number;
+            return (entry.number, entry.undrawn.clone());
         }
         if self.entries.len() >= MAX_PICTURES {
             self.entries.pop_front();
         }
         self.next = self.next.wrapping_add(1);
+        let undrawn = undrawn(model);
         self.entries.push_back(Picture {
             number: self.next,
             source: source.session.clone(),
             archive: source.archive_root.clone(),
             pictured,
             result,
+            undrawn: undrawn.clone(),
         });
-        self.next
+        (self.next, undrawn)
     }
 }
 

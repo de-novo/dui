@@ -208,9 +208,9 @@ impl Stage {
 
     fn frame<R>(&mut self, look: impl FnOnce(&mut Window) -> R) -> R {
         let handle = self.handle;
+        snapshot::settle(&mut self.cx, handle, &self.view).expect("cards");
         self.cx
             .update_window(handle, |_, window, cx| {
-                window.render_frame(cx);
                 window.render_frame(cx);
                 look(window)
             })

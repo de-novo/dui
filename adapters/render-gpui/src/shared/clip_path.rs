@@ -90,6 +90,22 @@ pub(crate) fn support(
     Some(if drawn { Ok(()) } else { Err(UNREAD) })
 }
 
+/// Whether the clip of a box lets through no more than one pixel, whatever the size of the box.
+/// A share of the box counts as large.
+pub(super) fn leaves_one_pixel_at_most(values: &Values, env: &RenderEnv) -> bool {
+    let Some((clips, node)) = clips(values).zip(nominal((1000.0, 1000.0))) else {
+        return false;
+    };
+    let small = |clip: &sm::ClipShapeClip| {
+        area(clip, &node, values, env, 1.0).is_some_and(|area| {
+            let size = area.bounds().size;
+            let (width, height) = (f32::from(size.width), f32::from(size.height));
+            width <= 0.0 || height <= 0.0 || (width <= 1.0 && height <= 1.0)
+        })
+    };
+    clips.iter().any(small)
+}
+
 /// Why the clip of a box under a rotation or a distorting transform is not exact.
 pub(super) fn warped(values: &Values, env: &RenderEnv) -> Option<&'static str> {
     // A polygon that mixes percentages and lengths can be convex at one size only.

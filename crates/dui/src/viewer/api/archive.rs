@@ -55,6 +55,16 @@ pub(super) fn answer(
             |tree| Response::new(200, JSON, cache, tree),
         ));
     }
+    if let Some(model) = run.archive.screen_models.get(name) {
+        let cache = if requested.is_some() {
+            IMMUTABLE
+        } else {
+            NO_STORE
+        };
+        return model
+            .map(|model| Response::new(200, JSON, cache, model))
+            .map_err(|_| Response::empty(404));
+    }
     run.file(name, request)
         .or_else(|| executed_asset(state, name))
         .ok_or_else(|| Response::empty(404))

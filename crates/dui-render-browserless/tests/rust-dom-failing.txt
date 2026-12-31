@@ -5,7 +5,6 @@ src/lib.rs: tests::bodies::boundary_collision
 src/lib.rs: tests::bodies::multipart_bytes
 src/lib.rs: tests::bodies::realm_and_body_reuse
 src/lib.rs: tests::bodies::stream_chunks
-src/lib.rs: tests::dom::range_geometry_is_empty_only_for_proven_detached_content
 src/lib.rs: tests::fixed_inputs::disabled_focus
 src/lib.rs: tests::fixed_inputs::event_origins
 src/lib.rs: tests::fixed_inputs::frame_sequence
@@ -108,10 +107,7 @@ tests/dedicated_workers.rs: uncaught_worker_exception_reaches_the_page_error_han
 tests/dedicated_workers.rs: unsupplied_stalled_and_silent_jobs_have_no_response_evidence
 tests/dedicated_workers.rs: worker_query_entries_keep_order_and_invalid_rows_throw_the_worker_intrinsic
 tests/dedicated_workers.rs: worker_timer_errors_and_time_are_bound_to_the_worker_job
-tests/document_worker/main.rs: style_blocks::a_listener_hears_of_every_version_and_one_that_came_later_of_the_last
 tests/document_worker/main.rs: window_facts::a_frame_has_the_size_of_its_element_and_the_document_around_it_keeps_its_own
-tests/document_worker/main.rs: window_facts::a_rule_and_match_media_give_one_answer_to_a_query
-tests/dom_node_identity.rs: internal_geometry_and_effects_never_evaluate_a_pages_node_type
 tests/email_input.rs: all_windows_use_live_controls_without_calling_shadow_properties_or_converting_twice
 tests/email_input.rs: the_end_of_a_long_list_and_unpaired_utf16_units_survive_the_host_boundary
 tests/form_data.rs: attribute_scans_leave_the_current_formdata_slot_alone
@@ -125,8 +121,6 @@ tests/form_data.rs: listener_edits_reach_the_multipart_encoder_but_no_network_de
 tests/form_data.rs: synthetic_event_converts_in_web_idl_order_and_retains_the_given_object
 tests/html_reflection.rs: accessors_validate_the_receiver_before_conversion_in_each_window
 tests/html_reflection.rs: form_and_select_wrappers_retain_their_identity_across_windows
-tests/http_exchange.rs: request_bodies_keep_their_evidence
-tests/image_loading/main.rs: detached_load_inserts_a_visible_image_once
 tests/intersection_options.rs: frozen_attributes_and_errors_belong_to_the_constructor_window
 tests/intersection_options.rs: missing_boxes_clips_and_frame_coordinates_do_not_reuse_unrelated_evidence
 tests/media_ranges.rs: a_frame_has_its_own_class_with_the_codes_of_a_media_error
@@ -147,7 +141,6 @@ tests/observer_order.rs: only_an_interested_observer_can_move_delivery_before_a_
 tests/observer_order.rs: realms::lookup_does_not_touch_callable_proxy_traps_or_function_properties
 tests/observer_order.rs: realms::moving_a_callback_prototype_does_not_move_its_error_or_records
 tests/observer_order.rs: realms_share_an_agent_while_callbacks_and_errors_use_their_own_window
-tests/observer_order.rs: slot_signals_share_a_job_and_nested_signals_use_the_next_snapshot
 tests/observer_order.rs: slots::filtered_write_then_reassignment
 tests/observer_order.rs: slots::frame_observers_join_slot_job
 tests/observer_order.rs: slots::reassignment_during_callback
@@ -156,10 +149,8 @@ tests/range_input.rs: entering_range_preserves_successful_native_writes_until_fo
 tests/range_input.rs: frame_errors_use_the_local_intrinsics_and_leave_the_control_unchanged
 tests/range_input.rs: infinite_number_is_rejected_before_type_applicability_in_the_inputs_realm
 tests/range_input.rs: reactions_see_the_selected_value_and_only_authored_attributes_mutate
-tests/range_input.rs: type_changes_keep_other_value_modes_and_validity_flags_live
 tests/served.rs: interfaces::a_text_event_comes_from_create_event_and_is_filled_by_init_text_event
 tests/served.rs: modules::modules_and_script_order
-tests/served.rs: page::called_script
 tests/served.rs: page::named_modules
 tests/url_parameters.rs: coercion_cannot_be_repeated_through_a_replaced_window_string
 tests/url_parameters.rs: construction_errors_belong_to_the_interface_window

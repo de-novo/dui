@@ -21,6 +21,7 @@ use std::{
         atomic::{AtomicBool, AtomicU64, AtomicUsize},
     },
     thread,
+    time::Instant,
 };
 use url::Url;
 
@@ -94,6 +95,8 @@ impl Server {
             inputs: self.loaded(loaded),
             refused: Vec::new(),
             failed: Vec::new(),
+            document: None,
+            began: Instant::now(),
             kept: None,
         };
         PageStep::Settled(outcome, Vec::new(), Some(queue.batch()))
@@ -130,6 +133,7 @@ impl Server {
                 revision: AtomicU64::new(0),
                 sizes: AtomicUsize::new(0),
                 stylesheets: Arc::default(),
+                asking: Default::default(),
             }),
             frame: Frame {
                 run: String::new(),
@@ -144,6 +148,7 @@ impl Server {
             state: Mutex::new(state),
             changed: Condvar::new(),
             texts: SharedTexts::default(),
+            quiet: Default::default(),
         }
     }
 }
@@ -164,7 +169,10 @@ fn after_a_missed_save(
     assert!(takes(&mut page, PageStep::Opened(None, queue.batch())));
     assert_eq!(condition(&page), "current");
     save(&server);
-    assert!(takes(&mut page, PageStep::Listens), "the page is ended");
+    assert!(
+        takes(&mut page, PageStep::Listens(queue.batch())),
+        "the page is ended"
+    );
     assert_eq!(condition(&page), "loading");
     check(&server, &queue, &mut page);
 }
@@ -244,6 +252,56 @@ fn the_page_ends_when_nothing_more_comes_of_a_file_that_is_gone() {
     );
 }
 
+/// The first word can be that the connection is there. The page has taken it in when it is open.
+#[test]
+fn the_page_ends_also_when_it_heard_the_server_while_it_opened() {
+    let server = Server::start();
+    let inner = server.viewed();
+    let [generation, cancel, at_rest] = [const { AtomicBool::new(false) }; 3];
+    let refused = Refused::default();
+    let mut page = Follower::new(&inner, SCREEN, &generation, &cancel, &at_rest, &refused);
+    let queue = FollowQueue::default();
+    server.save(PART, "1");
+    assert!(takes(&mut page, server.settled(&queue, &[(PART, "1")])));
+    assert!(takes(&mut page, PageStep::Heard(Words::New)));
+    assert!(takes(&mut page, PageStep::Opened(None, queue.batch())));
+    server.save(PART, "2");
+    assert!(takes(&mut page, PageStep::Listens(queue.batch())));
+    assert_eq!(condition(&page), "loading");
+    assert!(!takes(&mut page, PageStep::Quiet), "it waits without end");
+    assert_eq!(missed(&page), [Some(digest(b"2"))]);
+}
+
+/// The page says that it is open before it takes in what came meanwhile.
+#[test]
+fn a_change_announced_while_the_page_opens_is_waited_for() {
+    let server = Server::start();
+    let inner = server.viewed();
+    let [generation, cancel, at_rest] = [const { AtomicBool::new(false) }; 3];
+    let refused = Refused::default();
+    let mut page = Follower::new(&inner, SCREEN, &generation, &cancel, &at_rest, &refused);
+    let queue = FollowQueue::default();
+    server.save(PART, "1");
+    assert!(takes(&mut page, PageStep::Heard(Words::New)));
+    let opening = queue.batch();
+    let drawn = server.settled(&queue, &[(PART, "1")]);
+    server.save(PART, "2");
+    queue.said("part.js?t=2");
+    assert!(takes(&mut page, drawn));
+    assert!(takes(&mut page, PageStep::Opened(None, opening.clone())));
+    assert_eq!(condition(&page), "loading", "the picture is old");
+    assert!(takes(&mut page, PageStep::Listens(opening)));
+    let heard = PageStep::Heard(queue.arrived(false));
+    assert!(takes(&mut page, heard));
+    assert!(takes(&mut page, PageStep::Quiet), "it takes that in");
+    assert_eq!(condition(&page), "loading", "the picture is old");
+    let new = [(PART, "1"), ("part.js?t=2", "2")];
+    assert!(takes(&mut page, server.settled(&queue, &new)));
+    assert_eq!(condition(&page), "current");
+    assert!(takes(&mut page, PageStep::Quiet));
+    assert!(page.found.missed.is_none() && page.found.is_whole);
+}
+
 #[test]
 fn the_page_ends_when_the_file_is_as_before_again() {
     after_a_missed_save(
@@ -287,7 +345,10 @@ fn a_page_that_took_in_the_last_save_before_it_listens_stays_open() {
         assert!(takes(page, PageStep::Heard(Words::New)));
         assert!(takes(page, server.settled(queue, &new)));
         assert_eq!(condition(page), "current");
-        assert!(takes(page, PageStep::Listens), "it is opened once more");
+        assert!(
+            takes(page, PageStep::Listens(queue.batch())),
+            "it is opened once more"
+        );
         assert_eq!(condition(page), "current");
         assert!(page.found.missed.is_none() && page.found.is_whole);
     });
@@ -303,7 +364,7 @@ fn a_page_that_took_in_only_one_of_two_saves_before_it_listens_is_not_current() 
         assert!(takes(page, PageStep::Heard(Words::New)));
         assert!(takes(page, server.settled(queue, &new)));
         assert_eq!(condition(page), "loading", "it mixes two saves");
-        assert!(takes(page, PageStep::Listens));
+        assert!(takes(page, PageStep::Listens(queue.batch())));
         assert_eq!(condition(page), "loading");
         assert!(
             !takes(page, PageStep::Quiet),
@@ -315,8 +376,8 @@ fn a_page_that_took_in_only_one_of_two_saves_before_it_listens_is_not_current() 
 
 #[test]
 fn a_page_that_took_nothing_in_before_it_listens_is_opened_again() {
-    opened_behind(|_, _, page| {
-        assert!(!takes(page, PageStep::Listens));
+    opened_behind(|_, queue, page| {
+        assert!(!takes(page, PageStep::Listens(queue.batch())));
         assert!(page.found.missed.is_some());
     });
 }

@@ -58,6 +58,15 @@ impl UiLang {
         }
     }
 
+    pub fn cards_wait(self, count: usize) -> String {
+        match self {
+            Self::En if count == 1 => "1 card waits to be drawn".to_owned(),
+            Self::En => format!("{count} cards wait to be drawn"),
+            Self::Ko => format!("카드 {count}개가 그릴 차례를 기다리는 중"),
+            Self::ZhCn => format!("{count} 张卡片等待绘制"),
+        }
+    }
+
     pub fn screens(self, count: usize) -> String {
         match self {
             Self::En => format!("{count} screens"),
@@ -101,9 +110,12 @@ impl UiLang {
     /// The words for a card that is too narrow for the notice.
     pub fn short_notice(self, notice: &LiveNotice) -> Option<&'static str> {
         let title = notice.short_title()?;
+        let incomplete = matches!(notice, LiveNotice::Incomplete(_));
         Some(match self {
             Self::En => title,
+            Self::Ko if incomplete => "불완전",
             Self::Ko => "미완성",
+            Self::ZhCn if incomplete => "不完整",
             Self::ZhCn => "未完成",
         })
     }
@@ -115,6 +127,7 @@ impl UiLang {
             (Self::Ko, LiveNotice::Loading) => "이전 화면: 불러오는 중",
             (Self::Ko, LiveNotice::Measuring) => "미완성: 크기 계산 중",
             (Self::Ko, LiveNotice::Partial(_)) => "미완성: 일부가 빠짐",
+            (Self::Ko, LiveNotice::Incomplete(_)) => "불완전: 내용이 빠짐",
             (Self::Ko, LiveNotice::Opening(_)) => "아직 여는 중",
             (Self::Ko, LiveNotice::Computing) => "계산 중, 이전 화면일 수도",
             (Self::Ko, LiveNotice::Silent(_)) => "이전일 수도: 서버 무응답",
@@ -126,6 +139,7 @@ impl UiLang {
             (Self::ZhCn, LiveNotice::Loading) => "旧画面：正在加载更改",
             (Self::ZhCn, LiveNotice::Measuring) => "未完成：仍在计算尺寸",
             (Self::ZhCn, LiveNotice::Partial(_)) => "未完成：缺少一部分",
+            (Self::ZhCn, LiveNotice::Incomplete(_)) => "不完整：缺少内容",
             (Self::ZhCn, LiveNotice::Opening(_)) => "此界面仍在打开",
             (Self::ZhCn, LiveNotice::Computing) => "仍在计算，可能是旧画面",
             (Self::ZhCn, LiveNotice::Silent(_)) => "可能是旧画面：服务器无响应",
@@ -175,7 +189,9 @@ impl UiLang {
             ],
             _ => return notice.reason().to_vec(),
         };
-        words.to_vec()
+        // Behind the words about the limit stand the elements whose content is missing.
+        let missing = notice.reason().iter().skip(words.len());
+        words.iter().chain(missing).cloned().collect()
     }
 
     /// How many elements of a screen changed, as its badge says it.
@@ -242,7 +258,10 @@ pub struct Strings {
     pub verified: &'static str,
     pub unverified: &'static str,
     pub mock_data: &'static str,
+    pub not_found: &'static str,
     pub unrenderable: &'static str,
+    pub reads_map: &'static str,
+    pub waits_for_turn: &'static str,
     pub capture_evidence: &'static str,
     pub review_comments: &'static str,
     pub comment_placeholder: &'static str,
@@ -347,7 +366,10 @@ static EN: Strings = Strings {
     verified: "Verified",
     unverified: "Unverified",
     mock_data: "Mock data",
+    not_found: "Not found",
     unrenderable: "Unrenderable",
+    reads_map: "Reading the saved map",
+    waits_for_turn: "Waiting to be drawn",
     capture_evidence: "Capture evidence",
     review_comments: "Review comments",
     comment_placeholder: "Leave review feedback…",
@@ -444,7 +466,10 @@ static KO: Strings = Strings {
     verified: "검증됨",
     unverified: "미검증",
     mock_data: "목 데이터",
+    not_found: "찾을 수 없음",
     unrenderable: "렌더 불가",
+    reads_map: "저장된 맵을 읽는 중",
+    waits_for_turn: "그릴 차례를 기다리는 중",
     capture_evidence: "캡처 증거",
     review_comments: "리뷰 코멘트",
     comment_placeholder: "리뷰 의견을 입력하세요…",
@@ -541,7 +566,10 @@ static ZH_CN: Strings = Strings {
     verified: "已验证",
     unverified: "未验证",
     mock_data: "模拟数据",
+    not_found: "未找到",
     unrenderable: "无法渲染",
+    reads_map: "正在读取保存的地图",
+    waits_for_turn: "等待绘制",
     capture_evidence: "截图证据",
     review_comments: "评审评论",
     comment_placeholder: "输入评审意见…",
@@ -594,6 +622,7 @@ mod tests {
             LiveNotice::Loading,
             LiveNotice::Measuring,
             LiveNotice::Partial(Vec::new()),
+            LiveNotice::Incomplete(Vec::new()),
             LiveNotice::Opening(Vec::new()),
             LiveNotice::Computing,
             LiveNotice::Silent(Vec::new()),
@@ -634,6 +663,16 @@ mod tests {
             };
             language.live_reason(&notice).swap_remove(0)
         };
+        let missing = LiveNotice::TimeLimit {
+            seconds: 10,
+            picture: StandIn::Old,
+            reason: ["1", "2", "3", "4", "<x-card>"].map(str::to_owned).to_vec(),
+        };
+        for language in [UiLang::En, UiLang::Ko, UiLang::ZhCn] {
+            let reason = language.live_reason(&missing);
+            assert_eq!(reason.len(), 5);
+            assert_eq!(reason[4], "<x-card>", "the missing content is named");
+        }
         assert_eq!(first(UiLang::En, StandIn::Old), "the words of the server");
         assert_eq!(
             first(UiLang::Ko, StandIn::Old),

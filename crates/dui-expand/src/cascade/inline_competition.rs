@@ -163,8 +163,10 @@ impl InlineCompetition<'_> {
             );
             // A background shorthand also projects onto Background. Its other
             // layers and resets require the full shorthand grammar.
-            let font_or_color = matches!(css, "font-weight" | "font-family" | "color")
-                || css == "background-color" && written_name(declaration, css);
+            let font_or_color = matches!(
+                css,
+                "font-weight" | "font-family" | "color" | "flood-color" | "lighting-color"
+            ) || css == "background-color" && written_name(declaration, css);
             if !inset && !size && !font_or_color || self.any_animated([css]) {
                 continue;
             }

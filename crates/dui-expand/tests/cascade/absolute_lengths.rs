@@ -91,7 +91,7 @@ fn compiled_length_inventory() {
             println!("length-evidence {evidence}");
         }
     }
-    assert_eq!(distinct, 138, "standalone properties with distinct winners");
+    assert_eq!(distinct, 136, "standalone properties with distinct winners");
 }
 
 // With no border style, a border width computes to zero. With no image

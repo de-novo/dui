@@ -362,3 +362,7 @@ fn converted_samples() -> serde_json::Value {
     );
     samples::records(result.as_array().expect("converted samples"))
 }
+
+#[cfg(test)]
+#[path = "../../../tools/check/examples/gpui-pictures/platform/shared.rs"]
+pub mod platform;

@@ -165,7 +165,7 @@ impl Page {
     }
     pub fn opened(&self) -> Value {
         let report = result(&self.expect("opened"));
-        self.expect("unchanged");
+        assert_eq!(self.word()["follow"], "listens");
         report
     }
     pub fn change(&self, data: &str) -> Value {

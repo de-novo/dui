@@ -116,6 +116,8 @@ fn a_closed_tree_stays_hidden() {
     for target in [inside(root, "slot"), DOCUMENT] {
         listen(target);
     }
+    // The slot shows something since its tree is there.
+    assert_eq!(calls(), "microtask:false");
     send(find("#light"), ALL);
     // The document sees the light element, its host and what is around it.
     assert_eq!(calls(), "slot:light:3:8 document:light:3:6");
@@ -241,4 +243,54 @@ fn an_animation_is_found_in_the_trees_that_it_can_name() {
         let why = format!("the Rust DOM has no computed {name} (the animation {animation})");
         assert_eq!(error, Err(why));
     }
+}
+
+#[test]
+fn a_slot_says_when_it_shows_other_nodes() {
+    start(r#"<div id="host"><i id="a" slot="one"></i></div>"#);
+    let host = find("#host");
+    let root = attach(
+        host,
+        OPEN,
+        r#"<slot id="one" name="one"></slot><slot id="rest"></slot>"#,
+    );
+    let given = ["slotchange".into(), Value::Held(HEARS), Value::Undefined];
+    call(root, "addEventListener", &given).expect("a listener");
+    // Each is one job, whatever happened before it.
+    let heard = || {
+        observers::notify(false).expect("the observers");
+        let all = calls();
+        let all = all.split(' ').filter(|call| call.starts_with("root:"));
+        all.map(|call| call.split(':').nth(1).expect("a slot").to_owned())
+            .collect::<Vec<_>>()
+            .join(" ")
+    };
+    let make = |name: &str| id(call(DOCUMENT, "createElement", &[name.into()]));
+    let put = |parent: u32, child: u32| {
+        call(parent, "append", &[Value::Object(child)]).expect("a child");
+    };
+    // The slot came with something to show, the other without.
+    assert_eq!(heard(), "one");
+    assert_eq!(heard(), "");
+    put(host, make("b"));
+    put(host, make("b"));
+    assert_eq!(heard(), "rest");
+    set(find("#a"), "slot", "".into());
+    assert_eq!(heard(), "one rest");
+    set(find("#a"), "slot", "".into());
+    set(find("#a"), "title", "none".into());
+    assert_eq!(heard(), "");
+    // Its own content shows while nothing is assigned.
+    put(inside(root, "#one"), make("b"));
+    put(inside(root, "#rest"), make("b"));
+    assert_eq!(heard(), "one");
+    // Another slot takes the nodes over.
+    let first = make("slot");
+    set(first, "id", "first".into());
+    call(root, "prepend", &[Value::Object(first)]).expect("a slot");
+    assert_eq!(heard(), "rest first");
+    set(first, "name", "other".into());
+    assert_eq!(heard(), "first rest");
+    set(host, "innerHTML", "".into());
+    assert_eq!(heard(), "rest");
 }

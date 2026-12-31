@@ -18,6 +18,13 @@ pub(super) const ADDRESS: &str = r#"<!doctype html><p></p><script>
     new EventSource('http://' + host + ':' + location.port + '/events')
       .onmessage = ({ data }) => show(host + '=' + data);
 </script>"#;
+pub(super) const EMPTY: &str = r#"<!doctype html><body><script>
+      new EventSource('/events').onmessage = ({ data }) => {
+        const shown = document.createElement('p');
+        shown.textContent = data;
+        document.body.append(shown);
+      };
+    </script>"#;
 pub(super) const ASSET: &str = r#"<!doctype html><p>page</p><script>
       fetch('https://cdn.example/image');
       const xhr = new XMLHttpRequest();
