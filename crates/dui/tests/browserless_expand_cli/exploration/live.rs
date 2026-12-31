@@ -13,12 +13,14 @@ use std::{
 
 /// Give the worker real HTTP resources, including independent copies of the
 /// same application on distinct origins. The test controls the edit boundary.
+const NEW_YEARS_EVE: &str = "Thu, 31 Dec 2026 04:05:06 GMT";
+
 pub(super) struct Server {
     pub(super) origin: String,
     stop: Arc<AtomicBool>,
     worker: Option<thread::JoinHandle<()>>,
     scripts: Arc<AtomicUsize>,
-    /// The `Date` of its answers, when it names one.
+    /// The `Date` of its answers. Without one, each answer has a later one than the last.
     date: Arc<Mutex<Option<&'static str>>>,
 }
 
@@ -39,8 +41,9 @@ impl Server {
         let done = stop.clone();
         let scripts = Arc::new(AtomicUsize::new(0));
         let count = scripts.clone();
-        let date = Arc::<Mutex<Option<&str>>>::default();
+        let date = Arc::new(Mutex::new(Some(NEW_YEARS_EVE)));
         let clock = date.clone();
+        let mut answers = 0_u32;
         let worker = thread::spawn(move || {
             for mut stream in listener.incoming().flatten() {
                 if done.load(Ordering::Acquire) {
@@ -78,10 +81,21 @@ impl Server {
                     }
                 }
                 let date = *clock.lock().expect("date");
-                let date = date.map_or(String::new(), |date| format!("Date: {date}\r\n"));
+                let date = date.map_or_else(
+                    || {
+                        answers += 1;
+                        let (hour, rest) = (answers / 3600, answers % 3600);
+                        format!(
+                            "Fri, 01 Jan 2027 {hour:02}:{:02}:{:02} GMT",
+                            rest / 60,
+                            rest % 60
+                        )
+                    },
+                    str::to_owned,
+                );
                 let _ = write!(
                     stream,
-                    "HTTP/1.1 200 OK\r\nContent-Type: {kind}\r\n{date}Content-Length: {}\r\nConnection: close\r\n\r\n{body}",
+                    "HTTP/1.1 200 OK\r\nContent-Type: {kind}\r\nDate: {date}\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
                     body.len()
                 );
             }

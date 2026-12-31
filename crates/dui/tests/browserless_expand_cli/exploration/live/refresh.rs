@@ -67,6 +67,17 @@ impl Drop for Follower {
 }
 
 fn check(app: &App, origin: &str, size: (u32, u32), label: &str) {
+    compare(app, origin, size, label, false);
+}
+
+/// Gives `other` the time of `one`. Everything else has to be equal.
+fn at_the_same_time(one: &Value, other: &mut Value, time: &str) {
+    let recorded = one.pointer(time).expect("a time");
+    assert!(recorded.is_i64(), "{recorded}");
+    *other.pointer_mut(time).expect("a time") = recorded.clone();
+}
+
+fn compare(app: &App, origin: &str, size: (u32, u32), label: &str, time_moves: bool) {
     let compared = success(expand(
         app,
         origin,
@@ -87,7 +98,10 @@ fn check(app: &App, origin: &str, size: (u32, u32), label: &str) {
     );
     let root = app.root.path();
     let followed = report_json(&root.join("following.json"));
-    let clean = report_json(&root.join("clean.json"));
+    let mut clean = report_json(&root.join("clean.json"));
+    if time_moves {
+        at_the_same_time(&followed, &mut clean, "/environment/fixedNow");
+    }
     for field in [
         "revision",
         "replays",
@@ -111,14 +125,20 @@ fn check(app: &App, origin: &str, size: (u32, u32), label: &str) {
         ));
         assert_eq!(result["replay"]["matched"], true);
     }
-    let restored = fs::read_to_string(root.join("restored.json")).expect("restored");
+    let restored = report_json(&root.join("restored.json"));
+    let mut fresh = report_json(&root.join("fresh.json"));
+    if time_moves {
+        let time = "/executedDocument/determinism/fixedNow";
+        at_the_same_time(&restored, &mut fresh, time);
+    }
+    assert_eq!(restored, fresh);
     assert_eq!(
-        restored,
-        fs::read_to_string(root.join("fresh.json")).expect("clean model")
-    );
-    assert_eq!(
-        crate::expanded::expanded_text_by_id(&restored, "index.html#document", "result")
-            .expect("details"),
+        crate::expanded::expanded_text_by_id(
+            &restored.to_string(),
+            "index.html#document",
+            "result"
+        )
+        .expect("details"),
         label
     );
 }
@@ -263,15 +283,46 @@ fn a_save_during_a_request_cannot_publish_the_old_revision() {
 
 #[test]
 fn a_path_that_always_fails_does_not_hold_back_the_others() {
-    follow_a_failing_path(false);
+    follow_a_failing_path(false, false);
 }
 
 #[test]
 fn a_path_that_always_fails_on_a_server_does_not_hold_back_the_others() {
-    follow_a_failing_path(true);
+    follow_a_failing_path(true, false);
 }
 
-fn follow_a_failing_path(is_served: bool) {
+#[test]
+fn a_path_that_always_fails_is_not_published_again_for_a_later_time() {
+    follow_a_failing_path(true, true);
+}
+
+#[test]
+fn a_refresh_runs_at_the_time_of_the_paths_that_it_keeps() {
+    let app = App::entry("refresh.html", "refresh.ts");
+    let root = app.root.path();
+    fs::write(root.join("case.json"), r#"{"states":{"default":{}}}"#).expect("case");
+    let [details, script] = ["dist/details.js", "dist/refresh.js"].map(|name| root.join(name));
+    let [part, whole] = [&details, &script].map(|file| fs::read_to_string(file).expect("build"));
+    let server = Server::start(&app, None);
+    *server.date.lock().expect("date") = None;
+    let size = (390, 844);
+    let session = Follower::start(&app, &server.origin, size);
+    let time = || report_json(&root.join("following.json"))["environment"]["fixedNow"].clone();
+    session.published(1, 0);
+    compare(&app, &server.origin, size, "Details", true);
+    let first = time();
+    fs::write(&details, part.replace("Details", "Blue")).expect("details");
+    session.published(2, 2);
+    compare(&app, &server.origin, size, "Blue", true);
+    assert_eq!(time(), first, "one result has two times");
+    // Nothing is kept after this one.
+    fs::write(&script, whole.replace("Summary", "New summary")).expect("entry");
+    session.published(3, 0);
+    compare(&app, &server.origin, size, "Blue", true);
+    assert_ne!(time(), first, "a new search has an old time");
+}
+
+fn follow_a_failing_path(is_served: bool, time_moves: bool) {
     let app = App::entry("refresh.html", "refresh.ts");
     let root = app.root.path();
     fs::write(root.join("case.json"), r#"{"states":{"default":{}}}"#).expect("case");
@@ -296,6 +347,9 @@ fn follow_a_failing_path(is_served: bool) {
     fs::write(&script, broken).expect("break a path");
     let size = (390, 844);
     let server = is_served.then(|| Server::serve(&app, None, answer_differently));
+    if let Some(server) = server.as_ref().filter(|_| time_moves) {
+        *server.date.lock().expect("date") = None;
+    }
     let origin = server.as_ref().map_or("", |server| &server.origin);
     let session = Follower::start(&app, origin, size);
     let published = |number: u64, failed: u64, label: &str| {
@@ -312,7 +366,7 @@ fn follow_a_failing_path(is_served: bool) {
         assert_eq!(event["status"], "ok", "{event}");
         assert_eq!(event["number"], number, "{event}");
         assert_eq!(event["exploration"]["failed"], failed, "{event}");
-        check(&app, origin, size, label);
+        compare(&app, origin, size, label, time_moves);
         let graph = report_json(&root.join("following.json"));
         assert_eq!(
             graph["failed"].as_array().map(Vec::len),
