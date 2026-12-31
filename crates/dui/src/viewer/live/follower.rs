@@ -754,9 +754,7 @@ impl<'a> Follower<'a> {
                     state.read_after = Some(self.started);
                     state.sheets = facts.sheets;
                 }
-                state
-                    .screens
-                    .set_verdict(self.screen, Verdict::Fresh, state.revision);
+                state.confirm_check();
                 state.screens.confirm(self.screen, state.revision);
                 if took_in {
                     state.took_in_place(now);
