@@ -863,6 +863,39 @@ fn a_pretty_paragraph_of_normal_line_height_is_as_high_as_in_chrome() {
     }
 }
 
+/// `overflow-wrap: break-word` changes nothing while every word fits its line. Chrome 159.0.8154.112
+/// on Linux gives the lines of `normal` at 300 px and at 220 px, and others as soon as it has to
+/// break the long word (2026-12-31, #3240). `anywhere` also changes the min-content width.
+#[test]
+fn pretty_lines_with_break_word_are_known_while_every_word_fits() {
+    let short = "alpha be gamma deltas of alpha be gamma deltas of alpha";
+    let long = "alpha be abcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyz gamma";
+    let lines = |width: u32, wrap: &str, words: &str| {
+        let tree = page(&format!(
+            "<div id='p' style='width:{width}px;line-height:20px;line-break-strategy:pretty;overflow-wrap:{wrap}'>{words}</div>"
+        ));
+        let block = box_by_id(&tree, "p");
+        let texts: Vec<_> = block
+            .text_lines
+            .iter()
+            .map(|line| line.text.clone())
+            .collect();
+        let known = !block
+            .unresolved
+            .iter()
+            .any(|reason| reason.starts_with("lineBreakStrategy: "));
+        (known, block.height, texts)
+    };
+    for width in [300, 220] {
+        let normal = lines(width, "normal", short);
+        assert!(normal.0);
+        assert_eq!(lines(width, "break-word", short), normal, "{width}");
+        assert!(!lines(width, "anywhere", short).0, "{width}");
+        assert!(lines(width, "normal", long).0, "{width}");
+        assert!(!lines(width, "break-word", long).0, "{width}");
+    }
+}
+
 /// An inline element can bring another font, and with it another height for the lines it is on.
 #[test]
 fn pretty_lines_of_normal_height_with_an_inline_element_stay_unproven() {

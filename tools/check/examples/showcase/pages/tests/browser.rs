@@ -1,4 +1,4 @@
-use super::super::{browser, server};
+use super::super::{browser, server, verify};
 use crate::Result;
 use serde_json::{Value, json};
 use std::fs;
@@ -78,6 +78,18 @@ fn local_paths_decode_once_and_stay_below_the_root() -> Result {
     );
     for path in ["/%2e%2e/private", "/../private", "/bad%", "/missing"] {
         assert!(server::local(&site, path).is_err(), "{path}");
+    }
+    Ok(())
+}
+
+#[test]
+fn a_missing_demo_is_refused_before_a_browser_starts() -> Result {
+    let site = tempfile::tempdir()?;
+    fs::write(site.path().join("index.html"), "")?;
+    let path = site.path().to_str().ok_or("Invalid path")?.to_owned();
+    for args in [vec!["--pages-only".to_owned(), path.clone()], vec![path]] {
+        let error = verify::run(&args).expect_err("The demo is missing");
+        assert!(error.to_string().starts_with("Missing demo: "), "{error}");
     }
     Ok(())
 }
