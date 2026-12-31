@@ -1216,3 +1216,30 @@ fn editor_rectangles_keep_signed_dimensions() {
         "10,20,-8,-6,2,14,10,20"
     );
 }
+
+#[test]
+fn a_menu_reads_both_axes_of_the_locked_body() {
+    let result = page(
+        r#"
+        const sheet = document.createElement("style");
+        sheet.textContent = "body[data-scroll-locked]{overflow:unset!important}";
+        document.head.append(sheet);
+        const body = document.body;
+        body.style.overflow = "hidden";
+        const style = getComputedStyle(body);
+        const values = [style.overflowY];
+        body.setAttribute("data-scroll-locked", "");
+        values.push(style.overflowY, style.overflowX);
+        body.removeAttribute("data-scroll-locked");
+        values.push(style.overflowY);
+        document.getElementById("root").textContent = values.join();
+    "#,
+        json!({}),
+    )
+    .expect("menu");
+    let root = &result["tree"]["children"][1]["children"][0];
+    assert_eq!(
+        root["children"][0]["value"],
+        "hidden,visible,visible,hidden"
+    );
+}
