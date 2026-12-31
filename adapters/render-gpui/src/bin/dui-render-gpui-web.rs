@@ -1,6 +1,13 @@
 #![cfg_attr(target_family = "wasm", no_main)]
 
 #[cfg(target_family = "wasm")]
+#[path = "../web/bridge.rs"]
+mod bridge;
+#[cfg(any(test, target_family = "wasm"))]
+#[path = "../web/decisions.rs"]
+mod decisions;
+
+#[cfg(target_family = "wasm")]
 #[path = "../web/live.rs"]
 mod live;
 
@@ -619,6 +626,7 @@ pub async fn start() {
                         });
                     },
                 );
+                bridge::connect().expect("install touch input");
                 connect(dispatch.into_js_value());
             }
             Err(error) => {
