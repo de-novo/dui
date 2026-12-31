@@ -1,4 +1,3 @@
 set +e -o pipefail
-cargo clippy --locked -p dui -p dui-loopback --all-targets -- -D warnings 2>&1 | tail -30 | tee $OUT/clippy.txt; a=${PIPESTATUS[0]}
-cargo test --locked -p dui --bin dui -- viewer:: served_ 2>&1 | grep -E "FAILED|panicked|test result|^error" -A6 | tee $OUT/unit.txt; b=${PIPESTATUS[0]}
-echo "clippy $a units $b" | tee $OUT/log.txt; [ $a$b = 00 ]
+cargo test --locked -p dui --test followed_page 2>&1 | grep -E -A9 "^error|FAILED|panicked|test result" | cut -c1-500 | head -200 | tee $OUT/log.txt
+grep -q "test result: ok" $OUT/log.txt
