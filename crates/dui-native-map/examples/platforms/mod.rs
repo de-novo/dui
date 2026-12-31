@@ -279,11 +279,8 @@ fn convert_in_theme(facts: impl Js, platform: &str, theme: &str) -> V {
 
 /// The entries of a table of input names: `aliases`, `bundles` or `gaps`.
 fn input_names(table: &str) -> V {
-    let tables = call(
-        "adapters/native-map/rust.mts#call",
-        json!([{"reader": {"op": "tables"}}]),
-    );
-    let entries = tables[0][table].as_object().expect("a table").iter();
+    let tables = crate::ask(&json!({"reader": {"op": "tables"}}));
+    let entries = tables[table].as_object().expect("a table").iter();
     entries.map(|(name, entry)| json!([name, entry])).collect()
 }
 

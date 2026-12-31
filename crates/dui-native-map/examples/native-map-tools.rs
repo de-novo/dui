@@ -26,6 +26,7 @@ mod playback;
 #[cfg(test)]
 #[path = "samples/mod.rs"]
 mod samples;
+#[cfg(test)]
 #[path = "bridge/stretch_proof.rs"]
 mod stretch_proof;
 #[path = "bridge/views.rs"]
@@ -292,6 +293,36 @@ pub extern "C" fn convert_value() -> usize {
 #[unsafe(no_mangle)]
 pub extern "C" fn result() -> *const u8 {
     BUFFER.with_borrow(|bytes| bytes.as_ptr())
+}
+
+/// The reply to a request that the Wasm entry takes too, without Node.
+#[cfg(test)]
+pub(crate) fn ask(request: &serde_json::Value) -> serde_json::Value {
+    let request = serde_json::to_vec(&stated(request)).expect("request");
+    let reply = REGISTER.with(|register| {
+        let register = register.as_ref().expect("the register of values");
+        convert(register, &request).expect("a request of the tools")
+    });
+    serde_json::from_slice(&reply).expect("reply")
+}
+
+/// The request as JSON states it: without the members that are `undefined`.
+#[cfg(test)]
+fn stated(given: &serde_json::Value) -> serde_json::Value {
+    use serde_json::Value as V;
+    let missing = |v: &V| v.get("$undefined").is_some();
+    match given {
+        V::Object(fields) => fields
+            .iter()
+            .filter(|(_, v)| !missing(v))
+            .map(|(name, v)| (name.clone(), stated(v)))
+            .collect(),
+        V::Array(items) => items
+            .iter()
+            .map(|v| if missing(v) { V::Null } else { stated(v) })
+            .collect(),
+        V::Null | V::Bool(_) | V::Number(_) | V::String(_) => given.clone(),
+    }
 }
 
 #[test]

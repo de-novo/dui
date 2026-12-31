@@ -157,8 +157,6 @@ const wasm = load().exports as Record<Projection, () => number> & {
   reserve(length: number): number;
   convert_value(): number;
   result(): number;
-  stretch_reference(distance: number, speed: number, length: number): number;
-  stretch_index(time: number): number;
 };
 // Rust keeps its live tables, caches and formatters here, by name. The codec of
 // inputs.mts is here too, because Rust asks for it.
@@ -198,48 +196,11 @@ export function call(input: object, encode?: Transfer, decode?: Transfer) {
   return JSON.parse(reply, decode);
 }
 
-const kinds = new Set<string>(call({ kind: "$names" }));
-export const registeredValue = (kind: string) => kinds.has(kind);
 export const color = (value: unknown): string | undefined =>
   call({ kind: "$color", value }) ?? undefined;
 
-// false delegates to the remaining JS converter, undefined means an unresolved value.
-export function rustValue(
-  kind: string,
-  value: unknown,
-  unit: unknown,
-  values: unknown,
-  options: Record<string, unknown> = {},
-) {
-  if (!kinds.has(kind) && !values) return false;
-  const { units, signed, factor, add, plus, range, then: keyword, constant } = options;
-  return (
-    call({
-      kind,
-      value,
-      unit,
-      values,
-      units,
-      signed,
-      factor,
-      add,
-      plus,
-      range,
-      keyword,
-      constant,
-      space: options.space,
-      aspect: options.aspect,
-      yAxis: options.yAxis,
-      coordinates: options.coordinates,
-    }) ?? undefined
-  );
-}
-
 export const composeMesh = (value: unknown) => call({ kind: "$mesh", value }) ?? undefined;
 export const pathDataSegments = (value: unknown) => call({ kind: "$segments", value });
-
-export const superellipseSegments = (value: unknown, superellipse: unknown) =>
-  call({ value, superellipse });
 
 /** The model drawing of recorded calls, or the reason why there is none as an error. */
 export function convertDrawing(
@@ -249,13 +210,6 @@ export function convertDrawing(
   const reply = call({ calls: { facts, width, height, source } });
   if (typeof reply === "string") throw new Error(reply);
   return reply;
-}
-
-// Each comparison holds its own independent reference across all samples.
-export function stretchReference(distance: number, speed: number, length: number) {
-  const address = wasm.stretch_reference(distance, speed, length);
-  const samples = new Float64Array(wasm.memory.buffer, address, 20_000).slice();
-  return (time: number) => samples[wasm.stretch_index(time)];
 }
 
 // Reserve handle 0 for undefined. Save the prior table in case an SDK getter
