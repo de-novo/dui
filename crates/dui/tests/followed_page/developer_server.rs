@@ -56,6 +56,21 @@ pub struct Server {
     /// Whether each answer is two seconds later than the one before it, instead.
     pub ticks: Arc<AtomicBool>,
     answers: Arc<AtomicUsize>,
+    /// What it keeps as `next dev`, when it is one.
+    next: Arc<Mutex<Option<Next>>>,
+}
+
+/// The connections of hot reload, and the documents that have their debug data already.
+#[derive(Default)]
+struct Next {
+    sockets: Vec<TcpStream>,
+    told: BTreeSet<String>,
+}
+
+/// An id of the same length for each request.
+fn id_of(number: usize) -> String {
+    let number = u64::try_from(number).expect("a number");
+    format!("{:016x}", number.wrapping_mul(0x9e37_79b9_7f4a_7c15))
 }
 
 #[derive(Default)]
@@ -116,6 +131,33 @@ impl Server {
             let _ = TcpStream::connect(address);
         }
         self.streams.lock().expect("streams").clear();
+        if let Some(next) = &mut *self.next.lock().expect("next dev") {
+            next.sockets.clear();
+        }
+    }
+
+    /// Says from now on over a WebSocket what `next dev` says to each page.
+    pub fn speak_as_next_dev(&self) {
+        *self.next.lock().expect("next dev") = Some(Next::default());
+    }
+
+    /// Says that `next dev` rendered something, which changes nothing in an open page.
+    pub fn tell_as_next_dev(&self) {
+        if let Some(next) = &mut *self.next.lock().expect("next dev") {
+            next.sockets.iter_mut().for_each(next_dev::say_nothing_new);
+        }
+    }
+
+    /// Whether the page that asked for `path` with this `key` has a connection now.
+    fn connected(&self, stream: &mut TcpStream, path: &str, key: &str) -> bool {
+        let mut next = self.next.lock().expect("next dev");
+        let (Some(next), Some(page)) = (&mut *next, next_dev::page_of(path)) else {
+            return false;
+        };
+        let is_first = next.told.insert(page.to_owned());
+        next_dev::greet(stream, key, page, is_first);
+        next.sockets.push(stream.try_clone().expect("connection"));
+        true
     }
 
     fn answer(&self, mut stream: TcpStream) {
@@ -129,6 +171,7 @@ impl Server {
         // client cannot silently hide an extra application request.
         let mut identity = false;
         let mut close = false;
+        let mut socket_key = None;
         for line in lines
             .map_while(Result::ok)
             .take_while(|line| !line.is_empty())
@@ -138,11 +181,17 @@ impl Server {
             };
             match name.to_ascii_lowercase().as_str() {
                 "accept-encoding" => identity = value.trim().eq_ignore_ascii_case("identity"),
+                "sec-websocket-key" => socket_key = Some(value.trim().to_owned()),
                 "connection" => close = value.trim().eq_ignore_ascii_case("close"),
                 _ => {}
             }
         }
         let path = request.split(' ').nth(1).unwrap_or("/").to_owned();
+        if let Some(key) = socket_key
+            && self.connected(&mut stream, &path, &key)
+        {
+            return;
+        }
         let is_page = !(identity && close);
         if is_page {
             let mut loads = self.worker_requests.lock().expect("script loads");
@@ -210,6 +259,7 @@ impl Server {
             Some(Some(text)) => {
                 let text = text.replace("{{number}}", &number.to_string());
                 let text = text.replace("{{date}}", &date.unwrap_or_default());
+                let text = text.replace("{{id}}", &id_of(number));
                 ("200 OK", text.replace("{{words}}", &"word ".repeat(number)))
             }
             Some(None) => {
@@ -884,6 +934,7 @@ pub fn is_current(card: &Card) -> bool {
 }
 
 mod built;
+mod next_dev;
 
 #[test]
 fn a_validation_between_script_loads_only_increments_the_total() {
