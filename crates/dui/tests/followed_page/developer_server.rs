@@ -6,6 +6,7 @@ use std::{
     collections::{BTreeMap, BTreeSet},
     fs,
     io::{BufRead as _, BufReader, ErrorKind, Read as _, Write as _},
+    iter,
     net::{SocketAddr, TcpListener, TcpStream},
     path::{Path, PathBuf},
     process::{Child, Command, ExitStatus, Stdio},
@@ -163,11 +164,11 @@ impl Server {
             if self.listening.lock().expect("listeners").is_empty() {
                 return;
             }
-            stream.write_all(head.as_bytes()).unwrap_or_default();
-            for word in self.greeting.lock().expect("greeting").iter() {
-                let message = format!("data: {word}\n\n");
-                stream.write_all(message.as_bytes()).unwrap_or_default();
-            }
+            // In one write: a page takes a pause between its first words for their end.
+            let greeting = self.greeting.lock().expect("greeting").clone();
+            let words = greeting.iter().map(|word| format!("data: {word}\n\n"));
+            let answer: String = iter::once(head.to_owned()).chain(words).collect();
+            stream.write_all(answer.as_bytes()).unwrap_or_default();
             streams.push(stream);
             return;
         }
