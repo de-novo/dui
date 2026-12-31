@@ -165,8 +165,13 @@ fn a_missing_api_is_named_when_the_page_uses_it_and_not_when_it_asks() {
     for name in ["AudioContext", "RTCPeerConnection", "MediaRecorder"] {
         assert_eq!(count(&out, name), 1, "{name} was asked for");
     }
+    let used = out["usedMissingApis"].as_array().expect("used APIs");
+    let names: Vec<_> = used.iter().map(|used| used["name"].as_str()).collect();
     assert_eq!(
-        out["usedMissingApis"],
-        serde_json::json!(["Notification", "SpeechSynthesisUtterance"])
+        names,
+        [Some("Notification"), Some("SpeechSynthesisUtterance")]
     );
+    // The place that used it, without the folder of the computer.
+    let by = used[0]["by"].as_str().expect("a place");
+    assert!(!by.contains('/') && by.split(':').count() == 3, "{by}");
 }

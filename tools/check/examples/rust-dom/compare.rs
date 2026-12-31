@@ -85,8 +85,24 @@ fn differences(place: &str, jsdom: &Value, rust: &Value, found: &mut Vec<String>
 
 /// One line for each API that the page used and that is missing.
 fn marks(document: &str, result: &Value, found: &mut Vec<String>) {
-    for name in result["usedMissingApis"].as_array().into_iter().flatten() {
-        found.push(format!("used and not supported on {document}: {name}\n"));
+    let page = &result["settledUrl"];
+    let mut add = |name: &Value, by: &Value| {
+        found.push(format!(
+            "not supported on {document}: {name}, used by {by} on {page}\n"
+        ));
+    };
+    for api in result["usedMissingApis"].as_array().into_iter().flatten() {
+        add(&api["name"], &api["by"]);
+    }
+    for canvas in result["canvases"].as_array().into_iter().flatten() {
+        let kinds = canvas["unsupportedContextRequests"].as_array();
+        for kind in kinds
+            .into_iter()
+            .flatten()
+            .filter(|_| canvas["connected"] == true)
+        {
+            add(kind, &canvas["xpath"]);
+        }
     }
 }
 
@@ -119,6 +135,22 @@ fn a_difference_is_named_by_its_place() {
         [
             "/gone: true on jsdom, null on the Rust DOM\n",
             "/tree/1/b: 2 on jsdom, 3 on the Rust DOM\n"
+        ]
+    );
+}
+
+#[test]
+fn a_missing_api_that_a_page_used_is_named_with_its_page() {
+    let result = serde_json::json!({"settledUrl": "https://app.test/map",
+        "missingBrowserApis": ["Asked"], "usedMissingApis": [{"name": "Used", "by": "app.js:1:2"}],
+        "canvases": [{"connected": true, "xpath": "/canvas", "unsupportedContextRequests": ["webgl"]}]});
+    let mut found = Vec::new();
+    marks("jsdom", &result, &mut found);
+    assert_eq!(
+        found,
+        [
+            "not supported on jsdom: \"Used\", used by \"app.js:1:2\" on \"https://app.test/map\"\n",
+            "not supported on jsdom: \"webgl\", used by \"/canvas\" on \"https://app.test/map\"\n"
         ]
     );
 }

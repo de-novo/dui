@@ -50,6 +50,7 @@ mod measurement_reads;
 mod model_queries;
 mod navigation;
 mod node_conversion;
+mod not_supported;
 mod observed_redirect;
 mod page_errors;
 mod page_layout;
