@@ -265,13 +265,12 @@ fn is_not_final(card: &Card) -> bool {
         && card.reason.contains("until the next save")
 }
 
-/// The card, as soon as it shows `count` notes. The page logs an error, so it stays open for the
-/// repair although one of its sizes had no answer.
-fn until_notes(viewer: &Viewer, count: u32) -> Card {
+/// Waits for a card that is `wanted` and shows `count` notes.
+fn until_notes(viewer: &Viewer, count: u32, wanted: fn(&Card) -> bool) {
     let text = format!("{count} notes");
     viewer.until(&text, |card| {
-        is_not_final(card) && viewer.picture(card).contains(&text)
-    })
+        wanted(card) && viewer.picture(card).contains(&text)
+    });
 }
 
 #[test]
@@ -282,11 +281,13 @@ fn a_page_that_logs_the_same_error_at_every_opening_is_opened_again_for_it_once(
     let save = |count| {
         server.give("/part.js", Some(notes(count)));
         server.update(&format!("/part.js?t={count}"), &notes(count));
-        until_notes(&viewer, count);
+        until_notes(&viewer, count, is_current);
     };
     server.give("/part.js", Some(notes(1)));
     server.save(Some(script("", "import('/part.js')")));
-    until_notes(&viewer, 1);
+    // The page logs an error, so it stays open for the repair although one of its sizes had no answer.
+    // The next save ends that.
+    until_notes(&viewer, 1, is_not_final);
     let mut marks = Marks {
         server: &server,
         viewer: &viewer,
