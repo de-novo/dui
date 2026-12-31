@@ -24,7 +24,8 @@ const PAGE: &str = "<!doctype html><html lang=\"en\"><head><title>Shop</title>\
 /// The server sends binary messages: a 0, the length of the document's name, the name, and debug
 /// data. One without data is the last. Only then the page takes over: its effect runs and its
 /// button works.
-const CLIENT: &str = "const socket = new WebSocket(`ws://${location.host}/_next/hmr?id=${self.__next_r}`);
+const CLIENT: &str =
+    "const socket = new WebSocket(`ws://${location.host}/_next/hmr?id=${self.__next_r}`);
 socket.binaryType = 'arraybuffer';
 socket.onmessage = ({ data }) => {
   if (typeof data === 'string') return;
