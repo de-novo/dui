@@ -5,6 +5,7 @@ use super::{Inner, Outcome, ended};
 use crate::served_inputs::{
     Reach, ServedInput, ServedInputs, ask, ask_some, at_once, digest, reach,
 };
+use dui_render_browserless::budget::resource_limit_of;
 use std::{
     borrow::Cow,
     collections::BTreeSet,
@@ -57,6 +58,9 @@ pub(super) fn unless_repaired<T>(
     // under a versioned address. Check what the entry serves *before* opening
     // its replacement. The update that caused the failure is not a repair.
     let mut baseline = Cow::Borrowed(stuck);
+    if stuck.is_at_the_limit() {
+        baseline.to_mut().limit = Some(inner.save_count());
+    }
     let aliases = changed_aliases(&stuck.loaded);
     if !aliases.is_empty() {
         baseline.to_mut().loaded.extend(ask_some(
@@ -126,6 +130,7 @@ pub(super) fn is_overtaken(
         likely: loaded.keys().take(LIKELY_FILES).cloned().collect(),
         loaded,
         is_drawn: false,
+        limit: None,
     };
     let is_named = !page.loaded.is_empty();
     is_named.then(|| newer_answers(inner, screen, &page, computes))?
@@ -154,18 +159,27 @@ pub(super) struct Ended {
     /// server can have a file for each module.
     likely: Vec<ServedInput>,
     is_drawn: bool,
+    /// For a page that used up its computing time or its memory: how many saves were seen when it
+    /// was opened.
+    limit: Option<u64>,
 }
 
 impl Ended {
-    pub(super) fn of(end: &Outcome) -> Self {
-        if end.picture.is_ok() {
+    /// The `end` of a page that was opened after that many `saves`.
+    pub(super) fn of(end: &Outcome, saves: u64) -> Self {
+        let Err(reason) = &end.picture else {
             return Self::drawn(end.inputs.clone());
-        }
+        };
         Self {
             loaded: end.inputs.clone(),
             likely: end.failed.clone(),
             is_drawn: false,
+            limit: is_limit(reason).then_some(saves),
         }
+    }
+
+    pub(super) fn is_at_the_limit(&self) -> bool {
+        self.limit.is_some()
     }
 
     /// A page with a picture that `loaded` all of this.
@@ -175,15 +189,20 @@ impl Ended {
             likely: documents.cloned().collect(),
             loaded,
             is_drawn: true,
+            limit: None,
         }
     }
 
-    /// The same page without its documents. Nothing when it names nothing else.
-    pub(super) fn without_documents(&self) -> Option<Self> {
-        let mut page = self.clone();
-        page.loaded.retain(|input, _| !input.is_document());
-        page.likely.retain(|input| !input.is_document());
-        (!page.loaded.is_empty()).then_some(page)
+    /// The scripts and stylesheets of a page that `loaded` all of this. A question for a document
+    /// can reach the pages that the developer has open, so no clock asks for one.
+    pub(super) fn without_documents(mut loaded: ServedInputs) -> Self {
+        loaded.retain(|input, _| !input.is_document());
+        Self {
+            likely: Vec::new(),
+            loaded,
+            is_drawn: false,
+            limit: None,
+        }
     }
 
     /// How long to leave the server alone after it was asked for what is likely, or for everything
@@ -204,16 +223,30 @@ impl Ended {
     }
 }
 
+/// Whether a page with this `reason` ended because it computed for too long or took too much memory.
+/// The numbers in it differ each time. A machine that makes a process wait is another reason.
+fn is_limit(reason: &str) -> bool {
+    matches!(resource_limit_of(reason), Some("cpu-time" | "memory"))
+}
+
 /// Waits until the server has another version of something that the ended `page` loaded. A page that
 /// listens to its server stays open and never gets here. False when nothing changed in a page that
 /// names nothing it loaded, or when it is not wanted any more.
+///
+/// A page at its limit costs that much each time, and a server can write each document anew. So only
+/// a save or another version of its scripts and stylesheets counts for one, however long that takes.
 pub(super) fn has_changed(
     inner: &Inner,
     screen: &str,
     page: &Ended,
     is_wanted: &(dyn Fn() -> bool + Sync),
 ) -> bool {
-    newer_answers(inner, screen, page, is_wanted).is_some()
+    let Some(saves) = page.limit else {
+        return newer_answers(inner, screen, page, is_wanted).is_some();
+    };
+    let is_saved = || inner.save_count() != saves;
+    let waits = || is_wanted() && !is_saved();
+    newer_answers(inner, screen, page, &waits).is_some() || is_wanted() && is_saved()
 }
 
 /// The answers that showed what [`has_changed`] waits for.
@@ -223,7 +256,7 @@ fn newer_answers(
     page: &Ended,
     is_wanted: &(dyn Fn() -> bool + Sync),
 ) -> Option<ServedInputs> {
-    let is_named = !page.loaded.is_empty();
+    let is_patient = !page.loaded.is_empty() || page.is_at_the_limit();
     let mut likely = page.likely.clone();
     let known = inner.lock().map(|state| {
         let pictured = state.screens.loaded(screen);
@@ -239,11 +272,15 @@ fn newer_answers(
             .cloned()
             .unwrap_or_default()
     });
-    let known = known.unwrap_or_default();
+    let mut known = known.unwrap_or_default();
+    if page.is_at_the_limit() {
+        known.retain(|input, _| !input.is_document());
+        likely.retain(|input| !input.is_document());
+    }
     let started = Instant::now();
     let mut likely_at = started;
     let mut all_at = started + page.pause_after(true, Duration::ZERO, Duration::ZERO);
-    while is_wanted() && (is_named || started.elapsed() < UNNAMED_WAIT) {
+    while is_wanted() && (is_patient || started.elapsed() < UNNAMED_WAIT) {
         thread::sleep(REPAIR_CHECK);
         let round = Instant::now();
         let is_whole = round >= all_at;
@@ -276,7 +313,7 @@ fn newer_answers(
 
 #[cfg(test)]
 mod tests {
-    use super::{Ended, changed_aliases};
+    use super::{Ended, changed_aliases, is_limit};
     use crate::served_inputs::{ServedInput, ServedInputs};
     use std::time::Duration;
 
@@ -286,6 +323,25 @@ mod tests {
             destination: "script".to_owned(),
         };
         (0..files).map(|file| (input(file), None)).collect()
+    }
+
+    #[test]
+    fn a_limit_is_known_by_its_kind_and_not_by_its_numbers() {
+        for reason in [
+            "timeout-exceeded: cpu time 10010 ms exceeds the 10000 ms work budget",
+            "timeout-exceeded: cpu time 10050 ms exceeds the 10000 ms work budget; the page did not \
+             come to rest after a change",
+            "memory-cap-exceeded: rss 9 bytes exceeds 8 bytes",
+        ] {
+            assert!(is_limit(reason), "{reason}");
+        }
+        for reason in [
+            "timeout-exceeded: wall-clock backstop 60000 ms reached with 5 ms cpu time",
+            "execution-crashed: worker exited with 1",
+            "The server refuses /main.js",
+        ] {
+            assert!(!is_limit(reason), "{reason}");
+        }
     }
 
     #[test]
@@ -314,6 +370,7 @@ mod tests {
             loaded: loaded(files),
             likely: Vec::new(),
             is_drawn,
+            limit: None,
         };
         let pauses = |is_drawn, is_whole| {
             [0, 20, 40, 600].map(|waited| {

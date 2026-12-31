@@ -136,6 +136,8 @@ pub(super) struct KnownGeometry {
     pub(super) confirmed: bool,
     /// An open page has yet to hear of the size of an observed element.
     pub(super) outdated: Option<OutdatedSize>,
+    /// The font files of the project that the picture is drawn in, with their digests.
+    pub(super) fonts: BTreeSet<(String, String)>,
 }
 
 impl<'a> LayoutBridge<'a> {
@@ -192,6 +194,7 @@ impl<'a> LayoutBridge<'a> {
                 replies: None,
                 confirmed: false,
                 outdated: None,
+                fonts: BTreeSet::new(),
             },
             loaded_fonts: BTreeSet::new(),
             fonts_stayed: false,

@@ -53,7 +53,8 @@ impl SameTime {
             let pictured = inner.lock().map(|state| state.screens.loaded(screen));
             Ended::drawn(pictured.unwrap_or_default())
         });
-        let page = page.without_documents();
+        let page = Ended::without_documents(page.loaded);
+        let page = (!page.loaded.is_empty()).then_some(page);
         while is_wanted() {
             match &page {
                 Some(page) if has_changed(inner, screen, page, &is_wanted) => return,

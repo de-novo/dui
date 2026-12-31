@@ -7,6 +7,7 @@ use super::{
     follower::{Follower, Found, Refused},
     kept::Restylable,
     repair::{Ended, has_changed, unless_repaired, wait_for_repair},
+    same_end::{SameEnd, cannot_stay_open},
     same_time::SameTime,
 };
 use crate::{
@@ -104,6 +105,8 @@ fn follow_from(inner: &Inner, screen: &str, cancel: &Arc<AtomicBool>, mut is_bes
     let mut overtaken: Option<ServedInputs> = None;
     let mut refusals = Refusals::default();
     let mut again: Option<SameTime> = None;
+    // The open page before this one, when it could not stay open.
+    let mut same_end: Option<SameEnd> = None;
     while !ended(cancel) {
         if !is_beside {
             inner.change(cancel, |state| {
@@ -114,6 +117,7 @@ fn follow_from(inner: &Inner, screen: &str, cancel: &Arc<AtomicBool>, mut is_bes
         let before = stuck.take();
         let news = inner.news();
         let same_time = again.take().filter(|it| it.still_holds(inner));
+        let last_end = same_end.take();
         let opening = Opening {
             generation: cancel,
             opened_with,
@@ -158,7 +162,7 @@ fn follow_from(inner: &Inner, screen: &str, cancel: &Arc<AtomicBool>, mut is_bes
         if is_overtaken || found.is_whole {
             overtaken = found.overtaken.take();
         }
-        if let Some(script) = found.lost {
+        if let Some(script) = found.lost.take() {
             wait_for_repair(origin, &script, cancel);
             continue;
         }
@@ -168,7 +172,7 @@ fn follow_from(inner: &Inner, screen: &str, cancel: &Arc<AtomicBool>, mut is_bes
             inner.change(cancel, |state| state.server_spoke());
             continue;
         }
-        if let Some(newly_missed) = found.missed {
+        if let Some(newly_missed) = found.missed.take() {
             is_kept_right = true;
             missed.extend(newly_missed);
             say(Condition::Loading);
@@ -177,7 +181,7 @@ fn follow_from(inner: &Inner, screen: &str, cancel: &Arc<AtomicBool>, mut is_bes
         let refused = SameTime::after(inner, &found, news);
         if same_time.is_some() && found.unconfirmed.is_some() && !found.was_open {
             if let Some(refused) = refused {
-                say(Condition::Failed(not_kept_open(&refused.reason)));
+                say(Condition::Failed(cannot_stay_open(&refused.reason)));
                 refused.wait_for_change(inner, screen, &found, cancel);
                 inner.change(cancel, LiveState::server_spoke);
             }
@@ -196,7 +200,7 @@ fn follow_from(inner: &Inner, screen: &str, cancel: &Arc<AtomicBool>, mut is_bes
                     .refused
                     .as_deref()
                     .unwrap_or_else(|| ended_early(&end));
-                say(Condition::Failed(not_kept_open(reason)));
+                say(Condition::Failed(cannot_stay_open(reason)));
                 match &found.missing {
                     Some(missing) => wait_for_page(inner, missing, cancel),
                     None => {
@@ -211,6 +215,13 @@ fn follow_from(inner: &Inner, screen: &str, cancel: &Arc<AtomicBool>, mut is_bes
                 refusals = Refusals::default();
                 continue;
             }
+        }
+        same_end = SameEnd::of(inner, screen, &found, &end);
+        if let Some(end) = &same_end
+            && end.stops(inner, screen, last_end, cancel)
+        {
+            same_end = None;
+            continue;
         }
         match end {
             Ok(FollowEnd::Stopped) => return,
@@ -236,7 +247,11 @@ fn follow_from(inner: &Inner, screen: &str, cancel: &Arc<AtomicBool>, mut is_bes
             }
             // A new page may do better, but not twice with the same files.
             Ok(FollowEnd::Stuck) => {
-                let same = |page: &Ended| before.is_some_and(|it| it.loaded == page.loaded);
+                let same = |page: &Ended| {
+                    before.is_some_and(|it| {
+                        it.is_at_the_limit() && page.is_at_the_limit() || it.loaded == page.loaded
+                    })
+                };
                 stuck = found.last.filter(|page| {
                     !same(page) || !has_changed(inner, screen, page, &|| !ended(cancel))
                 });
@@ -248,10 +263,6 @@ fn follow_from(inner: &Inner, screen: &str, cancel: &Arc<AtomicBool>, mut is_bes
             }
         }
     }
-}
-
-fn not_kept_open(reason: &str) -> String {
-    format!("the page cannot be kept open: {reason}; it is opened again after a change")
 }
 
 /// Whether the page ended by itself before it was open.
@@ -280,7 +291,7 @@ fn wait_for_page(inner: &Inner, missing: &MissingPage, cancel: &AtomicBool) {
 }
 
 /// When a server is asked again for a page that it did not have.
-struct Retries {
+pub(super) struct Retries {
     /// Since the page was opened, or since the last news.
     since: Instant,
     asked: Instant,
@@ -288,7 +299,7 @@ struct Retries {
 }
 
 impl Retries {
-    fn new(now: Instant, news: News) -> Self {
+    pub(super) fn new(now: Instant, news: News) -> Self {
         Self {
             since: now,
             asked: now,
@@ -297,7 +308,12 @@ impl Retries {
     }
 
     /// Asks when it is time to, and says whether the server has the page now.
-    fn find(&mut self, inner: &Inner, missing: &MissingPage, cancel: &AtomicBool) -> bool {
+    pub(super) fn find(
+        &mut self,
+        inner: &Inner,
+        missing: &MissingPage,
+        cancel: &AtomicBool,
+    ) -> bool {
         let now = Instant::now();
         self.hear(now, inner.news());
         // What the server says to this question is no news, or the questions would never end.
@@ -346,7 +362,7 @@ impl Refusals {
     }
 }
 
-fn say(inner: &Inner, screen: &str, condition: Condition, cancel: &AtomicBool) {
+pub(super) fn say(inner: &Inner, screen: &str, condition: Condition, cancel: &AtomicBool) {
     inner.change(cancel, |state| {
         let revision = state.revision;
         state.screens.set_condition(screen, condition, revision);
