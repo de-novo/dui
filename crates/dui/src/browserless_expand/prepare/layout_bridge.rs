@@ -133,10 +133,18 @@ pub(super) struct KnownGeometry {
     pub(super) replies: Option<Arc<LiveReplies>>,
     /// The font files of the project that the picture is drawn in, with their digests.
     pub(super) fonts: BTreeSet<(String, String)>,
-    /// A layout has confirmed all of them, so they were right when the page got them.
+    /// A layout in these fonts has confirmed all of them, so they were right when the page got them.
     pub(super) confirmed: bool,
     /// An open page has yet to hear of the size of an observed element.
     pub(super) outdated: Option<OutdatedSize>,
+}
+
+impl KnownGeometry {
+    /// A document that is drawn in other `fonts` was measured without them, so a layout in the
+    /// fonts before confirms nothing for it.
+    pub(super) fn keep_confirmed_in(&mut self, fonts: &BTreeSet<(String, String)>) {
+        self.confirmed &= self.fonts == *fonts;
+    }
 }
 
 impl<'a> LayoutBridge<'a> {
