@@ -181,8 +181,9 @@ fn stop_beside_a_window(server: &Server, viewer: &Viewer, rest: Duration) {
         let is_patient = started.elapsed() < A_MINUTE + PATIENCE;
         assert!(is_patient, "dui asks all the time");
         thread::sleep(Duration::from_millis(100));
-        // A window that is open goes on asking. dui closes the page of one that is silent for long.
+        // Windows that are open go on asking. dui closes the page of one that is silent for long.
         phone.cards_at(PHONE);
+        viewer.cards();
         if asked() != before {
             (before, since) = (asked(), Instant::now());
         }
