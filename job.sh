@@ -1,5 +1,5 @@
 # Three pages of one public app stay open side by side: how often dui opens them until they are current, at rest and after one save. Counts, no times.
-REPO=shadcnstore/shadcn-dashboard-landing-template PIN=148234476980e909d85cd857f4e25ad3407c01bc PAGES="/ /landing /settings/account" SAVE=/settings/account
+REPO=arhamkhnz/next-shadcn-admin-dashboard PIN=9a84df667f3b8f9e9bc5d150555f2fc83d8a5637 PAGES="/ /dashboard/ecommerce /auth/v1/login" SAVE=/auth/v1/login
 set +e; set -uo pipefail
 D=$PWD W=$HOME/work; mkdir -p $W/web $W/h $W/app; export CARGO_PROFILE_RELEASE_DEBUG=0
 npm install --prefix $W/pnpm pnpm@11 > $OUT/pnpm.log 2>&1; export PATH=$W/pnpm/node_modules/.bin:$PATH
