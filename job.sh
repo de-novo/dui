@@ -1,5 +1,5 @@
 # Real-app pictures for #3298. Throwaway probe, never merged.
-set +e; set -uo pipefail; W=$HOME/real; mkdir -p $W/apps $W/tools; D=$PWD; APPS='shadcn-store next-shadcn-admin'; export STEPS='same tool'  PORT=4820 FRAME=1440x920 PATCH=patch.py BASE=7adbe6b9f28df5c2c0322c5c121a0b5b4401347c
+set +e; set -uo pipefail; W=$HOME/real; mkdir -p $W/apps $W/tools; D=$PWD; APPS='astrowind astro-paper'; export STEPS='same tool'  PORT=4820 FRAME=1440x920 PATCH=patch.py BASE=7adbe6b9f28df5c2c0322c5c121a0b5b4401347c
 base64 -d > $W/kit.tgz <<'KIT'
 H4sIAAAAAAAAA+w7a3PbRpL+rF8xRq4o4AxC1NMp0FTOiZ2Nt2I7ZTnJVrFUzBAYkIhAAIcZiGFI
 /vfr7hm8SMpOst7cXl2wWRmYZ7+nu6e5EFyWhTi5F2mYFSeP/hXPAJ6nl5f47+nTy0H73+p5dHp5
@@ -772,4 +772,3 @@ setup
 ok=1; [ -f $WEB/index.html ] || { echo "MISSING web viewer"; ok=0; }; for x in $W/dui-before $W/dui-after $MEASURE $NODE24 "$DUI_CHROMIUM"; do [ -x "$x" ] || { echo "MISSING $x"; ok=0; }; done; for x in tesseract ffmpeg magick sway grim wtype; do command -v $x > /dev/null || echo "MISSING $x"; done; for a in $APPS; do [ -d $W/apps/$a ] || echo "MISSING $a"; done;  :
 [ $ok = 1 ] || exit 1
 rm -rf $W/out; mkdir -p $O; sha256sum $W/dui-before $W/dui-after; [ -n "${INSTALL_ONLY:-}" ] || { STEPS='same tool' bash $W/table/table.sh; O=$OUT/out-390 FRAME=390x844 PORT=4860 STEPS='same tool' bash $W/table/table.sh; } 2>&1 | tee $OUT/run.log; echo JOBDONE
-cd $D; git checkout -q 83186ff5b97bc2b168cf3b55be22ebf96e570cef; CARGO_TARGET_DIR=$W/test-target CARGO_PROFILE_DEV_DEBUG=0 RUST_MIN_STACK=2147483648 timeout 1200 cargo test --locked -p dui --bins viewer::live::dev_elements > $OUT/tests.log 2>&1; e=$?; grep '^test ' $OUT/tests.log; [ $e = 0 ] && [ $(grep -c '^test viewer::live::dev_elements::tests::.* ok$' $OUT/tests.log) = 6 ] && echo "TESTS 6 of 6 pass" || { tail -30 $OUT/tests.log; echo "TESTS FAILED $e"; exit 1; }
