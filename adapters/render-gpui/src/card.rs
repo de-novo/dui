@@ -16,7 +16,7 @@ use gpui::{App, Bounds, IntoElement, Pixels, Point, Styled, Window, WindowTextSy
 use serde_json::Value;
 use std::{
     borrow::Cow,
-    cell::{OnceCell, RefCell},
+    cell::{Cell, OnceCell, RefCell},
     collections::BTreeMap,
     path::PathBuf,
     rc::Rc,
@@ -39,6 +39,8 @@ pub type ArchiveFiles = BTreeMap<String, Arc<[u8]>>;
 /// The canvas of a page without a background.
 const WHITE: u32 = 0xffff_ffff;
 
+const UNCOVERED: &str = "A blur or mask is not drawn: hidden content shows";
+
 /// A laid-out screen, ready to paint at any place and size.
 pub struct Card {
     pub layout: SharedLayout,
@@ -52,6 +54,8 @@ pub struct Card {
     report: RefCell<Option<Rc<RenderReport>>>,
     /// Where it shows something, once words are to be written beside it.
     rows: OnceCell<words_place::Rows>,
+    /// Whether something that the page hides shows in what it drew last.
+    uncovered: Cell<bool>,
     /// What it drew last, to draw it again while it moves.
     kept: RefCell<moving::Kept>,
 }
@@ -97,9 +101,22 @@ fn no_component(model: &Value) -> Option<String> {
 }
 
 impl Card {
-    /// The elements whose content is missing in the picture, a line for each kind.
-    pub fn undrawn(&self) -> &[String] {
-        &self.layout.undrawn
+    /// What the picture lacks, a line for each kind: the content of an element, and once it was
+    /// painted a blur or mask that hides something.
+    pub fn undrawn(&self) -> Vec<String> {
+        let uncovered = self.uncovered.get().then(|| UNCOVERED.to_owned());
+        self.layout
+            .undrawn
+            .iter()
+            .cloned()
+            .chain(uncovered)
+            .collect()
+    }
+
+    /// Keeps whether the painter `refused` what covers a part of the page.
+    fn note_covers(&self, refused: &[crate::raster::Failure]) {
+        self.uncovered
+            .set(refused.iter().any(crate::raster::uncovers));
     }
 
     /// Lay out the first component of `model`, the screen, in `env`. With `files`, images
@@ -177,6 +194,7 @@ impl Card {
             env,
             report: RefCell::default(),
             rows: OnceCell::new(),
+            uncovered: Cell::default(),
             kept: RefCell::default(),
         })
     }
@@ -199,6 +217,7 @@ impl Card {
     ) -> Vec<(&'static str, &'static str)> {
         self.paint_canvas(origin, zoom, window);
         let ((), refused) = crate::raster::collect(|| self.paint_boxes(origin, zoom, window, cx));
+        self.note_covers(&refused);
         refused
     }
 
@@ -267,10 +286,15 @@ impl Card {
             |_, _, _| (),
             move |bounds, _, window, cx| {
                 let zoom = f32::from(bounds.size.width) / self.env.width.max(1.0);
+                let uncovered = self.uncovered.get();
                 window.with_content_mask(Some(gpui::ContentMask { bounds }), |window| {
                     self.paint(bounds.origin, zoom, window, cx);
                 });
                 crate::raster::forward(cx);
+                if self.uncovered.get() != uncovered {
+                    // The words over the card were made before it was painted.
+                    cx.refresh_windows();
+                }
                 if !bounds.intersect(&window.content_mask().bounds).is_empty() {
                     painted(cx);
                 }

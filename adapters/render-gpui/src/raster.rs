@@ -258,6 +258,19 @@ pub(crate) fn report(property: &'static str, reason: &'static str) {
     });
 }
 
+/// Whether something shows that the page hides, because the paint of `failure` is missing.
+pub(crate) fn uncovers((property, reason): &Failure) -> bool {
+    [
+        "filter",
+        "maskLayers",
+        "maskBorder",
+        "blurRamp",
+        "backdropBlur",
+    ]
+    .contains(property)
+        && ![crate::shared::COARSE, crate::effects::EMOJI_REASON].contains(reason)
+}
+
 /// Runs `paint` and returns the failures it recorded, each once, also those reported
 /// before: what one viewer card could not draw in this frame.
 pub(crate) fn collect<R>(paint: impl FnOnce() -> R) -> (R, Vec<Failure>) {

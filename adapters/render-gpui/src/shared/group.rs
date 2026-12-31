@@ -76,7 +76,8 @@ use refusals::{check, refusal};
 pub(super) use vibrancy::support as vibrancy_support;
 
 const TOO_LARGE: &str = "the effect group is too large for the CPU raster";
-const COARSE: &str = "the effect group is drawn below the device resolution to fit the CPU raster";
+pub(crate) const COARSE: &str =
+    "the effect group is drawn below the device resolution to fit the CPU raster";
 const UNDRAWN: &str = "the effect group could not be drawn on the CPU raster";
 
 /// The ink of a text fragment at a raster scale, its line starting `start` device pixels
