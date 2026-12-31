@@ -14,8 +14,7 @@ get(){ local n=$1; mkdir -p $W/$n; cd $W/$n; git init -q; git fetch -q --depth 1
  if [ -f pnpm-lock.yaml ]; then pnpm install --frozen-lockfile; else npm ci --no-audit --no-fund; fi > $OUT/$n.install 2>&1; echo "$n $3 install $?"; }
 build(){ cd $D; cargo run --locked -p dui-check -- gpui-web-build --viewer > $OUT/build-web.log 2>&1; ls adapters/render-gpui/target/web/*.wasm || { tail -30 $OUT/build-web.log; fail web viewer; }
  cargo build --release --locked -p dui > $OUT/build-dui.log 2>&1 || { tail -40 $OUT/build-dui.log; fail dui; }
- cargo build --release --locked --manifest-path apps/desktop/Cargo.toml > $OUT/build-desktop.log 2>&1 || { tail -40 $OUT/build-desktop.log; fail desktop viewer; }
- ls target/release/dui target/release/dui-desktop || fail programs; echo "built"; df -h / | tail -1; }
+ ls target/release/dui || fail programs; echo "built"; df -h / | tail -1; }
 export DUI_GPUI_WEB_DIR=$D/adapters/render-gpui/target/web; X=$D/target/release/dui
 up(){ local i; for i in $(seq 120); do curl -s -m 60 -o /dev/null $1 && return 0; sleep 1; done; echo "no answer from $1"; return 1; }
 cat > $W/chrome.mjs <<'JS'
@@ -171,9 +170,10 @@ const sum = {}; for (const r of rows) { const k = r.faces ? Object.entries(r.fac
 for (const [k, v] of Object.entries(sum)) console.log("   ", v.length, k, "::", v.join(" "));
 JS
 BASE=c252fd1206a2eeb2acbf57dcc9b4fd463161c37a
-(get store shadcnstore/shadcn-dashboard-landing-template 148234476980e909d85cd857f4e25ad3407c01bc) & apps=$!
+(get nsa arhamkhnz/next-shadcn-admin-dashboard 9a84df667f3b8f9e9bc5d150555f2fc83d8a5637; get store shadcnstore/shadcn-dashboard-landing-template 148234476980e909d85cd857f4e25ad3407c01bc) & apps=$!
 build; wait $apps; cp $X $W/bin/dui-after; cp target/release/dui-desktop $W/bin/dui-desktop 2>/dev/null
-[ -x $W/bin/dui-after ] || fail programs
+(cd $D; git fetch -q --depth 1 origin $BASE && git checkout -q $BASE -- crates && cargo build --release --locked -p dui > $OUT/build-base.log 2>&1 && cp $X $W/bin/dui-before; echo "old code built $?"; git checkout -q HEAD -- crates)
+[ -x $W/bin/dui-before ] && [ -x $W/bin/dui-after ] || fail programs
 export NEXT_TELEMETRY_DISABLED=1 BROWSER=none ; SETTINGS="/settings/account /settings/connections /settings/notifications /settings/profile"
 # round NAME PROGRAM APP CARDS
 round(){ local name=$1 bin=$2 app=$3 H=$W/home-$1 R dev view c w h f; export CARDS=$4; local one=${4%% *}; mkdir -p $H; cd $W/$app; echo "== $name"; rm -rf .next
@@ -187,5 +187,6 @@ round(){ local name=$1 bin=$2 app=$3 H=$W/home-$1 R dev view c w h f; export CAR
  if [ $name = after ]; then for s in "1440 920" "390 844"; do w=${s% *} h=${s#* }; cp $W/bin/dui-desktop $D/target/release/dui-desktop; cp $bin $X
   HOME=$H timeout 400 $X desktop --home $H/.dui --server http://localhost:4162 --screen /settings/account --snapshot-pictures 1 --view detail --full-1x --card-width $w --width $((w+(w>1000?824:118))) --height $((h+240)) --snapshot-out $OUT/desktop.card.$w.png > $OUT/desktop.card.$w.json 2>&1 </dev/null; echo "desktop $w exit $?"; python3 $W/pair.py $OUT/desktop.card.$w.png $OUT/chrome.account.$w.png $w $h; done; fi
  mkdir -p $W/fonts; find .next -name '*.woff2' -exec cp -n {} $W/fonts/ \;; echo "   font files in .next at the end: $(ls $W/fonts | wc -l)"; kill $view $dev; wait $view $dev 2>/dev/null; }
-round after $W/bin/dui-after store "$SETTINGS"
-ls $OUT; for n in after; do ls $OUT/$n.*.pair.png > /dev/null 2>&1 || fail "no pictures of $n"; done; echo done; exit $code
+round nsa $W/bin/dui-after nsa /unauthorized
+round before $W/bin/dui-before store "$SETTINGS"
+ls $OUT; for n in nsa before; do ls $OUT/$n.*.pair.png > /dev/null 2>&1 || fail "no pictures of $n"; done; echo done; exit $code
