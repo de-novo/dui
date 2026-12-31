@@ -31,6 +31,7 @@ fn calls(operation: &Operation) -> Vec<Json> {
         Operation::Around { .. }
         | Operation::Bound { .. }
         | Operation::ClassName { .. }
+        | Operation::Logged(_)
         | Operation::Words { .. } => {
             panic!("no recorded operation")
         }

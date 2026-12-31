@@ -98,17 +98,12 @@ fn in_rust(request: &V) -> Option<plain::Value> {
 
 fn checked(requests: Vec<V>, inspect: impl FnOnce(&[u8])) -> Vec<V> {
     let made: Option<Vec<_>> = requests.iter().map(in_rust).collect();
-    let Some(made) = made else {
+    let Some(made) = made.or_else(|| plain::steps::batch(&requests)) else {
         return through_node(requests, inspect);
     };
     let facts: Vec<_> = made.iter().map(plain::ordered).collect();
     inspect(&serde_json::to_vec(&facts).expect("ordered results"));
-    made.iter()
-        .map(|made| match made {
-            plain::Value::Missing => json!({"$undefined":true}),
-            made => made.json(),
-        })
-        .collect()
+    plain::steps::replies(&made)
 }
 fn through_node(requests: Vec<V>, inspect: impl FnOnce(&[u8])) -> Vec<V> {
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");

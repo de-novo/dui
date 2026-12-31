@@ -463,7 +463,25 @@ pub(crate) fn iso_text(time: f64) -> Option<String> {
     ))
 }
 fn parsed(text: &str) -> f64 {
-    let text = text.trim();
+    let space = |c: char| c == '\u{feff}' || c != '\u{85}' && c.is_whitespace();
+    let text = text.trim_matches(space);
+    let based = |start: [&str; 2], base| {
+        Some((
+            text.strip_prefix(start[0])
+                .or(text.strip_prefix(start[1]))?,
+            base,
+        ))
+    };
+    let based = based(["0b", "0B"], 2)
+        .or_else(|| based(["0o", "0O"], 8))
+        .or_else(|| based(["0x", "0X"], 16));
+    if let Some((digits, base)) = based.filter(|(digits, _)| !digits.is_empty()) {
+        // Exact up to 2^53.
+        let read = digits.chars().try_fold(0., |sum, digit| {
+            Some(sum * f64::from(base) + f64::from(digit.to_digit(base)?))
+        });
+        return read.unwrap_or(f64::NAN);
+    }
     let digits = text.strip_prefix(['+', '-']).unwrap_or(text);
     match digits {
         "" if text.is_empty() => 0.,

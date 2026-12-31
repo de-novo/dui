@@ -20,9 +20,10 @@ pub(super) fn lasting(name: &str, make: impl FnOnce() -> Outcome) -> Outcome {
 pub(super) fn host(name: &str) -> Js {
     LASTING.with_borrow(|all| all.get(name).cloned().map_or(NONE, hold))
 }
-/// The value of an Android attribute that sets nothing. It is always the same.
+/// The value of an Android attribute that sets nothing. It is always the same, and like a function
+/// it is no object and has no JSON.
 pub(super) fn nothing() -> Js {
-    lasting("nothing", || Ok(fresh())).unwrap_or(NONE)
+    lasting("nothing", || Ok(bound("nothing", &[]))).unwrap_or(NONE)
 }
 pub(super) fn nil() -> Js {
     hold(Value::Null)

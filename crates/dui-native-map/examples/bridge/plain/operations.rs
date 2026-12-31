@@ -17,6 +17,8 @@ pub(crate) enum Operation {
     Around { step: String, held: Value },
     /// An operation of the converters by its name, with the values that it holds.
     Bound { name: String, held: Vec<Value> },
+    /// A callback of a test.
+    Logged(super::steps::Logged),
     /// An operation of the words, with the values that it holds.
     Words { speech: Speech, held: Vec<Value> },
 }
@@ -34,10 +36,14 @@ impl Operation {
                 let made = super::around::run(step, hold(held.clone()), list(args));
                 made.map(value).map_err(string_value)
             }
+            Self::Logged(logged) => logged.run(args).map(value).map_err(string_value),
             Self::Bound { name, held } => {
                 let all = held.iter().cloned().map(hold);
                 let all: Vec<_> = all.chain(args.iter().copied()).collect();
-                let made = super::operation(name, &all);
+                let made = match name.strip_prefix("steps.") {
+                    Some(name) => super::steps::host(name, &all),
+                    None => super::operation(name, &all),
+                };
                 made.map(value).map_err(string_value)
             }
             Self::Words { speech, held } => {

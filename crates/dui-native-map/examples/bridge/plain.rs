@@ -68,6 +68,8 @@ mod shortcuts;
 #[cfg(test)]
 #[path = "plain/shortcuts_tests.rs"]
 mod shortcuts_tests;
+#[path = "plain/steps.rs"]
+pub(crate) mod steps;
 #[path = "surroundings/windows/mod.rs"]
 mod windows;
 #[cfg(test)]

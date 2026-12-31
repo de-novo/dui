@@ -69,3 +69,29 @@ fn recorded_recipes_give_the_same_values_types_and_reasons() {
     }
     assert_eq!(count, 64);
 }
+
+#[test]
+fn a_text_becomes_a_number_as_in_node() {
+    let number = |v: &str| {
+        let made = ask_number(&json(v));
+        made.is_finite().then_some(made)
+    };
+    for (given, want) in [
+        (r#"" \ufeff0.50\ufeff""#, Some(0.5)),
+        (r#"["0b11"]"#, Some(3.)),
+        (r#"[["0o17"]]"#, Some(15.)),
+        (r#""0XfF""#, Some(255.)),
+        (r#""""#, Some(0.)),
+        (r#""\u00850\u0085""#, None),
+        (r#""0x""#, None),
+        (r#""-0x1""#, None),
+        (r#""0b2""#, None),
+        (r#""1px""#, None),
+        (r#"["1","2"]"#, None),
+    ] {
+        assert_eq!(number(given), want, "{given}");
+    }
+}
+fn ask_number(v: &Value) -> f64 {
+    scope(std::slice::from_ref(v), |v| as_number(v[0]))
+}
