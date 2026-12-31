@@ -3,8 +3,9 @@ set +e; set -o pipefail
 THIN=c57f8e0d8cda5c0f5c8f874593f427004f48182e STRIP=f25943b630da669e9483589f44b14b1c281099ff BASE=04e8b3f7727c51921d65f952116eab50e7069fc5
 export NEXT_TELEMETRY_DISABLED=1 ASTRO_TELEMETRY_DISABLED=1 NG_CLI_ANALYTICS=false npm_config_fund=false npm_config_audit=false COREPACK_ENABLE_STRICT=0
 export CARGO_PROFILE_DEV_DEBUG=0 CARGO_INCREMENTAL=0 CARGO_PROFILE_RELEASE_LTO=off CARGO_PROFILE_RELEASE_CODEGEN_UNITS=16 RUST_MIN_STACK=16777216
-D=$PWD W=$HOME/w STOP=9999999999; mkdir -p "$W/bin" "$OUT/logs" "$OUT/cells" "$OUT/pictures"
-sudo apt-get update -qq; sudo apt-get install -y -q --no-install-recommends mesa-vulkan-drivers python3-pil > /dev/null
+D=$PWD W=$HOME/w-bars STOP=9999999999; rm -rf "$HOME/w-bars"; mkdir -p "$W/bin" "$OUT/logs" "$OUT/cells" "$OUT/pictures"
+sudo apt-get update -qq; sudo apt-get install -y -q --no-install-recommends mesa-vulkan-drivers python3-pil git curl > /dev/null
+command -v google-chrome > /dev/null || { curl -fsSL -o /tmp/chrome.deb https://dl.google.com/linux/direct/google-chrome-stable_current_amd64.deb; sudo apt-get install -y -q /tmp/chrome.deb > /dev/null; }; google-chrome --version
 git fetch -q --depth=400 https://github.com/de-novo/dui.git "$BASE" "$THIN" "$STRIP"
 builds() {
   git checkout -q "$BASE" && cargo build --release --locked -p dui && cp target/release/dui "$W/bin/dui-main" || return 1
@@ -13,10 +14,7 @@ builds() {
   cargo build --locked --manifest-path adapters/render-gpui/tools/draw-models/Cargo.toml --target-dir "$W/draw" --bin draw-models && cp "$W/draw/debug/draw-models" "$W/bin/draw-thin" || return 1
   git -c user.name=t -c user.email=t@example.invalid merge -q --no-edit "$STRIP" && cargo build --release --locked -p dui && cp target/release/dui "$W/bin/dui-strip" || return 1
   cargo build --locked --manifest-path adapters/render-gpui/tools/draw-models/Cargo.toml --target-dir "$W/draw" --bin draw-models && cp "$W/draw/debug/draw-models" "$W/bin/draw-strip" || return 1
-  cargo test --locked -p dui-layout --lib scroll > "$OUT/logs/layout-test.txt" 2>&1; echo "layout tests $?"
-  cargo test --locked -p dui --bin dui scrollbar > "$OUT/logs/dui-test.txt" 2>&1; echo "dui tests $?"
-  npm ci --prefix fixtures/large-router > /dev/null 2>&1
-  cargo test --locked -p dui --test browserless_expand_cli scroll -- --test-threads=2 > "$OUT/logs/browserless-test.txt" 2>&1; echo "browserless tests $?"
+  cargo build --release --locked -p dui-check --example gpui-pictures
 }
 pn(){ npx -y pnpm@$1 "${@:2}"; }; export -f pn
 app(){ ( set -e; git init -q "$W/$1"; cd "$W/$1"; git fetch -q --depth=1 "https://github.com/$2.git" "$3"; git checkout -q FETCH_HEAD; cd "$4"; bash -ec "$5"; export PATH=$PWD/node_modules/.bin:$PATH; bash -ec "$6" ) > "$OUT/logs/$1-build.txt" 2>&1; echo "app $1 $?"; }
@@ -32,10 +30,10 @@ astro-paper) app $1 satnaing/astro-paper 217c4e3362aa481951a6e1cc8ebde4a468f1074
 next-shadcn-admin) app $1 arhamkhnz/next-shadcn-admin-dashboard 9a84df667f3b8f9e9bc5d150555f2fc83d8a5637 . "npm ci" "next build";;
 shadcn-store) app $1 shadcnstore/shadcn-dashboard-landing-template 148234476980e909d85cd857f4e25ad3407c01bc . "pn 10.33.2 install --frozen-lockfile" "next build";;
 esac; }
-APPS="shadcn-vue-admin astro-paper astrowind angular-realworld large-router"
+APPS="shadcn-admin memos frigate shadcn-store next-shadcn-admin"
 ( for a in $APPS; do one $a; done ) & A=$!
 builds > "$OUT/logs/builds.txt" 2>&1 || { tail -40 "$OUT/logs/builds.txt"; exit 1; }
-grep ' tests [0-9]' "$OUT/logs/builds.txt"; grep -h 'test result' "$OUT"/logs/*-test.txt; wait $A; echo "builds done $(date +%T)"
+wait $A; echo "builds done $(date +%T)"
 cat > "$W/chrome.js" <<'J'
 const {spawn}=require('child_process'),fs=require('fs');const [out,W,H,url]=process.argv.slice(2);
 const c=spawn('google-chrome',['--headless=new','--no-sandbox','--no-first-run','--remote-debugging-port=0','--user-data-dir='+fs.mkdtempSync('/tmp/prof.'),'about:blank'],{stdio:['ignore','ignore','pipe']});
@@ -70,6 +68,7 @@ cat > "$W/edges.html" <<'H'
 <div class=b style="left:570px;scrollbar-gutter:stable;overflow-x:scroll"><i style="height:10px"></i></div>
 H
 node "$W/chrome.js" "$OUT/edges-chrome" 720 140 "file://$W/edges.html"
+C=""; for c in stable "stable both-edges" inherit token auto; do ( target/release/examples/gpui-pictures cells --tool "$W/bin/draw-strip" --out "$OUT/cells/${c// /-}" --cell "style.scrollbarGutter=$c" > "$OUT/cells/${c// /-}.txt" 2>&1; echo "cell $c $?"; tail -3 "$OUT/cells/${c// /-}.txt" ); done
 folder() { case $1 in memos|frigate) echo "$W/$1/web";; *) echo "$W/$1";; esac; }
 work() { # app port
   local a=$1 port=$2 F H M v s n k; F=$(folder $a); cd "$F" || return
@@ -88,7 +87,7 @@ work() { # app port
   for v in main thin strip; do ( cd "$(dirname "$M")" && timeout 900 "$W/bin/draw-$v" "$W/$a-list-$v" > "$OUT/logs/$a-draw-$v.txt" 2>&1; echo "draw $a $v $?" ); done
 }
 export -f work folder; export W OUT STOP; n=0
-for a in $APPS; do n=$((n+1)); echo "$a $((4870+n))"; done | xargs -P 2 -L 1 bash -c 'work "$0" "$1"'
+for a in $APPS; do n=$((n+1)); echo "$a $((4870+n))"; done | xargs -P 3 -L 1 bash -c 'work "$0" "$1"'
 cd "$OUT"; gzip -9 logs/*-draw-*.txt logs/*-map.json
 /usr/bin/python3 - > summary.txt <<'PY'
 from PIL import Image,ImageChops
@@ -115,4 +114,4 @@ for p in sorted(P.glob('*-main.png')):
     print(key,'| thin changes',mt,'| strip changes',ts,'| away from Chrome: main, thin, strip',far,'| page',f.get('page'),'| bars',[x[:5] for x in f.get('bars',[])])
 print('pages compared',rows,'same in all builds',same)
 PY
-cat summary.txt; [ "$(tail -1 summary.txt | awk '{print $3}')" -ge 16 ]
+cat summary.txt; [ "$(tail -1 summary.txt | awk '{print $3}')" -ge 20 ]; r=$?; rm -rf "$W"; exit $r
