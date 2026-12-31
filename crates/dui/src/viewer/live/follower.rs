@@ -410,6 +410,8 @@ impl<'a> Follower<'a> {
             PageStep::Opened(facts, revision) => {
                 self.found.was_open = true;
                 self.has_opened = true;
+                // All that it heard before is in what it came to. A later word is heard after this.
+                self.hears = false;
                 // A later change that computes for long can be repaired again.
                 self.start = None;
                 if self.is_behind {
@@ -515,6 +517,7 @@ impl<'a> Follower<'a> {
             }
             PageStep::Settled(outcome, sheets, revision) => {
                 if let Some((opened, revision)) = beside.opened.as_mut().zip(revision) {
+                    self.hears = false;
                     opened.revision = revision;
                     opened.took_in = true;
                     if let Some(facts) = &mut opened.facts {
@@ -537,15 +540,21 @@ impl<'a> Follower<'a> {
             }
             PageStep::Unchanged { revision, loaded } => {
                 if let Some(opened) = &mut beside.opened {
+                    self.hears = false;
                     opened.revision = revision;
                     opened.took_in |= loaded;
                 }
                 self.beside = Some(beside);
                 return Err(true);
             }
-            // The open page hears the same.
-            PageStep::Heard(_)
-            | PageStep::Early(..)
+            // The open page hears the same. What this one takes in after it is open can still be on
+            // the way when it takes the place of that one.
+            PageStep::Heard(words) => {
+                self.hears |= beside.opened.is_some() && words == Words::New;
+                self.beside = Some(beside);
+                return Err(true);
+            }
+            PageStep::Early(..)
             | PageStep::Pending
             | PageStep::Computing { .. }
             | PageStep::Closed
