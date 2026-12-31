@@ -108,6 +108,7 @@ fn a_font_that_is_built_after_the_map_is_measured_and_given_to_the_viewers() {
             viewer.asset_bytes(&font) == content,
             "another file as {font}"
         );
+        println!("TRACE {name}: {card:?} is {width} wide, was {}", last.1);
         assert_ne!(width, last.1, "the text has the width of another font");
         last = (card, width);
     }
@@ -221,6 +222,10 @@ fn widths_beside_a_new_font(script: &str) -> [u32; 2] {
     );
     assert_at_rest(&server);
     assert_eq!(viewer.card(), card, "the same picture");
+    println!(
+        "TRACE at rest: {:?} is {width} wide, was {without}",
+        viewer.card()
+    );
     let runs = server.worker_requests(GATE) - before;
     // Executed without the size, with it, and once more to stay open. A page that asks for no size
     // is only drawn again.

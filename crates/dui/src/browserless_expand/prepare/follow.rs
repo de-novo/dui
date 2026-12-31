@@ -291,6 +291,17 @@ impl<'a> ServedDocument<'a> {
                         times["layoutRefutes"] = json!(self.known().refuted.as_ref().map(|it| &it.reason));
                         times["sizeRounds"] = json!(rounds);
                     }
+                    if let Ok(folder) = std::env::var("DUI_TRACE_DIR") {
+                        use std::io::Write as _;
+                        let known = self.known();
+                        let line = format!("{:?} settled opening={opening} confirmed={} fonts={:?} refuted={:?}\n",
+                            std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|it| it.as_millis()),
+                            known.confirmed, known.fonts, known.refuted.as_ref().map(|it| &it.reason));
+                        let file = Path::new(&folder).join(format!("{}.txt", std::process::id()));
+                        if let Ok(mut file) = fs::OpenOptions::new().create(true).append(true).open(file) {
+                            let _ = file.write_all(line.as_bytes());
+                        }
+                    }
                     let why = self.known().refuted.clone().filter(|_| !waits_for_repair);
                     refuted = why.is_some();
                     // A save can reach the opening page before it listens. If the sizes it
@@ -345,6 +356,12 @@ impl<'a> ServedDocument<'a> {
                     }
                     FollowStep::Heard(words) => take(ServedStep::Heard(words)),
                     FollowStep::Listens(revision) => {
+                        if let Ok(folder) = std::env::var("DUI_TRACE_DIR") {
+                            let at = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|it| it.as_millis());
+                            let file = Path::new(&folder).join(format!("{}.txt", std::process::id()));
+                            let before = fs::read_to_string(&file).unwrap_or_default();
+                            let _ = fs::write(&file, format!("{before}{at:?} listens unheard={} confirmed={} fonts={:?}\n", unheard.is_some(), self.known().confirmed, self.known().fonts));
+                        }
                         // The page does not ask the server for these fonts, so nothing else tells
                         // of one that came before this.
                         let other = unheard.take().filter(|result| {
