@@ -303,7 +303,9 @@ pub(crate) fn ask(request: &serde_json::Value) -> serde_json::Value {
         let register = register.as_ref().expect("the register of values");
         convert(register, &request).expect("a request of the tools")
     });
-    serde_json::from_slice(&reply).expect("reply")
+    let reply = serde_json::from_slice(&reply).expect("reply");
+    // Whole numbers without a fraction, as every reply through Node has them.
+    plain::Value::of(&reply).json()
 }
 
 /// The request as JSON states it: without the members that are `undefined`.
