@@ -1,171 +1,41 @@
-# Captures the same small test pages with the old and the new dui in real Chrome and compares reports and pictures.
-set -uo pipefail; set +e
-N=$PWD; C=$HOME/c2607; mkdir -p $C/kit $OUT/logs; HEAD_SHA=$(git rev-parse HEAD); BASE=6bd15b142767cf0013513215a0f20055fc6218c2
-echo "head $HEAD_SHA base $BASE"
-base64 -d <<'KIT' | tar xz -C $C/kit
-H4sIAAAAAAAAA+xdbXPbtpbOZ/0KXHa3khpZEihKsmVJvWmS3mYmqTuxuzs7uZkOREISG4rgkJRlr8f7af/Cft8P+/Puj9hzQFLC
-8UuoVLHT9gptZL4cAA8OcB4cvEnN1pMHD20I/XYb//J+l/wtwhPe7eD/HdvuPmnzdtfpP2Hdh4f25MkySUXM2BNPhupc3S9X9v4P
-GpqtSMzkwzYCXf/d7lb13+vaUP+82+b7+n+MkNd/5LvN5Hz2MHlgBfcc5976571OVv+23e9wDvVv9/tQ/+2HgUPDP3n9D6HW2cUi
-CJORNU/TaNBqrVar5qrTVPGsZUPttEDCYivfS+cjCx5YbC792TwdWRxuxsNYuum9r9nUD4KRlUoRWK3xENMaf+ki74MRcvuXiyi9
-bM7TRfAAeZTZv+10b9h/By739v8YYfgXT7npZSQZVv54iJ8sEOFsZMkQrHsuhTceLmQqmDsXcSLBsJfp9OAQ3qV+GsixbjrDVnYz
-DPzwA4sl2HySXgYymUuZAiXEcjqyRBQ13SSBmK0s2YnyLsdDzz9nvjeyYqVSfAf38Jm9a2lUX1pJf+KQ2z/UUxB8IfvnTrd3y/7B
-Jdzb/yOE3e1fN51d7V8LgweiXYcBeA7n82PPT6JAXA6mgbw4xo8Dz0dnw1fhwFXBchEeq3MZTwO1Gsx9z1vjlfH4NAOV3w0Xwg+L
-PDClAd9EFctUYUQ+PnVjFQQJ88PE9yTE5uNhdAMaeDjRhTV+q1asPWxFHxXgZQJ2mUCnTMApE+iWCfTKBPplAodlAkeliipXZaku
-eakyeak2eabOFjaXf5KOqPD/Qg+MNXmYHqDM/+v1b47/nLbd2/P/Y4TP4P9lTWeXHkDTM7qAi4yIXxZJ3sXAvJsZ7CnUW2raa+LG
-fpSOA5mycNQ+Fp738lyG6Ws/SWUo45qVaH63GrX6aHzlT2vZ/X889UN4/YNOfQzaWC4gVrO4eBlIfZ8JZ1IHnXb766/DodOuX7kq
-TFIWjdYR3ViKVObRalZk1Y+jpi5CsxgZH+kSwONUXqTPVQj44OkbFUtmPQ2fPj1eNEFToNhaVL++rsOwOSvaA5BRbv8LET7Y8K/M
-/vu35386nc7e/h8l7G7/2HR2NX5t9W90QtrkTf/KdKVMr8l0kExfyHR7TA/HdGZMv8V0UYg3QhwP4mMQd8L0HPIbM3duZs/N/LkJ
-gJsIbBOBTcpuIrBNBLaJwDYR2CYC20RgmwhsE0HHRNAxEXSI+k0EHRNBx0TQMRF0TAQdE0HHROCYCBwTgWMicEgLMBE4JgLHROCY
-CBwTgWMi6JoIuiaCromgayLokkZoIuiaCLomgq6JoGsi6JkIeiaCnomgZyLomQh6xA5MBD0TQc9E0DMR9E0EfRNB30TQNxH0TQR9
-E0GfmKKJoG8i6JsIDk0EhyaCQxPBoYng0ERwaCI4NBEcEjYwERyaCI5MBEcmgiMTwZGJ4MhEcGQiODIRHJkIjgghUUYilNQmnNQm
-pNQmrNQmtNQmvNQmxNQmzNQm1NQmWG7QI8FCCZIyJKVIypGUJClLUpokPMkJUXKbcjXBQriSE7LkhC05oUtO+JITwuSEMTmhTE44
-k3dox0GwENrkhDc5IU5OmJMT6uSEOzkhT07YkxP65A7txQgWwqCcUCgnHMoJiXLCopzQKCc8ygmRcsKkvEu7VIKFkCknbMoJnXLC
-p5wQKieMygmlcsKpnJAq79H+nWAhvMoJsXLCrJxQKyfcygm5csKunNArJ/zK+9TZIFgIxXLCsZyQLCcsywnNcsKznBAtJ0zLCdXy
-Q+r5ECyEbTmhW074lhPC5YRxOaFcTjiXE9LlhHX5EXXDqB9GHDHCuzbhXZvwrk141ya8axPetQnv2oR3bcK7NqdOIcFCeNcmvGsT
-3rUJ79qEd23CuzbhXZv6p9RBveGhEizUR6VOKvVSqZtK/VTqqBLetQnv2oR37Q51lwkWwrs24V2b8K5NeNcmvGsT3rUJ79qEd23C
-u7ZDfXeChfCuTXjXJrxrE961Ce/ahHdtwrs24V2b8K7dpQMJgoXwrk141ya8a+e8W0yl/rknUf/AIZ//ScXDLf+Vzf90uu3b8z/2
-fv3vUcLu8z/YdD7L/M+ZTuiuKV+nbNHNKVt0c8oW3ZyyRTenbNHNKVt0c8oW3ZyyRTenbNHNKVt0c0oX3ZzSRTendNHNKV10c24t
-un1MolSfvFShvFSjvFSlvFSndqlO7fL2WapTu1SndqlO7VKd2qU6tUt1apfq1C7VaadUp51SnXbKjb5Up51SnXZKddop1WmnVKed
-Up12SnXqlOrUKdWpU6pTp5xJS3XqlOrUKdWpU6pTp1Snzp/Un839v0CFsy/l/3Xb3Vv7Pzt2f+//PUbY3f/DpvNZ/L/XOiH0/5Js
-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
-KIT
-export DUI_SKIP_CANVAS=1 CARGO_PROFILE_DEV_DEBUG=0
-git worktree add -q --detach $C/base $BASE || exit 3
-packages() { [ -f "$1/node_modules/esbuild/bin/esbuild" ] && cmp -s "$1/package-lock.json" "$1/node_modules/.c2607-lock" && return; (cd "$1" && npm ci --no-audit --no-fund && cp package-lock.json node_modules/.c2607-lock) >$OUT/logs/npm-$2 2>&1 || { tail -30 $OUT/logs/npm-$2; exit 3; }; }
-packages $C/base old
-( cd $C/base; CARGO_TARGET_DIR=$C/t-base cargo build --locked -p dui ) >$OUT/logs/build-old 2>&1 || { tail -30 $OUT/logs/build-old; exit 3; }
-cp $C/t-base/debug/dui $C/dui-old; cp $C/dui-old $C/dui-old-again; rm -rf $C/t-base
-B=; for h in reads:52d483def513d7591f3a7febfe20f6d6f3dac17a reveal:ae94771abbb10d57a10dc7581c3ccaae4bdb3148 overlays:e06ba6390dae9680f9c6c3ac5295ba2944857804 screens:8887cbacc272442f60af4ca64831ed82a2a0647d; do n=${h%%:*}
-  git checkout -q --detach ${h#*:} || exit 3; [ "$(git rev-parse HEAD)" = ${h#*:} ] || exit 3; packages $N $n
-  CARGO_TARGET_DIR=$C/t-new cargo build --locked -p dui >$OUT/logs/build-$n 2>&1 || { tail -30 $OUT/logs/build-$n; exit 3; }
-  cp $C/t-new/debug/dui $C/dui-$n; echo "$n ${h#*:} $(sha256sum <$C/dui-$n | cut -c1-16)"; B="$B $C/dui-$n"
-done; rm -rf $C/t-new
-[ "$(sha256sum $C/dui-old $B | cut -d' ' -f1 | sort -u | wc -l)" = 5 ] || { echo "STOP: two programs are the same"; exit 3; }
-export DUI_CHROMIUM=$(command -v google-chrome) SCOPE= PYTHONDONTWRITEBYTECODE=1; $DUI_CHROMIUM --version
-for m in user sudo; do if (cd $C/kit; SCOPE=$m LANE=probe timeout 60 python3 probe.py $OUT/logs/probe-$m) 2>&1 | tail -3 | cut -c1-300; then SCOPE=$m; break; fi; done
-[ -n "$SCOPE" ] || { echo "STOP: no way to group processes here"; exit 3; }; echo "scope mode $SCOPE"
-python3 -c 'import PIL' 2>/dev/null || sudo apt-get install -y -q python3-pil >$OUT/logs/pil 2>&1
-cd $C/kit; python3 captures.py $C/captures $C/dui-old $C/dui-old-again $B 2>&1 | tee $OUT/captures.txt; r=${PIPESTATUS[0]}
-echo "captures ended with $r"; exit $r
+# The routes of two projects, with the build before and the build of this commit; then every test of `dui`.
+export CARGO_PROFILE_DEV_DEBUG=0
+new=$(git rev-parse HEAD); old=c252fd1206a2eeb2acbf57dcc9b4fd463161c37a
+W=$HOME/routes; mkdir -p "$W"
+( set -e; git init -q "$W/angular"; cd "$W/angular"
+  git fetch -q --depth=1 https://github.com/realworld-apps/angular-realworld-example-app.git a7a19c511b0b25aab1d929a4c0fe6ba55aaeff5c
+  git checkout -q FETCH_HEAD; npm install --ignore-scripts --no-audit --no-fund ) > "$OUT/angular-install.log" 2>&1 & app=$!
+npm ci --no-audit --no-fund --prefix fixtures/large-router > "$OUT/router-install.log" 2>&1 & router=$!
+cp -r fixtures/route-inventory/sveltekit "$W/sveltekit"
+
+git checkout -q --detach "$old"
+cargo build --locked -p dui --bin dui; cp target/debug/dui "$W/dui-old"
+git checkout -q --detach "$new"; find crates adapters -name '*.rs' -exec touch {} +
+cargo build --locked -p dui --bin dui; cp target/debug/dui "$W/dui-new"
+sha256sum "$W/dui-old" "$W/dui-new"
+wait $app; wait $router
+
+bad=0
+map() { # BUILD PROJECT: the same project path and the same home path for both builds
+  rm -rf "$W/home"; mkdir "$W/home"; mkdir -p "$OUT/$2/$1"
+  local code=0; HOME="$W/home" "$W/dui-$1" map "$W/$2" > "$OUT/$2/$1/stdout.json" 2> "$OUT/$2/$1/stderr.txt" || code=$?
+  echo "$2 with the $1 build: exit $code"; [ $code = 0 ] || { bad=1; head -c 1500 "$OUT/$2/$1/stdout.json"; }
+  cp "$W"/home/.dui/projects/*/runs/*/*.json "$OUT/$2/$1/" || bad=1
+}
+for project in sveltekit angular; do
+  map old $project; map new $project
+  for build in old new; do jq -r '.screens[].id' "$OUT/$project/$build/source-model.json" > "$OUT/$project/$build/routes.txt" || bad=1; done
+  echo "== routes of $project: $(wc -l < "$OUT/$project/new/routes.txt")"; cat "$OUT/$project/new/routes.txt"
+  [ -s "$OUT/$project/new/routes.txt" ] || bad=1
+  jq -c '.screenDiscovery | {kind, execution, declared, evidence}' "$OUT/$project/new/stdout.json"
+  # snapshot.json and stdout.json name the run and its time.
+  for file in routes.txt source-model.json expanded-model.json source-inputs.json graph.json report.json; do
+    [ -e "$OUT/$project/old/$file" ] || [ -e "$OUT/$project/new/$file" ] || { echo "neither has $file"; continue; }
+    if cmp "$OUT/$project/old/$file" "$OUT/$project/new/$file"; then echo "equal: $file"; else echo "DIFFERENT: $file"; bad=1; fi
+  done
+done
+
+# An exploration has 30 seconds for all its processes: two at a time, as in the checks of a pull request.
+cargo test --locked -p dui --no-fail-fast -- --skip exploration:: || bad=1
+cargo test --locked -p dui --no-fail-fast -- exploration:: --test-threads=2 || bad=1
+exit $bad
