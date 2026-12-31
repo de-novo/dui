@@ -1,4 +1,4 @@
-URL=https://github.com/arhamkhnz/next-shadcn-admin-dashboard.git; REV=9a84df667f3b8f9e9bc5d150555f2fc83d8a5637; BUILD="npx next build"
+URL=https://github.com/satnaing/shadcn-admin.git; REV=e16c87f213a5ba5e45964e9b67c792105ec74d26; BUILD="npx vite build"
 # Every screen of one app at two sizes, main against this commit: styles, sizes and pictures.
 command -v magick > /dev/null || command -v compare > /dev/null || sudo apt-get install -y -q imagemagick > /dev/null
 export CARGO_PROFILE_RELEASE_LTO=off CARGO_PROFILE_RELEASE_CODEGEN_UNITS=16 RUST_MIN_STACK=67108864 NEXT_TELEMETRY_DISABLED=1 CARGO_PROFILE_DEV_DEBUG=0
