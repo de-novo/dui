@@ -5,6 +5,7 @@
 use super::members::{Kind::*, Member};
 use super::tree::Kind;
 use super::value::{Answer, Value};
+use super::window::Task;
 use super::{DOCUMENT, Dom, Object, SELECTION, dom, missing};
 
 /// The host reads the common ancestor for the geometry of a range. No offset is used as geometry.
@@ -131,6 +132,27 @@ impl Dom {
         }
         Ok((node, offset))
     }
+    /// The page hears of a new selection in a task of its own, once for all changes until then.
+    fn tell_selection(&mut self) -> Answer<()> {
+        let is_told = |task: &Task| matches!(task, Task::Fire(DOCUMENT, "selectionchange", _));
+        if self.tasks.iter().flatten().any(is_told) {
+            return Ok(());
+        }
+        self.later(Task::Fire(DOCUMENT, "selectionchange", false))
+    }
+    fn deselect(&mut self) -> Answer {
+        if self.selected.take().is_some() {
+            self.tell_selection()?;
+        }
+        Ok(Value::Undefined)
+    }
+    /// The page moved the ends of this range.
+    fn tell_range(&mut self, range: u32) -> Answer {
+        if self.selected.as_ref().is_some_and(|own| own.range == range) {
+            self.tell_selection()?;
+        }
+        Ok(Value::Undefined)
+    }
     fn select(&mut self, range: u32, is_backwards: bool) -> Answer<()> {
         let (node, ..) = self.ends(range)?;
         if self.root(node) == DOCUMENT {
@@ -138,6 +160,7 @@ impl Dom {
                 range,
                 is_backwards,
             });
+            self.tell_selection()?;
         } else if self.is_connected(node) {
             return missing("selection in a shadow tree");
         }
@@ -207,7 +230,7 @@ fn set_boundary(this: u32, args: &[Value], is_start: bool) -> Answer {
             range.end = Some(at);
             range.start = range.start.map(|start| start.min(at));
         }
-        Ok(Value::Undefined)
+        d.tell_range(this)
     })
 }
 fn select_contents(this: u32, args: &[Value]) -> Answer {
@@ -219,7 +242,7 @@ fn select_contents(this: u32, args: &[Value]) -> Answer {
             start: Some(0),
             end,
         };
-        Ok(Value::Undefined)
+        d.tell_range(this)
     })
 }
 fn collapse_range(this: u32, args: &[Value]) -> Answer {
@@ -228,7 +251,7 @@ fn collapse_range(this: u32, args: &[Value]) -> Answer {
         let at = Some(if args[0].is_true() { start } else { end });
         let range = d.text_range(this)?;
         (range.start, range.end) = (at, at);
-        Ok(Value::Undefined)
+        d.tell_range(this)
     })
 }
 fn ancestor(this: u32, _: &[Value]) -> Answer {
@@ -264,8 +287,7 @@ fn none(what: &str) -> Answer {
     )
 }
 fn deselect(_: u32, _: &[Value]) -> Answer {
-    dom(|d| d.selected = None);
-    Ok(Value::Undefined)
+    dom(Dom::deselect)
 }
 fn set_ends(_: u32, args: &[Value]) -> Answer {
     let (node, from, to) = dom(|d| {
@@ -294,8 +316,7 @@ fn remove_range(_: u32, args: &[Value]) -> Answer {
         if d.selected.as_ref().map(|own| own.range) != args[0].object() {
             return Err("NotFoundError: This range is not selected.".into());
         }
-        d.selected = None;
-        Ok(Value::Undefined)
+        d.deselect()
     })
 }
 fn range_at(_: u32, args: &[Value]) -> Answer {
@@ -362,7 +383,7 @@ pub const MEMBERS: &[Member] = &[
     Member(OWN, "isCollapsed", "", Get, |_, _| selected(true, |_, (_, from, to)| Ok((from == to).into()))),
     Member(OWN, "rangeCount", "", Get, |_, _| selected(0.0, |_, _| Ok(1.0.into()))),
     Member(OWN, "type", "", Get, |_, _| selected("None", |_, (_, from, to)| Ok(if from == to { "Caret" } else { "Range" }.into()))),
-    Member(OWN, "toString", "", Call, |_, _| selected("", |d, (node, from, to)| Ok(d.text_between(node, from.min(to), from.max(to))?.into()))),
+    Member(OWN, "toString", "", Call, |_, _| selected("", |_, (_, from, to)| if from == to { Ok("".into()) } else { missing("Selection.toString of a selected range") })),
     Member(OWN, "containsNode", "*", Call, |_, _| unselected("containsNode", Ok(false.into()))),
     Member(OWN, "getRangeAt", "u", Call, range_at),
     Member(OWN, "setBaseAndExtent", "ouou", Call, set_ends),

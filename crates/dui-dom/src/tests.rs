@@ -1889,7 +1889,12 @@ fn a_page_selects_the_contents_of_a_node() {
     add(loose).expect("ignored");
     let first = call(selection, "getRangeAt", &[0.0.into()]);
     assert_eq!(first, Ok(Value::Object(copied)));
-    assert_eq!(call(selection, "toString", &[]), Ok("one two".into()));
+    // A browser gives the text as it is shown, not as it is written.
+    let error = call(selection, "toString", &[]).expect_err("not built");
+    assert!(
+        error.contains("Selection.toString of a selected range"),
+        "{error}"
+    );
     assert_eq!(get(selection, "type"), "Range".into());
     assert_eq!(left(&[], &[copied, loose]), [copied]);
     let error = call(selection, "deleteFromDocument", &[]).expect_err("not built");
@@ -1914,9 +1919,9 @@ fn an_editor_puts_its_caret_in_one_node() {
         (text.clone(), 5.0.into(), 3.0.into(), 1.0.into())
     );
     assert_eq!(get(selection, "isCollapsed"), false.into());
-    assert_eq!(call(selection, "toString", &[]), Ok("ex".into()));
     put_caret(&text, 6.0, 6.0).expect("a caret at the end");
     assert_eq!(get(selection, "isCollapsed"), true.into());
+    assert_eq!(call(selection, "toString", &[]), Ok("".into()));
     assert!(put_caret(&text, 7.0, 7.0).is_err_and(|e| e.starts_with("IndexSizeError: ")));
     let across = [
         text.clone(),
@@ -1935,6 +1940,26 @@ fn an_editor_puts_its_caret_in_one_node() {
     let loose = call(DOCUMENT, "createTextNode", &["x".into()]).expect("a text");
     put_caret(&loose, 0.0, 0.0).expect("ignored");
     assert_eq!(selected().0, Value::Null);
+}
+#[test]
+fn the_page_hears_of_a_new_selection_once() {
+    start("<p>text</p>");
+    let text = get(query("p"), "firstChild");
+    let selection = id(call(DOCUMENT, "getSelection", &[]));
+    listen(DOCUMENT, "selectionchange", 1, Value::Undefined);
+    listen(WINDOW, "selectionchange", 2, Value::Undefined);
+    call(selection, "removeAllRanges", &[]).expect("nothing was selected");
+    assert_eq!(calls(), "");
+    put_caret(&text, 1.0, 1.0).expect("a caret");
+    put_caret(&text, 2.0, 2.0).expect("another place");
+    assert_eq!(calls(), "queue:0");
+    window::run(0).expect("a task");
+    assert_eq!(calls(), "1:selectionchange");
+    let range = call(selection, "getRangeAt", &[0.0.into()]).expect("a range");
+    let range = range.object().expect("a range");
+    call(range, "selectNodeContents", std::slice::from_ref(&text)).expect("the range moves");
+    call(selection, "removeAllRanges", &[]).expect("nothing is selected");
+    assert_eq!(calls(), "queue:1");
 }
 #[test]
 fn a_caret_follows_what_the_page_changes() {
