@@ -351,372 +351,211 @@ declare var __duiProbe: {
       ),
     );
   }
-  /** Tag, label and rectangle rounded like render-tree nodes, so audits can match the two. */
-  function keyboardRecord(el: Element) {
+  /** What identifies a control. Page coordinates: focusing a control can scroll it into view,
+   * while render-tree nodes are measured at the top of the page. */
+  function readControl(el: HTMLElement) {
     const r = el.getBoundingClientRect();
-    const label = (el.getAttribute("aria-label") || (el as HTMLElement).innerText || "")
-      .replace(/\s+/g, " ")
-      .trim()
-      .slice(0, 60);
     return {
-      tag: el.tagName.toLowerCase(),
-      ...(el.getAttribute("role") ? { role: el.getAttribute("role")! } : {}),
-      label,
-      // Page coordinates: focusing a control can scroll it into view, while render-tree nodes are
-      // measured at the top of the page.
-      rect: {
-        x: Math.round(r.x + window.scrollX),
-        y: Math.round(r.y + window.scrollY),
-        width: Math.round(r.width),
-        height: Math.round(r.height),
+      tag: el.tagName,
+      role: el.getAttribute("role"),
+      ariaLabel: el.getAttribute("aria-label"),
+      shown: el.innerText,
+      rect: { x: r.x + scrollX, y: r.y + scrollY, width: r.width, height: r.height },
+    };
+  }
+  function readOutline(el: Element) {
+    const { outlineStyle, outlineWidth, boxShadow } = getComputedStyle(el);
+    return { outlineStyle, outlineWidth, boxShadow };
+  }
+
+  const listed =
+    "h1, h2, h3, h4, h5, h6, a, button, input, select, textarea, img, canvas, svg, section, article, aside, main, nav, header, footer, form, dialog, output, p, li, strong, label";
+  const interactive =
+    'a, button, input, select, textarea, summary, [role="button"], [role="link"], [role="textbox"], [role="checkbox"], [role="switch"], [role="radio"], [role="tab"], [role="menuitem"], [role="combobox"]';
+  const attributeNames = [
+    "id",
+    "type",
+    "name",
+    "href",
+    "aria-label",
+    "aria-labelledby",
+    "aria-hidden",
+    "aria-disabled",
+    "placeholder",
+    "data-testid",
+    "alt",
+    "title",
+    "disabled",
+    "class",
+  ];
+  const styleNames = [
+    "color",
+    "backgroundColor",
+    "fontSize",
+    "fontWeight",
+    "display",
+    "lineHeight",
+    "fontFamily",
+    "position",
+    "flexDirection",
+    "justifyContent",
+    "alignItems",
+    "marginTop",
+    "marginRight",
+    "marginBottom",
+    "marginLeft",
+    "paddingTop",
+    "paddingRight",
+    "paddingBottom",
+    "paddingLeft",
+    "borderTopWidth",
+    "borderRightWidth",
+    "borderBottomWidth",
+    "borderLeftWidth",
+    "borderRadius",
+    "gap",
+  ] as const;
+  function shownText(el: HTMLElement) {
+    return el.innerText || el.textContent;
+  }
+  function labelledBy(el: Element) {
+    const references = el.getAttribute("aria-labelledby")?.split(/\s+/) ?? [];
+    return references.map((id) => document.getElementById(id)?.textContent);
+  }
+  /** What can name a control that shows no text. */
+  function readNames(el: Element) {
+    const wrapping = el.closest("label");
+    const description = el.querySelector("[aria-label], img[alt], svg title");
+    const isButton =
+      el instanceof HTMLInputElement && ["submit", "button", "reset"].includes(el.type);
+    return {
+      labelledBy: labelledBy(el),
+      labels: Array.from((el as HTMLInputElement).labels ?? [], shownText),
+      linkedLabels: el.id
+        ? Array.from(
+            document.querySelectorAll(`label[for="${CSS.escape(el.id)}"]`),
+            (label) => label.textContent,
+          )
+        : [],
+      wrappingLabel: wrapping && shownText(wrapping),
+      buttonValue: isButton ? el.value : null,
+      description: description && {
+        ariaLabel: description.getAttribute("aria-label"),
+        alt: description.getAttribute("alt"),
+        text: description.textContent,
       },
     };
   }
-
-  function collectRenderTree(
-    scopeRoot?: Element | null,
-    measureText = false,
-    onNode?: (el: Element, id: string) => void,
-  ) {
-    const interesting = new Set([
-      "h1",
-      "h2",
-      "h3",
-      "h4",
-      "h5",
-      "h6",
-      "a",
-      "button",
-      "input",
-      "select",
-      "textarea",
-      "img",
-      "canvas",
-      "svg",
-      "section",
-      "article",
-      "aside",
-      "main",
-      "nav",
-      "header",
-      "footer",
-      "form",
-      "dialog",
-      "output",
-      "p",
-      "li",
-      "strong",
-      "label",
-    ]);
-    const interactiveTags = new Set(["a", "button", "input", "select", "textarea", "summary"]);
-    const interactiveRoles = new Set([
-      "button",
-      "link",
-      "textbox",
-      "checkbox",
-      "switch",
-      "radio",
-      "tab",
-      "menuitem",
-      "combobox",
-    ]);
-    const pxInt = (raw: string) => {
-      const n = Number.parseFloat(raw);
-      return Number.isFinite(n) ? Math.round(n) : 0;
-    };
-    const isVisuallyHidden = (w: number, h: number, cs: CSSStyleDeclaration) => {
-      if (cs.display === "none" || cs.visibility === "hidden" || cs.opacity === "0") return true;
-      if (
-        w <= 1 &&
-        h <= 1 &&
-        (cs.overflow === "hidden" ||
-          cs.overflow === "clip" ||
-          cs.clip === "rect(0px, 0px, 0px, 0px)" ||
-          cs.clipPath === "inset(50%)")
-      ) {
-        return true;
-      }
-      return false;
-    };
-    const resolveAccessibleLabel = (el: Element): string => {
-      const labelledBy = el.getAttribute("aria-labelledby");
-      if (labelledBy) {
-        const parts = labelledBy
-          .split(/\s+/)
-          .map((refId) => document.getElementById(refId)?.textContent?.trim() ?? "")
-          .filter(Boolean);
-        if (parts.length > 0) return parts.join(" ").slice(0, 120);
-      }
-      if ("labels" in el) {
-        const lbls = (el as HTMLInputElement).labels;
-        if (lbls && lbls.length > 0) {
-          const labelText = Array.from(lbls)
-            .map((lbl) => (lbl.innerText || lbl.textContent || "").replace(/\s+/g, " ").trim())
-            .filter(Boolean)
-            .join(" ");
-          if (labelText) return labelText.slice(0, 120);
-        }
-      }
-      if (el.id) {
-        try {
-          const linkedLabels = document.querySelectorAll(`label[for="${CSS.escape(el.id)}"]`);
-          if (linkedLabels.length > 0) {
-            const labelText = Array.from(linkedLabels)
-              .map((lbl) => (lbl.textContent || "").replace(/\s+/g, " ").trim())
-              .filter(Boolean)
-              .join(" ");
-            if (labelText) return labelText.slice(0, 120);
-          }
-        } catch {
-          // Ignore invalid selector edge cases.
-        }
-      }
-      const wrappingLabel = el.closest("label");
-      if (wrappingLabel) {
-        const labelText = (wrappingLabel.innerText || wrappingLabel.textContent || "")
-          .replace(/\s+/g, " ")
-          .trim();
-        if (labelText) return labelText.slice(0, 120);
-      }
-      if (
-        el instanceof HTMLInputElement &&
-        ["submit", "button", "reset"].includes((el.type || "").toLowerCase()) &&
-        el.value.trim()
-      ) {
-        return el.value.trim().slice(0, 120);
-      }
-      const desc = el.querySelector("[aria-label], img[alt], svg title");
-      if (desc) {
-        const fromDesc =
-          desc.getAttribute("aria-label") || desc.getAttribute("alt") || desc.textContent || "";
-        const cleaned = fromDesc.replace(/\s+/g, " ").trim();
-        if (cleaned) return cleaned.slice(0, 120);
-      }
-      return "";
-    };
-    const tagCounts = new Map<string, number>();
-    const elToId = new WeakMap<Element, string>();
-    const domParentIds = new WeakMap<Element, string>();
-    let nextDomParentId = 0;
-    const nodes: {
-      id: string;
-      tag: string;
-      role?: string;
-      text: string;
-      rect: { x: number; y: number; width: number; height: number };
-      style: Record<string, string>;
-      parentId?: string;
-      boxModel?: {
-        margin?: { top: number; right: number; bottom: number; left: number };
-        padding?: { top: number; right: number; bottom: number; left: number };
-        border?: { top: number; right: number; bottom: number; left: number };
-        borderRadius?: string;
-        gap?: string;
-      };
-      attributes?: Record<string, string>;
-    }[] = [];
-    const root = scopeRoot ?? document.body;
-    if (!root) return nodes;
-    const all: Element[] = scopeRoot
-      ? [scopeRoot, ...Array.from(root.querySelectorAll("*"))]
-      : Array.from(root.querySelectorAll("*"));
-    for (const el of all) {
-      if (nodes.length >= 200) break;
+  function isVisuallyHidden(width: number, height: number, style: CSSStyleDeclaration) {
+    if (style.display === "none" || style.visibility === "hidden" || style.opacity === "0")
+      return true;
+    return (
+      width <= 1 &&
+      height <= 1 &&
+      (style.overflow === "hidden" ||
+        style.overflow === "clip" ||
+        style.clip === "rect(0px, 0px, 0px, 0px)" ||
+        style.clipPath === "inset(50%)")
+    );
+  }
+  /**
+   * The first 200 visible elements that a render tree lists. Rust builds the nodes; only this
+   * limit is applied here, because it bounds how much of a long page every sample has to read.
+   */
+  function readElements(scope?: Element, busy: Element[] = [], measureText = false) {
+    const places = new WeakMap<Element, number>();
+    const domParents = new WeakMap<Element, number>();
+    let nextDomParent = 0;
+    const elements: unknown[] = [];
+    const root = scope ?? document.body;
+    if (!root) return elements;
+    for (const el of [...(scope ? [scope] : []), ...root.querySelectorAll("*")]) {
+      if (elements.length >= 200) break;
       if (!(el instanceof HTMLElement || el instanceof SVGElement)) continue;
-      const tag = el.tagName.toLowerCase();
-      const testId = el.getAttribute("data-testid");
-      const role = el.getAttribute("role") ?? undefined;
-      const ownText = Array.from(el.childNodes)
-        .filter((n) => n.nodeType === Node.TEXT_NODE)
-        .map((n) => n.textContent?.trim() ?? "")
-        .filter(Boolean)
-        .join(" ")
-        .slice(0, 120);
-      if (!testId && !role && !interesting.has(tag) && !ownText) continue;
+      const role = el.getAttribute("role");
+      const textNodes = Array.from(el.childNodes).filter(
+        (node) => node.nodeType === Node.TEXT_NODE && node.textContent?.trim(),
+      );
+      if (!el.getAttribute("data-testid") && !role && !el.matches(listed) && !textNodes.length)
+        continue;
       const rect = el.getBoundingClientRect();
-      const w = Math.round(rect.width);
-      const h = Math.round(rect.height);
-      if (w <= 0 || h <= 0) continue;
-      const cs = getComputedStyle(el);
-      if (isVisuallyHidden(w, h, cs)) continue;
-      const idx = tagCounts.get(tag) ?? 0;
-      tagCounts.set(tag, idx + 1);
-      const domId = el.getAttribute("id");
-      const id = testId
-        ? `[data-testid=${testId}]`
-        : domId
-          ? `#${domId}`
-          : role
-            ? `${tag}[role=${role}]#${idx}`
-            : `${tag}#${idx}`;
-      elToId.set(el, id);
-      onNode?.(el, id);
-      let parentId: string | undefined;
-      let curParent = el.parentElement;
-      while (curParent) {
-        const mapped = elToId.get(curParent);
-        if (mapped) {
-          parentId = mapped;
-          break;
-        }
-        curParent = curParent.parentElement;
+      const width = Math.round(rect.width);
+      const height = Math.round(rect.height);
+      if (width <= 0 || height <= 0) continue;
+      const style = getComputedStyle(el);
+      if (isVisuallyHidden(width, height, style)) continue;
+
+      let ancestor = el.parentElement;
+      while (ancestor && !places.has(ancestor)) ancestor = ancestor.parentElement;
+      places.set(el, elements.length);
+      const domParent = el.parentElement;
+      if (domParent && !domParents.has(domParent)) domParents.set(domParent, nextDomParent++);
+
+      const isInteractive = el.matches(interactive);
+      let shown: string | null | undefined;
+      if (!textNodes.length) {
+        if (el instanceof HTMLSelectElement) shown = el.selectedOptions[0]?.textContent;
+        else if (el instanceof HTMLElement && (isInteractive || !el.children.length))
+          shown = shownText(el);
       }
-      const isInteractiveEl =
-        interactiveTags.has(tag) || (role !== undefined && interactiveRoles.has(role));
-      let text = ownText;
-      if (!text && el instanceof HTMLSelectElement) {
-        text = (el.selectedOptions?.[0]?.textContent ?? "")
-          .replace(/\s+/g, " ")
-          .trim()
-          .slice(0, 120);
-      } else if (
-        !text &&
-        el instanceof HTMLElement &&
-        (el.children.length === 0 || isInteractiveEl)
-      ) {
-        text = (el.innerText || el.textContent || "").replace(/\s+/g, " ").trim().slice(0, 120);
-      }
-      const margin = {
-        top: pxInt(cs.marginTop),
-        right: pxInt(cs.marginRight),
-        bottom: pxInt(cs.marginBottom),
-        left: pxInt(cs.marginLeft),
-      };
-      const padding = {
-        top: pxInt(cs.paddingTop),
-        right: pxInt(cs.paddingRight),
-        bottom: pxInt(cs.paddingBottom),
-        left: pxInt(cs.paddingLeft),
-      };
-      const border = {
-        top: pxInt(cs.borderTopWidth),
-        right: pxInt(cs.borderRightWidth),
-        bottom: pxInt(cs.borderBottomWidth),
-        left: pxInt(cs.borderLeftWidth),
-      };
-      const borderRadius =
-        cs.borderRadius && cs.borderRadius !== "0px" ? cs.borderRadius : undefined;
-      const gap = cs.gap && cs.gap !== "normal" && cs.gap !== "0px" ? cs.gap : undefined;
-      const attributes: Record<string, string> = {};
-      for (const attrName of [
-        "id",
-        "type",
-        "name",
-        "href",
-        "aria-label",
-        "aria-labelledby",
-        "aria-hidden",
-        "aria-disabled",
-        "placeholder",
-        "data-testid",
-        "alt",
-        "title",
-        "disabled",
-      ]) {
-        const val = el.getAttribute(attrName);
-        if (val !== null && val !== "") {
-          attributes[attrName] = val.slice(0, 120);
-        }
-      }
-      if (el.hasAttribute("disabled") && !attributes.disabled) {
-        attributes.disabled = "true";
-      }
-      if (
-        isInteractiveEl &&
-        !text &&
-        !attributes["aria-label"] &&
-        !attributes.title &&
-        !attributes.placeholder
-      ) {
-        const resolved = resolveAccessibleLabel(el);
-        if (resolved) {
-          attributes["aria-label"] = resolved;
-        }
-      }
-      const rx = Math.round(rect.x);
-      if (el.parentElement) {
-        let dp = domParentIds.get(el.parentElement);
-        if (!dp) {
-          dp = `p${nextDomParentId++}`;
-          domParentIds.set(el.parentElement, dp);
-        }
-        attributes["data-dui-dom-parent"] = dp;
-      }
-      const cls = el.getAttribute("class");
-      if (cls && cls.trim()) {
-        attributes.class = cls.trim().slice(0, 160);
-      }
-      const style: Record<string, string> = {
-        color: cs.color,
-        backgroundColor: cs.backgroundColor,
-        fontSize: cs.fontSize,
-        fontWeight: cs.fontWeight,
-        display: cs.display,
-      };
-      if (cs.lineHeight && cs.lineHeight !== "normal") style.lineHeight = cs.lineHeight;
-      if (cs.fontFamily) style.fontFamily = cs.fontFamily.slice(0, 80);
-      if (cs.position && cs.position !== "static") style.position = cs.position;
-      if (cs.display.includes("flex")) {
-        style.flexDirection = cs.flexDirection;
-        if (cs.justifyContent && cs.justifyContent !== "normal") {
-          style.justifyContent = cs.justifyContent;
-        }
-        if (cs.alignItems && cs.alignItems !== "normal") {
-          style.alignItems = cs.alignItems;
-        }
-      }
-      const textLines = new Set<number>();
+      const lines = new Set<number>();
       if (measureText) {
         const range = document.createRange();
-        for (const child of el.childNodes) {
-          if (child.nodeType !== Node.TEXT_NODE || !child.textContent?.trim()) continue;
-          range.selectNodeContents(child);
-          for (const rect of range.getClientRects()) textLines.add(rect.top);
+        for (const node of textNodes) {
+          range.selectNodeContents(node);
+          for (const line of range.getClientRects()) lines.add(line.top);
         }
       }
-      nodes.push({
-        ...(measureText ? { textLines: textLines.size } : {}),
-        id,
-        tag,
-        ...(role ? { role } : {}),
-        text,
-        rect: { x: rx, y: Math.round(rect.y), width: w, height: h },
-        style,
-        ...(parentId ? { parentId } : {}),
-        boxModel: {
-          margin,
-          padding,
-          border,
-          ...(borderRadius ? { borderRadius } : {}),
-          ...(gap ? { gap } : {}),
-        },
-        ...(Object.keys(attributes).length > 0 ? { attributes } : {}),
+      elements.push({
+        ...(measureText ? { textLines: lines.size } : {}),
+        tag: el.tagName.toLowerCase(),
+        role,
+        parent: ancestor && places.get(ancestor),
+        domParent: domParent && domParents.get(domParent),
+        busy: busy.some((region) => region.contains(el)),
+        ownTexts: textNodes.map((node) => node.textContent),
+        shown,
+        names: isInteractive && !textNodes.length && !shown?.trim() ? readNames(el) : null,
+        rect: rect.toJSON(),
+        style: Object.fromEntries(styleNames.map((name) => [name, style[name]])),
+        attributes: Object.fromEntries(
+          attributeNames
+            .filter((name) => el.hasAttribute(name))
+            .map((name) => [name, el.getAttribute(name)]),
+        ),
       });
     }
-    return nodes;
+    return elements;
   }
-  function collectScreenLinks(paths: Set<string>, selector: string) {
-    const asset =
-      /\.(?:json|xml|rss|atom|pdf|zip|svg|png|jpe?g|webp|gif|csv|txt|ico|woff2?|avif|mp[34]|css|m?js)$/i;
-    for (const link of document.querySelectorAll(selector)) {
-      if (
-        !(link instanceof HTMLAnchorElement) ||
-        !link.hasAttribute("href") ||
-        link.hasAttribute("download")
+
+  function readSizes() {
+    return {
+      innerWidth,
+      innerHeight,
+      documentHeight: document.documentElement?.scrollHeight ?? 0,
+      bodyHeight: document.body?.scrollHeight ?? 0,
+    };
+  }
+  async function scrollAndPaint(y: number) {
+    scrollTo(0, y);
+    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+  }
+  /** Every address that the page's anchors open. Rust picks the screens. */
+  function readLinks(...selectors: string[]) {
+    const links = selectors
+      .flatMap((selector) => Array.from(document.querySelectorAll(selector)))
+      .filter(
+        (link): link is HTMLAnchorElement =>
+          link instanceof HTMLAnchorElement &&
+          link.hasAttribute("href") &&
+          !link.hasAttribute("download"),
       )
-        continue;
-      const url = URL.parse(link.href);
-      if (
-        url &&
-        url.protocol === location.protocol &&
-        url.origin === location.origin &&
-        !url.pathname.startsWith("//") &&
-        !asset.test(url.pathname)
-      ) {
-        paths.add(url.pathname + url.search + url.hash);
-      }
-    }
+      .map((link) => link.href);
+    return { location: location.href, links };
   }
+  let disclosures: HTMLElement[] = [];
+  let triggers: HTMLElement[] = [];
+  let overlay: { dialog: HTMLElement; trigger: HTMLElement } | undefined;
 
   function visibleDialogs(): HTMLElement[] {
     const found: HTMLElement[] = [];
@@ -742,30 +581,13 @@ declare var __duiProbe: {
     return found;
   }
 
-  /** Title and slug of an open dialog: its label, its first heading, or `fallback`. */
-  function dialogTitle(dialog: HTMLElement, fallback: string) {
-    let title = (dialog.getAttribute("aria-label") || "").trim();
-    if (!title) {
-      const lby = dialog.getAttribute("aria-labelledby");
-      if (lby) {
-        title = lby
-          .split(/\s+/)
-          .map((id) => document.getElementById(id)?.textContent?.trim() ?? "")
-          .filter(Boolean)
-          .join(" ");
-      }
-    }
-    if (!title) {
-      const heading = dialog.querySelector('h1, h2, h3, h4, [role="heading"]');
-      if (heading) title = (heading.textContent || "").replace(/\s+/g, " ").trim();
-    }
-    title = (title || fallback).slice(0, 80);
-    const slug = title
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, "-")
-      .replace(/^-+|-+$/g, "")
-      .slice(0, 40);
-    return { title, slug };
+  /** What can name an open dialog. */
+  function readName(dialog: HTMLElement) {
+    return {
+      ariaLabel: dialog.getAttribute("aria-label"),
+      labelledBy: labelledBy(dialog),
+      heading: dialog.querySelector('h1, h2, h3, h4, [role="heading"]')?.textContent,
+    };
   }
 
   /**
@@ -1024,32 +846,25 @@ declare var __duiProbe: {
     );
   }
 
-  function isImagePreview(dialog: HTMLElement) {
-    if (
-      !dialog.querySelector("img") ||
-      dialog.querySelector("form, input, select, textarea, a[href], [contenteditable=true]")
-    )
-      return false;
+  /** What a dialog holds besides a picture and the buttons of a viewer. */
+  function readPreview(dialog: HTMLElement) {
     const copy = dialog.cloneNode(true) as HTMLElement;
-    for (const control of copy.querySelectorAll("button, [role], [tabindex]")) {
-      if (control.matches('button, [role="button"]')) {
-        const name =
-          control.getAttribute("aria-label") ||
-          control.getAttribute("title") ||
-          control.textContent ||
-          "";
-        if (
-          !/^(?:close|dismiss|next|prev(?:ious)?)(?: (?:image(?: preview)?|preview|dialog))?$|^[×✕x]$/i.test(
-            name.trim(),
-          )
-        )
-          return false;
-        control.remove();
-      } else if (!control.matches('img, [role="img"], [role="presentation"], [role="none"]'))
-        return false;
-    }
-    for (const decoration of copy.querySelectorAll("svg, script, style")) decoration.remove();
-    return !copy.textContent?.trim();
+    const controls = Array.from(copy.querySelectorAll("button, [role], [tabindex]"), (control) => ({
+      isButton: control.matches('button, [role="button"]'),
+      isDecoration: control.matches('img, [role="img"], [role="presentation"], [role="none"]'),
+      name:
+        control.getAttribute("aria-label") || control.getAttribute("title") || control.textContent,
+    }));
+    for (const el of copy.querySelectorAll('button, [role="button"], svg, script, style'))
+      el.remove();
+    return {
+      hasImage: dialog.querySelector("img") !== null,
+      hasInput:
+        dialog.querySelector("form, input, select, textarea, a[href], [contenteditable=true]") !==
+        null,
+      controls,
+      rest: copy.textContent,
+    };
   }
 
   /** Resolves once the page has loaded (styles, images), its fonts are ready and two frames
@@ -1076,125 +891,93 @@ declare var __duiProbe: {
       Array.from(el.getClientRects()).some((rect) => rect.width > 0 && rect.height > 0)
     );
   }
-  function screenAssertionEvidence(assertion: unknown) {
-    if (!assertion || typeof assertion !== "object") return undefined;
-    const fact = (assertion as { fact?: unknown }).fact;
-    if (!fact || typeof fact !== "object") return undefined;
-    const kind = (fact as { kind?: unknown }).kind;
-    let matched = false;
-    let visible = false;
-    if (kind === "text") {
-      const wanted = normalizedAssertionText(String((fact as { text?: unknown }).text ?? ""));
-      if (wanted) {
-        const walker = document.createTreeWalker(
-          document.body ?? document.documentElement,
-          NodeFilter.SHOW_TEXT,
-        );
-        for (let node = walker.nextNode(); node; node = walker.nextNode()) {
-          if (normalizedAssertionText(node.textContent ?? "") !== wanted) continue;
-          matched = true;
-          const el = node.parentElement;
-          if (el && visiblyRendered(el)) visible = true;
-        }
-      }
-    } else if (kind === "attribute") {
-      const name = String((fact as { name?: unknown }).name ?? "");
-      const value = String((fact as { value?: unknown }).value ?? "");
-      if (name && value) {
-        for (const el of Array.from(document.body?.querySelectorAll(`[${name}]`) ?? [])) {
-          if (el.getAttribute(name) === value) {
-            matched = true;
-            if (visiblyRendered(el)) visible = true;
-          }
-        }
-      }
+  /** Whether the page contains a fact from the source, and whether it is visible. */
+  function findFact(fact?: { kind: string; text?: string; name?: string; value?: string } | null) {
+    if (!fact || typeof fact !== "object") return null;
+    let found: (Element | null)[] = [];
+    if (fact.kind === "text") {
+      const wanted = normalizedAssertionText(String(fact.text ?? ""));
+      const walker = document.createTreeWalker(
+        document.body ?? document.documentElement,
+        NodeFilter.SHOW_TEXT,
+      );
+      for (let node = wanted ? walker.nextNode() : null; node; node = walker.nextNode())
+        if (normalizedAssertionText(node.textContent ?? "") === wanted)
+          found.push(node.parentElement);
+    } else if (fact.kind === "attribute" && fact.name && fact.value) {
+      const { name, value } = fact;
+      found = Array.from(document.body?.querySelectorAll(`[${name}]`) ?? []).filter(
+        (el) => el.getAttribute(name) === String(value),
+      );
     }
-    return { ...(assertion as Record<string, unknown>), matched, visible };
+    return { matched: found.length > 0, visible: found.some((el) => el && visiblyRendered(el)) };
   }
-  async function observe(selector: string, delayed: boolean, assertion?: unknown) {
-    const p = globalThis.__duiProbe;
-    if (delayed) await (p?.waitForSample() ?? new Promise((resolve) => setTimeout(resolve, 40)));
-    if (!p) return null;
-    const selectOptions = Array.from(document.querySelectorAll("select"))
-      .map((sel) => ({
-        current: sel.value,
-        values: Array.from(sel.options)
-          .map((o) => o.value)
-          .filter((v, idx, arr) => arr.indexOf(v) === idx)
-          .slice(0, 6),
-      }))
-      .filter((entry) => entry.values.length > 1);
-    // Regions that change on their own (busy or progress indicators, timers, endlessly
-    // animated spinners) are reported so the settle loop does not wait for them.
-    const busyRoots: Element[] = Array.from(
+  /** The regions that change on their own: progress, timers and endless animations. */
+  function busyRegions() {
+    const regions = Array.from(
       document.querySelectorAll(
         '[aria-busy="true"], [role="progressbar"], [role="timer"], progress, marquee',
       ),
     );
-    for (const animation of document.getAnimations()) {
-      const target = (animation.effect as KeyframeEffect | null)?.target;
+    for (const { playState, effect } of document.getAnimations()) {
+      const target = (effect as KeyframeEffect | null)?.target;
       if (
-        animation.playState === "running" &&
-        animation.effect?.getComputedTiming().iterations === Infinity &&
+        playState === "running" &&
+        effect?.getComputedTiming().iterations === Infinity &&
         target instanceof Element
       )
-        busyRoots.push(target);
+        regions.push(target);
     }
-    const volatile: string[] = [];
-    const renderTree = collectRenderTree(null, false, (el, id) => {
-      if (busyRoots.some((busy) => busy === el || busy.contains(el))) volatile.push(id);
-    });
-    const root = document.querySelector("#root, #app, #__next");
+    return regions;
+  }
+  /** One sample of the screen. */
+  async function observe(
+    selector: string,
+    delayed: boolean,
+    fact?: Parameters<typeof findFact>[0],
+  ) {
+    const p = globalThis.__duiProbe;
+    if (delayed) await (p?.waitForSample() ?? new Promise((resolve) => setTimeout(resolve, 40)));
+    if (!p) return null;
     const navigation = performance.getEntriesByType("navigation")[0] as
       | PerformanceNavigationTiming
       | undefined;
-    const path = location.pathname + location.search + location.hash;
-    const entryRedirect =
-      navigation?.name === location.origin + "/" &&
-      navigation.responseStatus === 200 &&
-      location.pathname !== "/";
-    const canonicalLinks = document.head?.querySelectorAll<HTMLLinkElement>(
-      'link[rel~="canonical" i]',
-    );
-    const declared =
-      canonicalLinks?.length === 1 ? canonicalLinks[0].getAttribute("href")?.trim() : undefined;
-    const canonical = declared ? URL.parse(declared, document.baseURI) : null;
-    const canonicalPath =
-      canonical?.origin === location.origin
-        ? canonical.pathname + canonical.search + canonical.hash
-        : null;
-    const matches = document.querySelectorAll(selector);
-    const screenAssertion = screenAssertionEvidence(assertion);
+    const mount = document.querySelector("#root, #app, #__next");
+    const matches = Array.from(document.querySelectorAll(selector));
     return {
-      // A source-model assertion is exact screen proof: when present, its visibility is the
-      // readiness signal and the generic heuristic selector no longer gates readiness.
-      ready: screenAssertion ? screenAssertion.visible === true : matches.length > 0,
-      selectorVisible: Array.from(matches).some(
+      selectorMatches: matches.length,
+      selectorVisible: matches.some(
         (node) =>
           node.checkVisibility({ visibilityProperty: true, opacityProperty: true }) &&
           Array.from(node.getClientRects()).some((rect) => rect.width > 0 && rect.height > 0),
       ),
-      documentStatus: navigation?.responseStatus || null,
-      canonicalPath,
-      ...(screenAssertion ? { screenAssertion } : {}),
-      ...(root &&
-      !root.firstElementChild &&
-      !root.textContent?.trim() &&
-      !document.body?.innerText.trim()
-        ? { emptyMount: true }
-        : {}),
-      ...(entryRedirect ? { redirectedTo: path, documentOrigin: location.origin } : {}),
+      fact: findFact(fact),
+      navigation: navigation && { name: navigation.name, status: navigation.responseStatus },
+      canonicals: Array.from(
+        document.head?.querySelectorAll('link[rel~="canonical" i]') ?? [],
+        (link) => link.getAttribute("href"),
+      ),
+      baseURI: document.baseURI,
+      origin: location.origin,
+      pathname: location.pathname,
+      path: location.pathname + location.search + location.hash,
+      width: innerWidth,
+      text: document.body?.innerText?.slice(0, 4000),
+      emptyMount:
+        mount !== null &&
+        !mount.firstElementChild &&
+        !mount.textContent?.trim() &&
+        !document.body?.innerText.trim(),
+      selects: Array.from(document.querySelectorAll("select"), (select) => ({
+        current: select.value,
+        values: Array.from(select.options, (option) => option.value),
+      })),
+      elements: readElements(undefined, busyRegions()),
       slots: p.slots,
       instances: p.instances,
-      hits: [...p.hits].sort(),
-      text: document.body?.innerText?.slice(0, 4000),
-      path,
-      width: innerWidth,
-      ...(selectOptions.length > 0 ? { selectOptions } : {}),
-      ...(renderTree.length > 0 ? { renderTree } : {}),
-      ...(volatile.length > 0 ? { volatile } : {}),
-      ...(p.pendingTimers?.() ? { pendingTimers: p.pendingTimers() } : {}),
-      ...(p.overlays?.size ? { overlaySlots: [...p.overlays].sort() } : {}),
+      hits: [...p.hits],
+      overlaySlots: [...(p.overlays ?? [])],
+      pendingTimers: p.pendingTimers?.(),
     };
   }
   function visibleText(selector: string) {
@@ -1330,7 +1113,7 @@ declare var __duiProbe: {
         width: parseFloat(getComputedStyle(el).width),
         height: parseFloat(getComputedStyle(el).height),
       })),
-      renderTree: collectRenderTree(null, true),
+      elements: readElements(undefined, [], true),
     };
   }
   Object.assign(globalThis, {
@@ -1420,164 +1203,88 @@ declare var __duiProbe: {
       apply,
       restore,
       reference,
-      links(selector: string) {
-        const paths = new Set<string>();
-        collectScreenLinks(paths, selector);
-        return [...paths].sort();
-      },
-      async discoverLinks(selector: string) {
-        const paths = new Set<string>();
-        collectScreenLinks(paths, selector);
-        collectScreenLinks(paths, "a[href]");
-
-        // Framework-agnostic WAI-ARIA navigation disclosure expansion:
-        // safely expand collapsed nav accordions/trees (aria-expanded="false") after capture
-        // to uncover submenu <a href> links without relying on any router-specific syntax.
-        const navRoots = document.querySelectorAll('nav, aside, [role="navigation"]');
-        const triggers: HTMLElement[] = [];
-        const seen = new Set<Element>();
-        const destructiveRe =
-          /\b(logout|log out|sign out|delete|remove|reset|destroy)\b|로그아웃|삭제|제거|초기화|탈퇴|退出|删除|移除|重置|ログアウト|削除|リセット/i;
-        for (const root of navRoots) {
-          for (const el of root.querySelectorAll(
-            'button[aria-expanded="false"], [role="button"][aria-expanded="false"], [role="treeitem"][aria-expanded="false"]',
-          )) {
-            if (!(el instanceof HTMLElement) || seen.has(el)) continue;
-            if (el.hasAttribute("disabled") || el.getAttribute("aria-disabled") === "true")
-              continue;
-            if (el.closest("form")) continue;
-            const label = (
-              el.innerText ||
-              el.getAttribute("aria-label") ||
-              el.textContent ||
-              ""
-            ).trim();
-            if (destructiveRe.test(label)) continue;
-            seen.add(el);
-            triggers.push(el);
-            if (triggers.length >= 24) break;
-          }
-          if (triggers.length >= 24) break;
-        }
-        if (triggers.length > 0) {
-          const startHref = location.href;
-          const opened: HTMLElement[] = [];
-          for (const trigger of triggers) {
-            if (!trigger.isConnected || trigger.getAttribute("aria-expanded") !== "false") continue;
-            try {
-              trigger.click();
-              opened.push(trigger);
-            } catch {
-              // Ignore click failures on detached or guarded triggers.
-            }
-            if (location.href !== startHref) {
-              try {
-                history.back();
-              } catch {
-                // Ignore history errors.
-              }
-              break;
-            }
-          }
-          await new Promise((resolve) =>
-            requestAnimationFrame(() => requestAnimationFrame(resolve)),
-          );
-          collectScreenLinks(paths, selector);
-          collectScreenLinks(paths, "a[href]");
-          for (const trigger of opened.reverse()) {
-            if (trigger.isConnected && trigger.getAttribute("aria-expanded") === "true") {
-              try {
-                trigger.click();
-              } catch {
-                // Ignore restore click failures.
-              }
-            }
-          }
-        }
-        return [...paths].sort();
-      },
-      listOverlayTriggers() {
-        const destructiveRe =
-          /\b(logout|log out|sign out|delete|remove|reset|destroy|clear|cancel|close|submit|save|back|next|prev|previous|download|export)\b|로그아웃|삭제|제거|초기화|취소|닫기|저장|탈퇴|다운로드|내보내기|退出|删除|移除|重置|取消|关闭|保存|下载|导出|ログアウト|削除|リセット|キャンセル|閉じる|保存/i;
-        const skipRoles = new Set([
-          "tab",
-          "checkbox",
-          "radio",
-          "switch",
-          "combobox",
-          "menuitem",
-          "option",
-          "treeitem",
-        ]);
-        const triggers: { el: HTMLElement; label: string; scope: "header" | "main" }[] = [];
-        const seen = new Set<Element>();
-        const pushCandidate = (el: Element, explicit: boolean) => {
-          if (triggers.length >= 12 || seen.has(el) || !(el instanceof HTMLElement)) return;
-          if (el.hasAttribute("disabled") || el.getAttribute("aria-disabled") === "true") return;
-          if (el.closest("form")) return;
-          if (el.closest('nav, aside, [role="navigation"]')) return;
-          const role = (el.getAttribute("role") || "").toLowerCase();
-          if (skipRoles.has(role)) return;
-          const popup = (el.getAttribute("aria-haspopup") || "").toLowerCase();
-          if (!explicit && (popup === "menu" || popup === "listbox")) return;
-          if (el instanceof HTMLButtonElement && (el.type || "").toLowerCase() === "submit") return;
-          const rect = el.getBoundingClientRect();
-          if (rect.width < 16 || rect.height < 16) return;
-          const cs = getComputedStyle(el);
-          if (cs.display === "none" || cs.visibility === "hidden" || cs.opacity === "0") return;
-          const label = (
-            el.getAttribute("aria-label") ||
-            el.getAttribute("title") ||
-            el.innerText ||
-            el.textContent ||
-            ""
-          )
-            .replace(/\s+/g, " ")
-            .trim()
-            .slice(0, 60);
-          if (!explicit && (!label || /^\d+$/.test(label) || destructiveRe.test(label))) return;
-          if (explicit && destructiveRe.test(label)) return;
-          const scope: "header" | "main" = el.closest("header") ? "header" : "main";
-          seen.add(el);
-          triggers.push({ el, label: label || "Dialog", scope });
+      links: (selector: string) => readLinks(selector),
+      /** The links, and the closed menus of the navigation that can hide more of them. */
+      navigation(selector: string) {
+        disclosures = Array.from(
+          document.querySelectorAll<HTMLElement>(
+            ':is(nav, aside, [role="navigation"]) :is(button, [role="button"], [role="treeitem"])[aria-expanded="false"]',
+          ),
+        ).filter((el) => el instanceof HTMLElement);
+        return {
+          ...readLinks(selector, "a[href]"),
+          disclosures: disclosures.map((el) => ({
+            blocked:
+              el.hasAttribute("disabled") ||
+              el.getAttribute("aria-disabled") === "true" ||
+              el.closest("form") !== null,
+            shown: el.innerText,
+            ariaLabel: el.getAttribute("aria-label"),
+            text: el.textContent,
+          })),
         };
-
-        // Priority 1: explicit standard HTML / WAI-ARIA dialog & popover triggers
-        for (const el of document.querySelectorAll(
-          'button[aria-haspopup="dialog"], [role="button"][aria-haspopup="dialog"], button[popovertarget], button[commandfor]',
-        )) {
-          pushCandidate(el, true);
+      },
+      /** Opens the chosen menus, reads the links and closes the menus again. */
+      async openNavigation(selector: string, chosen: number[]) {
+        const start = location.href;
+        const opened: HTMLElement[] = [];
+        for (const trigger of chosen.map((index) => disclosures[index]!)) {
+          if (!trigger.isConnected || trigger.getAttribute("aria-expanded") !== "false") continue;
+          trigger.click();
+          opened.push(trigger);
+          if (location.href !== start) {
+            history.back();
+            break;
+          }
         }
-        // Priority 2: safe visible action buttons inside main/header (e.g. Create, Import, Search)
-        for (const el of document.querySelectorAll(
-          'main button, [role="main"] button, header button',
-        )) {
-          pushCandidate(el, false);
-        }
-        (globalThis as Record<string, unknown>).__duiOverlayTriggers = triggers;
-        // The rectangle identifies a shared header trigger across screens (probed once per run).
-        return triggers.map((t, index) => {
-          const r = t.el.getBoundingClientRect();
-          const rect = [r.x, r.y, r.width, r.height].map(Math.round);
-          return { index, label: t.label, scope: t.scope, rect };
+        await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+        const reading = readLinks(selector, "a[href]");
+        for (const trigger of opened.reverse())
+          if (trigger.isConnected && trigger.getAttribute("aria-expanded") === "true")
+            trigger.click();
+        return reading;
+      },
+      /** Every control that might open an overlay, with what Rust needs to choose. */
+      overlayTriggers() {
+        const declared =
+          'button[aria-haspopup="dialog"], [role="button"][aria-haspopup="dialog"], button[popovertarget], button[commandfor]';
+        triggers = Array.from(
+          document.querySelectorAll<HTMLElement>(
+            `${declared}, main button, [role="main"] button, header button`,
+          ),
+        ).filter((el) => el instanceof HTMLElement);
+        return triggers.map((el) => {
+          const { display, visibility, opacity } = getComputedStyle(el);
+          return {
+            declared: el.matches(declared),
+            disabled: el.hasAttribute("disabled") || el.getAttribute("aria-disabled") === "true",
+            inForm: el.closest("form") !== null,
+            inNavigation: el.closest('nav, aside, [role="navigation"]') !== null,
+            inHeader: el.closest("header") !== null,
+            submits: el instanceof HTMLButtonElement && el.type === "submit",
+            role: el.getAttribute("role"),
+            popup: el.getAttribute("aria-haspopup"),
+            ariaLabel: el.getAttribute("aria-label"),
+            title: el.getAttribute("title"),
+            text: el.innerText || el.textContent,
+            rect: el.getBoundingClientRect().toJSON(),
+            display,
+            visibility,
+            opacity,
+          };
         });
       },
-      async openOverlayTrigger(index: number) {
-        const triggers = ((globalThis as Record<string, unknown>).__duiOverlayTriggers ?? []) as {
-          el: HTMLElement;
-          label: string;
-          scope: "header" | "main";
-        }[];
-        const entry = triggers[index];
-        if (!entry || !entry.el.isConnected) return { opened: false };
+      async openOverlay(index: number) {
+        const trigger = triggers[index];
+        if (!trigger?.isConnected) return { opened: false };
 
         const before = new Set(visibleDialogs());
         const startHref = location.href;
         try {
           // A pointer or keyboard user focuses the trigger before activating it; dismissal checks
           // whether focus comes back here.
-          entry.el.focus({ preventScroll: true });
-          entry.el.click();
+          trigger.focus({ preventScroll: true });
+          trigger.click();
         } catch {
           return { opened: false };
         }
@@ -1597,13 +1304,16 @@ declare var __duiProbe: {
           await new Promise((resolve) => setTimeout(resolve, 100));
           return { opened: false };
         }
-        const newlyOpened = visibleDialogs().filter((d) => !before.has(d));
-        if (newlyOpened.length === 0) return { opened: false };
-
-        const dialog = newlyOpened[newlyOpened.length - 1]!;
-        (globalThis as Record<string, unknown>).__duiActiveOverlay = dialog;
-        (globalThis as Record<string, unknown>).__duiOverlayTrigger = entry.el;
-        if (isImagePreview(dialog)) return { opened: true, imagePreview: true };
+        const dialog = visibleDialogs()
+          .filter((d) => !before.has(d))
+          .at(-1);
+        if (!dialog) return { opened: false };
+        overlay = { dialog, trigger };
+        return { opened: true, preview: readPreview(dialog) };
+      },
+      async readOverlay() {
+        const dialog = overlay?.dialog;
+        if (!dialog) return null;
         // Wait for CSS slide-in / fade-in animations on the dialog (e.g. Tailwind duration-500
         // drawers) to finish before measuring renderTree or taking the screenshot.
         try {
@@ -1628,107 +1338,60 @@ declare var __duiProbe: {
           return unchanged >= 2;
         }, 300);
         await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
-        const { title, slug: named } = dialogTitle(dialog, entry.label);
-        const slug = named || `dialog-${index}`;
-        // Scope renderTree to the active dialog/overlay subtree so obscured background page
+        // Read only the active dialog/overlay subtree so obscured background page
         // elements behind the modal backdrop do not generate false overlap findings.
-        const renderTree = collectRenderTree(dialog);
-        return {
-          opened: true,
-          slug,
-          title,
-          triggerLabel: entry.label,
-          scope: entry.scope,
-          renderTree,
-        };
+        return { name: readName(dialog), elements: readElements(dialog) };
       },
       /** After a trusted Escape: did the overlay close, and did focus go back to its trigger? */
       async overlayDismissal() {
-        const active = (globalThis as Record<string, unknown>).__duiActiveOverlay as
-          | HTMLElement
-          | undefined;
-        const trigger = (globalThis as Record<string, unknown>).__duiOverlayTrigger as
-          | HTMLElement
-          | undefined;
-        if (!active) return null;
+        if (!overlay) return null;
+        const { dialog: active, trigger } = overlay;
         // An exit animation can keep the overlay visible briefly; wait up to 320 ms for it.
         const closed = await waitUntil(() => overlayClosed(active), 320);
         if (closed) await new Promise((resolve) => requestAnimationFrame(resolve));
         const focused = document.activeElement;
         return {
           closedByEscape: closed,
-          focusReturned: closed
-            ? Boolean(trigger && focused && (focused === trigger || trigger.contains(focused)))
-            : null,
+          focusReturned: closed ? trigger.contains(focused) : null,
         };
       },
-      /** Elements a keyboard user should reach with Tab, in render-tree coordinates. */
+      /** Every control that Tab might reach. */
       keyboardTargets() {
         const selector =
           'a[href], button, input:not([type="hidden"]), select, textarea, summary, [tabindex], [contenteditable="true"]';
-        return Array.from(document.querySelectorAll<HTMLElement>(selector))
-          .filter((el) => {
-            if (el.matches(":disabled, [inert] *, [aria-hidden='true'], [aria-hidden='true'] *"))
-              return false;
-            if (el.tabIndex < 0) return false;
-            const r = el.getBoundingClientRect();
-            return (
-              r.width > 0 &&
-              r.height > 0 &&
-              el.checkVisibility({ visibilityProperty: true, opacityProperty: true })
-            );
-          })
-          .map((el) => keyboardRecord(el));
+        return Array.from(document.querySelectorAll<HTMLElement>(selector), (el) => ({
+          ...readControl(el),
+          excluded: el.matches(
+            ":disabled, [inert] *, [aria-hidden='true'], [aria-hidden='true'] *",
+          ),
+          tabIndex: el.tabIndex,
+          visible: el.checkVisibility({ visibilityProperty: true, opacityProperty: true }),
+        }));
       },
-      /** The element Tab focused, with whether a focus indicator is painted on it. */
+      /** The focused element and its nearest ancestors, with what paints around them. */
       focusStop() {
         const el = document.activeElement as HTMLElement | null;
         if (!el || el === document.body || el === document.documentElement) return null;
-        const outlined = (node: Element) => {
-          const cs = getComputedStyle(node);
-          return (
-            cs.outlineStyle !== "none" &&
-            (cs.outlineStyle === "auto" || Number.parseFloat(cs.outlineWidth) > 0)
-          );
-        };
-        const ring = getComputedStyle(el).boxShadow !== "none";
-        // A wrapper can draw the indicator with :focus-within (a styled select inside its label).
-        let wrapper: Element | null = el.parentElement;
-        for (let depth = 0; wrapper && depth < 3 && !outlined(wrapper); depth++)
-          wrapper = wrapper.parentElement;
-        const around = Boolean(wrapper && wrapper.matches(":focus-within") && outlined(wrapper));
-        return {
-          ...keyboardRecord(el),
-          focusVisible: outlined(el) || ring || around,
-          indicator: outlined(el)
-            ? "outline"
-            : ring
-              ? "box-shadow"
-              : around
-                ? "outline on a :focus-within wrapper"
-                : "",
-        };
+        const wrappers = [];
+        for (let at = el.parentElement; at && wrappers.length < 4; at = at.parentElement)
+          wrappers.push({ ...readOutline(at), focusWithin: at.matches(":focus-within") });
+        return { ...readControl(el), ...readOutline(el), wrappers };
       },
       resetFocus() {
         (document.activeElement as HTMLElement | null)?.blur?.();
         window.scrollTo(0, 0);
       },
       htmlSnapshot,
-      /** The dialog dui opened from a compiler fact: its title, slug and render tree. */
+      /** The dialog dui opened from a compiler fact. */
       openDialog() {
         const dialog = visibleDialogs().at(-1);
         if (!dialog) return null;
-        const { title, slug } = dialogTitle(dialog, "Dialog");
-        return { title, slug: slug || "dialog", renderTree: collectRenderTree(dialog) };
+        return { name: readName(dialog), elements: readElements(dialog) };
       },
       async closeOverlay() {
-        const open = (globalThis as Record<string, unknown>).__duiActiveOverlay as
-          | HTMLElement
-          | undefined;
-        if (!open || overlayClosed(open)) {
-          (globalThis as Record<string, unknown>).__duiActiveOverlay = undefined;
-          return;
-        }
+        const open = overlay?.dialog;
+        overlay = undefined;
+        if (!open || overlayClosed(open)) return;
         const target = (document.activeElement as HTMLElement | null) ?? document.body;
         try {
           target?.dispatchEvent(
@@ -1751,171 +1414,74 @@ declare var __duiProbe: {
           }
           await waitUntil(() => overlayClosed(open), 220);
         }
-        (globalThis as Record<string, unknown>).__duiActiveOverlay = undefined;
       },
-      auditLocale() {
-        function selectorFor(el: Element): string {
-          const testId = el.getAttribute("data-testid");
-          if (testId) return `[data-testid=${JSON.stringify(testId)}]`;
-          if (el.id) return `#${CSS.escape(el.id)}`;
-          const parts: string[] = [];
-          let cur: Element | null = el;
-          while (cur && cur !== document.body && parts.length < 4) {
-            let part = cur.localName;
-            const parentEl: Element | null = cur.parentElement;
-            if (parentEl) {
-              const siblings = [...parentEl.children].filter((c) => c.localName === cur!.localName);
-              if (siblings.length > 1) {
-                part += `:nth-of-type(${siblings.indexOf(cur) + 1})`;
-              }
-            }
-            parts.unshift(part);
-            cur = parentEl;
-          }
-          return parts.join(" > ");
-        }
-
-        const overflows: {
-          selector: string;
-          text: string;
-          scrollWidth: number;
-          clientWidth: number;
-          scrollHeight: number;
-          clientHeight: number;
-        }[] = [];
-        const seenSelectors = new Set<string>();
-        const runtimeMissingKeys = new Set<string>();
-
-        if (document.body) {
-          for (const el of document.body.querySelectorAll("*")) {
-            if (!(el instanceof HTMLElement)) continue;
-            const missingKey = el.getAttribute("data-dui-missing-key");
-            if (missingKey) runtimeMissingKeys.add(missingKey);
-            if (!el.checkVisibility({ visibilityProperty: true, opacityProperty: true })) continue;
-            const hasDirectText = [...el.childNodes].some(
-              (n) => n.nodeType === Node.TEXT_NODE && (n.textContent ?? "").trim().length > 0,
+      /** Visible text that is larger than its box, and what names its element. */
+      readLocale() {
+        const elements = Array.from(document.body?.querySelectorAll<HTMLElement>("*") ?? []).filter(
+          (el) => el instanceof HTMLElement,
+        );
+        function path(el: Element) {
+          const steps = [];
+          for (let at: Element | null = el; at && at !== document.body && steps.length < 4;) {
+            const name = at.localName;
+            const twins = Array.from(at.parentElement?.children ?? []).filter(
+              (child) => child.localName === name,
             );
-            if (!hasDirectText) continue;
-            const style = getComputedStyle(el);
-            const horiz =
-              style.textOverflow !== "ellipsis" &&
-              el.clientWidth > 0 &&
-              el.scrollWidth > el.clientWidth + 1;
-            const vert =
-              el.clientHeight > 0 &&
-              el.scrollHeight > el.clientHeight + 1 &&
-              (style.overflowY === "hidden" || style.overflowY === "clip");
-            if (horiz || vert) {
-              const selector = selectorFor(el);
-              if (seenSelectors.has(selector)) continue;
-              seenSelectors.add(selector);
-              overflows.push({
-                selector,
-                text: el.innerText.trim().slice(0, 120),
-                scrollWidth: Math.round(el.scrollWidth),
-                clientWidth: Math.round(el.clientWidth),
-                scrollHeight: Math.round(el.scrollHeight),
-                clientHeight: Math.round(el.clientHeight),
-              });
-            }
+            steps.push({ name, twins: twins.length, place: twins.indexOf(at) + 1 });
+            at = at.parentElement;
           }
+          return steps;
         }
-
-        const docStyle = getComputedStyle(document.documentElement);
+        const texts = elements
+          .filter(
+            (el) =>
+              (el.scrollWidth > el.clientWidth || el.scrollHeight > el.clientHeight) &&
+              el.checkVisibility({ visibilityProperty: true, opacityProperty: true }) &&
+              Array.from(el.childNodes).some(
+                (child) => child.nodeType === Node.TEXT_NODE && child.textContent?.trim(),
+              ),
+          )
+          .map((el) => {
+            const { textOverflow, overflowY } = getComputedStyle(el);
+            const { scrollWidth, clientWidth, scrollHeight, clientHeight } = el;
+            return {
+              testId: el.getAttribute("data-testid"),
+              escapedId: CSS.escape(el.id),
+              path: path(el),
+              text: el.innerText,
+              textOverflow,
+              overflowY,
+              scrollWidth,
+              clientWidth,
+              scrollHeight,
+              clientHeight,
+            };
+          });
         return {
-          documentDir: docStyle.direction || "ltr",
-          htmlLang: document.documentElement.lang || null,
-          overflows,
-          runtimeMissingKeys: [...runtimeMissingKeys].sort(),
+          direction: getComputedStyle(document.documentElement).direction,
+          language: document.documentElement.lang,
+          missingKeys: elements
+            .map((el) => el.getAttribute("data-dui-missing-key"))
+            .filter(Boolean),
+          texts,
         };
       },
-      async revealForFullPageCapture(maxHeight: number) {
-        const limit = Math.max(800, Math.round(maxHeight || 12_000));
-        const vpH = Math.max(1, Math.round(window.innerHeight || 800));
-        const measureDocH = () =>
-          Math.ceil(
-            Math.max(
-              vpH,
-              document.documentElement ? document.documentElement.scrollHeight : 0,
-              document.body ? document.body.scrollHeight : 0,
-            ),
-          );
-        const measureShellH = (docH: number) => {
-          let shellH = 0;
-          if (docH <= vpH + 8) {
-            const vpW = Math.max(1, Math.round(window.innerWidth || 0));
-            const candidates = document.querySelectorAll(
-              'main, [role="main"], [data-dui-scroll-root], div, section, ul, ol, article',
-            );
-            for (const el of candidates) {
-              if (!(el instanceof HTMLElement)) continue;
-              const cs = getComputedStyle(el);
-              if (cs.overflowY !== "auto" && cs.overflowY !== "scroll") continue;
-              if (
-                el.clientHeight >= vpH * 0.35 &&
-                el.clientWidth >= vpW * 0.4 &&
-                el.scrollHeight > el.clientHeight + 40
-              ) {
-                const needed = Math.ceil(vpH + (el.scrollHeight - el.clientHeight));
-                if (needed > shellH) shellH = needed;
-              }
-            }
-          }
-          return shellH;
-        };
-
-        const initialDocH = measureDocH();
-        const sweepCeiling = Math.min(initialDocH, limit);
-
-        // Promote lazy images inside the initial document height so full-page captures do not show empty boxes.
-        for (const img of document.querySelectorAll('img[loading="lazy"]')) {
-          if (img instanceof HTMLImageElement) {
-            img.loading = "eager";
-          }
-        }
-
-        let infiniteScrollDetected = false;
-        let growthEvents = 0;
-        let prevDocH = initialDocH;
-        const startScrollY = window.scrollY;
-        const growthThreshold = Math.max(400, Math.round(vpH * 0.6));
-        const burstThreshold = Math.max(1600, vpH * 2);
-
-        if (sweepCeiling > vpH + 8) {
-          const maxScrollY = Math.max(0, sweepCeiling - vpH);
-          const step = Math.max(Math.round(vpH * 0.85), Math.ceil(maxScrollY / 12));
-          for (let stepIdx = 1, y = step; stepIdx <= 12; stepIdx++, y += step) {
-            const targetY = Math.min(y, maxScrollY);
-            window.scrollTo(0, targetY);
-            await new Promise((resolve) =>
-              requestAnimationFrame(() => requestAnimationFrame(resolve)),
-            );
-            await new Promise((resolve) => setTimeout(resolve, 45));
-
-            const curDocH = measureDocH();
-            if (
-              curDocH > prevDocH + Math.max(200, Math.round(vpH * 0.4)) &&
-              curDocH > initialDocH + growthThreshold
-            ) {
-              growthEvents += 1;
-              prevDocH = curDocH;
-            }
-            if (
-              growthEvents >= 2 ||
-              curDocH > initialDocH + burstThreshold ||
-              (initialDocH <= limit && curDocH > limit)
-            ) {
-              infiniteScrollDetected = true;
-              break;
-            }
-            if (targetY >= maxScrollY) break;
-          }
-          window.scrollTo(0, startScrollY);
-          await new Promise((resolve) =>
-            requestAnimationFrame(() => requestAnimationFrame(resolve)),
-          );
-        }
-
+      /** Loads the lazy images and measures the page before the sweep that Rust plans. */
+      startReveal() {
+        const sizes = readSizes();
+        for (const img of document.querySelectorAll<HTMLImageElement>('img[loading="lazy"]'))
+          img.loading = "eager";
+        return { ...sizes, scrollY };
+      },
+      /** Scrolls to a depth and measures the page once its content had time to load. */
+      async visitDepth(y: number) {
+        await scrollAndPaint(y);
+        await new Promise((resolve) => setTimeout(resolve, 45));
+        return readSizes();
+      },
+      returnTo: scrollAndPaint,
+      /** Waits for the images and animations that the sweep started. */
+      async finishReveal() {
         // Wait briefly for eager/lazy images and scroll-reveal animations to settle (strictly bounded).
         try {
           const pendingImgs: Promise<unknown>[] = [];
@@ -1964,23 +1530,19 @@ declare var __duiProbe: {
         }
         await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
 
-        const finalDocH = measureDocH();
-        const shellH = measureShellH(finalDocH);
-        const effectiveDocH = infiniteScrollDetected ? initialDocH : finalDocH;
-        const expandedShell = !infiniteScrollDetected && shellH > effectiveDocH;
-        const captureH = Math.max(vpH, Math.min(expandedShell ? shellH : effectiveDocH, limit));
-        const truncated =
-          infiniteScrollDetected || effectiveDocH > limit || (expandedShell && shellH > limit);
-        return {
-          vpH,
-          docH: effectiveDocH,
-          initialDocH,
-          shellH,
-          captureH,
-          expandedShell,
-          infiniteScrollDetected,
-          truncated,
-        };
+        return readSizes();
+      },
+      /** The containers whose content is taller than their box. */
+      scrollers() {
+        const selector =
+          'main, [role="main"], [data-dui-scroll-root], div, section, ul, ol, article';
+        return Array.from(document.querySelectorAll<HTMLElement>(selector))
+          .filter((el) => el.scrollHeight > el.clientHeight)
+          .map((el) => {
+            const { clientWidth, clientHeight, scrollHeight } = el;
+            const { overflowY } = getComputedStyle(el);
+            return { clientWidth, clientHeight, scrollHeight, overflowY };
+          });
       },
       assertions: (checks: Check[]) => checks.map(check),
     },
