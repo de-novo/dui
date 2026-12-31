@@ -34,6 +34,8 @@ export type Worker = {
   loseFocus(): void;
 };
 
+const isObject = (value: unknown): value is object =>
+  (typeof value === "object" && value !== null) || typeof value === "function";
 const [UNDEFINED, NULL, BOOLEAN, NUMBER, TEXT, OBJECT, HELD, FAILED, OBJECTS, TEXTS, BYTES] = [
   0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10,
 ];
@@ -48,10 +50,15 @@ export class List {
     readonly items: readonly unknown[],
     readonly isText: boolean,
   ) {}
+  #own = true;
+  /** `instanceof` would ask a proxy of the page for its prototype. */
+  static is = (value: unknown): value is List => isObject(value) && #own in value && value.#own;
 }
 
 /** The parts of a `Blob` for Rust. `blob.rs` says what each head has. */
 class Parts {
+  #own = true;
+  static is = (value: unknown): value is Parts => isObject(value) && #own in value && value.#own;
   readonly size: number;
   constructor(readonly all: readonly (readonly [kind: number, own: Uint8Array | number])[]) {
     const sizes = all.map(([, own]) => 5 + (typeof own === "number" ? 0 : own.length));
@@ -209,8 +216,6 @@ export function createDocument(
   const lists = new Map<number, boolean>();
   let thrown: unknown;
 
-  const isObject = (value: unknown): value is object =>
-    (typeof value === "object" && value !== null) || typeof value === "function";
   /** The page still has what it gives. During a collection that decides. */
   function handleIn(value: object) {
     const handle = handles.get(value);
@@ -406,7 +411,7 @@ export function createDocument(
     else if (typeof value === "string") {
       end = putText(value, at);
       [tag, first, second] = [TEXT, at, value.length];
-    } else if (value instanceof List) {
+    } else if (List.is(value)) {
       const { isText } = value;
       for (const item of value.items) {
         end = isText
@@ -414,7 +419,7 @@ export function createDocument(
           : putPair(handleIn(item as object)!, end);
       }
       [tag, first, second] = [isText ? TEXTS : OBJECTS, at, value.items.length];
-    } else if (value instanceof Parts) {
+    } else if (Parts.is(value)) {
       end = at + Math.ceil(value.size / 2);
       if (end > units.length) start(end);
       value.write(new Uint8Array(units.buffer, units.byteOffset + at * 2, value.size));

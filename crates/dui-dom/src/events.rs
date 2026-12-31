@@ -545,13 +545,8 @@ fn hearing(this: u32, id: u32, phase: usize, capture: bool, seen: Seen) -> Answe
             .collect())
     })
 }
-/// What a listener did: whether it stopped the event for the others, and its error.
-struct Heard {
-    stopped: bool,
-    ran: Answer<()>,
-}
-/// Calls one listener. Nothing if an earlier one removed it.
-fn hear(this: u32, id: u32, number: u64) -> Answer<Option<Heard>> {
+/// Calls one listener and answers its error. Nothing if an earlier one removed it.
+fn hear(this: u32, id: u32, number: u64) -> Answer<Option<Answer<()>>> {
     // A handler can have a new function.
     let now = dom(|dom| {
         let all = dom.listeners.get_mut(&this)?;
@@ -586,23 +581,25 @@ fn hear(this: u32, id: u32, number: u64) -> Answer<Option<Heard>> {
         {
             event.canceled |= event.cancelable;
         }
-        let stopped = event.stopped_now;
-        let ran = answer.map(drop);
-        Ok(Some(Heard { stopped, ran }))
+        Ok(Some(answer.map(drop)))
     })
 }
 /// Calls the listeners of one object for one phase.
 fn deliver(this: u32, id: u32, phase: usize, capture: bool, seen: Seen) -> Answer<()> {
     for number in hearing(this, id, phase, capture, seen)? {
-        let Some(heard) = hear(this, id, number)? else {
+        let Some(ran) = hear(this, id, number)? else {
             continue;
         };
-        dom(|dom| dom.event_mut(id).map(|event| event.passive = false))?;
-        match heard.ran {
+        let stopped = dom(|dom| {
+            let event = dom.event_mut(id)?;
+            event.passive = false;
+            Ok::<_, String>(event.stopped_now)
+        })?;
+        match ran {
             Err(error) if error == THROWN => host()?.report(),
             other => other?,
         }
-        if heard.stopped {
+        if stopped {
             break;
         }
     }
@@ -647,7 +644,11 @@ pub fn next_listener() -> Answer<bool> {
         let (target, id, number, capture) = dom(|dom| {
             let own = dom.delivery.as_mut().ok_or("no delivery")?;
             dom.event = own.outer;
-            Ok::<_, String>((own.target, own.event, own.left.next(), own.capture))
+            let (target, id, capture) = (own.target, own.event, own.capture);
+            let number = own.left.next();
+            // The microtasks after the last listener can stop the event too.
+            let stopped = dom.event_mut(id)?.stopped_now;
+            Ok::<_, String>((target, id, number.filter(|_| !stopped), capture))
         })?;
         let Some(number) = number else {
             if !capture {
@@ -662,17 +663,9 @@ pub fn next_listener() -> Answer<bool> {
             continue;
         };
         dom(|dom| dom.event = Some(id));
-        let Some(heard) = hear(target, id, number)? else {
-            continue;
-        };
-        if heard.stopped {
-            dom(|dom| {
-                if let Some(own) = &mut dom.delivery {
-                    own.left = Vec::new().into_iter();
-                }
-            });
+        if let Some(ran) = hear(target, id, number)? {
+            return ran.map(|()| true);
         }
-        return heard.ran.map(|()| true);
     }
 }
 /// True unless a listener canceled the event.

@@ -56,6 +56,13 @@ fn the_host_takes_an_event_to_one_listener_after_the_other() {
     while next_listener() == Ok(true) {}
     end_delivery().expect("the end");
     assert_eq!(calls(), "1502:message 1500:message");
+    // A microtask after the first one stops it for the others.
+    begin_delivery(WINDOW, event).expect("a delivery");
+    assert_eq!(next_listener(), Ok(true));
+    call(event, "stopImmediatePropagation", &[]).expect("a stop");
+    assert_eq!(next_listener(), Ok(false));
+    end_delivery().expect("the end");
+    assert_eq!(calls(), "1502:message");
 }
 
 #[test]
