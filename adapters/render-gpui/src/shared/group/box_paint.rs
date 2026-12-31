@@ -11,18 +11,20 @@ use super::{
 use crate::{
     effects,
     glyph_tone::Tone,
+    paint_order::Styles as _,
     raster,
     raster::{Pixel, Raster},
     shared::{
         border_sides::{border_sides, outline},
         decorated_box::decorated_box,
+        fragment_parts::{inline_clip, inline_part},
         image_paint::fitted_picture,
         images::Image,
         inline_drawing,
         painter::hidden,
         pixel_snapping::FINEST,
         radii::{EllipticalRadii, elliptical_radii, inset},
-        style_values::{Rect, Values, color_value, edges, frame},
+        style_values::{Rect, Values, color_value, edges, frame, keyword},
         text_runs::line_glyphs,
         text_selection::Highlight,
     },
@@ -86,6 +88,46 @@ impl Drawer<'_, '_> {
                 Some((padding, padding_radii)),
                 |pixel, share| raster::over(pixel, ink.map(|value| value * share)),
             );
+        }
+        Some(())
+    }
+
+    /// The backgrounds, borders and shadows of the inline boxes in `parent`, outer ones first,
+    /// as [`SharedPainter::paint_inline_boxes`] paints them.
+    pub(super) fn inline_boxes(
+        &self,
+        out: &mut Raster,
+        parent: &BoxNode,
+        (opacity, base): (f32, f32),
+    ) -> Option<()> {
+        for child in self.painter.inline_boxes(parent) {
+            let opacity = self.painter.opacity(child).unwrap_or(opacity);
+            self.inline_box(out, child, self.alpha(opacity, base))?;
+            self.inline_boxes(out, child, (opacity, base))?;
+        }
+        Some(())
+    }
+
+    /// The decoration of one inline box, line by line: cut where the box goes on in another
+    /// line, unless it is cloned.
+    pub(super) fn inline_box(&self, out: &mut Raster, node: &BoxNode, alpha: f32) -> Option<()> {
+        if alpha <= 0.0 {
+            return Some(());
+        }
+        let clone = keyword(&self.painter.values(node), "boxDecorationBreak") == Some("clone");
+        for (index, fragment) in node.inline_fragments.iter().enumerate() {
+            let (part, visible) = inline_part(node, index, clone);
+            if clone || node.inline_fragments.len() == 1 {
+                self.decoration(out, &part, alpha)?;
+                continue;
+            }
+            let area = self.at(inline_clip(fragment, visible, self.shown(out), out.scale));
+            let Some(mut inside) = sub_raster(out, area) else {
+                continue;
+            };
+            over_into(&mut inside, out, 1.0);
+            self.decoration(&mut inside, &part, alpha)?;
+            clip_into(out, &inside, area, EllipticalRadii::default());
         }
         Some(())
     }
