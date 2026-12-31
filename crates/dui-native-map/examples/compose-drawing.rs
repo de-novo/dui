@@ -141,11 +141,12 @@ fn main() -> Result<()> {
         } else {
             let own = pixels(&out.join(format!("{name}-own.png")))?;
             let replayed = pixels(&out.join(format!("{name}-replayed.png")))?;
-            let count = own
-                .chunks_exact(4)
-                .zip(replayed.chunks_exact(4))
-                .filter(|(a, b)| a != b)
-                .count();
+            let (own, own_tail) = own.as_chunks::<4>();
+            let (replayed, replayed_tail) = replayed.as_chunks::<4>();
+            if !own_tail.is_empty() || !replayed_tail.is_empty() || own.len() != replayed.len() {
+                return Err(format!("{name}: incomplete or mismatched RGBA buffers").into());
+            }
+            let count = own.iter().zip(replayed).filter(|(a, b)| a != b).count();
             println!("{name}: {count} pixels differ");
             count
         };
