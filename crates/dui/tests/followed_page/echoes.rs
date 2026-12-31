@@ -156,7 +156,7 @@ fn a_server_that_speaks_of_each_document_holds_no_screen_back() {
 }
 
 /// How often anybody asked `server` for anything.
-fn all_questions(server: &Server) -> usize {
+pub(super) fn all_questions(server: &Server) -> usize {
     server.asked.lock().expect("asked").values().sum()
 }
 

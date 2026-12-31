@@ -3,29 +3,15 @@
 
 use super::{
     developer_server::{Card, Server, Viewer, is_current},
+    fonts_built_later::{REGULAR, wide_font},
     routes::{OTHERS, open_with, part},
 };
 
 const FONT: &str = "/_astro/fonts/shop.ttf";
-const REGULAR: &[u8] = include_bytes!(
-    "../../../../adapters/render-gpui/fixtures/page-fonts/fonts/DuiTestSans-Regular.ttf"
-);
 const MEASURED: &str = "const ruler = document.querySelector('#ruler');
 const width = Math.round(ruler.getBoundingClientRect().width);
 document.querySelector('main').textContent = `measured ${width} wide`;";
 const RULER: &str = "#ruler{position:absolute;white-space:pre;font:100px \"Shop Sans\",serif}";
-
-/// The same font with letters that are twice as wide: its em square has half of the units.
-fn wide_font() -> Vec<u8> {
-    let mut font = REGULAR.to_vec();
-    let entry = font.windows(4).position(|name| name == b"head");
-    let entry = entry.expect("a head table") + 8;
-    let head = <[u8; 4]>::try_from(&font[entry..entry + 4]).expect("an offset");
-    let units = u32::from_be_bytes(head) as usize + 18;
-    let em = u16::from_be_bytes([font[units], font[units + 1]]);
-    font[units..units + 2].copy_from_slice(&(em / 2).to_be_bytes());
-    font
-}
 
 fn face(sources: &str) -> String {
     format!("@font-face{{font-family:\"Shop Sans\";src:{sources}}}")
