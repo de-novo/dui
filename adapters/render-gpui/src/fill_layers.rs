@@ -601,7 +601,7 @@ mod tests {
 
     #[test]
     fn dot_values_make_a_layer_with_a_circle_in_each_tile() {
-        // The web renderer writes `radial-gradient(circle, C R, transparent R) 0 0 / W H`
+        // The reference page writes `radial-gradient(circle, C R, transparent R) 0 0 / W H`
         // with 1px, black and 8px for the values left out.
         let px = |value: f32| RValue::Length(crate::LengthValue::Px(value));
         assert!(dot_pattern(&BTreeMap::new()).is_none());

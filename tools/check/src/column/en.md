@@ -8,8 +8,7 @@ The inventory is the one of the web column: **{total} cells**, which [`adapters/
 | Proven: dui paints the value as a platform host does | {host_proven} |
 | Different from Chrome's drawing of the reference page, or reported as not drawn (`picture-check-failed`) | {failed} |
 | Not proven: Chrome cannot draw the value (`no-official-renderer-proof`) | {chrome} |
-| Not proven: the web renderer does not draw the value yet (`no-official-renderer-proof`) | {web_not_drawn} |
-| Not proven: the web renderer's own picture of the value is not proven (`no-official-renderer-proof`) | {web_unproven} |
+| Not proven: the reference page's picture of the value differs from Chrome's own drawing (`no-official-renderer-proof`) | {reference_unproven} |
 | Unresolved value, drawn as a placeholder (`placeholder-only`) | {placeholder} |
 | **Total** | **{total}** |
 

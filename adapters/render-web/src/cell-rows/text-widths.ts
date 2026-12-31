@@ -90,46 +90,37 @@ const glyphLine = () => ({
 export function textWidthRows(): Record<string, CellRow> {
   return {
     letterSpacingEdges: {
-      ...row(
-        {
-          value: "trim",
-          contrast: "keep",
-          keywordContrast: { keep: "trim" },
-          scene: spacedBox,
-          css: none,
-        },
-        "construction of a block of the text with an end margin of minus the letter spacing",
-      ),
+      ...row({
+        value: "trim",
+        contrast: "keep",
+        keywordContrast: { keep: "trim" },
+        scene: spacedBox,
+        css: none,
+      }),
       textHtml: (text, values) => trimmedText(text, values),
       ownTextOnly: true,
     },
     glyphAdvanceRounding: {
-      ...row(
-        {
-          value: "device-pixel",
-          contrast: "none",
-          // At one device pixel per px, a whole px rounds as a device pixel does.
-          keywordContrast: { none: "device-pixel", whole: "none" },
-          scene: glyphLine,
-          css: none,
-        },
-        "construction of a span per letter whose letter spacing adds what rounding its advance adds",
-      ),
+      ...row({
+        value: "device-pixel",
+        contrast: "none",
+        // At one device pixel per px, a whole px rounds as a device pixel does.
+        keywordContrast: { none: "device-pixel", whole: "none" },
+        scene: glyphLine,
+        css: none,
+      }),
       textHtml: (text, values) => roundedGlyphs(text, values),
       ownTextOnly: true,
     },
     textWidthRounding: {
-      ...row(
-        {
-          value: "whole",
-          contrast: "none",
-          // At one device pixel per px, a device pixel rounds as a whole px does.
-          keywordContrast: { none: "whole", "device-pixel": "none" },
-          scene: sizedBox,
-          css: none,
-        },
-        "construction of an inline block of the text at its measured width rounded up",
-      ),
+      ...row({
+        value: "whole",
+        contrast: "none",
+        // At one device pixel per px, a device pixel rounds as a whole px does.
+        keywordContrast: { none: "whole", "device-pixel": "none" },
+        scene: sizedBox,
+        css: none,
+      }),
       textHtml: (text, values) => roundedText(text, values),
       ownTextOnly: true,
     },
