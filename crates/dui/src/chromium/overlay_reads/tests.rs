@@ -172,10 +172,10 @@ fn a_picture_with_viewer_buttons_is_only_a_preview() {
 
 #[test]
 fn a_forced_dialog_always_has_a_slug() {
-    assert_eq!(forced_dialog(&mut Value::Null), Value::Null);
-    let mut reading = json!({"name":{"ariaLabel":"설정"},"renderTree":[1]});
+    assert_eq!(forced_dialog(&Value::Null), Value::Null);
+    let reading = json!({"name":{"ariaLabel":"설정"},"elements":[]});
     assert_eq!(
-        forced_dialog(&mut reading),
-        json!({"title":"설정","slug":"dialog","renderTree":[1]})
+        forced_dialog(&reading),
+        json!({"title":"설정","slug":"dialog","renderTree":[]})
     );
 }

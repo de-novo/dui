@@ -5,6 +5,7 @@ use super::{
     connection::Browser,
     keyboard::Key,
     overlay_reads::{self, Trigger},
+    render_tree::render_tree,
 };
 use base64::{Engine, engine::general_purpose::STANDARD};
 use serde_json::{Value, json};
@@ -128,7 +129,7 @@ impl Browser {
 
     /// Reads the open overlay once its entrance and its lazy content have finished.
     fn read_overlay(&mut self, session: &str, trigger: &Trigger) -> Option<Overlay> {
-        let mut reading = self
+        let reading = self
             .evaluate_async(session, "globalThis.__duiRuntime.readOverlay()")
             .ok()
             .filter(Value::is_object)?;
@@ -140,7 +141,7 @@ impl Browser {
             } else {
                 slug
             },
-            render_tree: reading["renderTree"].take(),
+            render_tree: render_tree(&reading).into(),
         })
     }
 

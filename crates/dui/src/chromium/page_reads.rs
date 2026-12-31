@@ -4,7 +4,6 @@
 use regex::Regex;
 use serde_json::{Map, Value, json};
 use std::{
-    cmp::Ordering,
     collections::{BTreeMap, BTreeSet},
     sync::LazyLock,
 };
@@ -62,6 +61,27 @@ pub(super) fn rounded(value: &Value) -> i64 {
     (value.as_f64().unwrap_or_default() + 0.5).floor() as i64
 }
 
+/// Path, query and fragment. An empty query or fragment has no mark, as in `location`.
+pub(super) fn address(url: &Url) -> String {
+    let part = |mark: &str, part: Option<&str>| {
+        part.filter(|part| !part.is_empty())
+            .map_or_else(String::new, |part| format!("{mark}{part}"))
+    };
+    format!(
+        "{}{}{}",
+        url.path(),
+        part("?", url.query()),
+        part("#", url.fragment())
+    )
+}
+
+/// The texts in the order of `Array.sort`, by UTF-16 unit.
+pub(super) fn in_js_order(texts: &[Value]) -> Vec<&str> {
+    let mut texts: Vec<_> = texts.iter().filter_map(Value::as_str).collect();
+    texts.sort_by(|a, b| a.encode_utf16().cmp(b.encode_utf16()));
+    texts
+}
+
 /// The local screens that a page's links open, sorted.
 pub(super) fn screen_paths(reading: &Value) -> Vec<String> {
     let Ok(page) = Url::parse(text(reading, "location")) else {
@@ -83,18 +103,7 @@ pub(super) fn screen_paths(reading: &Value) -> Vec<String> {
             let ending = url.path().rsplit_once('.').map(|(_, ending)| ending);
             !ending.is_some_and(|ending| FILES.iter().any(|file| file.eq_ignore_ascii_case(ending)))
         })
-        .map(|url| {
-            let part = |mark: &str, part: Option<&str>| {
-                part.filter(|part| !part.is_empty())
-                    .map_or_else(String::new, |part| format!("{mark}{part}"))
-            };
-            format!(
-                "{}{}{}",
-                url.path(),
-                part("?", url.query()),
-                part("#", url.fragment())
-            )
-        })
+        .map(|url| address(&url))
         .collect();
     paths.into_iter().collect()
 }
@@ -265,12 +274,7 @@ pub(super) fn locale_audit(reading: &Value) -> Value {
         }
         overflows.push(json!(row));
     }
-    let mut missing: Vec<_> = rows(reading, "missingKeys")
-        .iter()
-        .filter_map(Value::as_str)
-        .collect();
-    let order = |a: &&str, b: &&str| -> Ordering { a.encode_utf16().cmp(b.encode_utf16()) };
-    missing.sort_by(order);
+    let mut missing = in_js_order(rows(reading, "missingKeys"));
     missing.dedup();
     let direction = text(reading, "direction");
     json!({

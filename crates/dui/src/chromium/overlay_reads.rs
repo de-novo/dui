@@ -1,7 +1,10 @@
 //! Decides which controls may be pressed to find an overlay, what an open overlay is called and
 //! whether it only enlarges a picture. The page only reads the DOM.
 
-use super::page_reads::{cut, is_space, one_line, rounded, rows, text};
+use super::{
+    page_reads::{cut, is_space, one_line, rounded, rows, text},
+    render_tree::render_tree,
+};
 use regex::Regex;
 use serde_json::{Value, json};
 use std::sync::LazyLock;
@@ -167,7 +170,7 @@ pub(super) fn is_image_preview(reading: &Value) -> bool {
 }
 
 /// The dialog that a compiler fact opened. `null` when none is open.
-pub(super) fn forced_dialog(reading: &mut Value) -> Value {
+pub(super) fn forced_dialog(reading: &Value) -> Value {
     if !reading.is_object() {
         return Value::Null;
     }
@@ -175,7 +178,7 @@ pub(super) fn forced_dialog(reading: &mut Value) -> Value {
     json!({
         "title": title,
         "slug": if slug.is_empty() { "dialog".to_owned() } else { slug },
-        "renderTree": reading["renderTree"].take(),
+        "renderTree": render_tree(reading),
     })
 }
 
