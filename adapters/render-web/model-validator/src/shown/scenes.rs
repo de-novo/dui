@@ -7,25 +7,25 @@ use super::{Node, Scene, Val, color, css, number, px, trees, word};
 pub fn mapping(property: &str) -> String {
     let own = match property {
         "dotRadius" | "dotColor" | "tileWidth" | "tileHeight" => {
-            "adapter composes the neutral dot pattern as a radial-gradient tile"
+            "reference page composes the neutral dot pattern as a radial-gradient tile"
         }
         "shadowX" | "shadowY" | "shadowBlur" | "shadowSpread" | "shadowColor" => {
-            "adapter composes the five neutral shadow fields into one CSS box-shadow layer when boxShadow is absent"
+            "reference page composes the five neutral shadow fields into one CSS box-shadow layer when boxShadow is absent"
         }
         "direction" => {
-            "adapter maps row/column/row-reverse/column-reverse to flex direction and overlay to a single-cell grid"
+            "reference page maps row/column/row-reverse/column-reverse to flex direction and overlay to a single-cell grid"
         }
         "columnSpan" => {
-            "adapter exposes column spanning on children; span-all fragmentation stays explicitly unresolved"
+            "reference page exposes column spanning on children; span-all fragmentation stays explicitly unresolved"
         }
         "blockEllipsis" => {
-            "adapter draws an ellipsis with the legacy clamp, and a clamp without one with a block size of `maxLines` lines"
+            "reference page draws an ellipsis with the legacy clamp, and a clamp without one with a block size of `maxLines` lines"
         }
         "clipShape" => {
-            "adapter serializes the neutral clip shape back to the CSS clip-path basic shape it means; a multi-shape intersection is reported unsupported instead of drawn unclipped"
+            "reference page serializes the neutral clip shape back to the CSS clip-path basic shape it means; a multi-shape intersection is reported unsupported instead of drawn unclipped"
         }
         "strokeDashArray" => {
-            "adapter serializes the neutral dash pattern as the space-separated CSS stroke-dasharray list it means"
+            "reference page serializes the neutral dash pattern as the space-separated CSS stroke-dasharray list it means"
         }
         _ => {
             return format!(

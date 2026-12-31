@@ -223,7 +223,6 @@ WASM SHA-256 `3a82b4702bfdab7991d6c03bfa9c2b8eeffe29176f74548c42cb31226e480a98`�
 | [`npm run check:column`](../../tools/check/src/column/mod.rs) | 根据 `rules/render/schema.json` 验证 column，检查缺失、重复或多余的单元，并在不绘制的情况下按 Web column 和宿主证明重新计算每一行。 |
 | [`tools/check/src/column/mod.rs`](../../tools/check/src/column/mod.rs) | 生成每个单元的行，并用通俗的话写明原因。 |
 | [`gpui-pictures`](../../tools/check/examples/gpui-pictures/main.rs) | 用 `tools/draw-models` 和经由 Web 渲染器的 Chrome 绘制单元模型并比较图片；`--verdicts` 记录判定。`gpui-pictures cells` 与参考页面比较，并决定 column 的判定。 |
-| [`adapters/render-gpui/fixtures/picture-verdicts.json`](../../adapters/render-gpui/fixtures/picture-verdicts.json) | 经由 Web 渲染器比较时记录的判定。column 不读取该文件。 |
 | [`gpui-pictures platform`](../../tools/check/examples/gpui-pictures/platform/proofs.rs) | 判断平台宿主的图片对 Chrome 无法绘制的值证明了什么（`gpui-pictures platform --proofs`）。 |
 | [`adapters/render-gpui/fixtures/platform-verdicts.json`](../../adapters/render-gpui/fixtures/platform-verdicts.json) | 已提交的平台宿主证明，以及每个宿主的版本和选项。 |
 | [`npm run docs:column`](../../tools/check/src/column/docs.rs) | 在 `gpui-column` 标记之间写入这些文档的生成部分；`--check` 在内容过期时失败。 |

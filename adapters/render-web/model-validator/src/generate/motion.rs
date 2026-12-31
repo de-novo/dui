@@ -124,7 +124,7 @@ pub(super) fn draw(id: &str) -> Result<Value> {
         &actions,
     );
     Ok(
-        json!({"cell":id,"model":model,"spec":spec,"mapping":"adapter implements the motion trigger with Web Animations and fixture-controlled animation time"}),
+        json!({"cell":id,"model":model,"spec":spec,"mapping":"reference page implements the motion trigger with Web Animations and fixture-controlled animation time"}),
     )
 }
 

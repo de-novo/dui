@@ -301,7 +301,6 @@ Every viewer draws a screen through one library API, [`card.rs`](../../adapters/
 | [`npm run check:column`](../../tools/check/src/column/mod.rs) | Validates the column against `rules/render/schema.json`, checks for missing, duplicate, or extra cells, and recomputes every row from the web column and the hosts' proofs without drawing. |
 | [`tools/check/src/column/mod.rs`](../../tools/check/src/column/mod.rs) | The row of each cell, with its reason in plain words. |
 | [`gpui-pictures`](../../tools/check/examples/gpui-pictures/main.rs) | Draws the cell models with `tools/draw-models` and with Chrome through the web renderer and compares the pictures; `--verdicts` records them. `gpui-pictures cells` compares with the reference pages and decides the columns. |
-| [`adapters/render-gpui/fixtures/picture-verdicts.json`](../../adapters/render-gpui/fixtures/picture-verdicts.json) | The recorded verdicts of the comparison through the web renderer. The columns do not read them. |
 | [`gpui-pictures platform`](../../tools/check/examples/gpui-pictures/platform/proofs.rs) | What the platform hosts' pictures prove of the values Chrome cannot draw (`--proofs`). |
 | [`adapters/render-gpui/fixtures/platform-verdicts.json`](../../adapters/render-gpui/fixtures/platform-verdicts.json) | The committed proofs of the platform hosts, with each host's version and options. |
 | [`npm run docs:column`](../../tools/check/src/column/docs.rs) | Writes the generated parts of these documents between their `gpui-column` markers; `--check` fails when they are stale. |

@@ -34,8 +34,6 @@ A PNG file by itself is not proof. The command of `gpui-pictures cells` is the p
 ```sh
 npm --prefix adapters/render-web run generate
 npm --prefix adapters/render-web run check:fixtures
-npm --prefix adapters/render-web run check
-npm --prefix adapters/render-web run check:cell -- style.width=length:px
 ```
 
 The comparison that writes the verdicts runs from the repository root. Set `DUI_CHROME` to name the browser.

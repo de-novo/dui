@@ -34,8 +34,6 @@ PNG 파일만으로는 증명이 아니다. `gpui-pictures cells` 명령이 증�
 ```sh
 npm --prefix adapters/render-web run generate
 npm --prefix adapters/render-web run check:fixtures
-npm --prefix adapters/render-web run check
-npm --prefix adapters/render-web run check:cell -- style.width=length:px
 ```
 
 판정을 쓰는 비교는 저장소 루트에서 실행한다. 브라우저는 `DUI_CHROME`으로 지정한다.

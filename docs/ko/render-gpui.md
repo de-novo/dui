@@ -223,7 +223,6 @@ Chrome과의 비교에서 실패한 셀이 가장 많은 속성:
 | [`npm run check:column`](../../tools/check/src/column/mod.rs) | column을 `rules/render/schema.json`에 대해 검증하고 누락, 중복, extra cell을 검사하며, 그리지 않고 모든 행을 웹 column과 호스트 증명에서 다시 계산합니다. |
 | [`tools/check/src/column/mod.rs`](../../tools/check/src/column/mod.rs) | 각 셀의 행과 그 이유를 쉬운 말로 만듭니다. |
 | [`gpui-pictures`](../../tools/check/examples/gpui-pictures/main.rs) | 셀 모델을 `tools/draw-models`와 웹 렌더러를 거친 Chrome으로 그려 그림을 비교합니다. `--verdicts`가 판정을 기록합니다. `gpui-pictures cells`는 참조 페이지와 비교하며 column의 판정을 정합니다. |
-| [`adapters/render-gpui/fixtures/picture-verdicts.json`](../../adapters/render-gpui/fixtures/picture-verdicts.json) | 웹 렌더러를 거친 비교에서 기록한 판정입니다. column은 이 파일을 읽지 않습니다. |
 | [`gpui-pictures platform`](../../tools/check/examples/gpui-pictures/platform/proofs.rs) | Chrome이 그릴 수 없는 값을 플랫폼 호스트의 그림이 증명하는지 정합니다(`--proofs`). |
 | [`adapters/render-gpui/fixtures/platform-verdicts.json`](../../adapters/render-gpui/fixtures/platform-verdicts.json) | 커밋된 플랫폼 호스트 증명과 각 호스트의 버전 및 옵션입니다. |
 | [`npm run docs:column`](../../tools/check/src/column/docs.rs) | 이 문서의 생성 부분을 `gpui-column` 표시 사이에 씁니다. `--check`는 오래된 부분이 있으면 실패합니다. |

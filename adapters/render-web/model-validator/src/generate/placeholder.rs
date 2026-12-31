@@ -145,7 +145,7 @@ pub(super) fn draw(cell: &Value) -> Result<Value> {
     let (value, mapping) = if cell["value"]["kind"] == "unresolved" {
         (
             unresolved(property, &cell["value"])?,
-            "adapter draws an explicit labelled unresolved placeholder",
+            "reference page draws an explicit labelled unresolved placeholder",
         )
     } else {
         (
@@ -153,7 +153,7 @@ pub(super) fn draw(cell: &Value) -> Result<Value> {
                 value: 30.,
                 unit: LengthUnit::Percent,
             },
-            "adapter reports a percentage the property has no base for and draws a labelled placeholder",
+            "reference page reports a percentage the property has no base for and draws a labelled placeholder",
         )
     };
     let model = scene(property, decl(property, value));
