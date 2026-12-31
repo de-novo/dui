@@ -690,6 +690,18 @@ declare var __duiProbe: {
     }
     return nodes;
   }
+  function readSizes() {
+    return {
+      innerWidth,
+      innerHeight,
+      documentHeight: document.documentElement?.scrollHeight ?? 0,
+      bodyHeight: document.body?.scrollHeight ?? 0,
+    };
+  }
+  async function scrollAndPaint(y: number) {
+    scrollTo(0, y);
+    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+  }
   /** Every address that the page's anchors open. Rust picks the screens. */
   function readLinks(...selectors: string[]) {
     const links = selectors
@@ -1731,93 +1743,22 @@ declare var __duiProbe: {
           texts,
         };
       },
-      async revealForFullPageCapture(maxHeight: number) {
-        const limit = Math.max(800, Math.round(maxHeight || 12_000));
-        const vpH = Math.max(1, Math.round(window.innerHeight || 800));
-        const measureDocH = () =>
-          Math.ceil(
-            Math.max(
-              vpH,
-              document.documentElement ? document.documentElement.scrollHeight : 0,
-              document.body ? document.body.scrollHeight : 0,
-            ),
-          );
-        const measureShellH = (docH: number) => {
-          let shellH = 0;
-          if (docH <= vpH + 8) {
-            const vpW = Math.max(1, Math.round(window.innerWidth || 0));
-            const candidates = document.querySelectorAll(
-              'main, [role="main"], [data-dui-scroll-root], div, section, ul, ol, article',
-            );
-            for (const el of candidates) {
-              if (!(el instanceof HTMLElement)) continue;
-              const cs = getComputedStyle(el);
-              if (cs.overflowY !== "auto" && cs.overflowY !== "scroll") continue;
-              if (
-                el.clientHeight >= vpH * 0.35 &&
-                el.clientWidth >= vpW * 0.4 &&
-                el.scrollHeight > el.clientHeight + 40
-              ) {
-                const needed = Math.ceil(vpH + (el.scrollHeight - el.clientHeight));
-                if (needed > shellH) shellH = needed;
-              }
-            }
-          }
-          return shellH;
-        };
-
-        const initialDocH = measureDocH();
-        const sweepCeiling = Math.min(initialDocH, limit);
-
-        // Promote lazy images inside the initial document height so full-page captures do not show empty boxes.
-        for (const img of document.querySelectorAll('img[loading="lazy"]')) {
-          if (img instanceof HTMLImageElement) {
-            img.loading = "eager";
-          }
-        }
-
-        let infiniteScrollDetected = false;
-        let growthEvents = 0;
-        let prevDocH = initialDocH;
-        const startScrollY = window.scrollY;
-        const growthThreshold = Math.max(400, Math.round(vpH * 0.6));
-        const burstThreshold = Math.max(1600, vpH * 2);
-
-        if (sweepCeiling > vpH + 8) {
-          const maxScrollY = Math.max(0, sweepCeiling - vpH);
-          const step = Math.max(Math.round(vpH * 0.85), Math.ceil(maxScrollY / 12));
-          for (let stepIdx = 1, y = step; stepIdx <= 12; stepIdx++, y += step) {
-            const targetY = Math.min(y, maxScrollY);
-            window.scrollTo(0, targetY);
-            await new Promise((resolve) =>
-              requestAnimationFrame(() => requestAnimationFrame(resolve)),
-            );
-            await new Promise((resolve) => setTimeout(resolve, 45));
-
-            const curDocH = measureDocH();
-            if (
-              curDocH > prevDocH + Math.max(200, Math.round(vpH * 0.4)) &&
-              curDocH > initialDocH + growthThreshold
-            ) {
-              growthEvents += 1;
-              prevDocH = curDocH;
-            }
-            if (
-              growthEvents >= 2 ||
-              curDocH > initialDocH + burstThreshold ||
-              (initialDocH <= limit && curDocH > limit)
-            ) {
-              infiniteScrollDetected = true;
-              break;
-            }
-            if (targetY >= maxScrollY) break;
-          }
-          window.scrollTo(0, startScrollY);
-          await new Promise((resolve) =>
-            requestAnimationFrame(() => requestAnimationFrame(resolve)),
-          );
-        }
-
+      /** Loads the lazy images and measures the page before the sweep that Rust plans. */
+      startReveal() {
+        const sizes = readSizes();
+        for (const img of document.querySelectorAll<HTMLImageElement>('img[loading="lazy"]'))
+          img.loading = "eager";
+        return { ...sizes, scrollY };
+      },
+      /** Scrolls to a depth and measures the page once its content had time to load. */
+      async visitDepth(y: number) {
+        await scrollAndPaint(y);
+        await new Promise((resolve) => setTimeout(resolve, 45));
+        return readSizes();
+      },
+      returnTo: scrollAndPaint,
+      /** Waits for the images and animations that the sweep started. */
+      async finishReveal() {
         // Wait briefly for eager/lazy images and scroll-reveal animations to settle (strictly bounded).
         try {
           const pendingImgs: Promise<unknown>[] = [];
@@ -1866,23 +1807,19 @@ declare var __duiProbe: {
         }
         await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
 
-        const finalDocH = measureDocH();
-        const shellH = measureShellH(finalDocH);
-        const effectiveDocH = infiniteScrollDetected ? initialDocH : finalDocH;
-        const expandedShell = !infiniteScrollDetected && shellH > effectiveDocH;
-        const captureH = Math.max(vpH, Math.min(expandedShell ? shellH : effectiveDocH, limit));
-        const truncated =
-          infiniteScrollDetected || effectiveDocH > limit || (expandedShell && shellH > limit);
-        return {
-          vpH,
-          docH: effectiveDocH,
-          initialDocH,
-          shellH,
-          captureH,
-          expandedShell,
-          infiniteScrollDetected,
-          truncated,
-        };
+        return readSizes();
+      },
+      /** The containers whose content is taller than their box. */
+      scrollers() {
+        const selector =
+          'main, [role="main"], [data-dui-scroll-root], div, section, ul, ol, article';
+        return Array.from(document.querySelectorAll<HTMLElement>(selector))
+          .filter((el) => el.scrollHeight > el.clientHeight)
+          .map((el) => {
+            const { clientWidth, clientHeight, scrollHeight } = el;
+            const { overflowY } = getComputedStyle(el);
+            return { clientWidth, clientHeight, scrollHeight, overflowY };
+          });
       },
       assertions: (checks: Check[]) => checks.map(check),
     },
