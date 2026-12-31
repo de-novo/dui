@@ -1,4 +1,4 @@
-//! Row inputs from src/cell-rows/{boxes,motion,depth,vector,edges}.ts. Each named scene holds the children
+//! Each table pairs style properties with named scenes. Each scene holds the children
 //! of the common stage, before adding the parent, contrast or tested declaration.
 use super::fixture::{
     color, keyword, location, model, px, region_equal, source, stage, standard_spec, text,
@@ -16,6 +16,10 @@ static BOXES: LazyLock<Value> =
 static MOTION: LazyLock<Value> =
     LazyLock::new(|| serde_json::from_str(include_str!("motion.json")).expect("motion row inputs"));
 
+// The fallback scene fits below and to the right only after flipping both axes.
+// The order scene fits to the left first, but has the most height below.
+static ANCHOR: LazyLock<Value> =
+    LazyLock::new(|| serde_json::from_str(include_str!("anchor.json")).expect("anchor row inputs"));
 static DEPTH: LazyLock<Value> =
     LazyLock::new(|| serde_json::from_str(include_str!("depth.json")).expect("depth row inputs"));
 #[path = "vector.rs"]
@@ -27,7 +31,7 @@ mod edges;
 static EDGES: LazyLock<Value> =
     LazyLock::new(|| serde_json::from_str(include_str!("edges.json")).expect("edge row inputs"));
 fn table(p: &str) -> Option<&'static Value> {
-    [&*BOXES, &*MOTION, &*DEPTH, &*VECTOR, &*EDGES]
+    [&*BOXES, &*MOTION, &*DEPTH, &*VECTOR, &*EDGES, &*ANCHOR]
         .into_iter()
         .find(|table| table["rows"].get(p).is_some())
 }
@@ -214,7 +218,9 @@ impl Scene<'_> {
         }
         let mut declarations = vec![];
         for (p, v) in pairs {
-            if EDGES["rows"].get(p).is_some() {
+            if let Some(row) = ANCHOR["rows"].get(p) {
+                declarations.push(format!("{}: {}", word(&row["css"]), css(v)?));
+            } else if EDGES["rows"].get(p).is_some() {
                 if p == "edgeCutoutEdge" {
                     edges::write(&values, &mut declarations)?;
                 }
