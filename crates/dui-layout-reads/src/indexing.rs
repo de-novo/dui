@@ -302,6 +302,7 @@ pub(super) fn measurement_context<'a>(
         boxes: BTreeMap::new(),
         box_parents: BTreeMap::new(),
         text_fits: Default::default(),
+        contained_texts: Default::default(),
         facts,
         estimated_advances_only,
         marker_content_possible: proofs.marker_content_possible,

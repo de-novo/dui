@@ -29,14 +29,16 @@
 //! answers zeros as Chrome does. Values derived from a proven box carry further proof
 //! requirements: `offsetLeft`/`offsetTop` need a proven `offsetParent`, and `scrollWidth`/
 //! `scrollHeight` need proven contributing boxes and no exposed text, because text
-//! advances come from an approximate measurer and decide exactly the overflow such reads
-//! test.
+//! advances can come from an approximate measurer and decide exactly the overflow such
+//! reads test. Text whose advances come from the page's own fonts adds nothing when every
+//! line, with the content area of its font, is inside its proven box.
 
 mod aligned_contents;
 mod ancestry;
 mod animation;
 mod answers;
 mod box_proof;
+mod contained_text;
 mod containing_blocks;
 mod context;
 mod controls;
@@ -141,6 +143,7 @@ pub(crate) fn measurement_boxes(
             read_targets,
         },
         |_, _, _| false,
+        |_| None,
     );
     (boxes, unresolved)
 }

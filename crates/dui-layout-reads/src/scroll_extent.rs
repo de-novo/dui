@@ -93,7 +93,7 @@ impl<'a> Context<'a> {
                     *bottom = bottom.map(|end| end.max(node.y + node.height));
                     continue;
                 }
-                if has_text {
+                if has_text && !self.contained_texts.contains(&child) {
                     return None;
                 }
             }

@@ -308,6 +308,8 @@ pub(super) fn measurement_feedback(
         .into_iter()
         .map(|(id, rect)| (id, rect.map(read_visual)))
         .collect();
+    let estimated_advances_only = measurer.estimated_advances_only();
+    let fonts = std::cell::RefCell::new(&mut measurer);
     let (mut boxes, mut unresolved, invariance) =
         dui_layout_reads::measurement_boxes_with_invariance(
             index,
@@ -315,7 +317,7 @@ pub(super) fn measurement_feedback(
                 tree,
                 facts,
                 visuals: &visuals,
-                estimated_advances_only: measurer.estimated_advances_only(),
+                estimated_advances_only,
                 cascade,
                 empty_cascade_complete: viewport.empty_cascade_complete,
                 read_targets: &reads["reads"]
@@ -325,7 +327,8 @@ pub(super) fn measurement_feedback(
                     .filter_map(unknown_read_target)
                     .collect(),
             },
-            |text, node, slack| measurer.proves_wrapped_text(text, node, slack),
+            |text, node, slack| fonts.borrow_mut().proves_wrapped_text(text, node, slack),
+            |line| fonts.borrow_mut().proven_content_area(line),
         );
     if let Some(initial) = initial_translations.filter(|t| t != &settled_translations) {
         add_initial_visuals(&mut boxes, &xpaths, page.visual_rects(&initial));

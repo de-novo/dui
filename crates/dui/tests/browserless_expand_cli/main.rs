@@ -80,6 +80,7 @@ mod runtime_fixture;
 mod runtime_stylesheets;
 mod screen_openings;
 mod scrollbar_evidence;
+mod scrolled_text;
 mod scrollports;
 mod served_documents;
 mod server_rendering;

@@ -214,6 +214,27 @@ impl<'a, 's> ArchiveText<'a, 's> {
             })
     }
 
+    /// The ascent and the descent of the first font of a laid out line, in the whole pixels of
+    /// its content area. Nothing when the page's own fonts do not give the width of the line.
+    pub(crate) fn proven_content_area(
+        &mut self,
+        line: &dui_layout::TextLineFragment,
+    ) -> Option<(f64, f64)> {
+        let measured = self.local(&line.text, &line.style, None).ok()?;
+        if (measured.width - line.width).abs() > 1e-3 {
+            return None;
+        }
+        let font = &line.style.font;
+        let asked = self.asked(&line.style).ok()?;
+        match self.first_available_vertical(&font.family, asked, &font.variation_axes) {
+            FirstAvailableVertical::Metrics { metrics, .. } => {
+                let area = Self::scaled_vertical(metrics, font.size.max(0.0));
+                Some((area.ascent, area.descent))
+            }
+            FirstAvailableVertical::Unknown(_) | FirstAvailableVertical::Deterministic => None,
+        }
+    }
+
     pub(crate) fn into_texts(self) -> PageTexts {
         self.found
     }

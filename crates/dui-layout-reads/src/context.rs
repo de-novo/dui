@@ -26,6 +26,8 @@ pub(super) struct Context<'a> {
     pub(super) box_parents: BTreeMap<String, String>,
     // Populated on the first emergency-wrap check, after the tree has been indexed.
     pub(super) text_fits: std::cell::OnceCell<BTreeMap<&'a str, bool>>,
+    /// Elements whose text is known to stay inside their own box.
+    pub(super) contained_texts: BTreeSet<String>,
     pub(super) facts: &'a LayoutFacts,
     pub(super) estimated_advances_only: bool,
     pub(super) marker_content_possible: bool,

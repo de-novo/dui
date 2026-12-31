@@ -12,7 +12,7 @@ use super::{
     visibility::visibility_evidence,
 };
 use dui_core::source_model as sm;
-use dui_layout::{BoxNode, BoxTree, LayoutFacts};
+use dui_layout::{BoxNode, BoxTree, LayoutFacts, TextLineFragment};
 use serde_json::{Map, Value, json};
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -33,11 +33,13 @@ pub struct MeasurementInputs<'a> {
 
 /// Measurement boxes keyed by settled xpath, the elements without a full answer with their
 /// reasons, and layout-equivalence invariance evidence for live observer snapshot reuse
-/// (#1203). `verify` states whether a wrapped text keeps its lines in a box.
+/// (#1203). `verify` states whether a wrapped text keeps its lines in a box. `content_area`
+/// gives the ascent and the descent of the first font of a line whose width is no estimate.
 pub fn measurement_boxes_with_invariance(
     index: MeasurementElements<'_>,
     inputs: &MeasurementInputs<'_>,
     verify: impl FnMut(&str, &BoxNode, bool) -> bool,
+    content_area: impl FnMut(&TextLineFragment) -> Option<(f64, f64)>,
 ) -> (Map<String, Value>, Vec<Value>, Value) {
     let mut ctx = measurement_context(
         index,
@@ -46,6 +48,7 @@ pub fn measurement_boxes_with_invariance(
         inputs.estimated_advances_only,
         inputs.cascade,
     );
+    ctx.find_contained_texts(content_area);
     let flow_boxes = ctx.verify_scroll_flows();
     let ids = ctx
         .elements

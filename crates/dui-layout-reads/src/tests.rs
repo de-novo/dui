@@ -7,6 +7,7 @@ use serde_json::Value;
 use std::collections::{BTreeMap, BTreeSet};
 
 mod animation_reads;
+mod contained_text;
 mod inline_blocks;
 mod moved_wrappers;
 mod page_overflow;
@@ -154,6 +155,7 @@ pub(super) fn dependency_context<'a>(root: &'a sm::Node, facts: &'a LayoutFacts)
         boxes: BTreeMap::new(),
         box_parents: BTreeMap::new(),
         text_fits: Default::default(),
+        contained_texts: Default::default(),
         facts,
         estimated_advances_only: true,
         marker_content_possible: false,
