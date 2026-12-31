@@ -1,121 +1,100 @@
-export W=$HOME/work R=$PWD A=2828051d30ff258a1917a4ef87605af05df85609 B=04e8b3f7727c51921d65f952116eab50e7069fc5 app=memos repo=https://github.com/usememos/memos.git pin=953676f08144512d293696ce1828a09d568a6a61
-cat >"$OUT/routes" <<'END'
-/
-/auth
-/explore
-/auth/signup
-/about
-/attachments
-/inbox
-/archived
-/calendar
-/calendar/2026/12
-/map
-/views
-/setting
-/u/one
-/auth/callback
-/memos/one
-/memos/shares/one
-/spaces/one
-/spaces/one/calendar
-/spaces/one/attachments
-/spaces/one/map
-/403
-/404
-END
-set -eu
-export NEXT_TELEMETRY_DISABLED=1 CARGO_PROFILE_DEV_DEBUG=0 CARGO_INCREMENTAL=0 npm_config_fund=false npm_config_audit=false
-mkdir -p "$W"
-sudo apt-get install -y mesa-vulkan-drivers >/dev/null
-for rev in before after;do
-if [ "$rev" = before ];then git checkout --detach "$B";else git checkout --detach "$A";fi
+set -eo pipefail
+export DUI_CHROMIUM="$(command -v google-chrome)" DUI_GATES_OUT="$OUT/gates"
+test -x "$DUI_CHROMIUM"
+command -v ffmpeg || sudo apt-get install -y ffmpeg
+(
+  sed -n '/^        rustup target add/,/test "$(\.\/trunk --version)/p' .github/actions/setup-trunk/action.yml | sed 's/^        //' > "$RUNNER_TEMP/setup.sh"
+  source "$RUNNER_TEMP/setup.sh"
+  cp trunk "$RUNNER_TEMP/trunk"
+)
+export PATH="$RUNNER_TEMP:$PATH"
+trunk --version
+cargo run --locked -p dui-check -- gpui-web-build --viewer
+wc -c adapters/render-gpui/target/web/*.wasm
+gzip -9nc adapters/render-gpui/target/web/*.wasm | wc -c
 cargo build --locked -p dui
-cp target/debug/dui "$W/$rev"
-done
-git init -q "$W/app"
-git -C "$W/app" fetch --depth=1 "$repo" "$pin"
-git -C "$W/app" checkout -q FETCH_HEAD
-cd "$W/app"
-if [ "$app" = memos ];then cd web;fi
-export PATH="$PWD/node_modules/.bin:$PATH"
-case "$app" in
-next-shadcn-admin) npm ci;;
-shadcn-vue-admin) npx -y pnpm@11.28.11 install --frozen-lockfile;;
-memos) npx -y pnpm@11.0.1 install --frozen-lockfile;;
-*) npx -y pnpm@10.33.2 install --frozen-lockfile;;
-esac
-case "$app" in
-next-shadcn-admin|shadcn-store)
-next build
-mkdir -p dist/_next
-cp -a .next/static dist/_next/
-cp -a public/. dist/
-(cd .next/server/app;find . -name '*.html' -print0 | tar --null -T - -cf -) | tar xf - -C dist;;
-*) vite build;;
-esac
-export dist="$PWD/dist"
-"$W/before" map "$dist" >"$OUT/map" || test -s "$OUT/map"
-export model="$(jq -er .output "$OUT/map")/source-model.json"
-# The static dist map sees the entry HTML only. Supply the pinned route inventory
-# as screen inputs to the same document, leaving the built files untouched.
-jq --rawfile paths "$OUT/routes" '.screens[0] as $s | .screens = [($paths|split("\n")[]|select(length>0)) as $path | $s + {route:$path,id:("route:"+$path),name:$path}] | .screens |= sort_by(.id)' "$model" >"$(dirname "$model")/pinned.json"
-export model="$(dirname "$model")/pinned.json"
-jq -r '.screens[]|[.component,.id]|@tsv' "$model" >"$OUT/screens"
-head -6 "$OUT/screens"
-cd "$W"
-for t in before after control;do mkdir "$t-cards";done
-ex(){
- n=$1 route=$2 width=$3 height=$4
- html=index.html
- if [ "$app" = next-shadcn-admin ] || [ "$app" = shadcn-store ];then
- if [ "$route" != / ];then html="${route#/}.html";fi;fi
- c=$(awk -v name="$html#document" '$1==name {print $1;exit}' "$OUT/screens")
- [ -n "$c" ] || c=$(head -1 "$OUT/screens"|cut -f1)
- for tag in before after control;do
- bin=$tag;[ "$tag" != control ] || bin=before
- base="$W/$tag-cards/$n-$width"
- HOME="$base-home" timeout 140 "$W/$bin" expand "$model" --component "$c" --execute --execute-route "$route" --execute-root "$dist" --execute-html "$dist/$html" --width "$width" --height "$height" --out "$base.json" >"$base.report" 2>"$base.errors" || { echo "$route $tag failed";head -c 500 "$base.report"; }
- done
+npm ci --prefix adapters/render-gpui/fixtures/workspace
+npm run build --prefix adapters/render-gpui/fixtures/workspace
+g=crates/dui/src/chromium/replay_reference/viewer/gates
+cat > "$RUNNER_TEMP/pinch.rs" <<'RS'
+        let start=self.wait("pinch map",|s|s["zoom"].is_number())?["zoom"].as_f64().ok_or("zoom")?;
+        self.page.call("Emulation.setTouchEmulationEnabled",json!({"enabled":true,"maxTouchPoints":5}))?;
+        let x=f64::from(self.width)/2.;
+        let y=f64::from(self.height)/2.;
+        for (kind,d) in [("touchStart",30.),("touchMove",45.),("touchMove",60.)]{
+            self.page.call("Input.dispatchTouchEvent",json!({"type":kind,"touchPoints":[{"x":x-d,"y":y,"id":1},{"x":x+d,"y":y,"id":2}]}))?;
+            thread::sleep(Duration::from_millis(100));
+        }
+        self.page.call("Input.dispatchTouchEvent",json!({"type":"touchEnd","touchPoints":[]}))?;
+        let end=self.wait("two finger zoom",|s|s["zoom"].as_f64().is_some_and(|z|z>start*1.1))?;
+        result["pinch"]=json!([start,end["zoom"]]);
+        self.page.call("Emulation.setTouchEmulationEnabled",json!({"enabled":false}))?;
+        assert_eq!(controls::attr(self.page,"#status","aria-live")?.as_deref(),Some("polite"));
+        assert_eq!(controls::attr(self.page,"#status","role")?.as_deref(),Some("status"));
+        result["aria"]=controls::value(self.page,"#status","textContent")?;
+        assert!(result["aria"].as_str().is_some_and(|s|s.contains("screens")));
+RS
+cat > "$RUNNER_TEMP/reopen.rs" <<'RS'
+        self.select_thread(&added,id)?;
+        self.page.click("#resolve",0)?;
+        self.wait("reopened comment",|s|find(s,"id",id).is_some_and(|v|v["status"]=="open"))?;
+        report["reopened"]=json!(true);
+        self.page.click("#resolve",0)?;
+        self.wait("resolved again",is_resolved)?;
+RS
+sed -i "/self.city(host.url()/r $RUNNER_TEMP/pinch.rs" "$g/journey.rs"
+sed -i "/self.frame(\"live-comment\")/i REOPEN_PLACE" "$g/journey/comments.rs"
+sed -i "/REOPEN_PLACE/r $RUNNER_TEMP/reopen.rs" "$g/journey/comments.rs"
+sed -i '/REOPEN_PLACE/d' "$g/journey/comments.rs"
+grep -q 'reopened comment' "$g/journey/comments.rs"
+sha256sum "$g/journey.rs" "$g/journey/comments.rs"
+cargo test --locked -p dui --bin dui chromium::replay_reference::viewer::gates::switch -- --ignored --exact --nocapture
+# Same viewer check above. Measure alternating navigations in fresh profiles below.
+base=04e8b3f7727c51921d65f952116eab50e7069fc5
+git cat-file -e "$base^{commit}" || git fetch --depth=1 origin "$base"
+a=adapters/render-gpui
+cp -r "$a/target/web" "$RUNNER_TEMP/after"
+git restore --source="$base" -- "$a" tools/check/src/gpui_web_build
+cargo run --locked -p dui-check -- gpui-web-build --viewer
+cp -r "$a/target/web" "$RUNNER_TEMP/before"
+git restore --source=HEAD -- "$a" tools/check/src/gpui_web_build
+rm -f "$a/bridge.js"
+export DUI_GPUI_WEB_DIR="$RUNNER_TEMP/after" DUI_BEFORE="$RUNNER_TEMP/before"
+cat >> "$g/journey.rs" <<'RS'
+impl Visit<'_, '_> {
+    pub(super) fn load_ms(&mut self, origin: &Url) -> Result<u128> {
+        self.observe()?;
+        let url = origin.join("?manifest=gates/city.json")?;
+        let start = Instant::now();
+        self.go(&url)?;
+        let ready = self.wait("ready", |_| true)?;
+        let elapsed = start.elapsed().as_millis();
+        assert_eq!(ready["cards"], 40);
+        Ok(elapsed)
+    }
 }
-export -f ex
-awk '{print NR,$1,1440,920;print NR,$1,390,844}' "$OUT/routes" |xargs -P3 -n4 bash -c 'ex "$@"' _
-python3 - <<'PY'
-import json,os,shutil
-from pathlib import Path
-o=Path(os.environ['OUT'])
-def diff(x,y,k=''):
- if x==y:return
- if isinstance(x,dict) and isinstance(y,dict):
-  for n in x.keys()|y.keys():yield from diff(x.get(n),y.get(n),k+'/'+n)
- elif isinstance(x,list) and isinstance(y,list) and len(x)==len(y):
-  for j,(a,b) in enumerate(zip(x,y)):yield from diff(a,b,k+'/'+str(j))
- else: yield k,str(x)[:120],str(y)[:120]
-with open(o/'results','w') as r,open('draw.tsv','w') as draw:
- for i,route in enumerate((o/'routes').read_text().splitlines(),1):
-  for w,h in [(1440,920),(390,844)]:
-   n=f'{i}-{w}'
-   files=[Path(t+'-cards')/(n+'.json') for t in ['before','after','control']]
-   try:
-    a,b,c=[json.loads(f.read_text()) for f in files]
-    status=[json.loads(f.with_suffix('.report').read_text())['execution'].get('status','unknown') for f in files]
-   except Exception as e:
-    print(route,w,'failed',e,file=r)
-    for f in files:
-     if f.with_suffix('.errors').exists():shutil.copy(f.with_suffix('.errors'),o/(f.parent.name+n+'.errors'))
-    continue
-   delta=list(diff(a,b)); noise=list(diff(a,c))
-   print(route,w,status,len(delta),len(noise),file=r)
-   if delta:
-    (o/(n+'.diff')).write_text(json.dumps([delta[:200],noise[:200]]))
-    for f in files:
-     print(f.resolve(),o/(f.parent.name+n+'.png'),w,h,sep='\t',file=draw)
-PY
-cat "$OUT/results"
-! grep -q " failed " "$OUT/results" || exit 1
-if test -s draw.tsv;then
-for t in before after control;do ln -s "$(dirname "$model")"/asset-* "$W/$t-cards/" 2>/dev/null || true;done
-cd "$R"
-cargo build --locked --manifest-path adapters/render-gpui/tools/draw-models/Cargo.toml --target-dir adapters/render-gpui/target
-DUI_DRAW_BOXES=1 adapters/render-gpui/target/debug/draw-models "$W/draw.tsv"
-fi
+RS
+sed -i 's/from_millis(80)/from_millis(10)/g' "$g/journey.rs"
+sed -i '/    let host = static_host::StaticHost::start/,$d' "$g.rs"
+cat >> "$g.rs" <<'RS'
+    let before = PathBuf::from(env::var("DUI_BEFORE")?);
+    let mut values = [Vec::new(),Vec::new()];
+    for i in 0..5 {
+        for (n, path) in [&before, &dist].into_iter().enumerate() {
+            let host = static_host::StaticHost::start(&overlay, path)?;
+            let profile = tempfile::tempdir_in(scratch.path())?;
+            let mut browser = Browser::viewer(&chrome,profile.path(),host.url().port().ok_or("static port")?)?;
+            let mut page = Reference::attach(&mut browser,1440,920)?;
+            let mut frames = Vec::new();
+            let mut visit = journey::Visit {page:&mut page,width:1440,height:920,dir:scratch.path(),frames:&mut frames};
+            let ms = visit.load_ms(host.url())?;
+            host.check()?;
+            println!("ready {i} {n} {ms}");
+            values[n].push(ms);
+        }
+    }
+    fs::write(out.join("ready.json"),serde_json::to_vec(&values)?)?;
+    Ok(())
+}
+RS
+cargo test --locked -p dui --bin dui chromium::replay_reference::viewer::gates::switch -- --ignored --exact --nocapture
