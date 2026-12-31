@@ -193,6 +193,27 @@ impl Parser {
         }
         self.prepare_document_insertion_for_start(&token_name, token_start);
         self.apply_implicit_closures(&token_name, token_start);
+        // In a fragment, a row or section selects the insertion mode but is
+        // not in table scope. After closing real children, ignore a wrapper
+        // that would have to close that context. A cell can start a new row.
+        if self.stack.len() == self.fragment_depth
+            && let Some(top) = self.stack.last()
+            && matches!(top.tag.as_str(), "tr" | "tbody" | "thead" | "tfoot")
+        {
+            let row = top.tag == "tr";
+            match token_name.as_str() {
+                "td" | "th" if !row => {
+                    self.insert_synthetic_html_element("tr", top.index, token_start, true);
+                }
+                "td" | "th" => {}
+                "tr" if !row => {}
+                tag if tag == "table" || is_table_part(tag) => {
+                    self.note_recovery(token_start, HtmlRecovery::IgnoredTag);
+                    return;
+                }
+                _ => {}
+            }
+        }
         if self.current_namespace() != Namespace::Html
             && is_foreign_content_breakout(&token_name, &token_attrs)
         {

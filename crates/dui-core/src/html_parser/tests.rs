@@ -879,6 +879,34 @@ fn start_tags_close_real_children_but_never_the_fragment_context() {
     }
 }
 
+#[test]
+fn fragment_rows_and_sections_accept_their_children_without_extra_wrappers() {
+    let children = |context: &str, input: &str| {
+        let (doc, root) = parse_fragment(input, context);
+        doc.nodes[root]
+            .children
+            .iter()
+            .map(|&i| tree(&doc, i))
+            .collect::<String>()
+    };
+    let row = "<tr><td>x</td></tr>";
+    let groups = format!("<thead>{row}</thead><tfoot>{row}</tfoot>");
+    let nested = "<tr><td><table><tbody><tr><td>x</td></tr></tbody></table></td></tr>";
+    assert_eq!(children("tr", row), "<td'x'>");
+    assert_eq!(children("tr", &groups), "<td'x'><td'x'>");
+    assert_eq!(children("tr", nested), "<td<table<tbody<tr<td'x'>>>>>");
+    for group in ["tbody", "thead", "tfoot"] {
+        let wrapped = format!("<{group}>{row}</{group}>");
+        assert_eq!(children(group, &wrapped), "<tr<td'x'>>");
+        assert_eq!(children(group, &groups), "<tr<td'x'>><tr<td'x'>>");
+        assert_eq!(
+            children(group, "<td>x</td><th>y</th>"),
+            "<tr<td'x'><th'y'>>"
+        );
+        assert_eq!(children(group, nested), "<tr<td<table<tbody<tr<td'x'>>>>>>");
+    }
+}
+
 /// The tree in short: each element with its name, and each text in quotes.
 fn tree(doc: &HtmlDocument, at: usize) -> String {
     let node = &doc.nodes[at];
