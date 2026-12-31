@@ -262,7 +262,7 @@ impl Marks<'_> {
 fn is_not_final(card: &Card) -> bool {
     card.condition == "failed"
         && card.reason.contains("did not agree with its layout")
-        && card.reason.starts_with("Until the next save")
+        && card.reason.contains("\nIt stays until the next save.\n")
 }
 
 /// Waits for a card that is `wanted` and shows `count` notes.

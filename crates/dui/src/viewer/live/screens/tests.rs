@@ -420,7 +420,8 @@ fn a_picture_whose_sizes_did_not_agree_is_shown_and_never_called_current() {
     let reason = screens.report(None)[0]["reason"].clone();
     let reason = reason.as_str().expect("a reason");
     assert!(reason.contains("did not agree"), "{reason}");
-    assert!(reason.starts_with("Until the next save"), "{reason}");
+    let short = "Its scripts read other sizes.\nIt stays until the next save.\n";
+    assert!(reason.starts_with(short), "{reason}");
     assert!(reason.contains("told clientWidth 10.0"), "{reason}");
     // An open page and the same files say nothing about its sizes.
     screens.set_condition("a", Condition::Loading, 3);

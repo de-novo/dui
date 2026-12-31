@@ -43,9 +43,10 @@ impl Picture {
         is_partial(&self.times).then(|| {
             let differs = self.times["layoutRefutes"].as_str();
             let differs = differs.map_or_else(String::new, |differs| format!("\n{differs}"));
+            // A narrow card shows one or two lines of about thirty letters.
             format!(
-                "Until the next save: the sizes that its scripts asked for did not agree with its \
-                 layout.{differs}"
+                "Its scripts read other sizes.\nIt stays until the next save.\nThe sizes that its \
+                 scripts asked for did not agree with its layout.{differs}"
             )
         })
     }

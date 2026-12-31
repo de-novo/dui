@@ -690,7 +690,7 @@ mod tests {
             };
             screen.notice().expect("a notice")
         };
-        let failed = || LiveCondition::Failed("Until the next save: other sizes".to_owned());
+        let failed = || LiveCondition::Failed("Its scripts read other sizes.".to_owned());
         let slow = json!({"condition": "failed", "timeLimitMs": 10000, "reason": "cpu time"});
         let slow = || LiveCondition::parse(&slow).expect("a condition");
         for (times, words) in [
@@ -702,7 +702,7 @@ mod tests {
         ] {
             let said = picture(failed(), times.clone());
             assert_eq!(said.title(), format!("Not final: {words}"));
-            assert_eq!(said.reason(), ["Until the next save: other sizes"]);
+            assert_eq!(said.reason(), ["Its scripts read other sizes."]);
             assert_eq!(said.short_title(), Some("Not final"));
             let said = picture(slow(), times);
             assert_eq!(said.reason()[0], format!("Not final: {words}."));
