@@ -1,5 +1,5 @@
 //! The time of a page: that of the answer of its running server, and the recorded one afterwards.
-use super::{super::App, Server, Value, command, fs, report_json, success};
+use super::{super::App, NEW_YEARS_EVE, Server, Value, command, fs, report_json, success};
 
 const SIZE: (u32, u32) = (390, 844);
 const NOTE: &str = r#"
@@ -7,7 +7,6 @@ const note = document.body.appendChild(document.createElement("p"));
 note.id = "time";
 note.textContent = new Date().toUTCString();
 "#;
-const NEW_YEARS_EVE: &str = "Thu, 31 Dec 2026 04:05:06 GMT";
 const NEW_YEAR: &str = "Fri, 01 Jan 2027 04:05:06 GMT";
 
 /// Runs the page and gives its model with the time that it shows.
@@ -35,7 +34,6 @@ fn a_stored_path_runs_at_the_time_that_it_was_found_at() {
     let text = fs::read_to_string(&script).expect("script");
     fs::write(&script, text + NOTE).expect("script");
     let server = Server::start(&app, None);
-    *server.date.lock().expect("date") = Some(NEW_YEARS_EVE);
     let mut search = command(&app, &server.origin, SIZE);
     search
         .args(["--explore", "--explore-depth", "1", "--explore-runs", "1"])
