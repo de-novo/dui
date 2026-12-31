@@ -30,7 +30,9 @@ use std::{
 pub use dui_core::page_requests;
 
 mod follow;
-pub use follow::{FOLLOW_PATIENCE, FOLLOW_QUIET, FollowQueue, FollowRevision, OpenLayout, Words};
+pub use follow::{
+    FOLLOW_PATIENCE, FOLLOW_QUIET, FollowQueue, FollowRevision, OpenLayout, OutdatedSizes, Words,
+};
 
 pub type Reply = Result<Value, (u8, Value)>;
 
@@ -295,8 +297,12 @@ pub enum FollowStep {
     Listens(FollowRevision),
     /// The page took the change and is at rest again.
     Settled(BrowserlessExecutionOutput, FollowRevision),
-    /// The server said something that changed nothing in the page.
-    Unchanged(FollowRevision),
+    /// The server said something that changed nothing in the page. `loaded` when the page asked for
+    /// a file over it: a page that opens now can come to something else.
+    Unchanged {
+        revision: FollowRevision,
+        loaded: bool,
+    },
     /// The server says over the page why it cannot show the source.
     Broken {
         reason: String,

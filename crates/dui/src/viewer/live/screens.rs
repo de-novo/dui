@@ -45,6 +45,18 @@ pub(super) enum Note {
     Silent(String),
 }
 
+const CHECKING: &str = "Updated in place; checking with a fresh load.";
+
+/// Whether a load of the saved files confirmed the picture.
+#[derive(Clone, Debug, PartialEq)]
+pub(super) enum Verdict {
+    Fresh,
+    /// It is what an open page made of a save, and a fresh load is still to come.
+    Checking,
+    /// The same, and why the fresh load gave nothing.
+    Unchecked(String),
+}
+
 struct Screen {
     /// When the viewer has to hear about it again.
     revision: u64,
@@ -76,6 +88,7 @@ struct Screen {
     swaps: SheetSwaps,
     /// Those of the changes that the picture does not show yet.
     waiting: Vec<Arc<Restyle>>,
+    verdict: Verdict,
     /// The scripts of the page may do something else since a size that they read changed.
     unconfirmed: bool,
     /// Whether it was loaded before. When it waits then, somebody changed something of it.
@@ -119,6 +132,7 @@ impl Screen {
             kept: None,
             swaps: SheetSwaps::default(),
             waiting: Vec::new(),
+            verdict: Verdict::Fresh,
             unconfirmed: false,
             loaded: false,
             added: None,
@@ -211,6 +225,7 @@ impl Screen {
     fn show(&mut self, model: Arc<[u8]>, times: Value, revision: u64) {
         self.draw(model, times, revision);
         self.is_late = false;
+        self.verdict = Verdict::Fresh;
         self.condition = Condition::Current;
     }
 
@@ -334,13 +349,17 @@ impl Screens {
                     (Condition::Current, Some(Note::Silent(note))) => {
                         ("silent", Some(note.as_str()))
                     }
-                    (Condition::Current, None) => {
-                        let picture = screen.picture.as_ref();
-                        match picture.and_then(|picture| picture.undrawn.as_deref()) {
-                            Some(undrawn) => ("incomplete", Some(undrawn)),
-                            None => ("current", None),
+                    (Condition::Current, None) => match &screen.verdict {
+                        Verdict::Fresh => {
+                            let picture = screen.picture.as_ref();
+                            match picture.and_then(|picture| picture.undrawn.as_deref()) {
+                                Some(undrawn) => ("incomplete", Some(undrawn)),
+                                None => ("current", None),
+                            }
                         }
-                    }
+                        Verdict::Checking => ("checking", Some(CHECKING)),
+                        Verdict::Unchecked(reason) => ("unchecked", Some(reason.as_str())),
+                    },
                 };
                 json!({
                     "screen": name,
@@ -421,6 +440,18 @@ impl Screens {
                 screen.computes = computes;
                 screen.revision = revision;
             }
+        }
+    }
+
+    /// Says whether a fresh load has confirmed the picture of `name`.
+    pub(super) fn set_verdict(&mut self, name: &str, verdict: Verdict, revision: u64) {
+        if let Some(screen) = self.known.get_mut(name)
+            && screen.verdict != verdict
+        {
+            // As one of the others the screen loads afresh when nothing else has to.
+            screen.unconfirmed = verdict != Verdict::Fresh;
+            screen.verdict = verdict;
+            screen.revision = revision;
         }
     }
 

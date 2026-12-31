@@ -46,6 +46,8 @@ pub struct Server {
     /// How long the answers for some paths take.
     delays: Arc<Mutex<BTreeMap<String, Duration>>>,
     gate: Arc<(Mutex<Gate>, Condvar)>,
+    /// How long dui waits after a save before it loads the page afresh.
+    fresh_load_after: Arc<Mutex<Option<Duration>>>,
     /// What it says to each page as soon as that listens.
     pub greeting: Arc<Mutex<Vec<String>>>,
     /// The updates that it keeps for the open pages. It drops them when anybody asks for a
@@ -232,6 +234,12 @@ impl Server {
         if is_gated {
             self.gate.0.lock().expect("gate").answered += 1;
         }
+    }
+
+    /// The next viewer loads the page afresh so long after a save that the open page took in.
+    /// Without this it never does, so that a test sees what an open page makes of its updates.
+    pub fn load_afresh_after(&self, pause: Duration) {
+        *self.fresh_load_after.lock().expect("pause") = Some(pause);
     }
 
     /// Lets every page that asks for `path` wait from now on, or none any more.
@@ -427,6 +435,12 @@ impl Server {
         pages.map(|(page, _)| page).collect()
     }
 
+    /// Gives an update to a page that listens and tells it once, so a lost update stays lost.
+    pub fn update_once(&self, part: &str, text: &str) {
+        self.give(part, Some(text.to_owned()));
+        self.tell(part);
+    }
+
     /// Sends `word` to all open pages.
     pub fn tell(&self, word: &str) {
         for stream in self.streams.lock().expect("streams").iter_mut() {
@@ -576,7 +590,11 @@ impl Viewer {
             .args(["serve", &run, "--port", "0"])
             .args(options);
         if let Some(server) = server {
-            command.args(["--server", &server.start()]);
+            let pause = *server.fresh_load_after.lock().expect("pause");
+            let pause = pause.unwrap_or(Duration::from_secs(3600)).as_millis();
+            command
+                .env("DUI_FRESH_LOAD_PAUSE_MS", pause.to_string())
+                .args(["--server", &server.start()]);
         }
         let mut process = command.stdout(Stdio::piped()).spawn().expect("dui serve");
         let mut address = String::new();
@@ -821,13 +839,33 @@ impl Viewer {
     /// that the page loaded, and takes a file that changed by then as saved before the page
     /// listened. A page says that it listens before it draws the first of two updates, and dui
     /// takes in the second one only after it.
-    pub fn until_it_listens(&self, server: &Server, updates: [&str; 2]) -> Card {
-        let mut card = self.until("the page opens", is_current);
-        for (number, update) in updates.iter().enumerate() {
-            server.update(&format!("/listens.js?{number}"), update);
-            card = next(self, "the page listens", &card);
-        }
-        card
+    ///
+    /// Only the first update is told again, because a page that dui closes can take it along while
+    /// the lasting one still opens. From its picture on the page listens: whatever is told then,
+    /// here and in the test itself, is told once, so an update that gets lost fails the test.
+    pub fn until_it_listens(&self, server: &Server, [first, second]: [&str; 2]) -> Card {
+        let opened = self.until("the page opens", is_current);
+        server.give("/listens.js?1", Some(first.to_owned()));
+        let started = Instant::now();
+        let mut told = 0;
+        let card = loop {
+            if started.elapsed() >= Duration::from_secs(told) {
+                server.tell("/listens.js?1");
+                told += 1;
+            }
+            let card = self.card();
+            if is_current(&card) && card.picture != opened.picture {
+                break card;
+            }
+            assert!(
+                started.elapsed() < PATIENCE,
+                "the page does not listen, told {told} times: {card:?}"
+            );
+            thread::sleep(Duration::from_millis(50));
+        };
+        server.update_once("/listens.js?2", second);
+        let what = format!("the second update shows, the first was told {told} times");
+        self.until(&what, |now| is_current(now) && now.picture != card.picture)
     }
 
     /// The model of the picture as text.
@@ -871,8 +909,9 @@ pub fn next(viewer: &Viewer, what: &str, last: &Card) -> Card {
     })
 }
 
+/// The card shows what the server has, as a fresh page or as the open one that took it in.
 pub fn is_current(card: &Card) -> bool {
-    card.condition == "current"
+    ["current", "checking"].contains(&card.condition.as_str())
 }
 
 mod built;

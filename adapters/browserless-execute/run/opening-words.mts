@@ -4,6 +4,7 @@ import { followMode } from "../host/options.mts";
 import { wallClockNow } from "../host/wall-clock.mts";
 import {
   connections,
+  hasEvents,
   hasOnlyRefusals,
   serverGreets,
   takeServerEvents,
@@ -16,18 +17,24 @@ import { forgetReload, nextDocument } from "./navigation.mts";
 import { settleDocument, type Progress } from "./replay-observations.mts";
 
 /**
+ * Tells the caller `fact`, which makes room before the page takes a change in. From here to the next
+ * result the page computes, and whoever reads this limits that.
+ */
+export function makeRoom(fact: object) {
+  if (followMode) process.stdout.write(`${JSON.stringify(fact)}\n`);
+  settleAgain();
+  allowAnimationsAgain();
+  noteStyleInputChange();
+}
+
+/**
  * Gives the page a batch of what the server sent. The page is settled again after this. Only the page
  * that stays open can ask the server for what a message announces: some servers drop an update for good
  * when they are asked for a document at the wrong time.
  */
 export async function takeWords(): Promise<number> {
-  // The caller makes room before the page takes the change in. From here to the next result the
-  // page computes, and whoever reads this limits that.
-  const heard = { follow: "heard", ...(hasOnlyRefusals() && { refused: true }) };
-  if (followMode) process.stdout.write(`${JSON.stringify(heard)}\n`);
-  settleAgain();
-  allowAnimationsAgain();
-  noteStyleInputChange();
+  const refused = hasEvents() && hasOnlyRefusals();
+  makeRoom({ follow: "heard", ...(refused && { refused }) });
   return takeServerEvents(followMode);
 }
 

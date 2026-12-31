@@ -79,6 +79,8 @@ function deliver(delivery: Delivery, said?: string | ArrayBuffer, refusal = fals
 export function hasQueuedMessage(): boolean {
   return waiting.some(({ message }) => message);
 }
+/** Whether the page has something of its connections to take in. */
+export const hasEvents = () => waiting.length > 0;
 /** Whether all that waits is that connections could not open. */
 export function hasOnlyRefusals(): boolean {
   return waiting.every(({ refusal }) => refusal);

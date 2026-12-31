@@ -199,10 +199,16 @@ fn loaders(sizes: usize) -> usize {
 
 /// Draws the next waiting screen, after the shown one had its turn. A new one is drawn beside it:
 /// somebody waits for both. False when the work ended.
-fn load_next(inner: &Inner, loader: usize, cancel: &AtomicBool) -> bool {
+fn load_next(inner: &Arc<Inner>, loader: usize, cancel: &AtomicBool) -> bool {
     let next = wait_for(inner, cancel, |state| {
         let waits = loader >= loaders(inner.common.sizes.load(Ordering::SeqCst));
         if waits || state.paused || !inner.quiet.is_quiet() {
+            return None;
+        }
+        // The fresh load of the shown one goes first.
+        let is_busy = state.checking_routes || !may_load(state);
+        if !is_busy && state.is_check_due(Instant::now()) {
+            state.start_check(inner);
             return None;
         }
         take_turn(state)
@@ -274,7 +280,8 @@ struct Turn {
 
 /// Gives the most important waiting screen its turn.
 fn take_turn(state: &mut LiveState) -> Option<Turn> {
-    let is_busy = state.checking_routes || !may_load(state);
+    let is_checking = state.taken.contains_key(&state.shown);
+    let is_busy = state.checking_routes || !may_load(state) || is_checking;
     let screens = &state.screens;
     let (screen, job) = screens.next(&state.shown, &state.answers, &state.taken, is_busy)?;
     let mine = Cancel::new();

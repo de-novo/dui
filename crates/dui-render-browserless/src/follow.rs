@@ -3,7 +3,7 @@
 
 use crate::client::{worker_command, worker_directory};
 use crate::running;
-use crate::snapshot::{decode_snapshot, reply, request};
+use crate::snapshot::{decode_snapshot, notice, reply, request};
 use crate::stuck::{self, Found, Work};
 use dui_ports::{
     BrowserlessExecutionJob, BrowserlessExecutionOutput, FOLLOW_PATIENCE, FOLLOW_QUIET, FollowEnd,
@@ -68,7 +68,9 @@ impl News {
     fn hear(&mut self, fact: &Fact, now: Instant) {
         let is_news = match fact {
             Fact::Heard(words) => *words == Words::New,
-            Fact::Unchanged => self.is_open,
+            Fact::Unchanged { .. } => self.is_open,
+            // dui itself set that off.
+            Fact::Resizes => false,
             Fact::Listens
             | Fact::Settled { .. }
             | Fact::Broken { .. }
@@ -147,12 +149,12 @@ impl Watch {
         locked(&self.news).hear(fact, Instant::now());
         let mut work = locked(&self.work);
         match fact {
-            Fact::Heard(_) => work.begin(self.worker),
+            Fact::Heard(_) | Fact::Resizes => work.begin(self.worker),
             // It says so while it takes a word of the server in.
             Fact::Listens => {}
             Fact::Settled { .. }
             | Fact::Broken { .. }
-            | Fact::Unchanged
+            | Fact::Unchanged { .. }
             | Fact::Reload
             | Fact::Renewed => work.end(),
         }
@@ -199,11 +201,13 @@ pub(crate) fn follow(
     let (mut child, _running) = running::start(&mut command)?;
     let lines = child.stdout.take();
     // The worker has its end as long as the page is open, also when nobody writes to it.
-    let mut answers = child.stdin.take();
-    let layouts = match (layout, &mut answers) {
+    let answers = child.stdin.take().map(Mutex::new);
+    let outdated = layout.as_ref().map(|layout| layout.outdated());
+    let layouts = match (layout, &answers) {
         (Some(layout), Some(pipe)) => Some(Layouts { layout, pipe }),
         _ => None,
     };
+    let sizes = outdated.zip(answers.as_ref());
     let (sender, facts) = mpsc::channel();
     // Only the reader keeps the channel open.
     let sender = Arc::new(sender);
@@ -216,7 +220,16 @@ pub(crate) fn follow(
         };
         let (folder, watch) = (directory.path(), Arc::clone(&worker.watch));
         scope.spawn(move || read_facts(lines, folder, &watch, &sender, layouts));
-        take_facts(job, folder, &worker, &facts, take)
+        take_facts(job, folder, &worker, &facts, &mut |step| {
+            let goes_on = take(step);
+            // A page that is gone needs no size, and its reader sees that it is.
+            if let Some((outdated, pipe)) = &sizes
+                && let Some(boxes) = outdated.take()
+            {
+                let _ = notice(&mut *locked(pipe), &boxes);
+            }
+            goes_on
+        })
     })
 }
 
@@ -262,7 +275,9 @@ fn take_facts(
             return Ok(FollowEnd::Stopped);
         }
         let last = match said.last {
-            Some((Fact::Unchanged, revision)) => Some(FollowStep::Unchanged(revision)),
+            Some((Fact::Unchanged { loaded }, revision)) => {
+                Some(FollowStep::Unchanged { revision, loaded })
+            }
             Some((Fact::Reload, _)) => return Ok(FollowEnd::Reload),
             Some((Fact::Broken { reason }, revision)) => {
                 Some(FollowStep::Broken { reason, revision })
@@ -271,7 +286,7 @@ fn take_facts(
                 Some(FollowStep::Settled(settled(&file, fact)?, revision))
             }
             Some((Fact::Renewed, _)) => return Ok(FollowEnd::Renewed),
-            Some((Fact::Heard(_) | Fact::Listens, _)) | None => None,
+            Some((Fact::Heard(_) | Fact::Listens | Fact::Resizes, _)) | None => None,
         };
         let listens = said.listens.map(FollowStep::Listens);
         let heard = said.heard.map(FollowStep::Heard);
@@ -361,13 +376,14 @@ impl Said {
         };
         match fact {
             Fact::Listens => self.listens = Some(revision),
+            Fact::Resizes => {}
             Fact::Heard(words) => {
                 // Two batches without a result between them say something new when one does.
                 self.heard = self.heard.max(Some(words));
             }
             Fact::Settled { .. }
             | Fact::Broken { .. }
-            | Fact::Unchanged
+            | Fact::Unchanged { .. }
             | Fact::Reload
             | Fact::Renewed => {
                 self.taken_in = self.taken_in.max(self.heard.take());
@@ -393,6 +409,8 @@ enum Fact {
     /// It takes in a word of the server and computes until its next result.
     Heard(Words),
     Listens,
+    /// It calls observers again and computes until its next result.
+    Resizes,
     Settled {
         file: PathBuf,
         fact: Value,
@@ -400,7 +418,9 @@ enum Fact {
     Broken {
         reason: String,
     },
-    Unchanged,
+    Unchanged {
+        loaded: bool,
+    },
     Reload,
     Renewed,
 }
@@ -424,7 +444,10 @@ impl Fact {
             }
             "heard" => Some(Self::Heard(queue.arrived(fact["refused"] == true))),
             "listens" => Some(Self::Listens),
-            "unchanged" => Some(Self::Unchanged),
+            "resizes" => Some(Self::Resizes),
+            "unchanged" => Some(Self::Unchanged {
+                loaded: fact["requests"].as_u64().is_some_and(|count| count > 0),
+            }),
             // The worker waits until the server is back, and asks for a reload then.
             "lost" => Some(Self::Broken {
                 reason: SERVER_GONE.to_owned(),
@@ -443,7 +466,8 @@ impl Fact {
     /// What counts of this fact and the next one.
     fn or_newer(self, newer: Self) -> Self {
         match (&self, &newer) {
-            (_, Self::Heard(_) | Self::Listens | Self::Unchanged) => self,
+            (Self::Unchanged { loaded: false }, Self::Unchanged { .. }) => newer,
+            (_, Self::Heard(_) | Self::Listens | Self::Resizes | Self::Unchanged { .. }) => self,
             (
                 Self::Settled { file, .. },
                 Self::Settled { .. } | Self::Broken { .. } | Self::Reload | Self::Renewed,
@@ -455,8 +479,9 @@ impl Fact {
             (
                 Self::Heard(_)
                 | Self::Listens
+                | Self::Resizes
                 | Self::Broken { .. }
-                | Self::Unchanged
+                | Self::Unchanged { .. }
                 | Self::Reload
                 | Self::Renewed,
                 _,
@@ -468,7 +493,7 @@ impl Fact {
 /// Answers what an open page measures.
 struct Layouts<'l, W> {
     layout: &'l mut dyn OpenLayout,
-    pipe: &'l mut W,
+    pipe: &'l Mutex<W>,
 }
 
 /// Reads what the worker writes: its lines, and between them the documents that it wants laid
@@ -516,8 +541,9 @@ fn read_facts(
                     }
                 }
                 Fact::Listens
+                | Fact::Resizes
                 | Fact::Broken { .. }
-                | Fact::Unchanged
+                | Fact::Unchanged { .. }
                 | Fact::Reload
                 | Fact::Renewed => {}
             }
@@ -538,7 +564,7 @@ impl<W: Write> Layouts<'_, W> {
         let request = request(from_worker, u32::from_be_bytes(length))?;
         let snapshot = decode_snapshot(&request);
         let answer = snapshot.and_then(|snapshot| self.layout.measure(&snapshot));
-        reply(self.pipe, answer.as_ref())
+        reply(&mut *locked(self.pipe), answer.as_ref())
     }
 }
 
@@ -555,6 +581,7 @@ fn settled(file: &Path, fact: Value) -> Result<BrowserlessExecutionOutput, Box<d
 #[cfg(test)]
 mod tests {
     use super::*;
+    use dui_ports::OutdatedSizes;
 
     const HEARD: Fact = Fact::Heard(Words::New);
 
@@ -592,7 +619,7 @@ mod tests {
         ));
         assert!(matches!(
             read(r#"{"follow":"unchanged"}"#),
-            Some(Fact::Unchanged)
+            Some(Fact::Unchanged { loaded: false })
         ));
         for line in [
             "saved",
@@ -684,6 +711,9 @@ mod tests {
         fn report(&self) -> Option<Value> {
             Some(serde_json::json!(self.0))
         }
+        fn outdated(&self) -> OutdatedSizes {
+            OutdatedSizes::default()
+        }
     }
 
     fn answered(stream: &[u8]) -> (Vec<u8>, Vec<Fact>) {
@@ -694,10 +724,10 @@ mod tests {
             news: Mutex::default(),
         };
         let (tx, rx) = mpsc::channel();
-        let (mut layout, mut pipe) = (Doubles::default(), Vec::new());
+        let (mut layout, pipe) = (Doubles::default(), Mutex::default());
         let layouts = Layouts {
             layout: &mut layout,
-            pipe: &mut pipe,
+            pipe: &pipe,
         };
         read_facts(stream, Path::new("/w"), &watch, &tx, Some(layouts));
         drop(tx);
@@ -705,7 +735,7 @@ mod tests {
             Notice::Worker(fact, _) => Some(fact),
             Notice::Computing(_) => None,
         });
-        (pipe, facts.collect())
+        (pipe.into_inner().expect("replies"), facts.collect())
     }
 
     #[test]
@@ -758,7 +788,10 @@ mod tests {
         queue.queued();
         let consumed = queue.batch();
         sender
-            .send(Notice::Worker(Fact::Unchanged, consumed.clone()))
+            .send(Notice::Worker(
+                Fact::Unchanged { loaded: false },
+                consumed.clone(),
+            ))
             .expect("unchanged");
         let (said, renewed) = Said::drain(first, &facts, &mut None, Instant::now());
         assert!(!renewed && said.heard.is_none());
@@ -803,7 +836,7 @@ mod tests {
         assert!(said.last.is_none());
         assert!(!dir.path().join("one").exists());
         assert!(dir.path().join("two").is_file());
-        let same = Notice::Worker(Fact::Unchanged, queue.batch());
+        let same = Notice::Worker(Fact::Unchanged { loaded: false }, queue.batch());
         let (said, _) = Said::drain(same, &facts, &mut deferred, Instant::now());
         assert!(deferred.is_none());
         let Some((Fact::Settled { file, .. }, revision)) = said.last else {
@@ -851,7 +884,10 @@ mod tests {
         for _ in 0..128 {
             queue.queued();
             sender
-                .send(Notice::Worker(Fact::Unchanged, queue.batch()))
+                .send(Notice::Worker(
+                    Fact::Unchanged { loaded: false },
+                    queue.batch(),
+                ))
                 .expect("event");
         }
         let (said, renewed) = Said::drain(first, &facts, &mut None, Instant::now());
@@ -872,8 +908,14 @@ mod tests {
             (said.last.is_some(), said.heard.is_some())
         };
         assert_eq!(said(vec![HEARD]), (false, true));
-        assert_eq!(said(vec![HEARD, Fact::Unchanged]), (true, false));
-        assert_eq!(said(vec![Fact::Unchanged, HEARD]), (true, true));
+        assert_eq!(
+            said(vec![HEARD, Fact::Unchanged { loaded: false }]),
+            (true, false)
+        );
+        assert_eq!(
+            said(vec![Fact::Unchanged { loaded: false }, HEARD]),
+            (true, true)
+        );
     }
 
     /// A page that finishes at once is read together with what it heard.
@@ -906,14 +948,18 @@ mod tests {
             news.last.duration_since(start).as_secs()
         };
         assert_eq!(hear(Fact::Heard(Words::Repeated), 1), 0);
-        assert_eq!(hear(Fact::Unchanged, 2), 0);
+        assert_eq!(hear(Fact::Unchanged { loaded: false }, 2), 0);
         assert_eq!(hear(Fact::Heard(Words::New), 3), 3);
         assert_eq!(hear(Fact::Heard(Words::Repeated), 4), 3);
-        assert_eq!(hear(Fact::Unchanged, 5), 5, "it took the news in");
+        assert_eq!(
+            hear(Fact::Unchanged { loaded: false }, 5),
+            5,
+            "it took the news in"
+        );
         assert_eq!(hear(Fact::Heard(Words::Repeated), 6), 5);
         let reason = "refused".to_owned();
         assert_eq!(hear(Fact::Broken { reason }, 7), 7);
-        assert_eq!(hear(Fact::Unchanged, 8), 7);
+        assert_eq!(hear(Fact::Unchanged { loaded: false }, 8), 7);
     }
 
     #[test]
@@ -947,7 +993,10 @@ mod tests {
         };
         assert_eq!(hear(&["error"]), Some(Words::New));
         assert_eq!(hear(&["error"]), Some(Words::New), "the first one is open");
-        said.add(Notice::Worker(Fact::Unchanged, queue.batch()));
+        said.add(Notice::Worker(
+            Fact::Unchanged { loaded: false },
+            queue.batch(),
+        ));
         let mut hear = |word: &str| {
             queue.said(word);
             said.add(Notice::Worker(
@@ -990,7 +1039,12 @@ mod tests {
         };
         assert_eq!(said(vec![HEARD]), (false, false, true));
         assert_eq!(said(vec![HEARD, Fact::Listens]), (false, true, true));
-        let busy = vec![Fact::Unchanged, HEARD, Fact::Listens, Fact::Unchanged];
+        let busy = vec![
+            Fact::Unchanged { loaded: false },
+            HEARD,
+            Fact::Listens,
+            Fact::Unchanged { loaded: false },
+        ];
         assert_eq!(said(busy), (true, true, false));
     }
 
@@ -1005,7 +1059,7 @@ mod tests {
                 fact: Value::Null,
             }
         };
-        let fact = settled("0").or_newer(Fact::Unchanged);
+        let fact = settled("0").or_newer(Fact::Unchanged { loaded: false });
         assert!(matches!(&fact, Fact::Settled { file, .. } if file.exists()));
         let newer = fact.or_newer(settled("1"));
         assert!(matches!(&newer, Fact::Settled { file, .. } if file.ends_with("1")));

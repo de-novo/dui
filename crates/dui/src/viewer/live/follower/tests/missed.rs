@@ -1,5 +1,7 @@
 //! A save that comes after the page loaded the file and before the page listens.
 
+mod beside;
+
 use super::super::{
     super::{Common, Frame, Inner, LiveState, page::PageStep, screens::ScreenSource},
     Follower, Outcome, Refused,
@@ -28,11 +30,17 @@ use url::Url;
 const SCREEN: &str = "route:/";
 const PART: &str = "part.js";
 
+type Happens = Box<dyn FnOnce() + Send>;
+
 /// The developer's server. It has no file without a text.
 #[derive(Clone)]
 struct Server {
     origin: Url,
+    /// The model of each picture.
+    picture: &'static str,
     files: Arc<Mutex<BTreeMap<String, String>>>,
+    /// What happens once, when the next answer is fixed and not given yet.
+    meanwhile: Arc<Mutex<Option<Happens>>>,
 }
 
 impl Server {
@@ -41,9 +49,12 @@ impl Server {
         let origin = format!("http://{}/", listener.local_addr().expect("address"));
         let server = Self {
             origin: Url::parse(&origin).expect("origin"),
+            picture: "{}",
             files: Arc::default(),
+            meanwhile: Arc::default(),
         };
         let files = Arc::clone(&server.files);
+        let meanwhile = Arc::clone(&server.meanwhile);
         thread::spawn(move || {
             for stream in listener.incoming() {
                 let mut stream = stream.expect("connection");
@@ -56,6 +67,10 @@ impl Server {
                     .expect("path")
                     .trim_start_matches('/');
                 let text = files.lock().expect("files").get(path).cloned();
+                let happens = meanwhile.lock().expect("what happens").take();
+                if let Some(happens) = happens {
+                    happens();
+                }
                 let status = if text.is_some() { "200 OK" } else { "404 Gone" };
                 let text = text.unwrap_or_default();
                 let length = text.len();
@@ -91,7 +106,7 @@ impl Server {
     /// The page came to a picture and has `loaded` these texts by now.
     fn settled(&self, queue: &FollowQueue, loaded: &[(&str, &str)]) -> PageStep {
         let outcome = Outcome {
-            picture: Ok((Arc::from(&b"{}"[..]), json!({}))),
+            picture: Ok((Arc::from(self.picture.as_bytes()), json!({}))),
             inputs: self.loaded(loaded),
             refused: Vec::new(),
             failed: Vec::new(),
@@ -206,7 +221,11 @@ fn takes(page: &mut Follower<'_>, step: PageStep) -> bool {
 }
 
 fn condition(page: &Follower<'_>) -> String {
-    let screens = page.inner.wait(None).expect("the viewer")["screens"].take();
+    condition_in(page.inner)
+}
+
+fn condition_in(inner: &Inner) -> String {
+    let screens = inner.wait(None).expect("the viewer")["screens"].take();
     screens[0]["condition"]
         .as_str()
         .expect("condition")
@@ -234,7 +253,7 @@ fn the_page_is_current_with_the_next_save_of_that_file() {
             server.save(PART, "3");
             let next = [(PART, "1"), ("part.js?t=3", "3")];
             assert!(takes(page, server.settled(queue, &next)));
-            assert_eq!(condition(page), "current");
+            assert_eq!(condition(page), "checking", "a fresh load follows");
             assert!(takes(page, PageStep::Quiet));
             assert!(page.found.missed.is_none() && page.found.is_whole);
         },
@@ -297,7 +316,7 @@ fn a_change_announced_while_the_page_opens_is_waited_for() {
     assert_eq!(condition(&page), "loading", "the picture is old");
     let new = [(PART, "1"), ("part.js?t=2", "2")];
     assert!(takes(&mut page, server.settled(&queue, &new)));
-    assert_eq!(condition(&page), "current");
+    assert_eq!(condition(&page), "checking", "a fresh load follows");
     assert!(takes(&mut page, PageStep::Quiet));
     assert!(page.found.missed.is_none() && page.found.is_whole);
 }
@@ -344,12 +363,12 @@ fn a_page_that_took_in_the_last_save_before_it_listens_stays_open() {
         let new = [(PART, "1"), ("part.js?t=2", "2"), ("other.js", "1")];
         assert!(takes(page, PageStep::Heard(Words::New)));
         assert!(takes(page, server.settled(queue, &new)));
-        assert_eq!(condition(page), "current");
+        assert_eq!(condition(page), "checking");
         assert!(
             takes(page, PageStep::Listens(queue.batch())),
             "it is opened once more"
         );
-        assert_eq!(condition(page), "current");
+        assert_eq!(condition(page), "checking");
         assert!(page.found.missed.is_none() && page.found.is_whole);
     });
 }
