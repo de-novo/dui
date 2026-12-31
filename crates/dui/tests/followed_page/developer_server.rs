@@ -161,6 +161,9 @@ impl Server {
             }
             stream.write_all(head.as_bytes()).unwrap_or_default();
             streams.push(stream);
+            if is_gated {
+                self.gate.0.lock().expect("gate").answered += 1;
+            }
             return;
         }
         let file = self.files.lock().expect("files").get(&path).cloned();
@@ -212,6 +215,12 @@ impl Server {
     /// How many pages came to the gate so far.
     pub fn arrived(&self) -> usize {
         self.gate.0.lock().expect("gate").arrived
+    }
+
+    /// Whether a page waits at the gate.
+    pub fn has_one_waiting(&self) -> bool {
+        let gate = self.gate.0.lock().expect("gate");
+        gate.arrived > gate.let_through
     }
 
     /// Which pages wait at the gate, and all that pages asked for since it is there.
