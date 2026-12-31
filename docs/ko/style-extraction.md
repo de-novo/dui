@@ -49,6 +49,22 @@ compiled CSS 또는 실행이 스타일이나 값을 증명하지 못하면 unre
 
 옛 속성 이름은 표준 속성으로 cascade에 참여한다. `crates/dui-css/src/legacy.rs`의 표에는 Chromium 161이 해당 표준 속성으로 파싱하거나 계산하는 이름만 있다. 옛 문법에서 뜻이 다른 값은 표준 값으로 바꾼다. 예를 들어 `-webkit-border-radius: 1px 2px`는 가로와 세로 반지름을 정하므로 `1px / 2px`가 된다. 표준에 대응하는 값이 없거나 `var()`에 의존하는 옛 값은 미확정으로 남는다. 원본 텍스트는 작성자가 쓴 표기를 유지한다.
 
+## 다른 주소의 파일
+
+페이지는 다른 공개 주소의 스타일시트, 글꼴, 그림을 쓸 수 있다. `dui map`, `dui expand`와 `--server`를 쓰는 지도는 이 파일을 `GET` 요청으로 읽고 `~/.dui/cache/remote-resources/v1` 또는 `$DUI_REMOTE_CACHE`에 보관한다. `--offline`이나 `DUI_OFFLINE=1`을 쓰면 dui는 어떤 주소에도 요청하지 않고 보관한 파일만 쓴다.
+
+| 파일 | dui가 `User-Agent`로 보내는 이름 | 이유 |
+|---|---|---|
+| 그림: `<img>`, 아이콘, SVG의 `<image>`와 `<use>`, 독립 실행 렌더러가 읽는 CSS 그림 | `dui/<version> (+https://github.com/de-novo/dui)` | 서버가 누가 요청하는지 알 수 있다([#3378](https://github.com/de-novo/dui/issues/3378)) |
+| 스타일시트와 글꼴 | 데스크톱 Chrome의 이름 | 글꼴 서비스가 이 이름으로 스타일시트와 글꼴 형식을 고른다 |
+| 페이지의 스크립트가 `fetch`나 `XMLHttpRequest`로 요청하는 것 | 데스크톱 Chrome의 이름 | 바뀌지 않았다 |
+
+어떤 요청도 사용자, 컴퓨터, 프로젝트에 대한 정보를 보내지 않는다. dui는 `Referer`와 쿠키를 보내지 않는다. 글꼴 요청에는 `Origin: https://dui.local`이 있고, 이 값은 누구에게나 같다.
+
+서버가 dui에 그림을 거부하면 그 그림은 빠지고 `HTTP 403` 같은 이유가 표시된다. dui는 브라우저 이름으로 다시 요청하지 않는다.
+
+이 내용은 dui가 직접 읽는 파일에 대한 것이다. `--capture`와 `dui run`에서는 실제 Chrome이 자기 이름으로 페이지를 불러온다.
+
 ## 개발 흐름
 
 1. 앱 자체 toolchain으로 앱을 build 또는 compile한다.

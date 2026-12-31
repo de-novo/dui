@@ -49,6 +49,22 @@ For compiled CSS, the cascade evaluates [`:lang()`](https://www.w3.org/TR/select
 
 Legacy property spellings take part in the cascade as the standard property. The table in `crates/dui-css/src/legacy.rs` holds only names that Chromium 161 parses or computes as that property. The value is rewritten where the older grammar means something else: `-webkit-border-radius: 1px 2px` sets the horizontal and vertical radius, so it becomes `1px / 2px`. A legacy value that has no standard equivalent, or that depends on `var()`, stays unresolved. Source text keeps the author's spelling.
 
+## Files from other addresses
+
+A page can use stylesheets, fonts and pictures from other public addresses. `dui map`, `dui expand` and a map with `--server` read them with a `GET` request and keep them in `~/.dui/cache/remote-resources/v1` or `$DUI_REMOTE_CACHE`. With `--offline` or `DUI_OFFLINE=1`, dui asks no address and uses only what is kept.
+
+| File | Name that dui sends as `User-Agent` | Why |
+|---|---|---|
+| Picture: `<img>`, an icon, `<image>` and `<use>` in an SVG, a CSS picture that the standalone renderer reads | `dui/<version> (+https://github.com/de-novo/dui)` | The server can see who asks ([#3378](https://github.com/de-novo/dui/issues/3378)) |
+| Stylesheet and font | The name of a desktop Chrome | A font service chooses the stylesheet and the font format by this name |
+| What a script of the page asks for with `fetch` or `XMLHttpRequest` | The name of a desktop Chrome | Unchanged |
+
+No request says anything about the user, the computer or the project. dui sends no `Referer` and no cookies. A font request carries `Origin: https://dui.local`, which is the same for everyone.
+
+If a server refuses a picture to dui, the picture is missing, and the reason is given, for example `HTTP 403`. dui does not ask again under the name of a browser.
+
+This is about what dui reads itself. With `--capture` and `dui run`, a real Chrome loads the page under its own name.
+
 ## Development flow
 
 1. Build or compile the app with its own toolchain.

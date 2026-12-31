@@ -4,8 +4,11 @@
 //! Callers pass the resulting bytes on as data; nothing here decides what a page means.
 //!
 //! Policy (one fixed request shape per mode, the same for every caller):
-//! - HTTP(S) `GET` only, with a fixed browser user agent, no cookies, no credentials in the
-//!   URL, no proxy, and no content encoding;
+//! - HTTP(S) `GET` only, with no cookies, no `Referer`, no credentials in the URL, no proxy,
+//!   and no content encoding;
+//! - a stylesheet or font is asked for under the name of a browser, because the answer depends
+//!   on it, and a picture under the name of dui. A server that refuses that name is not asked
+//!   again under the other;
 //! - every hop (at most three redirects) must name a public host: literal private, loopback,
 //!   link-local or reserved addresses and names that resolve to them are refused;
 //! - a per-request byte bound chosen by the caller and a global time bound;
@@ -41,13 +44,31 @@ pub use dui_remote_cache::{
 pub use stylesheet::{FetchedStylesheet, StylesheetIntake, fetch_stylesheet};
 pub use together::{MAX_AT_ONCE, MAX_AT_ONCE_PER_HOST, Wanted, fetch_all};
 
+use dui_core::source_model::PICTURE_USER_AGENT;
 use dui_remote_cache::{check_url_policy, sha256_hex};
 use network::fetch_network;
 
-/// The user agent every remote request sends. Font services choose the stylesheet body (and
-/// the font formats it names) from the user agent, so this is the desktop browser dui is
-/// compared with.
+/// The user agent of [`AskAs::Browser`]. Font services choose the stylesheet body (and the font
+/// formats it names) from the user agent, so this is the desktop browser dui is compared with.
 pub const USER_AGENT: &str = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
+/// The name under which a request is sent.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum AskAs {
+    /// [`USER_AGENT`], for stylesheets, fonts and what a script asks for.
+    Browser,
+    /// [`PICTURE_USER_AGENT`], for pictures.
+    Dui,
+}
+
+impl AskAs {
+    fn user_agent(self) -> &'static str {
+        match self {
+            AskAs::Browser => USER_AGENT,
+            AskAs::Dui => PICTURE_USER_AGENT,
+        }
+    }
+}
+
 /// Upper bound for one stylesheet body.
 pub const MAX_STYLESHEET_BYTES: u64 = 1024 * 1024;
 /// Upper bound for one font file.
@@ -93,10 +114,16 @@ pub fn font_container(content_type: Option<&str>) -> Option<(&'static str, &'sta
     }
 }
 
-/// Fetch one remote resource under the fixed policy in one fetch mode, replaying the
+/// Fetch one stylesheet or font under the fixed policy in one fetch mode, replaying the
 /// cache first. The error is a reason a caller can show; it never carries body content.
 pub fn fetch(raw_url: &str, max_bytes: u64, mode: RequestMode) -> Result<RemoteResource, String> {
-    resolve(raw_url, max_bytes, mode, offline())
+    resolve(raw_url, max_bytes, mode, AskAs::Browser, offline())
+}
+
+/// The same for a picture, under the name of dui.
+pub fn fetch_picture(raw_url: &str, max_bytes: u64) -> Result<RemoteResource, String> {
+    let mode = RequestMode::NoCors;
+    resolve(raw_url, max_bytes, mode, AskAs::Dui, offline())
 }
 
 /// Use the same URL, mode, integrity and byte checks as an offline fetch, even
@@ -106,13 +133,15 @@ pub fn replay_cached(
     max_bytes: u64,
     mode: RequestMode,
 ) -> Result<RemoteResource, String> {
-    resolve(raw_url, max_bytes, mode, true)
+    // Nothing is sent, so the name does not matter.
+    resolve(raw_url, max_bytes, mode, AskAs::Browser, true)
 }
 
 fn resolve(
     raw_url: &str,
     max_bytes: u64,
     mode: RequestMode,
+    name: AskAs,
     cache_only: bool,
 ) -> Result<RemoteResource, String> {
     let url = normalize_url(raw_url)?;
@@ -130,7 +159,7 @@ fn resolve(
     if cache_only {
         return Err("offline: the remote resource cache has no copy".into());
     }
-    let resource = fetch_network(&url, max_bytes, mode)?;
+    let resource = fetch_network(&url, max_bytes, mode, name)?;
     if let Some(root) = root.as_deref() {
         // A cache that cannot be written loses reproducibility, not this run's content.
         if let Ok(kept) = store(root, &resource) {

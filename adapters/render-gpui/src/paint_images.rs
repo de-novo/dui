@@ -201,6 +201,8 @@ fn external_image(url: &str, saved: Option<SavedImage>) -> Option<Vec<u8>> {
             "--fail",
             "--max-time",
             "8",
+            "--user-agent",
+            dui_core::source_model::PICTURE_USER_AGENT,
             url,
         ])
         .output()
@@ -265,13 +267,22 @@ mod tests {
         site.set_nonblocking(false).expect("a port that waits");
         let answer = thread::spawn(move || {
             let (mut visitor, _) = site.accept().expect("a visitor");
-            let _ = visitor.read(&mut [0; 1024]);
+            let mut head = [0; 1024];
+            let size = visitor.read(&mut head).expect("a request");
+            let asked = String::from_utf8_lossy(&head[..size]).into_owned();
             let head = format!("HTTP/1.1 200 OK\r\nContent-Length: {}\r\n\r\n", SVG.len());
             visitor.write_all(head.as_bytes()).expect("a head");
             visitor.write_all(SVG).expect("a body");
+            asked
         });
         assert_eq!(external_image(&url, None).as_deref(), Some(SVG));
-        answer.join().expect("an answer");
+        let asked = answer.join().expect("an answer");
+        let name = dui_core::source_model::PICTURE_USER_AGENT;
+        assert!(
+            asked.contains(&format!("User-Agent: {name}\r\n")),
+            "{asked}"
+        );
+        assert!(!asked.contains("Referer"), "{asked}");
     }
 
     #[test]

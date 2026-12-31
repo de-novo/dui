@@ -1,6 +1,6 @@
 //! Tests of the remote intake: the cache, the policy and the request shape.
 
-use super::network::{get_request, rfc3339};
+use super::network::{follow, get_request, rfc3339};
 use super::*;
 use std::{fs, path::Path};
 
@@ -238,7 +238,6 @@ fn test_agent() -> ureq::Agent {
         .https_only(false)
         .max_redirects(0)
         .http_status_as_error(false)
-        .user_agent(USER_AGENT)
         .accept_encoding("")
         .proxy(None)
         .build()
@@ -268,7 +267,7 @@ fn cors_requests_carry_the_document_origin_and_no_cors_requests_do_not() {
         });
         let url = format!("http://127.0.0.1:{port}/face.ttf");
         let agent = test_agent();
-        let request = get_request(&agent, &url, mode);
+        let request = get_request(&agent, &url, mode, AskAs::Browser);
         let headers = request.headers_ref().expect("headers");
         assert_eq!(
             headers.get("origin").and_then(|value| value.to_str().ok()),
@@ -311,6 +310,95 @@ fn cors_requests_carry_the_document_origin_and_no_cors_requests_do_not() {
             "the conditional server answers the two modes differently: {head}"
         );
         let _ = response.body_mut().read_to_vec();
+    }
+}
+
+/// The heads of the requests that `ask` sends to a server of the test, which gives `answers` in
+/// turn, and what `ask` says.
+fn asked<T>(answers: &[&str], ask: impl FnOnce(&str) -> T) -> (Vec<String>, T) {
+    use std::io::{BufRead, BufReader, Write};
+    let listener = std::net::TcpListener::bind("127.0.0.1:0").expect("a port");
+    let base = format!("http://{}", listener.local_addr().expect("an address"));
+    std::thread::scope(|scope| {
+        let server = scope.spawn(|| {
+            let mut heads = Vec::new();
+            let mut answers = answers.iter();
+            loop {
+                let (mut stream, _) = listener.accept().expect("a request");
+                let lines = BufReader::new(&stream).lines().map_while(Result::ok);
+                let head: Vec<_> = lines.take_while(|line| !line.is_empty()).collect();
+                if head.is_empty() {
+                    return heads;
+                }
+                heads.push(head.join("\n").to_ascii_lowercase());
+                let answer = answers.next().unwrap_or(&"500 Asked too often\r\n");
+                let head =
+                    format!("HTTP/1.1 {answer}connection: close\r\ncontent-length: 0\r\n\r\n");
+                stream.write_all(head.as_bytes()).expect("an answer");
+            }
+        });
+        let said = ask(&base);
+        // A connection without a request ends the server.
+        drop(std::net::TcpStream::connect(
+            base.trim_start_matches("http://"),
+        ));
+        (server.join().expect("the server"), said)
+    })
+}
+
+fn user_agents(heads: &[String]) -> Vec<&str> {
+    let lines = heads.iter().flat_map(|head| head.lines());
+    lines
+        .filter_map(|line| line.strip_prefix("user-agent: "))
+        .collect()
+}
+
+#[test]
+fn a_picture_is_asked_for_as_dui_and_a_stylesheet_and_a_font_as_a_browser() {
+    let dui = format!(
+        "dui/{} (+https://github.com/de-novo/dui)",
+        env!("CARGO_PKG_VERSION")
+    );
+    let browser = USER_AGENT.to_ascii_lowercase();
+    for (file, mode, name, expected) in [
+        ("a.png", RequestMode::NoCors, AskAs::Dui, dui.as_str()),
+        ("a.css", RequestMode::NoCors, AskAs::Browser, &browser),
+        ("a.woff2", RequestMode::Cors, AskAs::Browser, &browser),
+    ] {
+        // The name stays the same where a redirect leads.
+        let moved = format!("302 Found\r\nlocation: /moved/{file}\r\n");
+        let (heads, said) = asked(&[&moved, "200 OK\r\n"], |base| {
+            follow(&format!("{base}/{file}"), 9, mode, name, &|_| Ok(()))
+        });
+        assert!(said.is_ok(), "{said:?}");
+        assert_eq!(user_agents(&heads), [expected, expected]);
+        for head in &heads {
+            let mut names: Vec<_> = head
+                .lines()
+                .skip(1)
+                .filter_map(|line| line.split(':').next())
+                .collect();
+            names.sort_unstable();
+            // Nothing else is said, such as the page that shows the file.
+            let origin = (mode == RequestMode::Cors).then_some("origin");
+            let expected = ["accept", "host"]
+                .into_iter()
+                .chain(origin)
+                .chain(["user-agent"]);
+            assert_eq!(names, expected.collect::<Vec<_>>(), "{head}");
+        }
+    }
+}
+
+#[test]
+fn a_picture_that_a_server_refuses_to_dui_is_not_asked_for_again() {
+    for refusal in ["401 Unauthorized", "403 Forbidden", "429 Too Many Requests"] {
+        let (heads, said) = asked(&[&format!("{refusal}\r\n"), "200 OK\r\n"], |base| {
+            let url = format!("{base}/a.png");
+            follow(&url, 9, RequestMode::NoCors, AskAs::Dui, &|_| Ok(()))
+        });
+        assert_eq!(heads.len(), 1, "{heads:?}");
+        assert_eq!(said.err(), Some(format!("HTTP {}", &refusal[..3])));
     }
 }
 

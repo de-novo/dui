@@ -56,6 +56,46 @@ fn everything_is_asked_for_together_and_once() {
 }
 
 #[test]
+fn pictures_are_asked_for_as_dui_and_everything_else_as_a_browser() {
+    use remote::AskAs::{Browser, Dui};
+    let kinds = [
+        ("img", Dui),
+        ("svg-image", Dui),
+        ("svg-use", Dui),
+        ("icon", Dui),
+        ("font", Browser),
+        ("fetch", Browser),
+        ("XMLHttpRequest", Browser),
+    ];
+    for (kind, name) in kinds {
+        let pending = [json!({"type": kind, "url": "https://a.example/1"})];
+        let asked = RefCell::new(Vec::new());
+        read_requests(
+            &pending,
+            false,
+            BASE,
+            &json!({}),
+            (&[], &[]),
+            &|wanted, _| {
+                asked.borrow_mut().extend(wanted.iter().map(|one| one.name));
+            },
+        );
+        assert_eq!(asked.into_inner(), [name], "{kind}");
+    }
+}
+
+#[test]
+fn a_refused_picture_is_missing_with_its_reason_and_not_asked_for_again() {
+    let url = "https://a.example/1";
+    let (out, lists) = read(&[image(url)], &json!({}), |_| Err("HTTP 403".into()));
+    assert_eq!(lists, [[url]]);
+    assert_eq!(out.unavailable, [format!("{url}: HTTP 403")]);
+    let state = json!({"environment": {"remoteResources": out.worker}});
+    let (_, lists) = read(&[image(url)], &state, |_| panic!("asked again"));
+    assert!(lists.is_empty());
+}
+
+#[test]
 fn an_answer_of_an_earlier_round_is_not_asked_for_again() {
     let (old, new) = ("https://a.example/1", "https://a.example/2");
     let state = json!({"environment":{"remoteResources":{old:{"status":"fetched","sha256":"s"}}}});

@@ -1,7 +1,7 @@
 //! Owns the one shape of request that is sent, and which hosts it may be sent to.
 
 use super::{
-    DOCUMENT_ORIGIN, MAX_AT_ONCE, MAX_AT_ONCE_PER_HOST, RemoteResource, RequestMode, USER_AGENT,
+    AskAs, DOCUMENT_ORIGIN, MAX_AT_ONCE, MAX_AT_ONCE_PER_HOST, RemoteResource, RequestMode,
     check_url_policy, public_ip, sha256_hex,
 };
 use std::{
@@ -59,7 +59,7 @@ fn header(response: &ureq::http::Response<ureq::Body>, name: &str) -> Option<Str
         .map(str::to_owned)
 }
 
-/// One GET request under the fixed agent shape with the mode's header applied: a
+/// One GET request under the fixed agent shape with the name and the mode's header applied: a
 /// CORS-mode request carries `Origin: <DOCUMENT_ORIGIN>` exactly like a browser's font
 /// fetch, a `no-cors` request carries no `Origin` header exactly like a browser's
 /// stylesheet or image fetch. Factored out so tests can inspect and observe the exact
@@ -68,8 +68,9 @@ pub(super) fn get_request(
     agent: &ureq::Agent,
     url: &str,
     mode: RequestMode,
+    name: AskAs,
 ) -> ureq::RequestBuilder<ureq::typestate::WithoutBody> {
-    let request = agent.get(url);
+    let request = agent.get(url).header("User-Agent", name.user_agent());
     match mode {
         RequestMode::Cors => request.header("Origin", DOCUMENT_ORIGIN),
         RequestMode::NoCors => request,
@@ -92,7 +93,6 @@ fn agent() -> &'static ureq::Agent {
             .max_redirects(0)
             .http_status_as_error(false)
             .timeout_global(Some(REQUEST_TIMEOUT))
-            .user_agent(USER_AGENT)
             .accept_encoding("")
             .proxy(None)
             .max_idle_connections(MAX_AT_ONCE)
@@ -106,13 +106,28 @@ pub(super) fn fetch_network(
     url: &str,
     max_bytes: u64,
     mode: RequestMode,
+    name: AskAs,
+) -> Result<RemoteResource, String> {
+    follow(url, max_bytes, mode, name, &|url| {
+        check_url_policy(url)?;
+        check_public_dns(url)
+    })
+}
+
+/// Asks `url` and where it leads to. `allowed` decides about every address before it is asked, so
+/// that a test can allow a server of its own.
+pub(super) fn follow(
+    url: &str,
+    max_bytes: u64,
+    mode: RequestMode,
+    name: AskAs,
+    allowed: &dyn Fn(&url::Url) -> Result<(), String>,
 ) -> Result<RemoteResource, String> {
     let mut current = url::Url::parse(url).map_err(|error| error.to_string())?;
     let agent = agent();
     for redirects in 0..=MAX_REDIRECTS {
-        check_url_policy(&current)?;
-        check_public_dns(&current)?;
-        let mut response = get_request(agent, current.as_str(), mode)
+        allowed(&current)?;
+        let mut response = get_request(agent, current.as_str(), mode, name)
             .call()
             .map_err(|error| format!("request failed: {error}"))?;
         let status = response.status().as_u16();

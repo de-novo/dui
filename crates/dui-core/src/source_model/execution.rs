@@ -95,6 +95,25 @@ pub enum RemoteResourceKind {
     Icon,
 }
 
+/// The name under which dui asks another address for a picture. It names dui and its version, and
+/// nothing about the user, the machine or the project.
+pub const PICTURE_USER_AGENT: &str = concat!(
+    "dui/",
+    env!("CARGO_PKG_VERSION"),
+    " (+https://github.com/de-novo/dui)"
+);
+
+impl RemoteResourceKind {
+    /// Whether an element shows the resource as a picture. Such a resource is asked for as
+    /// [`PICTURE_USER_AGENT`].
+    pub fn is_picture(self) -> bool {
+        match self {
+            Self::Img | Self::SvgImage | Self::SvgUse | Self::Icon => true,
+            Self::Stylesheet | Self::Font | Self::Fetch | Self::XmlHttpRequest => false,
+        }
+    }
+}
+
 /// One remote response with its provenance. `sha256` addresses the exact bytes dui read;
 /// `asset` names the content-addressed copy published beside the model
 /// (`remote-<sha256>`). `fetchedAt` is the time of the network fetch that produced the

@@ -1,6 +1,6 @@
 //! Fetches several resources at the same time and hands them over in the order they were asked for.
 
-use super::{RemoteResource, RequestMode, fetch};
+use super::{AskAs, RemoteResource, RequestMode, offline, resolve};
 use std::{
     collections::{BTreeMap, VecDeque},
     sync::{Condvar, Mutex, MutexGuard, PoisonError},
@@ -20,6 +20,7 @@ pub struct Wanted<'a> {
     pub url: &'a str,
     pub max_bytes: u64,
     pub mode: RequestMode,
+    pub name: AskAs,
 }
 
 /// Fetches every resource of `wanted` and gives each result to `take` in that order, whichever
@@ -31,7 +32,7 @@ pub fn fetch_all(
     let hosts = wanted.iter().map(|one| host_of(one.url)).collect();
     let work = |index: usize| {
         let one = &wanted[index];
-        fetch(one.url, one.max_bytes, one.mode)
+        resolve(one.url, one.max_bytes, one.mode, one.name, offline())
     };
     let size = |result: &Result<RemoteResource, String>| {
         result
