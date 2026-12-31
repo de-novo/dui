@@ -109,6 +109,26 @@ fn a_built_page_runs() {
     assert_eq!(made["provenance"]["label"], "generated-module", "{made}");
 }
 
+/// The toolbar of an Astro development server makes its icons with it.
+#[test]
+fn a_script_in_a_contextual_fragment_waits_until_it_is_inserted() {
+    let result = page(
+        r#"
+        const root = document.getElementById("root"), seen = [];
+        window.ran = () => { seen.push("ran"); root.title = seen.join(); };
+        const markup = "<svg><path d='M0 0'/></svg><script>ran()<\/script>";
+        const fragment = document.createRange().createContextualFragment(markup);
+        seen.push(fragment.childNodes.length);
+        setTimeout(() => { seen.push("inserted"); root.append(fragment); }, 40);
+        "#,
+        json!({}),
+    )
+    .expect("a page with an icon");
+    let html = result["html"].as_str().expect("html");
+    let shown = r#"<div id="root" title="2,inserted,ran"><svg><path d="M0 0"></path></svg><script>ran()</script></div>"#;
+    assert!(html.contains(shown), "{html}");
+}
+
 #[test]
 fn dropdown_positioning_can_probe_the_top_layer() {
     let result = page(

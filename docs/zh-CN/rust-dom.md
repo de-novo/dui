@@ -194,7 +194,7 @@ worker 自己的文件按模块路径导入 jsdom。开发构建用 `adapters/ru
 | `blob:` 数据 | 可读回生成的文本，省略后可能丢失 | plyr 在网络响应后读取字幕 | 创建时同样停止。未知 URL 的 fetch 以 `TypeError` 拒绝 | 等界面读取再做 | 共用 |
 | 月份数值和步进 | 计算月份数值和步进 | 未发现 | `valueAsNumber` 和步进停止 | 实现。其他输入框共用此 API，虚构数值会误导 | 0 |
 | 视频 `buffered` | 未播放时区间为空 | 三篇 astro-paper 文章含视频，未发现读取区间 | 指明名称并停止 | 等播放器显示缓冲状态再做 | 122 |
-| 新增 — 其他 `Range` 操作 | 跨多个节点的范围和选区，以及两者的文本 | memos：在编辑器中输入时会跨两个节点选择。未发现读取此类选区文本的点击 | 可跨节点设置、比较两端，并跟随改动。跨多个节点的范围或选区的文本、影子树中的选区以及折叠到节点的 `collapse` 会报出名称并停止 | [#3329](https://github.com/de-novo/dui/issues/3329)，切换时 | 0 |
+| 新增 — 其他 `Range` 操作 | 跨多个节点的范围和选区，以及两者的文本 | memos：在编辑器中输入时会跨两个节点选择。未发现读取此类选区文本的点击 | 可跨节点设置、比较两端，并跟随改动。`createContextualFragment` 也可用。跨多个节点的范围或选区的文本、影子树中的选区以及折叠到节点的 `collapse` 会报出名称并停止 | [#3329](https://github.com/de-novo/dui/issues/3329)，切换时 | 0 |
 | 新增 — `::slotted()` | 未验证可见效果 | Shoelace、Web Awesome、Ionic、Ionicons、Swiper、Framework7。未发现受影响路由 | 读取相关样式时停止 | 等界面读取再做 | 0 |
 
 在 Astrowind 的 `/homes/startup/` 和 `/markdown-elements-demo-post/`，jsdom 和 Chrome 159 在静止时都显示播放控件。框架位于 `noscript` 内。点击前都不创建活动框架，因此静止时没有损失框架内容。未测试点击。

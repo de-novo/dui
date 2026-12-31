@@ -2428,6 +2428,47 @@ fn range_of(start: (&Value, f64), end: (&Value, f64)) -> u32 {
     call(range, "setEnd", &[end.0.clone(), end.1.into()]).expect("end");
     range
 }
+#[test]
+fn markup_is_read_as_the_element_around_a_range_says() {
+    start("<table><tbody></tbody></table><svg></svg><p>a<b></b></p><template></template>");
+    let made = |node: Value, text: &str| {
+        let range = range_of((&node, 0.0), (&node, 0.0));
+        let fragment = id(call(range, "createContextualFragment", &[text.into()]));
+        let holder = id(call(DOCUMENT, "createElement", &["div".into()]));
+        assert_eq!(get(fragment, "isConnected"), false.into());
+        assert_eq!(get(fragment, "ownerDocument"), Value::Object(DOCUMENT));
+        call(holder, "append", &[Value::Object(fragment)]).expect("inserted");
+        assert!(matches!(get(fragment, "firstChild"), Value::Null));
+        html(holder)
+    };
+    let at = |selector| Value::Object(query(selector));
+    let row = "<tr><td>1</td></tr>";
+    assert_eq!(made(at("tbody"), row), row);
+    assert_eq!(made(at("table"), row), format!("<tbody>{row}</tbody>"));
+    assert_eq!(made(at("p"), row), "1");
+    // The document, its root and a node without a parent count as the body.
+    for node in [Value::Object(DOCUMENT), at("html"), at("body")] {
+        assert_eq!(made(node, "<i>x</i><tr>"), "<i>x</i>");
+    }
+    let loose = call(DOCUMENT, "createTextNode", &["x".into()]).expect("a text");
+    assert_eq!(made(loose.clone(), "<td>2"), "2");
+    // A text is read as its parent.
+    call(query("tbody"), "append", &[loose.clone()]).expect("inserted");
+    assert_eq!(made(loose, "<tr></tr>"), "<tr></tr>");
+    let script = "<script>stop()</script><p></p>";
+    assert_eq!(made(at("body"), script), script);
+    // Markup inside SVG is SVG, also when it brings its own root.
+    let circle = |node: Value, text: &str| {
+        let range = range_of((&node, 0.0), (&node, 0.0));
+        let fragment = id(call(range, "createContextualFragment", &[text.into()]));
+        let circle = id(call(fragment, "querySelector", &["circle".into()]));
+        get(circle, "namespaceURI").text().to_owned()
+    };
+    assert_eq!(circle(at("svg"), "<circle/>"), "http://www.w3.org/2000/svg");
+    let icon = "<svg><circle/></svg>";
+    assert_eq!(circle(at("body"), icon), "http://www.w3.org/2000/svg");
+    assert_eq!(html(query("p")), "a<b></b>");
+}
 fn compared(range: u32, how: f64, other: u32) -> Answer {
     call(
         range,
