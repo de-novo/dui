@@ -499,6 +499,11 @@ fn decoration_cells_match_saved_models_and_specs() -> Result<()> {
 }
 
 #[test]
+fn edges_cells_match_saved_models_and_specs() -> Result<()> {
+    check_table(|p| EDGES["rows"].get(p).is_some(), draw)
+}
+
+#[test]
 fn box_cells_match_saved_models_and_specs() -> Result<()> {
     check_table(|p| BOXES["rows"].get(p).is_some(), draw)
 }
