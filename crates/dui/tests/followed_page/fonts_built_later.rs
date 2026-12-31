@@ -130,6 +130,51 @@ fn such_a_font_is_shown_on_a_page_that_measures_nothing() {
     assert_eq!(widths_beside_a_new_font(&script), [0, 0]);
 }
 
+/// The page measured itself before the font was there and does not do so again, whatever the server
+/// says. Only a page that is loaded afresh has the size.
+#[test]
+fn a_font_that_comes_before_a_message_leaves_no_picture_with_the_size_of_the_font_before() {
+    let script = SCRIPT.replace(
+        "location.reload()",
+        "document.body.append(` heard ${event.data}`)",
+    );
+    let script = script.replace("onmessage = ()", "onmessage = (event)");
+    assert!(script.contains("onmessage = (event) => document.body.append("));
+    let server = Server::default();
+    server.give("/", Some(PAGE.to_owned()));
+    server.give("/main.js", Some(script.clone()));
+    server.give("/app.css", Some(SHEET.to_owned()));
+    let files = [
+        ("index.html", PAGE),
+        ("main.js", script.as_str()),
+        ("main.ts", ""),
+        (".next/dev/static/app.css", SHEET),
+    ];
+    let viewer = Viewer::over(&server, &files);
+    let first = viewer.until("the page without its font", is_current);
+    let (without, _) = drawn(&viewer, &first);
+    server.wait_for_the_open_page();
+    assert_at_rest(&server);
+
+    viewer.save_bytes(FONT_FILE, REGULAR);
+    server.tell("built");
+    let mut seen = first.picture;
+    let card = viewer.until("the page with the size of its font", |card| {
+        if !is_current(card) || card.picture == seen {
+            return false;
+        }
+        seen = card.picture;
+        let (width, font) = drawn(&viewer, card);
+        assert!(
+            font.is_none() || width != without || card.condition != "current",
+            "the new font with the size of the other one: {card:?}"
+        );
+        font.is_some() && width != without
+    });
+    assert_at_rest(&server);
+    assert_eq!(viewer.card().picture, card.picture, "the same picture");
+}
+
 /// A save right after a picture comes while the page opens to stay open. What the server says then
 /// reaches nobody.
 #[test]
@@ -177,11 +222,8 @@ fn widths_beside_a_new_font(script: &str) -> [u32; 2] {
     );
     assert_at_rest(&server);
     assert_eq!(viewer.card(), card, "the same picture");
-    println!(
-        "TRACE at rest: {:?} is {width} wide, was {without}",
-        viewer.card()
-    );
     let runs = server.worker_requests(GATE) - before;
+    println!("TRACE at rest: {:?} is {width} wide, was {without}", viewer.card());
     // Executed without the size, with it, and once more to stay open. A page that asks for no size
     // is only drawn again.
     assert_eq!(runs, if width == 0 { 0 } else { 3 });
@@ -347,6 +389,7 @@ fn a_page_has_the_fonts_of_the_stylesheets_that_it_loaded() {
             viewer.asset_bytes(&font) == content,
             "another file as {font}"
         );
+        println!("TRACE {name}: {card:?} is {width} wide, was {}", last.1);
         assert_ne!(width, last.1, "the text has the width of another font");
         last = (card, width);
     }
