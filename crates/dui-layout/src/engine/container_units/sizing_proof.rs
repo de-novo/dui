@@ -381,15 +381,16 @@ impl AxisProof<'_, '_> {
                 // CSS Grid §6.6: an item that spans no column with an `auto` minimum has an
                 // automatic minimum of zero. In any other column the item has to set a
                 // minimum of its own, or its contents count.
-                columns_beside_contents(parent_style)
-                    .is_some_and(|zero_minimum| self.definite_with(zero_minimum))
-                    && stretched_grid_item(
-                        self.builder,
-                        self.indices,
-                        (record, style),
-                        (parent, parent_style),
-                    )
-                    && parent.display.as_deref() != Some("inline")
+                columns_beside_contents(parent_style).is_some_and(|zero_minimum| {
+                    self.definite_with(zero_minimum)
+                        && stretched_grid_item(
+                            self.builder,
+                            self.indices,
+                            (record, style),
+                            (parent, parent_style),
+                            zero_minimum,
+                        )
+                }) && parent.display.as_deref() != Some("inline")
             }
             _ => self.definite_input() && parent.display.as_deref() != Some("inline"),
         };

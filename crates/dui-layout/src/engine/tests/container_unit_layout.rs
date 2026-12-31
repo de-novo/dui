@@ -627,6 +627,99 @@ fn a_label_that_leaves_a_container_does_not_hide_the_widths_in_it() {
     }
 }
 
+/// The cards of `/dashboard/default-v1` of next-shadcn-admin at 390x844: items of a grid, each with
+/// a label that leaves it. Chrome 159 gives both items 400 px in every case with one column and
+/// 200 px in every case with two, whatever is in them, because an item that is contained asks the
+/// columns for nothing. Layout leaves the word of 60 letters in the width that the item asks for.
+#[test]
+fn a_label_that_leaves_a_grid_item_hides_only_a_width_that_counts_contents() {
+    use sm::StyleProperty as P;
+    let item = |id: &str, word: &str, rules: Vec<sm::StyleDeclaration>| {
+        let label = format!("{id}-label");
+        let mut label = element(&label, "label", vec![text(&format!("{id}-t"), "Card")]);
+        label.style.extend([
+            declaration(P::Position, keyword("absolute")),
+            declaration(P::Height, px(1.)),
+        ]);
+        let mut contents = element(&format!("{id}-word"), "div", vec![]);
+        contents.children.push(text(&format!("{id}-w"), word));
+        let children = vec![sm::Node::Element(label), sm::Node::Element(contents)];
+        let mut item = element(id, "div", children);
+        item.style.push(declaration(P::Display, keyword("flex")));
+        item.style
+            .push(declaration(P::Direction, keyword("column")));
+        item.style.extend(rules);
+        sm::Node::Element(item)
+    };
+    let contained = || declaration(P::ContainerType, keyword("inline-size"));
+    let word = "w".repeat(60);
+    let case = |tracks: &[sm::GridTrack], first: (&str, Vec<_>), second: (&str, Vec<_>)| {
+        let items = vec![
+            item("first", first.0, first.1),
+            item("second", second.0, second.1),
+        ];
+        let mut grid = displayed(element("grid", "div", items), "grid");
+        grid.style.push(declaration(P::Width, px(400.)));
+        if !tracks.is_empty() {
+            let tracks = tracks.to_vec();
+            grid.style.push(declaration(
+                P::GridTemplateColumns,
+                sm::StyleValue::Tracks { tracks },
+            ));
+        }
+        let root = element("root", "div", vec![sm::Node::Element(grid)]);
+        let (tree, facts) = layout_test_tree_facts(root);
+        let note = crate::engine::containment::INLINE_SIZE_UNSUPPORTED[1];
+        assert!(["first", "second"].iter().any(|id| {
+            let unresolved = &box_by_id(&tree, id).unresolved;
+            unresolved.iter().any(|entry| entry == note)
+        }));
+        ["first", "second"].map(|id| {
+            facts[id]
+                .inline_size_input_proven
+                .then(|| box_by_id(&tree, id).width)
+        })
+    };
+    let fraction = || sm::GridTrack::Fraction(sm::FractionTrack { fr: 1. });
+    let from_zero = || {
+        sm::GridTrack::MinMax(sm::MinMaxTrack {
+            min: Box::new(sm::GridTrack::Length(
+                sm::Length {
+                    value: 0.,
+                    unit: sm::LengthUnit::Px,
+                }
+                .into(),
+            )),
+            max: Box::new(fraction()),
+        })
+    };
+    let least_of_zero = || declaration(P::MinWidth, px(0.));
+    for count in [1, 2] {
+        let width = Some(400. / f64::from(count));
+        let columns = |track: &dyn Fn() -> sm::GridTrack| {
+            std::iter::repeat_with(track)
+                .take(count as usize)
+                .collect::<Vec<_>>()
+        };
+        let widths = |tracks: &[sm::GridTrack]| {
+            let wide = || (word.as_str(), vec![contained()]);
+            [
+                case(tracks, wide(), ("Day", vec![contained()])),
+                // The first card alone would be as wide as its column.
+                case(tracks, ("Day", vec![contained(), least_of_zero()]), wide()),
+                case(tracks, ("Day", vec![]), wide()),
+            ]
+        };
+        assert_eq!(
+            widths(&columns(&from_zero)),
+            [[width, width], [width, width], [None, width]]
+        );
+        // An `auto` minimum counts the word, so no width is proven.
+        assert_eq!(widths(&columns(&fraction)), [[None, None]; 3]);
+    }
+    assert!(case(&[], (&word, vec![contained()]), ("Day", vec![contained()])) == [None, None]);
+}
+
 /// Flexbox §4.5: only along the line does the automatic minimum of an item count its contents.
 #[test]
 fn a_width_across_the_line_does_not_count_the_contents() {
