@@ -27,6 +27,9 @@ pub(super) const TOLD: &str =
 /// can have changed, or a clock in the page went on.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub(super) struct Unsaved {
+    /// It is to be drawn again for that, and no look at the server's answers takes this back while
+    /// they stay different.
+    pub(super) is_due: bool,
     /// It was drawn again for that. This happens once until the next save.
     is_drawn: bool,
     /// The document changed once more, and the picture stays.
@@ -44,6 +47,15 @@ struct Save {
     saved: Saved,
     /// When the server said its first word after it.
     answered: Option<Instant>,
+}
+
+impl Unsaved {
+    /// The screen has another picture, which came from the server just now.
+    pub(super) fn drawn(&mut self) {
+        self.is_drawn |= self.is_due;
+        self.is_due = false;
+        self.is_told = false;
+    }
 }
 
 impl Doubts {
@@ -96,9 +108,18 @@ impl Screen {
         self.condition = Condition::Loading;
     }
 
-    /// Takes the notice back when the server sends the text of the picture again.
+    /// Takes the notice and the turn back when the server sends the text of the picture again.
     pub(super) fn recall(&mut self, doubts: &Doubts) {
-        self.unsaved.is_told &= doubts.changed(&self.inputs).next().is_some();
+        let is_changed = doubts.changed(&self.inputs).next().is_some();
+        self.unsaved.is_told &= is_changed;
+        self.unsaved.is_due &= is_changed;
+    }
+
+    /// Keeps the turn that the screen has until it was drawn: another look can come before that.
+    pub(super) fn keep_turn(&mut self) {
+        if self.unsaved.is_due && self.condition == Condition::Current {
+            self.condition = Condition::Loading;
+        }
     }
 }
 
@@ -156,7 +177,7 @@ impl Screens {
             if screen.unsaved.is_drawn {
                 screen.unsaved.is_told = true;
             } else {
-                screen.unsaved.is_drawn = true;
+                screen.unsaved.is_due = true;
                 screen.condition = Condition::Loading;
             }
             screen.revision = revision;

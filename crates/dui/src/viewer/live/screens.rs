@@ -220,7 +220,11 @@ impl Screen {
 
     fn job(&self, now: &ServedInputs) -> Job {
         match &self.kept {
-            Some(page) if !self.waiting.is_empty() && reach(&self.inputs, now) == Reach::Same => {
+            Some(page)
+                if !self.waiting.is_empty()
+                    && !self.unsaved.is_due
+                    && reach(&self.inputs, now) == Reach::Same =>
+            {
                 Job::Restyle(Arc::clone(page), self.swaps.clone())
             }
             Some(_) | None => Job::Load,
@@ -407,11 +411,13 @@ impl Screens {
             self.set_condition(name, Condition::Current, revision);
         }
         if let Some(screen) = self.known.get_mut(name)
-            && screen.unsaved.is_told
             && screen.condition == Condition::Current
         {
-            screen.unsaved.is_told = false;
-            screen.revision = revision;
+            let before = screen.unsaved;
+            screen.unsaved.drawn();
+            if screen.unsaved != before {
+                screen.revision = revision;
+            }
         }
     }
 
@@ -556,7 +562,7 @@ impl Screens {
         match picture {
             Ok((model, times)) => {
                 screen.show(model, times, revision);
-                screen.unsaved.is_told = false;
+                screen.unsaved.drawn();
                 screen.inputs = outcome.inputs;
                 screen.failed = None;
                 screen.kept = outcome.kept;
@@ -679,6 +685,9 @@ impl Screens {
                 screen.suspect(&self.doubts);
             }
             screen.recall(&self.doubts);
+            if name != shown {
+                screen.keep_turn();
+            }
             if (screen.condition.clone(), screen.is_unsure, screen.unsaved) != before {
                 screen.revision = revision;
             }
