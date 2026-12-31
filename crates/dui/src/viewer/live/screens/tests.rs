@@ -8,7 +8,7 @@ use crate::{
     viewer::hot_reload::ScreenMap,
 };
 use dui_ports::FollowEnd;
-use std::time::Duration;
+use std::{collections::BTreeSet, time::Duration};
 
 fn inputs(answers: &[(&str, Option<&str>)]) -> ServedInputs {
     let list: Vec<Value> = answers
@@ -875,4 +875,57 @@ fn a_model_that_only_names_another_time_is_the_same_picture() {
         &shown(1_798_686_306_000),
         &shown(1_798_686_912_345)
     ));
+}
+
+#[test]
+fn a_document_that_changes_without_a_save_draws_its_screen_once_and_then_says_so() {
+    let (mut screens, answers) = varied(Variation::Source, Variation::Unknown);
+    screens.compare("c", &answers, 3);
+    let changed = screens.changed_unsaved("c");
+    let urls: Vec<_> = changed
+        .iter()
+        .map(|(input, _)| input.url.as_str())
+        .collect();
+    assert_eq!(urls, ["/a"], "nobody can compare the other one");
+    screens.draw_unsaved("c", &BTreeSet::new(), 4);
+    assert_eq!(said(&screens, "a"), "current", "it was a clock");
+    screens.draw_unsaved("c", &changed, 5);
+    assert_eq!(said(&screens, "a"), "loading");
+
+    let draw = |screens: &mut Screens| {
+        let mut drawn = outcome(Ok(()), &[]);
+        drawn.inputs = changed
+            .iter()
+            .map(|(input, before)| (input.clone(), Some(before.clone())))
+            .collect();
+        screens.finish("a", drawn, 6);
+    };
+    draw(&mut screens);
+    screens.compare("c", &answers, 7);
+    screens.draw_unsaved("c", &changed, 8);
+    assert_eq!(said(&screens, "a"), "unbuilt");
+    screens.compare("c", &answers, 9);
+    assert_eq!(said(&screens, "a"), "unbuilt");
+    assert!(
+        screens.changed_unsaved("c").is_empty(),
+        "it is said already"
+    );
+
+    // The server sends the text of the picture again.
+    screens.compare("c", &ServedAnswers::default(), 10);
+    assert_eq!(said(&screens, "a"), "current");
+    assert_eq!(screens.report(Some(9)).len(), 1);
+
+    // A save starts it anew, also when it is too long ago to be the reason.
+    let long_ago = Instant::now()
+        .checked_sub(Duration::from_secs(60))
+        .expect("a time before");
+    let saved = Saved {
+        after: long_ago,
+        before: long_ago,
+    };
+    screens.saved("c", saved, None, 11);
+    screens.compare("c", &answers, 12);
+    screens.draw_unsaved("c", &changed, 13);
+    assert_eq!(said(&screens, "a"), "loading");
 }

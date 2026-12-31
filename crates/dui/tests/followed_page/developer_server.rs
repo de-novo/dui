@@ -15,7 +15,7 @@ use std::{
         atomic::{AtomicBool, AtomicUsize, Ordering},
     },
     thread,
-    time::{Duration, Instant},
+    time::{Duration, Instant, SystemTime},
 };
 
 pub const PAGE: &str = r#"<!doctype html><html><head><title>Notes</title></head>
@@ -213,6 +213,8 @@ impl Server {
             Some(Some(text)) => {
                 let text = text.replace("{{number}}", &number.to_string());
                 let text = text.replace("{{date}}", &date.unwrap_or_default());
+                let second = SystemTime::UNIX_EPOCH.elapsed().unwrap_or_default();
+                let text = text.replace("{{second}}", &second.as_secs().to_string());
                 ("200 OK", text.replace("{{words}}", &"word ".repeat(number)))
             }
             Some(None) => {
