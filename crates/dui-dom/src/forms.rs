@@ -118,6 +118,11 @@ pub fn can_submit(form: u32) -> Answer<bool> {
 
 /// Listeners see one live list. They can edit it and build lists for other forms.
 pub fn dispatch_entries(form: u32, submitter: Option<u32>) -> Answer<u32> {
+    // The worker does not compile this one attribute.
+    let mut around = dom(|dom| dom.outside(form).collect::<Vec<_>>()).into_iter();
+    if around.any(super::events::has_formdata_attribute) {
+        return missing("onformdata attribute");
+    }
     let live = dom(|dom| {
         if dom.element(form)?.control.constructing_entries {
             return Err("InvalidStateError: Already constructing this form's entries.".to_owned());

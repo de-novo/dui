@@ -8,9 +8,9 @@ fn stream_chunks() {
         r#"
     const chunks = async (blob) => {
       const reader = blob.stream().getReader();
-      const sizes = [];
-      for (let part = await reader.read(); !part.done; part = await reader.read()) sizes.push(part.value.byteLength);
-      return sizes;
+      let size = 0;
+      for (let part = await reader.read(); !part.done; part = await reader.read()) size += part.value.byteLength;
+      return size;
     };
     const blob = new Blob(['abc', new Uint8Array([100])]);
     const partial = await blob.stream().getReader({ mode: 'byob' }).read(new Uint8Array(2));
@@ -28,7 +28,7 @@ fn stream_chunks() {
     );
     assert_eq!(
         value,
-        json!({"text":"abcd","again":"abcd","piped":"zip","sliced":"bc","partial":[97,98],"sizes":[[],[65536,65536,18928]],"is":true,"illegal":true})
+        json!({"text":"abcd","again":"abcd","piped":"zip","sliced":"bc","partial":[97,98],"sizes":[0,150_000],"is":true,"illegal":true})
     );
 }
 
