@@ -1,6 +1,6 @@
 //! JavaScript regular expressions with the `u` flag, as JSON Schema reads them: `\s` and `.`
 //! have JavaScript's meaning, and `(?!…)` works. Syntax that no schema of dui uses is an error.
-use std::{collections::BTreeSet, iter::Peekable, str::Chars};
+use std::{iter::Peekable, str::Chars};
 
 const NEWLINES: [char; 4] = ['\n', '\r', '\u{2028}', '\u{2029}'];
 const SYNTAX: &str = r"^$\.*+?()[]{}|/";
@@ -181,44 +181,68 @@ impl Parser<'_> {
     }
 }
 
-type Places = BTreeSet<usize>;
+/// Places in the text, in order and each of them once.
+type Places = Vec<usize>;
 /// Where the node can end when it starts at one of these places.
-fn ends(node: &Node, text: &[char], starts: Places) -> Places {
+fn ends(node: &Node, text: &[char], mut starts: Places) -> Places {
     match node {
-        Node::Start => starts.into_iter().filter(|at| *at == 0).collect(),
-        Node::End => starts.into_iter().filter(|at| *at == text.len()).collect(),
+        Node::Start => starts.retain(|at| *at == 0),
+        Node::End => starts.retain(|at| *at == text.len()),
         Node::One(inverted, items) => {
             let has = |c: char| items.iter().any(|item| item.has(c)) != *inverted;
-            let starts = starts.into_iter();
-            let starts = starts.filter(|at| text.get(*at).is_some_and(|c| has(*c)));
-            starts.map(|at| at + 1).collect()
-        }
-        Node::Not(inner) => {
-            let free = |at: &usize| ends(inner, text, Places::from([*at])).is_empty();
-            starts.into_iter().filter(free).collect()
-        }
-        Node::Any(choices) => choices
-            .iter()
-            .flat_map(|choice| ends(choice, text, starts.clone()))
-            .collect(),
-        Node::All(parts) => parts
-            .iter()
-            .fold(starts, |starts, part| ends(part, text, starts)),
-        Node::Repeat(inner, min, max) => {
-            let mut last = starts;
-            for _ in 0..*min {
-                last = ends(inner, text, last);
+            starts.retain(|at| text.get(*at).is_some_and(|c| has(*c)));
+            for at in &mut starts {
+                *at += 1;
             }
-            let mut all = last.clone();
+        }
+        Node::Not(inner) => starts.retain(|at| ends(inner, text, vec![*at]).is_empty()),
+        Node::Any(choices) => {
+            if let [choice] = choices.as_slice() {
+                return ends(choice, text, starts);
+            }
+            let ends = |choice| ends(choice, text, starts.clone());
+            let mut all: Places = choices.iter().flat_map(ends).collect();
+            all.sort_unstable();
+            all.dedup();
+            return all;
+        }
+        Node::All(parts) => {
+            for part in parts {
+                if starts.is_empty() {
+                    break;
+                }
+                starts = ends(part, text, starts);
+            }
+        }
+        Node::Repeat(inner, min, max) => {
+            for _ in 0..*min {
+                starts = ends(inner, text, starts);
+            }
+            let mut last = starts.clone();
+            let mut seen = vec![false; text.len() + 1];
+            for at in &starts {
+                seen[*at] = true;
+            }
             for _ in *min..*max {
                 last = ends(inner, text, last);
-                last.retain(|at| all.insert(*at));
+                last.retain(|at| !std::mem::replace(&mut seen[*at], true));
                 if last.is_empty() {
                     break;
                 }
+                starts.extend(&last);
             }
-            all
+            starts.sort_unstable();
         }
+    }
+    starts
+}
+/// Whether the node can only match at the start of the text.
+fn anchored(node: &Node) -> bool {
+    match node {
+        Node::Start => true,
+        Node::All(parts) => parts.first().is_some_and(anchored),
+        Node::Any(choices) => choices.iter().all(anchored),
+        Node::End | Node::One(..) | Node::Not(_) | Node::Repeat(..) => false,
     }
 }
 
@@ -239,7 +263,8 @@ impl Pattern {
     }
     pub fn is_match(&self, text: &str) -> bool {
         let text: Vec<char> = text.chars().collect();
-        !ends(&self.0, &text, (0..=text.len()).collect()).is_empty()
+        let last = if anchored(&self.0) { 0 } else { text.len() };
+        !ends(&self.0, &text, (0..=last).collect()).is_empty()
     }
 }
 
@@ -269,6 +294,9 @@ mod tests {
             ),
             (r"^(\.|(?!a).+)$", vec![".", "ba"], vec!["", "a", "ab"]),
             ("^()*$", vec![""], vec!["a"]),
+            ("^(a|ab)(c|bcd)*$", vec!["a", "abcd", "acbcd"], vec!["abd"]),
+            ("(^|b)c", vec!["c", "abc"], vec!["ac"]),
+            ("^[a-z]*={0,2}$", vec!["", "ab=="], vec!["ab===", "=a"]),
         ] {
             let pattern = Pattern::new(source).expect(source);
             for text in yes {
@@ -278,6 +306,27 @@ mod tests {
                 assert!(!pattern.is_match(text), "{source} {text:?}");
             }
         }
+    }
+
+    /// Fixed texts for every pattern of the schemas. The answers come from `RegExp` with the `u`
+    /// flag in Node.
+    #[test]
+    fn schema_patterns_match_like_node() {
+        let cases = include_str!("pattern_cases.json");
+        let cases: serde_json::Map<String, serde_json::Value> =
+            serde_json::from_str(cases).expect("cases");
+        let mut count = 0;
+        for (source, texts) in &cases {
+            let pattern = Pattern::new(source).expect(source);
+            for (answer, expected) in [("yes", true), ("no", false)] {
+                for text in texts[answer].as_array().expect("a list") {
+                    let text = text.as_str().expect("a text");
+                    assert_eq!(pattern.is_match(text), expected, "{source} {text:?}");
+                    count += 1;
+                }
+            }
+        }
+        assert!(count > 2000, "{count} cases");
     }
 
     #[test]

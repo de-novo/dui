@@ -19,7 +19,7 @@
 use crate::i18n::{Strings, UiLang};
 use dui_core::{
     action_replay::ReplayEvidence,
-    source_model::{Edge, Screen, SourceModel},
+    source_model::{Edge, Screen, SourceModel, parts::ModelParts},
 };
 use dui_render_gpui::viewer::links::ModelLinks;
 use dui_render_gpui::{
@@ -81,8 +81,13 @@ impl ScreenRef {
 
 impl RunDocument {
     fn read(screens: &[Screen], text: &str) -> Result<Self, String> {
-        let head = serde_json::from_str(text).map_err(|error| error.to_string())?;
-        Ok(Self::from_document(screens, head))
+        let parts = ModelParts::read(text)?;
+        let components = parts
+            .places()
+            .map(|(id, place)| (id.to_owned(), text[place].into()))
+            .collect();
+        let head = Value::Object(parts.into_head());
+        Ok(Self::of(screens, head, components))
     }
 
     /// Leaves out the components that no screen shows. A card is drawn from the component of
@@ -107,6 +112,10 @@ impl RunDocument {
                 Some((id, component.to_string().into_boxed_str()))
             })
             .collect();
+        Self::of(screens, head, components)
+    }
+
+    fn of(screens: &[Screen], mut head: Value, components: BTreeMap<String, Box<str>>) -> Self {
         // The document was checked, so its links are readable.
         let edges = head.get_mut("edges").map(Value::take);
         let edges = edges.and_then(|edges| serde_json::from_value::<Vec<Edge>>(edges).ok());

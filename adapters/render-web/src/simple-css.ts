@@ -134,8 +134,6 @@ export function simpleCss(
     containedIntrinsicWidth: ["contain-intrinsic-width", same],
     containedIntrinsicHeight: ["contain-intrinsic-height", same],
     contentVisibility: ["content-visibility", same],
-    wrapShapeMargin: ["shape-margin", same],
-    wrapShapeImageThreshold: ["shape-image-threshold", same],
     placementVisibility: ["position-visibility", same],
     anchorName: ["anchor-name", same],
     anchorScope: ["anchor-scope", same],
@@ -188,9 +186,6 @@ export function simpleCss(
     textSpacingTrim: ["text-spacing-trim", same],
     minimumLinesBeforeBreak: ["orphans", same],
     minimumLinesAfterBreak: ["widows", same],
-    mathDepth: ["math-depth", same],
-    mathStyle: ["math-style", same],
-    mathShift: ["math-shift", same],
   };
   const out: SimpleDeclaration[] = [];
   const text = (value: Json): string | undefined => {

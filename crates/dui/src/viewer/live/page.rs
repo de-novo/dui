@@ -137,7 +137,7 @@ pub(super) fn follow(inner: &Inner, screen: &str, cancel: &Arc<AtomicBool>) {
                 let reason = found
                     .refused
                     .as_deref()
-                    .unwrap_or("it came to another page");
+                    .unwrap_or_else(|| ended_early(&end));
                 say(Condition::Failed(cannot_stay_open(reason)));
                 match &found.missing {
                     Some(missing) => wait_for_page(inner, missing, cancel),
@@ -204,6 +204,15 @@ fn is_refusal(found: &Found, end: &Result<FollowEnd, String>) -> bool {
     !found.was_open
         && !found.is_answered
         && matches!(end, Ok(FollowEnd::Renewed | FollowEnd::Reload))
+}
+
+/// Why a page that says nothing about it is given up. It went to another address or was to be
+/// loaded again, which are one to its worker, or something else ended it.
+fn ended_early(end: &Result<FollowEnd, String>) -> &'static str {
+    match end {
+        Ok(FollowEnd::Reload) => "it asks for a new page load before it is open",
+        _ => "it ended each time before it was open",
+    }
 }
 
 /// Waits until the server has the page or there is news.
@@ -728,7 +737,7 @@ fn epoch_ms() -> f64 {
 mod tests {
     use super::{
         super::{Openness, asking::Asking},
-        LiveState, Refusals, Retries, is_refusal,
+        LiveState, Refusals, Retries, ended_early, is_refusal,
     };
     use crate::{
         served_inputs::{ServedInput, ServedInputs},
@@ -762,6 +771,12 @@ mod tests {
         assert!(!is_refusal(&found, &Ok(FollowEnd::Closed)));
         found.is_answered = true;
         assert!(!is_refusal(&found, &Ok(FollowEnd::Reload)));
+    }
+
+    #[test]
+    fn only_a_page_that_asks_for_a_load_is_said_to() {
+        assert!(ended_early(&Ok(FollowEnd::Reload)).contains("a new page load"));
+        assert!(ended_early(&Ok(FollowEnd::Renewed)).starts_with("it ended each time"));
     }
 
     #[test]

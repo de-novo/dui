@@ -81,7 +81,7 @@
   "host": "gpui-style",
   "inputs": {
     "GPUI/Style.*": "1f9811c5a28d3d73500f900237dd54b200190ed8d43ced13c6851c8140bd2d74",
-    "adapters/render-gpui/src/paint_order.rs": "de940120356b7883d05e61344a461e16015094b6322d7602f7a58b89b78c865d",
+    "adapters/render-gpui/src/paint_order.rs": "95af727801e64b883d8b28dfe0b5c8f94c681d4a61f9dd9ef7cc710ea9e232c3",
     "adapters/render-gpui/src/shared/box_paint.rs": "dee6375c8841dc00865b7802152758104750c878f87b86bd0ba398178e014e59",
     "adapters/render-gpui/src/shared/foreground.rs": "1a7a4ea3f79b6c29943ef011d925e1b39c3c409117ed00898a48973fa7aa8533",
     "adapters/render-gpui/tools/draw-models/Cargo.lock": "56740f5a998d5267082fee382499a990cdc0fd12414d3b07bef7f2dc7de5e8dd",

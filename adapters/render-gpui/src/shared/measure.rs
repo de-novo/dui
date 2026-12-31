@@ -1,17 +1,12 @@
 //! Measures text for the layout with the text system that paints it.
 
 use super::{
-    formula_text,
     known_fonts::{KnownFonts, Shaped},
     text_font,
     text_runs::{GlyphCoverage, line_glyphs, styled_runs, tracked_width},
     vertical_metrics, whole_pixels,
 };
-use dui_layout::{
-    TextMeasure, TextMeasurer, TextStyle, UprightForm,
-    math_font::{MathConstants, MathInk},
-    math_sign::{Sign, SignAxis},
-};
+use dui_layout::{TextMeasure, TextMeasurer, TextStyle, UprightForm};
 use gpui::{Pixels, SharedString, WindowTextSystem, px};
 use std::rc::Rc;
 
@@ -194,25 +189,6 @@ impl TextMeasurer for GpuiTextMeasurer {
         let metrics = self.metrics_anew(style);
         self.known.keep_metrics(&style.font, metrics);
         metrics
-    }
-
-    fn math_constants(&mut self, style: &TextStyle) -> Option<MathConstants> {
-        formula_text::constants(&self.text_system, style, self.web)
-    }
-
-    fn math_ink(&mut self, text: &str, style: &TextStyle) -> Option<MathInk> {
-        formula_text::ink(&self.text_system, text, style, self.web)
-    }
-
-    fn math_sign(
-        &mut self,
-        ch: char,
-        style: &TextStyle,
-        axis: SignAxis,
-        right_to_left: bool,
-    ) -> Option<Sign> {
-        let shown = (ch, right_to_left);
-        formula_text::sign(&self.text_system, shown, style, axis, self.web)
     }
 
     fn upright_advance(&mut self, ch: char, style: &TextStyle) -> Option<f64> {
