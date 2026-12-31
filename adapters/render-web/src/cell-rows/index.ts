@@ -8,7 +8,6 @@ import { layoutRows } from "./layout.js";
 import { motionRows } from "./motion.js";
 import { edgeRows } from "./edges.js";
 import { shrinkRows } from "./shrink.js";
-import { decorationRows } from "./decoration.js";
 import { topLayerRows } from "./top-layer.js";
 import { lensRows } from "./lens.js";
 import { effectRows } from "./effects.js";
@@ -31,7 +30,6 @@ function build(): Map<string, CellRow> {
     typesettingRows(),
     edgeRows(),
     shrinkRows(),
-    decorationRows(),
     topLayerRows(),
     lensRows(),
     listImageRows(),
