@@ -459,6 +459,7 @@ mod controls;
 mod convert;
 mod core_image;
 mod direction;
+mod flutter_host;
 mod flying_bars;
 mod glass;
 mod glyphs;

@@ -32,11 +32,14 @@ cargo test -p dui-native-map --example native-map-tools
 cargo test -p dui-core --test native_style_fixtures
 ```
 
-第一条命令检查实测的 Cupertino 颜色。添加 `--write` 可更新表格。第二条命令根据 Flutter 宿主记录重新生成路由样本。省略 `TAKEN.json` 时使用 `DUI_FLUTTER` 采集。
+第一条命令检查实测的 Cupertino 颜色。添加 `--write` 可更新表格。第二条命令根据 Flutter 宿主记录重新生成路由样本。第三条命令以同样方式生成滚动物理样本。省略 `TAKEN.json` 时使用 `DUI_FLUTTER` 采集。最后两条命令运行该宿主，并将控件和样式用例与记录比较。添加 `--write` 可重新记录。
 
 ```sh
 cargo run --locked -p dui-native-map --example flutter-records -- cupertino
 cargo run --locked -p dui-native-map --example flutter-records -- routes TAKEN.json
+cargo run --locked -p dui-native-map --example flutter-records -- physics TAKEN.json
+cargo run --locked -p dui-native-map --example flutter-records -- controls
+cargo run --locked -p dui-native-map --example flutter-records -- controls --styles
 ```
 
 Rust 选择规则文件并检查周围事实。`context-proof.mts` 绑定运行中的转换器和 Node 文件 API。Wasm 构建没有文件系统或模块加载器。只有完全匹配的 `--write` 参数才会启用周围事实样例更新。
