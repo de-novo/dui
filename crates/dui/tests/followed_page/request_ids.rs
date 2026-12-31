@@ -24,6 +24,8 @@ export function A() { return <main>notes</main>; }";
 const OTHER: &str = "route:/a";
 const DOCUMENT: &str = OTHERS[0];
 const SCRIPT: &str = "/a.js";
+/// A file of the project that git ignores.
+const GENERATED: &str = "generated/title.txt";
 
 /// The document of the other screen with this `title`, and what the server adds to each answer.
 fn document(title: &str, of_the_request: &str) -> Option<String> {
@@ -47,6 +49,8 @@ fn open(server: &Server, of_the_request: &str) -> Viewer {
             ("index.html", HOME),
             ("src/main.tsx", ROUTES),
             ("src/pages.tsx", PAGES),
+            (".gitignore", "generated/\n"),
+            (GENERATED, "old title"),
         ],
     );
     viewer.until_all("the map fills", is_current);
@@ -107,6 +111,26 @@ fn without_a_save_no_look_draws_a_screen_again() {
         assert_eq!(server.worker_requests(SCRIPT), loads, "{of_the_request}");
         assert_eq!(other(&viewer).picture, card.picture, "{of_the_request}");
     }
+}
+
+/// Nobody sees a save of such a file, and no other file that the page loaded tells of it: its text is
+/// in the document alone, as that of a server component is.
+#[test]
+fn a_document_with_the_text_of_an_ignored_file_is_not_called_current_when_it_is_old() {
+    let server = Server::default();
+    let viewer = open(&server, "{{number}}");
+    look(&server, &viewer, 1);
+    assert!(shows(&viewer, "old title"));
+    let before = server.questions(DOCUMENT);
+    viewer.save_file(GENERATED, "new title");
+    server.give(DOCUMENT, document("new title", "{{number}}"));
+    server.update("/news2.js", &part("news 2"));
+    wait_until("dui gets the new text", || {
+        server.questions(DOCUMENT) >= before + 2
+    });
+    wait_until("the old text is not called current any more", || {
+        !shows(&viewer, "old title")
+    });
 }
 
 #[test]
