@@ -66,3 +66,9 @@ fn sha1(text: &str) -> Vec<u8> {
     drop(input);
     process.wait_with_output().expect("digest").stdout
 }
+
+pub fn say(stream: &mut TcpStream, word: &str) {
+    stream
+        .write_all(&frame(TEXT, word.as_bytes()))
+        .unwrap_or_default();
+}

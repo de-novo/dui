@@ -130,13 +130,21 @@ impl Server {
         *self.next.lock().expect("next dev") = Some(Next::default());
     }
 
+    pub fn tell_next(&self, word: &str) {
+        if let Some(next) = &mut *self.next.lock().expect("next dev") {
+            for socket in &mut next.sockets {
+                next_dev::say(socket, word);
+            }
+        }
+    }
+
     /// Whether the page that asked for `path` with this `key` has a connection now.
     fn connected(&self, stream: &mut TcpStream, path: &str, key: &str) -> bool {
         let mut next = self.next.lock().expect("next dev");
         let (Some(next), Some(page)) = (&mut *next, next_dev::page_of(path)) else {
             return false;
         };
-        let is_first = next.told.insert(page.to_owned());
+        let is_first = next.told.insert(page.to_owned()) || page == "document-same";
         next_dev::greet(stream, key, page, is_first);
         next.sockets.push(stream.try_clone().expect("connection"));
         true

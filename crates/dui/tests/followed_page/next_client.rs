@@ -5,7 +5,7 @@
 //! This server only says what Next.js 16.4 says. A later Next.js can say something else, and these
 //! tests do not notice that.
 
-use super::developer_server::{Server, Viewer};
+use super::developer_server::{Card, Server, Viewer};
 use serde_json::json;
 
 const SOURCE: &str = "'use client';
@@ -55,9 +55,14 @@ const CLIENT: &str = "(() => {
 
 /// What the first card shows that is not `loading` any more, after these `steps`.
 fn first_card(steps: &serde_json::Value) -> String {
+    let (_server, viewer, card) = opened(steps, PAGE);
+    viewer.picture(&card)
+}
+
+fn opened(steps: &serde_json::Value, page: &str) -> (Server, Viewer, Card) {
     let server = Server::default();
     server.speak_as_next_dev();
-    server.give("/", Some(PAGE.to_owned()));
+    server.give("/", Some(page.to_owned()));
     server.give("/_next/static/chunks/main.js", Some(CLIENT.to_owned()));
     let profile = json!({"sourceInputs": {"defaultState": "default", "states": {"default": {
         "execution": {"replay": {"id": "count", "steps": steps}}
@@ -86,7 +91,7 @@ fn first_card(steps: &serde_json::Value) -> String {
     );
     let card = viewer.until("the first card", |card| card.condition != "loading");
     assert_eq!(card.condition, "current", "{card:?}");
-    viewer.picture(&card)
+    (server, viewer, card)
 }
 
 #[test]
@@ -101,4 +106,36 @@ fn a_click_on_a_button_of_the_client_part_works() {
     let shown = first_card(&json!([{"kind": "click", "targetId": "count"}]));
     assert!(shown.contains("Good afternoon"), "{shown}");
     assert!(shown.contains("Count 1"), "{shown}");
+}
+
+fn report(name: &str, steps: &serde_json::Value, page: &str) {
+    let (server, viewer, _) = opened(steps, page);
+    let watch = |what: &str, seconds: u64| {
+        let (started, before) = (std::time::Instant::now(), server.questions("/"));
+        let mut last = None;
+        while started.elapsed().as_secs() < seconds {
+            let card = viewer.card();
+            if last.as_ref() != Some(&card) {
+                println!("{name} {what} {:.2} s {} {:?} documents +{}", started.elapsed().as_secs_f32(), card.condition, card.picture, server.questions("/") - before);
+                last = Some(card);
+            }
+            std::thread::sleep(std::time::Duration::from_millis(10));
+        }
+        println!("{name} {what} end documents +{}", server.questions("/") - before);
+    };
+    watch("opening", 6);
+    for word in ["first", "second"] {
+        server.tell_next(r#"{"type":"isrManifest","data":{}}"#);
+        watch(word, 6);
+    }
+}
+
+#[test]
+fn trial_report() {
+    let same = PAGE.replace("{{number}}", "same");
+    let click = json!([{"kind": "click", "targetId": "count"}]);
+    report("click/new-id", &click, PAGE);
+    report("click/same-id", &click, &same);
+    report("plain/new-id", &json!(null), PAGE);
+    report("plain/same-id", &json!(null), &same);
 }
