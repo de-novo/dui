@@ -299,6 +299,23 @@ export function createDocument(compiled: WebAssembly.Module, realm: vm.Context, 
           throw error;
         }
       },
+      buffer() {
+        const bytes = read() as Uint8Array;
+        guarded(() => bytes.buffer);
+      },
+      decode() {
+        const bytes = read() as Uint8Array;
+        const labels = [read(1), read(2), "utf-8"] as string[];
+        guarded(() => {
+          for (const label of labels) {
+            try {
+              return new TextDecoder(label).decode(bytes);
+            } catch {
+              // No such encoding.
+            }
+          }
+        });
+      },
       used_size(element: number, border: number) {
         const name = read() as string;
         guarded(() => worker.usedSize(object(element) as Element, name, !!border));

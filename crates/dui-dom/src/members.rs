@@ -2,8 +2,8 @@
 use super::value::{Answer, Value};
 use super::{
     abort, attributes, blob, controls, cookies, css, custom, document, dom, events, focus, illegal,
-    lists, markup, missing, nodes, observers, popover, reflect, rules, selection, shadow, storage,
-    style, walker, window,
+    lists, markup, missing, nodes, observers, popover, reader, reflect, rules, selection, shadow,
+    storage, style, walker, window,
 };
 use std::collections::BTreeMap;
 use std::fmt::Write;
@@ -68,6 +68,7 @@ const TABLES: &[&[Member]] = &[
     nodes::MEMBERS,
     observers::MEMBERS,
     popover::MEMBERS,
+    reader::MEMBERS,
     storage::MEMBERS,
     cookies::MEMBERS,
     css::MEMBERS,

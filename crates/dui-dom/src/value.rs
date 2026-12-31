@@ -1,4 +1,5 @@
 //! Values that cross between JavaScript and the DOM.
+use std::rc::Rc;
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum Value {
@@ -16,7 +17,7 @@ pub enum Value {
     /// A new array of the page with texts.
     Texts(Vec<String>),
     /// Bytes, which the page gets as an array of its own.
-    Bytes(std::rc::Rc<[u8]>),
+    Bytes(Rc<[u8]>),
 }
 
 /// An error starts with the name of its class, as `NotFoundError: …`, or it is [`THROWN`].
@@ -64,6 +65,10 @@ pub trait Host {
     fn activate(&self, element: u32, event: u32) -> Answer<()>;
     /// Test one nonempty value against the HTML pattern in the host engine.
     fn matches_pattern(&self, pattern: &str, text: &str) -> bool;
+    /// An `ArrayBuffer` of the page.
+    fn buffer(&self, bytes: Rc<[u8]>) -> Answer;
+    /// The text of bytes in the first encoding that is known, or else in UTF-8.
+    fn decode(&self, bytes: Rc<[u8]>, labels: [&str; 2]) -> Answer;
     /// A measured CSS box dimension, or None after a recorded unresolved read.
     fn used_size(&self, element: u32, name: &str, border_box: bool) -> Answer<Option<f64>>;
     /// Whether the list of keywords in this attribute knows this one.

@@ -87,6 +87,55 @@ fn a_blob_joins_texts_buffers_views_and_blobs_and_gives_page_objects() {
 }
 
 #[test]
+fn a_file_reader_gives_the_bytes_and_tells_of_each_step() {
+    observe(
+        r#"
+const file = new File(["h\u00e9"], "a.txt", {type: "text/plain"});
+const read = (method, ...rest) => new Promise(done => {
+  const reader = new FileReader(), heard = [];
+  for (const name of ["loadstart", "progress", "load", "loadend"]) {
+    reader.addEventListener(name, event => heard.push([name, reader.readyState, event.loaded]));
+  }
+  reader.onloadend = () => done([reader.result, heard, reader.error]);
+  reader[method](file, ...rest);
+  if (reader.readyState !== FileReader.LOADING || reader.result !== null) throw Error("too early");
+});
+(async () => {
+  const [url, heard, error] = await read("readAsDataURL");
+  record([url, heard, error]);
+  record([(await read("readAsText"))[0], (await read("readAsText", "latin1"))[0],
+    (await read("readAsBinaryString"))[0].length]);
+  const [buffer] = await read("readAsArrayBuffer");
+  record([buffer instanceof ArrayBuffer, [...new Uint8Array(buffer)]]);
+  const reader = new FileReader();
+  reader.onload = () => record("a load after the end");
+  reader.onabort = () => record("abort");
+  reader.readAsText(file);
+  let error2;
+  try { reader.readAsText(file); } catch (thrown) { error2 = thrown.name; }
+  reader.abort();
+  record([error2, reader.readyState, reader.result]);
+})();"#,
+        json!([
+            [
+                "data:text/plain;base64,aMOp",
+                [
+                    ["loadstart", 1, 0],
+                    ["progress", 1, 3],
+                    ["load", 2, 3],
+                    ["loadend", 2, 3]
+                ],
+                null
+            ],
+            ["h\u{e9}", "h\u{c3}\u{a9}", 3],
+            [true, [104, 195, 169]],
+            "abort",
+            ["InvalidStateError", 2, null]
+        ]),
+    );
+}
+
+#[test]
 fn file_and_blob_use_platform_slots_and_web_idl_conversion() {
     observe(
         r#"

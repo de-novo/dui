@@ -58,6 +58,14 @@ pub fn empty_file() -> Answer<Object> {
     Ok(Object::Blob(Blob::new(Vec::new(), kind, Some(file))))
 }
 
+pub fn size(id: u32) -> Answer<usize> {
+    blob(id, |blob| blob.range.len())
+}
+/// Its type.
+pub fn kind(id: u32) -> Answer<String> {
+    blob(id, |blob| blob.kind.clone())
+}
+
 /// The same file, or a new one with the bytes of a blob or with another name.
 pub fn as_file(id: u32, name: Option<&str>) -> Answer {
     let own = blob(id, Clone::clone)?;
@@ -181,8 +189,8 @@ fn file(id: u32, read: impl FnOnce(&(String, f64)) -> Value) -> Answer {
 #[rustfmt::skip]
 pub const MEMBERS: &[Member] = &[
     Member("Blob", "", "PD", New, |_, a| construct(&a[0], None, &a[1])),
-    Member("Blob", "size", "", Get, |id, _| blob(id, |blob| Value::Number(blob.range.len() as f64))),
-    Member("Blob", "type", "", Get, |id, _| blob(id, |blob| blob.kind.clone().into())),
+    Member("Blob", "size", "", Get, |id, _| size(id).map(|size| Value::Number(size as f64))),
+    Member("Blob", "type", "", Get, |id, _| kind(id).map(Value::Text)),
     Member("Blob", "slice", "EES", Call, slice),
     Member("File", "", "psD", New, |_, a| construct(&a[0], Some(&a[1]), &a[2])),
     Member("File", "name", "", Get, |id, _| file(id, |(name, _)| name.clone().into())),

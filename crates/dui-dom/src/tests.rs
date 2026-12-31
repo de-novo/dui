@@ -6,6 +6,7 @@ mod blob;
 mod custom;
 mod frames;
 mod popover;
+mod reader;
 mod shadow;
 mod style_digits;
 
@@ -143,6 +144,12 @@ impl Host for Page {
     }
     fn matches_pattern(&self, _: &str, _: &str) -> bool {
         panic!("pattern requires V8")
+    }
+    fn buffer(&self, _: std::rc::Rc<[u8]>) -> Answer {
+        Ok(Value::Held(78))
+    }
+    fn decode(&self, bytes: std::rc::Rc<[u8]>, _: [&str; 2]) -> Answer {
+        Ok(String::from_utf8_lossy(&bytes).into_owned().into())
     }
     fn used_size(&self, element: u32, name: &str, border_box: bool) -> Answer<Option<f64>> {
         // A real measurement can reenter the document.
