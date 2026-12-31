@@ -152,7 +152,7 @@ fn visual_formats_move_to_their_named_children() {
             json!([{"api":"UIKit.NSLayoutConstraint.FormatOptions.alignAllLeading"}]),
         )]),
         convert(vec![format_rule("H:|-[a]", json!({"a":"self"}), json!([]))]),
-        json!(["withOwnConstraints",[{"id":"box","facts":[parent],"children":[{"id":"a","facts":[]},{"id":"b"},{"id":"c"}]}]]),
+        json!(["@geometry.withOwnConstraints",[{"id":"box","facts":[parent],"children":[{"id":"a","facts":[]},{"id":"b"},{"id":"c"}]}]]),
     ]);
     assert_eq!(edges(&rows[0]), "start = parent.start + 12, width = 80");
     assert_eq!(edges(&rows[1]), "start = #a.end + 8, width >= 50 @700");

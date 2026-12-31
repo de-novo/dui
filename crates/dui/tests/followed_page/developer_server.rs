@@ -6,6 +6,7 @@ use std::{
     collections::{BTreeMap, BTreeSet},
     fs,
     io::{BufRead as _, BufReader, ErrorKind, Read as _, Write as _},
+    iter,
     net::{SocketAddr, TcpListener, TcpStream},
     path::{Path, PathBuf},
     process::{Child, Command, ExitStatus, Stdio},
@@ -51,6 +52,15 @@ pub struct Server {
     /// The updates that it keeps for the open pages. It drops them when anybody asks for a
     /// document, which has all of them already, and answers for a dropped one with an empty text.
     kept: Arc<Mutex<Kept>>,
+    /// What it keeps as `next dev`, when it is one.
+    next: Arc<Mutex<Option<Next>>>,
+}
+
+/// The connections of hot reload, and the documents that have their debug data already.
+#[derive(Default)]
+struct Next {
+    sockets: Vec<TcpStream>,
+    told: BTreeSet<String>,
 }
 
 #[derive(Default)]
@@ -111,6 +121,26 @@ impl Server {
             let _ = TcpStream::connect(address);
         }
         self.streams.lock().expect("streams").clear();
+        if let Some(next) = &mut *self.next.lock().expect("next dev") {
+            next.sockets.clear();
+        }
+    }
+
+    /// Says from now on over a WebSocket what `next dev` says to each page.
+    pub fn speak_as_next_dev(&self) {
+        *self.next.lock().expect("next dev") = Some(Next::default());
+    }
+
+    /// Whether the page that asked for `path` with this `key` has a connection now.
+    fn connected(&self, stream: &mut TcpStream, path: &str, key: &str) -> bool {
+        let mut next = self.next.lock().expect("next dev");
+        let (Some(next), Some(page)) = (&mut *next, next_dev::page_of(path)) else {
+            return false;
+        };
+        let is_first = next.told.insert(page.to_owned());
+        next_dev::greet(stream, key, page, is_first);
+        next.sockets.push(stream.try_clone().expect("connection"));
+        true
     }
 
     fn answer(&self, mut stream: TcpStream) {
@@ -124,6 +154,7 @@ impl Server {
         // client cannot silently hide an extra application request.
         let mut identity = false;
         let mut close = false;
+        let mut socket_key = None;
         for line in lines
             .map_while(Result::ok)
             .take_while(|line| !line.is_empty())
@@ -133,11 +164,17 @@ impl Server {
             };
             match name.to_ascii_lowercase().as_str() {
                 "accept-encoding" => identity = value.trim().eq_ignore_ascii_case("identity"),
+                "sec-websocket-key" => socket_key = Some(value.trim().to_owned()),
                 "connection" => close = value.trim().eq_ignore_ascii_case("close"),
                 _ => {}
             }
         }
         let path = request.split(' ').nth(1).unwrap_or("/").to_owned();
+        if let Some(key) = socket_key
+            && self.connected(&mut stream, &path, &key)
+        {
+            return;
+        }
         let is_page = !(identity && close);
         if is_page {
             let mut loads = self.worker_requests.lock().expect("script loads");
@@ -163,12 +200,15 @@ impl Server {
             if self.listening.lock().expect("listeners").is_empty() {
                 return;
             }
-            stream.write_all(head.as_bytes()).unwrap_or_default();
-            for word in self.greeting.lock().expect("greeting").iter() {
-                let message = format!("data: {word}\n\n");
-                stream.write_all(message.as_bytes()).unwrap_or_default();
-            }
+            // In one write: a page takes a pause between its first words for their end.
+            let greeting = self.greeting.lock().expect("greeting").clone();
+            let words = greeting.iter().map(|word| format!("data: {word}\n\n"));
+            let answer: String = iter::once(head.to_owned()).chain(words).collect();
+            stream.write_all(answer.as_bytes()).unwrap_or_default();
             streams.push(stream);
+            if is_gated {
+                self.gate.0.lock().expect("gate").answered += 1;
+            }
             return;
         }
         let bytes = self.bytes.lock().expect("files").get(&path).cloned();
@@ -237,6 +277,17 @@ impl Server {
     /// How many pages came to the gate so far.
     pub fn arrived(&self) -> usize {
         self.gate.0.lock().expect("gate").arrived
+    }
+
+    /// Whether a page waits at the gate.
+    pub fn has_one_waiting(&self) -> bool {
+        let gate = self.gate.0.lock().expect("gate");
+        gate.arrived > gate.let_through
+    }
+
+    /// How many of them were let through one by one.
+    pub fn let_through(&self) -> usize {
+        self.gate.0.lock().expect("gate").let_through
     }
 
     /// Which pages wait at the gate, and all that pages asked for since it is there.
@@ -392,11 +443,16 @@ impl Server {
         asked.get(path).copied().unwrap_or_default()
     }
 
-    /// Waits until the page that stays open listens: no other one opened for a while.
+    /// Waits until the page that stays open listens: one is connected, and no other one opened for
+    /// a while. The quiet alone says nothing. The page that gave the first picture has ended by
+    /// then, and on a busy computer the one that stays can take longer than that to connect, so a
+    /// word of the server would reach nobody.
     pub fn wait_for_the_open_page(&self) {
-        let mut before = 0;
-        while before != self.openings() {
-            before = self.openings();
+        let started = Instant::now();
+        let mut before = None;
+        while self.pages().is_empty() || before != Some(self.openings()) {
+            assert!(started.elapsed() < PATIENCE, "no page stays open");
+            before = Some(self.openings());
             thread::sleep(Duration::from_secs(1));
         }
     }
@@ -489,6 +545,13 @@ impl Viewer {
     /// Follows `server` over a run of a project with these `files`.
     pub fn over(server: &Server, files: &[(&str, &str)]) -> Self {
         Self::mapped(Some(server), files, &[])
+    }
+
+    /// The same in a folder where nobody sees saved files.
+    pub fn outside_a_repository(server: &Server, files: &[(&str, &str)]) -> Self {
+        let directory = Self::project(files);
+        fs::remove_dir_all(directory.path().join("project/.git")).expect("repository");
+        Self::from_project(directory, Some(server), &[], false)
     }
 
     fn mapped(server: Option<&Server>, files: &[(&str, &str)], options: &[&str]) -> Self {
@@ -630,19 +693,34 @@ impl Viewer {
 
     /// The text that the viewer answers at `path`.
     fn file_at(&self, path: &str) -> String {
+        String::from_utf8(self.bytes_at(path)).expect("a text")
+    }
+
+    fn bytes_at(&self, path: &str) -> Vec<u8> {
         let mut stream = TcpStream::connect(&self.address).expect("viewer");
         let host = &self.address;
         let request = format!("GET {path} HTTP/1.1\r\nHost: {host}\r\nConnection: close\r\n\r\n");
         stream.write_all(request.as_bytes()).expect("request");
-        let mut answer = String::new();
-        stream.read_to_string(&mut answer).expect("answer");
-        let (_, body) = answer.split_once("\r\n\r\n").expect("body");
-        body.to_owned()
+        let mut answer = Vec::new();
+        stream.read_to_end(&mut answer).expect("answer");
+        let head = answer.windows(4).position(|end| end == b"\r\n\r\n");
+        answer.split_off(head.expect("body") + 4)
     }
 
     /// A file that the viewer keeps for the pictures of the run.
     pub fn asset(&self, name: &str) -> String {
-        self.file_at(&format!("/archive/{}/{name}", self.run))
+        String::from_utf8(self.asset_bytes(name)).expect("a text")
+    }
+
+    pub fn asset_bytes(&self, name: &str) -> Vec<u8> {
+        self.bytes_at(&format!("/archive/{}/{name}", self.run))
+    }
+
+    /// The names of the files in the folder of the saved run.
+    pub fn saved_run(&self) -> BTreeSet<String> {
+        let files = fs::read_dir(&self.folder).expect("the run");
+        let names = files.map(|file| file.expect("a file").file_name());
+        names.filter_map(|name| name.into_string().ok()).collect()
     }
 
     /// Where dui puts its temporary files.
@@ -681,8 +759,13 @@ impl Viewer {
 
     /// Saves a file of the project, which the server does not hear of.
     pub fn save_file(&self, name: &str, text: &str) {
+        self.save_bytes(name, text.as_bytes());
+    }
+
+    pub fn save_bytes(&self, name: &str, content: &[u8]) {
         let file = self.directory.path().join("project").join(name);
-        fs::write(file, text).expect("source");
+        fs::create_dir_all(file.parent().expect("folder")).expect("project");
+        fs::write(file, content).expect("source");
     }
 
     /// A file of the project.
@@ -778,7 +861,7 @@ impl Viewer {
     }
 
     /// The card, as soon as it is what `wanted` describes.
-    pub fn until(&self, what: &str, wanted: impl Fn(&Card) -> bool) -> Card {
+    pub fn until(&self, what: &str, mut wanted: impl FnMut(&Card) -> bool) -> Card {
         let started = Instant::now();
         loop {
             let card = self.card();
@@ -850,6 +933,7 @@ pub fn is_current(card: &Card) -> bool {
 }
 
 mod built;
+mod next_dev;
 
 #[test]
 fn a_validation_between_script_loads_only_increments_the_total() {

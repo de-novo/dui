@@ -302,13 +302,7 @@ pub(super) fn draw(cell: &Value) -> Result<Value> {
     if input["kind"] == "token" {
         model["tokens"] = json!([{"id":TOKEN,"name":"cellToken","group":"other","value":scene.sample,"syntax":"theme","location":location()}]);
     }
-    let css = word(&row["css"]);
-    let mapping = if css.starts_with("adapter ") {
-        css.to_owned()
-    } else {
-        format!("adapter writes the model value as the CSS {css} of the same meaning")
-    };
-    Ok(json!({"cell":id,"model":model,"spec":spec,"mapping":mapping}))
+    Ok(json!({"cell":id,"model":model,"spec":spec}))
 }
 
 // The path and distance follow the declaration. Rotation and paired axes are

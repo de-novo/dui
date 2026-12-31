@@ -102,7 +102,7 @@ fn empty_fields_valid_dialogs_and_year_mode() {
     let time = |h, m| widget("TimePickerDialog", json!({"entered":[h,m]}));
     let years = json!({"initialCalendarMode":"DatePickerMode.year"});
     let read = |text, locale| json!(["dateIn",[text,{"$intl":locale}]]);
-    let rows = run(vec![
+    let mut rows = run(vec![
         single("01/11/2025"),
         time("12", "59"),
         time("13", "05"),
@@ -119,11 +119,14 @@ fn empty_fields_valid_dialogs_and_year_mode() {
             "DatePickerDialog",
             json!({"initialCalendarMode":"DatePickerMode.year","initialEntryMode":"DatePickerEntryMode.input"}),
         ),
+    ]);
+    // A batch of dates alone needs no Node.
+    rows.extend(run(vec![
         read("10.1.2025", "de"),
         read("1/10/2025", "en"),
         read("1/10/2025", "de"),
         read("2/29/2025", "en"),
-    ]);
+    ]));
     for v in &rows[..2] {
         assert!(v["open"].to_string().contains("argument entered"));
     }

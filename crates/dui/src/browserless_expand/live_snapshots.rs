@@ -261,7 +261,14 @@ fn snapshot_feedback(
     .ok()?;
     let width = f64::from(context.width);
     let height = f64::from(context.height);
-    bind_executed_styles(&mut converted, component, snapshot, context);
+    let missing_fonts = bind_executed_styles(&mut converted, component, snapshot, context);
+    // The stylesheets that the page loaded can name others.
+    for font in font_files(&converted) {
+        files.remember(context.project_root.join(font));
+    }
+    for font in missing_fonts {
+        files.remember(font);
+    }
     let fonts = &mut *tools.fonts;
     // Nobody waits for the answer any more. The steps from here on take the most time.
     if context.is_cancelled() {

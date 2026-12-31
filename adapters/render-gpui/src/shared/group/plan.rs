@@ -69,7 +69,7 @@ pub(super) fn has_content(painter: &SharedPainter<'_>, node: &BoxNode) -> bool {
 }
 
 /// Whether an inline box paints a background, border, shadow or outline of its own.
-pub(super) fn inline_decorated(node: &BoxNode, values: &Values) -> bool {
+fn inline_decorated(node: &BoxNode, values: &Values) -> bool {
     let sides = border_sides(values, edges(node.border));
     color_value(values, "backgroundColor").is_some()
         || !effects::layers(values, "fillLayers").is_empty()
@@ -348,6 +348,13 @@ fn decoration_area(painter: &SharedPainter<'_>, node: &BoxNode) -> Rect {
     area
 }
 
+/// `area` with what the inline boxes painted with the text of `parent` reach.
+fn inline_area(painter: &SharedPainter<'_>, parent: &BoxNode, area: Rect) -> Rect {
+    painter.inline_boxes(parent).fold(area, |area, child| {
+        inline_area(painter, child, area.union(&decoration_area(painter, child)))
+    })
+}
+
 /// The area one step paints into, before its clips.
 pub(super) fn step_area(painter: &SharedPainter<'_>, step: &Step<'_>) -> Rect {
     match step {
@@ -359,9 +366,11 @@ pub(super) fn step_area(painter: &SharedPainter<'_>, step: &Step<'_>) -> Rect {
             .node
             .text_lines
             .iter()
-            .fold(frame(of.node), |area, fragment| {
-                area.union(&line_area(of.node, fragment))
-            }),
+            .map(|fragment| line_area(of.node, fragment))
+            .fold(
+                inline_area(painter, of.node, frame(of.node)),
+                |area, line| area.union(&line),
+            ),
         Step::Raised(of, container, _) => container
             .text_lines
             .iter()
@@ -370,9 +379,11 @@ pub(super) fn step_area(painter: &SharedPainter<'_>, step: &Step<'_>) -> Rect {
                     .raised_box(container, fragment.node_id.as_deref())
                     .is_some_and(|id| id == of.node.id)
             })
-            .fold(decoration_area(painter, of.node), |area, fragment| {
-                area.union(&line_area(container, fragment))
-            }),
+            .map(|fragment| line_area(container, fragment))
+            .fold(
+                inline_area(painter, of.node, decoration_area(painter, of.node)),
+                |area, line| area.union(&line),
+            ),
         Step::Group(of, _, steps) => {
             let area = group_area(painter, of.node, steps);
             let Some(transform) = &of.node.transform else {

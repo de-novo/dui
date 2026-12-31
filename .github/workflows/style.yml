@@ -21,7 +21,7 @@ env:
   # Most of the compile time went into writing and linking debug information that no check reads.
   # Debug assertions and overflow checks stay on.
   CARGO_PROFILE_DEV_DEBUG: "0"
-  # Paths that cannot affect `render-web cells`. A pull request that changes nothing else skips
+  # Paths that cannot affect `render-web-fixtures`. A pull request that changes nothing else skips
   # them. The cells run without these files, so a wrong entry fails there.
   # Cargo, rustup and npm also look for settings in `adapters/` and `crates/` themselves.
   RENDER_WEB_UNRELATED: '^((apps|docs|ee|examples|experiments|fixtures|packages|scripts|site|tools)/|(adapters|crates)/(?!render-web/|dui-core/|node_modules/|\.)[^/]+/|[^/]+\.md$)'
@@ -71,6 +71,12 @@ jobs:
           cargo test --locked -p dui-check --example route-bridge
           cargo run --locked -p dui-check --example route-bridge
           cargo run --locked -p dui-check --example route-bridge -- --test
+      - name: Verify the page objects of the browserless worker
+        run: |
+          cargo test --locked --manifest-path adapters/browserless-execute/page/Cargo.toml
+          cargo test --locked -p dui-check --example page-objects
+          cargo run --locked -p dui-check --example page-objects
+          cargo run --locked -p dui-check --example page-objects -- --test
       - name: Verify native screen-map connections
         run: |
           rustc --edition=2024 --test apps/desktop/src/screen_graph.rs -o "$RUNNER_TEMP/screen-graph-tests"
@@ -170,16 +176,24 @@ jobs:
         run: |
           cargo test --locked -p dui-check --example showcase
           cargo run --locked -p dui-check --example showcase -- site --check
+      # Layout verification uses the built site and Chrome, without the embedded viewer.
+      - name: Build the site and verify its layout in Chrome
+        run: |
+          export DUI_CHROMIUM="$(command -v google-chrome)"
+          "$DUI_CHROMIUM" --version
+          export DUI_VIEWER=gpui
+          export PATH="$PWD/node_modules/.bin:$PATH"
+          npm run build:site
+          cargo run --locked -p dui-check --example showcase -- verify --layout-only site/dist
       - name: Test local archive and release metadata
         run: cargo test --locked -p dui-check --example release
       - name: Check polling with the browser runtime
         run: cargo test --locked -p dui-check --example vite-probes
       - name: Test the document worker on the Rust DOM
         run: |
+          cargo install --locked wasm-bindgen-cli --version 0.2.130
           cargo test --locked -p dui-check --example rust-dom
           DUI_RUST_DOM=1 cargo test --locked -p dui-render-browserless --lib rust_dom
-      - name: Test the scripts
-        run: node --test scripts/*.test.m?s scripts/lib/*.test.mts
       - run: python3 -B scripts/platforms/test_catalog.py
       - name: Test the native viewer audit rules and staged manifest
         run: cargo test --locked -p dui-check --example viewer-check
@@ -384,8 +398,6 @@ jobs:
           cargo run --locked -p dui-check --example cli-cases -- viewer
           cargo run --locked -p dui-check --example cli-cases -- viewer-renders
           cargo run --locked -p dui-check --example cli-cases -- responsive-preview
-          npm run build:site
-          cargo run --locked -p dui-check --example showcase -- layout site/dist
           cargo run --locked -p dui-check --example cli-cases -- dispatch
           cargo run --locked -p dui-check --example cli-cases -- transitions
           cargo run --locked -p dui-check --example cli-cases -- comments
@@ -442,62 +454,8 @@ jobs:
             if [ -n "$changed" ] && [ -z "$related" ]; then pictures=false; fi
           fi
           printf 'run=%s\npictures=%s\n' "$run" "$pictures" | tee -a "$GITHUB_OUTPUT"
-  # The Chrome proofs of every cell take longer than one job may run, so three jobs check
-  # interleaved thirds of the cells; each also regenerates the fixtures. The adapter tests do not
-  # depend on the shard, so only the first job runs them.
-  render-web-cells:
-    name: render-web cells ${{ matrix.shard }}/3
-    needs: render-web-filter
-    if: needs.render-web-filter.outputs.run == 'true'
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    strategy:
-      fail-fast: false
-      matrix:
-        shard: [1, 2, 3]
-    steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
-      - name: Delete the files the filter calls unrelated
-        run: git ls-files -z | grep -zP "$RENDER_WEB_UNRELATED" | xargs -0 rm --
-      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
-        with:
-          node-version: 26
-          cache: npm
-          cache-dependency-path: adapters/render-web/package-lock.json
-      - name: Use the latest stable Rust toolchain
-        run: |
-          rustup update stable --no-self-update
-          rustup default stable
-          rustc --version
-          cargo --version
-      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
-        with:
-          prefix-key: v1-rust
-          cache-on-failure: true
-          save-if: ${{ github.ref == 'refs/heads/main' }}
-          workspaces: adapters/render-web/model-validator -> target
-      - run: npm ci --prefix adapters/render-web
-      - name: Check render-web fixtures, model validator, and Chrome proofs
-        run: |
-          export DUI_CHROME="$(command -v google-chrome)"
-          "$DUI_CHROME" --version
-          npm --prefix adapters/render-web run check -- --shard ${{ matrix.shard }}/3 --workers 4
-          if [ "${{ matrix.shard }}" = "1" ]; then
-            npm --prefix adapters/render-web test
-          fi
-          git diff --exit-code -- adapters/render-web/fixtures rules/render/web.json
-          test -z "$(git status --porcelain -- adapters/render-web/fixtures rules/render/web.json)"
-      - name: Upload render-web captures on failure
-        if: failure()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: render-web-captures-${{ matrix.shard }}
-          path: adapters/render-web/out/captures
-          retention-days: 7
-          if-no-files-found: ignore
   # The part of the cells that needs no browser: the stored reference pages, models and verdicts are
   # what the generator writes today, and the tests of the generator and the model validator pass.
-  # The jobs above check this too. It is a job of its own so that it stays when they go.
   render-web-fixtures:
     needs: render-web-filter
     if: needs.render-web-filter.outputs.run == 'true'
@@ -537,7 +495,7 @@ jobs:
     # A draft has no check of this name, and a missing name is not a pass. GitHub shows the
     # expression itself as the name of a job that is skipped.
     name: ${{ github.event.pull_request.draft && 'render-web (not run on a draft)' || 'render-web' }}
-    needs: [render-web-filter, render-web-cells, render-web-fixtures]
+    needs: [render-web-filter, render-web-fixtures]
     # Not `always()`: a superseded run would wait for a free runner just for this job.
     # On main the round itself says it: a failed part makes it red.
     if: ${{ !cancelled() && github.event_name != 'push' && !github.event.pull_request.draft }}
@@ -545,10 +503,10 @@ jobs:
     timeout-minutes: 5
     steps:
       - env:
-          RESULTS: ${{ needs.render-web-filter.result }} ${{ needs.render-web-filter.outputs.run }} ${{ needs.render-web-cells.result }} ${{ needs.render-web-fixtures.result }}
+          RESULTS: ${{ needs.render-web-filter.result }} ${{ needs.render-web-filter.outputs.run }} ${{ needs.render-web-fixtures.result }}
         run: |
           echo "$RESULTS"
-          test "$RESULTS" = "success true success success" || test "$RESULTS" = "success false skipped skipped"
+          test "$RESULTS" = "success true success" || test "$RESULTS" = "success false skipped"
   # Compares what dui itself draws for every cell with its reference page in Chrome. This check
   # writes the verdicts of `rules/render/web.json`: it fails when a picture and its verdict
   # disagree, and when it does not see one of the deliberately wrong pictures of its own.

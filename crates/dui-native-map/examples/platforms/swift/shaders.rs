@@ -22,7 +22,7 @@ fn tried(result: Read, gaps: &mut Vec<V>) -> Option<V> {
 }
 fn hex(v: &V) -> Option<V> {
     let value = v.get("color").or_else(|| v.get("value")).unwrap_or(v);
-    let hex = super::super::call("adapters/native-map/rust.mts#color", json!([value]));
+    let hex = crate::ask(&json!({"kind":"$color","value":value}));
     hex.is_string().then_some(hex)
 }
 impl Program<'_> {
