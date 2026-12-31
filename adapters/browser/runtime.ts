@@ -1227,22 +1227,38 @@ declare var __duiProbe: {
       /** Opens the chosen menus, reads the links and closes the menus again. */
       async openNavigation(selector: string, chosen: number[]) {
         const start = location.href;
-        const opened: HTMLElement[] = [];
-        for (const trigger of chosen.map((index) => disclosures[index]!)) {
-          if (!trigger.isConnected || trigger.getAttribute("aria-expanded") !== "false") continue;
-          trigger.click();
-          opened.push(trigger);
-          if (location.href !== start) {
-            history.back();
-            break;
+        const attempted: HTMLElement[] = [];
+        function click(trigger: HTMLElement) {
+          try {
+            trigger.click();
+          } catch {
+            // A page can replace click and throw even after changing the menu.
           }
         }
-        await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
-        const reading = readLinks(selector, "a[href]");
-        for (const trigger of opened.reverse())
-          if (trigger.isConnected && trigger.getAttribute("aria-expanded") === "true")
-            trigger.click();
-        return reading;
+        try {
+          for (const trigger of chosen.map((index) => disclosures[index]!)) {
+            if (!trigger.isConnected || trigger.getAttribute("aria-expanded") !== "false") continue;
+            attempted.push(trigger);
+            click(trigger);
+            if (location.href !== start) {
+              try {
+                history.back();
+              } catch {
+                // A page can prevent history traversal. Stop opening further menus.
+              }
+              break;
+            }
+          }
+          await new Promise((resolve) =>
+            requestAnimationFrame(() => requestAnimationFrame(resolve)),
+          );
+          return readLinks(selector, "a[href]");
+        } finally {
+          for (const trigger of attempted.reverse()) {
+            if (trigger.isConnected && trigger.getAttribute("aria-expanded") === "true")
+              click(trigger);
+          }
+        }
       },
       /** Every control that might open an overlay, with what Rust needs to choose. */
       overlayTriggers() {

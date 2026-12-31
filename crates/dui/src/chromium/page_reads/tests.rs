@@ -149,3 +149,63 @@ fn a_locale_audit_lists_text_that_its_box_cuts_off() {
     }
     assert_eq!(locale_audit(&Value::Null), Value::Null);
 }
+
+/// Exercise the embedded page runtime. A page can replace click itself and throw synchronously.
+#[test]
+fn one_guarded_menu_does_not_lose_other_links_or_prevent_cleanup() {
+    let script = r#"
+const { JSDOM } = require("jsdom");
+const runtime = require("node:fs").readFileSync(process.argv[1], "utf8");
+async function exercise(failure) {
+    const item = '<button aria-expanded="false">More</button>';
+    const { window } = new JSDOM('<nav>' + item.repeat(3) + '</nav>', {
+        url: 'https://example.test/', pretendToBeVisual: true, runScripts: 'outside-only',
+    });
+    try {
+        window.eval(runtime);
+        const buttons = [...window.document.querySelectorAll('button')];
+        const clicks = [];
+        buttons.forEach((button, index) => {
+            button.click = () => {
+                const open = button.getAttribute('aria-expanded') === 'true';
+                clicks.push(index);
+                if (index === 1 && failure === (open ? 'close' : 'open')) throw Error('guarded');
+                button.setAttribute('aria-expanded', String(!open));
+                if (open) button.nextElementSibling.remove();
+                else button.insertAdjacentHTML('afterend', '<a href="/page' + index + '">Read</a>');
+            };
+        });
+        const page = window.__duiRuntime;
+        page.navigation('main a');
+        const reading = await page.openNavigation('main a', [0, 1, 2]);
+        return { reading, clicks, expanded: buttons.map(b => b.getAttribute('aria-expanded')) };
+    } finally {
+        window.close();
+    }
+}
+Promise.all(['open', 'close'].map(exercise)).then(rows => console.log(JSON.stringify(rows)));
+"#;
+    let result = std::process::Command::new("node")
+        .args([
+            "-e",
+            script,
+            concat!(env!("OUT_DIR"), "/browser/runtime.js"),
+        ])
+        .output()
+        .expect("run the page runtime");
+    assert!(
+        result.status.success(),
+        "{}",
+        String::from_utf8_lossy(&result.stderr)
+    );
+    let rows: Value = serde_json::from_slice(&result.stdout).expect("menu observations");
+    assert_eq!(screen_paths(&rows[0]["reading"]), ["/page0", "/page2"]);
+    assert_eq!(rows[0]["clicks"], json!([0, 1, 2, 2, 0]));
+    assert_eq!(rows[0]["expanded"], json!(["false", "false", "false"]));
+    assert_eq!(
+        screen_paths(&rows[1]["reading"]),
+        ["/page0", "/page1", "/page2"]
+    );
+    assert_eq!(rows[1]["clicks"], json!([0, 1, 2, 2, 1, 0]));
+    assert_eq!(rows[1]["expanded"], json!(["false", "true", "false"]));
+}
