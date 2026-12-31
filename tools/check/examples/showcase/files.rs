@@ -2,7 +2,7 @@
 use crate::Result;
 use serde::{Serialize, de::DeserializeOwned};
 use sha2::{Digest, Sha256};
-use std::{fs, path::Path};
+use std::{fs, io, path::Path};
 
 pub(crate) fn hex(bytes: impl AsRef<[u8]>) -> String {
     format!("{:x}", Sha256::digest(bytes))
@@ -34,6 +34,30 @@ pub(crate) fn json<T: DeserializeOwned>(path: &Path) -> Result<T> {
 
 pub(crate) fn pretty(value: &impl Serialize) -> Result<String> {
     Ok(serde_json::to_string_pretty(value)? + "\n")
+}
+
+/// Writes a whole number without a fraction, as JavaScript does: `16`, not `16.0`. Some readers
+/// show a number as it is written.
+struct Whole;
+impl serde_json::ser::Formatter for Whole {
+    fn write_f64<W: io::Write + ?Sized>(&mut self, out: &mut W, value: f64) -> io::Result<()> {
+        if value == 0.0 {
+            out.write_all(b"0")
+        } else if value.fract() == 0.0 && value.abs() < 1e21 {
+            write!(out, "{value:.0}")
+        } else {
+            serde_json::ser::CompactFormatter.write_f64(out, value)
+        }
+    }
+}
+
+/// The bytes of a published JSON file.
+pub(crate) fn compact(value: &impl Serialize) -> Result<Vec<u8>> {
+    let mut bytes = vec![];
+    value.serialize(&mut serde_json::Serializer::with_formatter(
+        &mut bytes, Whole,
+    ))?;
+    Ok(bytes)
 }
 
 /// A regular file, never a link to one.

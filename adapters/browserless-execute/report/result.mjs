@@ -36,6 +36,8 @@ import {
 import { readTimeSnapshot, rectangleMisses, textProbeReport } from './replay-time.mts';
 import { network } from '../network/ledger.mts';
 import { servedInputs } from '../network/served-inputs.mts';
+import { inputsBeforeWords } from '../run/opening-words.mts';
+import { servedStatistics } from '../network/served-origin.mts';
 import { signInReport } from '../run/sign-in.mts';
 import { serverMessage, unprovenMessage } from '../run/update-client.mts';
 import { documentScriptCounts, documentScriptFailures } from '../scripts/classic-scripts.mjs';
@@ -205,7 +207,7 @@ export async function writeResult(result, last = true, file = out) {
   if (hasLostCall()) endRun('host-code-failed', { name: 'HostCodeFailed', message: 'a call from the page did not come back' });
   await memoryCheckpoint('output');
   result.memory = memoryEvidence();
-  if (servedMode) result.served = { message: serverMessage(), unprovenMessage: unprovenMessage(), inputs: servedInputs(), failedScripts: failedScripts() };
+  if (servedMode) result.served = { message: serverMessage(), unprovenMessage: unprovenMessage(), inputs: servedInputs(), inputsBeforeWords, failedScripts: failedScripts(), missingPage: servedStatistics.missingPage };
   result.artifactReads = artifactConflict ? null : [...artifactReads.values()];
   mkdirSync(path.dirname(file), { recursive: true });
   writeFileSync(file, `${JSON.stringify(result)}\n`);

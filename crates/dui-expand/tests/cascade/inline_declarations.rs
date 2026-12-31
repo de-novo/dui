@@ -607,3 +607,38 @@ fn inline_background_color_requires_a_proven_variable_and_winning_longhand() {
         }
     }
 }
+
+#[test]
+fn inline_filter_colors_use_the_element_custom_property_environment() {
+    use sm::StyleProperty as P;
+    for (css, property) in [
+        ("flood-color", P::FilterFloodColor),
+        ("lighting-color", P::FilterLightingColor),
+    ] {
+        for (sheet, text, expected) in [
+            (".root{--ink:#123456}", "var(--ink)", Some("#123456")),
+            (
+                ".root{--ink:#123456}.panel{--ink:#abcdef}",
+                "var(--ink)",
+                Some("#abcdef"),
+            ),
+            (".root{--other:red}", "var(--ink, #123456)", Some("#123456")),
+            (".root{--other:red}", "var(--ink)", None),
+        ] {
+            let inline = json!({"property":property,"value":{"kind":"unresolved","text":text,
+                "reason":"CSS custom property depends on the element cascade environment"},
+                "from":{"syntax":"inline","text":format!("{css}: {text};"),"location":location()}});
+            let card = compiled_variable_case(sheet, false, vec![inline]);
+            let winner = card
+                .style
+                .iter()
+                .rfind(|d| d.property == property)
+                .expect("filter color");
+            match &winner.value {
+                sm::StyleValue::Color { value, .. } => assert_eq!(Some(value.as_str()), expected),
+                sm::StyleValue::Unresolved { .. } => assert_eq!(expected, None),
+                other => panic!("unexpected {other:?}"),
+            }
+        }
+    }
+}

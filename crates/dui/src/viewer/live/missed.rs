@@ -1,7 +1,7 @@
 //! Finds a save that came after a page loaded the file and before the page listened to the server:
 //! the server told nobody that could have taken it in.
 
-use crate::served_inputs::{ServedInput, ServedInputs, ask_some, digest};
+use crate::served_inputs::{MayAsk, ServedInput, ServedInputs, ask_some, digest};
 use std::collections::BTreeSet;
 use url::Url;
 
@@ -15,10 +15,11 @@ pub(super) fn missed_answers(
     origin: &Url,
     loaded: &ServedInputs,
     known: &ServedInputs,
+    may_ask: MayAsk<'_>,
 ) -> Option<ServedInputs> {
     missed(loaded, known, |wanted| {
         ask_again(wanted, |wanted| {
-            ask_some(origin, wanted, |_, body| digest(&body))
+            ask_some(origin, wanted, may_ask, |_, body| digest(&body))
         })
     })
 }
@@ -71,7 +72,10 @@ fn other_than(loaded: &ServedInputs, mut now: ServedInputs) -> ServedInputs {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::served_inputs::dropping_server::{dropping, script};
+    use crate::served_inputs::{
+        at_once,
+        dropping_server::{dropping, script},
+    };
 
     fn inputs(answers: &[(&str, Option<&str>)]) -> ServedInputs {
         let input = |url: &str| ServedInput {
@@ -144,7 +148,8 @@ mod tests {
         let [a, b] = ["/a", "/b"].map(|path| script(&origin, path));
         let old = Some("old".to_owned());
         let loaded = ServedInputs::from([(a.clone(), old.clone()), (b, old)]);
-        let found = missed_answers(&origin, &loaded, &ServedInputs::new()).expect("missed");
+        let found =
+            missed_answers(&origin, &loaded, &ServedInputs::new(), &at_once).expect("missed");
         assert_eq!(found, ServedInputs::from([(a, Some(digest(b"/a")))]));
     }
 
@@ -157,7 +162,7 @@ mod tests {
             (a.clone(), Some("old".to_owned())),
             (b, Some(digest(b"/b"))),
         ]);
-        let found = missed_answers(&origin, &loaded, &ServedInputs::new());
+        let found = missed_answers(&origin, &loaded, &ServedInputs::new(), &at_once);
         let saved = ServedInputs::from([(a, Some(digest(b"/a")))]);
         assert_eq!(found, Some(saved));
     }

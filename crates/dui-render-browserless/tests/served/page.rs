@@ -147,6 +147,42 @@ fn served_input_digests_include_refusals() {
     assert_eq!(report["served"].get("message"), Some(&json!(null)));
 }
 #[test]
+fn only_the_document_can_be_the_page_of_a_missing_address() {
+    let page =
+        r#"<!doctype html><p>nothing here</p><script type="module" src="/gone.js"></script>"#;
+    let server = Server::new(page, &[]);
+    server.set(
+        "/gone.js",
+        "missing-page",
+        "<!doctype html><p>no script</p>",
+    );
+    let facts = |report: &serde_json::Value| {
+        let served = &report["served"];
+        let mut inputs: Vec<_> = (served["inputs"].as_array().expect("inputs").iter())
+            .map(|it| (it["destination"].to_string(), !it["sha256"].is_null()))
+            .collect();
+        inputs.sort();
+        (inputs, served["missingPage"] == true)
+    };
+    let inputs = [("document", true), ("script", false)];
+    let inputs = inputs.map(|(name, is_there)| (format!("\"{name}\""), is_there));
+    let inputs = inputs.to_vec();
+    let (report, _) = super::execute(&server, None);
+    assert_eq!(facts(&report), (inputs.clone(), false));
+    server.set("/", "missing-page", page);
+    let (report, _) = super::execute(&server, None);
+    assert_eq!(facts(&report), (inputs, true));
+    assert!(
+        report["html"]
+            .as_str()
+            .expect("html")
+            .contains("nothing here")
+    );
+    server.set("/", "missing-page", " \n");
+    let refused = super::attempt(&server, None).expect_err("no page at all");
+    assert!(refused.contains("does not answer"), "{refused}");
+}
+#[test]
 fn settled_updates_and_reload() {
     let page = Page::start(
         Server::new(
@@ -291,4 +327,42 @@ fn called_script() {
     let broken = page.expect("broken");
     assert!(broken.get("result").is_none());
     assert_eq!(broken["reason"], "main.js:1 missing bracket");
+}
+
+#[test]
+fn a_client_wrapper_only_covers_the_page_while_the_dialog_is_open() {
+    let page = Page::start(
+        Server::new(
+            r#"<!doctype html><p>first</p><script src="/client.js"></script>"#,
+            &[(
+                "/client.js",
+                "text/javascript",
+                r#"
+        const events = new EventSource('/events');
+        const holder = document.createElement('script');
+        holder.type = 'text/plain';
+        holder.style.cssText = 'position:absolute;display:block';
+        const portal = holder.appendChild(document.createElement('div'));
+        const root = portal.attachShadow({mode:'open'});
+        root.innerHTML = '<style>aside {display:none} aside.open {display:block;position:fixed;inset:0}</style><aside></aside>';
+        const dialog = root.querySelector('aside');
+        document.body.append(holder);
+        const style = getComputedStyle(holder);
+        for (const obj of [window,document,holder,style]) {
+          if ('clientStyle' in obj || 'client_style' in obj) throw Error('host method on page');
+        }
+        events.onmessage = ({data}) => {
+          dialog.className = data === 'closed' ? '' : 'open';
+          dialog.textContent = data;
+          holder.title = data;
+        };"#,
+            )],
+        ),
+        json!({}),
+        None,
+    );
+    page.opened();
+    page.server.send("main.js:1 missing bracket");
+    assert_eq!(page.expect("broken")["reason"], "main.js:1 missing bracket");
+    page.change("closed");
 }

@@ -29,7 +29,7 @@ pub fn mapping(property: &str) -> String {
         }
         _ => {
             return format!(
-                "CSS property mapping implemented by adapters/render-web/src/browser/ for {property}"
+                "dui's own picture of {property} is compared with the CSS of the reference page in Chrome by `gpui-pictures cells`"
             );
         }
     };
@@ -307,6 +307,7 @@ fn paint() -> Vec<Scene> {
         sized("shadowSpread", 0.0, 8.0, trees::shadow_part).only(INHERIT),
         scene("shadowColor", color(RED), color(BLUE), trees::shadow_color).valued(color("#008800")),
         sized("strokeDashOffset", 5.0, 15.0, trees::dashed),
+        worded("edgeRendering", "precise", "crisp", trees::thin_lines).only(&["crisp:thin"]),
         scene(
             "strokeDashArray",
             css::dashes(&[20.0, 5.0]),

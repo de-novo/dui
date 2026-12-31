@@ -1,22 +1,7 @@
-// Layout: containment, column breaks and rows of columns, orphans and widows, and the shapes
-// text wraps around (CSS Containment 2/3, CSS Fragmentation 3, CSS Multi-column 2,
-// CSS Shapes 1). The scenes are those of the pictures in `src/pictures.ts`.
+// Layout: containment, column breaks and rows of columns, orphans and widows
+// (CSS Containment 2/3, CSS Fragmentation 3, CSS Multi-column 2). The scenes are those of the pictures in `src/pictures.ts`.
 import type { Json } from "../cells.js";
-import { clipShapeCss } from "../fixturelib.js";
-import { clipShapeCellValue } from "../clip-shape-values.js";
-import { imageShapeCss } from "./shape-images.js";
-import {
-  cssValue,
-  div,
-  row,
-  simple,
-  smallLength,
-  span,
-  stage,
-  target,
-  type CellRow,
-  type Style,
-} from "./kit.js";
+import { cssValue, div, row, simple, stage, target, type CellRow, type Style } from "./kit.js";
 
 const WORDS = "aa bb cc dd ee ff gg hh ii jj kk ll mm nn oo";
 
@@ -159,103 +144,6 @@ function lineRows(): Record<string, CellRow> {
   };
 }
 
-function shapeRows(): Record<string, CellRow> {
-  const wrapped = (style: Style) => () =>
-    stage([
-      div({ width: "150px", fontSize: "14px", lineHeight: "16px" }, [
-        target(div({ float: "left", width: "70px", height: "70px", ...style })),
-        span({}, `${WORDS} ${WORDS}`),
-      ]),
-    ]);
-  return {
-    wrapShape: row(
-      {
-        value: clipShapeCellValue("circle"),
-        contrast: clipShapeCellValue("inset"),
-        scene: wrapped({}),
-        css: (input, view) => {
-          if (input.kind === "keyword") return [`shape-outside: ${input.value}`];
-          if (input.kind === "image") {
-            const image = imageShapeCss(input);
-            return image ? [`shape-outside: ${image}`] : [];
-          }
-          const shape = clipShapeCss(input, view);
-          return shape ? [`shape-outside: ${shape}`] : [];
-        },
-      },
-      "shape-outside",
-    ),
-    wrapShapeMargin: simple("shape-margin", {
-      value: "12px",
-      contrast: "2px",
-      // Small margins: a wide one pushes every line past the float alike.
-      lengthAmount: (unit) => (unit === "percent" ? 4 : smallLength(unit)),
-      lengthContrast: (amount) => amount * 2,
-      scene: wrapped({ wrapShape: clipShapeCellValue("circle") as Json }),
-    }),
-    // CSS Shapes 1 §6.2: the alpha a pixel of the image needs to be in the float area. A
-    // ramp from opaque to clear ends the area earlier for a higher threshold.
-    wrapShapeImageThreshold: simple("shape-image-threshold", {
-      value: 0.6,
-      contrast: 0.3,
-      numbers: [0.6, 0.3],
-      scene: wrapped({ wrapShape: RAMP }),
-    }),
-  };
-}
-
-/** A gradient from opaque at the start of the box to clear at its end. */
-const RAMP: Json = {
-  kind: "image",
-  paint: {
-    kind: "linearGradient",
-    angle: 90,
-    stops: [
-      { color: "#000000", start: { value: 0, unit: "percent" } },
-      { color: "#00000000", start: { value: 100, unit: "percent" } },
-    ],
-  },
-};
-
-// Margins dropped at a block container's edges (CSS Box 4 `margin-trim`) and the least
-// number of lines of a balanced flex row (CSS Flexbox 2 `flex-line-count`).
-function edgeRows(): Record<string, CellRow> {
-  const trimmed = () =>
-    stage([
-      target(
-        div({ display: "flow-root", width: "120px", background: "#ddddff" }, [
-          div({ height: "20px", marginTop: "16px", marginBottom: "24px", background: "#d04020" }),
-        ]),
-      ),
-    ]);
-  // Five 40px items in 150px: two lines at least, balanced as three and two.
-  const balanced = () =>
-    stage([
-      target(
-        div(
-          { display: "flex", wrap: "balance", width: "150px", background: "#ddddff" },
-          Array.from({ length: 5 }, (_, index) =>
-            div({ width: "40px", height: "16px", background: index % 2 ? "#2060d0" : "#d04020" }),
-          ),
-        ),
-      ),
-    ]);
-  return {
-    marginTrim: simple("margin-trim", {
-      value: "block-start block-end",
-      contrast: "none",
-      keywordContrast: { none: "block-start" },
-      scene: trimmed,
-    }),
-    balancedLineCount: simple("flex-line-count", {
-      value: 3,
-      contrast: 2,
-      numbers: [3, 2],
-      scene: balanced,
-    }),
-  };
-}
-
 /**
  * Lengths of a frame larger than the 20px box and smaller than the 100px page in both views
  * and every unit: 48px in absolute and font units, a fraction of the views' sides otherwise.
@@ -314,8 +202,6 @@ export function layoutRows(): Record<string, CellRow> {
     ...containRows(),
     ...columnRows(),
     ...lineRows(),
-    ...shapeRows(),
-    ...edgeRows(),
     ...interactiveRows(),
   };
 }

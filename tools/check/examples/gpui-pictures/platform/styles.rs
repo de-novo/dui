@@ -8,7 +8,6 @@ use super::{
     native::{Native, call, missing, reply},
 };
 use base64::{Engine, engine::general_purpose::STANDARD};
-use regex::Regex;
 use std::{fs, path::PathBuf};
 
 const NAMES: &str = "http://schemas.android.com/apk/res/android ";
@@ -21,6 +20,7 @@ pub fn image_source(bytes: &[u8]) -> Json {
 pub struct Styles<'a> {
     pub repo: &'a std::path::Path,
     pub native: &'a Native<'a>,
+    pub dimensions: fn(&[u8]) -> Result<(usize, usize)>,
 }
 
 impl Styles<'_> {
@@ -37,12 +37,12 @@ impl Styles<'_> {
     /// A picture of the hosts, as the properties of an image.
     fn image(&self, name: &str) -> Result<Json> {
         let bytes = fs::read(self.app("drawable-nodpi").join(name))?;
-        let picture = crate::image::decode(&bytes)?;
+        let (width, height) = (self.dimensions)(&bytes)?;
         Ok(obj! {
             "tag" => "img",
             "props" => obj! {
-                "intrinsicWidth" => literal(picture.width),
-                "intrinsicHeight" => literal(picture.height),
+                "intrinsicWidth" => literal(width),
+                "intrinsicHeight" => literal(height),
                 "src" => image_source(&bytes),
             },
         })
@@ -63,24 +63,30 @@ impl Styles<'_> {
 
     /// The tree of the elements that a converter gave as a list with the place of each parent.
     pub fn tree_of(&self, elements: &[Json], scheme: &str, states: &Json) -> Result<Json> {
-        let named = Regex::new(r"^@\+?id/")?;
-        let drawable = Regex::new(r"^@drawable/([A-Za-z0-9_]+)$")?;
         let mut nodes = Vec::new();
         for (at, one) in elements.iter().enumerate() {
             // An edge constraint names its neighbour by the id that the layout gives it.
             let given = one["attributes"][format!("{NAMES}id").as_str()].str();
             let id = given.map_or_else(
                 || format!("layout.{at}"),
-                |id| named.replace(id, "").into_owned(),
+                |id| {
+                    id.strip_prefix("@+id/")
+                        .or_else(|| id.strip_prefix("@id/"))
+                        .unwrap_or(id)
+                        .to_owned()
+                },
             );
             let source = one["attributes"][format!("{NAMES}src").as_str()].str();
             let picture = source
                 .filter(|_| one["tag"].is("ImageView"))
-                .and_then(|name| drawable.captures(name));
+                .and_then(|name| name.strip_prefix("@drawable/"))
+                .filter(|name| {
+                    !name.is_empty() && name.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_')
+                });
             let mut node = obj! { "kind" => "element", "id" => id.as_str() };
             // The picture that a view of the application shows is an image with its bytes.
             node.extend(&match picture {
-                Some(name) => self.image(&format!("{}.png", &name[1]))?,
+                Some(name) => self.image(&format!("{name}.png"))?,
                 None => obj! { "tag" => &one["tag"] },
             });
             node.set("location", location());
@@ -131,13 +137,15 @@ impl Styles<'_> {
     }
 
     /// The model of a case whose `tree` holds the widgets and what they were given.
-    pub fn fact_tree(&self, platform: &str, one: &Json, scheme: &str) -> Result<Json> {
+    pub fn fact_tree(&self, platform: &str, one: &Json, scheme: Option<&str>) -> Result<Json> {
         let tree = &one["tree"];
         if !tree["type"].truthy() {
             return self.fact_node(tree, platform, "case", &Json::Absent);
         }
         let mut node = self.widget_tree(platform, tree)?;
-        in_scheme(&mut node, scheme);
+        if let Some(scheme) = scheme {
+            in_scheme(&mut node, scheme);
+        }
         Ok(node)
     }
 

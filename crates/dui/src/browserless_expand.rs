@@ -68,6 +68,7 @@ mod routes;
 mod runtime_fonts;
 mod runtime_rounds;
 mod runtime_stylesheets;
+mod scroll_places;
 mod selected_state;
 mod served_pictures;
 mod server_document;

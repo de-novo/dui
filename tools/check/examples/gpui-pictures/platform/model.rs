@@ -191,7 +191,7 @@ impl Run<'_> {
     fn tree_of(&self, one: &Json, scheme: &str) -> Result<Option<Json>> {
         let facts = self.host.toolkit.filter(|_| one["tree"].truthy());
         let tree = match self.host.tree.or(facts.map(Tree::Facts)) {
-            Some(Tree::Facts(platform)) => self.styles.fact_tree(platform, one, scheme)?,
+            Some(Tree::Facts(platform)) => self.styles.fact_tree(platform, one, Some(scheme))?,
             Some(Tree::Layout) => {
                 let density = android_picture_density(&self.measured["system"], self.scale as f64);
                 self.styles.android_tree(one, scheme, density)?

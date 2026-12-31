@@ -105,7 +105,7 @@ export function mappingFor(property: string): string {
   return (
     custom[property] ??
     cellRow(property)?.mapping ??
-    `CSS property mapping implemented by adapters/render-web/src/browser/ for ${property}`
+    `dui's own picture of ${property} is compared with the CSS of the reference page in Chrome by \`gpui-pictures cells\``
   );
 }
 
@@ -162,20 +162,6 @@ function fitSceneToCell(
   scene: SceneNode,
   target: SceneNode,
 ): void {
-  if (
-    (property === "textDecorationInsetStart" || property === "textDecorationInsetEnd") &&
-    value.kind === "keyword" &&
-    value.keyword === "auto"
-  ) {
-    // CSS accepts only the single keyword. The baseline resets the companion
-    // edge when the tested keyword drops out, keeping a valid two-length pair.
-    const other =
-      property === "textDecorationInsetStart"
-        ? "textDecorationInsetEnd"
-        : "textDecorationInsetStart";
-    target.style = [...(target.style ?? []), decl(other, keyword("auto"))];
-    target.baselineStyle = [decl(other, length(0))];
-  }
   if (property === "clipShape" && value.kind === "clipShape") {
     if (value.shape === "rect") {
       // The legacy visually hidden pattern is an absolutely positioned 1px box.
