@@ -92,7 +92,7 @@ impl Archive {
         index: &Value,
         files: &[std::sync::Arc<[u8]>],
     ) -> Result<Self, String> {
-        if files.is_empty() {
+        if files.is_empty() && index["unavailable"] != true {
             return Self::read(text);
         }
         let mut document: Value = serde_json::from_str(text).map_err(|e| e.to_string())?;

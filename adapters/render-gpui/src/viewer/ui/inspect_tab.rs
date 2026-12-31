@@ -472,6 +472,15 @@ impl Viewer {
             Some(report) => Known::Made(report),
             None => Known::Updating(self.archive.earlier_report(card.id())),
         };
-        issue_lines(unresolved, &report, failures)
+        let mut lines = issue_lines(unresolved, &report, failures);
+        if card.local_faces.unavailable {
+            lines.push(Line {
+                tone: Tone::Plain,
+                text:
+                    "A local font could not be loaded. The viewer used a fallback for that family."
+                        .into(),
+            });
+        }
+        lines
     }
 }

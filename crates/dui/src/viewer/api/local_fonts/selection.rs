@@ -80,8 +80,15 @@ pub(super) fn for_model(model: &[u8], db: &Database) -> Result<Files, Response> 
             _ => {}
         }
     }
+    let authored: Vec<_> = document
+        .pointer("/model/documentStyle/fontFaces")
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+        .filter_map(|f| f["family"].as_str())
+        .collect();
     let mut slots = BTreeMap::new();
-    for (index, d) in declarations
+    for (ordinal, (index, d)) in declarations
         .iter()
         .enumerate()
         .filter(|(_, d)| {
@@ -90,15 +97,30 @@ pub(super) fn for_model(model: &[u8], db: &Database) -> Result<Files, Response> 
                 Some("fontFamily" | "lineStrutFontFamily")
             )
         })
-        .take(64)
+        .take(65)
+        .enumerate()
     {
+        if ordinal == 64 {
+            files.unavailable = true;
+            break;
+        }
         let Some(stack) = resolved(&d["value"]).as_str() else {
             continue;
         };
         if stack.len() > 2048 || stack.trim().is_empty() {
             continue;
         }
+        // A page can cover only a subset of a family. Keep its normal cascade,
+        // including unicode-range and src order, instead of shadowing that family.
+        if stack.split(',').any(|name| {
+            authored
+                .iter()
+                .any(|family| family.eq_ignore_ascii_case(name.trim().trim_matches(['\'', '"'])))
+        }) {
+            continue;
+        }
         let mut choices = Vec::new();
+        let mut refused = weights.len() > 16;
         for &weight in weights.iter().take(16) {
             for slope in [false, true].into_iter().take(1 + usize::from(italic)) {
                 let Some(id) = face(db, stack, weight, slope) else {
@@ -124,8 +146,14 @@ pub(super) fn for_model(model: &[u8], db: &Database) -> Result<Files, Response> 
                 });
                 if let Some(slot) = slot {
                     choices.push(json!({"slot":slot,"weight":weight,"italic":slope}));
+                } else {
+                    refused = true;
                 }
             }
+        }
+        if refused {
+            files.unavailable = true;
+            continue;
         }
         if !choices.is_empty() {
             files

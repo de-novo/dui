@@ -5,7 +5,10 @@ use sha2::{Digest, Sha256};
 use std::{collections::BTreeMap, rc::Rc, sync::Arc};
 
 #[derive(Clone, Default)]
-pub(crate) struct LocalFaces(Vec<Rc<Page>>);
+pub(crate) struct LocalFaces {
+    pages: Vec<Rc<Page>>,
+    pub(crate) unavailable: bool,
+}
 
 impl LocalFaces {
     pub(crate) fn register(&mut self, faces: &Value, files: &[Arc<[u8]>]) -> Option<String> {
@@ -30,11 +33,12 @@ impl LocalFaces {
             return None;
         }
         let alias = aliases::alias(&page.key, 0);
-        self.0.push(page);
+        self.pages.push(page);
         Some(alias)
     }
 
     pub(crate) fn bind(&mut self, document: &mut Value, index: &Value, files: &[Arc<[u8]>]) {
+        self.unavailable = index["unavailable"] == true;
         let Some(declarations) = document
             .pointer_mut("/sharedStyles/declarations")
             .and_then(Value::as_array_mut)
@@ -59,9 +63,11 @@ impl LocalFaces {
             while value["resolved"].is_object() {
                 value = &mut value["resolved"];
             }
-            if let Some(stack) = value["value"].as_str()
-                && let Some(alias) = self.register(&slot["faces"], files)
-            {
+            if let Some(stack) = value["value"].as_str() {
+                let Some(alias) = self.register(&slot["faces"], files) else {
+                    self.unavailable = true;
+                    continue;
+                };
                 value["value"] = Value::String(format!("{alias}, {stack}"));
             }
         }

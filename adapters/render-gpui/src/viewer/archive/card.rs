@@ -56,7 +56,7 @@ pub struct Card {
     /// The links of the model that `component` is from.
     pub(super) links: Rc<ModelLinks>,
     /// Where `metadata` and `component` come from again once they are given up.
-    pub(super) local_faces: crate::page_fonts::local::LocalFaces,
+    pub(in crate::viewer) local_faces: crate::page_fonts::local::LocalFaces,
     pub(super) kept: Option<Rc<KeptModel>>,
     pub(super) slot_ids: BTreeSet<String>,
     pub(super) slot_names: BTreeMap<String, String>,

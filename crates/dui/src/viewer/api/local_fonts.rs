@@ -21,6 +21,7 @@ struct Files {
     bytes: usize,
     data: Vec<([u8; 32], Vec<u8>)>,
     slots: Vec<Value>,
+    unavailable: bool,
 }
 
 impl Files {
@@ -44,7 +45,7 @@ impl Files {
         if slot == "index" {
             return Ok(Response::json(
                 200,
-                &json!({"slots":self.slots,"files":self.data.len()}),
+                &json!({"slots":self.slots,"files":self.data.len(),"unavailable":self.unavailable}),
             ));
         }
         let (_, bytes) = slot
