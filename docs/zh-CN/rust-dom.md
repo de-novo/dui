@@ -161,8 +161,8 @@ worker 自己的文件按模块路径导入 jsdom。开发构建用 `adapters/ru
 
 | 何时 | 内容 | Issue |
 |---|---|---|
-| 切换时 | `Blob` 和 `File` 的字节、来自 `blob:` 地址的数据 | [#2936](https://github.com/de-novo/dui/issues/2936) |
-| 切换时 | 含文件的 `FormData` 和请求正文、`onformdata` 属性 | [#2937](https://github.com/de-novo/dui/issues/2937) |
+| 切换时 | 对 `blob:` 地址的 `XMLHttpRequest`、`import` 和脚本。`Blob`、`File` 和 `FileReader` 已实现 | [#2936](https://github.com/de-novo/dui/issues/2936) |
+| 切换时 | `onformdata` 属性，以及其他窗口的表单。含文件的 `FormData` 和请求正文已实现 | [#2937](https://github.com/de-novo/dui/issues/2937) |
 | 切换时 | 由文件或 `Blob` 创建的 `Worker` | [#2938](https://github.com/de-novo/dui/issues/2938) |
 | 切换时 | `input.files` | [#3325](https://github.com/de-novo/dui/issues/3325) |
 | 切换时 | 框架的 window 和文档 | [#3326](https://github.com/de-novo/dui/issues/3326) |

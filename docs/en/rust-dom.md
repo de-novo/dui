@@ -161,8 +161,8 @@ An API that no shown state depends on gets its small true answer and no mark. Un
 
 | When | What | Issues |
 |---|---|---|
-| At the switch | Bytes of `Blob` and `File`, data from `blob:` addresses | [#2936](https://github.com/de-novo/dui/issues/2936) |
-| At the switch | `FormData` with a file and as a request body, the `onformdata` attribute | [#2937](https://github.com/de-novo/dui/issues/2937) |
+| At the switch | `XMLHttpRequest`, `import` and scripts from `blob:` addresses. `Blob`, `File` and `FileReader` are built | [#2936](https://github.com/de-novo/dui/issues/2936) |
+| At the switch | The `onformdata` attribute, and forms of another window. `FormData` with files and as a request body is built | [#2937](https://github.com/de-novo/dui/issues/2937) |
 | At the switch | `Worker` from a file or a `Blob` | [#2938](https://github.com/de-novo/dui/issues/2938) |
 | At the switch | `input.files` | [#3325](https://github.com/de-novo/dui/issues/3325) |
 | At the switch | Window and document of a frame | [#3326](https://github.com/de-novo/dui/issues/3326) |

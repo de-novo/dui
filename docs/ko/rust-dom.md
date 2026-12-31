@@ -161,8 +161,8 @@ main만으로는 스크립트가 실행된 화면이 29개, 멈춘 화면이 59�
 
 | 언제 | 무엇 | 이슈 |
 |---|---|---|
-| 전환할 때 | `Blob`와 `File`의 바이트, `blob:` 주소의 데이터 | [#2936](https://github.com/de-novo/dui/issues/2936) |
-| 전환할 때 | 파일이 든 `FormData`와 요청 본문, `onformdata` 속성 | [#2937](https://github.com/de-novo/dui/issues/2937) |
+| 전환할 때 | `blob:` 주소에 대한 `XMLHttpRequest`, `import`와 스크립트. `Blob`, `File`, `FileReader`는 구현됨 | [#2936](https://github.com/de-novo/dui/issues/2936) |
+| 전환할 때 | `onformdata` 속성과 다른 창의 폼. 파일이 든 `FormData`와 요청 본문은 구현됨 | [#2937](https://github.com/de-novo/dui/issues/2937) |
 | 전환할 때 | 파일이나 `Blob`으로 만든 `Worker` | [#2938](https://github.com/de-novo/dui/issues/2938) |
 | 전환할 때 | `input.files` | [#3325](https://github.com/de-novo/dui/issues/3325) |
 | 전환할 때 | 프레임의 window와 문서 | [#3326](https://github.com/de-novo/dui/issues/3326) |
