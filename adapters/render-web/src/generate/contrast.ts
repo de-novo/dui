@@ -3,7 +3,6 @@ import { cellRow, type CellRow } from "../cell-rows/index.js";
 import type { Json, PropertyAcceptance } from "../cells.js";
 import { bareLength, clip, clipShapeCellValue } from "../clip-shape-values.js";
 import { color, keyword, length, number } from "../fixturelib.js";
-import { positionCellValue } from "./replaced.js";
 import { IMPLICIT_GRID } from "./scenes.js";
 import { representativeValue } from "./test-values.js";
 
@@ -45,13 +44,6 @@ function propertyContrast(
   if (property === "backgroundClip")
     return keyword(test.value === "content-box" ? "border-box" : "content-box");
   if (property === "overflowWrap" && test.kind === "token") return keyword("normal");
-  if (property === "replacedContentFit" && test.kind === "token")
-    return differentValue(property, test.resolved, accepted);
-  if (
-    property === "replacedContentPosition" &&
-    (test.kind === "token" || (test.kind === "keyword" && test.value === "inherit"))
-  )
-    return positionCellValue("percentage");
   // The parent has the representative spacing, so an own value has to differ from that one.
   if (property === "lineSpacing" && test.kind === "keyword" && test.value === "inherit")
     return length(17);
@@ -212,14 +204,6 @@ function shapeKeywordContrast(
       thumb: "#ff00aa",
       track: "#00aa66",
     };
-  }
-  if (test.kind === "position") {
-    const percentageContrast =
-      Number(test.x?.alignment) === 0.25 &&
-      Number(test.y?.alignment) === 0.75 &&
-      !test.x?.offset &&
-      !test.y?.offset;
-    return positionCellValue(percentageContrast ? "keyword" : "percentage");
   }
   if (test.kind === "keyword") {
     // A property of free text takes any word; the others have a list of their own.

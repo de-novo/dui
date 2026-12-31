@@ -473,12 +473,7 @@ fn replaced_cells_match_saved_models_and_specs() -> Result<()> {
 
 #[cfg(test)]
 fn check_table(handles: impl Fn(&str) -> bool, draw: fn(&Value) -> Result<Value>) -> Result<()> {
-    use crate::{
-        adapter_root, cells, read_json,
-        store::{cell_file_name, cell_set_name},
-        unproven::Unproven,
-    };
-    let root = adapter_root().join("fixtures");
+    use crate::{cells, unproven::Unproven};
     let derived = cells::derive()?;
     let unproven = Unproven::load()?;
     let mut sets = std::collections::HashMap::new();
@@ -501,21 +496,7 @@ fn check_table(handles: impl Fn(&str) -> bool, draw: fn(&Value) -> Result<Value>
         }
         let id = &cell.id;
         let generated = draw(&input)?;
-        let file = cell_file_name(id);
-        let expected = if root.join("cells").join(&file).exists() {
-            json!({"model":read_json(&root.join("cells").join(&file))?,
-                   "spec":read_json(&root.join("specs").join(&file))?})
-        } else {
-            let set = cell_set_name(id);
-            let data = match sets.entry(set) {
-                std::collections::hash_map::Entry::Occupied(entry) => entry.into_mut(),
-                std::collections::hash_map::Entry::Vacant(entry) => {
-                    let data = read_json(&root.join("cell-sets").join(entry.key()))?;
-                    entry.insert(data)
-                }
-            };
-            data["cells"][id].clone()
-        };
+        let expected = super::saved_fixture(id, &mut sets)?;
         for field in ["model", "spec"] {
             if serde_json::to_vec(&generated[field])? != serde_json::to_vec(&expected[field])? {
                 differences.push(format!("{id} {field}"));

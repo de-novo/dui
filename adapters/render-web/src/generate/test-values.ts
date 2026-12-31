@@ -5,7 +5,6 @@ import type { Cell, Json } from "../cells.js";
 import { bareLength, clipShapeCellValue } from "../clip-shape-values.js";
 import { imageCellValue } from "../image-values.js";
 import { LENGTH_EXAMPLES, color, keyword, length, number } from "../fixturelib.js";
-import { positionCellValue } from "./replaced.js";
 
 const DECORATION_LENGTH_PROPERTIES = new Set(["textDecorationThickness", "textUnderlineOffset"]);
 
@@ -253,7 +252,6 @@ function fontTokenValue(cell: Cell, value: NonNullable<Cell["value"]>): Json | u
       vertical: { kind: "dimension", value: 4, unit: "px" },
     };
   }
-  if (value.kind === "position") return positionCellValue(value.form);
   if (value.kind === "text") {
     if (cell.property === "fontFamily") return keyword("DuiMissingFixtureFont, serif");
     // CSS Text Decoration 3 §3.1: a mark of the first character of a string.
@@ -492,8 +490,6 @@ function vectorScrollValues(): Record<string, Json> {
     textIndent: length(12),
     lineBreakStrategy: keyword("balance"),
     fieldSizing: keyword("content"),
-    replacedContentFit: keyword("cover"),
-    replacedContentPosition: positionCellValue("keyword"),
     fillLayers: {
       kind: "fillLayers",
       layers: [{ paint: { kind: "solid", color: "#3366cc" } }],

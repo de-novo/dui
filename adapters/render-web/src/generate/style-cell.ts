@@ -16,7 +16,6 @@ import {
   type SceneNode,
 } from "../fixturelib.js";
 import { differentValue } from "./contrast.js";
-import { replacedPixelAssertions, replacedReferenceGeometry } from "./replaced.js";
 import {
   GRID_CHILD,
   IMPLICIT_GRID,
@@ -70,8 +69,6 @@ function assertions(property: string, cell: Cell, structured: boolean): Json[] {
     property === "scrollbarGutter" ||
     property === "tableLayout" ||
     property === "borderSpacing" ||
-    property === "replacedContentFit" ||
-    property === "replacedContentPosition" ||
     IMPLICIT_GRID.has(property) ||
     // A table row is proved only where its value changes what Chrome paints.
     cellRow(property)
@@ -84,7 +81,6 @@ function assertions(property: string, cell: Cell, structured: boolean): Json[] {
       ...(percent ? { minDifferentPixels: percent.minDifferentPixels } : {}),
     });
   }
-  checks.push(...replacedPixelAssertions(property, cell));
   return checks;
 }
 
@@ -233,10 +229,7 @@ export function buildStyleCell(
   const structured = cell.value.kind === "inherit" ? structuredInheritance(property) : undefined;
   const scene = structured ?? contrastScene(cell, property, test, acceptance);
   const tokens = cell.value.kind === "token" ? tokenFor(representativeValue(property)) : [];
-  const input =
-    property === "replacedContentFit" || property === "replacedContentPosition"
-      ? { assetBaseUrl: "https://fixture.invalid/" }
-      : (cellRow(property)?.input ?? {});
+  const input = cellRow(property)?.input ?? {};
   const prepared = prepareScene(scene, decl(property, test), tokens, input);
   const views = cellViews(property, cell, prepared, structured !== undefined);
   const first = sceneArtifacts(prepared, VIEWS[0]);
@@ -250,14 +243,12 @@ export function buildStyleCell(
     property === "scrollbarGutter" ||
     cellRow(property)?.classicScrollbars === true;
   const stagesInTurn = cellRow(property)?.stagesInTurn === true || STAGES_IN_TURN.has(property);
-  const referenceGeometry = replacedReferenceGeometry(property, cell);
   return {
     model: first.model,
     spec: {
       cell: cell.id,
       ...(structured ? { requireResolved: true } : {}),
       input: prepared.input,
-      ...(referenceGeometry ? { referenceGeometry } : {}),
       views,
       ...(classicScrollbars || stagesInTurn
         ? {

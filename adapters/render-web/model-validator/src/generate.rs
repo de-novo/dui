@@ -385,7 +385,8 @@ fn mixed_rows_match_the_reference_and_saved_fixtures() -> Result<()> {
         .collect();
     assert_eq!(cells.len(), rows.len());
     let request = plan(&mut derived, &cells, &drawn);
-    let saved = |cell: &Value| rows::rust_only(cell) || scroll::handles(cell);
+    let saved =
+        |cell: &Value| rows::rust_only(cell) || scroll::handles(cell) || replaced::handles(cell);
     let mut reference = request.clone();
     reference["cells"]
         .as_array_mut()
@@ -400,18 +401,11 @@ fn mixed_rows_match_the_reference_and_saved_fixtures() -> Result<()> {
         let id = drawn[count].id.as_str();
         assert_eq!(actual["cell"], id);
         if saved(&request["cells"][count]) {
-            let name = crate::store::cell_set_name(id);
-            let set = match sets.entry(name) {
-                std::collections::hash_map::Entry::Occupied(entry) => entry.into_mut(),
-                std::collections::hash_map::Entry::Vacant(entry) => {
-                    let path = adapter_root().join("fixtures/cell-sets").join(entry.key());
-                    entry.insert(read_json(&path)?)
-                }
-            };
+            let expected = saved_fixture(id, &mut sets)?;
             for field in ["model", "spec"] {
                 assert_eq!(
                     serde_json::to_string(&actual[field])?,
-                    serde_json::to_string(&set["cells"][id][field])?,
+                    serde_json::to_string(&expected[field])?,
                     "{id} {field}"
                 );
             }
@@ -431,4 +425,26 @@ fn mixed_rows_match_the_reference_and_saved_fixtures() -> Result<()> {
     FixtureWriter::open()?.check_coverage(&ids)?;
     eprintln!("{count} matching rows, {from_disk} from saved fixtures");
     Ok(())
+}
+
+#[cfg(test)]
+fn saved_fixture(id: &str, sets: &mut HashMap<String, Value>) -> Result<Value> {
+    use crate::store::{cell_file_name, cell_set_name};
+    let root = adapter_root().join("fixtures");
+    let file = cell_file_name(id);
+    let expected = if root.join("cells").join(&file).exists() {
+        json!({"model":read_json(&root.join("cells").join(&file))?,
+                   "spec":read_json(&root.join("specs").join(&file))?})
+    } else {
+        let set = cell_set_name(id);
+        let data = match sets.entry(set) {
+            std::collections::hash_map::Entry::Occupied(entry) => entry.into_mut(),
+            std::collections::hash_map::Entry::Vacant(entry) => {
+                let data = read_json(&root.join("cell-sets").join(entry.key()))?;
+                entry.insert(data)
+            }
+        };
+        data["cells"][id].clone()
+    };
+    Ok(expected)
 }

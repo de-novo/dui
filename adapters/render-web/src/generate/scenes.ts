@@ -24,7 +24,6 @@ import {
   textScene,
   type SceneNode,
 } from "../fixturelib.js";
-import { replacedContentScene } from "./replaced.js";
 
 export function findTarget(node: SceneNode): SceneNode | undefined {
   if (node.target) return node;
@@ -544,7 +543,7 @@ function boxTextScene(property: string, test?: Json): SceneNode | undefined {
   return undefined;
 }
 
-/** The scene of direction, sizing, transforms, outlines and replaced content. */
+/** The scene of direction, sizing, transforms and outlines. */
 function directionBoxScene(property: string): SceneNode | undefined {
   if (property === "writingDirection") {
     return textScene([decl("paddingStart", length(12)), decl("textAlign", keyword("start"))]);
@@ -605,11 +604,6 @@ function directionBoxScene(property: string): SceneNode | undefined {
       parentStyle: [decl("paddingTop", length(28)), decl("paddingStart", length(28))],
     });
   }
-  if (property === "replacedContentFit") return replacedContentScene();
-  // Positions are only visible when the concrete object differs from the content box.
-  // `contain` leaves vertical free space for the landscape source and horizontal free
-  // space for the portrait source, so the pair covers both axes.
-  if (property === "replacedContentPosition") return replacedContentScene("contain");
   return undefined;
 }
 
