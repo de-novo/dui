@@ -17,17 +17,14 @@ fn length_px(value: Js) -> Js {
 fn default(v: Js, other: Js) -> Js {
     if v == NONE { other } else { v }
 }
-fn missing(reason: &str) -> Js {
-    object([("missing", text(reason))])
-}
-fn attached(style: Js, v: Js) -> Js {
+fn attached(style: Js, v: Js) -> Checked {
     let [up, w, h] = if is_array(v) {
         [1, 2, 3].map(|i| at(v, i))
     } else {
         ["y", "width", "height"].map(|k| v.field(k))
     };
     if ![up, w, h].iter().all(|&n| finite(n)) {
-        return boolean(false);
+        return Ok(false);
     }
     if truth(w) && truth(h) {
         push(style, "width", w);
@@ -36,35 +33,39 @@ fn attached(style: Js, v: Js) -> Js {
     if truth(up) {
         push(style, "verticalAlign", length_px(up))
     }
-    NONE
+    Ok(true)
 }
-fn inset(style: Js, v: Js, given: Js, key: Js) -> Js {
+fn inset(style: Js, v: Js, given: Js, key: Js) -> Checked {
     if !finite(v) {
-        return boolean(false);
+        return Ok(false);
     }
     if truth(v) {
-        if !truth(strict_get(given, key)) {
-            return missing("The size of the image, of which the padding takes a part");
+        if !truth(required(given, key)?) {
+            return Err(missing(text(
+                "The size of the image, of which the padding takes a part",
+            )));
         }
         push(style, "boxSizing", text("border-box"));
         push(style, "paddingStart", v);
         push(style, "paddingEnd", v);
     }
-    NONE
+    Ok(true)
 }
-fn window(style: Js, v: Js, rule: Js, given: Js, zoom: bool) -> Js {
-    let has_frame = || strict_get(given, rule.field("frame")) != NONE;
-    let zoomed = || equal(strict_get(given, rule.field("zoomed")), boolean(true));
+fn window(style: Js, v: Js, rule: Js, given: Js, zoom: bool) -> Checked {
+    let has_frame = || required(given, rule.field("frame")).map(|v| v != NONE);
+    let zoomed = || required(given, rule.field("zoomed")).map(|v| equal(v, boolean(true)));
     if zoom {
-        if has_frame() || !zoomed() {
-            return NONE;
+        if has_frame()? || !zoomed()? {
+            return Ok(true);
         }
         if !equal(last_name(v), text("fitToContent")) {
-            return missing("The size of the screen, which a zoomed window fills");
+            return Err(missing(text(
+                "The size of the screen, which a zoomed window fills",
+            )));
         }
         push(style, "width", text("max-content"));
         push(style, "height", text("max-content"));
-        return NONE;
+        return Ok(true);
     }
     let side = rule.field("side");
     let sides = if truth(side) {
@@ -86,9 +87,9 @@ fn window(style: Js, v: Js, rule: Js, given: Js, zoom: bool) -> Js {
             .collect()
     };
     if !sides.iter().all(|(_, n)| finite(*n)) {
-        return boolean(false);
+        return Ok(false);
     }
-    if !has_frame() && !zoomed() {
+    if !has_frame()? && !zoomed()? {
         for (name, n) in sides {
             push(style, &name, n);
             let least = match name.as_str() {
@@ -99,7 +100,7 @@ fn window(style: Js, v: Js, rule: Js, given: Js, zoom: bool) -> Js {
             append(style, list(&[least, text("min-content")]));
         }
     }
-    NONE
+    Ok(true)
 }
 fn present(items: Js, i: u32) -> bool {
     has(items, numeric(f64::from(i)))
@@ -107,19 +108,19 @@ fn present(items: Js, i: u32) -> bool {
 fn nodes(v: Js) -> bool {
     is_array(v) && (0..length(v)).all(|i| !present(v, i) || valid_node(at(v, i)))
 }
-fn paging(found: Js, views: Js, rule: Js, given: Js) -> Js {
-    let args = strict_get(given, rule.field("config")).field("arguments");
+fn paging(found: Js, views: Js, rule: Js, given: Js) -> Checked {
+    let args = required(given, rule.field("config"))?.field("arguments");
     let direction = match args.field("direction") {
-        NONE => strict_get(given, rule.field("direction")),
+        NONE => required(given, rule.field("direction"))?,
         v => v,
     };
     if !nodes(views) {
-        return boolean(false);
+        return Ok(false);
     }
     let down = equal(last_name(direction), text("vertical"));
-    let shown = strict_get(given, rule.field("page"));
+    let shown = required(given, rule.field("page"))?;
     if shown != NONE && !truth(get(views, shown)) {
-        return boolean(false);
+        return Ok(false);
     }
     let style = found.field("style");
     let axis = |a, b| if down { b } else { a };
@@ -169,7 +170,7 @@ fn paging(found: Js, views: Js, rule: Js, given: Js) -> Js {
         }
         let declares = if i != 0 && equal(shown, numeric(f64::from(i))) {
             let selected = array();
-            collection::extend(selected, page);
+            extend(selected, page);
             push(selected, "initialScrollTarget", text("nearest"));
             push(selected, "scrollSnapAlign", text("start start"));
             selected
@@ -185,17 +186,17 @@ fn paging(found: Js, views: Js, rule: Js, given: Js) -> Js {
             ]),
         )
     }
-    collection::extend(found.field("children"), items);
-    NONE
+    extend(found.field("children"), items);
+    Ok(true)
 }
-pub(super) fn apply(key: &str, found: Js, v: Js, rule: Js, given: Js) -> Js {
+pub(super) fn apply(key: &str, found: Js, v: Js, rule: Js, given: Js) -> Checked {
     match key {
         "attachedAt" => attached(found.field("style"), v),
         "insetBeside" => inset(found.field("style"), v, given, rule.field("insetBeside")),
         "opensAt" | "zoomsTo" => window(found.field("style"), v, rule, given, key == "zoomsTo"),
         "paging" => paging(found, v, rule, given),
         "browse" => browse(found, v, rule, given),
-        _ => boolean(false),
+        _ => Ok(false),
     }
 }
 // A matrix selects by structural equality. Ordinary columns keep their live array.
@@ -210,12 +211,13 @@ fn cells(column: Js) -> Option<(Js, bool)> {
     }
     let selected = args.field("selectedCell");
     let rows = array();
+    resize(rows, length(input));
     for i in 0..length(input) {
         if !present(input, i) {
             continue;
         }
         let cell = at(input, i);
-        let cell = if collection::deep_equal(cell, selected) {
+        let cell = if deep_equal(cell, selected) {
             let args = spread(
                 cell.field("arguments"),
                 object([("isSelected", boolean(true))]),
@@ -224,33 +226,32 @@ fn cells(column: Js) -> Option<(Js, bool)> {
         } else {
             cell
         };
-        set(rows, numeric(f64::from(i)), cell);
+        define(rows, numeric(f64::from(i)), cell);
     }
-    set(rows, text("length"), numeric(f64::from(length(input))));
     Some((rows, true))
 }
-fn browse(found: Js, columns: Js, rule: Js, given: Js) -> Js {
+fn browse(found: Js, columns: Js, rule: Js, given: Js) -> Checked {
     if !is_array(columns) {
-        return boolean(false);
+        return Ok(false);
     }
     let mut loaded = Vec::new();
     let mut matrix = false;
     for i in 0..length(columns) {
         let Some((rows, is_matrix)) = cells(at(columns, i)) else {
-            return boolean(false);
+            return Ok(false);
         };
         loaded.push(rows);
         matrix |= is_matrix;
     }
-    let active = if equal(strict_get(given, rule.field("focused")), boolean(true)) {
+    let active = if equal(required(given, rule.field("focused"))?, boolean(true)) {
         loaded.iter().rposition(|&rows| {
             (0..length(rows)).any(|i| at(rows, i).field("arguments").yes("isSelected"))
         })
     } else {
         None
     };
-    let room = as_number(strict_get(given, rule.field("room")));
-    let empty = collection::array_length(numeric(room - f64::from(length(columns))));
+    let room = as_number(required(given, rule.field("room"))?);
+    let empty = builtins::list_length(numeric(room - f64::from(length(columns))))?;
     let items = array();
     for (i, rows) in loaded.into_iter().enumerate() {
         let control = object([("kind", text("browser-column"))]);
@@ -269,6 +270,6 @@ fn browse(found: Js, columns: Js, rule: Js, given: Js) -> Js {
     if matrix {
         set(found, text("variant"), text("cells"))
     }
-    collection::extend(slot(found, text("content")), items);
-    NONE
+    extend(slot(found, text("content")), items);
+    Ok(true)
 }

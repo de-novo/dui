@@ -92,6 +92,9 @@ fn read(json: &Json) -> Known<Js> {
     {
         return None;
     }
+    if let Some(time) = fields.get("$date").and_then(Json::as_f64) {
+        return date_host::date_at(numeric(time)).ok();
+    }
     if ["$undefined", "$date", "$intl", "$number"]
         .into_iter()
         .any(has)
@@ -133,6 +136,15 @@ fn exported(name: &str) -> Known<Js> {
             None => operation_named(name),
         };
     }
+    if name == "content-host.content" {
+        return Some(builtins::bound("steps.content", &[]));
+    }
+    if let Some(rule) = name.strip_prefix("content-host.ACTIONS.") {
+        return Some(builtins::bound("registry.act", &[text(rule)]));
+    }
+    if name == "content-host.ACTIONS" {
+        return host("table", &[]).ok();
+    }
     match name.as_str() {
         "convertElement" | "offline-styles.convertElement" => {
             Some(builtins::bound("convert.element", &[]))
@@ -171,12 +183,43 @@ pub(super) fn host(name: &str, args: &[Js]) -> Outcome {
         }
         "freeze" => Ok(first),
         "keys" => Ok(keys(first)),
+        "content" => operation(&string_value(first), args.get(1..).unwrap_or_default()),
+        "table" => operation("registry.table", &[builtins::bound("steps.rule", &[])]),
+        "rule" => Ok(builtins::bound("registry.act", &[first])),
         name => Err(actions::unknown(name)),
     }
 }
 /// The operations that give the same answers here as in Node.
 fn runs(name: &str) -> bool {
-    let areas = ["drawings", "geometry", "readers", "sdk", "styles"];
+    let areas = [
+        "around",
+        "catalog",
+        "collections",
+        "content",
+        "convert",
+        "dates",
+        "device",
+        "drawings",
+        "flutter",
+        "geometry",
+        "icons",
+        "looks",
+        "moments",
+        "parts",
+        "plans",
+        "readers",
+        "registry",
+        "sdk",
+        "styles",
+        "tables",
+        "texts",
+        "themes",
+        "tree",
+        "values",
+        "widgets",
+        "windows",
+        "words",
+    ];
     name.split_once('.')
         .is_some_and(|(area, _)| areas.contains(&area))
 }
@@ -197,6 +240,9 @@ fn told(v: Js, above: &mut Vec<Js>) -> Js {
             return v;
         }
         Value::List(_) | Value::Record(_) => {}
+    }
+    if is_set(v) {
+        return fresh();
     }
     if above.iter().any(|&known| equal(known, v)) {
         return mark("$cycle", boolean(true));
@@ -309,6 +355,12 @@ impl Steps {
             }
             "$call" => {
                 let args: Vec<_> = entries(c).collect();
+                if let Value::Operation(asked) = value(b)
+                    && asked.is_bound("steps.content")
+                    && !runs(&word(*args.first()?)?)
+                {
+                    return None;
+                }
                 let (made, reply) = match callback(b, &args) {
                     Ok(made) => (made, object([("value", shown(made))])),
                     Err(failed) => {
@@ -370,34 +422,48 @@ pub(crate) fn replies(made: &[Value]) -> Vec<Json> {
 #[test]
 #[ignore = "needs a recording of the batches in DUI_BATCHES"]
 fn recorded_batches_give_the_same_replies() {
+    const THREADS: usize = 4;
     let file = std::env::var("DUI_BATCHES").expect("the path of the recording");
     let file = std::fs::read_to_string(file).expect("a recording");
-    let (mut known, mut differ, mut all) = (0, 0, 0);
-    for line in file.lines() {
-        let mut parts = line.split('\t');
-        let [test, asked, told] = [(); 3].map(|()| parts.next().expect("three parts"));
-        all += 1;
-        let asked: Vec<Json> = serde_json::from_str(asked).expect("a batch");
-        let Some(made) = batch(&asked) else { continue };
-        known += 1;
-        let told: dui_native_map::FactValue = serde_json::from_str(told).expect("replies");
-        let (made, told) = scope(&made, |made| {
-            let made = made.iter().map(|&v| if v == NONE { shown(v) } else { v });
-            let made = list(&made.collect::<Vec<_>>());
-            let text = |v| string_value(builtins::serialize(v).unwrap_or(NONE));
-            (text(made), text(facts::live(&told)))
-        });
-        if made != told {
-            differ += 1;
-            let at = made.bytes().zip(told.bytes()).take_while(|(a, b)| a == b);
-            let from = at.count().saturating_sub(60);
-            let part = |all: &str| {
-                let part = all.as_bytes().iter().skip(from).take(200);
-                String::from_utf8_lossy(&part.copied().collect::<Vec<_>>()).into_owned()
-            };
-            println!("{test}\n  here {}\n  Node {}", part(&made), part(&told));
-        }
+    let lines: Vec<_> = file.lines().collect();
+    let made: Vec<Option<String>> = std::thread::scope(|threads| {
+        let part = |first| lines.iter().skip(first).step_by(THREADS);
+        let parts: Vec<_> = (0..THREADS)
+            .map(|first| {
+                threads.spawn(move || part(first).filter_map(|line| compared(line)).collect())
+            })
+            .collect();
+        let made = parts.into_iter().map(|part| part.join().expect("a part"));
+        made.collect::<Vec<Vec<_>>>().concat()
+    });
+    let differ: Vec<_> = made.iter().flatten().collect();
+    for difference in &differ {
+        println!("{difference}");
     }
-    println!("{known} of {all} batches ran here, {differ} differ");
-    assert_eq!(differ, 0);
+    let (known, all) = (made.len(), lines.len());
+    println!("{known} of {all} batches ran here, {} differ", differ.len());
+    assert!(differ.is_empty());
+}
+/// Nothing for a batch that needs Node, and otherwise where the replies differ.
+#[cfg(test)]
+fn compared(line: &str) -> Option<Option<String>> {
+    let mut parts = line.split('\t');
+    let [test, asked, told] = [(); 3].map(|()| parts.next().expect("three parts"));
+    let asked: Vec<Json> = serde_json::from_str(asked).expect("a batch");
+    let made = batch(&asked)?;
+    let told: dui_native_map::FactValue = serde_json::from_str(told).expect("replies");
+    let (made, told) = scope(&made, |made| {
+        let made = made.iter().map(|&v| if v == NONE { shown(v) } else { v });
+        let made = list(&made.collect::<Vec<_>>());
+        let text = |v| string_value(builtins::serialize(v).unwrap_or(NONE));
+        (text(made), text(facts::live(&told)))
+    });
+    let at = made.bytes().zip(told.bytes()).take_while(|(a, b)| a == b);
+    let from = at.count().saturating_sub(60);
+    let part = |all: &str| {
+        let part = all.as_bytes().iter().skip(from).take(200);
+        String::from_utf8_lossy(&part.copied().collect::<Vec<_>>()).into_owned()
+    };
+    let differs = made != told;
+    Some(differs.then(|| format!("{test}\n  here {}\n  Node {}", part(&made), part(&told))))
 }

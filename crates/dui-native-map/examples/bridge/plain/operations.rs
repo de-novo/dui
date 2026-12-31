@@ -30,6 +30,10 @@ impl Operation {
     pub(crate) fn words(speech: Speech, held: Vec<Value>) -> Rc<Self> {
         Rc::new(Self::Words { speech, held })
     }
+    /// Whether this is the operation of this name.
+    pub(crate) fn is_bound(&self, wanted: &str) -> bool {
+        matches!(self, Self::Bound { name, .. } if name == wanted)
+    }
     pub(crate) fn run(&self, args: &[Js]) -> Result<Value, String> {
         match self {
             Self::Around { step, held } => {

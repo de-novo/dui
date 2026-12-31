@@ -51,11 +51,7 @@ function load() {
           const expanded = handles[a];
           return expanded.includes(handles[b]);
         },
-        parse_float: (a: number) => hold(Number.parseFloat(handles[a])),
-        fixed: (a: number, b: number) => hold(handles[a].toFixed(handles[b])),
         js_string: (a: number) => hold(String(handles[a])),
-        url_host: (a: number) => hold(URL.canParse(handles[a]) ? new URL(handles[a]).host : ""),
-        apply_one: (a: number, b: number) => hold((0, handles[a])(handles[b])),
         is_number: (a: number) => typeof handles[a] === "number",
         invoke: (f: number, args: number) => {
           try {
@@ -78,7 +74,6 @@ function load() {
         },
         is_string: (a: number) => typeof handles[a] === "string",
         as_number: (a: number) => +handles[a],
-        clone_value: (a: number) => hold(structuredClone(handles[a])),
         extend: (a: number, b: number) => handles[a].push(...handles[b]),
         assign: (a: number, b: number) => Object.assign(handles[a], handles[b]),
         slice: (a: number, start: number, end: number) => hold(handles[a].slice(start, end)),
@@ -92,7 +87,6 @@ function load() {
         // What the host itself has, and what must last between two calls.
         globals: () => hold(globalThis),
         kept: () => hold(kept),
-        entry: () => hold(project),
         type_name: (a: number) => hold(typeof handles[a]),
         later: (operation: number, first: number) => {
           const [name, before] = [handles[operation], handles[first]];
@@ -126,27 +120,12 @@ type Projection =
   | "case_dp"
   | "case_rect"
   | "case_view"
-  | "content_item"
   | "content_proofs"
   | "offline_styles"
   | "case_layer"
   | "case_colors"
   | "value_inputs"
-  | "theme_source"
-  | "theme_result"
-  | "theme_unread"
-  | "frame_sources"
-  | "frame_observations"
-  | "collection_columns"
-  | "grid_observations"
-  | "collection_items"
-  | "layout_args"
-  | "grid_layout"
-  | "apply_layout"
-  | "ordered_views"
-  | "cell_rows"
-  | "live_actions"
-  | "item_action";
+  | "live_actions";
 const wasm = load().exports as Record<Projection, () => number> & {
   memory: WebAssembly.Memory;
   __stack_pointer: WebAssembly.Global;
@@ -232,7 +211,7 @@ export function project(operation: Projection, ...args: unknown[]) {
 
 // Return from Wasm before rethrowing a callback failure so Rust can restore its stack.
 export function checkedProject(
-  operation: "content_proofs" | "offline_styles" | "live_actions" | "item_action",
+  operation: "content_proofs" | "offline_styles" | "live_actions",
   ...args: unknown[]
 ) {
   const reply = project(operation, ...args);

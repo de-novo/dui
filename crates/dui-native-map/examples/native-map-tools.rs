@@ -16,10 +16,10 @@ mod look_palette;
 mod observations;
 #[path = "bridge/playback.rs"]
 #[cfg_attr(
-    not(target_arch = "wasm32"),
+    not(any(target_arch = "wasm32", test)),
     expect(
         dead_code,
-        reason = "the sampler of the Wasm binding calls most of these"
+        reason = "the sampler of the Wasm binding and the replay call these"
     )
 )]
 mod playback;

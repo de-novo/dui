@@ -6,7 +6,6 @@ use super::*;
 unsafe extern "C" {
     safe fn globals() -> Js;
     safe fn kept() -> Js;
-    safe fn entry() -> Js;
     safe fn later(operation: Js, held: Js) -> Js;
     safe fn type_name(value: Js) -> Js;
 }
@@ -197,12 +196,6 @@ pub(super) fn folder(path: &str) -> Outcome {
     single(files.field("readdirSync"), place)
 }
 
-/// Run another projection, which reads its own handle table.
-pub(super) fn enter(operation: &str, args: &[Js]) -> Outcome {
-    let mut all = vec![text(operation)];
-    all.extend(args);
-    callback(entry(), &all)
-}
 /// A function of the host that runs an operation of `live_actions` later, with
 /// these arguments before its own.
 pub(in super::super) fn bound(operation: &str, held: &[Js]) -> Js {
@@ -317,4 +310,65 @@ pub(super) fn ends_with(value: Js, end: &str, source: &str) -> Outcome {
 /// A set of these values.
 pub(super) fn set_of(values: Js) -> Outcome {
     construct(global("Set"), &[values])
+}
+/// How many signs a text shows. The host has the tables of Unicode for it.
+pub(super) fn graphemes(value: Js) -> Outcome {
+    let segmenter = lasting("graphemes", || {
+        let options = object([("granularity", text("grapheme"))]);
+        construct(global("Intl").field("Segmenter"), &[text("en"), options])
+    })?;
+    let segments = method(segmenter, "segment", &[value])?;
+    let segments = items(segments, "segments is not iterable", None)?;
+    Ok(numeric(f64::from(length(segments))))
+}
+/// What `parseFloat` reads from any value.
+pub(super) fn parse_float(value: Js) -> Outcome {
+    single(global("Number").field("parseFloat"), value)
+}
+/// A number with this many decimals, as a text.
+pub(super) fn fixed(number: Js, digits: Js) -> Outcome {
+    method(number, "toFixed", &[digits])
+}
+/// The host of a link, and an empty text for what is no link.
+pub(super) fn url_host(link: Js) -> Outcome {
+    let class = global("URL");
+    if !truth(method(class, "canParse", &[link])?) {
+        return Ok(text(""));
+    }
+    Ok(construct(class, &[link])?.field("host"))
+}
+/// The sign of a code point.
+pub(super) fn sign(code: u32) -> Js {
+    let made = method(
+        global("String"),
+        "fromCodePoint",
+        &[numeric(f64::from(code))],
+    );
+    made.unwrap_or(NONE)
+}
+/// The UTF-16 units of a text.
+pub(super) fn units(text: Js) -> Result<Vec<u16>, Js> {
+    let unit = |place| method(text, "charCodeAt", &[numeric(f64::from(place))]);
+    let units = (0..length(text)).map(|place| Ok(as_number(unit(place)?) as u16));
+    units.collect()
+}
+/// The texts of a list as one.
+pub(super) fn joined(parts: Js) -> Outcome {
+    method(parts, "join", &[text("")])
+}
+/// A part of a list or a text. A place below zero counts from the end.
+pub(super) fn cut(source: Js, start: Js, end: Js) -> Outcome {
+    method(source, "slice", &[start, end])
+}
+/// Put these items before those of a list.
+pub(super) fn put_first(target: Js, more: Js) -> Outcome {
+    apply(target.field("unshift"), target, more)
+}
+/// The length of a list with this number of items.
+pub(super) fn list_length(count: Js) -> Result<u32, Js> {
+    Ok(crate::views::live::collection::array_length(count))
+}
+/// Send a request about a layout. An anchor that two parts share is sent once.
+pub(super) fn wire_with_anchors(request: Js) -> Outcome {
+    pair(host("call"), request, host("anchor"))
 }

@@ -207,7 +207,12 @@ fn a_failure_names_what_is_not_known() {
         (
             "weekStartOf",
             json!(["bad_locale"]),
-            "the region of bad_locale is not recorded",
+            "RangeError: Incorrect locale information provided",
+        ),
+        (
+            "weekStartOf",
+            json!(["tlh"]),
+            "the region of tlh is not recorded",
         ),
         (
             "weekStartOf",

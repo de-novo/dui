@@ -6,11 +6,12 @@ use super::builtins::missing;
 use super::*;
 use crate::views::live::{collection::extend, content_items::device};
 mod catalog;
+mod cells;
 mod collections;
 mod devices;
 mod flutter;
 mod flutter_rules;
-mod guarded;
+mod items;
 #[cfg(test)]
 mod proofs;
 mod records;
@@ -19,8 +20,8 @@ mod tables;
 mod themes;
 mod values;
 mod widgets;
-pub(in super::super) use records::unknown;
-use records::{member, no, pick, push_slots, required, unreadable};
+use records::{member, no, pick, push_slots, unreadable};
+pub(in super::super) use records::{required, unknown};
 
 pub(super) use super::builtins::wire;
 pub(super) fn resolved(action: Js, value: Js) -> Outcome {
@@ -47,22 +48,9 @@ pub(super) fn transferred(reader: Js, value: Js) -> Outcome {
     let widget = boolean(reader.is("op", "widget"));
     pair(builtins::host("exchange"), request, widget)
 }
-/// Run another projection, which reads its own handle table.
-fn projected(name: &str, args: &[Js]) -> Outcome {
-    builtins::enter(name, args)
-}
 /// The words of the application for a label, which can be a rule of its own.
 pub(in super::super::super) fn said(speaker: Js, label: Js) -> Outcome {
     builtins::checked_method(speaker, "say", &[label], "speaker")
-}
-/// The same, for the readers that answer with `{value}` or `{failed, error}`.
-fn replied(name: &str, args: &[Js]) -> Outcome {
-    let reply = projected(name, args)?;
-    if reply.yes("failed") {
-        Err(reply)
-    } else {
-        Ok(reply.field("value"))
-    }
 }
 fn run(name: &str, args: [Js; 5]) -> Outcome {
     let (area, op) = name.split_once('.').unwrap_or((name, ""));

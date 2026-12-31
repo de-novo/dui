@@ -53,6 +53,8 @@ thread_local! {
 struct Note {
     kind: Option<Rc<str>>,
     problem: Option<Rc<str>>,
+    /// The list stands for a set, whose items no JSON has.
+    is_set: bool,
 }
 
 /// A list or a record in memory. The count shows what a run leaves behind.
@@ -290,23 +292,26 @@ pub(crate) fn keys(v: Js) -> Js {
     hold(Value::list(names.into_iter().map(Value::Text).collect()))
 }
 /// Write a member of a record. No converter writes into any other value by a name.
-/// Only [`define`] writes into a list, at a place that it has.
+/// Only [`define`] writes into a list.
 pub(crate) fn set(v: Js, name: Js, item: Js) {
     if let Value::Record(fields) = value(v) {
         let (name, item) = (value(name).name(), value(item));
         put(&mut fields.0.borrow_mut(), &name, item)
     }
 }
-/// Write a member of a record, or an item at a place of a list.
+/// Write a member of a record, or an item at a place of a list. Behind its end the list grows, and
+/// what lies between is missing.
 pub(crate) fn define(v: Js, name: Js, item: Js) {
     let Value::List(items) = value(v) else {
         return set(v, name, item);
     };
     let (place, item) = (index(&string_value(name)), value(item));
     let mut items = items.0.borrow_mut();
-    if let Some(known) = place.and_then(|place| items.get_mut(place)) {
-        *known = item
+    let Some(place) = place else { return };
+    if place >= items.len() {
+        items.resize(place + 1, Value::Missing)
     }
+    items[place] = item
 }
 /// Give a list this number of items. The new ones are missing.
 pub(crate) fn resize(v: Js, count: u32) {
@@ -324,6 +329,14 @@ pub(crate) fn append(v: Js, item: Js) {
     let item = value(item);
     if let Value::List(items) = value(v) {
         items.0.borrow_mut().push(item)
+    }
+}
+
+/// Put these items before those of a list.
+pub(crate) fn put_first(v: Js, more: Js) {
+    let more = value(more).items();
+    if let Value::List(items) = value(v) {
+        items.0.borrow_mut().splice(..0, more);
     }
 }
 
@@ -359,6 +372,14 @@ pub(crate) fn set_type(v: Js, kind: Js) {
 pub(crate) fn set_problem(v: Js, reason: Js) {
     let reason = string_value(reason).as_str().into();
     let _plain = note(&value(v), |note| note.borrow_mut().problem = Some(reason));
+}
+/// Let a list stand for a set.
+pub(crate) fn mark_set(v: Js) -> Js {
+    let _plain = note(&value(v), |note| note.borrow_mut().is_set = true);
+    v
+}
+pub(crate) fn is_set(v: Js) -> bool {
+    note(&value(v), |note| note.borrow().is_set).unwrap_or(false)
 }
 /// Whether a value must stay the same one on its way through the shipped crate.
 pub(crate) fn has_note(v: &Value) -> bool {

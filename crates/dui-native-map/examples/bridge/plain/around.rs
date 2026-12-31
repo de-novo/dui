@@ -25,8 +25,12 @@ mod picked;
 mod scroll;
 #[path = "../around/steps.rs"]
 mod steps;
+#[path = "../around/stopped.rs"]
+mod stopped;
 #[path = "../around/surrounded.rs"]
 mod surrounded;
+#[path = "../around/tint.rs"]
+mod tint;
 #[path = "../around/views/mod.rs"]
 mod views;
 #[path = "../around/visual/mod.rs"]
@@ -103,6 +107,18 @@ pub(super) fn run(op: &str, held: Js, args: Js) -> Outcome {
         "surrounded" => surrounded::apply(name, held, args),
         "modules" => modules::apply(name, held, args),
         "plan" => views::plan(a, at(args, 1), at(args, 2), &mut None),
+        _ => Err(failure("Error", text("Unknown surrounding operation"))),
+    }
+}
+/// The rules that other converters ask for by name, without anything bound.
+pub(super) fn moment(op: &str, a: Js, b: Js, c: Js) -> Outcome {
+    match op {
+        "eased" => easing::eased(a, b),
+        "tint" => tint::at_widget(a, b, c),
+        "isMissing" => Ok(boolean(builtins::is_missing(a))),
+        "isAnimation" => stopped::is_animation(a, b).map(boolean),
+        "stoppedValue" => stopped::value(a, b),
+        "withStoppedValues" => stopped::widget(a, b),
         _ => Err(failure("Error", text("Unknown surrounding operation"))),
     }
 }

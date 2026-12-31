@@ -7,6 +7,7 @@ use actions::{said, slot};
 use basics::*;
 use dates as live_dates;
 pub(crate) use operations::Operation;
+use read::written;
 use readers::callbacks::returned;
 pub(crate) use values::Value;
 use values::*;
@@ -24,6 +25,11 @@ mod around_tests;
 mod basics;
 #[path = "plain/builtins.rs"]
 mod builtins;
+#[cfg(test)]
+#[path = "plain/builtins_tests.rs"]
+mod builtins_tests;
+#[path = "surroundings/content/colors.rs"]
+mod colors;
 #[path = "surroundings/constructors/mod.rs"]
 mod constructors;
 #[path = "surroundings/content/convert/mod.rs"]
@@ -47,8 +53,12 @@ mod easing;
 mod facts;
 #[path = "surroundings/content/geometry/mod.rs"]
 mod geometry;
+#[path = "surroundings/content/groups.rs"]
+mod groups;
 #[path = "plain/language.rs"]
 mod language;
+#[path = "surroundings/content/live_tree/mod.rs"]
+mod live_tree;
 #[path = "plain/motion.rs"]
 mod motion;
 #[path = "surroundings/navigation/mod.rs"]
@@ -58,10 +68,18 @@ mod navigation;
 mod navigation_tests;
 #[path = "plain/operations.rs"]
 mod operations;
+#[path = "surroundings/content/palette.rs"]
+mod palette;
+#[path = "surroundings/content/prepared.rs"]
+mod prepared;
 #[path = "plain/projection.rs"]
 mod projection;
+#[path = "surroundings/content/read.rs"]
+mod read;
 #[path = "readers/mod.rs"]
 mod readers;
+#[path = "surroundings/content/rich/mod.rs"]
+mod rich;
 #[path = "plain/sampler.rs"]
 pub(crate) mod sampler;
 #[path = "plain/schema.rs"]
@@ -69,15 +87,21 @@ mod schema;
 #[cfg(test)]
 #[path = "plain/sdk_tests.rs"]
 mod sdk_tests;
+#[path = "surroundings/content/selected.rs"]
+mod selected;
 #[path = "surroundings/shortcuts/mod.rs"]
 mod shortcuts;
 #[cfg(test)]
 #[path = "plain/shortcuts_tests.rs"]
 mod shortcuts_tests;
+#[path = "surroundings/content/stepper.rs"]
+mod stepper;
 #[path = "plain/steps.rs"]
 pub(crate) mod steps;
 #[path = "surroundings/content/styles/mod.rs"]
 mod styles;
+#[path = "surroundings/content/themes/mod.rs"]
+mod themes;
 #[path = "surroundings/windows/mod.rs"]
 mod windows;
 #[cfg(test)]
