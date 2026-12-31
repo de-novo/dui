@@ -193,3 +193,21 @@ fn floats_on_different_lines_of_one_content_stay_unknown() {
         "{second:?}"
     );
 }
+
+/// A link around a heading, a text and tags that float: the block in the link ends one line
+/// and starts another. A link with edges of its own is laid out in parts.
+#[test]
+fn a_float_in_a_link_with_a_block_stands_beside_the_text_after_the_block() {
+    for edges in [vec![], vec![(P::PaddingStart, px(0.0))]] {
+        let title = styled("title", "div", vec![(P::Height, px(20.0))], vec![]);
+        let children = vec![
+            sm::Node::Element(title),
+            item("a", 60.0),
+            float("f", "right", 60.0, 24.0),
+        ];
+        let link = styled("link", "a", edges, children);
+        let tree = page(vec![sm::Node::Element(link)]);
+        assert_eq!(place(&tree, "f"), (240.0, 20.0));
+        assert_eq!(box_by_id(&tree, "block").height, 44.0);
+    }
+}

@@ -209,11 +209,17 @@ impl<'a> Builder<'a> {
         }
     }
 
+    /// Whether the node is a float, or only the part of a broken inline box around floats
+    /// (see `split_inline`).
     fn floats(&self, node: &sm::Node, inherited: &ComputedStyle) -> bool {
         let sm::Node::Element(element) = node else {
             return false;
         };
-        let (style, _) = element_inline_display(element, inherited, self.env);
+        let (style, display) = element_inline_display(element, inherited, self.env);
+        if display == "contents" {
+            let children = element.visual_children();
+            return !children.is_empty() && children.iter().all(|child| self.floats(child, &style));
+        }
         physical_float_side(&style).is_some()
     }
 
