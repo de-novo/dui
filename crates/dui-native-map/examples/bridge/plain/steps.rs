@@ -66,7 +66,13 @@ fn follow(from: Js, path: impl Iterator<Item = String>) -> Known<Js> {
         if absent(at) {
             return None;
         }
-        at = get(at, text(&name))
+        // A set tells how many items it has by another name than a list.
+        let name = if is_set(at) && name == "size" {
+            "length"
+        } else {
+            &name
+        };
+        at = get(at, text(name))
     }
     Some(at)
 }
@@ -145,6 +151,30 @@ fn exported(name: &str) -> Known<Js> {
     if name == "content-host.ACTIONS" {
         return host("table", &[]).ok();
     }
+    // The same functions have a name in each file that hands them on.
+    let short = [
+        "content-host.",
+        "context-proof.",
+        "offline-styles.",
+        "proof-host.",
+    ]
+    .into_iter()
+    .find_map(|file| name.strip_prefix(file));
+    let short = short.unwrap_or(&name);
+    if [
+        "controlTree",
+        "convertCase",
+        "convertWidget",
+        "convertedScreen",
+        "convertedTree",
+        "emptyControl",
+        "held",
+        "validateNode",
+    ]
+    .contains(&short)
+    {
+        return Some(builtins::bound(&format!("steps.{short}"), &[]));
+    }
     match name.as_str() {
         "convertElement" | "offline-styles.convertElement" => {
             Some(builtins::bound("convert.element", &[]))
@@ -164,7 +194,20 @@ fn exported(name: &str) -> Known<Js> {
 /// The functions of the host that a step can name.
 pub(super) fn host(name: &str, args: &[Js]) -> Outcome {
     let first = args.first().copied().unwrap_or(NONE);
+    let second = args.get(1).copied().unwrap_or(NONE);
+    let screen = |convert| operation("screen.screen", &[first, convert]);
+    let tree = |convert| Ok(screen(convert)?.field("node"));
+    let convert = || builtins::bound("convert.element", &[]);
     match name {
+        "controlTree" => tree(second),
+        "convertedScreen" => screen(convert()),
+        "convertedTree" => tree(convert()),
+        "emptyControl" => tree(cases::unstyled()),
+        "convertCase" => cases::case(first),
+        "convertWidget" => cases::widget(first, second),
+        "unstyled" => Ok(object([("style", array()), ("unresolvedStyle", array())])),
+        "held" => Ok(first),
+        "validateNode" => Ok(boolean(schema::problems("node", first).is_empty())),
         "type" => builtins::type_of(first),
         "problem" => builtins::problem_of(first),
         "wire" => builtins::wire(first),
@@ -209,6 +252,7 @@ fn runs(name: &str) -> bool {
         "plans",
         "readers",
         "registry",
+        "screen",
         "sdk",
         "styles",
         "tables",
@@ -240,9 +284,6 @@ fn told(v: Js, above: &mut Vec<Js>) -> Js {
             return v;
         }
         Value::List(_) | Value::Record(_) => {}
-    }
-    if is_set(v) {
-        return fresh();
     }
     if above.iter().any(|&known| equal(known, v)) {
         return mark("$cycle", boolean(true));
@@ -441,7 +482,14 @@ fn recorded_batches_give_the_same_replies() {
         println!("{difference}");
     }
     let (known, all) = (made.len(), lines.len());
-    println!("{known} of {all} batches ran here, {} differ", differ.len());
+    let (near, differ): (Vec<_>, Vec<_>) = differ
+        .into_iter()
+        .partition(|told| told.starts_with(LAST_DIGIT));
+    println!(
+        "{known} of {all} batches ran here, {} differ, {} more only in the last digit of a number",
+        differ.len(),
+        near.len()
+    );
     assert!(differ.is_empty());
 }
 /// Nothing for a batch that needs Node, and otherwise where the replies differ.
@@ -464,6 +512,58 @@ fn compared(line: &str) -> Option<Option<String>> {
         let part = all.as_bytes().iter().skip(from).take(200);
         String::from_utf8_lossy(&part.copied().collect::<Vec<_>>()).into_owned()
     };
-    let differs = made != told;
-    Some(differs.then(|| format!("{test}\n  here {}\n  Node {}", part(&made), part(&told))))
+    if made == told {
+        return Some(None);
+    }
+    let what = if last_digit(&made, &told) {
+        LAST_DIGIT
+    } else {
+        ""
+    };
+    Some(Some(format!(
+        "{what}{test}\n  here {}\n  Node {}",
+        part(&made),
+        part(&told)
+    )))
+}
+#[cfg(test)]
+const LAST_DIGIT: &str = "only the last digit: ";
+/// Whether two replies are the same but for numbers that are neighbours. The module has the sine and
+/// the tangent of its own library, and a build for this machine those of the system.
+#[cfg(test)]
+fn last_digit(one: &str, other: &str) -> bool {
+    let parts = |all: &str| -> Vec<String> {
+        let digit = |c: char| c.is_ascii_digit() || matches!(c, '.' | '-' | '+' | 'e');
+        let mut parts: Vec<String> = vec![String::new()];
+        let mut inside = false;
+        for c in all.chars() {
+            if digit(c) != inside {
+                inside = !inside;
+                parts.push(String::new())
+            }
+            parts.last_mut().expect("a part").push(c)
+        }
+        parts
+    };
+    let near = |one: &String, other: &String| {
+        one == other
+            || match (one.parse::<f64>(), other.parse::<f64>()) {
+                (Ok(one), Ok(other)) => one.to_bits().abs_diff(other.to_bits()) == 1,
+                _ => false,
+            }
+    };
+    let (one, other) = (parts(one), parts(other));
+    one.len() == other.len() && one.iter().zip(&other).all(|(one, other)| near(one, other))
+}
+#[test]
+fn only_neighbours_differ_in_the_last_digit() {
+    let one = r#"{"y":48.8960787826041}"#;
+    assert!(last_digit(one, r#"{"y":48.89607878260409}"#));
+    for other in [
+        r#"{"y":48.896078782604}"#,
+        r#"{"x":48.8960787826041}"#,
+        r#"{"y":"48"}"#,
+    ] {
+        assert!(!last_digit(one, other), "{other}");
+    }
 }

@@ -50,7 +50,7 @@ impl Tree {
         let p = prepare::prepare(item, parent, self.screen, location)?;
         let style = styles::begin(&p, self.convert, id, location, parent)?;
         let children = array();
-        let names = builtins::construct(builtins::global("Map"), &[])?;
+        let names = builtins::new_map()?;
         let family = children::Family {
             prepared: &p,
             style: &style,
@@ -66,7 +66,7 @@ impl Tree {
 fn kind(platform: Js, node: Js) -> Outcome {
     let binding = call(
         "catalog.binding",
-        &[platform, strict_get(node, text("type"))],
+        &[platform, builtins::required(node, "type")?],
     )?;
     Ok(binding.field("kind"))
 }

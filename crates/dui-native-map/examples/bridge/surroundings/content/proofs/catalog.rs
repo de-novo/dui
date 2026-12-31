@@ -115,7 +115,7 @@ pub(super) fn run(write: bool) -> Outcome {
         let rows = file.field("cases");
         let mut changes = 0;
         for row in entries(rows) {
-            let next = model::widget(file.field("platform"), row.field("widget"))?;
+            let next = shown::widget(file.field("platform"), row.field("widget"))?;
             if !truth(pair(port("same"), next, row.field("gives"))?) {
                 changes += 1
             }

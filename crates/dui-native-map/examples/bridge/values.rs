@@ -257,12 +257,18 @@ pub(crate) fn numeric(number: f64) -> Js {
     hold(Value::Number(number))
 }
 
-/// The items of a list. Any other value has none.
+/// The number of items of a list, or of UTF-16 units of a text. Any other value has none.
 pub(crate) fn length(v: Js) -> u32 {
-    if let Value::List(items) = value(v) {
-        items.0.borrow().len() as u32
-    } else {
-        0
+    match value(v) {
+        Value::List(items) => items.0.borrow().len() as u32,
+        Value::Text(text) => text.encode_utf16().count() as u32,
+        Value::Missing
+        | Value::Null
+        | Value::Bool(_)
+        | Value::Number(_)
+        | Value::Instant(_)
+        | Value::Operation(_)
+        | Value::Record(_) => 0,
     }
 }
 pub(crate) fn at(v: Js, place: u32) -> Js {

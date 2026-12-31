@@ -142,6 +142,11 @@ pub(super) fn reason_of(failed: Js) -> Outcome {
         None => Err(failed),
     }
 }
+/// The message of any failure.
+pub(super) fn message_of(failed: Js) -> Js {
+    let failed = string_value(failed);
+    text(failed.split_once(": ").map_or(&*failed, |v| v.1))
+}
 /// Whether a value is the error that [`missing`] made, as a test holds it.
 pub(super) fn is_missing(error: Js) -> bool {
     error.is("name", "Error")
@@ -219,6 +224,12 @@ pub(super) fn serialize(v: Js) -> Outcome {
         return Ok(NONE);
     }
     Ok(text(&compact(&facts::fact_of(&value(v)))))
+}
+/// The value that JSON holds.
+pub(super) fn parse(json: Js) -> Outcome {
+    let read = serde_json::from_str(&string_value(json));
+    let read = read.map_err(|error| failure("SyntaxError", &error.to_string()))?;
+    Ok(facts::live(&read))
 }
 /// The items of a list or the signs of a text, at most `most` of them. `refusal` is what the
 /// failure says about any other value.

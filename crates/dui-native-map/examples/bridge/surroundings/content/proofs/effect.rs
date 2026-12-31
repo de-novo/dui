@@ -156,7 +156,7 @@ pub(super) fn proof(entry: Js, path: Js) -> Outcome {
     if !truth(rest) {
         return Ok(reason(&format!("the widget has no {name}")));
     }
-    let next = model::widget(entry.field("platform"), rest)?;
+    let next = shown::widget(entry.field("platform"), rest)?;
     if replacement != NONE {
         let gap = first_gap(next);
         if truth(gap) {

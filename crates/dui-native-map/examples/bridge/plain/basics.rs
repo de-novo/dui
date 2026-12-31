@@ -72,9 +72,12 @@ pub(super) fn keyed(name: Js, item: Js) -> Js {
 pub(super) fn copy(v: Js) -> Js {
     spread(v, NONE)
 }
+/// Add the items of a list to another one. No other value has items to add.
 pub(super) fn extend_array(out: Js, items: Js) {
-    for item in entries(items) {
-        append(out, item)
+    if is_array(items) {
+        for item in entries(items) {
+            append(out, item)
+        }
     }
 }
 /// Add the items of a list to another one.

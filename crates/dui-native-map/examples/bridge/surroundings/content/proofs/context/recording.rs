@@ -16,7 +16,7 @@ pub(super) fn results(name: Js) -> Outcome {
 }
 
 fn record(name: Js, file: Js) -> Outcome {
-    let head = model::sans(file, "cases");
+    let head = shown::sans(file, "cases");
     let header = string_value(triple(port("serialize"), head, NONE, numeric(2.))?);
     let start = header.strip_suffix("\n}").unwrap_or_default();
     let mut lines = Vec::new();

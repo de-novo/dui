@@ -173,6 +173,10 @@ pub(super) fn reason_of(failed: Js) -> Outcome {
         Err(failed)
     }
 }
+/// The message of any failure.
+pub(super) fn message_of(failed: Js) -> Js {
+    failed.field("error").field("message")
+}
 /// An error that a later reader must know again.
 pub(super) fn noted(list: &str, message: Js) -> Js {
     let made = raised("Error", message);

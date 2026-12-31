@@ -44,7 +44,7 @@ impl Family<'_> {
         let name = child.field("id");
         let actual = built.field("id");
         if name != NONE {
-            builtins::method(self.names, "set", &[name, actual])?;
+            builtins::note_in(self.names, name, actual)?;
         }
         Ok(actual)
     }

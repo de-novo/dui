@@ -114,6 +114,7 @@ pub(super) fn call(name: &str, args: &[Js]) -> Outcome {
         Some(("schema", op)) => schema::apply(op, arg(0), arg(1)),
         Some(("styles", op)) => styles::apply(op, arg(0), arg(1), arg(2)),
         Some(("sdk", op)) => constructors::apply(op, arg(0), arg(1)),
+        Some(("screen", op)) => screens::apply(op, arg(0), arg(1)),
         Some(("tables", op)) => tables::apply(op, all),
         Some(("values", _)) => values::apply(all),
         Some(("plans", "bundle")) => Ok(member(names()?.field("bundles"), arg(0))),

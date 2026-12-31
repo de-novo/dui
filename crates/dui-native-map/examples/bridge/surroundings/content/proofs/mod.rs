@@ -1,12 +1,25 @@
 //! Reproduce the installed look and content proofs. Keep unsupported inputs
 //! distinct from changes that reach the model but have no visible place.
 use super::*;
+mod case;
 mod catalog;
 mod context;
 mod effect;
 mod labels;
 mod model;
 mod places;
+mod shown;
+/// The converter that gives a widget no style.
+fn unstyled() -> Js {
+    port("empty")
+}
+fn converted(facts: Js, around: Js) -> Outcome {
+    let options = object([("around", around)]);
+    triple(port("convertElement"), facts, NONE, options)
+}
+fn drawn(calls: Js, size: Js) -> Outcome {
+    pair(port("convertDrawing"), calls, size)
+}
 fn found(s: &str) -> Js {
     object([("where", text(s))])
 }
@@ -19,7 +32,7 @@ fn dispatch() -> Outcome {
         "tables" => catalog::tables(),
         "control" => Ok(effect::lookup(a, b, c)),
         "itemPlaces" => Ok(places::observed(a, true)),
-        "widget" => model::widget(a, b),
+        "widget" => shown::widget(a, b),
         "proof" => effect::proof(a, b),
         "files" => catalog::proof_files(),
         "cases" => catalog::cases(a),

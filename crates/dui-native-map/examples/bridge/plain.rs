@@ -28,6 +28,8 @@ mod builtins;
 #[cfg(test)]
 #[path = "plain/builtins_tests.rs"]
 mod builtins_tests;
+#[path = "plain/cases.rs"]
+mod cases;
 #[path = "surroundings/content/colors.rs"]
 mod colors;
 #[path = "surroundings/constructors/mod.rs"]
@@ -84,6 +86,8 @@ mod rich;
 pub(crate) mod sampler;
 #[path = "plain/schema.rs"]
 mod schema;
+#[path = "surroundings/content/screens/mod.rs"]
+mod screens;
 #[cfg(test)]
 #[path = "plain/sdk_tests.rs"]
 mod sdk_tests;
