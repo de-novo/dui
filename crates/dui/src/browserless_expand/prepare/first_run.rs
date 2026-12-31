@@ -115,7 +115,7 @@ pub(super) fn execute_first(
     context: &ProbeContext,
 ) -> Result<FirstRun, ProbeFailure> {
     let mut recovered = RecoveredReads::default();
-    let (active, output, executed) = execute_context_with_runtime_resources(
+    let (mut active, output, executed) = execute_context_with_runtime_resources(
         context,
         model,
         request.component,
@@ -144,6 +144,10 @@ pub(super) fn execute_first(
             Some((output, converted))
         },
     )?;
+    if active.served {
+        // The other runs for the same picture are compared with this one.
+        active.fixed_now = output["determinism"]["fixedNow"].as_i64();
+    }
     Ok(FirstRun {
         active,
         output,

@@ -47,6 +47,7 @@ pub(super) struct ProbeContext {
     pub(super) served: bool,
     pub(super) served_address: Option<IpAddr>,
     pub(super) time_zone: dui_ports::TimeZone,
+    pub(super) fixed_now: Option<i64>,
     pub(super) timeout: Duration,
     pub(super) memory_cap_bytes: u64,
     pub(super) opened_with: Option<PathBuf>,

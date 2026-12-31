@@ -9,6 +9,7 @@ fn the_same_page_loaded_twice_gives_the_same_model() {
 note.textContent = 'three notes';
 document.querySelector('main').append(note);";
     let viewer = Viewer::open(&server, script);
+    *server.date.lock().expect("date") = Some("Thu, 31 Dec 2026 04:05:06 GMT".to_owned());
     let origin = server.start();
     let [first, second] = [(); 2].map(|()| viewer.expanded(&origin));
     assert!(first.to_string().contains("three notes"));

@@ -8,6 +8,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ## [Unreleased] — v0.0.1
 
 - With `--server`, a page with a saved click no longer goes back to `loading` whenever `next dev` says something that changes nothing. This also holds for other servers that write a new id into each document. (#3319)
+- With `--server`, a page now has the time of the answer that brought its document, as in a browser. Before, its clock stood at 2025-01-01, so a page that writes today's date came to another text than its server and reported a hydration error. The time stays fixed and is recorded, and a replay uses the recorded one. (#3346)
 - With `--server`, a page is drawn and measured in its own fonts also when the development server built them after `dui map`, as `next dev` does in an app that runs for the first time. Before, the text had another font and the wrong width. (#3266)
 - The map of an app with many links no longer blocks the browser viewer on a computer without a graphics card. Links that lie on the same line are now drawn as one line, so they look thinner. (#3129)
 - With `--server`, the open screen of a page that dui shows in another state, for example its error state because its backend does not answer, no longer fails with `it came to another page` although its picture is right. (#3265)

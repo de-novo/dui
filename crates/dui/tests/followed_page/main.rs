@@ -6,6 +6,7 @@ mod angular;
 mod broken_while_running;
 mod build;
 mod burst;
+mod clock;
 mod developer_server;
 mod echoes;
 mod ended;

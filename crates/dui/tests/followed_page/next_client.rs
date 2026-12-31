@@ -53,10 +53,20 @@ fn first_card(steps: &serde_json::Value) -> String {
 
 /// The viewer with that card.
 fn opened(steps: &serde_json::Value) -> (Server, Viewer, Card) {
+    opened_with(steps, PAGE, CLIENT, None)
+}
+
+fn opened_with(
+    steps: &serde_json::Value,
+    page: &str,
+    client: &str,
+    date: Option<&str>,
+) -> (Server, Viewer, Card) {
     let server = Server::default();
+    *server.date.lock().expect("date") = date.map(str::to_owned);
     server.speak_as_next_dev();
-    server.give("/", Some(PAGE.to_owned()));
-    server.give(SCRIPT, Some(CLIENT.to_owned()));
+    server.give("/", Some(page.to_owned()));
+    server.give(SCRIPT, Some(client.to_owned()));
     let profile = json!({"sourceInputs": {"defaultState": "default", "states": {"default": {
         "execution": {"replay": {"id": "count", "steps": steps}}
     }}}});
@@ -165,4 +175,49 @@ fn a_saved_word_of_the_document_shows() {
     let saved = PAGE.replace("Open today", "Open tomorrow");
     let shown = click_after(|server| server.give("/", Some(saved)));
     assert!(shown.contains("Open tomorrow"), "{shown}");
+}
+
+#[test]
+fn trial_clock_report() {
+    let page = PAGE.replace(
+        "<p>Open today</p>",
+        "<p>Open today</p><p id=\"day\">{{date}}</p>",
+    );
+    let clients = [
+        ("server only", ""),
+        (
+            "client writes its own",
+            "const day = document.querySelector('#day'); day.textContent = new Date().toUTCString();",
+        ),
+        (
+            "client fails on another text",
+            "const day = document.querySelector('#day'); if (day.textContent !== new Date().toUTCString()) throw new Error('Hydration failed');",
+        ),
+    ];
+    for (name, more) in clients {
+        let client = CLIENT.replace("let count = 0;", &format!("{more} let count = 0;"));
+        let date = |time: &str| format!("Thu, 31 Dec 2026 {time} GMT");
+        let (server, viewer, _) = opened_with(
+            &json!([{"kind": "click", "targetId": "count"}]),
+            &page,
+            &client,
+            Some(&date("04:05:06")),
+        );
+        until_rest(&server, &viewer);
+        println!("CLOCK {name}: opening {:?}", viewer.card());
+        for time in ["04:05:06", "04:08:09", "04:08:09", "04:11:12"] {
+            *server.date.lock().expect("date") = Some(date(time));
+            let before = server.questions("/");
+            server.tell_as_next_dev();
+            let cards = until_rest(&server, &viewer);
+            let said = cards
+                .iter()
+                .map(|card| format!("{} {:?} {}", card.condition, card.picture, card.reason))
+                .collect::<Vec<_>>();
+            println!(
+                "CLOCK {name} {time}: documents {} cards {said:?}",
+                server.questions("/") - before
+            );
+        }
+    }
 }

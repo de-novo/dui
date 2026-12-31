@@ -51,6 +51,8 @@ pub struct Server {
     /// The updates that it keeps for the open pages. It drops them when anybody asks for a
     /// document, which has all of them already, and answers for a dropped one with an empty text.
     kept: Arc<Mutex<Kept>>,
+    /// The `Date` of its answers, which it writes for `{{date}}` as well.
+    pub date: Arc<Mutex<Option<String>>>,
     /// What it keeps as `next dev`, when it is one.
     next: Arc<Mutex<Option<Next>>>,
 }
@@ -241,11 +243,15 @@ impl Server {
                 self.give(&update, Some(String::new()));
             }
         }
+        let date = self.date.lock().expect("date").clone();
+        let head = date.as_ref().map(|date| format!("date: {date}\r\n"));
+        let head = head.unwrap_or_default();
         let (status, text) = match file {
             // What a server writes anew for each request: a word, or as many as nobody can foresee.
             Some(Some(text)) => {
                 let text = text.replace("{{number}}", &number.to_string());
                 let text = text.replace("{{id}}", &id_of(number));
+                let text = text.replace("{{date}}", &date.unwrap_or_default());
                 ("200 OK", text.replace("{{words}}", &"word ".repeat(number)))
             }
             Some(None) => {
@@ -270,7 +276,7 @@ impl Server {
         };
         let length = text.len();
         let answer = format!(
-            "HTTP/1.1 {status}\r\ncontent-type: {kind}\r\ncontent-length: {length}\r\nconnection: close\r\n\r\n{text}"
+            "HTTP/1.1 {status}\r\ncontent-type: {kind}\r\n{head}content-length: {length}\r\nconnection: close\r\n\r\n{text}"
         );
         stream.write_all(answer.as_bytes()).unwrap_or_default();
         if is_gated {
