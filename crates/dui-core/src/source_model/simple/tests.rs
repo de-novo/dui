@@ -193,18 +193,84 @@ fn font_metric_overrides_are_parts_of_the_size_or_normal() {
     }
 }
 
+#[test]
+fn a_float_shape_of_an_earlier_map_is_pending() {
+    let clip = serde_json::json!({
+        "kind": "clipShape",
+        "clips": [{ "shape": { "circle": { "radius": { "value": 50.0, "unit": "percent" } } } }],
+    });
+    let none = serde_json::json!({ "kind": "keyword", "value": "none" });
+    for (value, pending) in [(clip, true), (none, false)] {
+        let mut document: serde_json::Value = serde_json::from_str(include_str!(
+            "../../../../../fixtures/source-model/model.json"
+        ))
+        .expect("reference");
+        let root = document["components"][0]["root"]
+            .as_object_mut()
+            .expect("root");
+        let style = serde_json::json!({
+            "property": "wrapShape",
+            "value": value,
+            "from": { "syntax": "inline", "text": "wrapShape", "location": root["location"] },
+        });
+        root.insert("style".into(), serde_json::json!([style]));
+        let model = SourceModel::from_json(&document.to_string()).expect("an earlier map opens");
+        let Node::Element(root) = &model.components[0].root else {
+            panic!("the root is an element");
+        };
+        assert_eq!(layout_pending_style(&root.style[0]), pending, "{value}");
+    }
+}
+
+#[test]
+fn a_retired_word_of_an_earlier_map_is_pending_and_not_written_any_more() {
+    use super::super::{RETIRED_KEYWORDS, accepts_style_value, style_keywords};
+    for (property, word) in RETIRED_KEYWORDS {
+        let value = StyleValue::Keyword {
+            value: (*word).to_owned(),
+        };
+        assert!(!accepts_style_value(*property, &value), "{word}");
+        assert!(!style_keywords(*property).contains(word), "{word}");
+        let mut document: serde_json::Value = serde_json::from_str(include_str!(
+            "../../../../../fixtures/source-model/model.json"
+        ))
+        .expect("reference");
+        let root = document["components"][0]["root"]
+            .as_object_mut()
+            .expect("root");
+        let style = serde_json::json!({
+            "property": property,
+            "value": value,
+            "from": { "syntax": "inline", "text": word, "location": root["location"] },
+        });
+        root.insert("style".into(), serde_json::json!([style]));
+        let model = SourceModel::from_json(&document.to_string()).expect("an earlier map opens");
+        let Node::Element(root) = &model.components[0].root else {
+            panic!("the root is an element");
+        };
+        assert!(layout_pending_style(&root.style[0]), "{word}");
+    }
+}
+
 /// A map written before a style was retired.
 #[test]
 fn a_map_with_a_retired_style_opens_and_the_style_is_pending() {
     for property in RETIRED_STYLES {
-        let row = property.simple().expect("a retired style is a simple one");
+        let Some(row) = property.simple() else {
+            assert_eq!(
+                *property,
+                StyleProperty::WrapShape,
+                "a retired style is a simple one"
+            );
+            continue;
+        };
         let mut values: Vec<StyleValue> = super::super::style_keywords(*property)
             .into_iter()
             .map(|value| StyleValue::Keyword {
                 value: value.into(),
             })
-            .chain([1.0, 4.0].map(|value| StyleValue::Number { value }))
-            .chain([0.0, 2.0].map(|value| StyleValue::Length {
+            .chain([0.0, 1.0, 4.0].map(|value| StyleValue::Number { value }))
+            .chain([0.0, 2.0, 4.0].map(|value| StyleValue::Length {
                 value,
                 unit: LengthUnit::Px,
             }))
