@@ -166,7 +166,7 @@ main만으로는 스크립트가 실행된 화면이 29개, 멈춘 화면이 59�
 | 전환할 때 | 파일이나 `Blob`으로 만든 `Worker` | [#2938](https://github.com/de-novo/dui/issues/2938) |
 | 전환할 때 | `input.files` | [#3325](https://github.com/de-novo/dui/issues/3325) |
 | 전환할 때 | 프레임의 window와 문서 | [#3326](https://github.com/de-novo/dui/issues/3326) |
-| 전환할 때 | 여러 노드에 걸친 `Range`와 `Selection`. 양 끝점을 설정하고 비교하고 추적할 수 있다. 여러 노드의 텍스트 읽기, 섀도 트리 안의 선택, 한 노드로 접기는 사유를 표시하고 중단한다. | [#3329](https://github.com/de-novo/dui/issues/3329) |
+| 전환할 때 | 여러 노드에 걸친 `Range`와 `Selection`. 양 끝점을 설정하고 비교하고 추적할 수 있다. `createContextualFragment`는 범위 시작점의 문맥에 따라 마크업을 읽는다. 여러 노드의 텍스트 읽기, 섀도 트리 안의 선택, 한 노드로 접기는 사유를 표시하고 중단한다. | [#3329](https://github.com/de-novo/dui/issues/3329) |
 | 전환할 때 | `buffered`, `played`, `seekable` | [#3331](https://github.com/de-novo/dui/issues/3331) |
 | 전환할 때 | 이모지 중간에서 잘린 텍스트 | [#3333](https://github.com/de-novo/dui/issues/3333) |
 | 전환할 때 | 쓰는 페이지를 찾지 못한 작은 호출. 예: 월 입력. `::slotted()`가 실행을 끝내지 않아야 한다 | [#3338](https://github.com/de-novo/dui/issues/3338) |

@@ -134,6 +134,26 @@ fn a_built_page_runs() {
     assert_eq!(made["provenance"]["label"], "generated-module", "{made}");
 }
 
+/// The toolbar of an Astro development server makes its icons with it.
+#[test]
+fn a_script_in_a_contextual_fragment_waits_until_it_is_inserted() {
+    let result = page(
+        r#"
+        const root = document.getElementById("root"), seen = [];
+        window.ran = () => { seen.push("ran"); root.title = seen.join(); };
+        const markup = "<svg><path d='M0 0'/></svg><script>ran()<\/script>";
+        const fragment = document.createRange().createContextualFragment(markup);
+        seen.push(fragment.childNodes.length);
+        setTimeout(() => { seen.push("inserted"); root.append(fragment); }, 40);
+        "#,
+        json!({}),
+    )
+    .expect("a page with an icon");
+    let html = result["html"].as_str().expect("html");
+    let shown = r#"<div id="root" title="2,inserted,ran"><svg><path d="M0 0"></path></svg><script>ran()</script></div>"#;
+    assert!(html.contains(shown), "{html}");
+}
+
 #[test]
 fn dropdown_positioning_can_probe_the_top_layer() {
     let result = page(
@@ -1230,4 +1250,25 @@ fn a_menu_reads_both_axes_of_the_locked_body() {
         root["children"][0]["value"],
         "hidden,visible,visible,hidden"
     );
+}
+
+#[test]
+fn navigation_registers_a_unitless_property() {
+    let result = page(r#"
+        const root = document.getElementById("root");
+        const definition = {name: "--progress", inherits: false, initialValue: "0", syntax: "<number>"};
+        CSS.registerProperty(definition);
+        document.body.style.setProperty("--progress", "1");
+        const read = () => getComputedStyle(root).getPropertyValue("--progress");
+        const values = [read()];
+        root.style.setProperty("--progress", ".5");
+        values.push(read());
+        root.style.setProperty("--progress", "1px");
+        values.push(read());
+        try { CSS.registerProperty({...definition, name:"--bad", initialValue:"0px"}); }
+        catch (e) { values.push(e.name); }
+        root.textContent = values.join();
+    "#, json!({})).expect("navigation");
+    let root = &result["tree"]["children"][1]["children"][0];
+    assert_eq!(root["children"][0]["value"], "0,0.5,0,SyntaxError");
 }

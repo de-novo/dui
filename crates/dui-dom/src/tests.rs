@@ -2509,6 +2509,82 @@ fn range_of(start: (&Value, f64), end: (&Value, f64)) -> u32 {
     call(range, "setEnd", &[end.0.clone(), end.1.into()]).expect("end");
     range
 }
+#[test]
+fn markup_is_read_as_the_element_around_a_range_says() {
+    start("<table><tbody></tbody></table><svg></svg><p>a<b></b></p><template></template>");
+    let made = |node: Value, text: &str| {
+        let range = range_of((&node, 0.0), (&node, 0.0));
+        let fragment = id(call(range, "createContextualFragment", &[text.into()]));
+        let holder = id(call(DOCUMENT, "createElement", &["div".into()]));
+        assert_eq!(get(fragment, "isConnected"), false.into());
+        assert_eq!(get(fragment, "ownerDocument"), Value::Object(DOCUMENT));
+        call(holder, "append", &[Value::Object(fragment)]).expect("inserted");
+        assert!(matches!(get(fragment, "firstChild"), Value::Null));
+        html(holder)
+    };
+    let at = |selector| Value::Object(query(selector));
+    let row = "<tr><td>1</td></tr>";
+    assert_eq!(made(at("tbody"), row), row);
+    assert_eq!(made(at("table"), row), format!("<tbody>{row}</tbody>"));
+    assert_eq!(made(at("p"), row), "1");
+    // The document, its root and a node without a parent count as the body.
+    for node in [Value::Object(DOCUMENT), at("html"), at("body")] {
+        assert_eq!(made(node, "<i>x</i><tr>"), "<i>x</i>");
+    }
+    let loose = call(DOCUMENT, "createTextNode", &["x".into()]).expect("a text");
+    assert_eq!(made(loose.clone(), "<td>2"), "2");
+    // A text is read as its parent.
+    call(query("tbody"), "append", std::slice::from_ref(&loose)).expect("inserted");
+    assert_eq!(made(loose, "<tr></tr>"), "<tr></tr>");
+    let script = "<script>stop()</script><p></p>";
+    assert_eq!(made(at("body"), script), script);
+    // Markup inside SVG is SVG, also when it brings its own root.
+    let circle = |node: Value, text: &str| {
+        let range = range_of((&node, 0.0), (&node, 0.0));
+        let fragment = id(call(range, "createContextualFragment", &[text.into()]));
+        let circle = id(call(fragment, "querySelector", &["circle".into()]));
+        get(circle, "namespaceURI").text().to_owned()
+    };
+    assert_eq!(circle(at("svg"), "<circle/>"), "http://www.w3.org/2000/svg");
+    let icon = "<svg><circle/></svg>";
+    assert_eq!(circle(at("body"), icon), "http://www.w3.org/2000/svg");
+    assert_eq!(html(query("p")), "a<b></b>");
+}
+#[test]
+fn fragment_context_is_not_an_open_ancestor() {
+    let mut results = Vec::new();
+    let mut wanted = Vec::new();
+    for (tag, input, expected) in [
+        ("td", "a<td>x</td>b", "axb"),
+        ("th", "a<td>x</td>b", "axb"),
+        ("p", "a</p>b", "a<p></p>b"),
+        ("li", "a</li>b", "ab"),
+        ("div", "a</div>b", "ab"),
+        ("p", "a<p>x</p>b", "a<p>x</p>b"),
+        ("div", "a<div>x</div>b", "a<div>x</div>b"),
+        ("p", "a<div>x</div>b", "a<div>x</div>b"),
+        ("li", "a<li>x</li>b", "a<li>x</li>b"),
+        ("p", "a<p>x<div>y</div>b", "a<p>x</p><div>y</div>b"),
+        ("li", "a<li>x<li>y</li>b", "a<li>x</li><li>y</li>b"),
+    ] {
+        start(
+            "<p>start</p><ul><li>item</li></ul><div>block</div><table><tr><td>x</td><th>y</th></tr></table>",
+        );
+        let element = query(tag);
+        for node in [Value::Object(element), get(element, "firstChild")] {
+            let range = range_of((&node, 0.0), (&node, 0.0));
+            let fragment = id(call(range, "createContextualFragment", &[input.into()]));
+            let holder = id(call(DOCUMENT, "createElement", &["div".into()]));
+            call(holder, "append", &[Value::Object(fragment)]).expect("inserted");
+            results.push(html(holder));
+            wanted.push(expected);
+        }
+        set(element, "innerHTML", input.into());
+        results.push(html(element));
+        wanted.push(expected);
+    }
+    assert_eq!(results, wanted);
+}
 fn compared(range: u32, how: f64, other: u32) -> Answer {
     call(
         range,
