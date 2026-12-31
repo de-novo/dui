@@ -30,26 +30,26 @@ static DESTRUCTIVE: LazyLock<Regex> = LazyLock::new(|| {
     .expect("fixed pattern")
 });
 
-fn rows<'a>(value: &'a Value, key: &str) -> &'a [Value] {
+pub(super) fn rows<'a>(value: &'a Value, key: &str) -> &'a [Value] {
     value[key].as_array().map_or(&[], Vec::as_slice)
 }
 
-fn text<'a>(value: &'a Value, key: &str) -> &'a str {
+pub(super) fn text<'a>(value: &'a Value, key: &str) -> &'a str {
     value[key].as_str().unwrap_or_default()
 }
 
 /// The characters that `\s` and `trim()` mean in JavaScript.
-fn is_space(c: char) -> bool {
+pub(super) fn is_space(c: char) -> bool {
     c == '\u{feff}' || (c.is_whitespace() && c != '\u{85}')
 }
 
 /// The first `max` UTF-16 units, as audits compare texts that the page cut.
-fn cut(text: &str, max: usize) -> String {
+pub(super) fn cut(text: &str, max: usize) -> String {
     let units: Vec<u16> = text.encode_utf16().take(max).collect();
     String::from_utf16_lossy(&units)
 }
 
-fn one_line(text: &str, max: usize) -> String {
+pub(super) fn one_line(text: &str, max: usize) -> String {
     let words: Vec<_> = text
         .split(is_space)
         .filter(|word| !word.is_empty())
@@ -58,7 +58,7 @@ fn one_line(text: &str, max: usize) -> String {
 }
 
 /// Halves round up, as in `Math.round`.
-fn rounded(value: &Value) -> i64 {
+pub(super) fn rounded(value: &Value) -> i64 {
     (value.as_f64().unwrap_or_default() + 0.5).floor() as i64
 }
 
