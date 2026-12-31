@@ -140,7 +140,7 @@ Web 项目的每个视口都可以声明包含 `state`、`screenId`、`expandedM
 
 静态落地页（`site/src/pages/index.astro`）展示真实 GPUI 截图，并通过 `./demo/` 链接到 [GPUI 演示](https://dui.sh/demo/)。演示运行单线程 GPUI WebAssembly 查看器（`adapters/render-gpui`），读取 `./archive/runs.json` 并默认打开 Workspace。可用 `?project=dispatch` 或既有的 `?run=dispatch` 链接按键选择项目。加上 `?view=compare`（例如 `?run=workspace&view=compare`）会在 Diff 标签页打开第一个界面。演示为只读模式，不发送任何 `/api` 请求，也不会轮询（[深层链接](render-gpui.md#deep-links-and-live-comments)）。项目列表较长时，项目栏会切换为 Previous 和 Next。按 `P` 切换项目，按 `/` 搜索，用方向键选择界面，按 `1`、`2` 或 `3` 查看界面、diff 或评论。
 
-[Pages 构建](../../scripts/build-pages-demo.mts)映射 TSX Workspace、HTML Dispatch、固定的 Web 展示仓库以及站点源码，并同时导出两份模型文件（`source-model.json` 和 `expanded-model.json`）与图数据。Workspace 还包含已声明的输入。两个示例使用经审查的 diff 与评论夹具。同时捕获浏览器证据的运行将其独立捕获 ID 保存在 `capture.json`，模型图保存在 `graph.json`。站点 diff 根据捕获结果计算。仅供对比的包（`comparisonOnly: true`）以及缺少 v1 源模型的仅捕获归档（`captureOnly: true`）会保留供静态画廊使用的归档文件，但会在 GPUI 项目切换器中跳过。非活动清单项目在选中时按需加载。没有匹配模型的界面会显示 `unverified · not-rendered`。捕获 PNG 永不用于填充 GPUI 卡片。参见[归档选择与构建命令](render-gpui.md#pages-and-local-archives)。
+[Pages 构建](../../tools/check/examples/showcase/pages/build.rs)映射 TSX Workspace、HTML Dispatch、固定的 Web 展示仓库以及站点源码，并同时导出两份模型文件（`source-model.json` 和 `expanded-model.json`）与图数据。Workspace 还包含已声明的输入。两个示例使用经审查的 diff 与评论夹具。同时捕获浏览器证据的运行将其独立捕获 ID 保存在 `capture.json`，模型图保存在 `graph.json`。站点 diff 根据捕获结果计算。仅供对比的包（`comparisonOnly: true`）以及缺少 v1 源模型的仅捕获归档（`captureOnly: true`）会保留供静态画廊使用的归档文件，但会在 GPUI 项目切换器中跳过。非活动清单项目在选中时按需加载。没有匹配模型的界面会显示 `unverified · not-rendered`。捕获 PNG 永不用于填充 GPUI 卡片。参见[归档选择与构建命令](render-gpui.md#pages-and-local-archives)。
 
 <a id="local-viewer"></a>
 ### 本地查看器
@@ -196,6 +196,8 @@ Web 项目的每个视口都可以声明包含 `state`、`screenId`、`expandedM
 切换视口时，新画面绘制完成前可能仍显示旧画面。演示检查会等到 `selection.waiting` 为 `false` 才计入所选屏幕。[内存测试](../../adapters/render-gpui/tests/plain_memory.rs)将重新打开的各个布局与从头读取归档的结果进行比较。
 
 GPUI 客户端读取 `/archive/runs.json` 数组。每个条目包含稳定的运行键、项目名、版本以及指向 `<key>/graph.json` 的相对 `archive` 路径。图中的 `expandedModel`、`sourceModel` 和可选 `sourceInputs` 在 `/archive/<key>/` 下解析。既有的 `?run=<key>` 与 `/archive/r/<key>/` 归档路由仍然可用。
+
+一次运行把所有屏幕的展开模型保存在同一个 `expanded-model.json` 中。在 dui 服务器发送的图中，每个屏幕节点改为指向自己的模型 `screen-model-<n>.json`。服务器读取一次已保存的文件，找出每个组件的起始位置。收到请求时，它只读取该屏幕的组件，去掉样式表的规则和指向这些规则的引用，并且每条重复的样式声明只写一次。写在源码同一位置的其他页面的链接会保留。磁盘上的文件不变，`expanded-model.json` 也仍可整体获取。查看器先请求可见的屏幕，再请求附近的屏幕。在此之前，卡片显示 `Waiting for its saved page`。如果某个屏幕的模型无法读取，则尝试 `source-model.json`。有两种情况仍会读取整个文件：没有 dui 服务器的静态主机，以及指定了 `viewportModels` 的运行（[#3129](https://github.com/de-novo/dui/issues/3129)）。
 
 为保持初始归档加载轻量化，`dui open` 会在所提供的 `graph.json` 的 `cells[]` 中省略体积较大的内联 `renderTree` 数组，将链接锚点几何信息（`href` 与 `rect`）以内联 `linkAnchors` 保留，并在包含渲染树的每个格子上记录 `renderTreePath`（`render-trees/<index>.json`）和 `renderTreeCount`。服务器通过 `/archive/<key>/render-trees/<index>.json`, `/archive/r/<key>/render-trees/<index>.json`, `/archive/render-trees/<index>.json` 提供每个格子的渲染树。显式指定运行键时可使用不可变缓存。默认运行可能改变，因此其别名使用 `Cache-Control: no-store`。GPUI 尚未获取这些渲染树，首张卡片的显示时间也尚未测量。当客户端在 `Accept-Encoding` 中声明支持 `gzip`（且未以 `q=0` 拒绝）时，查看器会对至少 512 字节的 JSON、HTML、JavaScript、CSS、WebAssembly 和 SVG 响应启用压缩，并返回 `Content-Encoding: gzip` 与 `Vary: Accept-Encoding`。仍保留内联 `renderTree` 的静态 Pages 归档继续保持兼容。
 
@@ -888,7 +890,6 @@ cargo run --locked -p dui-check --example showcase -- reconstruct --capture --pr
 cargo run --locked -p dui-check --example showcase -- pack --projects "$work/projects" --input "$work" --out fixtures/showcase --only "$key"
 cargo run --locked -p dui-check --example showcase -- site
 cargo test --locked -p dui-check --example showcase
-node --test scripts/*showcase*.test.mts
 cargo run --locked -p dui-check --example showcase -- site --check
 ```
 

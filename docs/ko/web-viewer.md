@@ -140,7 +140,7 @@ cargo test --locked -p dui-render-browserless
 
 정적 랜딩 페이지(`site/src/pages/index.astro`)는 실제 GPUI 캡처를 표시하며 `./demo/`로 [GPUI 데모](https://dui.sh/demo/)에 연결된다. 데모는 단일 스레드 GPUI WebAssembly 뷰어(`adapters/render-gpui`)를 실행하고 `./archive/runs.json`을 읽어 Workspace로 시작한다. `?project=dispatch` 또는 기존 `?run=dispatch` 링크로 프로젝트 키를 선택한다. `?view=compare`(예: `?run=workspace&view=compare`)를 붙이면 첫 화면을 Diff 탭으로 연다. 데모는 읽기 전용이다. `/api` 요청을 보내지 않으며 폴링도 하지 않는다([딥 링크](render-gpui.md#deep-links-and-live-comments)). 프로젝트 목록이 길면 프로젝트 막대가 Previous와 Next로 전환된다. `P`로 프로젝트를 순환하고, `/`로 검색하며, 방향키로 화면을 선택하고, `1`, `2`, `3`으로 화면·diff·코멘트를 검사한다.
 
-[Pages 빌드](../../scripts/build-pages-demo.mts)는 TSX Workspace, HTML Dispatch, 고정된 웹 쇼케이스 저장소와 사이트 소스를 매핑한다. 두 모델 파일(`source-model.json`, `expanded-model.json`)과 그래프를 모두 내보낸다. Workspace는 선언된 입력도 함께 담는다. 두 예제는 검토된 diff·코멘트 픽스처를 사용한다. 브라우저 근거도 함께 캡처하는 실행은 독립된 캡처 ID를 `capture.json`에, 모델 그래프를 `graph.json`에 남긴다. 사이트 diff는 캡처에서 계산한다. 비교 전용 팩(`comparisonOnly: true`)과 v1 소스 모델이 없는 캡처 전용 아카이브(`captureOnly: true`)는 정적 갤러리용 아카이브 파일을 유지한 채 GPUI 프로젝트 전환기에서 건너뛴다. 활성 상태가 아닌 매니페스트 프로젝트는 선택 시 지연 로드된다. 일치하는 모델이 없는 화면은 `unverified · not-rendered`를 표시한다. 캡처 PNG는 GPUI 카드에 쓰이지 않는다. [아카이브 선택 및 빌드 명령](render-gpui.md#pages-and-local-archives)을 본다.
+[Pages 빌드](../../tools/check/examples/showcase/pages/build.rs)는 TSX Workspace, HTML Dispatch, 고정된 웹 쇼케이스 저장소와 사이트 소스를 매핑한다. 두 모델 파일(`source-model.json`, `expanded-model.json`)과 그래프를 모두 내보낸다. Workspace는 선언된 입력도 함께 담는다. 두 예제는 검토된 diff·코멘트 픽스처를 사용한다. 브라우저 근거도 함께 캡처하는 실행은 독립된 캡처 ID를 `capture.json`에, 모델 그래프를 `graph.json`에 남긴다. 사이트 diff는 캡처에서 계산한다. 비교 전용 팩(`comparisonOnly: true`)과 v1 소스 모델이 없는 캡처 전용 아카이브(`captureOnly: true`)는 정적 갤러리용 아카이브 파일을 유지한 채 GPUI 프로젝트 전환기에서 건너뛴다. 활성 상태가 아닌 매니페스트 프로젝트는 선택 시 지연 로드된다. 일치하는 모델이 없는 화면은 `unverified · not-rendered`를 표시한다. 캡처 PNG는 GPUI 카드에 쓰이지 않는다. [아카이브 선택 및 빌드 명령](render-gpui.md#pages-and-local-archives)을 본다.
 
 <a id="local-viewer"></a>
 ### 로컬 뷰어
@@ -196,6 +196,8 @@ cargo test --locked -p dui-render-browserless
 뷰포트를 바꿀 때 새 그림을 그리는 동안 이전 그림이 보일 수 있다. 데모 검사는 `selection.waiting`이 `false`가 되어야 선택한 화면을 집계한다. [메모리 테스트](../../adapters/render-gpui/tests/plain_memory.rs)는 다시 연 각 화면의 레이아웃을 처음부터 읽어 그린 결과와 비교한다.
 
 GPUI 클라이언트는 `/archive/runs.json` 배열을 읽는다. 각 항목은 안정적인 실행 키, 프로젝트, 버전, 상대 `archive` 경로(`<key>/graph.json`)를 갖는다. 그래프의 `expandedModel`, `sourceModel`, 선택적 `sourceInputs`는 `/archive/<key>/` 아래에서 해석된다. 기존 `?run=<key>`와 `/archive/r/<key>/` 아카이브 경로도 계속 사용할 수 있다.
+
+실행은 모든 화면의 확장 모델을 하나의 `expanded-model.json`에 보관한다. dui 서버가 보내는 그래프에서는 각 화면 노드가 대신 자기 모델 `screen-model-<n>.json`을 가리킨다. 서버는 저장된 파일을 한 번 읽어 각 컴포넌트가 시작하는 위치를 찾는다. 요청을 받으면 그 화면의 컴포넌트만 읽고, 스타일시트의 규칙과 그 규칙을 가리키는 참조는 빼며, 반복되는 스타일 선언은 한 번만 쓴다. 소스의 같은 위치에 작성된 다른 페이지의 링크는 남긴다. 디스크의 파일은 바뀌지 않으며 `expanded-model.json` 전체도 계속 제공한다. 뷰어는 보이는 화면을 먼저 요청하고 그다음 가까운 화면을 요청한다. 그때까지 카드에는 `Waiting for its saved page`라고 표시된다. 화면의 모델을 읽을 수 없으면 `source-model.json`을 시도한다. 두 경우에는 여전히 파일 전체를 읽는다. dui 서버가 없는 정적 호스트와 `viewportModels`를 지정한 실행이다([#3129](https://github.com/de-novo/dui/issues/3129)).
 
 초기 아카이브 로드를 작게 유지하기 위해 `dui open`은 제공하는 `graph.json`의 `cells[]`에서 큰 인라인 `renderTree` 배열을 생략하고, 링크 앵커 기하(`href`와 `rect`)는 `linkAnchors`에 인라인으로 유지하며, 렌더 트리가 있는 각 셀에 `renderTreePath`(`render-trees/<index>.json`)와 `renderTreeCount`를 기록한다. 서버는 `/archive/<key>/render-trees/<index>.json`, `/archive/r/<key>/render-trees/<index>.json`, `/archive/render-trees/<index>.json` 경로에서 각 트리를 제공한다. 실행 키를 명시하면 불변 캐시를 사용할 수 있다. 기본 실행은 바뀔 수 있으므로 별칭에는 `Cache-Control: no-store`를 사용한다. GPUI는 아직 이 트리를 가져오지 않는다. 첫 카드 표시 시간은 아직 측정하지 않았다. 클라이언트가 `Accept-Encoding`에 `gzip`을 포함하고(`q=0`으로 거부하지 않을 때), 뷰어는 512바이트 이상의 JSON·HTML·JavaScript·CSS·WebAssembly·SVG 응답을 `Content-Encoding: gzip` 및 `Vary: Accept-Encoding` 헤더와 함께 압축한다. 인라인 `renderTree`를 유지하는 정적 Pages 아카이브는 계속 호환된다.
 
@@ -888,7 +890,6 @@ cargo run --locked -p dui-check --example showcase -- reconstruct --capture --pr
 cargo run --locked -p dui-check --example showcase -- pack --projects "$work/projects" --input "$work" --out fixtures/showcase --only "$key"
 cargo run --locked -p dui-check --example showcase -- site
 cargo test --locked -p dui-check --example showcase
-node --test scripts/*showcase*.test.mts
 cargo run --locked -p dui-check --example showcase -- site --check
 ```
 

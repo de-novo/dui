@@ -261,3 +261,20 @@ fn reject_altered_missing_linked_or_existing_images_before_copy() -> Result {
     assert!(!dest.join(asset(&m, 0)).exists());
     Ok(())
 }
+
+/// Some readers show a number as it is written, so the text matters and not only the value.
+#[test]
+fn a_published_model_writes_whole_numbers_without_a_fraction() -> Result {
+    let directory = tempfile::tempdir()?;
+    let [input, output] = ["input.json", "output.json"].map(|name| directory.path().join(name));
+    fs::write(
+        &input,
+        r#"{"a":[16.0,-1.0,0.0,-0.0,0.5,1024,-2.25],"b":"1.0"}"#,
+    )?;
+    projection::publish(&input, &output, "/nobody", [false, false], |_| Ok(()))?;
+    assert_eq!(
+        fs::read_to_string(&output)?,
+        r#"{"a":[16,-1,0,0,0.5,1024,-2.25],"b":"1.0"}"#
+    );
+    Ok(())
+}

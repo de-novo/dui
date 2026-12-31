@@ -16,6 +16,7 @@ mod json_file;
 mod live;
 mod opened_archive;
 mod run_list;
+mod screen_models;
 mod server;
 mod sessions;
 mod snapshots;
