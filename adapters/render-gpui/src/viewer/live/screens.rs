@@ -171,6 +171,8 @@ impl LiveNotice {
             | Self::Incomplete(_)
             | Self::Opening(_)
             | Self::Computing
+            | Self::Checking(_)
+            | Self::Unchecked(_)
             | Self::Silent(_)
             | Self::Old(_)
             | Self::NotShown(_)
