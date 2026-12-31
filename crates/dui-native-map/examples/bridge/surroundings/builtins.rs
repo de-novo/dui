@@ -249,3 +249,52 @@ pub(super) fn without(source: Js, names: Js) -> Outcome {
 pub(super) fn remove(target: Js, name: Js) -> Outcome {
     pair(global("Reflect").field("deleteProperty"), target, name)
 }
+
+/// The SDK type of a live object.
+pub(in super::super) fn type_of(value: Js) -> Outcome {
+    single(host("typeOf"), value)
+}
+/// Why a live value could not be read.
+pub(super) fn problem_of(value: Js) -> Outcome {
+    single(host("problemOf"), value)
+}
+pub(super) fn set_type(value: Js, kind: Js) -> Outcome {
+    pair(host("tag"), value, kind)
+}
+/// An empty value that keeps the reason why there is no other one.
+pub(super) fn explained(reason: Js) -> Outcome {
+    let value = single(global("Object").field("freeze"), fresh())?;
+    pair(host("explain"), value, reason)
+}
+/// Send requests that hold live objects. They come back as the same ones.
+pub(super) fn exchange(request: Js, widget: bool) -> Outcome {
+    pair(host("exchange"), request, boolean(widget))
+}
+/// Send a request that tells the SDK type of each object in it.
+pub(super) fn wire_with_types(request: Js) -> Outcome {
+    pair(host("call"), request, host("withTypes"))
+}
+/// What `Number` makes of any value.
+pub(super) fn number(value: Js) -> Outcome {
+    single(global("Number"), value)
+}
+/// A copy that shares nothing with the value.
+pub(super) fn cloned(value: Js) -> Outcome {
+    single(global("structuredClone"), value)
+}
+/// A record that no name reaches but its own.
+pub(super) fn bare() -> Outcome {
+    single(global("Object").field("create"), nil())
+}
+/// Whether UTF-8 can carry a text.
+pub(super) fn well_formed(text: Js) -> Result<bool, Js> {
+    Ok(truth(method(text, "isWellFormed", &[])?))
+}
+/// Whether a text ends with another one. `source` is what a failure calls the value.
+pub(super) fn ends_with(value: Js, end: &str, source: &str) -> Outcome {
+    checked_method(value, "endsWith", &[text(end)], source)
+}
+/// A set of these values.
+pub(super) fn set_of(values: Js) -> Outcome {
+    construct(global("Set"), &[values])
+}

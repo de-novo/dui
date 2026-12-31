@@ -52,6 +52,17 @@ pub(super) fn mapped(v: Js, mut apply: impl FnMut(u32, Js) -> Outcome) -> Outcom
     }
     Ok(out)
 }
+/// The items of a list with their places.
+pub(super) fn populated(v: Js) -> impl Iterator<Item = (u32, Js)> {
+    (0..length(v)).map(move |place| (place, at(v, place)))
+}
+/// Whether a value has this member. No plain value inherits one.
+pub(super) fn has(v: Js, name: Js) -> bool {
+    own(v, name)
+}
+pub(super) fn wrap(v: Js) -> Js {
+    object([("value", v)])
+}
 pub(super) fn copy(v: Js) -> Js {
     spread(v, NONE)
 }

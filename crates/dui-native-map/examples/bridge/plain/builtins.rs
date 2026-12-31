@@ -179,6 +179,77 @@ pub(super) fn items(source: Js, refusal: &str, most: Option<u32>) -> Outcome {
     let most = most.map_or(f64::INFINITY, f64::from);
     Ok(slice(all, 0., most))
 }
+/// The SDK type of a value.
+pub(super) fn type_of(v: Js) -> Outcome {
+    Ok(super::values::type_of(v))
+}
+/// Why a value could not be read.
+pub(super) fn problem_of(v: Js) -> Outcome {
+    Ok(super::values::problem_of(v))
+}
+pub(super) fn set_type(v: Js, kind: Js) -> Outcome {
+    super::values::set_type(v, kind);
+    Ok(v)
+}
+/// An empty value that keeps the reason why there is no other one.
+pub(super) fn explained(reason: Js) -> Outcome {
+    let v = fresh();
+    set_problem(v, reason);
+    Ok(v)
+}
+pub(super) use super::actions::exchange::{exchange, wire_with_types};
+pub(super) fn raised(class: &str, message: Js) -> Js {
+    super::failure(class, message)
+}
+pub(super) fn number(v: Js) -> Outcome {
+    Ok(numeric(as_number(v)))
+}
+pub(super) fn written(v: Js) -> Outcome {
+    Ok(js_string(v))
+}
+/// A copy that shares nothing with the value.
+pub(super) fn cloned(v: Js) -> Outcome {
+    if is_array(v) {
+        return mapped(v, |_, item| cloned(item));
+    }
+    if !is_object(v) || matches!(value(v), Value::Instant(_)) {
+        return Ok(v);
+    }
+    let out = fresh();
+    for name in v.fields() {
+        set(out, name, cloned(get(v, name))?)
+    }
+    Ok(out)
+}
+/// A record that no name reaches but its own. Here every record is one.
+pub(super) fn bare() -> Outcome {
+    Ok(fresh())
+}
+/// Every text here is UTF-8.
+pub(super) fn well_formed(_text: Js) -> Result<bool, Js> {
+    Ok(true)
+}
+/// Whether a text ends with another one. `source` is what a failure calls the value.
+pub(super) fn ends_with(v: Js, end: &str, source: &str) -> Outcome {
+    if is_string(v) {
+        return Ok(boolean(string_value(v).ends_with(end)));
+    }
+    required(v, "endsWith")?;
+    let message = format!("{source}.endsWith is not a function");
+    Err(failure("TypeError", &message))
+}
+/// A set of these values: here the list.
+pub(super) fn set_of(values: Js) -> Outcome {
+    Ok(values)
+}
+/// A function that runs an operation of [`operation`] later, with these values before its own.
+pub(super) fn bound(name: &str, held: &[Js]) -> Js {
+    let (name, held) = (name.to_owned(), held.iter().map(|&v| value(v)).collect());
+    hold(Value::Operation(std::rc::Rc::new(Operation::Bound {
+        name,
+        held,
+    })))
+}
 /// The JSON of a fact as the Node tools write it: a whole number has no fraction, because a reader
 /// can tell `1` from `1.0`.
 fn compact(fact: &F) -> String {

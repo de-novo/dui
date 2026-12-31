@@ -174,6 +174,7 @@ mod geometry;
 mod groups;
 #[path = "../../dates/mod.rs"]
 mod live_dates;
+mod program;
 mod proofs;
 #[path = "../../readers/mod.rs"]
 pub(super) mod readers;

@@ -87,7 +87,11 @@ fn run(name: &str, args: [Js; 5]) -> Outcome {
         "convert" => convert::apply(op, a),
         "geometry" => geometry::apply(op, a, b, c),
         "motion" => motion::apply(op, args),
-        "readers" => readers::run(op, args),
+        "readers" => match op {
+            "validate" => program::validate(a, b, c),
+            "main" => program::main(a, b, c),
+            _ => readers::run(op, args),
+        },
         "sdk" => constructors::apply(op, a, b),
         "styles" => styles::apply(op, a, b, c),
         "parts" | "tree" => live_tree::apply(op, a, b, c),

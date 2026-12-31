@@ -7,7 +7,7 @@ use actions::{said, slot};
 use basics::*;
 use dates as live_dates;
 pub(crate) use operations::Operation;
-use returned::returned;
+use readers::callbacks::returned;
 pub(crate) use values::Value;
 use values::*;
 #[path = "plain/actions.rs"]
@@ -24,6 +24,8 @@ mod around_tests;
 mod basics;
 #[path = "plain/builtins.rs"]
 mod builtins;
+#[path = "surroundings/constructors/mod.rs"]
+mod constructors;
 #[path = "plain/date_host.rs"]
 mod date_host;
 #[path = "dates/mod.rs"]
@@ -54,10 +56,13 @@ mod navigation_tests;
 mod operations;
 #[path = "plain/projection.rs"]
 mod projection;
-#[path = "readers/returned.rs"]
-mod returned;
+#[path = "readers/mod.rs"]
+mod readers;
 #[path = "plain/sampler.rs"]
 pub(crate) mod sampler;
+#[cfg(test)]
+#[path = "plain/sdk_tests.rs"]
+mod sdk_tests;
 #[path = "surroundings/shortcuts/mod.rs"]
 mod shortcuts;
 #[cfg(test)]
@@ -103,7 +108,7 @@ pub(crate) fn same(a: &Value, b: &Value) -> bool {
     scope(&[a.clone(), b.clone()], |args| equal(args[0], args[1]))
 }
 /// A list of two values.
-pub(crate) fn pair(a: &Value, b: &Value) -> Value {
+pub(crate) fn both(a: &Value, b: &Value) -> Value {
     scope(&[a.clone(), b.clone()], |args| value(list(args)))
 }
 /// A record of these members.

@@ -7,13 +7,11 @@ mod catalog;
 #[path = "../actions/devices.rs"]
 mod devices;
 #[path = "exchange.rs"]
-mod exchange;
+pub(super) mod exchange;
 #[path = "../actions/flutter.rs"]
 mod flutter;
 #[path = "../surroundings/content/groups.rs"]
 mod groups;
-#[path = "../readers/measures.rs"]
-mod measures;
 #[path = "../actions/records.rs"]
 mod records;
 #[path = "../actions/tables.rs"]
@@ -22,12 +20,17 @@ mod tables;
 mod values;
 #[path = "../actions/widgets.rs"]
 mod widgets;
-use records::{member, no, pick, push_slots, required, unknown};
+pub(super) use records::unknown;
+use records::{member, no, pick, push_slots, required};
 
 /// Send a request that holds callbacks. They come back as the same ones.
 fn transferred(reader: Js, value: Js) -> Outcome {
     let request = object([("reader", reader), ("value", value)]);
     exchange::exchange(request, reader.is("op", "widget"))
+}
+/// Plan what a control shows from observed values.
+pub(super) fn prepared_value(name: Js, value: Js) -> Outcome {
+    builtins::answer(object([("preparation", name), ("value", value)]))
 }
 fn transfer(action: Js, value: Js) -> Outcome {
     let reader = object([("op", text("widget")), ("action", action)]);
@@ -44,9 +47,6 @@ pub(super) fn slot(found: Js, key: Js) -> Js {
     set(slots, key, items);
     items
 }
-fn populated(v: Js) -> impl Iterator<Item = (u32, Js)> {
-    (0..length(v)).map(move |place| (place, at(v, place)))
-}
 /// The words of the application for a label, which can be a rule of its own.
 pub(super) fn said(speaker: Js, label: Js) -> Outcome {
     builtins::checked_method(speaker, "say", &[label], "speaker")
@@ -57,24 +57,12 @@ pub(super) fn class_name(platform: Js, class: Js, rules: Js) -> Outcome {
     catalog::name_in(platform, class, rules)
 }
 /// The names that the converter gives inputs, and the inputs that it splits.
-fn names() -> Outcome {
+pub(super) fn names() -> Outcome {
     let tables = builtins::lasting("input tables", || {
         let reader = object([("op", text("tables"))]);
         wire(object([("reader", reader)]))
     })?;
     Ok(at(tables, 0))
-}
-/// Read a value that a rule around an element needs.
-fn read(op: &str, [a, b, c, ..]: [Js; 5]) -> Outcome {
-    match op {
-        "androidValue" if !truth(c) => measures::android(a, b),
-        "display" => measures::display(a, b),
-        "measurement" => Ok(measures::measurement(a)),
-        "place" => measures::accept(measures::place(a, b)?),
-        "placed" => measures::placed(a, b, c),
-        "selection" => measures::selection(a, b),
-        op => Err(unknown(&format!("readers.{op}"))),
-    }
 }
 /// Call an operation of another area by its name.
 fn call(name: &str, args: &[Js]) -> Outcome {
@@ -85,7 +73,8 @@ fn call(name: &str, args: &[Js]) -> Outcome {
         Some(("catalog", op)) => catalog::apply(op, all),
         Some(("device", op)) => devices::apply(op, arg(0), arg(1), arg(2)),
         Some(("flutter", op)) => flutter::apply(op, all),
-        Some(("readers", op)) => read(op, all),
+        Some(("readers", op)) => readers::run(op, all),
+        Some(("sdk", op)) => constructors::apply(op, arg(0), arg(1)),
         Some(("tables", op)) => tables::apply(op, all),
         Some(("values", _)) => values::apply(all),
         Some(("plans", "bundle")) => Ok(member(names()?.field("bundles"), arg(0))),

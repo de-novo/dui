@@ -47,12 +47,20 @@ thread_local! {
     static LIVING: Cell<usize> = const { Cell::new(0) };
 }
 
+/// What the SDK readers note about one list or record: the type that a constructor gave it, or
+/// why it could not be read. The note belongs to that very value, so a copy has none.
+#[derive(Clone, Default)]
+struct Note {
+    kind: Option<Rc<str>>,
+    problem: Option<Rc<str>>,
+}
+
 /// A list or a record in memory. The count shows what a run leaves behind.
-pub(crate) struct Shared<T>(RefCell<T>);
+pub(crate) struct Shared<T>(RefCell<T>, RefCell<Note>);
 impl<T> Shared<T> {
     fn new(value: T) -> Rc<Self> {
         LIVING.set(LIVING.get() + 1);
-        Rc::new(Self(RefCell::new(value)))
+        Rc::new(Self(RefCell::new(value), RefCell::default()))
     }
 }
 impl<T> Drop for Shared<T> {
@@ -317,6 +325,48 @@ pub(crate) fn append(v: Js, item: Js) {
     if let Value::List(items) = value(v) {
         items.0.borrow_mut().push(item)
     }
+}
+
+fn note<R>(v: &Value, read: impl FnOnce(&RefCell<Note>) -> R) -> Option<R> {
+    match v {
+        Value::List(items) => Some(read(&items.1)),
+        Value::Record(fields) => Some(read(&fields.1)),
+        Value::Missing
+        | Value::Null
+        | Value::Bool(_)
+        | Value::Number(_)
+        | Value::Text(_)
+        | Value::Instant(_)
+        | Value::Operation(_) => None,
+    }
+}
+fn noted(v: Js, pick: impl FnOnce(&Note) -> &Option<Rc<str>>) -> Js {
+    let found = note(&value(v), |note| pick(&note.borrow()).clone());
+    found.flatten().map_or(NONE, |found| text(&found))
+}
+/// The SDK type of a value, and nothing for a value that no constructor made.
+pub(crate) fn type_of(v: Js) -> Js {
+    noted(v, |note| &note.kind)
+}
+/// Why a value could not be read.
+pub(crate) fn problem_of(v: Js) -> Js {
+    noted(v, |note| &note.problem)
+}
+pub(crate) fn set_type(v: Js, kind: Js) {
+    let kind = string_value(kind).as_str().into();
+    let _plain = note(&value(v), |note| note.borrow_mut().kind = Some(kind));
+}
+pub(crate) fn set_problem(v: Js, reason: Js) {
+    let reason = string_value(reason).as_str().into();
+    let _plain = note(&value(v), |note| note.borrow_mut().problem = Some(reason));
+}
+/// Whether a value must stay the same one on its way through the shipped crate.
+pub(crate) fn has_note(v: &Value) -> bool {
+    let known = |note: &RefCell<Note>| {
+        let note = note.borrow();
+        note.kind.is_some() || note.problem.is_some()
+    };
+    note(v, known).unwrap_or(false)
 }
 
 /// Whether two values are the same: one shared list, record or operation, or equal plain values. Missing

@@ -219,10 +219,43 @@ fn unresolved_row(fact: Js, reason: Js) -> Js {
         write(fact.field("from"), "reason", reason),
     )])])
 }
+/// The groups of the readers and of the drawings, each with the reason for no result.
+fn style_groups() -> Outcome {
+    let out = readers::elements::input_groups()?;
+    // Use the same projections for a resolved drawable and its separate fields.
+    let background = text("Android/R.attr.background");
+    let writes = entries(registry()?)
+        .find(|rule| equal(rule.field("input"), background))
+        .unwrap_or(NONE)
+        .field("writes");
+    readers::elements::add_group(
+        out,
+        "androidDrawable",
+        builtins::bound("readers.androidDrawable", &[writes]),
+        "The drawable needs its owning shape, resolved fields and compatible geometry",
+    );
+    readers::elements::add_group(
+        out,
+        "layerTransform",
+        builtins::bound("readers.layerTransform", &[]),
+        "Native transform parts are invalid or compose in an undocumented order",
+    );
+    readers::elements::add_group(
+        out,
+        "siblingEdges",
+        builtins::bound("geometry.siblingEdges", &[]),
+        "The other child of the layout, or a margin, is not known",
+    );
+    for group in dui_native_map::drawing::groups::GROUPS {
+        let combine = builtins::bound("readers.drawingGroup", &[text(group.name)]);
+        readers::elements::add_group(out, group.name, combine, group.unresolved)
+    }
+    Ok(out)
+}
 fn combine(items: Js, results: Js, join: Js) -> Outcome {
     let kind = at(items, 0).field("rule").field("kind");
     let last = at(items, length(items) - 1);
-    let native_groups = builtins::lasting("style groups", readers::elements::style_groups)?;
+    let native_groups = builtins::lasting("style groups", style_groups)?;
     let (result, reason) = if own(native_groups, kind) {
         let group = get(native_groups, kind);
         (native(items, at(group, 0), join, last)?, at(group, 1))

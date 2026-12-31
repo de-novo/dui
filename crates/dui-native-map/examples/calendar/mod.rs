@@ -51,7 +51,7 @@ fn in_rust(request: &V) -> Option<plain::Value> {
             let made = plain::content_operation("device.composed", std::slice::from_ref(node));
             made.map(|made| {
                 let whole = plain::same(&made, &plain::part(node, "arguments"));
-                plain::pair(&made, &plain::Value::Bool(whole))
+                plain::both(&made, &plain::Value::Bool(whole))
             })
         }
         "fontOf" => plain::font(&args()[0]),
