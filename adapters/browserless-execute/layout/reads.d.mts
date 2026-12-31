@@ -111,6 +111,8 @@ export type Found = Context & {
   disconnected?: boolean;
   rectSize?: Box["rectSize"];
   flowRead?: boolean;
+  /** The box at the path of this read is of another moment, so it is no answer. */
+  refused?: boolean;
 };
 
 export type Read = Context & {

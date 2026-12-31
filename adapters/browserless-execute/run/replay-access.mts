@@ -273,7 +273,8 @@ function scheduled(element: Element, api: string, found: Found, prior: Prior) {
     !!found.box,
     !!recheck,
     !!row,
-    rectanglePaths.has(found.key),
+    // The box that is known for its path is of another moment, so it is measured now.
+    rectanglePaths.has(found.key) || !!found.refused,
     rectanglePaths.size,
   );
   if (plan & code.RETRY) rectanglePaths.add(found.key);

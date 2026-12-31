@@ -273,6 +273,7 @@ export function measurementBoxFor(
   );
   priorLookupIndex = rules.dui_lookup_prior();
   let path: string | null;
+  let refused: true | undefined;
   if (route & op.PRIOR) {
     path = typeof prior?.settledXpath === "string" ? prior.settledXpath : null;
   } else {
@@ -292,6 +293,7 @@ export function measurementBoxFor(
     rectObserver?.disconnect();
     rectObserver = undefined;
     path = fallback && element.isConnected ? key : null;
+    if (!fallback) refused = true;
   }
 
   if (disconnected) return { key, box: { hidden: true }, disconnected, lookupIndex };
@@ -323,6 +325,7 @@ export function measurementBoxFor(
   if (delivery) return { ...found, deliveryTime: true };
   return {
     ...found,
+    refused,
     rectSize: answer & op.USE_SIZE ? box?.rectSize : undefined,
     repeatable: !!(route & op.REMEMBER),
   };
