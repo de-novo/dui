@@ -25,7 +25,7 @@ Two things are not in it:
 - **Layout answers.** Geometry comes from `dui-layout` outside of the worker. The document asks for it by the number of a node and keeps the read. It never computes a size.
 - **Resources.** Which bytes answer an address, and the evidence for it, are rules of [#2930](https://github.com/de-novo/dui/issues/2930). The document gets the result: a sheet with its text, an image with its size, or an error.
 
-**What crosses to Node.** Only these forms: a number, a text in UTF-16, the number of an object of the document, the place of a page value that the host keeps, and lists of texts or objects. No JSON and no copy of the tree. `wasm.rs` and `objects.mts` are the two sides. A member that is not built ends the run with its name, unless section 6 decided to leave it out.
+**What crosses to Node.** Only these forms: a number, a text in UTF-16, the number of an object of the document, the place of a page value that the host keeps, and lists of texts or objects. No JSON and no copy of the tree. `wasm.rs` and `objects.mts` are the two sides. A member that is not built ends the run with its name.
 
 ## 2. Exchange and deletion
 
@@ -142,63 +142,42 @@ On main alone it was 29 with scripts and 59 stopped. "Own content" is counted be
 
 | Left out | Who needs it |
 |---|---|
-| `::slotted()` for an element that is in a slot | 6 of the 75 packages of section 6: Shoelace, Web Awesome, Ionic, Ionicons, Swiper, Framework7. None of the ten apps |
+| `::slotted()` for an element that is in a slot | 6 of 75 packages that were searched: Shoelace, Web Awesome, Ionic, Ionicons, Swiper, Framework7. None of the ten apps |
 | Part 9 | The same six in their shadow trees. In the document: Vuetify for its theme, PrimeNG, React Aria, and react-resizable-panels, which both Next.js apps ship |
 
 Both are counted again in the web corpus.
 
-### Tests that leave the count
+### Tests in the count
 
-392 of 636 page tests pass, 244 fail. The groups are counted by what the source of each test uses, so they are close, not exact. **Proposal for the maintainer's table of removals.** The tests stay for jsdom until it goes. The pull request that takes them out lists each by name. Nothing leaves before that decision.
+No test has left the count. The failing ones are listed by name in [`rust-dom-failing.txt`](../../crates/dui-render-browserless/tests/rust-dom-failing.txt) and belong to the rows of section 6.
 
-| Group | Failing | Does a screen of the ten apps need it? | Proposal |
-|---|---:|---|---|
-| Workers | 78 | None starts one at rest | Not built. All leave the count |
-| Windows of frames | 54 | None reads the window of a frame | Not built. 26 test only frames and leave. The other 28 test something else in every window: they keep the main window and lose the frame |
-| Blob, `File` and object URLs | 25 | Used for downloads and for files that a user picks. No selected state has one | Not built. All leave |
-| `FormData` | 14 | Part 5 | Stay, unless a test reads only a frame or a worker |
-| Email, range, month | 15 | Part 4. Month: no | 7 for month leave with their row in section 6 |
-| Popovers | 12 | Part 6 | Stay. The order of nested ones is built last |
-| Shadow trees and slots | 15 | Part 3 | Stay |
-| Fonts | 5 | No page at rest calls `FontFace` | Decided with its row in section 6 |
-| Others | 26 | Each is read one by one: update clients, sign-in, scrolling, text | Stay |
+## 6. Work before v0.0.1
 
-**What a user loses** is in section 6.
+**Decided on 2026-12-31: on the Web, nothing that a page shows may be missing in v0.0.1.** There is no list of omissions. Each row below is work. The mark that names a missing API on the card ([#3323](https://github.com/de-novo/dui/issues/3323)) is a development tool and a release gate, with no mark on the ten apps and the compared routes. It is not a way to ship a gap. Missing or wrong content without a word is worse than a mark.
 
-### Time
+An API that no shown state depends on gets its small true answer and no mark. Until a row is built, an unsupported call ends the run and the report names it.
 
-An estimate of 2026-12-30, 18:00 KST. "Work" is the working time of an agent, "rounds" are rounds of checks of 10 to 20 minutes.
+**At the switch** means that jsdom or the present worker answers it today, so the switch must not lose it. The worker code and its tests stay until their replacement works. [#2749](https://github.com/de-novo/dui/issues/2749) keeps the order and the state.
 
-| Lane | What is left | Work | Rounds |
-|---|---|---|---:|
-| A | 1, 3 and 6 are open as [#3054](https://github.com/de-novo/dui/pull/3054), [#3060](https://github.com/de-novo/dui/pull/3060) and [#3072](https://github.com/de-novo/dui/pull/3072). Then 7 | 1 to 3 h | 4 |
-| B | 2, 4, 5 and 9 are open as [#3053](https://github.com/de-novo/dui/pull/3053), [#3055](https://github.com/de-novo/dui/pull/3055), [#3056](https://github.com/de-novo/dui/pull/3056), [#3071](https://github.com/de-novo/dui/pull/3071), [#3079](https://github.com/de-novo/dui/pull/3079), [#3087](https://github.com/de-novo/dui/pull/3087) and [#3098](https://github.com/de-novo/dui/pull/3098). Then what the comparison shows next | 2 to 4 h | 4 |
-| C | The omissions, the cost of a change, the memory of a page that stays open, clicks, part 8, one module | 8 to 14 h | 9 |
+| When | What | Issues |
+|---|---|---|
+| At the switch | Bytes of `Blob` and `File`, data from `blob:` addresses | [#2936](https://github.com/de-novo/dui/issues/2936) |
+| At the switch | `FormData` with a file and as a request body, the `onformdata` attribute | [#2937](https://github.com/de-novo/dui/issues/2937) |
+| At the switch | `Worker` from a file or a `Blob` | [#2938](https://github.com/de-novo/dui/issues/2938) |
+| At the switch | `input.files` | [#3325](https://github.com/de-novo/dui/issues/3325) |
+| At the switch | Window and document of a frame | [#3326](https://github.com/de-novo/dui/issues/3326) |
+| At the switch | `Range` and `Selection` across several nodes | [#3329](https://github.com/de-novo/dui/issues/3329) |
+| At the switch | `buffered`, `played` and `seekable` | [#3331](https://github.com/de-novo/dui/issues/3331) |
+| At the switch | A text cut inside an emoji | [#3333](https://github.com/de-novo/dui/issues/3333) |
+| At the switch | Small calls without a known page, such as month fields. `::slotted()` must not end the run | [#3338](https://github.com/de-novo/dui/issues/3338) |
+| Before v0.0.1 | `StorageEvent` with the page's own storage | [#3143](https://github.com/de-novo/dui/issues/3143) |
+| Before v0.0.1 | Focus of an editor with `contentEditable` | [#2728](https://github.com/de-novo/dui/issues/2728) |
+| Before v0.0.1 | A picture from `blob:`, and a state with a chosen file | [#3086](https://github.com/de-novo/dui/issues/3086), [#3335](https://github.com/de-novo/dui/issues/3335) |
+| Before v0.0.1 | Frames of a dev server, and `srcdoc` after execution | [#1813](https://github.com/de-novo/dui/issues/1813), [#3134](https://github.com/de-novo/dui/issues/3134) |
+| Before v0.0.1 | Text in the shadow tree of a component | [#3144](https://github.com/de-novo/dui/issues/3144), [#3149](https://github.com/de-novo/dui/issues/3149) |
+| Before v0.0.1 | `OffscreenCanvas` in a worker, and maps with WebGL | [#2161](https://github.com/de-novo/dui/issues/2161), [#3337](https://github.com/de-novo/dui/issues/3337) |
 
-**The switch can be proposed on 2027-01-02 at the earliest.** Lane C is the longest and decides it. Two things can move the date by days, and neither can be estimated yet: what the frameworks of section 8 and the web corpus still show, and the decision on section 6.
-
-## 6. Proposed omissions awaiting a decision
-
-**A decided omission never ends a run.** The member must be absent or give the standard failure, and the card report must name it. No decision has been made for these rows. Today an unsupported call still stops by name unless noted. A screen that needs the behavior moves it to section 5.
-
-Evidence as of 2026-12-30. “None found” covers the 397-route reports, the builds of ten apps, call counters on 65 resting screens in eight apps and a search of 75 packages from [#2931](https://github.com/de-novo/dui/issues/2931). Package references do not prove execution. The sample includes few maps, editors or players. The last column counts existing host lines from section 2 that might go after the switch, once per shared group. It does not predict Rust implementation size. No lines have been removed.
-
-| Item | On jsdom today | Evidence | Rust DOM today | Proposal and reason | Lines |
-|---|---|---|---|---|---|
-| Live frame for app HTML or `srcdoc` | [Embedded documents](source-model.md#embedded-documents) draw separately. A static `srcdoc` becomes an empty box after execution | No authored `srcdoc` found. See Astrowind below | Same box, no live child | Defer until needed. Nothing lost at rest | 181 |
-| `contentWindow`, `contentDocument` | Can copy text from a frame | React focus helpers, video and chart export libraries. No active read found | Named stop, copied text unavailable | Defer until a screen reads a child | Shared |
-| `Worker` | Runs bundled scripts. Worker-generated content could disappear | frigate editor, memos, astro-paper search, MathJax and Quasar builds | Constructor stops | Defer until needed. No start found at rest | 1,433 |
-| Worker from a `Blob` | Can run generated code. Maps still lack WebGL | maplibre-gl and hls.js after interaction or data | URL creation or constructor stops | Defer until a selected state starts it | Shared |
-| `blob:` picture | Object URL created, image already unavailable | Eight preview packages. CoreUI has empty file controls | `createObjectURL` stops on a Blob | Defer until a preview needs it | 162 |
-| `blob:` data | Reads back generated text that could disappear | plyr subtitles after a network response | Same creation stop. Unknown URL rejects fetch with `TypeError` | Defer until a screen reads it | Shared |
-| Month numbers and stepping | Computes month values and steps | None found | `valueAsNumber` and stepping stop | Build. Other fields share the API and a made-up value would mislead | 0 |
-| Video `buffered` | Empty ranges without playback | Three astro-paper posts contain video. No range read found | Named stop | Defer until a player shows buffering | 122 |
-| New — other `Range` operations | Can select whole node contents | Solid CodeImage `/` uses only one text node | Cursor works. `selectNodeContents` stops | Defer beyond the measured cursor case | 0 |
-| New — `::slotted()` | No visible effect verified | Shoelace, Web Awesome, Ionic, Ionicons, Swiper, Framework7. No affected route found | Stops on affected style read | Defer until a screen reads it | 0 |
-
-On Astrowind `/homes/startup/` and `/markdown-elements-demo-post/`, jsdom and Chrome 159 show the Play control at rest. The iframe is inside `noscript`. Neither creates a live frame before a click. No frame content is lost at rest. The click was not tested.
-
-Only the maintainer can decide these proposals. Until then, keep the existing code. Record decided omissions in one list in `crates/dui-dom`. No decision may cost a screen that jsdom shows.
+`Worker` and frames share one design, because both need more than one document or realm in one engine. No code before that design is answered.
 
 ## 7. Limits
 
@@ -248,7 +227,7 @@ All of these, with links, in #2749:
 3. All page tests pass, except those the maintainer took out of the count.
 4. The limits of section 7 hold.
 5. The pages that can see their garbage are counted. Each stays under its cap or is opened again, as section 7 says.
-6. No screen that jsdom shows is lost through a decided omission.
+6. No screen that jsdom shows is lost, and every row of section 6 marked "At the switch" is built.
 7. The memory, processor and time limits of the worker have passing tests on it.
 8. The live view, saving and replay run on it in the real viewer.
 
