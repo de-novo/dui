@@ -188,7 +188,8 @@ pub fn parser_input(src: &str) -> Cow<'_, str> {
     crate::keyframe_offsets::without_points(without_unread_declarations(with_plain_tokens(src)))
 }
 
-/// `src` with ASCII name bytes for every url body, escape and non-ASCII name.
+/// `src` with ASCII name bytes for url bodies, escapes and non-ASCII names, and a space
+/// for a slash immediately before a function.
 pub(crate) fn with_plain_tokens(src: &str) -> Cow<'_, str> {
     let bytes = src.as_bytes();
     let mut masked: Option<Vec<u8>> = None;
@@ -197,6 +198,16 @@ pub(crate) fn with_plain_tokens(src: &str) -> Cow<'_, str> {
         match bytes[i] {
             b'/' if bytes.get(i + 1) == Some(&b'*') => {
                 i = find_subslice(bytes, i + 2, b"*/").map_or(bytes.len(), |end| end + 2);
+            }
+            // CSS Syntax §4.3.1 gives a slash its own delimiter token.
+            // tree-sitter-css instead joins it to a following function name,
+            // so a fallback comma looks like a stray comma in parentheses.
+            // Keep the boundary here. Value parsers read the original slash.
+            b'/' if crate::syntax::consume_ident_token(src, i + 1)
+                .is_some_and(|end| bytes.get(end) == Some(&b'(')) =>
+            {
+                masked.get_or_insert_with(|| bytes.to_vec())[i] = b' ';
+                i += 1;
             }
             quote @ (b'"' | b'\'') => i = skip_string(bytes, i + 1, quote),
             b'\\' => {
@@ -318,6 +329,13 @@ mod tests {
         let masked = parser_input(wide);
         assert_eq!(masked.len(), wide.len());
         assert!(masked.starts_with("a{b:url(x") && masked.ends_with("x)}"));
+    }
+
+    #[test]
+    fn slash_before_a_function_only_separates_tokens() {
+        let css =
+            r#"a{content:"/var(--x,1)";/* /var( */width:calc(2px/VAR(--x,1));src:url("/var(")}"#;
+        assert_eq!(parser_input(css), css.replace("/VAR(", " VAR("));
     }
 
     #[test]
