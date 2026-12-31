@@ -62,6 +62,12 @@ struct Next {
     told: BTreeSet<String>,
 }
 
+/// An id of the same length for each request.
+fn id_of(number: usize) -> String {
+    let number = u64::try_from(number).expect("a number");
+    format!("{:016x}", number.wrapping_mul(0x9e37_79b9_7f4a_7c15))
+}
+
 #[derive(Default)]
 struct Kept {
     updates: BTreeSet<String>,
@@ -239,6 +245,7 @@ impl Server {
             // What a server writes anew for each request: a word, or as many as nobody can foresee.
             Some(Some(text)) => {
                 let text = text.replace("{{number}}", &number.to_string());
+                let text = text.replace("{{id}}", &id_of(number));
                 ("200 OK", text.replace("{{words}}", &"word ".repeat(number)))
             }
             Some(None) => {

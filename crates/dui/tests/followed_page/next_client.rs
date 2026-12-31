@@ -23,7 +23,7 @@ export default function Page() {
 const SCRIPT: &str = "/_next/static/chunks/main.js";
 /// What the server makes of it. Every document has its own name.
 const PAGE: &str = "<!doctype html><html lang=\"en\"><head><title>Shop</title>\
-    <script>self.__next_r = 'document-{{number}}';</script></head>\
+    <script>self.__next_r = 'document-{{id}}';</script></head>\
     <body><main><h1>Welcome back</h1><button id=\"count\">Count 0</button><p>Open today</p></main>\
     <script src=\"/_next/static/chunks/main.js\" async></script></body></html>";
 /// The server sends binary messages: a 0, the length of the document's name, the name, and debug

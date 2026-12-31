@@ -587,8 +587,8 @@ fn document_text(output: &Value) -> (Value, ServedInputs) {
 /// Recheck the bounded case in a one-shot worker, keeping the subscription
 /// open on a heartbeat. A failed recheck also requires a fresh opening.
 ///
-/// Some servers write a new id into each document. When the fresh page differs, another one tells
-/// which words belong to the request. No other word may differ.
+/// Some servers write a new id into each document. When the document of the fresh page differs,
+/// another page tells which words belong to the request. No other word may differ.
 fn confirms_replay(
     original: Option<&ReplayObservation>,
     mut rerun: impl FnMut() -> Option<Value>,
@@ -607,12 +607,17 @@ fn confirms_replay(
         })
         .collect::<ServedInputs>();
     let is_same = original.facts == fresh.facts && inputs == fresh.inputs
-        || observe().is_some_and(|again| {
-            let [now, again] = [&fresh, &again].map(|it| observed_text(&it.facts, &it.inputs));
-            let compared = compare(&observed_text(&original.facts, &inputs), &now, &again);
-            compared == Variation::Request.into()
-        });
+        || !documents(&inputs).eq(documents(&fresh.inputs))
+            && observe().is_some_and(|again| {
+                let [now, again] = [&fresh, &again].map(|it| observed_text(&it.facts, &it.inputs));
+                let compared = compare(&observed_text(&original.facts, &inputs), &now, &again);
+                compared == Variation::Request.into()
+            });
     is_same && (of_words.is_empty() || are_as_loaded(&of_words))
+}
+
+fn documents(inputs: &ServedInputs) -> impl Iterator<Item = (&ServedInput, &Option<String>)> {
+    inputs.iter().filter(|(input, _)| input.is_document())
 }
 
 /// All that was observed as one text, to compare it word for word.
@@ -759,8 +764,8 @@ mod replay_tests {
         assert!(!confirms("Count 2"), "the click does something else now");
         assert!(!confirms("Sum 1"));
         // A handler within the document can be all that was edited.
-        let fresh = ["p0a1z7bb", "z8q7w1cc"].map(|id| {
-            let mut page = page(id, "22bb", "Count 1");
+        let fresh = [("p0a1z7bb", "22bb"), ("z8q7w1cc", "33cc")].map(|(id, digest)| {
+            let mut page = page(id, digest, "Count 1");
             page["tree"]["script"] = json!(format!("self.request = '{id}'; add(2)"));
             page
         });
