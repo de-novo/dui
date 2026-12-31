@@ -725,7 +725,7 @@ fn without_a_build_the_screens_come_from_the_page_files() {
     // The server answers any address of a page without getStaticPaths.
     assert_eq!(reason("route:/shop/:id"), None);
     assert_eq!(reason("route:/about"), None);
-    assert_eq!(settings::note(&model), None);
+    assert_eq!(settings::note(&model.diagnostics), None);
 }
 
 #[test]
@@ -734,7 +734,7 @@ fn a_setting_that_can_change_routes_is_named_once() {
     let config = "export default defineConfig({ base: '/docs', i18n: { locales: ['en'] } });";
     write(&project.path().join("astro.config.mjs"), config);
     let model = source_pages::extract(project.path()).expect("model");
-    let note = settings::note(&model).expect("note");
+    let note = settings::note(&model.diagnostics).expect("note");
     assert_eq!(note["reason"], "astro.config.mjs: base, i18n");
 }
 

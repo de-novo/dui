@@ -1,6 +1,7 @@
 //! Which settings of the Astro configuration move or add pages. dui does not run the
 //! configuration, so it names them and does not guess what they do.
 
+use dui_core::source_model::Diagnostic;
 use serde_json::Value;
 use std::path::Path;
 
@@ -41,8 +42,8 @@ pub(super) fn no_pages(root: &Path) -> String {
 }
 
 /// The setting that a map says once at its top, from what was found in the sources.
-pub(crate) fn note(model: &dui_core::source_model::SourceModel) -> Option<Value> {
-    let found = (model.diagnostics.iter()).find(|diagnostic| diagnostic.code == UNREAD)?;
+pub(crate) fn note(diagnostics: &[Diagnostic]) -> Option<Value> {
+    let found = diagnostics.iter().find(|found| found.code == UNREAD)?;
     Some(serde_json::json!({"status": "settings-unread", "reason": found.message}))
 }
 

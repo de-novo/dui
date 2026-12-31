@@ -94,7 +94,7 @@ struct Watcher {
 fn routes_note(routes: Option<&ExecutedRoutes>, model: &SourceModel) -> Option<Value> {
     match routes {
         Some(routes) => routes.note().cloned(),
-        None => crate::astro_map::settings_note(model),
+        None => crate::astro_map::settings_note(&model.diagnostics),
     }
 }
 
