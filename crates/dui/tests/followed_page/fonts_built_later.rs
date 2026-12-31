@@ -2,11 +2,14 @@
 //! `dui map`, so the saved run has no copy of them.
 
 use super::{
-    developer_server::{Card, Server, Viewer, is_current, next},
+    developer_server::{Card, PATIENCE, Server, Viewer, is_current, next},
     echoes::all_questions,
     routes::wait_until,
 };
-use std::{thread, time::Duration};
+use std::{
+    thread,
+    time::{Duration, Instant},
+};
 
 const PAGE: &str = "<!doctype html><html><head><title>Fonts</title><link rel=\"stylesheet\" href=\"/app.css\"></head>\
                     <body><main></main><script type=\"module\" src=\"/main.js\"></script></body></html>";
@@ -56,6 +59,25 @@ fn drawn(viewer: &Viewer, card: &Card) -> (u32, Option<String>) {
     (width.expect("a measured width"), font)
 }
 
+/// The next picture, which is to have the font `name`. The message tells what is there instead.
+fn next_font(viewer: &Viewer, server: &Server, name: &str, last: &Card) -> Card {
+    let started = Instant::now();
+    loop {
+        let card = viewer.card();
+        if is_current(&card) && card.picture != last.picture {
+            return card;
+        }
+        assert!(
+            started.elapsed() < PATIENCE,
+            "no picture with {name}: {card:?} is {:?}, after {last:?}; {} pages were opened, {:?} are there",
+            card.picture.map(|_| drawn(viewer, &card)),
+            server.openings(),
+            server.pages(),
+        );
+        thread::sleep(Duration::from_millis(50));
+    }
+}
+
 #[test]
 fn a_font_that_is_built_after_the_map_is_measured_and_given_to_the_viewers() {
     let server = Server::default();
@@ -75,11 +97,11 @@ fn a_font_that_is_built_after_the_map_is_measured_and_given_to_the_viewers() {
     let saved = viewer.saved_run();
 
     let mut last = (first, without);
-    for content in [REGULAR, &wide_font()] {
+    for (name, content) in [("the font", REGULAR), ("the wide font", &wide_font())] {
         viewer.save_bytes(".next/dev/static/shop.ttf", content);
         server.wait_for_the_open_page();
         server.tell("built");
-        let card = next(&viewer, "the page with its font", &last.0);
+        let card = next_font(&viewer, &server, name, &last.0);
         let (width, font) = drawn(&viewer, &card);
         let font = font.expect("the picture names the font");
         assert!(
@@ -105,6 +127,29 @@ fn such_a_font_is_shown_on_a_page_that_measures_nothing() {
     let script = SCRIPT.replace("Math.round(ruler.getBoundingClientRect().width)", "0");
     assert_ne!(script, SCRIPT);
     assert_eq!(widths_beside_a_new_font(&script), [0, 0]);
+}
+
+/// A save right after a picture comes while the page opens to stay open. What the server says then
+/// reaches nobody.
+#[test]
+fn each_font_that_is_built_while_the_page_opens_to_stay_open_is_shown() {
+    let server = Server::default();
+    let (viewer, first) = held_before_it_listens(&server, SCRIPT);
+    let mut last = (drawn(&viewer, &first).0, first);
+    for (name, content) in [("the font", REGULAR), ("the wide font", &wide_font())] {
+        viewer.save_bytes(FONT_FILE, content);
+        server.tell("built");
+        let is_next = |card: &Card| is_current(card) && card.picture != last.1.picture;
+        let card = until_held(&viewer, &server, name, is_next);
+        let (width, font) = drawn(&viewer, &card);
+        let font = font.expect("the picture names the font");
+        assert!(viewer.asset_bytes(&font) == content, "not {name}: {font}");
+        assert_ne!(width, last.0, "the text has the width of another font");
+        last = (width, card);
+    }
+    server.set_gate(None);
+    assert_at_rest(&server);
+    assert_eq!(viewer.card(), last.1, "the same picture");
 }
 
 const FONT_FILE: &str = ".next/dev/static/shop.ttf";
@@ -153,19 +198,31 @@ fn held_before_it_listens(server: &Server, script: &str) -> (Viewer, Card) {
         (".next/dev/static/app.css", SHEET),
     ];
     let viewer = Viewer::over(server, &files);
-    // The page can be executed more than once before it has a picture.
-    let mut passed = 0;
-    let first = viewer.until("the first picture", |card| {
-        if !is_current(card) && server.arrived() > passed {
+    let first = until_held(&viewer, server, "the first picture", is_current);
+    (viewer, first)
+}
+
+/// The picture that is `wanted`. The page is held where it opens once more to stay open. It can be
+/// executed more than once before it has the picture.
+fn until_held(
+    viewer: &Viewer,
+    server: &Server,
+    what: &str,
+    wanted: impl Fn(&Card) -> bool,
+) -> Card {
+    let mut passed = server.let_through();
+    let card = viewer.until(what, |card| {
+        let is_wanted = wanted(card);
+        if !is_wanted && server.arrived() > passed {
             server.let_one_through();
             passed += 1;
         }
-        is_current(card)
+        is_wanted
     });
     wait_until("the page that stays open waits", || {
         server.arrived() > passed
     });
-    (viewer, first)
+    card
 }
 
 /// dui asks the server for nothing any more, so it opens no further page either.
@@ -192,27 +249,30 @@ fn a_font_that_never_comes_opens_no_further_page() {
 }
 
 /// Each run of the page finds another font than the layout before it, so a measurement never agrees
-/// and takes all the runs that it may. A second one would take as many again.
+/// and takes all the runs that it may. Then the font stays, and one more measurement is the last.
 #[test]
-fn a_font_that_goes_on_changing_opens_no_page_for_ever() {
+fn a_font_that_goes_on_changing_opens_no_page_after_its_last_change() {
     // `MAX_ROUNDS` in `prepare/bridge_report.rs`.
     const ROUNDS: usize = 4;
     // `LayoutBridge::begin_again` gives the page as many once more, as if nothing were known of it.
     const MEASUREMENT: usize = 2 * ROUNDS;
+    // Executed without the size, with it, and once more to stay open.
+    const LAST: usize = 3;
     let server = Server::default();
     let (viewer, _) = held_before_it_listens(&server, SCRIPT);
     let held = server.arrived();
-    // The held page is opened to stay open, and the new font ends that. After the only measurement
-    // comes the second and last opening.
-    // No width may come twice: the size that a run was told would fit by chance and hide a loop.
+    // The held page is opened to stay open, and the new font ends that. After a measurement comes
+    // the next opening, which the last change ends.
+    // No width may come twice: the size that a run was told would fit by chance.
     for (page, eighths) in (held..=held + MEASUREMENT + 1).zip(1..) {
         wait_until("the page runs again", || server.arrived() >= page);
         viewer.save_bytes(FONT_FILE, &wider_font(eighths));
         server.let_one_through();
     }
-    // Another one would come to the gate.
+    server.set_gate(None);
     assert_at_rest(&server);
-    assert_eq!(server.arrived(), held + MEASUREMENT + 1);
+    let runs = server.worker_requests(GATE) - held;
+    assert_eq!(runs, MEASUREMENT + 1 + LAST);
     let last = server.openings() - 1;
     assert_eq!(server.pages(), [last], "one page stays open");
 }
