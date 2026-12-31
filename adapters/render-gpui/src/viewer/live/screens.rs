@@ -151,6 +151,8 @@ impl LiveNotice {
             Self::Partial(reason)
             | Self::Incomplete(reason)
             | Self::Opening(reason)
+            | Self::Checking(reason)
+            | Self::Unchecked(reason)
             | Self::Silent(reason)
             | Self::Old(reason)
             | Self::Preview(reason)
@@ -195,6 +197,8 @@ impl LiveNotice {
             Self::Loading
             | Self::Opening(_)
             | Self::Computing
+            | Self::Checking(_)
+            | Self::Unchecked(_)
             | Self::Silent(_)
             | Self::Old(_)
             | Self::Preview(_)
@@ -661,7 +665,16 @@ mod tests {
         assert_eq!(LiveNotice::with_undrawn(None, &[]), None);
         let silent = LiveNotice::Silent(vec!["a.css was saved".to_owned()]);
         let both = vec!["a.css was saved".to_owned(), undrawn[0].clone()];
-        assert_eq!(over(Some(silent)), Some(LiveNotice::Silent(both)));
+        assert_eq!(over(Some(silent)), Some(LiveNotice::Silent(both.clone())));
+        // These two say that the save shows. Not that the page is whole.
+        let saved = || vec!["a.css was saved".to_owned()];
+        let checking = LiveNotice::Checking(saved());
+        assert_eq!(
+            over(Some(checking)),
+            Some(LiveNotice::Checking(both.clone()))
+        );
+        let unchecked = LiveNotice::Unchecked(saved());
+        assert_eq!(over(Some(unchecked)), Some(LiveNotice::Unchecked(both)));
         assert_eq!(over(Some(LiveNotice::Loading)), Some(LiveNotice::Loading));
 
         let said = LiveCondition::Incomplete(undrawn[0].clone());
