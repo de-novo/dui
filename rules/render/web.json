@@ -30475,14 +30475,14 @@
       "status": "unsupported",
       "reason": "picture-check-failed",
       "detail": "The previous float shape comparisons did not establish a match with Chrome. Recheck line positions beside each float. See #2931.",
-      "mapping": "adapter writes the model value as the CSS shape-margin of the same meaning",
+      "mapping": "dui's picture of the cell's model is compared with Chrome's picture of the cell's reference page",
       "fixture": "adapters/render-web/fixtures/cell-sets/style.wrap.json#style.wrapShapeMargin=length:px",
       "check": "cargo run --locked --release -q -p dui-check --example gpui-pictures -- cells --cell style.wrapShapeMargin=length:px"
     },
     {
       "cell": "style.wrapShapeMargin=length:rem",
       "status": "supported",
-      "mapping": "adapter writes the model value as the CSS shape-margin of the same meaning",
+      "mapping": "dui's picture of the cell's model is compared with Chrome's picture of the cell's reference page",
       "fixture": "adapters/render-web/fixtures/cell-sets/style.wrap.json#style.wrapShapeMargin=length:rem",
       "check": "cargo run --locked --release -q -p dui-check --example gpui-pictures -- cells --cell style.wrapShapeMargin=length:rem"
     },
@@ -30491,7 +30491,7 @@
       "status": "unsupported",
       "reason": "picture-check-failed",
       "detail": "The previous float shape comparisons did not establish a match with Chrome. Recheck line positions beside each float. See #2931.",
-      "mapping": "adapter writes the model value as the CSS shape-margin of the same meaning",
+      "mapping": "dui's picture of the cell's model is compared with Chrome's picture of the cell's reference page",
       "fixture": "adapters/render-web/fixtures/cell-sets/style.wrap.json#style.wrapShapeMargin=length:em",
       "check": "cargo run --locked --release -q -p dui-check --example gpui-pictures -- cells --cell style.wrapShapeMargin=length:em"
     },
@@ -30500,7 +30500,7 @@
       "status": "unsupported",
       "reason": "picture-check-failed",
       "detail": "The previous float shape comparisons did not establish a match with Chrome. Recheck line positions beside each float. See #2931.",
-      "mapping": "adapter writes the model value as the CSS shape-margin of the same meaning",
+      "mapping": "dui's picture of the cell's model is compared with Chrome's picture of the cell's reference page",
       "fixture": "adapters/render-web/fixtures/cell-sets/style.wrap.json#style.wrapShapeMargin=length:ch",
       "check": "cargo run --locked --release -q -p dui-check --example gpui-pictures -- cells --cell style.wrapShapeMargin=length:ch"
     },
@@ -30509,14 +30509,14 @@
       "status": "unsupported",
       "reason": "picture-check-failed",
       "detail": "The previous float shape comparisons did not establish a match with Chrome. Recheck line positions beside each float. See #2931.",
-      "mapping": "adapter writes the model value as the CSS shape-margin of the same meaning",
+      "mapping": "dui's picture of the cell's model is compared with Chrome's picture of the cell's reference page",
       "fixture": "adapters/render-web/fixtures/cell-sets/style.wrap.json#style.wrapShapeMargin=length:ex",
       "check": "cargo run --locked --release -q -p dui-check --example gpui-pictures -- cells --cell style.wrapShapeMargin=length:ex"
     },
     {
       "cell": "style.wrapShapeMargin=length:cap",
       "status": "supported",
-      "mapping": "adapter writes the model value as the CSS shape-margin of the same meaning",
+      "mapping": "dui's picture of the cell's model is compared with Chrome's picture of the cell's reference page",
       "fixture": "adapters/render-web/fixtures/cell-sets/style.wrap.json#style.wrapShapeMargin=length:cap",
       "check": "cargo run --locked --release -q -p dui-check --example gpui-pictures -- cells --cell style.wrapShapeMargin=length:cap"
     },
@@ -30525,14 +30525,14 @@
       "status": "unsupported",
       "reason": "picture-check-failed",
       "detail": "The previous float shape comparisons did not establish a match with Chrome. Recheck line positions beside each float. See #2931.",
-      "mapping": "adapter writes the model value as the CSS shape-margin of the same meaning",
+      "mapping": "dui's picture of the cell's model is compared with Chrome's picture of the cell's reference page",
       "fixture": "adapters/render-web/fixtures/cell-sets/style.wrap.json#style.wrapShapeMargin=length:ic",
       "check": "cargo run --locked --release -q -p dui-check --example gpui-pictures -- cells --cell style.wrapShapeMargin=length:ic"
     },
     {
       "cell": "style.wrapShapeMargin=length:lh",
       "status": "supported",
-      "mapping": "adapter writes the model value as the CSS shape-margin of the same meaning",
+      "mapping": "dui's picture of the cell's model is compared with Chrome's picture of the cell's reference page",
       "fixture": "adapters/render-web/fixtures/cell-sets/style.wrap.json#style.wrapShapeMargin=length:lh",
       "check": "cargo run --locked --release -q -p dui-check --example gpui-pictures -- cells --cell style.wrapShapeMargin=length:lh"
     },
@@ -30541,7 +30541,7 @@
       "status": "unsupported",
       "reason": "picture-check-failed",
       "detail": "The previous float shape comparisons did not establish a match with Chrome. Recheck line positions beside each float. See #2931.",
-      "mapping": "adapter writes the model value as the CSS shape-margin of the same meaning",
+      "mapping": "dui's picture of the cell's model is compared with Chrome's picture of the cell's reference page",
       "fixture": "adapters/render-web/fixtures/cell-sets/style.wrap.json#style.wrapShapeMargin=length:rlh",
       "check": "cargo run --locked --release -q -p dui-check --example gpui-pictures -- cells --cell style.wrapShapeMargin=length:rlh"
     },
@@ -30550,7 +30550,7 @@
       "status": "unsupported",
       "reason": "picture-check-failed",
       "detail": "The previous float shape comparisons did not establish a match with Chrome. Recheck line positions beside each float. See #2931.",
-      "mapping": "adapter writes the model value as the CSS shape-margin of the same meaning",
+      "mapping": "dui's picture of the cell's model is compared with Chrome's picture of the cell's reference page",
       "fixture": "adapters/render-web/fixtures/cell-sets/style.wrap.json#style.wrapShapeMargin=length:rex",
       "check": "cargo run --locked --release -q -p dui-check --example gpui-pictures -- cells --cell style.wrapShapeMargin=length:rex"
     },
@@ -30559,7 +30559,7 @@
       "status": "unsupported",
       "reason": "picture-check-failed",
       "detail": "The previous float shape comparisons did not establish a match with Chrome. Recheck line positions beside each float. See #2931.",
-      "mapping": "adapter writes the model value as the CSS shape-margin of the same meaning",
+      "mapping": "dui's picture of the cell's model is compared with Chrome's picture of the cell's reference page",
       "fixture": "adapters/render-web/fixtures/cell-sets/style.wrap.json#style.wrapShapeMargin=length:rch",
       "check": "cargo run --locked --release -q -p dui-check --example gpui-pictures -- cells --cell style.wrapShapeMargin=length:rch"
     },
@@ -30568,7 +30568,7 @@
       "status": "unsupported",
       "reason": "picture-check-failed",
       "detail": "The previous float shape comparisons did not establish a match with Chrome. Recheck line positions beside each float. See #2931.",
-      "mapping": "adapter writes the model value as the CSS shape-margin of the same meaning",
+      "mapping": "dui's picture of the cell's model is compared with Chrome's picture of the cell's reference page",
       "fixture": "adapters/render-web/fixtures/cell-sets/style.wrap.json#style.wrapShapeMargin=length:rcap",
       "check": "cargo run --locked --release -q -p dui-check --example gpui-pictures -- cells --cell style.wrapShapeMargin=length:rcap"
     },
@@ -30577,7 +30577,7 @@
       "status": "unsupported",
       "reason": "picture-check-failed",
       "detail": "The previous float shape comparisons did not establish a match with Chrome. Recheck line positions beside each float. See #2931.",
-      "mapping": "adapter writes the model value as the CSS shape-margin of the same meaning",
+      "mapping": "dui's picture of the cell's model is compared with Chrome's picture of the cell's reference page",
       "fixture": "adapters/render-web/fixtures/cell-sets/style.wrap.json#style.wrapShapeMargin=length:ric",
       "check": "cargo run --locked --release -q -p dui-check --example gpui-pictures -- cells --cell style.wrapShapeMargin=length:ric"
     },
@@ -30586,7 +30586,7 @@
       "status": "unsupported",
       "reason": "picture-check-failed",
       "detail": "The previous float shape comparisons did not establish a match with Chrome. Recheck line positions beside each float. See #2931.",
-      "mapping": "adapter writes the model value as the CSS shape-margin of the same meaning",
+      "mapping": "dui's picture of the cell's model is compared with Chrome's picture of the cell's reference page",
       "fixture": "adapters/render-web/fixtures/cell-sets/style.wrap.json#style.wrapShapeMargin=length:percent",
       "check": "cargo run --locked --release -q -p dui-check --example gpui-pictures -- cells --cell style.wrapShapeMargin=length:percent"
     },
@@ -30595,7 +30595,7 @@
       "status": "unsupported",
       "reason": "picture-check-failed",
       "detail": "The previous float shape comparisons did not establish a match with Chrome. Recheck line positions beside each float. See #2931.",
-      "mapping": "adapter writes the model value as the CSS shape-margin of the same meaning",
+      "mapping": "dui's picture of the cell's model is compared with Chrome's picture of the cell's reference page",
       "fixture": "adapters/render-web/fixtures/cell-sets/style.wrap.json#style.wrapShapeMargin=length:pt",
       "check": "cargo run --locked --release -q -p dui-check --example gpui-pictures -- cells --cell style.wrapShapeMargin=length:pt"
     },
@@ -30604,7 +30604,7 @@
       "status": "unsupported",
       "reason": "picture-check-failed",
       "detail": "The previous float shape comparisons did not establish a match with Chrome. Recheck line positions beside each float. See #2931.",
-      "mapping": "adapter writes the model value as the CSS shape-margin of the same meaning",
+      "mapping": "dui's picture of the cell's model is compared with Chrome's picture of the cell's reference page",
       "fixture": "adapters/render-web/fixtures/cell-sets/style.wrap.json#style.wrapShapeMargin=length:dp",
       "check": "cargo run --locked --release -q -p dui-check --example gpui-pictures -- cells --cell style.wrapShapeMargin=length:dp"
     },
@@ -30613,7 +30613,7 @@
       "status": "unsupported",
       "reason": "picture-check-failed",
       "detail": "The previous float shape comparisons did not establish a match with Chrome. Recheck line positions beside each float. See #2931.",
-      "mapping": "adapter writes the model value as the CSS shape-margin of the same meaning",
+      "mapping": "dui's picture of the cell's model is compared with Chrome's picture of the cell's reference page",
       "fixture": "adapters/render-web/fixtures/cell-sets/style.wrap.json#style.wrapShapeMargin=length:vw",
       "check": "cargo run --locked --release -q -p dui-check --example gpui-pictures -- cells --cell style.wrapShapeMargin=length:vw"
     },
@@ -30622,7 +30622,7 @@
       "status": "unsupported",
       "reason": "picture-check-failed",
       "detail": "The previous float shape comparisons did not establish a match with Chrome. Recheck line positions beside each float. See #2931.",
-      "mapping": "adapter writes the model value as the CSS shape-margin of the same meaning",
+      "mapping": "dui's picture of the cell's model is compared with Chrome's picture of the cell's reference page",
       "fixture": "adapters/render-web/fixtures/cell-sets/style.wrap.json#style.wrapShapeMargin=length:vh",
       "check": "cargo run --locked --release -q -p dui-check --example gpui-pictures -- cells --cell style.wrapShapeMargin=length:vh"
     },
@@ -30631,7 +30631,7 @@
       "status": "unsupported",
       "reason": "picture-check-failed",
       "detail": "The previous float shape comparisons did not establish a match with Chrome. Recheck line positions beside each float. See #2931.",
-      "mapping": "adapter writes the model value as the CSS shape-margin of the same meaning",
+      "mapping": "dui's picture of the cell's model is compared with Chrome's picture of the cell's reference page",
       "fixture": "adapters/render-web/fixtures/cell-sets/style.wrap.json#style.wrapShapeMargin=length:svw",
       "check": "cargo run --locked --release -q -p dui-check --example gpui-pictures -- cells --cell style.wrapShapeMargin=length:svw"
     },
@@ -30640,7 +30640,7 @@
       "status": "unsupported",
       "reason": "picture-check-failed",
       "detail": "The previous float shape comparisons did not establish a match with Chrome. Recheck line positions beside each float. See #2931.",
-      "mapping": "adapter writes the model value as the CSS shape-margin of the same meaning",
+      "mapping": "dui's picture of the cell's model is compared with Chrome's picture of the cell's reference page",
       "fixture": "adapters/render-web/fixtures/cell-sets/style.wrap.json#style.wrapShapeMargin=length:svh",
       "check": "cargo run --locked --release -q -p dui-check --example gpui-pictures -- cells --cell style.wrapShapeMargin=length:svh"
     },
@@ -30649,7 +30649,7 @@
       "status": "unsupported",
       "reason": "picture-check-failed",
       "detail": "The previous float shape comparisons did not establish a match with Chrome. Recheck line positions beside each float. See #2931.",
-      "mapping": "adapter writes the model value as the CSS shape-margin of the same meaning",
+      "mapping": "dui's picture of the cell's model is compared with Chrome's picture of the cell's reference page",
       "fixture": "adapters/render-web/fixtures/cell-sets/style.wrap.json#style.wrapShapeMargin=length:lvw",
       "check": "cargo run --locked --release -q -p dui-check --example gpui-pictures -- cells --cell style.wrapShapeMargin=length:lvw"
     },
@@ -30658,7 +30658,7 @@
       "status": "unsupported",
       "reason": "picture-check-failed",
       "detail": "The previous float shape comparisons did not establish a match with Chrome. Recheck line positions beside each float. See #2931.",
-      "mapping": "adapter writes the model value as the CSS shape-margin of the same meaning",
+      "mapping": "dui's picture of the cell's model is compared with Chrome's picture of the cell's reference page",
       "fixture": "adapters/render-web/fixtures/cell-sets/style.wrap.json#style.wrapShapeMargin=length:lvh",
       "check": "cargo run --locked --release -q -p dui-check --example gpui-pictures -- cells --cell style.wrapShapeMargin=length:lvh"
     },
@@ -30667,7 +30667,7 @@
       "status": "unsupported",
       "reason": "picture-check-failed",
       "detail": "The previous float shape comparisons did not establish a match with Chrome. Recheck line positions beside each float. See #2931.",
-      "mapping": "adapter writes the model value as the CSS shape-margin of the same meaning",
+      "mapping": "dui's picture of the cell's model is compared with Chrome's picture of the cell's reference page",
       "fixture": "adapters/render-web/fixtures/cell-sets/style.wrap.json#style.wrapShapeMargin=length:dvw",
       "check": "cargo run --locked --release -q -p dui-check --example gpui-pictures -- cells --cell style.wrapShapeMargin=length:dvw"
     },
@@ -30676,7 +30676,7 @@
       "status": "unsupported",
       "reason": "picture-check-failed",
       "detail": "The previous float shape comparisons did not establish a match with Chrome. Recheck line positions beside each float. See #2931.",
-      "mapping": "adapter writes the model value as the CSS shape-margin of the same meaning",
+      "mapping": "dui's picture of the cell's model is compared with Chrome's picture of the cell's reference page",
       "fixture": "adapters/render-web/fixtures/cell-sets/style.wrap.json#style.wrapShapeMargin=length:dvh",
       "check": "cargo run --locked --release -q -p dui-check --example gpui-pictures -- cells --cell style.wrapShapeMargin=length:dvh"
     },
@@ -30685,7 +30685,7 @@
       "status": "unsupported",
       "reason": "picture-check-failed",
       "detail": "The previous float shape comparisons did not establish a match with Chrome. Recheck line positions beside each float. See #2931.",
-      "mapping": "adapter writes the model value as the CSS shape-margin of the same meaning",
+      "mapping": "dui's picture of the cell's model is compared with Chrome's picture of the cell's reference page",
       "fixture": "adapters/render-web/fixtures/cell-sets/style.wrap.json#style.wrapShapeMargin=length:vmin",
       "check": "cargo run --locked --release -q -p dui-check --example gpui-pictures -- cells --cell style.wrapShapeMargin=length:vmin"
     },
@@ -30694,7 +30694,7 @@
       "status": "unsupported",
       "reason": "picture-check-failed",
       "detail": "The previous float shape comparisons did not establish a match with Chrome. Recheck line positions beside each float. See #2931.",
-      "mapping": "adapter writes the model value as the CSS shape-margin of the same meaning",
+      "mapping": "dui's picture of the cell's model is compared with Chrome's picture of the cell's reference page",
       "fixture": "adapters/render-web/fixtures/cell-sets/style.wrap.json#style.wrapShapeMargin=length:vmax",
       "check": "cargo run --locked --release -q -p dui-check --example gpui-pictures -- cells --cell style.wrapShapeMargin=length:vmax"
     },
@@ -30703,7 +30703,7 @@
       "status": "unsupported",
       "reason": "picture-check-failed",
       "detail": "The previous float shape comparisons did not establish a match with Chrome. Recheck line positions beside each float. See #2931.",
-      "mapping": "adapter writes the model value as the CSS shape-margin of the same meaning",
+      "mapping": "dui's picture of the cell's model is compared with Chrome's picture of the cell's reference page",
       "fixture": "adapters/render-web/fixtures/cell-sets/style.wrap.json#style.wrapShapeMargin=length:cqw",
       "check": "cargo run --locked --release -q -p dui-check --example gpui-pictures -- cells --cell style.wrapShapeMargin=length:cqw"
     },
@@ -30712,7 +30712,7 @@
       "status": "unsupported",
       "reason": "picture-check-failed",
       "detail": "The previous float shape comparisons did not establish a match with Chrome. Recheck line positions beside each float. See #2931.",
-      "mapping": "adapter writes the model value as the CSS shape-margin of the same meaning",
+      "mapping": "dui's picture of the cell's model is compared with Chrome's picture of the cell's reference page",
       "fixture": "adapters/render-web/fixtures/cell-sets/style.wrap.json#style.wrapShapeMargin=length:cqh",
       "check": "cargo run --locked --release -q -p dui-check --example gpui-pictures -- cells --cell style.wrapShapeMargin=length:cqh"
     },
@@ -30721,7 +30721,7 @@
       "status": "unsupported",
       "reason": "picture-check-failed",
       "detail": "The previous float shape comparisons did not establish a match with Chrome. Recheck line positions beside each float. See #2931.",
-      "mapping": "adapter writes the model value as the CSS shape-margin of the same meaning",
+      "mapping": "dui's picture of the cell's model is compared with Chrome's picture of the cell's reference page",
       "fixture": "adapters/render-web/fixtures/cell-sets/style.wrap.json#style.wrapShapeMargin=length:cqi",
       "check": "cargo run --locked --release -q -p dui-check --example gpui-pictures -- cells --cell style.wrapShapeMargin=length:cqi"
     },
@@ -30730,7 +30730,7 @@
       "status": "unsupported",
       "reason": "picture-check-failed",
       "detail": "The previous float shape comparisons did not establish a match with Chrome. Recheck line positions beside each float. See #2931.",
-      "mapping": "adapter writes the model value as the CSS shape-margin of the same meaning",
+      "mapping": "dui's picture of the cell's model is compared with Chrome's picture of the cell's reference page",
       "fixture": "adapters/render-web/fixtures/cell-sets/style.wrap.json#style.wrapShapeMargin=length:cqb",
       "check": "cargo run --locked --release -q -p dui-check --example gpui-pictures -- cells --cell style.wrapShapeMargin=length:cqb"
     },
@@ -30739,7 +30739,7 @@
       "status": "unsupported",
       "reason": "picture-check-failed",
       "detail": "The previous float shape comparisons did not establish a match with Chrome. Recheck line positions beside each float. See #2931.",
-      "mapping": "adapter writes the model value as the CSS shape-margin of the same meaning",
+      "mapping": "dui's picture of the cell's model is compared with Chrome's picture of the cell's reference page",
       "fixture": "adapters/render-web/fixtures/cell-sets/style.wrap.json#style.wrapShapeMargin=length:cqmin",
       "check": "cargo run --locked --release -q -p dui-check --example gpui-pictures -- cells --cell style.wrapShapeMargin=length:cqmin"
     },
@@ -30748,14 +30748,14 @@
       "status": "unsupported",
       "reason": "picture-check-failed",
       "detail": "The previous float shape comparisons did not establish a match with Chrome. Recheck line positions beside each float. See #2931.",
-      "mapping": "adapter writes the model value as the CSS shape-margin of the same meaning",
+      "mapping": "dui's picture of the cell's model is compared with Chrome's picture of the cell's reference page",
       "fixture": "adapters/render-web/fixtures/cell-sets/style.wrap.json#style.wrapShapeMargin=length:cqmax",
       "check": "cargo run --locked --release -q -p dui-check --example gpui-pictures -- cells --cell style.wrapShapeMargin=length:cqmax"
     },
     {
       "cell": "style.wrapShapeMargin=length:sp",
       "status": "supported",
-      "mapping": "adapter writes the model value as the CSS shape-margin of the same meaning",
+      "mapping": "dui's picture of the cell's model is compared with Chrome's picture of the cell's reference page",
       "fixture": "adapters/render-web/fixtures/cell-sets/style.wrap.json#style.wrapShapeMargin=length:sp",
       "check": "cargo run --locked --release -q -p dui-check --example gpui-pictures -- cells --cell style.wrapShapeMargin=length:sp"
     },
@@ -30764,7 +30764,7 @@
       "status": "unsupported",
       "reason": "picture-check-failed",
       "detail": "The previous float shape comparisons did not establish a match with Chrome. Recheck line positions beside each float. See #2931.",
-      "mapping": "adapter writes the model value as the CSS shape-margin of the same meaning",
+      "mapping": "dui's picture of the cell's model is compared with Chrome's picture of the cell's reference page",
       "fixture": "adapters/render-web/fixtures/cell-sets/style.wrap.json#style.wrapShapeMargin=clamp",
       "check": "cargo run --locked --release -q -p dui-check --example gpui-pictures -- cells --cell style.wrapShapeMargin=clamp"
     },
@@ -30773,7 +30773,7 @@
       "status": "unsupported",
       "reason": "picture-check-failed",
       "detail": "The previous float shape comparisons did not establish a match with Chrome. Recheck line positions beside each float. See #2931.",
-      "mapping": "adapter writes the model value as the CSS shape-margin of the same meaning",
+      "mapping": "dui's picture of the cell's model is compared with Chrome's picture of the cell's reference page",
       "fixture": "adapters/render-web/fixtures/cell-sets/style.wrap.json#style.wrapShapeMargin=inherit",
       "check": "cargo run --locked --release -q -p dui-check --example gpui-pictures -- cells --cell style.wrapShapeMargin=inherit"
     },
@@ -30782,7 +30782,7 @@
       "status": "unsupported",
       "reason": "picture-check-failed",
       "detail": "The previous float shape comparisons did not establish a match with Chrome. Recheck line positions beside each float. See #2931.",
-      "mapping": "adapter writes the model value as the CSS shape-margin of the same meaning",
+      "mapping": "dui's picture of the cell's model is compared with Chrome's picture of the cell's reference page",
       "fixture": "adapters/render-web/fixtures/cell-sets/style.wrap.json#style.wrapShapeMargin=token",
       "check": "cargo run --locked --release -q -p dui-check --example gpui-pictures -- cells --cell style.wrapShapeMargin=token"
     },
@@ -30790,7 +30790,7 @@
       "cell": "style.wrapShapeMargin=unresolved",
       "status": "unsupported",
       "reason": "placeholder-only",
-      "mapping": "adapter draws an explicit labelled unresolved placeholder",
+      "mapping": "dui's picture of the cell's model is compared with Chrome's picture of the cell's reference page",
       "fixture": "adapters/render-web/fixtures/cell-sets/style.wrap.json#style.wrapShapeMargin=unresolved",
       "check": "cargo run --locked --release -q -p dui-check --example gpui-pictures -- cells --cell style.wrapShapeMargin=unresolved"
     },
@@ -30799,7 +30799,7 @@
       "status": "unsupported",
       "reason": "picture-check-failed",
       "detail": "The previous float shape comparisons did not establish a match with Chrome. Recheck line positions beside each float. See #2931.",
-      "mapping": "adapter writes the model value as the CSS shape-image-threshold of the same meaning",
+      "mapping": "dui's picture of the cell's model is compared with Chrome's picture of the cell's reference page",
       "fixture": "adapters/render-web/fixtures/cell-sets/style.wrap.json#style.wrapShapeImageThreshold=number",
       "check": "cargo run --locked --release -q -p dui-check --example gpui-pictures -- cells --cell style.wrapShapeImageThreshold=number"
     },
@@ -30808,7 +30808,7 @@
       "status": "unsupported",
       "reason": "picture-check-failed",
       "detail": "The previous float shape comparisons did not establish a match with Chrome. Recheck line positions beside each float. See #2931.",
-      "mapping": "adapter writes the model value as the CSS shape-image-threshold of the same meaning",
+      "mapping": "dui's picture of the cell's model is compared with Chrome's picture of the cell's reference page",
       "fixture": "adapters/render-web/fixtures/cell-sets/style.wrap.json#style.wrapShapeImageThreshold=inherit",
       "check": "cargo run --locked --release -q -p dui-check --example gpui-pictures -- cells --cell style.wrapShapeImageThreshold=inherit"
     },
@@ -30817,7 +30817,7 @@
       "status": "unsupported",
       "reason": "picture-check-failed",
       "detail": "The previous float shape comparisons did not establish a match with Chrome. Recheck line positions beside each float. See #2931.",
-      "mapping": "adapter writes the model value as the CSS shape-image-threshold of the same meaning",
+      "mapping": "dui's picture of the cell's model is compared with Chrome's picture of the cell's reference page",
       "fixture": "adapters/render-web/fixtures/cell-sets/style.wrap.json#style.wrapShapeImageThreshold=token",
       "check": "cargo run --locked --release -q -p dui-check --example gpui-pictures -- cells --cell style.wrapShapeImageThreshold=token"
     },
@@ -30825,14 +30825,14 @@
       "cell": "style.wrapShapeImageThreshold=unresolved",
       "status": "unsupported",
       "reason": "placeholder-only",
-      "mapping": "adapter draws an explicit labelled unresolved placeholder",
+      "mapping": "dui's picture of the cell's model is compared with Chrome's picture of the cell's reference page",
       "fixture": "adapters/render-web/fixtures/cell-sets/style.wrap.json#style.wrapShapeImageThreshold=unresolved",
       "check": "cargo run --locked --release -q -p dui-check --example gpui-pictures -- cells --cell style.wrapShapeImageThreshold=unresolved"
     },
     {
       "cell": "style.wrapShape=clipShape",
       "status": "supported",
-      "mapping": "adapter writes the model value as the CSS shape-outside of the same meaning",
+      "mapping": "dui's picture of the cell's model is compared with Chrome's picture of the cell's reference page",
       "fixture": "adapters/render-web/fixtures/cell-sets/style.wrap.json#style.wrapShape=clipShape",
       "check": "cargo run --locked --release -q -p dui-check --example gpui-pictures -- cells --cell style.wrapShape=clipShape"
     },
@@ -30841,7 +30841,7 @@
       "status": "unsupported",
       "reason": "picture-check-failed",
       "detail": "The previous float shape comparisons did not establish a match with Chrome. Recheck line positions beside each float. See #2931.",
-      "mapping": "adapter writes the model value as the CSS shape-outside of the same meaning",
+      "mapping": "dui's picture of the cell's model is compared with Chrome's picture of the cell's reference page",
       "fixture": "adapters/render-web/fixtures/cell-sets/style.wrap.json#style.wrapShape=clipShape:inset",
       "check": "cargo run --locked --release -q -p dui-check --example gpui-pictures -- cells --cell style.wrapShape=clipShape:inset"
     },
@@ -30850,7 +30850,7 @@
       "status": "unsupported",
       "reason": "picture-check-failed",
       "detail": "The previous float shape comparisons did not establish a match with Chrome. Recheck line positions beside each float. See #2931.",
-      "mapping": "adapter writes the model value as the CSS shape-outside of the same meaning",
+      "mapping": "dui's picture of the cell's model is compared with Chrome's picture of the cell's reference page",
       "fixture": "adapters/render-web/fixtures/cell-sets/style.wrap.json#style.wrapShape=clipShape:xywh",
       "check": "cargo run --locked --release -q -p dui-check --example gpui-pictures -- cells --cell style.wrapShape=clipShape:xywh"
     },
@@ -30859,7 +30859,7 @@
       "status": "unsupported",
       "reason": "picture-check-failed",
       "detail": "The previous float shape comparisons did not establish a match with Chrome. Recheck line positions beside each float. See #2931.",
-      "mapping": "adapter writes the model value as the CSS shape-outside of the same meaning",
+      "mapping": "dui's picture of the cell's model is compared with Chrome's picture of the cell's reference page",
       "fixture": "adapters/render-web/fixtures/cell-sets/style.wrap.json#style.wrapShape=clipShape:rect",
       "check": "cargo run --locked --release -q -p dui-check --example gpui-pictures -- cells --cell style.wrapShape=clipShape:rect"
     },
@@ -30868,7 +30868,7 @@
       "status": "unsupported",
       "reason": "picture-check-failed",
       "detail": "The previous float shape comparisons did not establish a match with Chrome. Recheck line positions beside each float. See #2931.",
-      "mapping": "adapter writes the model value as the CSS shape-outside of the same meaning",
+      "mapping": "dui's picture of the cell's model is compared with Chrome's picture of the cell's reference page",
       "fixture": "adapters/render-web/fixtures/cell-sets/style.wrap.json#style.wrapShape=clipShape:circle",
       "check": "cargo run --locked --release -q -p dui-check --example gpui-pictures -- cells --cell style.wrapShape=clipShape:circle"
     },
@@ -30877,7 +30877,7 @@
       "status": "unsupported",
       "reason": "picture-check-failed",
       "detail": "The previous float shape comparisons did not establish a match with Chrome. Recheck line positions beside each float. See #2931.",
-      "mapping": "adapter writes the model value as the CSS shape-outside of the same meaning",
+      "mapping": "dui's picture of the cell's model is compared with Chrome's picture of the cell's reference page",
       "fixture": "adapters/render-web/fixtures/cell-sets/style.wrap.json#style.wrapShape=clipShape:ellipse",
       "check": "cargo run --locked --release -q -p dui-check --example gpui-pictures -- cells --cell style.wrapShape=clipShape:ellipse"
     },
@@ -30886,7 +30886,7 @@
       "status": "unsupported",
       "reason": "picture-check-failed",
       "detail": "The previous float shape comparisons did not establish a match with Chrome. Recheck line positions beside each float. See #2931.",
-      "mapping": "adapter writes the model value as the CSS shape-outside of the same meaning",
+      "mapping": "dui's picture of the cell's model is compared with Chrome's picture of the cell's reference page",
       "fixture": "adapters/render-web/fixtures/cell-sets/style.wrap.json#style.wrapShape=clipShape:polygon",
       "check": "cargo run --locked --release -q -p dui-check --example gpui-pictures -- cells --cell style.wrapShape=clipShape:polygon"
     },
@@ -30895,7 +30895,7 @@
       "status": "unsupported",
       "reason": "picture-check-failed",
       "detail": "The previous float shape comparisons did not establish a match with Chrome. Recheck line positions beside each float. See #2931.",
-      "mapping": "adapter writes the model value as the CSS shape-outside of the same meaning",
+      "mapping": "dui's picture of the cell's model is compared with Chrome's picture of the cell's reference page",
       "fixture": "adapters/render-web/fixtures/cell-sets/style.wrap.json#style.wrapShape=clipShape:box",
       "check": "cargo run --locked --release -q -p dui-check --example gpui-pictures -- cells --cell style.wrapShape=clipShape:box"
     },
@@ -30904,14 +30904,14 @@
       "status": "unsupported",
       "reason": "picture-check-failed",
       "detail": "The previous float shape comparisons did not establish a match with Chrome. Recheck line positions beside each float. See #2931.",
-      "mapping": "adapter writes the model value as the CSS shape-outside of the same meaning",
+      "mapping": "dui's picture of the cell's model is compared with Chrome's picture of the cell's reference page",
       "fixture": "adapters/render-web/fixtures/cell-sets/style.wrap.json#style.wrapShape=image:linearGradient",
       "check": "cargo run --locked --release -q -p dui-check --example gpui-pictures -- cells --cell style.wrapShape=image:linearGradient"
     },
     {
       "cell": "style.wrapShape=image:radialGradient",
       "status": "supported",
-      "mapping": "adapter writes the model value as the CSS shape-outside of the same meaning",
+      "mapping": "dui's picture of the cell's model is compared with Chrome's picture of the cell's reference page",
       "fixture": "adapters/render-web/fixtures/cell-sets/style.wrap.json#style.wrapShape=image:radialGradient",
       "check": "cargo run --locked --release -q -p dui-check --example gpui-pictures -- cells --cell style.wrapShape=image:radialGradient"
     },
@@ -30920,7 +30920,7 @@
       "status": "unsupported",
       "reason": "picture-check-failed",
       "detail": "The previous float shape comparisons did not establish a match with Chrome. Recheck line positions beside each float. See #2931.",
-      "mapping": "adapter writes the model value as the CSS shape-outside of the same meaning",
+      "mapping": "dui's picture of the cell's model is compared with Chrome's picture of the cell's reference page",
       "fixture": "adapters/render-web/fixtures/cell-sets/style.wrap.json#style.wrapShape=image:conicGradient",
       "check": "cargo run --locked --release -q -p dui-check --example gpui-pictures -- cells --cell style.wrapShape=image:conicGradient"
     },
@@ -30929,7 +30929,7 @@
       "status": "unsupported",
       "reason": "picture-check-failed",
       "detail": "The previous float shape comparisons did not establish a match with Chrome. Recheck line positions beside each float. See #2931.",
-      "mapping": "adapter writes the model value as the CSS shape-outside of the same meaning",
+      "mapping": "dui's picture of the cell's model is compared with Chrome's picture of the cell's reference page",
       "fixture": "adapters/render-web/fixtures/cell-sets/style.wrap.json#style.wrapShape=image:url",
       "check": "cargo run --locked --release -q -p dui-check --example gpui-pictures -- cells --cell style.wrapShape=image:url"
     },
@@ -30938,7 +30938,7 @@
       "status": "unsupported",
       "reason": "picture-check-failed",
       "detail": "The previous float shape comparisons did not establish a match with Chrome. Recheck line positions beside each float. See #2931.",
-      "mapping": "adapter writes the model value as the CSS shape-outside of the same meaning",
+      "mapping": "dui's picture of the cell's model is compared with Chrome's picture of the cell's reference page",
       "fixture": "adapters/render-web/fixtures/cell-sets/style.wrap.json#style.wrapShape=none",
       "check": "cargo run --locked --release -q -p dui-check --example gpui-pictures -- cells --cell style.wrapShape=none"
     },
@@ -30947,7 +30947,7 @@
       "status": "unsupported",
       "reason": "picture-check-failed",
       "detail": "The previous float shape comparisons did not establish a match with Chrome. Recheck line positions beside each float. See #2931.",
-      "mapping": "adapter writes the model value as the CSS shape-outside of the same meaning",
+      "mapping": "dui's picture of the cell's model is compared with Chrome's picture of the cell's reference page",
       "fixture": "adapters/render-web/fixtures/cell-sets/style.wrap.json#style.wrapShape=inherit",
       "check": "cargo run --locked --release -q -p dui-check --example gpui-pictures -- cells --cell style.wrapShape=inherit"
     },
@@ -30956,7 +30956,7 @@
       "status": "unsupported",
       "reason": "picture-check-failed",
       "detail": "The previous float shape comparisons did not establish a match with Chrome. Recheck line positions beside each float. See #2931.",
-      "mapping": "adapter writes the model value as the CSS shape-outside of the same meaning",
+      "mapping": "dui's picture of the cell's model is compared with Chrome's picture of the cell's reference page",
       "fixture": "adapters/render-web/fixtures/cell-sets/style.wrap.json#style.wrapShape=token",
       "check": "cargo run --locked --release -q -p dui-check --example gpui-pictures -- cells --cell style.wrapShape=token"
     },
@@ -30964,7 +30964,7 @@
       "cell": "style.wrapShape=unresolved",
       "status": "unsupported",
       "reason": "placeholder-only",
-      "mapping": "adapter draws an explicit labelled unresolved placeholder",
+      "mapping": "dui's picture of the cell's model is compared with Chrome's picture of the cell's reference page",
       "fixture": "adapters/render-web/fixtures/cell-sets/style.wrap.json#style.wrapShape=unresolved",
       "check": "cargo run --locked --release -q -p dui-check --example gpui-pictures -- cells --cell style.wrapShape=unresolved"
     },
