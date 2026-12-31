@@ -1,45 +1,36 @@
-# The models of the pages of two apps with `all:` in a style sheet, before and after.
-R=$PWD; W=$HOME/w; mkdir -p $W $OUT; export npm_config_fund=false npm_config_audit=false NEXT_TELEMETRY_DISABLED=1 ASTRO_TELEMETRY_DISABLED=1 NG_CLI_ANALYTICS=false HUSKY=0; set +e
-OLD=fbe893d82218861c45c8818b3ebc78ba67e37a93; NEW=$(git rev-parse HEAD); cp -R fixtures/large-router $W/lr
-for v in new old; do [ $v = old ] && git fetch -q --depth=1 origin $OLD && git checkout -q -f $OLD; cargo build --release --locked -p dui --bin dui > $OUT/build-$v.log 2>&1; echo "RESULT build $v $? $(git rev-parse HEAD)"; cp target/release/dui $W/dui-$v; done; git checkout -q -f $NEW
-get(){ mkdir -p $W/$1; cd $W/$1; git init -q; git fetch -q --depth=1 $2 $3; git checkout -q -f FETCH_HEAD; }
-pn(){ npx -y pnpm@11.28.11 install --frozen-lockfile --ignore-scripts; }
-one(){ set -e; case $1 in
- next-shadcn-admin) get $1 https://github.com/arhamkhnz/next-shadcn-admin-dashboard.git 9a84df667f3b8f9e9bc5d150555f2fc83d8a5637; npm ci --ignore-scripts; npm run build;;
- shadcn-store) get $1 https://github.com/shadcnstore/shadcn-dashboard-landing-template.git 148234476980e909d85cd857f4e25ad3407c01bc; pn; npx next build;;
- shadcn-admin) get $1 https://github.com/satnaing/shadcn-admin.git e16c87f213a5ba5e45964e9b67c792105ec74d26; pn; npx vite build;;
- shadcn-vue-admin) get $1 https://github.com/Whbbit1999/shadcn-vue-admin.git 8979c8e0b454b72071dde2d5d304e917ac142234; pn; npx vite build;;
- angular-realworld) get $1 https://github.com/realworld-apps/angular-realworld-example-app.git a7a19c511b0b25aab1d929a4c0fe6ba55aaeff5c; git -c submodule.fetchJobs=2 submodule update -q --init --depth 1 realworld; npx -y bun@1.3 install --frozen-lockfile --ignore-scripts; npx ng build;;
- astrowind) get $1 https://github.com/onwidget/astrowind.git 14e1a691f80548dcc36370847b1a02c0d0b12821; npm ci --ignore-scripts; npx astro build;;
- astro-paper) get $1 https://github.com/satnaing/astro-paper.git 217c4e3362aa481951a6e1cc8ebde4a468f1074c; pn; npx astro build;;
- memos) get $1 https://github.com/usememos/memos.git 953676f08144512d293696ce1828a09d568a6a61; cd web; pn; npx vite build;;
- frigate) get $1 https://github.com/blakeblackshear/frigate.git 9e4d0a6ba192bceeb86e49c33c7bd16833b1eb0b; cd web; npm ci --ignore-scripts; npx -y -p node@24 -- node node_modules/.bin/vite build;;
- large-router) cp -R $W/lr $W/$1; cd $W/$1; npm ci --ignore-scripts; npx vite build;;
-esac; }
-P='(^|[{; ])all: *(initial|unset|inherit|revert)'
-for a in astrowind frigate; do
- ( one $a ) > $OUT/app-$a.log 2>&1; c=$?
- find $W/$a -name '*.css' -not -path '*/node_modules/*' \( -path '*/dist/*' -o -path '*/.next/*' -o -path '*/build/*' \) > $W/css; n=$(wc -l < $W/css)
- echo "RESULT $a build $c, built sheets $n, with all: $(tr '\n' '\0' < $W/css | xargs -0 -r grep -lE "$P" | wc -l)"
- tr '\n' '\0' < $W/css | xargs -0 -r grep -oE '[^{}]{0,120}\{[^{}]*' | grep -E "$P" | cut -c1-260 | head -n 6
- # `all:` in a style attribute or in a sheet that a script writes.
- find $W/$a \( -path '*/dist/*' -o -path '*/.next/static/*' -o -path '*/build/*' \) \( -name '*.html' -o -name '*.js' \) -not -path '*/node_modules/*' -print0 | xargs -0 -r grep -oE '.{60}[{;" ]all: *(initial|unset|inherit|revert)[-a-z]*.{20}' | sed "s|$W/||" | cut -c1-260 | head -n 6
-done
-# The models of every page of the apps named here.
-for a in astrowind frigate; do cd $W/$a; [ $a = frigate ] && cd web; $W/dui-new map . > $W/map.json 2> $OUT/map-$a.err; M=$(python3 -I -c 'import json,sys;print(json.load(open(sys.argv[1]))["output"])' $W/map.json)
- python3 -I -c 'import json,sys;m=json.load(open(sys.argv[1]));m=m.get("model",m);print("\n".join(c["id"] for c in m["components"]))' $M/source-model.json > $W/ids; echo "$a pages $(wc -l < $W/ids)"
- while read -r id; do for s in "1440 920" "390 844"; do set -- $s; for v in old new; do timeout 200 $W/dui-$v expand $M/source-model.json --component "$id" --width $1 --height $2 --out $W/$v.json --execute --execute-root dist > $W/$v.txt 2>&1 < /dev/null || echo "not expanded $v $id $1"; done
-  if cmp -s $W/old.json $W/new.json; then echo "same $id $1"; else echo "DIFFERENT $id $1"; python3 -I - $W/old.json $W/new.json <<'J'
-import json,sys
-a,b=(json.load(open(p)) for p in sys.argv[1:]); n=0
-def w(x,y,p):
-    global n
-    if x==y or n>12: return
-    if isinstance(x,dict) and isinstance(y,dict):
-        for k in sorted(set(x)|set(y)): w(x.get(k),y.get(k),p+[k])
-    elif isinstance(x,list) and isinstance(y,list) and len(x)==len(y):
-        for i,(c,d) in enumerate(zip(x,y)): w(c,d,p+[i])
-    else: n+=1; print('  ','/'.join(map(str,p[-8:])),json.dumps(x)[:200],'->',json.dumps(y)[:200])
-w(a,b,[])
+# Two small pages with a covered text in the browser viewer: one that dui draws covered, one that it cannot, before and after.
+export npm_config_fund=false npm_config_audit=false CARGO_PROFILE_DEV_DEBUG=0 DUI_SKIP_CANVAS=1
+R=$PWD; mkdir -p $OUT/logs $OUT/pic; echo "head $(git rev-parse HEAD)"; export CHROME=$(command -v google-chrome); $CHROME --version
+git fetch -q --unshallow origin 2>/dev/null || true; git worktree add -q $HOME/base 06d4fdd16
+command -v trunk || cargo install trunk --version '=0.22.2' --locked > $OUT/logs/trunk.log 2>&1
+for v in base head; do R1=$R; [ $v = base ] && R1=$HOME/base; (cd $R1; npm ci > $OUT/logs/npm-$v.log 2>&1; cargo run --locked -p dui-check -- gpui-web-build --viewer) > $OUT/logs/web-$v.log 2>&1 || { echo "web $v failed"; tail -n 15 $OUT/logs/web-$v.log; }; (cd $R1; cargo build --locked -p dui) > $OUT/logs/dui-$v.log 2>&1; echo "$v $(date +%T)"; done
+P=$HOME/site; mkdir -p $P; cat > $P/page.css <<'C'
+body{font:16px/1.6 sans-serif;margin:0;padding:24px;background:#faf9f5;color:#222}h1{font-size:22px}.note{background:#fff;border:1px solid #ddd;border-radius:8px;padding:16px;margin:16px 0;max-width:620px}.cover{filter:blur(7px)}.tag{background:#e6e4dc;border-radius:6px;padding:1px 6px}input{font:inherit}
+C
+H='<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><link rel="stylesheet" href="page.css"><title>'
+echo "$H Notes</title></head><body><h1>Notes</h1><p><a href=\"account.html\">Account</a></p><div class=note>Water the plants on the balcony</div><div class=note><div class=cover>The gift is a red bicycle, hidden behind the shelf. <span class=tag>#secret</span></div></div></body></html>" > $P/index.html
+echo "$H Account</title></head><body><h1>Account</h1><p><a href=\"index.html\">Notes</a></p><div class=note>Your plan ends in March</div><div class=note><div class=cover>Recovery word: marigold <input value=\"17 harbour lane\"></div></div></body></html>" > $P/account.html
+cat > $HOME/look.mjs <<'J'
+import {spawn} from 'node:child_process';import fs from 'node:fs';import os from 'node:os';
+const [,,out,viewer,tag]=process.argv,sleep=ms=>new Promise(r=>setTimeout(r,ms));fs.mkdirSync(out+'/film-'+tag,{recursive:true});
+const dir=fs.mkdtempSync(os.tmpdir()+'/look-'),b=spawn(process.env.CHROME,['--headless=new','--remote-debugging-port=0',`--user-data-dir=${dir}`,'--no-sandbox','--enable-unsafe-swiftshader','--use-angle=swiftshader','--hide-scrollbars','about:blank'],{stdio:['ignore','ignore','pipe']});
+const ws=await new Promise(ok=>{let t='';b.stderr.on('data',d=>{t+=d;const m=t.match(/ws:\S+/);if(m)ok(m[0])})}),sock=new WebSocket(ws);await new Promise(r=>sock.onopen=r);let id=0;const wait=new Map();
+sock.onmessage=e=>{const m=JSON.parse(e.data);if(m.id){wait.get(m.id)?.(m);wait.delete(m.id)}};process.on('exit',()=>b.kill());
+const call=(method,params={},sessionId)=>new Promise((ok,no)=>{wait.set(++id,m=>m.error?no(Error(method+m.error.message)):ok(m.result));sock.send(JSON.stringify({id,method,params,sessionId}))});
+let v;const shot=async name=>fs.writeFileSync(`${out}/${name}.png`,Buffer.from((await call('Page.captureScreenshot',{format:'png'},v)).data,'base64'));
+const state=async()=>JSON.parse((await call('Runtime.evaluate',{expression:"document.documentElement?.dataset.duiGpui||'{}'"},v)).result.value??'{}');
+for(const [w,h] of [[1440,920],[390,844]]){const {targetId}=await call('Target.createTarget',{url:'about:blank'});({sessionId:v}=await call('Target.attachToTarget',{targetId,flatten:true}));await call('Page.enable',{},v);await call('Emulation.setDeviceMetricsOverride',{width:w,height:h,deviceScaleFactor:1,mobile:false},v);await call('Page.navigate',{url:viewer},v);
+ let f=0,s={};for(let i=0;i<120;i++){s=await state();if(s.ready&&s.mapPlaces?.length)break;await sleep(500)}
+ console.log(tag,w,'ready',s.ready,'places',JSON.stringify(s.mapPlaces)?.slice(0,900));
+ const film=async n=>{for(let i=0;i<n;i++){if(w===1440)await shot(`film-${tag}/${String(f++).padStart(3,'0')}`);await sleep(120)}};await film(8);await sleep(4000);await shot(`${tag}-map-${w}`);
+ for(const [i,p] of (await state()).mapPlaces?.entries()??[]){const q=(await state()).mapPlaces?.find(x=>x.screen===p.screen)?.bounds;if(!q)continue;const x=q[0]+q[2]/2,y=q[1]+Math.min(q[3]/2,200);if(!(x>0&&x<w&&y>40&&y<h)){console.log(tag,w,'outside',p.screen,JSON.stringify(q));continue}
+  for(const type of ['mousePressed','mouseReleased'])await call('Input.dispatchMouseEvent',{type,x,y,button:'left',clickCount:1},v);await film(14);await sleep(3000);await shot(`${tag}-${i}-${w}`);console.log(tag,w,i,p.screen,JSON.stringify((await state()).live??null).slice(0,600))}
+ await call('Target.closeTarget',{targetId})}
+process.exit();
 J
-  fi; done; done < $W/ids; done
+set +e; export HOME=$HOME/duihome; mkdir -p $HOME; H0=${HOME%/duihome}; I=0
+for v in base head; do R1=$R; [ $v = base ] && R1=$H0/base; Q=$R1/target/debug/dui; T=$((5970+I)); I=$((I+1)); (cd $P; $Q map . > $OUT/logs/map-$v.json 2> $OUT/logs/map-$v.err); echo "map $v $?"; run=$(python3 -I -c 'import json,sys;print(json.load(open(sys.argv[1]))["output"])' $OUT/logs/map-$v.json)
+(cd $P; DUI_GPUI_WEB_DIR=$R1/adapters/render-gpui/target/web exec $Q serve "$run" --port $T) > $OUT/logs/serve-$v.log 2>&1 < /dev/null & V=$!
+curl -s -o /dev/null --retry 40 --retry-connrefused --retry-delay 1 http://127.0.0.1:$T/; timeout 400 node $H0/look.mjs $OUT/pic "http://127.0.0.1:$T/?reports=all" $v; case "$(tr '\0' ' ' < /proc/$V/cmdline)" in *serve*) kill -TERM $V;; esac; tail -n 3 $OUT/logs/serve-$v.log; done
+command -v ffmpeg >/dev/null || sudo apt-get install -y -q ffmpeg > $OUT/logs/ff.log 2>&1
+for v in base head; do ffmpeg -loglevel error -y -framerate 6 -i $OUT/pic/film-$v/%03d.png -vf "scale=960:-1:flags=lanczos,split[a][b];[a]palettegen[p];[b][p]paletteuse" $OUT/pic/film-$v.gif; ffmpeg -loglevel error -y -framerate 6 -i $OUT/pic/film-$v/%03d.png -pix_fmt yuv420p $OUT/pic/film-$v.mp4; rm -rf $OUT/pic/film-$v; done; ls -la $OUT/pic; true
