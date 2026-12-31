@@ -168,7 +168,7 @@ fn the_first_frame_shows_the_map_before_anything_is_read() {
 fn blurred(border: &str) -> Vec<String> {
     let mut desk = Desk::open();
     let mut page = model("secret");
-    let from = json!({"location": page["components"][0]["location"], "text": "", "syntax": "css"});
+    let from = json!({"location": page["components"][0]["location"], "text": "style", "syntax": "stylesheet"});
     let says =
         |property: &str, value: Value| json!({"property": property, "value": value, "from": from});
     let mut style = vec![says(
@@ -190,7 +190,9 @@ fn blurred(border: &str) -> Vec<String> {
     fs::write(file, page.to_string()).expect("model");
     desk.settle();
     desk.frame();
-    desk.frame()
+    let words = desk.frame();
+    assert_eq!(count(&words, "Unrenderable"), 0, "{words:?}");
+    words
 }
 
 #[test]
