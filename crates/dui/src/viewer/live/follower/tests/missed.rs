@@ -167,7 +167,7 @@ fn a_cancelled_stop_cannot_claim_the_next_pages_check() {
         Arc::new(Checked {
             words: state.turns.asked().expect("pending check"),
             saves: state.save_count,
-            inputs: ServedInputs::new(),
+            inputs: Default::default(),
         })
     };
     let cancelled = AtomicBool::new(true);

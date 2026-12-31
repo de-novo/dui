@@ -104,7 +104,7 @@ impl SameEnd {
             Arc::new(super::rest::Checked {
                 words,
                 saves,
-                inputs: now.clone(),
+                inputs: now.checked,
             })
         });
         if !super::rest::before_stop(inner, cancel, pending.as_ref()) {
@@ -124,7 +124,15 @@ impl SameEnd {
             state.screens.set_condition(screen, failed, revision);
         });
         let missing = self.missing.as_ref();
-        wait(inner, screen, now, before.files, missing, heard, cancel);
+        wait(
+            inner,
+            screen,
+            now.stable,
+            before.files,
+            missing,
+            heard,
+            cancel,
+        );
         drop(pending);
         say(inner, screen, Condition::Loading, cancel);
         inner.change(cancel, LiveState::server_spoke);

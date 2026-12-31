@@ -3,10 +3,10 @@
 use super::{Cancel, Inner, LiveState, Openness, Outcome, ended, kept::Job, page};
 use crate::{
     served_changes::{Recorded, ServedAnswers, ServedChanges},
-    served_inputs::{ServedInputs, confirmed},
+    served_inputs::{ServedInput, ServedInputs, confirmed},
 };
 use std::{
-    collections::BTreeMap,
+    collections::{BTreeMap, BTreeSet},
     sync::{
         Arc, MutexGuard, Weak,
         atomic::{AtomicBool, Ordering},
@@ -135,7 +135,7 @@ fn pause_after(last: Duration, found_news: bool) -> Duration {
 pub(super) struct Checked {
     pub(super) words: u64,
     pub(super) saves: u64,
-    pub(super) inputs: ServedInputs,
+    pub(super) inputs: BTreeSet<ServedInput>,
 }
 
 /// The single background reader can already hold a copy of the page's inputs.
@@ -199,7 +199,7 @@ fn recorded(state: &LiveState, words: u64) -> Option<Recorded> {
             && (confirming
                 || checked
                     .as_ref()
-                    .is_some_and(|last| last.inputs.contains_key(input)))
+                    .is_some_and(|last| last.inputs.contains(input)))
     }))
 }
 
@@ -792,7 +792,7 @@ mod tests {
         let pending = Arc::new(Checked {
             words: state.turns.asked().expect("page settled"),
             saves: state.save_count,
-            inputs: document.clone(),
+            inputs: document.keys().cloned().collect(),
         });
         assert_eq!(pending.words, selected + 1);
         state.page_ended();
@@ -820,6 +820,70 @@ mod tests {
         assert_eq!(after, all);
     }
 
+    #[test]
+    fn the_latest_look_skips_only_documents_checked_by_the_stopping_page() {
+        let mut state = at_rest();
+        let document = |id: &str| {
+            ServedFacts::of(&json!({"served": {"inputs": [
+                {"url": "/shown", "destination": "document", "sha256": id}
+            ]}}))
+            .inputs
+        };
+        let loaded = document("first");
+        let key = loaded.keys().next().expect("document");
+        state.screens.finish(
+            "shown",
+            Outcome {
+                picture: Err(BROKEN.to_owned()),
+                inputs: loaded.clone(),
+                refused: Vec::new(),
+                failed: Vec::new(),
+                document: None,
+                began: Instant::now(),
+                kept: None,
+            },
+            1,
+        );
+        state.turns.ask();
+        let selected = due(&state, Instant::now()).expect("ordinary look");
+        state.turns.begin_look();
+        state.page_settled(true);
+        state.page_ended();
+        let words = state.turns.asked().expect("page settled");
+        assert_eq!(words, selected + 1);
+        assert!(recorded(&state, selected).is_none());
+
+        let check = |answers: Vec<ServedInputs>| {
+            let mut answers = answers.into_iter();
+            super::super::missed::same(&loaded, |_| answers.next().expect("answer"))
+        };
+        assert!(check(vec![document("second"), document("second")]).is_none());
+        for (answers, retry) in [
+            (vec![ServedInputs::new()], true),
+            (vec![document("second"), ServedInputs::new()], true),
+            (vec![document("second"), document("third")], false),
+        ] {
+            let now = check(answers).expect("no stable change");
+            assert!(now.stable.is_empty(), "no stable digest");
+            let pending = Arc::new(Checked {
+                words,
+                saves: state.save_count,
+                inputs: now.checked,
+            });
+            state.looks.checked(Some(&pending));
+            state
+                .screens
+                .set_condition("shown", Condition::Failed(BROKEN.to_owned()), 2);
+            state.turns.begin_look();
+            let latest = recorded(&state, words).expect("latest look");
+            assert_eq!(
+                latest.contains_key(key),
+                retry,
+                "latest look retried a twice-answered document"
+            );
+        }
+    }
+
     fn checked_page(state: &mut LiveState) -> Arc<Checked> {
         let inputs = inputs("/shown.js", Some("1"));
         let outcome = Outcome {
@@ -835,7 +899,7 @@ mod tests {
         Arc::new(Checked {
             words: state.turns.asked().expect("unread word"),
             saves: state.save_count,
-            inputs,
+            inputs: inputs.into_keys().collect(),
         })
     }
 
@@ -870,11 +934,11 @@ mod tests {
         let pending = Arc::new(Checked {
             words: retained.words,
             saves: state.save_count,
-            inputs: checked,
+            inputs: checked.into_keys().collect(),
         });
         state.looks.checked(Some(&pending));
         let asked = recorded(&state, pending.words).expect("pending look");
-        assert!(retained.inputs.keys().all(|key| asked.contains_key(key)));
+        assert!(retained.inputs.iter().all(|key| asked.contains_key(key)));
         assert!(shared.keys().all(|key| asked.contains_key(key)));
         assert!(asked.keys().any(|key| key.url == "/unchecked.js"));
         assert!(!asked.keys().any(|key| key.url == "/failed.js"));
