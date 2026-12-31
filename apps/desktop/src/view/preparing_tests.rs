@@ -164,6 +164,44 @@ fn the_first_frame_shows_the_map_before_anything_is_read() {
     desk.change(|view| assert_eq!(view.model_cards.len(), 3));
 }
 
+/// The words over the cards of a run whose pages are blurred, with a border around the text.
+fn blurred(border: &str) -> Vec<String> {
+    let mut desk = Desk::open();
+    let mut page = model("secret");
+    let from = json!({"location": page["components"][0]["location"], "text": "", "syntax": "css"});
+    let says =
+        |property: &str, value: Value| json!({"property": property, "value": value, "from": from});
+    let mut style = vec![says(
+        "filter",
+        json!({"kind": "filters", "operations": [
+            {"kind": "blur", "radius": {"kind": "length", "value": 7, "unit": "px"}}
+        ]}),
+    )];
+    for side in ["Top", "Right", "Bottom", "Left"] {
+        let width = json!({"kind": "length", "value": 2, "unit": "px"});
+        let line = json!({"kind": "keyword", "value": border});
+        style.push(says(&format!("border{side}Width"), width));
+        style.push(says(&format!("border{side}Style"), line));
+    }
+    for component in page["components"].as_array_mut().expect("components") {
+        component["root"]["style"] = json!(style);
+    }
+    let file = desk.home.path().join("expanded-model.json");
+    fs::write(file, page.to_string()).expect("model");
+    desk.settle();
+    desk.frame();
+    desk.frame()
+}
+
+#[test]
+fn a_card_says_that_a_blur_over_its_text_is_not_drawn() {
+    // #3310: a card never shows in silence what the page hides.
+    let title = "Incomplete: not all is drawn";
+    assert_eq!(count(&blurred("solid"), title), 0);
+    let words = blurred("dotted");
+    assert!(count(&words, title) >= 1, "{words:?}");
+}
+
 #[test]
 fn a_card_whose_turn_has_not_come_says_that_it_waits() {
     let mut desk = Desk::open();
