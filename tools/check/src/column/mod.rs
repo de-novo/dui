@@ -279,15 +279,10 @@ fn derive<'a>(cell: &'a str, web: &Value, proofs: &Proofs) -> Result<Row<'a>> {
     if web["status"] != "supported" {
         return Ok(match web["reason"].as_str().unwrap_or_default() {
             NO_PROOF => from_host(cell, proofs),
-            "not-implemented" => unsupported(
-                cell,
-                NO_PROOF,
-                "the web renderer does not draw this value yet, so Chrome gives no picture to compare",
-            ),
             "assertion-failed" => unsupported(
                 cell,
                 NO_PROOF,
-                "the web renderer's picture of this value differs from Chrome's own drawing, so Chrome's picture of the model proves nothing",
+                "the reference page's picture of this value differs from Chrome's own drawing, so Chrome's picture of the model proves nothing",
             ),
             "placeholder-only" => unsupported(cell, "placeholder-only", UNRESOLVED),
             // A host picture must not hide a picture that differs from Chrome's.
