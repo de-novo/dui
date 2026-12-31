@@ -46,6 +46,8 @@ pub(super) struct Found {
     pub(super) missing: Option<MissingPage>,
     /// It ended because the server has the real page or something new.
     pub(super) is_answered: bool,
+    /// Nobody answered when the server was asked for it.
+    pub(super) was_closed: bool,
 }
 
 /// Only the latest prepared result is retained. A later update that makes no
