@@ -494,7 +494,7 @@ jobs:
           RESULTS: ${{ needs.render-web-filter.result }} ${{ needs.render-web-filter.outputs.run }} ${{ needs.render-web-fixtures.result }}
         run: |
           echo "$RESULTS"
-          test "$RESULTS" = "success true success success" || test "$RESULTS" = "success false skipped skipped"
+          test "$RESULTS" = "success true success" || test "$RESULTS" = "success false skipped"
   # Compares what dui itself draws for every cell with its reference page in Chrome. This check
   # writes the verdicts of `rules/render/web.json`: it fails when a picture and its verdict
   # disagree, and when it does not see one of the deliberately wrong pictures of its own.
