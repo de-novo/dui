@@ -211,6 +211,8 @@ fn a_strip_kept_free_for_a_bar_has_no_track() {
         scroller.style = vec![
             declaration(P::Width, px(200.0)),
             declaration(P::Height, px(100.0)),
+            // Both edges are only proven where no horizontal bar can come.
+            declaration(P::OverflowX, keyword("hidden")),
         ];
         let more = style
             .iter()
