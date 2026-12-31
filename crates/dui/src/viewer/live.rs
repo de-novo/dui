@@ -2,6 +2,7 @@
 //! in dui's runtime; the other screens that a change reaches are loaded afresh, one after another.
 
 mod asking;
+mod dev_elements;
 mod follower;
 mod kept;
 mod map;

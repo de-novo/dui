@@ -51,6 +51,8 @@ pub struct Server {
     /// The updates that it keeps for the open pages. It drops them when anybody asks for a
     /// document, which has all of them already, and answers for a dropped one with an empty text.
     kept: Arc<Mutex<Kept>>,
+    /// The `Date` of its answers, which it writes for `{{date}}` as well.
+    pub date: Arc<Mutex<Option<String>>>,
 }
 
 #[derive(Default)]
@@ -203,10 +205,14 @@ impl Server {
                 self.give(&update, Some(String::new()));
             }
         }
+        let date = self.date.lock().expect("date").clone();
+        let head = date.as_ref().map(|date| format!("date: {date}\r\n"));
+        let head = head.unwrap_or_default();
         let (status, text) = match file {
             // What a server writes anew for each request: a word, or as many as nobody can foresee.
             Some(Some(text)) => {
                 let text = text.replace("{{number}}", &number.to_string());
+                let text = text.replace("{{date}}", &date.unwrap_or_default());
                 ("200 OK", text.replace("{{words}}", &"word ".repeat(number)))
             }
             Some(None) => {
@@ -231,7 +237,7 @@ impl Server {
         };
         let length = text.len();
         let answer = format!(
-            "HTTP/1.1 {status}\r\ncontent-type: {kind}\r\ncontent-length: {length}\r\nconnection: close\r\n\r\n{text}"
+            "HTTP/1.1 {status}\r\ncontent-type: {kind}\r\n{head}content-length: {length}\r\nconnection: close\r\n\r\n{text}"
         );
         stream.write_all(answer.as_bytes()).unwrap_or_default();
         if is_gated {
@@ -660,19 +666,34 @@ impl Viewer {
 
     /// The text that the viewer answers at `path`.
     fn file_at(&self, path: &str) -> String {
+        String::from_utf8(self.bytes_at(path)).expect("a text")
+    }
+
+    fn bytes_at(&self, path: &str) -> Vec<u8> {
         let mut stream = TcpStream::connect(&self.address).expect("viewer");
         let host = &self.address;
         let request = format!("GET {path} HTTP/1.1\r\nHost: {host}\r\nConnection: close\r\n\r\n");
         stream.write_all(request.as_bytes()).expect("request");
-        let mut answer = String::new();
-        stream.read_to_string(&mut answer).expect("answer");
-        let (_, body) = answer.split_once("\r\n\r\n").expect("body");
-        body.to_owned()
+        let mut answer = Vec::new();
+        stream.read_to_end(&mut answer).expect("answer");
+        let head = answer.windows(4).position(|end| end == b"\r\n\r\n");
+        answer.split_off(head.expect("body") + 4)
     }
 
     /// A file that the viewer keeps for the pictures of the run.
     pub fn asset(&self, name: &str) -> String {
-        self.file_at(&format!("/archive/{}/{name}", self.run))
+        String::from_utf8(self.asset_bytes(name)).expect("a text")
+    }
+
+    pub fn asset_bytes(&self, name: &str) -> Vec<u8> {
+        self.bytes_at(&format!("/archive/{}/{name}", self.run))
+    }
+
+    /// The names of the files in the folder of the saved run.
+    pub fn saved_run(&self) -> BTreeSet<String> {
+        let files = fs::read_dir(&self.folder).expect("the run");
+        let names = files.map(|file| file.expect("a file").file_name());
+        names.filter_map(|name| name.into_string().ok()).collect()
     }
 
     /// Where dui puts its temporary files.
@@ -711,8 +732,13 @@ impl Viewer {
 
     /// Saves a file of the project, which the server does not hear of.
     pub fn save_file(&self, name: &str, text: &str) {
+        self.save_bytes(name, text.as_bytes());
+    }
+
+    pub fn save_bytes(&self, name: &str, content: &[u8]) {
         let file = self.directory.path().join("project").join(name);
-        fs::write(file, text).expect("source");
+        fs::create_dir_all(file.parent().expect("folder")).expect("project");
+        fs::write(file, content).expect("source");
     }
 
     /// A file of the project.

@@ -6,6 +6,7 @@ mod custom;
 mod frames;
 mod popover;
 mod shadow;
+mod style_digits;
 
 const PAGE: &str = r#"<!doctype html><html lang="en"><head><title>T</title></head><body><div id="root"></div></body></html>"#;
 const NOTHING: u32 = u32::MAX;
@@ -1845,6 +1846,161 @@ fn nothing_is_selected_until_the_page_selects_it() {
     let node = Value::Object(query("p"));
     let error = call(selection, "collapse", &[node]).expect_err("not built");
     assert_eq!(error, "the Rust DOM has no Selection.collapse to a node");
+}
+
+fn selected() -> (Value, Value, Value, Value) {
+    let of = id(call(DOCUMENT, "getSelection", &[]));
+    let own = |name| get(of, name);
+    (
+        own("anchorNode"),
+        own("anchorOffset"),
+        own("focusOffset"),
+        own("rangeCount"),
+    )
+}
+fn put_caret(node: &Value, from: f64, to: f64) -> Answer {
+    let of = id(call(DOCUMENT, "getSelection", &[]));
+    call(
+        of,
+        "setBaseAndExtent",
+        &[node.clone(), from.into(), node.clone(), to.into()],
+    )
+}
+#[test]
+fn a_page_selects_the_contents_of_a_node() {
+    start("<!DOCTYPE html><p>one <b>two</b><!--three--></p><i></i>");
+    let range = || id(call(DOCUMENT, "createRange", &[]));
+    let whole = |range, node| call(range, "selectNodeContents", &[Value::Object(node)]);
+    let (selection, copied) = (id(call(DOCUMENT, "getSelection", &[])), range());
+    assert_eq!(whole(copied, query("p")), Ok(Value::Undefined));
+    assert_eq!(
+        get(copied, "commonAncestorContainer"),
+        Value::Object(query("p"))
+    );
+    assert_eq!(call(copied, "toString", &[]), Ok("one two".into()));
+    let add = |range| call(selection, "addRange", &[Value::Object(range)]);
+    let remove = |range| call(selection, "removeRange", &[Value::Object(range)]);
+    // Only a range in the document is selected, and only the first one.
+    let loose = range();
+    whole(loose, id(call(DOCUMENT, "createElement", &["p".into()]))).expect("a loose node");
+    add(loose).expect("ignored");
+    assert_eq!(get(selection, "rangeCount"), Value::Number(0.0));
+    add(copied).expect("selected");
+    whole(loose, query("i")).expect("another node");
+    add(loose).expect("ignored");
+    let first = call(selection, "getRangeAt", &[0.0.into()]);
+    assert_eq!(first, Ok(Value::Object(copied)));
+    // A browser gives the text as it is shown, not as it is written.
+    let error = call(selection, "toString", &[]).expect_err("not built");
+    assert!(
+        error.contains("Selection.toString of a selected range"),
+        "{error}"
+    );
+    assert_eq!(get(selection, "type"), "Range".into());
+    assert_eq!(left(&[], &[copied, loose]), [copied]);
+    let error = call(selection, "deleteFromDocument", &[]).expect_err("not built");
+    assert!(
+        error.contains("deleteFromDocument of a selected range"),
+        "{error}"
+    );
+    remove(copied).expect("not selected any more");
+    assert_eq!(get(selection, "type"), "None".into());
+    assert!(remove(copied).is_err_and(|e| e.starts_with("NotFoundError: ")));
+    let doctype = get(DOCUMENT, "doctype").object().expect("doctype");
+    assert!(whole(copied, doctype).is_err_and(|e| e.starts_with("InvalidNodeTypeError: ")));
+}
+#[test]
+fn an_editor_puts_its_caret_in_one_node() {
+    start("<p>😀text</p><i></i>");
+    let text = get(query("p"), "firstChild");
+    let selection = id(call(DOCUMENT, "getSelection", &[]));
+    put_caret(&text, 5.0, 3.0).expect("backwards");
+    assert_eq!(
+        selected(),
+        (text.clone(), 5.0.into(), 3.0.into(), 1.0.into())
+    );
+    assert_eq!(get(selection, "isCollapsed"), false.into());
+    put_caret(&text, 6.0, 6.0).expect("a caret at the end");
+    assert_eq!(get(selection, "isCollapsed"), true.into());
+    assert_eq!(call(selection, "toString", &[]), Ok("".into()));
+    assert!(put_caret(&text, 7.0, 7.0).is_err_and(|e| e.starts_with("IndexSizeError: ")));
+    let across = [
+        text.clone(),
+        0.0.into(),
+        Value::Object(query("i")),
+        0.0.into(),
+    ];
+    let error = call(selection, "setBaseAndExtent", &across).expect_err("not built");
+    assert!(error.contains("across different nodes"), "{error}");
+    assert_eq!(selected().1, 6.0.into());
+    call(selection, "removeAllRanges", &[]).expect("nothing is selected");
+    assert_eq!(
+        selected(),
+        (Value::Null, 0.0.into(), 0.0.into(), 0.0.into())
+    );
+    let loose = call(DOCUMENT, "createTextNode", &["x".into()]).expect("a text");
+    put_caret(&loose, 0.0, 0.0).expect("ignored");
+    assert_eq!(selected().0, Value::Null);
+}
+#[test]
+fn the_page_hears_of_a_new_selection_once() {
+    start("<p>text</p>");
+    let text = get(query("p"), "firstChild");
+    let selection = id(call(DOCUMENT, "getSelection", &[]));
+    listen(DOCUMENT, "selectionchange", 1, Value::Undefined);
+    listen(WINDOW, "selectionchange", 2, Value::Undefined);
+    call(selection, "removeAllRanges", &[]).expect("nothing was selected");
+    assert_eq!(calls(), "");
+    put_caret(&text, 1.0, 1.0).expect("a caret");
+    put_caret(&text, 2.0, 2.0).expect("another place");
+    assert_eq!(calls(), "queue:0");
+    window::run(0).expect("a task");
+    assert_eq!(calls(), "1:selectionchange");
+    let range = call(selection, "getRangeAt", &[0.0.into()]).expect("a range");
+    let range = range.object().expect("a range");
+    call(range, "selectNodeContents", std::slice::from_ref(&text)).expect("the range moves");
+    call(selection, "removeAllRanges", &[]).expect("nothing is selected");
+    assert_eq!(calls(), "queue:1");
+}
+#[test]
+fn a_caret_follows_what_the_page_changes() {
+    start("<p>abcdef</p><i></i>");
+    let (text, body) = (get(query("p"), "firstChild"), get(DOCUMENT, "body"));
+    let of = |value: &Value| value.object().expect("a node");
+    let edit = |from: f64, count: f64, new: &str| {
+        call(
+            of(&text),
+            "replaceData",
+            &[from.into(), count.into(), new.into()],
+        )
+        .expect("an edit");
+        selected()
+    };
+    put_caret(&text, 2.0, 4.0).expect("a range");
+    let at = |node: &Value, from: f64, to: f64| (node.clone(), from.into(), to.into(), 1.0.into());
+    assert_eq!(edit(0.0, 1.0, "xyz"), at(&text, 4.0, 6.0));
+    assert_eq!(edit(5.0, 2.0, ""), at(&text, 4.0, 5.0));
+    assert_eq!(edit(5.0, 0.0, "!"), at(&text, 4.0, 5.0));
+    set(of(&text), "data", "new".into());
+    assert_eq!(selected(), at(&text, 0.0, 0.0));
+    // A node goes before the caret, the text goes away and then its place.
+    put_caret(&body, 1.0, 2.0).expect("around the second child");
+    let new = call(DOCUMENT, "createElement", &["b".into()]).expect("element");
+    let first = Value::Object(query("p"));
+    call(of(&body), "insertBefore", &[new, first]).expect("before");
+    assert_eq!(selected(), at(&body, 2.0, 3.0));
+    call(query("b"), "remove", &[]).expect("away again");
+    assert_eq!(selected(), at(&body, 1.0, 2.0));
+    put_caret(&text, 1.0, 1.0).expect("a caret");
+    call(query("p"), "remove", &[]).expect("with its text");
+    assert_eq!(selected(), at(&body, 0.0, 0.0));
+    let last = call(DOCUMENT, "createTextNode", &["split".into()]).expect("a text");
+    call(of(&body), "appendChild", std::slice::from_ref(&last)).expect("added");
+    put_caret(&last, 4.0, 4.0).expect("a caret");
+    call(of(&last), "splitText", &[2.0.into()]).expect("split");
+    let selection = id(call(DOCUMENT, "getSelection", &[]));
+    let ask = members::invoke(member(selection, "anchorNode", "G", 3), selection, &[]);
+    assert!(ask.is_err_and(|e| e.contains("two boundaries in one node")));
 }
 
 #[test]

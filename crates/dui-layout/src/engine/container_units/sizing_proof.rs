@@ -3,7 +3,7 @@
 use super::{
     axis::ContainerAxis,
     grid_columns::{columns_beside_contents, stretched_grid_item},
-    stretched_items::column_item_stretches_inline,
+    stretched_items::{column_item_stretches_inline, row_item_stretches_block},
 };
 use crate::engine::{
     tree_build::{
@@ -16,7 +16,7 @@ use dui_core::source_model as sm;
 use std::{cell::OnceCell, collections::BTreeMap};
 use taffy::{
     NodeId,
-    prelude::{Dimension, Display, FlexDirection, LengthPercentageAuto, Style},
+    prelude::{Dimension, Display, FlexDirection, FlexWrap, LengthPercentageAuto, Position, Style},
 };
 
 /// Unresolved parent properties that decide which flex/grid axis and alignment
@@ -381,20 +381,137 @@ impl AxisProof<'_, '_> {
                 // CSS Grid §6.6: an item that spans no column with an `auto` minimum has an
                 // automatic minimum of zero. In any other column the item has to set a
                 // minimum of its own, or its contents count.
-                columns_beside_contents(parent_style)
-                    .is_some_and(|zero_minimum| self.definite_with(zero_minimum))
-                    && stretched_grid_item(
-                        self.builder,
-                        self.indices,
-                        (record, style),
-                        (parent, parent_style),
-                    )
-                    && parent.display.as_deref() != Some("inline")
+                columns_beside_contents(parent_style).is_some_and(|zero_minimum| {
+                    self.definite_with(zero_minimum)
+                        && stretched_grid_item(
+                            self.builder,
+                            self.indices,
+                            (record, style),
+                            (parent, parent_style),
+                            zero_minimum,
+                        )
+                }) && parent.display.as_deref() != Some("inline")
             }
             _ => self.definite_input() && parent.display.as_deref() != Some("inline"),
         };
         filled && self.parent_independent()
     }
+
+    /// Flexbox §9.4: an item that a line of definite height stretches is as high as that line.
+    fn auto_block_independent(&self) -> bool {
+        let Some(parent) = self.record.parent else {
+            return false;
+        };
+        let Some(index) = self.record_index(parent) else {
+            return false;
+        };
+        self.record.height_auto == Some(true)
+            && self.builder.tree.style(parent).is_ok_and(|flex| {
+                row_item_stretches_block(self.style, &self.builder.records[index], flex)
+            })
+            && self.definite_input()
+            && self.parent_independent()
+    }
+
+    /// Whether the box is the only item of a line and takes all of it. Flexbox §9.7 gives it the
+    /// room of the line whatever its contents ask for, because it grows and shrinks as a whole,
+    /// and §4.5 gives a scroll container no minimum of its contents.
+    fn fills_line_alone(&self) -> bool {
+        use taffy::style::ExpandedLengthPercentageAuto as Auto;
+        let tree = &self.builder.tree;
+        let Some(parent) = self.record.parent else {
+            return false;
+        };
+        let (Ok(flex), Ok(children)) = (tree.style(parent), tree.children(parent)) else {
+            return false;
+        };
+        let margins = match self.axis {
+            ContainerAxis::Inline => [self.style.margin.left, self.style.margin.right],
+            ContainerAxis::Block => [self.style.margin.top, self.style.margin.bottom],
+        };
+        let in_line = |node: &NodeId| {
+            tree.style(*node).map_or(true, |style| {
+                style.position != Position::Absolute && style.display != Display::None
+            })
+        };
+        flex.display == Display::Flex
+            && main_axis(flex) == self.axis
+            && flex.flex_wrap == FlexWrap::NoWrap
+            && self
+                .record_index(parent)
+                .is_some_and(|index| !atomic_parent_context_unproven(&self.builder.records[index]))
+            && children.iter().filter(|node| in_line(node)).count() == 1
+            && scrolls_contents(self.record)
+            && self.style.position != Position::Absolute
+            && self.style.flex_grow >= 1.0
+            && self.style.flex_shrink >= 1.0
+            && self.style.aspect_ratio.is_none()
+            && margins
+                .into_iter()
+                .all(|margin| matches!(margin.expand(), Auto::Length(_)))
+            && self.limits_independent()
+            && self.parent_independent()
+    }
+
+    fn independent(&self) -> bool {
+        use taffy::style::ExpandedDimension;
+        if self.fills_line_alone() {
+            return true;
+        }
+        if let Some(basis_proven) = self.flex_basis_independent() {
+            return basis_proven && self.definite_input();
+        }
+        match container_axis_dimension(self.style, self.axis).expand() {
+            ExpandedDimension::Length(_) => self.length_independent(),
+            ExpandedDimension::Percent(_) => self.percentage_independent(),
+            ExpandedDimension::Auto => match self.axis {
+                ContainerAxis::Inline => self.auto_inline_independent(),
+                ContainerAxis::Block => self.auto_block_independent(),
+            },
+            _ => false,
+        }
+    }
+}
+
+/// Whether the contents of a box scroll in it on both axes (CSS Overflow 3 §3.1). `clip` makes
+/// no scroll container.
+fn scrolls_contents(record: &Record) -> bool {
+    [&record.overflow_x, &record.overflow_y]
+        .into_iter()
+        .all(|value| matches!(value.as_deref(), Some("auto" | "scroll" | "hidden")))
+}
+
+/// Whether the contents of a scroll container decide nothing about its border box: neither its
+/// width nor its height counts them, and they reach no further than its edges. A scrollbar of
+/// its own only takes room inside.
+pub(in crate::engine) fn scroller_holds_contents(
+    builder: &Builder<'_>,
+    indices: &BTreeMap<u64, usize>,
+    index: usize,
+) -> bool {
+    let Some(record) = builder.records.get(index) else {
+        return false;
+    };
+    let Ok(style) = builder.tree.style(record.taffy) else {
+        return false;
+    };
+    scrolls_contents(record)
+        && [ContainerAxis::Inline, ContainerAxis::Block]
+            .into_iter()
+            .all(|axis| {
+                container_dimension_proven(record, axis)
+                    && container_axis_insets_absolute(style, axis)
+                    && AxisProof {
+                        builder,
+                        indices,
+                        axis,
+                        depth: 0,
+                        record,
+                        style,
+                        parent_independent: OnceCell::new(),
+                    }
+                    .independent()
+            })
 }
 
 pub(in crate::engine) fn container_axis_input_independent(
@@ -404,7 +521,6 @@ pub(in crate::engine) fn container_axis_input_independent(
     axis: ContainerAxis,
     depth: usize,
 ) -> bool {
-    use taffy::style::ExpandedDimension;
     if depth > 24 {
         return false;
     }
@@ -432,7 +548,7 @@ pub(in crate::engine) fn container_axis_input_independent(
     if axis == ContainerAxis::Inline && builder.contained.contains(&record.model_id) {
         return true;
     }
-    let proof = AxisProof {
+    AxisProof {
         builder,
         indices,
         axis,
@@ -440,16 +556,8 @@ pub(in crate::engine) fn container_axis_input_independent(
         record,
         style,
         parent_independent: OnceCell::new(),
-    };
-    if let Some(basis_proven) = proof.flex_basis_independent() {
-        return basis_proven && proof.definite_input();
     }
-    match container_axis_dimension(style, axis).expand() {
-        ExpandedDimension::Length(_) => proof.length_independent(),
-        ExpandedDimension::Percent(_) => proof.percentage_independent(),
-        ExpandedDimension::Auto if axis == ContainerAxis::Inline => proof.auto_inline_independent(),
-        _ => false,
-    }
+    .independent()
 }
 
 pub(in crate::engine) fn container_type_establishes(

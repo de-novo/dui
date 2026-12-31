@@ -5,7 +5,7 @@ use std::{
     net::{TcpListener, TcpStream},
     process::Output,
     sync::{
-        Arc,
+        Arc, Mutex,
         atomic::{AtomicBool, AtomicUsize, Ordering},
     },
     thread,
@@ -18,6 +18,8 @@ pub(super) struct Server {
     stop: Arc<AtomicBool>,
     worker: Option<thread::JoinHandle<()>>,
     scripts: Arc<AtomicUsize>,
+    /// The `Date` of its answers, when it names one.
+    date: Arc<Mutex<Option<&'static str>>>,
 }
 
 impl Server {
@@ -37,6 +39,8 @@ impl Server {
         let done = stop.clone();
         let scripts = Arc::new(AtomicUsize::new(0));
         let count = scripts.clone();
+        let date = Arc::<Mutex<Option<&str>>>::default();
+        let clock = date.clone();
         let worker = thread::spawn(move || {
             for mut stream in listener.incoming().flatten() {
                 if done.load(Ordering::Acquire) {
@@ -73,9 +77,11 @@ impl Server {
                         body = body.replace("Guest", "Edited guest");
                     }
                 }
+                let date = *clock.lock().expect("date");
+                let date = date.map_or(String::new(), |date| format!("Date: {date}\r\n"));
                 let _ = write!(
                     stream,
-                    "HTTP/1.1 200 OK\r\nContent-Type: {kind}\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
+                    "HTTP/1.1 200 OK\r\nContent-Type: {kind}\r\n{date}Content-Length: {}\r\nConnection: close\r\n\r\n{body}",
                     body.len()
                 );
             }
@@ -85,6 +91,7 @@ impl Server {
             stop,
             worker: Some(worker),
             scripts,
+            date,
         }
     }
 }
@@ -340,5 +347,6 @@ fn discovery_starts_without_a_plan_and_requires_the_same_styles() {
     assert_eq!(conflict.status.code(), Some(2));
 }
 
+mod clock;
 mod refresh;
 mod zone;

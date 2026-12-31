@@ -164,6 +164,39 @@ fn transform_text(value: &str) -> Option<String> {
     Some(format!("{function}({})", args.join(", ")))
 }
 
+/// The text that a page reads of a transform or an opacity: its numbers have six digits. The style
+/// itself keeps every digit: a computed matrix multiplies them, and rounded ones give another.
+fn shown(name: &str, value: &str) -> String {
+    // A value that is not a plain number, such as a calculation, stays as it is.
+    let short = |text: &str, units: bool| {
+        let mut end = 0;
+        let value = dui_css::css_text::scan_number(text, &mut end)?;
+        let unit = &text[end..];
+        let is_unit = units && (unit == "%" || unit.bytes().all(|c| c.is_ascii_alphabetic()));
+        (unit.is_empty() || is_unit).then(|| match value {
+            0.0 => text.to_owned(),
+            _ => number(value) + unit,
+        })
+    };
+    let function = |text: &str| {
+        let (name, inner) = text.strip_suffix(')')?.split_once('(')?;
+        let args = dui_css::css_text::split_top_level_commas(inner)?;
+        let args = args.into_iter().map(|arg| short(arg.trim_ascii(), true));
+        Some(format!(
+            "{name}({})",
+            args.collect::<Option<Vec<_>>>()?.join(", ")
+        ))
+    };
+    let new = match name {
+        "opacity" => short(value, false),
+        "transform" => dui_css::value::css_components(value)
+            .and_then(|all| all.into_iter().map(function).collect::<Option<Vec<_>>>())
+            .map(|all| all.join(" ")),
+        _ => None,
+    };
+    new.unwrap_or_else(|| value.to_owned())
+}
+
 /// CSSOM keeps both terms of a ratio, even when the denominator was implicit.
 pub(super) fn ratio(value: &str) -> Option<String> {
     let term = |text: &str| {
@@ -503,7 +536,8 @@ impl Dom {
         if let Some(Object::Computed(own)) = self.object(style) {
             return self.resolved(own, name);
         }
-        value(&self.declarations(self.styled(style)?)?, name).map(computed::Resolved::Text)
+        let text = value(&self.declarations(self.styled(style)?)?, name)?;
+        Ok(computed::Resolved::Text(shown(name, &text)))
     }
     /// The sheet of a style element or a link, which it has in the document.
     pub fn sheet(&mut self, id: u32) -> Answer<Option<u32>> {
@@ -889,7 +923,7 @@ pub const MEMBERS: &[Member] = &[
     Member("HTMLElement", "offsetParent", "", Get, |this, _| dom(|dom| dom.offset_parent(this).map(Value::from))),
     Member("HTMLElement|SVGElement", "style", "", Get, |this, _| inline(this)),
     Member("HTMLElement|SVGElement", "style", "s", Set, |this, a| set_text(this, a[0].text())),
-    Member(STYLE, "cssText", "", Get, |this, _| dom(|dom| { if matches!(dom.object(this), Some(Object::Computed(_))) { return Ok("".into()); } let element = dom.styled(this)?; Ok(text(&dom.declarations(element)?).into()) })),
+    Member(STYLE, "cssText", "", Get, |this, _| dom(|dom| { if matches!(dom.object(this), Some(Object::Computed(_))) { return Ok("".into()); } let element = dom.styled(this)?; let mut all = dom.declarations(element)?; for (name, (value, _)) in &mut all { *value = shown(name, value); } Ok(text(&all).into()) })),
     Member(STYLE, "cssText", "z", Set, |this, a| set_text(dom(|dom| dom.styled(this))?, a[0].text())),
     Member(STYLE, "cssFloat", "", Get, |this, _| read(this, "cssFloat")),
     Member(STYLE, "cssFloat", "z", Set, |this, a| write(this, "cssFloat", a[0].text())),
@@ -916,7 +950,7 @@ pub const MEMBERS: &[Member] = &[
         let name = property(a[0].text());
         let old = value(&dom.declarations(element)?, &name)?;
         dom.declare(element, &name, "", false)?;
-        Ok(old.into())
+        Ok(shown(&name, &old).into())
     })),
     Member("Window", "getComputedStyle", "oN", Call, computed),
     Member("HTMLStyleElement|HTMLLinkElement", "sheet", "", Get, |this, _| dom(|dom| Ok(dom.sheet(this)?.into()))),

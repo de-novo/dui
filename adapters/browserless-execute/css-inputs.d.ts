@@ -21,6 +21,10 @@ declare module "jsdom/lib/jsdom/living/css/parse/parser.js" {
     context: Element | Window,
   ): CssPart | null;
 }
+declare module "jsdom/lib/jsdom/living/css/properties/shorthands.js" {
+  const shorthands: Map<string, string[][]>;
+  export default shorthands;
+}
 declare module "jsdom/lib/jsdom/living/css/serialize.js" {
   export function serializeComponentValue(input: unknown): string;
   export function serializeComponentValues(input: unknown): string;

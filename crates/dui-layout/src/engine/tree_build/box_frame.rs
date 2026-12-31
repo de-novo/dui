@@ -15,7 +15,7 @@ use crate::{
         container_units::axis::ScrollbarGutterRisk,
         decoration_area,
         element_style::{compute_element_style, default_display},
-        fitting_alternative, float_shape, lane_grid, max_items_per_line, multicol,
+        fitting_alternative, lane_grid, max_items_per_line, multicol,
         percentages::length_evidence::height_basis_uses_percentage,
         quarter_turns,
         reasons::push_scrollbar_reason,
@@ -320,7 +320,6 @@ impl Builder<'_> {
             top_layer: keyword(&style.values, sm::StyleProperty::TopLayer) == Some("auto"),
             break_inside: keyword(&style.values, sm::StyleProperty::BreakInside).map(str::to_owned),
             fragmentation: multicol::FragmentStyle::of(&style.values, self.env, font_size),
-            wrap_shape: float_shape::WrapInput::of(&style.values, self.env, font_size),
             column_span: keyword(&style.values, sm::StyleProperty::ColumnSpan).map(str::to_owned),
             column_count: number(&style.values, sm::StyleProperty::ColumnCount),
             column_width: computed_lengths_px(

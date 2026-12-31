@@ -854,3 +854,25 @@ fn a_page_that_read_the_old_text_during_a_long_build_is_drawn_again() {
     assert_eq!(read_at(12, Some(15)), "loading");
     assert_eq!(read_at(26, None), "current", "it differs by itself");
 }
+
+#[test]
+fn a_model_that_only_names_another_time_is_the_same_picture() {
+    let model = |now: u64, text: &str| {
+        json!({"determinism": {"clockReads": 1, "fixedNow": now, "seed": 7}, "text": text})
+            .to_string()
+            .into_bytes()
+    };
+    let known = model(1_798_686_306_000, "at 12:05");
+    let same = |other: Vec<u8>| is_same_picture(&known, &other);
+    assert!(same(model(1_798_686_306_000, "at 12:05")));
+    assert!(same(model(1_798_686_912_345, "at 12:05")));
+    assert!(!same(model(1_798_686_912_345, "at 12:15")));
+    assert!(!same(model(1_798_686_306_000, "at 12:15")));
+    assert!(!same(model(798_686_306_000, "at 12:05")));
+    // The page shows such a number itself.
+    let shown = |now: u64| json!({"text": now.to_string()}).to_string().into_bytes();
+    assert!(!is_same_picture(
+        &shown(1_798_686_306_000),
+        &shown(1_798_686_912_345)
+    ));
+}

@@ -6,7 +6,7 @@ use crate::{
 };
 use dui_ports::TimeZone;
 use serde_json::{Value, json};
-use std::{fs, path::PathBuf, sync::atomic::AtomicBool};
+use std::{fs, path::PathBuf, sync::atomic::AtomicBool, time::SystemTime};
 use url::{Position, Url};
 
 /// The origin of `server`, which must be an http server on this computer.
@@ -28,7 +28,6 @@ pub(crate) struct ServedPage {
     directory: tempfile::TempDir,
     html: PathBuf,
     url: Url,
-    /// The status of the document, where it came from after redirects, and its type.
     answer: Value,
 }
 
@@ -75,14 +74,14 @@ impl ServedPage {
         }
         let (body, answer) = ask(&url, limits, cancel)?;
         let directory = tempfile::tempdir().map_err(refusal)?;
-        let html = directory.path().join("index.html");
-        fs::write(&html, body).map_err(refusal)?;
-        Ok(Self {
+        let page = Self {
+            html: directory.path().join("index.html"),
             directory,
-            html,
             url,
             answer,
-        })
+        };
+        page.keep(&body, &page.answer).map_err(refusal)?;
+        Ok(page)
     }
 
     /// The page that the server does not have, when this one only says so.
@@ -98,17 +97,32 @@ impl ServedPage {
     /// Has the page run with this document. Without this, its process asks the server once more,
     /// which not every server may be asked at that time.
     pub(crate) fn give(&self) -> Result<(), String> {
-        let file = self.html.with_extension("html.answer");
-        fs::write(file, self.answer.to_string()).map_err(|error| error.to_string())
+        let given = self.html.with_extension("html.answer");
+        fs::copy(self.origin(), given)
+            .map(drop)
+            .map_err(|error| error.to_string())
     }
 
-    /// Gives the document that the server has by now.
+    /// Where it is kept how the server answered for the document that is here now: the first
+    /// answer, or that of the execution which asked last.
+    fn origin(&self) -> PathBuf {
+        self.html.with_extension("html.from")
+    }
+
+    fn keep(&self, body: &[u8], answer: &Value) -> Result<(), String> {
+        fs::write(&self.html, body)
+            .and_then(|()| fs::write(self.origin(), answer.to_string()))
+            .map_err(|error| error.to_string())
+    }
+
+    /// Gives the document that the server has by now. The same one keeps the time that it has.
     pub(crate) fn renew(&self, cancel: &AtomicBool) -> Result<(), String> {
         let (body, answer) =
             ask(&self.url, None, Some(cancel)).map_err(|failure| failure.to_string())?;
-        fs::write(&self.html, body).map_err(|error| error.to_string())?;
-        let file = self.html.with_extension("html.answer");
-        fs::write(file, answer.to_string()).map_err(|error| error.to_string())
+        if self.text().as_ref() != Some(&body) {
+            self.keep(&body, &answer)?;
+        }
+        self.give()
     }
 
     /// Makes the page the document that `options` execute.
@@ -127,7 +141,8 @@ fn refusal(reason: impl ToString) -> Failure {
     Failure::Refused(reason.to_string())
 }
 
-/// The document at `url`, and how the server answered.
+/// The document at `url`, and how the server answered: its status, where the document came from
+/// after redirects, its type, the `Date` and when that was here. The worker writes the same.
 fn ask(
     url: &Url,
     limits: Option<loopback::Limits>,
@@ -141,7 +156,13 @@ fn ask(
     };
     let page = page?;
     let address = url.join(&page.path).map_err(refusal)?;
-    let answer = json!({ "status": page.status, "final": address.as_str(), "type": page.kind });
+    let received_at = SystemTime::now()
+        .duration_since(SystemTime::UNIX_EPOCH)
+        .map_or(0, |time| time.as_millis());
+    let answer = json!({
+        "status": page.status, "final": address.as_str(), "type": page.kind,
+        "date": page.date, "receivedAt": u64::try_from(received_at).unwrap_or(u64::MAX),
+    });
     Ok((page.body, answer))
 }
 
