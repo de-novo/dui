@@ -194,7 +194,10 @@ fn a_save_that_changes_a_document_and_its_stylesheet_shows_both_on_a_screen_that
     server.give("/app.css", sheet("mt-8", 32));
     server.give(DOCUMENT, page("new title", "mt-8"));
     save(&viewer, 1);
-    server.update("/news2.js", &part("news 2"));
+    // The open page takes the new stylesheet in without a reload, as with hot reload.
+    server.give("/app.css?t=2", sheet("mt-8", 32));
+    let swap = "document.querySelector('link').href = '/app.css?t=2';";
+    server.update("/news2.js", &format!("{}\n{swap}", part("news 2")));
     wait_until("the other screen is drawn again", || {
         let card = other(&viewer);
         card.picture != before && is_current(&card)
