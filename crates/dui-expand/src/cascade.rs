@@ -102,6 +102,7 @@ mod writing_pass;
 mod writing_proof;
 
 pub(crate) use animation_override::shorthand_or_logical_overlap;
+pub use container::condition::UNPROVEN_CONTAINER_WIDTH;
 pub(crate) use css_wide::css_initial_value;
 pub(crate) use document_font::DocumentFont;
 pub(crate) use evidence::Tri;

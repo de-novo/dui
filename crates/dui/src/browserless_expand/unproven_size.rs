@@ -6,7 +6,9 @@ use super::{
     visible::Boxes,
 };
 use dui_core::source_model::{Diagnostic, Element, Node, StyleProperty as P, StyleValue};
-use dui_expand::{BuiltCssCascadeReport, BuiltCssUndecidedContainerRule, ExpandedModel};
+use dui_expand::{
+    BuiltCssCascadeReport, BuiltCssUndecidedContainerRule, ExpandedModel, UNPROVEN_CONTAINER_WIDTH,
+};
 use dui_layout::{BoxNode, BoxTree};
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -142,7 +144,9 @@ impl Search<'_> {
         }
     }
 
-    /// Whether a rule that waits for the width of its container leaves a value open here.
+    /// Whether a rule that waits for the width of its container leaves a value open here. The
+    /// report of the cascade lists only the rules that can move a box; one that sets nothing
+    /// but colors is known by the reason of the open value.
     fn waits_for_a_container(&mut self, element: &Element) -> bool {
         let report = self.report;
         let rules = report.undecided_container_rules.get(&element.id);
@@ -155,11 +159,15 @@ impl Search<'_> {
         let open: Vec<&String> = reasons.collect();
         let mut found = false;
         for declaration in &element.style {
-            if matches!(&declaration.value, StyleValue::Unresolved { reason, .. }
-                if open.iter().any(|one| reason.contains(one.as_str())))
+            let StyleValue::Unresolved { reason, .. } = &declaration.value else {
+                continue;
+            };
+            let paints = !dui_layout::property_affects_geometry(declaration.property);
+            if open.iter().any(|one| reason.contains(one.as_str()))
+                || paints && reason.contains(UNPROVEN_CONTAINER_WIDTH)
             {
                 found = true;
-                self.paints |= !dui_layout::property_affects_geometry(declaration.property);
+                self.paints |= paints;
             }
         }
         if found {
