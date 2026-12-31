@@ -7,7 +7,6 @@ mod drawing;
 pub(super) mod elements;
 mod measures;
 pub(in super::super) mod names;
-mod program;
 pub(in super::super) mod wire;
 use builtins::{answer, wire as ask};
 fn fail(message: &str) -> Outcome {
@@ -34,7 +33,6 @@ pub(super) fn run(op: &str, [a, b, c, d, e]: [Js; 5]) -> Outcome {
         "shape" => elements::shape(a, b, c, d, e),
         "inputGroups" => elements::input_groups(),
         "inputGroup" => elements::combine(a, b),
-        "styleGroups" => elements::style_groups(),
         "outlineGap" => elements::outline_gap(a, b),
         "androidValue" => android::value(a, b, c),
         "selection" => measures::selection(a, b),
@@ -49,8 +47,6 @@ pub(super) fn run(op: &str, [a, b, c, d, e]: [Js; 5]) -> Outcome {
         "drawingGroup" => drawing::combine(a, b),
         "partImage" => drawing::update(a, b, c, d),
         "without" => builtins::without(a, list(&[b])),
-        "validate" => program::validate(a, b, c),
-        "main" => program::main(a, b, c),
         "filterChain" => ask(object([
             ("reader", object([("op", text("filterChain"))])),
             ("value", a),

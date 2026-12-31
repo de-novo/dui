@@ -1,21 +1,14 @@
 //! The SDK source object survives every successful or unresolved edit.
 //! Inner modifiers replace by object identity; outer edits use positions.
-use super::device::{absent, items, omit, or, put};
-use super::surroundings::includes;
 use super::*;
-#[link(wasm_import_module = "objects")]
-unsafe extern "C" {
-    safe fn apply_pair(callback: Js, a: Js, b: Js) -> Js;
-    safe fn apply_three(callback: Js, a: Js, b: Js, c: Js) -> Js;
+fn one(ports: Js, k: &str, x: Js) -> Outcome {
+    single(ports.field(k), x)
 }
-fn one(k: &str, x: Js) -> Js {
-    apply_one(Js(2).field(k), x)
+fn two(ports: Js, k: &str, x: Js, y: Js) -> Outcome {
+    pair(ports.field(k), x, y)
 }
-fn two(k: &str, x: Js, y: Js) -> Js {
-    apply_pair(Js(2).field(k), x, y)
-}
-fn rule(row: Js) -> Js {
-    one("ruleFor", or(row.field("input"), text("")))
+fn rule(ports: Js, row: Js) -> Outcome {
+    one(ports, "ruleFor", or(row.field("input"), text("")))
 }
 fn effect(property: Js) -> bool {
     [
@@ -45,14 +38,15 @@ fn unresolved(row: Js, reason: Js) -> Js {
 fn changed(row: Js, change: Js) -> Js {
     spread(row, object([("style", spread(row.field("style"), change))]))
 }
-#[unsafe(no_mangle)]
-pub extern "C" fn inner_modifiers() -> u32 {
-    let rows = Js(1);
-    let selected = items(rows)
-        .filter(|&row| row.yes("style") && rule(row).is("modifier", "inner-first"))
-        .collect::<Vec<_>>();
+pub(super) fn inner(rows: Js, ports: Js) -> Outcome {
+    let mut selected = Vec::new();
+    for row in entries(rows) {
+        if row.yes("style") && rule(ports, row)?.is("modifier", "inner-first") {
+            selected.push(row)
+        }
+    }
     if selected.is_empty() {
-        return rows.0;
+        return Ok(rows);
     }
     let input = array();
     for &row in &selected {
@@ -66,44 +60,46 @@ pub extern "C" fn inner_modifiers() -> u32 {
                 ("index", row.field("index")),
                 ("property", property),
                 ("value", style.field("value")),
-                ("defining", one("definingInput", name)),
+                ("defining", one(ports, "definingInput", name)?),
                 ("effect", boolean(effect(property))),
             ]),
         )
     }
-    let plan = two("resolve", text("modifiers"), input);
+    let plan = two(ports, "resolve", text("modifiers"), input)?;
     let mut edits = Vec::new();
-    for (row, change) in selected.into_iter().zip(items(plan)) {
+    for (row, change) in selected.into_iter().zip(entries(plan)) {
         if null(change) {
             continue;
         }
         let output = if is_string(change) {
             list(&[unresolved(row, change)])
         } else {
-            list(&items(change).map(|v| changed(row, v)).collect::<Vec<_>>())
+            mapped_rows(change, |v| changed(row, v))
         };
         edits.push((row, output))
     }
     let out = array();
-    for row in items(rows) {
+    for row in entries(rows) {
         if let Some((_, changes)) = edits.iter().rev().find(|(key, _)| equal(*key, row)) {
-            extend(out, *changes)
+            extend_list(out, *changes)
         } else {
             append(out, row)
         }
     }
-    out.0
+    Ok(out)
 }
-fn observe(rows: Js, facts: Js) -> Js {
+fn mapped_rows(rows: Js, change: impl Fn(Js) -> Js) -> Js {
+    list(&entries(rows).map(change).collect::<Vec<_>>())
+}
+fn observe(ports: Js, rows: Js, facts: Js) -> Outcome {
     let input = array();
-    for row in items(rows) {
+    for row in entries(rows) {
         let key = row.field("index");
-        let rule = rule(row);
+        let rule = rule(ports, row)?;
         let style = row.field("style");
         let value = style.field("value");
-        let append_tracks = !absent(style)
-            && equal(strict_get(value, text("kind")), text("tracks"))
-            && rule.yes("appends");
+        let append_tracks =
+            !absent(style) && equal(member(value, "kind")?, text("tracks")) && rule.yes("appends");
         append(
             input,
             object([
@@ -118,14 +114,14 @@ fn observe(rows: Js, facts: Js) -> Js {
             ]),
         )
     }
-    input
+    Ok(input)
 }
-fn select(key: &str, v: Js) -> Js {
-    two("androidValue", object([("select", text(key))]), v)
+fn select(ports: Js, key: &str, v: Js) -> Outcome {
+    two(ports, "androidValue", object([("select", text(key))]), v)
 }
-fn apply(rows: Js, changes: Js) -> Js {
+fn edited(rows: Js, changes: Js) -> Js {
     let out = array();
-    for (row, change) in items(rows).zip(items(changes)) {
+    for (row, change) in entries(rows).zip(entries(changes)) {
         if null(change) {
             append(out, row)
         } else if change.yes("error") {
@@ -136,18 +132,16 @@ fn apply(rows: Js, changes: Js) -> Js {
     }
     out
 }
-#[unsafe(no_mangle)]
-pub extern "C" fn outer_modifiers() -> u32 {
-    let (mut rows, mut facts) = (Js(1), Js(3));
-    let initial = observe(rows, facts);
-    if items(initial).any(|row| row.yes("append")) {
-        rows = apply(rows, select("append", initial))
+pub(super) fn outer(mut rows: Js, ports: Js, mut facts: Js) -> Outcome {
+    let initial = observe(ports, rows, facts)?;
+    if entries(initial).any(|row| row.yes("append")) {
+        rows = edited(rows, select(ports, "append", initial)?)
     }
-    rows = one("withLayers", rows);
-    let inputs = observe(rows, facts);
-    if items(inputs).any(|row| row.yes("outer") && row.yes("property")) {
-        let plan = select("compose", inputs);
-        rows = apply(rows, plan.field("changes"));
+    rows = one(ports, "withLayers", rows)?;
+    let inputs = observe(ports, rows, facts)?;
+    if entries(inputs).any(|row| row.yes("outer") && row.yes("property")) {
+        let plan = select(ports, "compose", inputs)?;
+        rows = edited(rows, plan.field("changes"));
         let outside = plan.field("outside");
         let output = array();
         for i in 0..length(facts) {
@@ -163,17 +157,15 @@ pub extern "C" fn outer_modifiers() -> u32 {
         }
         facts = output
     }
-    object([("results", rows), ("facts", facts)]).0
+    Ok(object([("results", rows), ("facts", facts)]))
 }
 fn error(s: &str) -> Js {
     object([("error", text(s))])
 }
-#[unsafe(no_mangle)]
-pub extern "C" fn painted_facts() -> u32 {
-    let context = Js(1);
+/// The facts of a background or an overlay, each with what stands for it.
+pub(super) fn painted(context: Js, ports: Js, overlay: bool) -> Outcome {
     let read = context.field("read");
     let rule = context.field("rule");
-    let overlay = truth(Js(3));
     if overlay {
         let facts = context.field("facts");
         let last = if length(read) == 0 {
@@ -184,17 +176,18 @@ pub extern "C" fn painted_facts() -> u32 {
         let end = (0..length(facts))
             .find(|&i| equal(at(facts, i), last))
             .unwrap_or_else(|| length(facts).saturating_sub(1));
-        for fact in items(facts).take(end as usize) {
+        for fact in entries(facts).take(end as usize) {
             let key = format!(
                 "{}/{}",
                 string_value(fact.field("platform")),
                 string_value(fact.field("path"))
             );
-            if items(one("inputWrites", text(&key))).any(|write| effect(write.field("property"))) {
-                return error(
+            if entries(one(ports, "inputWrites", text(&key))?)
+                .any(|write| effect(write.field("property")))
+            {
+                return Ok(error(
                     "The effect inside the overlay does not reach it, which needs a wrapper node",
-                )
-                .0;
+                ));
             }
         }
     }
@@ -209,15 +202,15 @@ pub extern "C" fn painted_facts() -> u32 {
             let edits = if overlay {
                 object([("path", path), ("on", text("overlay"))])
             } else {
-                let next = items(read).skip(i as usize + 1).find(|&v| is_style(v));
+                let next = entries(read).skip(i as usize + 1).find(|&v| is_style(v));
                 let paint = if let Some(next) = next {
                     next.field("value")
                 } else {
-                    let found = apply_pair(
+                    let found = pair(
                         context.field("around"),
                         rule.field("around"),
                         text("the background style of the environment"),
-                    );
+                    )?;
                     or(found, object([("api", rule.field("usual"))]))
                 };
                 let value = fact.field("value");
@@ -233,11 +226,10 @@ pub extern "C" fn painted_facts() -> u32 {
         };
         append(result, list(&[fact, replacement]))
     }
-    result.0
+    Ok(result)
 }
-#[unsafe(no_mangle)]
-pub extern "C" fn mask_facts() -> u32 {
-    let context = Js(1);
+/// The clip or the mask that a mask modifier writes.
+pub(super) fn mask(context: Js, ports: Js) -> Outcome {
     let read = context.field("read");
     let fact = at(read, length(read).saturating_sub(1));
     let value = fact.field("value");
@@ -247,37 +239,37 @@ pub extern "C" fn mask_facts() -> u32 {
         ("platform", fact.field("platform")),
         ("yAxis", fact.field("yAxis")),
     ]);
-    let plan = || apply_three(Js(2).field("plan"), text("mask"), input, context);
-    if plan().yes("empty") {
-        return object([("gives", array())]).0;
+    let plan = || triple(ports.field("plan"), text("mask"), input, context);
+    if plan()?.yes("empty") {
+        return Ok(object([("gives", array())]));
     }
-    let args = or(strict_get(value, text("arguments")), fresh());
+    let args = or(member(value, "arguments")?, fresh());
     let members = fresh();
-    let base = omit(fact, &[text("value")]);
+    let base = builtins::without(fact, list(&[text("value")]))?;
     for key in args.fields() {
         let entry = spread(base, object([("value", get(args, key))]));
         set(
             members,
             key,
-            at(one("resolveValues", list(&[entry])), 0).field("value"),
+            at(one(ports, "resolveValues", list(&[entry]))?, 0).field("value"),
         )
     }
-    put(input, "members", members);
-    let reply = plan();
+    set(input, text("members"), members);
+    let reply = plan()?;
     let model = if reply.yes("shape") {
-        let shape = apply_three(
-            Js(2).field("pathOutline"),
+        let shape = triple(
+            ports.field("pathOutline"),
             members.field("path"),
             NONE,
             fresh(),
-        );
+        )?;
         if !shape.is("kind", "clipShape") {
-            return error("The path of the mask is not known").0;
+            return Ok(error("The path of the mask is not known"));
         }
         if reply.yes("evenOdd") {
-            put(
+            set(
                 at(shape.field("clips"), 0).field("shape").field("path"),
-                "fillRule",
+                text("fillRule"),
                 text("evenodd"),
             )
         }
@@ -285,11 +277,11 @@ pub extern "C" fn mask_facts() -> u32 {
     } else {
         reply.field("model")
     };
-    let write = apply_three(
+    let write = triple(
         context.field("like"),
         text("model"),
         NONE,
         object([("model", model)]),
-    );
-    object([("gives", list(&[write]))]).0
+    )?;
+    Ok(object([("gives", list(&[write]))]))
 }
