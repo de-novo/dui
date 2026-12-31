@@ -1,71 +1,82 @@
-set -eu
-export CARGO_PROFILE_DEV_DEBUG=0 CARGO_INCREMENTAL=0 DUI_CHROME=$(which google-chrome)
-sudo apt-get install -y mesa-vulkan-drivers
-cargo build --locked -p dui
-bin=$PWD/target/debug/dui
-mkdir -p sample/pages
-cd sample
-echo '{}' > package.json
-npm install --prefix . --ignore-scripts --no-save pnpm@10 playwright-core@1.56.1
-git init admin
-git -C admin fetch --depth=1 https://github.com/satnaing/shadcn-admin.git e16c87f213a5ba5e45964e9b67c792105ec74d26
-git -C admin checkout FETCH_HEAD
-(cd admin && ../node_modules/.bin/pnpm install --frozen-lockfile --ignore-scripts && ../node_modules/.bin/pnpm exec vite build) || echo 'admin build failed'
-node <<'JS'
-const fs=require('fs');
-for (const [n,css] of Object.entries({index:'',forced:'overflow-y:scroll',stable:'scrollbar-gutter:stable',both:'scrollbar-gutter:stable both-edges',dark:'color-scheme:dark',thin:'scrollbar-width:thin',none:'scrollbar-width:none',body:'}body{overflow-y:scroll',custom:'}html::-webkit-scrollbar{width:24px'}))
-fs.writeFileSync('pages/'+n+'.html','<!doctype html><style>html{'+css+'}body{margin:0}main{height:1600px;background:#def}div{width:80%;margin:auto;height:100px;background:teal}</style><main><div>center</div></main>')
-const boxes=['border:4px solid red;padding:6px;border-radius:24px','height:27px','height:34px','scrollbar-width:none','scrollbar-color:rgba(255,0,0,.5) rgba(0,0,255,.5)','zoom:1.25','writing-mode:vertical-rl','','scrollbar-color:red blue','scrollbar-width:thin'];
-fs.writeFileSync('pages/boxes.html','<!doctype html><style>body{margin:0}section{display:flex;flex-wrap:wrap;gap:10px}article,textarea,select,aside{width:140px;height:112px;overflow:scroll;background:#dceefe;box-sizing:border-box}main{width:220px;height:270px;background:#eee}.custom::-webkit-scrollbar{width:24px;height:24px;background:pink}.custom::-webkit-scrollbar-thumb{background:purple}</style><section>'+boxes.map((s,i)=>'<article class="'+(i>=7?'custom':'')+'" style="'+s+'"><main>'+i+'</main></article>').join('')+'<textarea>'+('line\n').repeat(20)+'</textarea><select size=4>'+('<option>item</option>').repeat(18)+'</select><article><table>'+('<tr><td>cell</td></tr>').repeat(20)+'</table></article><article><aside style="width:95px;height:80px"><main>inner</main></aside><main>outer</main></article></section>')
-JS
-cp pages/*.html "$OUT/"
-python3 -m http.server 8124 --directory pages >/dev/null 2>&1 &
-(cd admin && node_modules/.bin/vite preview --port 8125 --host 127.0.0.1) >"$OUT"/vite.log 2>&1 &
-sleep 3
-node <<'JS'
-const {chromium}=require('playwright-core'),fs=require('fs');
-(async()=>{
-const b=await chromium.launch({executablePath:process.env.DUI_CHROME,args:['--no-sandbox'],ignoreDefaultArgs:['--hide-scrollbars']});console.log(b.version());
-for(const w of [390,1440])for(const n of [...fs.readdirSync('pages').map(f=>f.split('.')[0]),'tasks','dashboard']){
-const p=await b.newPage({viewport:{width:w,height:920}});
-await p.route('**/*',r=>r.request().url().startsWith('http://127.0.0.1:')?r.continue():r.abort());
-try{
-await p.goto('http://127.0.0.1:'+(n==='tasks'?'8125/tasks':n==='dashboard'?'8125/':'8124/'+n+'.html'));
-await p.waitForTimeout(450);
-const f=process.env.OUT+'/'+n+'-'+w;
-await p.screenshot({path:f+'.chrome.png'});
-fs.writeFileSync(f+'.chrome',JSON.stringify(await p.evaluate(()=>Array.from(document.querySelectorAll('*')).filter(e=>['HTML','BODY','MAIN','ARTICLE','SELECT','TEXTAREA','ASIDE'].includes(e.tagName)||e.scrollHeight>e.clientHeight).map(e=>[e.tagName,e.className,e.getBoundingClientRect(),e.clientWidth,e.clientHeight,e.scrollWidth,e.scrollHeight,getComputedStyle(e).overflowY]))))
-}catch(e){console.log(e.message)}await p.close()
-}await b.close()})().catch(e=>{console.error(e);process.exit(1)})
-JS
-touch list
-for n in index forced stable both dark thin none body custom boxes;do mkdir -p "$n";cp "pages/$n.html" "$n/index.html";done
-for dir in index forced stable both dark thin none body custom boxes admin/dist;do
-"$bin" map "$PWD/$dir" > "$OUT/${dir##*/}.map" || true
-run=$(jq -r .output "$OUT/${dir##*/}.map") || continue
-model="$run/source-model.json"
-test -f "$model" || continue
-if [ "$dir" = admin/dist ];then
-jq '.screens += [(.screens[0] + {route:"/tasks",name:"/tasks",id:"route:/tasks"})]' "$model" >"$run/tasks.json"
-model="$run/tasks.json"
-fi
-jq -r '.screens[]|[.id,.component]|@tsv' "$model" > screens
-cat screens
-for w in 390 1440;do
-while read -r id c;do
-n=$dir
-routes=("$n"); if [ "$dir" = admin/dist ];then routes=(tasks dashboard);fi
-for name in "${routes[@]}";do
-base=$OUT/$name-$w
-opts=(--screen "$id")
-if [ "$dir" = admin/dist ];then route=/tasks;[ "$name" = dashboard ] && route=/;opts=(--component "$c" --execute-route "$route" --execute-html "$PWD/admin/dist/index.html");fi
-"$bin" expand "$model" "${opts[@]}" --execute --execute-root "$PWD/$dir" --width "$w" --height 920 --scrollbar classic --out "$base.json" >"$base.report" || continue
-printf '%s\t%s\t%s\t920\n' "$base.json" "$base.png" "$w" >>list
-done
-if [ "$dir" = admin/dist ];then break;fi
-done <screens
-done
-done
-cd ..
-cargo build --locked --manifest-path adapters/render-gpui/tools/draw-models/Cargo.toml --target-dir adapters/render-gpui/target
-DUI_DRAW_BOXES=1 adapters/render-gpui/target/debug/draw-models sample/list
+# Three pages of one public app stay open side by side: how often dui opens them until they are current, at rest and after one save. Counts, no times.
+REPO=shadcnstore/shadcn-dashboard-landing-template PIN=148234476980e909d85cd857f4e25ad3407c01bc PAGES="/ /landing /settings/account" SAVE=/settings/account
+set +e; set -uo pipefail
+D=$PWD W=$HOME/work; mkdir -p $W/web $W/h $W/app; export CARGO_PROFILE_RELEASE_DEBUG=0
+npm install --prefix $W/pnpm pnpm@11 > $OUT/pnpm.log 2>&1; export PATH=$W/pnpm/node_modules/.bin:$PATH
+(cd $W/app; git init -q; git fetch -q --depth 1 https://github.com/$REPO.git $PIN && git checkout -q FETCH_HEAD; if [ -f pnpm-lock.yaml ]; then pnpm install --frozen-lockfile; else npm ci --no-audit --no-fund; fi > $OUT/install.log 2>&1; echo "install $?") & a=$!
+npm ci --no-audit --no-fund > $OUT/npm.log 2>&1; cargo build --release --locked -p dui > $OUT/build.log 2>&1 || { tail -30 $OUT/build.log; exit 5; }; wait $a
+echo "<!doctype html>" > $W/web/index.html; printf '\0asm\1\0\0\0' > $W/web/v.wasm; export HOME=$W/h DUI_GPUI_WEB_DIR=$W/web NEXT_TELEMETRY_DISABLED=1 BROWSER=none
+cat > $W/count.py <<'P'
+import re,socket,sys,threading,time
+port,to,log=int(sys.argv[1]),int(sys.argv[2]),open(sys.argv[3],'a',buffering=1)
+def pump(a,b,note):
+    try:
+        while True:
+            d=a.recv(65536)
+            if not d: break
+            if note:
+                m=re.match(rb'([A-Z]+) (\S+) HTTP/1',d)
+                if m: log.write(f'{time.time():.2f} {m[1].decode()} {m[2].decode()} {"ws" if b"websocket" in d.lower() else "-"}\n')
+            b.sendall(d)
+    except OSError: pass
+    for s in (a,b):
+        try: s.shutdown(socket.SHUT_RDWR)
+        except OSError: pass
+def one(c):
+    try: s=socket.create_connection(('127.0.0.1',to))
+    except OSError:
+        try: s=socket.create_connection(('::1',to))
+        except OSError: c.close(); return
+    threading.Thread(target=pump,args=(c,s,True),daemon=True).start(); pump(s,c,False)
+l=socket.create_server(('127.0.0.1',port),backlog=256)
+while True: threading.Thread(target=one,args=(l.accept()[0],),daemon=True).start()
+P
+cat > $W/watch.py <<'P'
+import collections,json,re,sys,time,urllib.parse,urllib.request
+base,log,app,*pages=sys.argv[1:]; get=lambda p: json.load(urllib.request.urlopen(base+p,timeout=120)); run=get('/archive/runs.json')[0]['key']
+def card(p):
+    q=urllib.parse.urlencode({'run':run,'screen':'route:'+p,'width':390,'height':844,'viewer':'v'+str(pages.index(p))})
+    return {c['screen']:c for c in get('/api/live?'+q)['screens']}
+def look():
+    alls=[card(p) for p in pages]; return {p:alls[i].get('route:'+p,{}) for i,p in enumerate(pages)},alls[0]
+def seen(a,b):
+    rows=[l.split() for l in open(log)]; rows=[r for r in rows if a<=float(r[0])<b]; c=collections.Counter(r[2].split('?')[0] for r in rows if r[3]!='ws')
+    return {'documents':{p:c[p] for p in pages},'connections for updates':sum(r[3]=='ws' for r in rows),'all requests':len(rows)}
+def number(c): return (c.get('picture') or {}).get('number')
+def fonts(c): return len(set(re.findall(r'asset-[0-9a-f]{64}\.\w+',urllib.request.urlopen(f"{base}/api/live/model?number={number(c)}").read().decode()))) if number(c) else None
+def until(done,limit):
+    t=time.time()
+    while time.time()-t<limit:
+        now,rest=look()
+        if done(now,rest): return now,rest,True
+        time.sleep(1)
+    return now,rest,False
+bad=0; current=lambda now,_: all(c.get('condition')=='current' for c in now.values())
+def rest(what,seconds):
+    global bad
+    # The other cards of the app are loaded once each; their questions are not of these pages.
+    t=time.time(); a,_=look(); changes=collections.Counter()
+    while time.time()-t<seconds:
+        now,_=look()
+        for p in pages: changes[p]+=(number(now[p]),now[p].get('condition'))!=(number(a[p]),a[p].get('condition'))
+        a=now; time.sleep(1)
+    s=seen(t,time.time()); print(what,s,'| changes of the cards',dict(changes),'|',{p:(c.get('condition'),fonts(c)) for p,c in a.items()},flush=True)
+    bad+=sum(s['documents'].values())+sum(changes.values())
+t0=time.time(); now,all0,ok=until(current,600); print('three current' if ok else 'NOT CURRENT',seen(t0,time.time()),{p:(c.get('condition'),c.get('reason'),fonts(c)) for p,c in now.items()},flush=True); bad+=not ok
+t1=time.time(); _,all0,ok=until(lambda now,rest: all(c['condition'] not in('loading','computing') for c in rest.values()),420); print('other cards done' if ok else 'other cards still load',dict(collections.Counter(c['condition'] for c in all0.values())),seen(t1,time.time()),flush=True)
+time.sleep(15); rest('3 min at rest',180)
+import subprocess
+f=sys.argv[3]+'/'+open(sys.argv[3]+'/.saved').read().strip(); s=open(f).read(); before,_=look(); t2=time.time()
+open(f,'w').write(s.replace('<div className="','<div data-saved="1" className="',1)); p=pages[-1]
+now,_,ok=until(lambda now,_: number(now[p])!=number(before[p]) and current(now,_),180); print('after one save','a new picture' if ok else 'NO NEW PICTURE',seen(t2,time.time()),flush=True); bad+=not ok
+time.sleep(15); rest('1 min at rest',60); print('unexpected',bad); sys.exit(bad>0)
+P
+cd $W/app; f=features/settings/account-page.tsx; echo "saves $f, $(grep -c 'className="' $f) places"; echo "$f" > .saved; grep -q 'className="' "$f" || exit 6
+timeout 600 $D/target/release/dui map . > $OUT/map.json 2> $OUT/map.err </dev/null; echo "map $?"
+node node_modules/next/dist/bin/next dev -p 4162 > $OUT/dev.log 2>&1 </dev/null & dev=$!
+for i in $(seq 90); do curl -s -m 100 -o /dev/null http://localhost:4162/ && break; sleep 1; done
+for p in $PAGES; do curl -s -m 200 -o /dev/null -w "$p %{http_code}\n" http://localhost:4162$p; done
+: > $OUT/requests; python3 $W/count.py 4300 4162 $OUT/requests & c=$!; sleep 1
+R=$(python3 -c "import json;print(json.load(open('$OUT/map.json'))['output'])"); $D/target/release/dui serve $R --port 4400 --server http://localhost:4300 > $OUT/serve.log 2>&1 </dev/null & s=$!
+for k in $(seq 60); do curl -s -o /dev/null http://127.0.0.1:4400/ && break; sleep 1; done
+timeout 1300 python3 $W/watch.py http://127.0.0.1:4400 $OUT/requests $W/app $PAGES; r=$?; [ $r = 0 ] || tail -5 $OUT/serve.log; kill $s $c $dev; exit $r
