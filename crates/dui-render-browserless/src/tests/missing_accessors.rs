@@ -150,3 +150,23 @@ fn own_property_after_write() {
             .contains(r#"<output id="write-result">false:true</output>"#)
     );
 }
+
+#[test]
+fn a_missing_api_is_named_when_the_page_uses_it_and_not_when_it_asks() {
+    let out = run_timer_fixture(
+        r#"
+    if (typeof AudioContext !== 'undefined') new AudioContext();
+    window.RTCPeerConnection && new RTCPeerConnection();
+    window.MediaRecorder?.isTypeSupported('video/webm');
+    try { new Notification('hello'); } catch {}
+    try { window.SpeechSynthesisUtterance('hello'); } catch {}
+  "#,
+    );
+    for name in ["AudioContext", "RTCPeerConnection", "MediaRecorder"] {
+        assert_eq!(count(&out, name), 1, "{name} was asked for");
+    }
+    assert_eq!(
+        out["usedMissingApis"],
+        serde_json::json!(["Notification", "SpeechSynthesisUtterance"])
+    );
+}
