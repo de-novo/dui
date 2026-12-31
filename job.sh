@@ -1,169 +1,195 @@
-# Captures the same small test pages with the old and the new dui in real Chrome and compares reports and pictures.
-set -uo pipefail; set +e
-N=$PWD; C=$HOME/c2607; mkdir -p $C/kit $OUT/logs; HEAD_SHA=$(git rev-parse HEAD); BASE=6bd15b142767cf0013513215a0f20055fc6218c2
-echo "head $HEAD_SHA base $BASE"
-base64 -d <<'KIT' | tar xz -C $C/kit
-H4sIAAAAAAAAA+xdbXPbtpbOZ/0KXHa3khpZEihKsmVJvWmS3mYmqTuxuzs7uZkOREISG4rgkJRlr8f7af/Cft8P+/Puj9hzQFLC
-8UuoVLHT9gptZL4cAA8OcB4cvEnN1pMHD20I/XYb//J+l/wtwhPe7eD/HdvuPmnzdtfpP2Hdh4f25MkySUXM2BNPhupc3S9X9v4P
-GpqtSMzkwzYCXf/d7lb13+vaUP+82+b7+n+MkNd/5LvN5Hz2MHlgBfcc5976571OVv+23e9wDvVv9/tQ/+2HgUPDP3n9D6HW2cUi
-CJORNU/TaNBqrVar5qrTVPGsZUPttEDCYivfS+cjCx5YbC792TwdWRxuxsNYuum9r9nUD4KRlUoRWK3xENMaf+ki74MRcvuXiyi9
-bM7TRfAAeZTZv+10b9h/By739v8YYfgXT7npZSQZVv54iJ8sEOFsZMkQrHsuhTceLmQqmDsXcSLBsJfp9OAQ3qV+GsixbjrDVnYz
-DPzwA4sl2HySXgYymUuZAiXEcjqyRBQ13SSBmK0s2YnyLsdDzz9nvjeyYqVSfAf38Jm9a2lUX1pJf+KQ2z/UUxB8IfvnTrd3y/7B
-Jdzb/yOE3e1fN51d7V8LgweiXYcBeA7n82PPT6JAXA6mgbw4xo8Dz0dnw1fhwFXBchEeq3MZTwO1Gsx9z1vjlfH4NAOV3w0Xwg+L
-PDClAd9EFctUYUQ+PnVjFQQJ88PE9yTE5uNhdAMaeDjRhTV+q1asPWxFHxXgZQJ2mUCnTMApE+iWCfTKBPplAodlAkeliipXZaku
-eakyeak2eabOFjaXf5KOqPD/Qg+MNXmYHqDM/+v1b47/nLbd2/P/Y4TP4P9lTWeXHkDTM7qAi4yIXxZJ3sXAvJsZ7CnUW2raa+LG
-fpSOA5mycNQ+Fp738lyG6Ws/SWUo45qVaH63GrX6aHzlT2vZ/X889UN4/YNOfQzaWC4gVrO4eBlIfZ8JZ1IHnXb766/DodOuX7kq
-TFIWjdYR3ViKVObRalZk1Y+jpi5CsxgZH+kSwONUXqTPVQj44OkbFUtmPQ2fPj1eNEFToNhaVL++rsOwOSvaA5BRbv8LET7Y8K/M
-/vu35386nc7e/h8l7G7/2HR2NX5t9W90QtrkTf/KdKVMr8l0kExfyHR7TA/HdGZMv8V0UYg3QhwP4mMQd8L0HPIbM3duZs/N/LkJ
-gJsIbBOBTcpuIrBNBLaJwDYR2CYC20RgmwhsE0HHRNAxEXSI+k0EHRNBx0TQMRF0TAQdE0HHROCYCBwTgWMicEgLMBE4JgLHROCY
-CBwTgWMi6JoIuiaCromgayLokkZoIuiaCLomgq6JoGsi6JkIeiaCnomgZyLomQh6xA5MBD0TQc9E0DMR9E0EfRNB30TQNxH0TQR9
-E0GfmKKJoG8i6JsIDk0EhyaCQxPBoYng0ERwaCI4NBEcEjYwERyaCI5MBEcmgiMTwZGJ4MhEcGQiODIRHJkIjgghUUYilNQmnNQm
-pNQmrNQmtNQmvNQmxNQmzNQm1NQmWG7QI8FCCZIyJKVIypGUJClLUpokPMkJUXKbcjXBQriSE7LkhC05oUtO+JITwuSEMTmhTE44
-k3dox0GwENrkhDc5IU5OmJMT6uSEOzkhT07YkxP65A7txQgWwqCcUCgnHMoJiXLCopzQKCc8ygmRcsKkvEu7VIKFkCknbMoJnXLC
-p5wQKieMygmlcsKpnJAq79H+nWAhvMoJsXLCrJxQKyfcygm5csKunNArJ/zK+9TZIFgIxXLCsZyQLCcsywnNcsKznBAtJ0zLCdXy
-Q+r5ECyEbTmhW074lhPC5YRxOaFcTjiXE9LlhHX5EXXDqB9GHDHCuzbhXZvwrk141ya8axPetQnv2oR3bcK7NqdOIcFCeNcmvGsT
-3rUJ79qEd23CuzbhXZv6p9RBveGhEizUR6VOKvVSqZtK/VTqqBLetQnv2oR37Q51lwkWwrs24V2b8K5NeNcmvGsT3rUJ79qEd23C
-u7ZDfXeChfCuTXjXJrxrE961Ce/ahHdtwrs24V2b8K7dpQMJgoXwrk141ya8a+e8W0yl/rknUf/AIZ//ScXDLf+Vzf90uu3b8z/2
-fv3vUcLu8z/YdD7L/M+ZTuiuKV+nbNHNKVt0c8oW3ZyyRTenbNHNKVt0c8oW3ZyyRTenbNHNKVt0c0oX3ZzSRTendNHNKV10c24t
-un1MolSfvFShvFSjvFSlvFSndqlO7fL2WapTu1SndqlO7VKd2qU6tUt1apfq1C7VaadUp51SnXbKjb5Up51SnXZKddop1WmnVKed
-Up12SnXqlOrUKdWpU6pTp5xJS3XqlOrUKdWpU6pTp1Snzp/Un839v0CFsy/l/3Xb3Vv7Pzt2f+//PUbY3f/DpvNZ/L/XOiH0/5Js
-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
-KIT
-export DUI_SKIP_CANVAS=1 CARGO_PROFILE_DEV_DEBUG=0
-git worktree add -q --detach $C/base $BASE || exit 3
-( cd $C/base; CARGO_TARGET_DIR=$C/t-base cargo build --locked -p dui ) >$OUT/logs/build-old 2>&1 || { tail -30 $OUT/logs/build-old; exit 3; }
-cp $C/t-base/debug/dui $C/dui-old; cp $C/dui-old $C/dui-old-again; rm -rf $C/t-base
-B=; for h in reads:52d483def513d7591f3a7febfe20f6d6f3dac17a reveal:ae94771abbb10d57a10dc7581c3ccaae4bdb3148 overlays:e06ba6390dae9680f9c6c3ac5295ba2944857804 screens:8887cbacc272442f60af4ca64831ed82a2a0647d; do n=${h%%:*}
-  git checkout -q --detach ${h#*:} || exit 3; [ "$(git rev-parse HEAD)" = ${h#*:} ] || exit 3
-  CARGO_TARGET_DIR=$C/t-new cargo build --locked -p dui >$OUT/logs/build-$n 2>&1 || { tail -30 $OUT/logs/build-$n; exit 3; }
-  cp $C/t-new/debug/dui $C/dui-$n; echo "$n ${h#*:} $(sha256sum <$C/dui-$n | cut -c1-16)"; B="$B $C/dui-$n"
-done; rm -rf $C/t-new
-[ "$(sha256sum $C/dui-old $B | cut -d' ' -f1 | sort -u | wc -l)" = 5 ] || { echo "STOP: two programs are the same"; exit 3; }
-export DUI_CHROMIUM=$(command -v google-chrome) SCOPE= PYTHONDONTWRITEBYTECODE=1; $DUI_CHROMIUM --version
-for m in user sudo; do if (cd $C/kit; SCOPE=$m LANE=probe timeout 60 python3 probe.py $OUT/logs/probe-$m) 2>&1 | tail -3 | cut -c1-300; then SCOPE=$m; break; fi; done
-[ -n "$SCOPE" ] || { echo "STOP: no way to group processes here"; exit 3; }; echo "scope mode $SCOPE"
-python3 -c 'import PIL' 2>/dev/null || sudo apt-get install -y -q python3-pil >$OUT/logs/pil 2>&1
-cd $C/kit; python3 captures.py $C/captures $C/dui-old $C/dui-old-again $B 2>&1 | tee $OUT/captures.txt; r=${PIPESTATUS[0]}
-echo "captures ended with $r"; exit $r
+# Real apps with the program before and after a change: every screen live with the program before and after, its model and its pictures
+# at 1440x920 and 390x844. The program before runs twice, to see what differs between two equal runs.
+R=$PWD; W=$HOME/w; mkdir -p $W $OUT/logs; export npm_config_fund=false npm_config_audit=false NEXT_TELEMETRY_DISABLED=1 ASTRO_TELEMETRY_DISABLED=1 NG_CLI_ANALYTICS=false BROWSER=none HUSKY=0
+APPS="memos-two memos next-shadcn-admin shadcn-store shadcn-admin shadcn-vue-admin angular-realworld astrowind astro-paper frigate large-router"
+sudo apt-get install -y -q --no-install-recommends mesa-vulkan-drivers libegl1 libgl1-mesa-dri fonts-liberation psmisc > $OUT/logs/apt.log 2>&1
+b(){ cargo build --release --locked -p dui --bin dui && cargo build --release --locked --manifest-path adapters/render-gpui/tools/draw-models/Cargo.toml --target-dir adapters/render-gpui/target --bin draw-models && cp target/release/dui $W/dui-$1 && cp adapters/render-gpui/target/release/draw-models $W/draw-$1; }
+checks=0; ( set +e; code=0; echo "== 3. what a draft does not run"; cd "$R"
+cargo test --locked -p dui --test browserless_expand_cli >"$OUT/expand.txt" 2>&1 || code=1; grep -E "^test result|FAILED|panicked" "$OUT/expand.txt" | head -40
+cargo clippy --locked --workspace -- -D warnings -D clippy::unwrap_used >"$OUT/clippy.txt" 2>&1 && cargo clippy --locked --workspace --all-targets -- -D warnings >>"$OUT/clippy.txt" 2>&1 && echo "clippy workspace clean" || { code=1; grep -A6 "^error" "$OUT/clippy.txt" | head -40; }
+for m in adapters/render-gpui apps/desktop; do cargo clippy --locked --manifest-path $m/Cargo.toml --all-targets -- -D warnings >"$OUT/clippy-$(basename $m).txt" 2>&1 && echo "clippy $m clean" || { code=1; grep -A6 "^error" "$OUT/clippy-$(basename $m).txt" | head -40; }; done
+exit $code ) || checks=1; echo "RESULT checks: $checks"; rm -rf "$R/target/debug" "$R/adapters/render-gpui/target/debug" "$R/apps/desktop/target"; cd "$R"; df -h / | tail -n 1
+cp -R fixtures/large-router $W/large-router-src
+# First: is the commit of the program before here?
+git cat-file -e 270278cbf60d5d8859800d58ea8e80aa0271ca4e^{commit} || git fetch -q origin 270278cbf60d5d8859800d58ea8e80aa0271ca4e || { echo "the commit before is missing"; exit 1; }
+git rev-parse HEAD; b new > $OUT/logs/build-new.log 2>&1 || { tail -n 30 $OUT/logs/build-new.log; exit 1; }
+git checkout -q -f 270278cbf60d5d8859800d58ea8e80aa0271ca4e; git rev-parse HEAD; b old > $OUT/logs/build-old.log 2>&1 || { tail -n 30 $OUT/logs/build-old.log; exit 1; }
+cp $W/dui-old $W/dui-old2; cp $W/draw-old $W/draw-old2
+VS="old new old2" MORE=1
+cat > $W/more.sh <<'J'
+HOME=$H node $W/ask.cjs $V 390 844 $O/narrow $([ $A = memos-two ] && echo route:/explore) > $L-narrow.log 2>&1; tail -n 1 $L-narrow.log; cp $O/narrow/screens.json $L-narrow-screens.json
+J
+cat > $W/ask.cjs <<'J'
+const [port,w,h,out,...only]=process.argv.slice(2),fs=require('fs');const b='http://127.0.0.1:'+port,t0=Date.now();
+const js=async(u,ms=45000)=>(await fetch(u,{signal:AbortSignal.timeout(ms)})).json();
+const url=(key,screen,since)=>{const u=new URL(b+'/api/live');for(const [k,v] of Object.entries({run:key,screen,width:w,height:h,viewer:'m',...(since!==undefined&&{since})}))u.searchParams.set(k,v);return u};
+(async()=>{const key=(await js(b+'/archive/runs.json'))[0].key;let list=only;
+if(!list.length){const d=await js(url(key,'route:/'));list=(d.screens||[]).map(s=>s.screen)}
+console.log('screens',list.length);const done={};
+for(const screen of list){let since,last,t=Date.now();while(Date.now()-t<(+process.env.EACH||60000)){let d;try{d=await js(url(key,screen,since))}catch(e){last={condition:'no answer '+e};continue}
+ since=d.revision;last=(d.screens||[]).find(s=>s.screen===screen)||last;if(last&&['current','incomplete','failed','unbuilt','silent'].includes(last.condition))break}
+ const f=screen.replace(/[^\w-]+/g,'_');if(last?.picture)fs.writeFileSync(`${out}/${f}.model.json`,Buffer.from(await (await fetch(b+'/api/live/model?number='+last.picture.number)).arrayBuffer()));
+ if(last?.picture){const text=fs.readFileSync(`${out}/${f}.model.json`,'utf8');for(const name of new Set(text.match(/asset-[0-9a-f]{64}\.\w+/g)||[])){if(fs.existsSync(out+'/'+name))continue;
+  for(let n=0;n<3;n++){try{const a=await fetch(b+'/archive/'+name,{signal:AbortSignal.timeout(30000)});if(a.ok){fs.writeFileSync(out+'/'+name,Buffer.from(await a.arrayBuffer()));break}}catch{}}}}
+ done[screen]={file:f,...last};console.log(((Date.now()-t0)/1000).toFixed(0),screen,last?.condition,(last?.reason||'').slice(0,160));fs.writeFileSync(out+'/screens.json',JSON.stringify(done,null,1))}
+process.exit()})().catch(e=>{console.log(String(e));process.exit(1)});
+J
+echo PHNjcmlwdD5pZihsb2NhdGlvbi5wYXRobmFtZSE9PSIvZXhwbG9yZSIpaGlzdG9yeS5yZXBsYWNlU3RhdGUobnVsbCwiIiwiL2V4cGxvcmUiKTt7Y29uc3QgUj17IkF1dGhTZXJ2aWNlL1JlZnJlc2hUb2tlbiI6ICJDZ3RoWVdFdVltSmlMbU5qWXhJR0NJQ3UxN3NHIiwgIkF1dGhTZXJ2aWNlL0dldEN1cnJlbnRVc2VyIjogIkNpd0tDblZ6WlhKekwyMXBibUVTQkcxcGJtRWFCRTFwYm1GQUFrZ0JVZ1lJZ0wzM3R3WmFCZ2lBdmZlM0JnPT0iLCAiSW5zdGFuY2VTZXJ2aWNlL0dldEluc3RhbmNlUHJvZmlsZSI6ICJDZ1l3TGpNd0xqQWlBRG9zQ2dwMWMyVnljeTl0YVc1aEVnUnRhVzVoR2dSTmFXNWhRQUpJQVZJR0NJQzk5N2NHV2dZSWdMMzN0d1k9IiwgIkluc3RhbmNlU2VydmljZS9CYXRjaEdldEluc3RhbmNlU2V0dGluZ3MiOiAiQ2gwS0dXbHVjM1JoYm1ObEwzTmxkSFJwYm1kekwwZEZUa1ZTUVV3U0FBPT0iLCAiSW5zdGFuY2VTZXJ2aWNlL0dldEluc3RhbmNlU2V0dGluZyI6ICJDaGxwYm5OMFlXNWpaUzl6WlhSMGFXNW5jeTlIUlU1RlVrRk1FZ0E9IiwgIk1lbW9TZXJ2aWNlL0xpc3RNZW1vcyI6ICJDbkFLQ0cxbGJXOXpMMjB4RWdwMWMyVnljeTl0YVc1aEloOVhZWFJsY2lCMGFHVWdjR3hoYm5SeklHOXVJSFJvWlNCaVlXeGpiMjU1TUFNNEFYSUFlaDlYWVhSbGNpQjBhR1VnY0d4aGJuUnpJRzl1SUhSb1pTQmlZV3hqYjI1NWdnRUdDT0RTMGJzR2lnRUdDT0RTMGJzR0NtZ0tDRzFsYlc5ekwyMHlFZ3AxYzJWeWN5OXRhVzVoSWh0Q2IyOXJJSFJvWlNCMGNtRnBiaUIwYnlBcUtrSjFjMkZ1S2lvd0F6Z0JjZ0I2RzBKdmIyc2dkR2hsSUhSeVlXbHVJSFJ2SUNvcVFuVnpZVzRxS29JQkJnaUFvc0s3Qm9vQkJnaUFvc0s3Qmc9PSIsICJVc2VyU2VydmljZS9CYXRjaEdldFVzZXJzIjogIkNpd0tDblZ6WlhKekwyMXBibUVTQkcxcGJtRWFCRTFwYm1GQUFrZ0JVZ1lJZ0wzM3R3WmFCZ2lBdmZlM0JnPT0iLCAiVXNlclNlcnZpY2UvR2V0VXNlciI6ICJDZ3AxYzJWeWN5OXRhVzVoRWdSdGFXNWhHZ1JOYVc1aFFBSklBVklHQ0lDOTk3Y0dXZ1lJZ0wzM3R3WT0ifTt3aW5kb3cuX19hc2tlZD1bXTt3aW5kb3cuZmV0Y2g9YXN5bmMoaSxvKT0+e2NvbnN0IHU9U3RyaW5nKGkmJmkudXJsfHxpKSxrPXUuc3BsaXQoIm1lbW9zLmFwaS4iKVsxXXx8dTtfX2Fza2VkLnB1c2goayk7CmlmKGsgaW4gUilyZXR1cm4gbmV3IFJlc3BvbnNlKFVpbnQ4QXJyYXkuZnJvbShhdG9iKFJba10pLGM9PmMuY2hhckNvZGVBdCgwKSkse3N0YXR1czoyMDAsaGVhZGVyczp7ImNvbnRlbnQtdHlwZSI6ImFwcGxpY2F0aW9uL3Byb3RvIn19KTsKcmV0dXJuIG5ldyBSZXNwb25zZShuZXcgVWludDhBcnJheSgwKSx7c3RhdHVzOjIwMCxoZWFkZXJzOnsiY29udGVudC10eXBlIjoiYXBwbGljYXRpb24vcHJvdG8ifX0pfTsKZG9jdW1lbnQuYWRkRXZlbnRMaXN0ZW5lcigiRE9NQ29udGVudExvYWRlZCIsKCk9PnNldFRpbWVvdXQoKCk9PmRvY3VtZW50LmRvY3VtZW50RWxlbWVudC5zZXRBdHRyaWJ1dGUoImRhdGEtYXNrZWQiLF9fYXNrZWQuam9pbigiICIpKSwzMDAwKSl9PC9zY3JpcHQ+ | base64 -d > $W/script.html
+cat > $W/shadow.py <<'J'
+import glob,json,sys,collections,re
+T,A=sys.argv[1:]
+def walk(v,c):
+    if isinstance(v,dict):
+        if isinstance(v.get('shadowRoot'),dict): c[v.get('tag','?')+' '+v['shadowRoot'].get('projection','?')]+=1
+        for x in v.values(): walk(x,c)
+    elif isinstance(v,list):
+        for x in v: walk(x,c)
+for v,size in[(v,z) for v in('old','new') for z in('','narrow/')]:
+    c=collections.Counter(); files=glob.glob(f'{T}/out-{v}/{size}*.model.json')
+    for f in files: walk(json.load(open(f)),c)
+    said=json.load(open(f'{T}/out-{v}/{size}screens.json')); k=collections.Counter(x.get('condition') for x in said.values())
+    print(f'RESULT {A} {v} {'390' if size else '1440'}: {len(files)} models, shadow roots {sum(c.values())} {dict(c)}, conditions {dict(k)}')
+J
+mkdir -p $W/bin $W/far; cat > $W/bin/curl <<'J'
+#!/bin/bash
+for u; do :; done; f=$W/far/$(printf %s "$u" | sha256sum | cut -c1-64)
+( flock 9; [ -s $f ] || [ -e $f.failed ] || /usr/bin/curl -L --silent --show-error --fail --retry 2 --max-time 30 -o $f "$u" || { rm -f $f; printf %s "$u" > $f.failed; } ) 9> $f.lock
+[ -s $f ] && cat $f
+J
+chmod +x $W/bin/curl
+cat > $W/refused.py <<'J'
+# The image addresses that dui has no file for and that the app's own server refuses too.
+import glob,json,sys,urllib.request,urllib.error,urllib.parse,os
+O,base=sys.argv[1:]; seen={}
+def word(v): return v.get('value') if isinstance(v,dict) else v
+def ask(url):
+    try:
+        with urllib.request.urlopen(urllib.request.Request(url,headers={'Accept':'image/*','User-Agent':'Mozilla/5.0'}),timeout=20) as a: kind=a.headers.get('Content-Type') or ''; return ('' if kind.startswith('image/') or kind=='application/octet-stream' else f'{a.status} {kind}')
+    except urllib.error.HTTPError as e: return f'status {e.code}'
+    except Exception as e: return '' if url.startswith(base) else f'no answer {type(e).__name__}'
+def walk(n,at):
+    if isinstance(n,dict):
+        if n.get('kind')=='external' and n.get('url'): seen.setdefault('address '+n['url'],n['url'])
+        p=n.get('props')
+        if n.get('tag')=='img' and isinstance(p,dict):
+            src=word(p.get('src')) or word(p.get('srcset'))
+            if src and not p.get('assetSrc') and not str(src).startswith('data:'): seen.setdefault('img '+str(src)[:120],urllib.parse.urljoin(at,str(src).split()[0]))
+        for x in n.values(): walk(x,at)
+    elif isinstance(n,list):
+        for x in n: walk(x,at)
+for sub in('','narrow/'):
+    if not os.path.exists(f'{O}/{sub}screens.json'): continue
+    for screen,x in json.load(open(f'{O}/{sub}screens.json')).items():
+        f=f"{O}/{sub}{x['file']}.model.json"
+        if os.path.exists(f): walk(json.load(open(f)),base+(screen[6:] if screen.startswith('route:/') else '/'))
+no={}
+for name,url in seen.items():
+    said=ask(url)
+    if said: no[name]=said
+    print(name,'|',said or 'has it')
+json.dump(no,open(O+'/refused.json','w')); print(f'{len(seen)} addresses without a file, {len(no)} refused by the server too')
+J
+cat > $W/cmp.py <<'J'
+import glob,os,re,sys,hashlib,shutil,json,collections
+W,OUT=sys.argv[1:]; os.makedirs(OUT,exist_ok=True)
+far={open(p).read() for p in glob.glob(os.environ['W']+'/far/*.failed')}
+def word(v): return v.get('value') if isinstance(v,dict) else v
+def refused(v):
+    try: return set(json.load(open(f'{W}/out-{v}/refused.json')))
+    except Exception: return set()
+nobody=refused('old')&refused('new')
+def missing(v,picture):
+    # What a picture lacks: the picture, an image or font file, or an image of another site.
+    name,size=picture[:-4].rsplit('-',1); folder=f'{W}/out-{v}/'+('narrow/' if size=='390' else ''); lost=set()
+    try: text=open(f'{folder}{name}.model.json').read(); report=json.load(open(f'{W}/out-{v}/pic/{picture}.json')); model=json.loads(text)
+    except Exception as e: return {'no picture'}
+    if not os.path.exists(f'{W}/out-{v}/pic/{picture}'): return {'no picture'}
+    lost|={'file '+a for a in re.findall(r'asset-[0-9a-f]{64}\.\w+',text) if not os.path.exists(folder+a)}
+    lost|={'font '+i['text']+': '+i['reason'] for k in('unresolved','unrenderable') for i in report.get(k,[]) if i.get('property')=='fontFamily' and 'did not load' in i.get('reason','')}
+    def walk(n):
+        if isinstance(n,dict):
+            if n.get('kind')=='external' and n.get('url') in far: lost.add('address '+n['url'])
+            p=n.get('props')
+            if n.get('tag')=='img' and isinstance(p,dict):
+                src=word(p.get('src')) or word(p.get('srcset'))
+                if src and not p.get('assetSrc') and not str(src).startswith('data:'): lost.add('img '+str(src)[:120])
+            for x in n.values(): walk(x)
+        elif isinstance(n,list):
+            for x in n: walk(x)
+    walk(model); return lost
+def norm(b):
+    # Differ between two equal runs: run ids, the build, temporary folders, times of a download, and the hash of the page with these in it.
+    for a,r in((rb'\b000\d{13}-[A-Za-z0-9_-]{6}',b'RUN'),(rb'0\.0\.1-dev\+[0-9a-f]+',b'BUILD'),(rb'/tmp/dui-\w{6}(/\.tmp\w{6})?',b'/tmp/T'),(rb'\?X-Amz-[^"]*',b''),(rb'\bfaq-[a-z0-9]{6}\b',b'faq-ID'),(rb'"fetchedAt":\s?"[^"]*"',b'"fetchedAt":""'),(rb'("path":\s?"browserless-dom\.json"[^{}]{0,80}"sha256":\s?")[0-9a-f]{64}',rb'\1')): b=re.sub(a,r,b)
+    return b
+def read(v,sub,end,f=lambda b:b): return {os.path.basename(p):hashlib.sha256(f(open(p,'rb').read())).hexdigest() for p in glob.glob(f'{W}/out-{v}/{sub}*{end}')}
+for what,sub,end,f in(('models at 1440','','.model.json',norm),('models at 390','narrow/','.model.json',norm),('pictures','pic/','.png',lambda b:b)):
+    o,n,o2=(read(v,sub,end,f) for v in('old','new','old2'))
+    d=lambda a,b:sorted(k for k in a.keys()|b.keys() if a.get(k)!=b.get(k))
+    print(f'RESULT {what}: old {len(o)} new {len(n)} again {len(o2)}; old/new different {len(d(o,n))} {d(o,n)[:12]}; old/again different {len(d(o,o2))} {d(o,o2)[:12]}')
+    if what=='pictures':
+        lost={k:(missing('old',k),missing('new',k)) for k in sorted(o.keys()|n.keys())}
+        # What the app's server refuses too, alike in both runs, is missing in a browser as well.
+        both={k:(a|b if a!=b else a-nobody) for k,(a,b) in lost.items()}; bare={k for k,(a,b) in lost.items() if not both[k] and a}
+        for size in('1440','390'):
+            all_=[k for k in both if k.endswith(f'-{size}.png')]; whole=[k for k in all_ if not both[k]]; unlike=[k for k in whole if o[k]!=n[k]]
+            why=collections.Counter(x for k in all_ for x in both[k])
+            print(f'RESULT pictures at {size}: compared {len(whole)} ({len([k for k in whole if k in bare])} of them: the app has no file), not compared {len(all_)-len(whole)}; of the compared, different {len(unlike)} {unlike[:12]}; missing in the others: {why.most_common(8)}')
+        json.dump({'not compared':{k:sorted(x) for k,x in both.items() if x},'the app has no file':{k:sorted(lost[k][0]) for k in sorted(bare)}},open(f'{OUT}/missing.json','w'),indent=1)
+    for k in d(o,n)[:12]:
+        for v in('old','new','old2'):
+            p=f'{W}/out-{v}/{sub}{k}'
+            if os.path.exists(p): os.makedirs(f'{OUT}/diff/{v}/{sub}',exist_ok=True); shutil.copy(p,f'{OUT}/diff/{v}/{sub}{k}')
+J
+cat > $W/app.sh <<'APP_END'
+# app.sh APP PORT: installs one app, runs each program of $VS live on it, draws what it shows, removes the app.
+A=$1 P=$2 V=$((P+500)); T=$W/$A; O0=$OUT/logs/$A; mkdir -p $T/web $O0; sub=.; echo v > $T/web/index.html; : > $T/web/v.wasm; export EACH=90000
+get(){ git init -q $T/app; cd $T/app; git fetch -q --depth=1 $1 $2; git checkout -q -f FETCH_HEAD; }
+pn(){ npx -y pnpm@11.28.11 install --frozen-lockfile --ignore-scripts; }
+prepare(){ set -e; case $A in
+ next-shadcn-admin) get https://github.com/arhamkhnz/next-shadcn-admin-dashboard.git 9a84df667f3b8f9e9bc5d150555f2fc83d8a5637; npm ci --ignore-scripts; npm run build;;
+ shadcn-store) get https://github.com/shadcnstore/shadcn-dashboard-landing-template.git 148234476980e909d85cd857f4e25ad3407c01bc; pn; npx next build;;
+ shadcn-admin) get https://github.com/satnaing/shadcn-admin.git e16c87f213a5ba5e45964e9b67c792105ec74d26; pn;;
+ shadcn-vue-admin) get https://github.com/Whbbit1999/shadcn-vue-admin.git 8979c8e0b454b72071dde2d5d304e917ac142234; pn;;
+ angular-realworld) get https://github.com/realworld-apps/angular-realworld-example-app.git a7a19c511b0b25aab1d929a4c0fe6ba55aaeff5c; git -c submodule.fetchJobs=2 submodule update -q --init --depth 1 realworld; npx -y bun@1.3 install --frozen-lockfile --ignore-scripts;;
+ astrowind) get https://github.com/onwidget/astrowind.git 14e1a691f80548dcc36370847b1a02c0d0b12821; npm ci --ignore-scripts; npx astro build;;
+ astro-paper) get https://github.com/satnaing/astro-paper.git 217c4e3362aa481951a6e1cc8ebde4a468f1074c; pn; npx astro build;;
+ memos) get https://github.com/usememos/memos.git 953676f08144512d293696ce1828a09d568a6a61; cd web; pn;;
+ memos-two) get https://github.com/usememos/memos.git 953676f08144512d293696ce1828a09d568a6a61; cd web; pn; python3 -I -c "import sys;s=open('index.html').read();open('index.html','w').write(s.replace('<head>','<head>'+open(sys.argv[1]).read(),1))" $W/script.html;;
+ frigate) get https://github.com/blakeblackshear/frigate.git 9e4d0a6ba192bceeb86e49c33c7bd16833b1eb0b; cd web; npm ci --ignore-scripts;;
+ large-router) cp -R $W/large-router-src $T/app; cd $T/app; npm ci --ignore-scripts;;
+esac; }
+(prepare) > $O0/install.log 2>&1; [ $? = 0 ] || { echo "RESULT $A NOT COMPARED: not installed"; touch $W/bad; tail -n 20 $O0/install.log; exit 1; }
+case $A in memos|memos-two|frigate) sub=web;; esac; cd $T/app/$sub
+case $A in
+ next-shadcn-admin|shadcn-store) C="node_modules/.bin/next dev -p $P -H localhost";;
+ angular-realworld) C="node_modules/.bin/ng serve --port $P --host localhost";;
+ astrowind|astro-paper) C="node_modules/.bin/astro dev --port $P --host localhost";;
+ frigate) C="npx -y -p node@24 -- node node_modules/.bin/vite --port $P --strictPort --host localhost";;
+ *) C="node_modules/.bin/vite --port $P --strictPort --host localhost";;
+esac
+for v in $VS; do O=$T/out-$v; H=$T/home-$v; mkdir -p $O/pic $O/narrow $H; L=$O0/$v
+ HOME=$H timeout 900 $W/dui-$v map . > $L-map.json 2> $L-map.err; echo "$A $v map $?"; run=$(python3 -I -c 'import json,sys;print(json.load(open(sys.argv[1]))["output"])' $L-map.json)
+ HOME=$H setsid env -u CI $C > $L-dev.log 2>&1 < /dev/null & D=$!
+ curl -s -o /dev/null --retry 120 --retry-connrefused --retry-delay 1 -m 180 http://localhost:$P/
+ HOME=$H DUI_GPUI_WEB_DIR=$T/web setsid $W/dui-$v serve "$run" --port $V --server http://localhost:$P > $L-serve.log 2>&1 < /dev/null & S=$!
+ curl -s -o /dev/null --retry 60 --retry-connrefused --retry-delay 1 http://127.0.0.1:$V/
+ node $W/ask.cjs $V 1440 920 $O $([ $A = memos-two ] && echo route:/explore) > $L-ask.log 2>&1; tail -n 1 $L-ask.log; cp $O/screens.json $L-screens.json
+ [ -n "$MORE" ] && . $W/more.sh
+ timeout 300 python3 -I $W/refused.py $O http://localhost:$P > $L-refused.log 2>&1; tail -n 1 $L-refused.log
+ kill -- -$S -$D 2>/dev/null; fuser -k $P/tcp $V/tcp 2>/dev/null; sleep 3
+ # An app without one picture says nothing: the job must not read as "equal".
+ ls $O/*.model.json > /dev/null 2>&1 || { echo "RESULT $A NOT COMPARED: $v drew no screen"; tail -n 20 $L-dev.log; touch $W/bad; rm -rf $T; exit 1; }
+ for m in $O/*.model.json; do [ -f "$m" ] || continue; n=$(basename $m .model.json); printf "$m\t$O/pic/$n-1440.png\t1440\t920\n"; [ -z "$MORE" ] && printf "$m\t$O/pic/$n-390.png\t390\t844\n"; done > $O/draw.txt
+ for m in $O/narrow/*.model.json; do [ -f "$m" ] && printf "$m\t$O/pic/$(basename $m .model.json)-390.png\t390\t844\n"; done >> $O/draw.txt
+ [ -s $O/draw.txt ] && PATH=$W/bin:$PATH $W/draw-$v $O/draw.txt > $L-draw.log 2>&1; echo "$A $v draw $?"
+done
+python3 -I $W/shadow.py $T $A; python3 -I $W/cmp.py $T $OUT/$A | sed "s/^RESULT/RESULT $A/"
+mkdir -p $OUT/some/$A; for p in $(ls $T/out-new/pic/*.png | head -4); do cp $p $OUT/some/$A/; done
+rm -rf $T
+APP_END
+export W R OUT VS MORE
+# Two apps beside each other: two of the heavy ones never wait for one lane.
+set -- $APPS; i=0; : > $W/queue; for a in $APPS; do echo "$a $((5480+i))" >> $W/queue; i=$((i+1)); done
+lane(){ while :; do l=$(flock $W/lock bash -c "head -n 1 $W/queue; sed -i 1d $W/queue"); [ -n "$l" ] || break; bash $W/app.sh $l 2>&1; done; }
+lane & lane & wait; df -h / | tail -n 1; [ $checks = 0 ] || echo "a check failed"; [ ! -e $W/bad ] || { echo "an app was not compared"; exit 1; }
+exit $checks
