@@ -28,9 +28,21 @@ pub const BOXES: Font = Font {
     reference: "DuiCellBoxesReference",
 };
 
+pub const MATH: Font = Font {
+    file: "cell-math.ttf",
+    family: "DuiCellMath",
+    reference: "DuiCellMathReference",
+};
+
 impl Font {
     /// The font for the model, and the style of the reference page with the same bytes.
     pub fn face(&self) -> Result<(Value, String)> {
+        let (model, rule) = self.rule("")?;
+        Ok((model, format!("<style>{rule}</style>")))
+    }
+
+    /// Cell tables combine several faces in one style and specify the format explicitly.
+    pub fn rule(&self, format: &str) -> Result<(Value, String)> {
         let Self {
             file,
             family,
@@ -55,7 +67,7 @@ impl Font {
     }] });
         let data = STANDARD.encode(&bytes);
         let page = format!(
-            "<style>@font-face{{font-family:{reference};src:url(data:font/ttf;base64,{data})}}</style>"
+            "@font-face{{font-family:{reference};src:url(data:font/ttf;base64,{data}){format}}}"
         );
         Ok((model, page))
     }

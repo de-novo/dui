@@ -11,6 +11,10 @@ use std::sync::LazyLock;
 
 #[path = "box_css.rs"]
 mod box_css;
+#[path = "typography.rs"]
+mod typography;
+static TEXT: LazyLock<Value> =
+    LazyLock::new(|| serde_json::from_str(include_str!("text.json")).expect("text row inputs"));
 static BOXES: LazyLock<Value> =
     LazyLock::new(|| serde_json::from_str(include_str!("boxes.json")).expect("box row inputs"));
 static MOTION: LazyLock<Value> =
@@ -31,9 +35,11 @@ mod edges;
 static EDGES: LazyLock<Value> =
     LazyLock::new(|| serde_json::from_str(include_str!("edges.json")).expect("edge row inputs"));
 fn table(p: &str) -> Option<&'static Value> {
-    [&*BOXES, &*MOTION, &*DEPTH, &*VECTOR, &*EDGES, &*ANCHOR]
-        .into_iter()
-        .find(|table| table["rows"].get(p).is_some())
+    [
+        &*BOXES, &*MOTION, &*DEPTH, &*VECTOR, &*EDGES, &*ANCHOR, &*TEXT,
+    ]
+    .into_iter()
+    .find(|table| table["rows"].get(p).is_some())
 }
 
 const TOKEN: &str = "src/Fixture.tsx#cellToken";
@@ -62,6 +68,9 @@ fn amount(p: &str, row: &Value, u: &str) -> f64 {
         } else {
             small_length(u) * target / 6.
         };
+    }
+    if p == "lineStrutFontSize" {
+        return typography::strut_length(u);
     }
     if p == "elevation"
         && let Some(factor) = box_css::factor(u)
@@ -100,6 +109,8 @@ fn pair(p: &str, row: &Value, input: &Value) -> Result<(Value, Value)> {
                 length(if EDGES["rows"].get(p).is_some() {
                     n * (contrast["value"].as_f64().ok_or("cutout contrast")?
                         / sample["value"].as_f64().ok_or("cutout length")?)
+                } else if p == "lineStrutFontSize" {
+                    n / 2.
                 } else if p.starts_with("perspectiveOrigin") {
                     n / 3.
                 } else if row["small"] == true {
@@ -120,6 +131,7 @@ fn pair(p: &str, row: &Value, input: &Value) -> Result<(Value, Value)> {
             contrast.clone(),
         ),
         "inherit" => (json!(keyword("inherit")), contrast.clone()),
+        "text" | "textShadows" => (sample.clone(), contrast.clone()),
         kind => {
             let test = match kind {
                 "keyword" => json!(keyword(word(&input["keyword"]))),
@@ -217,15 +229,32 @@ impl Scene<'_> {
             values[p] = v.clone();
             pairs.push((p, v));
         }
-        for p in ["borderCollapse", "color", "fontSize", "lineHeight"] {
+        let text_scene = TEXT["rows"].get(self.p).is_some();
+        let inherited = if text_scene {
+            &[
+                "color",
+                "fontFamily",
+                "fontSize",
+                "letterSpacing",
+                "lineHeight",
+                "textAlign",
+                "writingMode",
+            ][..]
+        } else {
+            &["borderCollapse", "color", "fontSize", "lineHeight"][..]
+        };
+        for &p in inherited {
             if values[p].is_null() && !parent[p].is_null() {
                 values[p] = parent[p].clone();
                 pairs.push((p, &parent[p]));
             }
         }
         let mut declarations = vec![];
+        let has_text = node["children"][0]["kind"] == "text";
         for (p, v) in pairs {
-            if let Some(row) = ANCHOR["rows"].get(p) {
+            if text_scene {
+                typography::write(p, v, &values, has_text, &mut declarations)?;
+            } else if let Some(row) = ANCHOR["rows"].get(p) {
                 declarations.push(format!("{}: {}", word(&row["css"]), css(v)?));
             } else if EDGES["rows"].get(p).is_some() {
                 if p == "edgeCutoutEdge" {
@@ -254,7 +283,15 @@ impl Scene<'_> {
             declarations.join("; ").replace('"', "&quot;")
         );
         for child in node["children"].as_array().into_iter().flatten() {
-            html.push_str(&self.html(child, &values, baseline)?);
+            if text_scene && child["kind"] == "text" {
+                html.push_str(&typography::markup(
+                    self.p,
+                    word(&child["parts"][0]["value"]),
+                    &values,
+                )?);
+            } else {
+                html.push_str(&self.html(child, &values, baseline)?);
+            }
         }
         html.push_str(&format!("</{tag}>"));
         Ok(html)
@@ -301,6 +338,9 @@ pub(super) fn draw(cell: &Value) -> Result<Value> {
     let mut model = model(root);
     if input["kind"] == "token" {
         model["tokens"] = json!([{"id":TOKEN,"name":"cellToken","group":"other","value":scene.sample,"syntax":"theme","location":location()}]);
+    }
+    if let Some(fonts) = row["fonts"].as_array() {
+        typography::fonts(fonts, &mut model, &mut spec)?;
     }
     Ok(json!({"cell":id,"model":model,"spec":spec}))
 }
@@ -413,6 +453,16 @@ fn depth_css(p: &str, v: &Value, all: &Value) -> Result<String> {
 
 #[test]
 fn box_cells_match_saved_models_and_specs() -> Result<()> {
+    check_table(&BOXES)
+}
+
+#[test]
+fn text_cells_match_saved_models_and_specs() -> Result<()> {
+    check_table(&TEXT)
+}
+
+#[cfg(test)]
+fn check_table(table: &Value) -> Result<()> {
     use crate::{
         adapter_root, cells, read_json,
         store::{cell_file_name, cell_set_name},
@@ -428,7 +478,7 @@ fn box_cells_match_saved_models_and_specs() -> Result<()> {
         let Some(p) = cell.property.as_deref() else {
             continue;
         };
-        if BOXES["rows"].get(p).is_none() {
+        if table["rows"].get(p).is_none() {
             continue;
         }
         let input = cell.to_json();
@@ -466,8 +516,8 @@ fn box_cells_match_saved_models_and_specs() -> Result<()> {
     assert!(checked > 0);
     assert!(
         differences.is_empty(),
-        "{checked} box cells checked: {differences:?}"
+        "{checked} table cells checked: {differences:?}"
     );
-    println!("{checked} box cells match");
+    println!("{checked} table cells match");
     Ok(())
 }
