@@ -1,4 +1,5 @@
-set +e -o pipefail
+set -eo pipefail
+cargo build --release --locked -p dui 2>&1 | tail -2; cp ${CARGO_TARGET_DIR:-target}/release/dui $OUT/dui-before
 base64 -d <<'B' | gunzip | git apply --index - || exit 9
 H4sIAAAAAAACA8082XbbRpbv+ooy+hwaGEKQKMlaqKXbY3u6M53YPpGTfkh8GJAoiohAgAFA02pJ/z53qSoUFlJUkjkzejC3qlu37r7BUTydit3dm7gU8d4k
 D0tZ7EXLeK/IJ3tfYrmS+V4Sf5F7xSSXMi2CvBCr7dbtxGkkv4rT/cng9DAaT4Pg9Gg6fXV4ND0Qg/3946Ojnd3d3W1P3en3+1uf/Le/id3BgX8i+vQvfFws
@@ -64,8 +65,4 @@ nmHVOSi8Kwu7mIHds2I0houMshTDQGIVQ1CFDlTmenlD0UiVfHPrf2bpMua27+7xVnud6bQzi5Qd8jSb
 DVDiaauJAc33sFdrQb3UNlxXJVhCawm4HZSqZVU30Lqf7SkcLVL0U1vtIfTCg4Z/fXQql9JRByOZyab1KleIwQdlAkUlFrqlov4DFFMl+z8XD4r41FC/dn5Z
 fguZjQq0CxWNNLwqXR0fRtvg7S0Z2EJqGju2ERV0w72WHz7sqlhtvJrPJGAu/w9m76GqZU0AAA==
 B
-git diff --cached --stat
-cargo test --locked -p dui --bin dui -- viewer::live 2>&1 | grep -E "^test .*(document|stylesheet|redraw)|FAILED|panicked|test result|^error" -A6 | cut -c1-300 | tee $OUT/unit.txt; a=${PIPESTATUS[0]}
-for i in 1 2 3; do cargo test --locked -p dui --test followed_page -- request_ids:: 2>&1 | grep -E "^test |panicked|test result|^error" -A4 | cut -c1-300 | tee -a $OUT/pages.txt; done
-echo "units $a, pages ok $(grep -c 'test result: ok' $OUT/pages.txt), failed $(grep -c 'test result: FAILED' $OUT/pages.txt)"
-[ $a = 0 ] && ! grep -q "test result: FAILED\|^error" $OUT/pages.txt
+cargo build --release --locked -p dui 2>&1 | tail -2; cp ${CARGO_TARGET_DIR:-target}/release/dui $OUT/dui-after
