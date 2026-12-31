@@ -4,6 +4,7 @@ mod fixture;
 mod motion;
 mod node;
 mod placeholder;
+mod replaced;
 mod rows;
 mod scroll;
 use crate::{
@@ -162,6 +163,7 @@ fn draw(plan: &Value, mut store: impl FnMut(Value) -> Result<()>) -> Result<()> 
             cell["group"].as_str(),
             Some("node" | "motion.trigger" | "motion.easing")
         ) || placeholder::handles(cell)
+            || replaced::handles(cell)
             || scroll::handles(cell)
             || rows::handles(cell)
     };
@@ -177,6 +179,8 @@ fn draw(plan: &Value, mut store: impl FnMut(Value) -> Result<()>) -> Result<()> 
                 node::draw(id)
             } else if placeholder::handles(cell) {
                 placeholder::draw(cell)?
+            } else if replaced::handles(cell) {
+                replaced::draw(cell)?
             } else if scroll::handles(cell) {
                 scroll::draw(cell)?
             } else if rows::handles(cell) {

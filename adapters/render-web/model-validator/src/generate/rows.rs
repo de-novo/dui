@@ -455,16 +455,24 @@ fn depth_css(p: &str, v: &Value, all: &Value) -> Result<String> {
 
 #[test]
 fn box_cells_match_saved_models_and_specs() -> Result<()> {
-    check_table(&BOXES)
+    check_table(|p| BOXES["rows"].get(p).is_some(), draw)
 }
 
 #[test]
 fn text_cells_match_saved_models_and_specs() -> Result<()> {
-    check_table(&TEXT)
+    check_table(|p| TEXT["rows"].get(p).is_some(), draw)
+}
+
+#[test]
+fn replaced_cells_match_saved_models_and_specs() -> Result<()> {
+    check_table(
+        |p| matches!(p, "replacedContentFit" | "replacedContentPosition"),
+        super::replaced::draw,
+    )
 }
 
 #[cfg(test)]
-fn check_table(table: &Value) -> Result<()> {
+fn check_table(handles: impl Fn(&str) -> bool, draw: fn(&Value) -> Result<Value>) -> Result<()> {
     use crate::{
         adapter_root, cells, read_json,
         store::{cell_file_name, cell_set_name},
@@ -480,7 +488,7 @@ fn check_table(table: &Value) -> Result<()> {
         let Some(p) = cell.property.as_deref() else {
             continue;
         };
-        if table["rows"].get(p).is_none() {
+        if !handles(p) {
             continue;
         }
         let input = cell.to_json();
