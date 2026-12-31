@@ -145,6 +145,7 @@ pub(super) fn float_line_constraints(
                 *float_bfc == target_bfc && float_node.id != target.node.id
             })
             .map(|(_, float_node, margin, left_float, (dx, dy))| FloatRect {
+                id: float_node.id.clone(),
                 // The unmoved place of a relatively positioned float.
                 top: float_node.y - dy - margin.top - content_y,
                 bottom: float_node.y - dy + float_node.height + margin.bottom - content_y,

@@ -13,6 +13,7 @@ use taffy::prelude::Size;
 
 #[derive(Clone, Debug, PartialEq)]
 pub(super) struct FloatRect {
+    pub(super) id: String,
     pub(super) top: f64,
     pub(super) bottom: f64,
     pub(super) left: f64,

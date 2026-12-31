@@ -19,8 +19,14 @@ use crate::engine::{
 };
 use std::ops::Range;
 
-fn line_slot(floats: &[FloatRect], content_width: f64, top: f64, height: f64) -> (f64, f64) {
-    if floats.is_empty() || !content_width.is_finite() {
+/// The start and the width of the room between the floats beside a line.
+pub(in crate::engine) fn line_slot<'a>(
+    floats: impl IntoIterator<Item = &'a FloatRect>,
+    content_width: f64,
+    top: f64,
+    height: f64,
+) -> (f64, f64) {
+    if !content_width.is_finite() {
         return (0.0, content_width);
     }
     let bottom = top + height.max(0.0);
