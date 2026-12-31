@@ -103,12 +103,31 @@ fn written(name: &str, value: &str) -> String {
             }
         }
         _ if is_length => lengths(value, 0),
+        // A number alone is the growth: the other two parts have the values of the short form.
+        "flex" => match plain_number(value) {
+            Some(grow) => format!("{grow} 1 0%"),
+            None => value.to_owned(),
+        },
+        // Before the size, a word for an initial value says nothing.
+        "font" => {
+            let mut rest = value;
+            while let Some(next) = rest.strip_prefix("normal ") {
+                rest = next.trim_ascii_start();
+            }
+            rest.to_owned()
+        }
         // An integer has 32 bits.
         "z-index" if value.parse::<f64>().is_ok_and(|n| n > f64::from(i32::MAX)) => {
             i32::MAX.to_string()
         }
         _ => value.to_owned(),
     }
+}
+/// A text that is one number from zero up, as CSSOM writes it.
+fn plain_number(value: &str) -> Option<String> {
+    let mut end = 0;
+    let read = dui_css::css_text::scan_number(value, &mut end)?;
+    (end == value.len() && read >= 0.0).then(|| number(read))
 }
 /// A single URL token with no CSS escapes, as in a reference to an SVG paint server.
 fn url_text(value: &str) -> Option<String> {
@@ -1097,6 +1116,30 @@ fn mail_groups_flex_parts_with_the_same_priority() {
         written("font-family", r#"system-ui,"A,B",Roboto"#),
         r#"system-ui, "A,B", Roboto"#
     );
+}
+
+#[test]
+fn an_admin_dashboard_reads_flex_and_font_back_as_chrome_writes_them() {
+    for (given, expected) in [
+        ("flex: 1", "flex: 1 1 0%;"),
+        ("flex: 0.5", "flex: 0.5 1 0%;"),
+        ("flex: 1 1 auto", "flex: 1 1 auto;"),
+        ("flex: 100px", "flex: 100px;"),
+        ("flex: none", "flex: none;"),
+        ("flex: var(--grow)", "flex: var(--grow);"),
+        (
+            "font: normal normal 12px sans-serif",
+            "font: 12px sans-serif;",
+        ),
+        (
+            "font: normal bold 12px sans-serif",
+            "font: bold 12px sans-serif;",
+        ),
+        ("font: 12px sans-serif", "font: 12px sans-serif;"),
+        ("font: inherit", "font: inherit;"),
+    ] {
+        assert_eq!(text(&parse(given)), expected);
+    }
 }
 
 #[test]
