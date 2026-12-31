@@ -58,12 +58,17 @@ fn scroller_style(answer: &str) -> Option<ScrollbarEnvironment> {
     }
 }
 
-/// `overlay`, or `classic` with the thicknesses of Chrome 161: 15 px, and 11 px for
-/// `scrollbar-width: thin` (measured on macOS).
+/// The thickness of a classic scroll bar with `scrollbar-width: thin`, in CSS pixels. Measured:
+/// 11 in Chrome 161 on macOS, 10 in Chrome 159 on Ubuntu and on Windows Server
+/// (<https://github.com/de-novo/dui/actions/runs/52907125185>). Windows 11 is not measured.
+const THIN: f64 = if cfg!(target_os = "macos") { 11.0 } else { 10.0 };
+
+/// `overlay`, or `classic` with the thicknesses of Chrome on this system. `auto` is 15 px on
+/// all of them.
 pub(crate) fn named(kind: &str) -> Option<ScrollbarEnvironment> {
     let (kind, auto_thickness, thin_thickness) = match kind {
         "overlay" => (ScrollbarType::Overlay, None, None),
-        "classic" => (ScrollbarType::Classic, Some(15.0), Some(11.0)),
+        "classic" => (ScrollbarType::Classic, Some(15.0), Some(THIN)),
         _ => return None,
     };
     Some(ScrollbarEnvironment {
@@ -84,6 +89,15 @@ mod tests {
         for answer in ["", "2\n", "execution error"] {
             assert_eq!(scroller_style(answer), None, "{answer:?}");
         }
+    }
+
+    #[test]
+    fn a_thin_bar_is_as_thick_as_in_chrome_on_this_system() {
+        let thin = named("classic").and_then(|bars| bars.thin_thickness);
+        #[cfg(target_os = "macos")]
+        assert_eq!(thin, Some(11.0));
+        #[cfg(not(target_os = "macos"))]
+        assert_eq!(thin, Some(10.0));
     }
 
     #[test]
