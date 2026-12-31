@@ -1,8 +1,7 @@
 set +e +o pipefail
-f() { grep -E -A9 "^error|FAILED|panicked|test result|^warning" | cut -c1-900 | head -${1:-60}; }
-S="the_server_refuses overlapping_save_rechecks never_opens_makes the_map_fills a_map_that_fills"
-n() { for i in $(seq $1); do cargo test --locked -p dui --test followed_page -- $2 --nocapture 2>&1 | grep -E "^test .*FAILED|panicked|test result|no longer current|^all others|^error"; done; }
-T=crates/dui/src/viewer/live/turns.rs; L=crates/dui/src/viewer/live.rs
-{ echo "== all page tests"; cargo test --locked -p dui --test followed_page 2>&1 | f 160
- } | tee $OUT/log.txt
-exit 0
+# 20 times while two other rounds of all page tests run beside it
+cargo test --locked -p dui --test followed_page --no-run 2>&1 | tail -2
+(for i in 1 2 3 4 5 6 7 8; do [ -f stop ] && break; cargo test --locked -p dui --test followed_page > /dev/null 2>&1; done) &
+(for i in 1 2 3 4 5 6 7 8; do [ -f stop ] && break; cargo test --locked -p dui --test followed_page > /dev/null 2>&1; done) &
+{ for i in $(seq 20); do echo "$i load $(cut -d' ' -f1 /proc/loadavg)"; cargo test --locked -p dui --test followed_page -- in_place_of_a_missing_one 2>&1 | grep -E -A4 "FAILED|panicked|test result|^error" | cut -c1-400; done; } | tee $OUT/log.txt
+touch stop; exit 0
