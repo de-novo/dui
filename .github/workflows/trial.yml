@@ -46,6 +46,11 @@ jobs:
         with:
           shared-key: dui-parts
           save-if: false
+      # The terms of these servers do not allow what a run of dui sends today (issue 3378).
+      - name: Keep map tile servers out
+        run: |
+          for h in tile.openstreetmap.org a.tile.openstreetmap.org b.tile.openstreetmap.org c.tile.openstreetmap.org; do echo "127.0.0.1 $h"; done | sudo tee -a /etc/hosts
+          ! curl -sS --max-time 5 -o /dev/null https://tile.openstreetmap.org/
       - name: Run the job
         run: |
           set -o pipefail; export OUT="$HOME/out"; mkdir -p "$OUT"
