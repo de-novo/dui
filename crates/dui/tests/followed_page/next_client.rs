@@ -20,6 +20,7 @@ export default function Page() {
   useEffect(() => setGreeting('Good afternoon'), []);
   return <main><h1>{greeting}</h1><button id=\"count\" onClick={() => setCount(count + 1)}>Count {count}</button></main>;
 }";
+const SCRIPT: &str = "/_next/static/chunks/main.js";
 /// What the server makes of it. Every document has its own name.
 const PAGE: &str = "<!doctype html><html lang=\"en\"><head><title>Shop</title>\
     <script>self.__next_r = 'document-{{number}}';</script></head>\
@@ -55,7 +56,7 @@ fn opened(steps: &serde_json::Value) -> (Server, Viewer, Card) {
     let server = Server::default();
     server.speak_as_next_dev();
     server.give("/", Some(PAGE.to_owned()));
-    server.give("/_next/static/chunks/main.js", Some(CLIENT.to_owned()));
+    server.give(SCRIPT, Some(CLIENT.to_owned()));
     let profile = json!({"sourceInputs": {"defaultState": "default", "states": {"default": {
         "execution": {"replay": {"id": "count", "steps": steps}}
     }}}});
@@ -135,14 +136,34 @@ fn a_word_that_changes_nothing_leaves_a_clicked_page_open() {
     assert!(viewer.picture(card).contains("Count 1"));
 }
 
-#[test]
-fn a_word_after_a_saved_handler_shows_what_the_click_does_now() {
-    let (server, viewer, first) = opened(&json!([{"kind": "click", "targetId": "count"}]));
-    until_rest(&server, &viewer);
-    let saved = CLIENT.replace("`Count ${++count}`", "`Total ${++count}`");
-    server.give("/_next/static/chunks/main.js", Some(saved));
+/// What the click shows after `change` and the next word. Every document has its own name too.
+fn click_after(change: impl FnOnce(&Server)) -> String {
+    let (server, viewer, _) = opened(&json!([{"kind": "click", "targetId": "count"}]));
+    let opening = until_rest(&server, &viewer);
+    change(&server);
     server.tell_as_next_dev();
-    let card = next(&viewer, "the new click", &viewer.card());
-    assert_ne!(card, first);
-    assert!(viewer.picture(&card).contains("Total 1"));
+    let card = next(&viewer, "the new click", opening.last().expect("a card"));
+    viewer.picture(&card)
+}
+
+#[test]
+fn a_saved_handler_shows_what_the_click_does_now() {
+    let saved = CLIENT.replace("`Count ${++count}`", "`Total ${++count}`");
+    let shown = click_after(|server| server.give(SCRIPT, Some(saved)));
+    assert!(shown.contains("Total 1"), "{shown}");
+}
+
+#[test]
+fn a_saved_handler_within_the_document_shows_what_the_click_does_now() {
+    let inline =
+        "<script>addEventListener('click', () => { document.title = 'Sold'; });</script></body>";
+    let shown = click_after(|server| server.give("/", Some(PAGE.replace("</body>", inline))));
+    assert!(shown.contains("Sold"), "{shown}");
+}
+
+#[test]
+fn a_saved_word_of_the_document_shows() {
+    let saved = PAGE.replace("Shop", "Store");
+    let shown = click_after(|server| server.give("/", Some(saved)));
+    assert!(shown.contains("Store"), "{shown}");
 }

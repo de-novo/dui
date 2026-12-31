@@ -758,6 +758,21 @@ mod replay_tests {
         assert!(confirms("Count 1"));
         assert!(!confirms("Count 2"), "the click does something else now");
         assert!(!confirms("Sum 1"));
+        // A handler within the document can be all that was edited.
+        let fresh = ["p0a1z7bb", "z8q7w1cc"].map(|id| {
+            let mut page = page(id, "22bb", "Count 1");
+            page["tree"]["script"] = json!(format!("self.request = '{id}'; add(2)"));
+            page
+        });
+        let mut edited = fresh.into_iter();
+        let mut before = page("k3x9f0aa", "11aa", "Count 1");
+        before["tree"]["script"] = json!("self.request = 'k3x9f0aa'; add(1)");
+        let before = replay_observation(&before);
+        assert!(!confirms_replay(
+            before.as_ref(),
+            || edited.next(),
+            nothing_more
+        ));
     }
 
     #[test]
