@@ -85,7 +85,6 @@ pub(super) fn follow(inner: &Inner, screen: &str, cancel: &Arc<AtomicBool>) {
     // `run_to_the_end`.
     let mut overtaken: Option<ServedInputs> = None;
     let mut refusals = Refusals::default();
-    let mut was_refused = false;
     // The open page before this one, when it could not stay open.
     let mut same_end: Option<SameEnd> = None;
     while !ended(cancel) {
@@ -99,7 +98,6 @@ pub(super) fn follow(inner: &Inner, screen: &str, cancel: &Arc<AtomicBool>) {
             known: &missed,
             refused: &refused,
             overtaken: overtaken.as_ref(),
-            keeps_fonts: std::mem::take(&mut was_refused),
         };
         let run = |attempt: &Arc<AtomicBool>, at_rest: &AtomicBool| {
             open(inner, screen, opening, attempt, at_rest)
@@ -133,7 +131,6 @@ pub(super) fn follow(inner: &Inner, screen: &str, cancel: &Arc<AtomicBool>) {
             continue;
         }
         if is_refusal(&found, &end) {
-            was_refused = true;
             let page = found.last.clone().unwrap_or_else(|| {
                 let pictured = inner.lock().map(|state| state.screens.loaded(screen));
                 Ended::drawn(pictured.unwrap_or_default())
@@ -327,8 +324,6 @@ struct Opening<'a> {
     refused: &'a Refused,
     /// What the page before it had loaded, which ended for a newer save. This one goes on then.
     overtaken: Option<&'a ServedInputs>,
-    /// The page before it could not stay open.
-    keeps_fonts: bool,
 }
 
 /// Opens the page of `screen` and keeps it open until `cancel` or until it ends. Sets `at_rest` as
@@ -354,7 +349,6 @@ fn open(
     let stays = StaysOpen {
         cancellation: Arc::clone(cancel),
         opened_with: opening.opened_with.map(Path::to_owned),
-        keeps_fonts: opening.keeps_fonts,
     };
     let kept = opening.is_kept_right.then(|| follower.kept()).flatten();
     let mut take = |step: PageStep| follower.take(step, opening.known);
@@ -555,7 +549,6 @@ impl Page {
         is_answered: &mut bool,
     ) -> Result<FollowEnd, String> {
         self.execute.opened_with = stays.opened_with;
-        self.execute.keeps_fonts = stays.keeps_fonts;
         let Some(missing) = self.served.missing() else {
             return self.run(take);
         };

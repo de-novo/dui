@@ -83,9 +83,6 @@ pub struct ExecuteOptions {
     pub language: Option<String>,
     /// Where a page that stays open leaves the errors that it opened with, for the one after it.
     pub opened_with: Option<PathBuf>,
-    /// The page before this one could not stay open. This one stays as it is when the project has
-    /// another font meanwhile, or a font that goes on changing would open pages for ever.
-    pub keeps_fonts: bool,
     pub cancellation: Option<Arc<AtomicBool>>,
 }
 
