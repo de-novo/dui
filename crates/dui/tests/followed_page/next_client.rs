@@ -21,37 +21,23 @@ const PAGE: &str = "<!doctype html><html lang=\"en\"><head><title>Shop</title>\
     <script>self.__next_r = 'document-{{number}}';</script></head>\
     <body><main><h1>Welcome back</h1><button id=\"count\">Count 0</button></main>\
     <script src=\"/_next/static/chunks/main.js\" async></script></body></html>";
-/// The same order as in `web-socket.js`, `debug-channel.js` and `app-index.js` of Next.js.
-const CLIENT: &str = "(() => {
-  const pairs = new Map();
-  const pairOf = (name) => {
-    if (!pairs.has(name)) {
-      const { readable, writable } = new TransformStream();
-      pairs.set(name, { readable, writer: writable.getWriter() });
-    }
-    return pairs.get(name);
-  };
-  const socket = new WebSocket(`ws://${location.host}/_next/hmr?id=${self.__next_r}`);
-  socket.binaryType = 'arraybuffer';
-  socket.onmessage = ({ data }) => {
-    if (!(data instanceof ArrayBuffer)) return void JSON.parse(data);
-    const view = new DataView(data);
-    if (view.getUint8(0) !== 0) throw new Error('another message');
-    const start = 2 + view.getUint8(1);
-    const { writer } = pairOf(new TextDecoder().decode(new Uint8Array(data, 2, start - 2)));
-    const chunk = data.byteLength > start ? new Uint8Array(data, start) : null;
-    writer.ready.then(() => (chunk ? writer.write(chunk) : writer.close()));
-  };
-  const takeOver = () => {
-    let count = 0;
-    const button = document.querySelector('#count');
-    button.onclick = () => { button.textContent = `Count ${++count}`; };
-    document.querySelector('h1').textContent = 'Good afternoon';
-  };
-  const reader = pairOf(self.__next_r).readable.getReader();
-  const read = ({ done }) => (done ? takeOver() : reader.read().then(read));
-  reader.read().then(read);
-})();";
+/// The server sends binary messages: a 0, the length of the document's name, the name, and debug
+/// data. One without data is the last. Only then the page takes over: its effect runs and its
+/// button works.
+const CLIENT: &str = "const socket = new WebSocket(`ws://${location.host}/_next/hmr?id=${self.__next_r}`);
+socket.binaryType = 'arraybuffer';
+socket.onmessage = ({ data }) => {
+  if (typeof data === 'string') return;
+  const [kind, length, ...rest] = new Uint8Array(data);
+  const name = String.fromCharCode(...rest.slice(0, length));
+  if (kind === 0 && name === self.__next_r && rest.length === length) takeOver();
+};
+function takeOver() {
+  let count = 0;
+  const button = document.querySelector('#count');
+  button.onclick = () => { button.textContent = `Count ${++count}`; };
+  document.querySelector('h1').textContent = 'Good afternoon';
+}";
 
 /// What the first card shows that is not `loading` any more, after these `steps`.
 fn first_card(steps: &serde_json::Value) -> String {

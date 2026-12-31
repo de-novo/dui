@@ -8,8 +8,8 @@ use std::{
     process::{Command, Stdio},
 };
 
-/// `REACT_DEBUG_CHUNK`, the first byte of the message.
-const DEBUG_CHUNK: u8 = 0;
+/// The first byte of a message with debug data.
+const DEBUG_DATA: u8 = 0;
 const TEXT: u8 = 0x81;
 const BINARY: u8 = 0x82;
 
@@ -43,7 +43,7 @@ pub fn greet(stream: &mut TcpStream, key: &str, page: &str, is_first: bool) {
 /// The kind of the message, the length of the name, the name and the data.
 fn chunk(page: &str, data: &str) -> Vec<u8> {
     let length = u8::try_from(page.len()).expect("a short name");
-    [&[DEBUG_CHUNK, length], page.as_bytes(), data.as_bytes()].concat()
+    [&[DEBUG_DATA, length], page.as_bytes(), data.as_bytes()].concat()
 }
 
 /// One whole message.
