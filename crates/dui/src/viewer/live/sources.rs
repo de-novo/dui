@@ -46,6 +46,7 @@ impl ServedPictures for Inner {
     fn hear_of_saves(&self, files: &BTreeSet<String>) {
         self.change_sources(|state| {
             state.saves += 1;
+            state.saves_seen += u64::from(!state.turns.sees_saves());
             state.screens.hear_of_saves(files, state.revision);
         });
     }

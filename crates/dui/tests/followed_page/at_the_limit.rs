@@ -41,7 +41,12 @@ fn rests(server: &Server, viewer: &Viewer) {
     let asked = server.questions("/");
     let started = Instant::now();
     while started.elapsed() < A_WHILE {
-        assert_eq!(server.questions("/"), asked, "after {:?}", started.elapsed());
+        assert_eq!(
+            server.questions("/"),
+            asked,
+            "after {:?}",
+            started.elapsed()
+        );
         assert_eq!(viewer.card(), card);
         thread::sleep(Duration::from_millis(200));
     }

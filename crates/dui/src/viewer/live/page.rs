@@ -176,7 +176,11 @@ pub(super) fn follow(inner: &Inner, screen: &str, cancel: &Arc<AtomicBool>) {
             }
             // A new page may do better, but not twice with the same files.
             Ok(FollowEnd::Stuck) => {
-                let same = |page: &Ended| before.is_some_and(|it| it.loaded == page.loaded);
+                let same = |page: &Ended| {
+                    before.is_some_and(|it| {
+                        it.is_at_the_limit() && page.is_at_the_limit() || it.loaded == page.loaded
+                    })
+                };
                 stuck = found.last.filter(|page| {
                     !same(page) || !has_changed(inner, screen, page, &|| !ended(cancel))
                 });

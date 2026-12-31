@@ -138,6 +138,9 @@ struct LiveState {
     unasked_news: Option<Instant>,
     /// How often saved source files were heard of.
     saves: u64,
+    /// How many saves were seen, each counted once: by the look at the files, or where that sees none,
+    /// by the analysis of the sources.
+    saves_seen: u64,
     /// Everything that the picture of the shown screen is made of was read after this.
     read_after: Option<Instant>,
     /// The shown screen, and what to say about a saved file that its page did not hear of.
@@ -416,6 +419,7 @@ impl LiveState {
             last_news: None,
             unasked_news: None,
             saves: 0,
+            saves_seen: 0,
             read_after: None,
             silence: None,
             answers: ServedInputs::default(),
@@ -494,6 +498,7 @@ impl LiveState {
     /// for it. Otherwise they are looked at for the save itself: the server can have repeated
     /// something, or tell nobody. The word of the server can have come before.
     fn file_saved(&mut self, saved: Saved) {
+        self.saves_seen += 1;
         let news = self.last_news.filter(|news| *news >= saved.after);
         if news.is_none() {
             self.turns.echo(saved.before);
@@ -614,6 +619,11 @@ impl Inner {
                 state.silence = silence;
             });
         }
+    }
+
+    /// How many saves were seen so far. Only another number says something.
+    fn saves_seen(&self) -> u64 {
+        self.lock().map_or(0, |state| state.saves_seen)
     }
 
     fn news(&self) -> News {
