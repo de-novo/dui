@@ -275,7 +275,12 @@ impl<'a> ServedDocument<'a> {
                         if replaying {
                             observation = replay_observation(&result.output);
                         }
-                        let is_drawn = drawn.as_ref() == Some(&document_text(&result.output))
+                        // It repeats the sizes of the execution, and nobody tells it of a file that
+                        // came since.
+                        let has_new_files = (self.known().replies.as_ref())
+                            .is_some_and(|replies| !replies.files_are_unchanged());
+                        let is_drawn = !has_new_files
+                            && drawn.as_ref() == Some(&document_text(&result.output))
                             && action_replay::matches_opening(
                                 &active.state,
                                 shown_replay.as_ref(),
