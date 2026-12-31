@@ -143,7 +143,6 @@ fn an_api_that_is_not_built_fails_with_its_name() {
         "document.body.innerText; document.body.scrollLeft; document.createExpression();",
         "Document.createExpression",
     );
-    fails("new Worker('/b.js');", "Worker constructor");
     fails("document.dir = 'rtl';", "Document.dir to write");
     // The page goes on, but its result would be wrong.
     fails(
@@ -1178,4 +1177,38 @@ fn editor_rectangles_keep_signed_dimensions() {
         result["tree"]["children"][1]["children"][0]["children"][0]["value"],
         "10,20,-8,-6,2,14,10,20"
     );
+}
+
+/// The largest sample of what lies outside of the heap of V8, the documents among it.
+fn external(script: &str) -> u64 {
+    let ran = page(script, json!({})).expect("a result");
+    let samples = ran["memory"]["checkpoints"].as_array().expect("samples");
+    let sizes = samples
+        .iter()
+        .map(|sample| sample["externalBytes"].as_u64());
+    sizes.max().flatten().expect("a sample")
+}
+
+#[test]
+fn the_memory_of_a_worker_counts_from_its_start() {
+    let alone = external("");
+    let one = external("self.one = new Worker('/b.js', { type: 'module' });");
+    // The stack and the tables of an instance are there before its script runs.
+    assert!(one > alone + 1024 * 1024, "{alone} {one}");
+}
+
+#[test]
+fn a_worker_that_throws_at_its_start_tells_the_page() {
+    let script = r#"
+        const worker = new Worker("/a.js?worker");
+        worker.addEventListener("error", (event) => {
+            document.getElementById("root").textContent =
+                [event.message, event.isTrusted, event.lineno].join();
+        });
+    "#;
+    // The same file is the page's module and the worker's script, which has no document.
+    let result = page(script, json!({})).expect("a result");
+    let root = &result["tree"]["children"][1]["children"][0];
+    let text = root["children"][0]["value"].as_str().expect("a message");
+    assert!(text.starts_with("Uncaught ReferenceError"), "{text}");
 }

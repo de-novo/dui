@@ -29,7 +29,7 @@ Two things are not in it:
 
 ## 2. Exchange and deletion
 
-The worker's own files import jsdom by module path. The developer build answers those paths with small entries in `adapters/rust-dom/engine`, and `crates/dui-render-browserless/build.rs` lists every replaced file. This is the whole interface of the exchange: **no file of the worker asks which document it runs on.** The jsdom build stays byte-identical until the switch.
+The worker's own files import jsdom by module path. The developer build answers those paths with small entries in `adapters/rust-dom/engine`, and `crates/dui-render-browserless/build.rs` lists every replaced file. This is the whole interface of the exchange: **no file of the worker asks which document it runs on.** The jsdom build gives the same results until the switch.
 
 The switch goes in three pull requests:
 
@@ -44,16 +44,16 @@ The switch goes in three pull requests:
 | `run/{replay-gesture,navigation}.mts` | 2 | 652 |
 | `time/{opacity,instant-host,focus-host}.mts` | 3 | 601 |
 | `document/{shadow-trees.mjs,control-handles,mutation-handles,address-reads}` | 4 | 907 |
-| `dedicated/{serialization,worker,scope,rejections,messages,events}.mts` | 6 | 1,433 |
+| `dedicated/events.mts` | 1 | 127 |
 | `host/`: form data, observers, range and email input, sandbox, parameters, errors, frames, interfaces, reflection, media ranges, node type, hardware | 15 | 1,955 |
 | `network/{served-resources,bodies,links,blob-urls}.mts`, `network/blob-urls/signals.mts` | 5 | 589 |
 | `fonts/font-descriptors.mts`, `dom/{inner-text,blob-streams}.mjs`, `style/style-blocks.mts`, `style/viewport.mjs`, `style/window-facts/*` (five files) | 10 | 841 |
-| **Worker files** | **51** | **8,844** of 28,698 |
+| **Worker files** | **46** | **7,538** of 28,698 |
 | `adapters/rust-dom`: `replaced.mts`, `engine/{utils,interfaces,hooks,implementation,environment,reactions}.mts` | 7 | 344 |
 
 - `network/served-resources.mts` moves to Rust first, under #2930. Then this list loses it.
-- **What stays:** about 19,850 lines. At `a43a4d2ee` they were 16,268 lines of host code and 3,602 lines of logic. Of the host code, up to 5,793 lines read or change elements and can follow once the document is in Rust. 6,075 are classes and callbacks that the page calls, 2,937 use Node, `vm` or V8's memory, and 1,463 only pass values to Rust rules ([list](https://github.com/de-novo/dui/issues/2930#issuecomment-8204841069)).
-- **#2930 takes** `XMLHttpRequest` (546 lines) and `fetch` whole, and about 475 lines of logic that both documents call. For timers and the clock it found no gain. So most of the 19,850 lines stay after the switch, and what follows has to be decided part by part.
+- **What stays:** about 21,150 lines. At `a43a4d2ee` they were 16,268 lines of host code and 3,602 lines of logic. Of the host code, up to 5,793 lines read or change elements and can follow once the document is in Rust. 6,075 are classes and callbacks that the page calls, 2,937 use Node, `vm` or V8's memory, and 1,463 only pass values to Rust rules ([list](https://github.com/de-novo/dui/issues/2930#issuecomment-8204841069)).
+- **#2930 takes** `XMLHttpRequest` (546 lines) and `fetch` whole, and about 475 lines of logic that both documents call. For timers and the clock it found no gain. So most of the 21,150 lines stay after the switch, and what follows has to be decided part by part.
 - The npm package jsdom goes with everything that only it needs. The bundled worker is 9.0 MB with jsdom and 7.2 MB without.
 - A Rust rule in `adapters/browserless-execute/rules` that only a deleted file calls goes too, unless `dui-dom` calls it.
 
@@ -163,7 +163,7 @@ An API that no shown state depends on gets its small true answer and no mark. Un
 |---|---|---|
 | At the switch | `XMLHttpRequest`, `import` and scripts from `blob:` addresses. `Blob`, `File` and `FileReader` are built | [#2936](https://github.com/de-novo/dui/issues/2936) |
 | At the switch | The `onformdata` attribute, and forms of another window. `FormData` with files and as a request body is built | [#2937](https://github.com/de-novo/dui/issues/2937) |
-| At the switch | `Worker` from a file or a `Blob` | [#2938](https://github.com/de-novo/dui/issues/2938) |
+| At the switch | `Worker` from a `Blob`, and workers of a frame. `Worker` from a file is built | [#2938](https://github.com/de-novo/dui/issues/2938) |
 | At the switch | `input.files` | [#3325](https://github.com/de-novo/dui/issues/3325) |
 | At the switch | Window and document of a frame | [#3326](https://github.com/de-novo/dui/issues/3326) |
 | At the switch | `Range` and `Selection` across several nodes | [#3329](https://github.com/de-novo/dui/issues/3329) |
@@ -177,7 +177,7 @@ An API that no shown state depends on gets its small true answer and no mark. Un
 | Before v0.0.1 | Text in the shadow tree of a component | [#3144](https://github.com/de-novo/dui/issues/3144), [#3149](https://github.com/de-novo/dui/issues/3149) |
 | Before v0.0.1 | `OffscreenCanvas` in a worker, and maps with WebGL | [#2161](https://github.com/de-novo/dui/issues/2161), [#3337](https://github.com/de-novo/dui/issues/3337) |
 
-`Worker` and frames share one design, because both need more than one document or realm in one engine. No code before that design is answered.
+Every worker has a document instance of its own, and only cloned messages go between them. All windows of a page share one instance ([design](https://github.com/de-novo/dui/issues/2938#issuecomment-8247243678)).
 
 ## 7. Limits
 

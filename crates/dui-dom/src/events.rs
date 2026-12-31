@@ -528,9 +528,9 @@ pub fn listened(this: u32) -> Answer {
     })
 }
 
-/// Calls the listeners of one object for one phase.
-fn deliver(this: u32, id: u32, phase: usize, capture: bool, seen: Seen) -> Answer<()> {
-    let listeners: Vec<_> = dom(|dom| {
+/// The listeners of one object for one phase, by their numbers.
+fn hearing(this: u32, id: u32, phase: usize, capture: bool, seen: Seen) -> Answer<Vec<u64>> {
+    dom(|dom| {
         let event = dom.event_mut(id)?;
         event.see(seen);
         if event.stopped {
@@ -541,56 +541,149 @@ fn deliver(this: u32, id: u32, phase: usize, capture: bool, seen: Seen) -> Answe
         let all = dom.listeners.get(&this).into_iter().flatten();
         Ok(all
             .filter(|l| l.event == kind && l.capture == capture)
-            .cloned()
+            .map(|l| l.number)
             .collect())
-    })?;
-    for listener in listeners {
-        // A listener that an earlier one removed does not run. A handler can have a new function.
-        let now = dom(|dom| {
-            let all = dom.listeners.get_mut(&this)?;
-            let at = all.iter().position(|own| own.number == listener.number)?;
-            let function = all[at].function;
-            if listener.once {
-                all.remove(at);
-            }
-            if let Ok(event) = dom.event_mut(id) {
-                event.passive = listener.passive;
-            }
-            Some(function)
-        });
-        let Some(function) = now else { continue };
-        let message = listener.handler && this == WINDOW && listener.event == "error";
-        let message = message && dom(|dom| dom.interface(id) == "ErrorEvent");
-        let arguments = if message {
-            let fields = ["message", "filename", "lineno", "colno", "error"];
-            let fields = fields
-                .into_iter()
-                .filter_map(|name| position("ErrorEvent", name));
-            fields.map(|at| field(id, at)).collect::<Answer<Vec<_>>>()?
-        } else {
-            vec![Value::Object(id)]
-        };
-        let answer = host()?.call(function, Value::Object(this), &arguments);
-        let stopped = dom(|dom| {
-            let event = dom.event_mut(id)?;
-            event.passive = false;
-            if let Ok(answer) = &answer
-                && listener.handler
-                && *answer == Value::Bool(message)
-            {
-                event.canceled |= event.cancelable;
-            }
-            Ok::<_, String>(event.stopped_now)
-        })?;
-        match answer {
-            Err(error) if error == THROWN => host()?.report(),
-            other => drop(other?),
+    })
+}
+/// What a listener did: whether it stopped the event for the others, and its error.
+struct Heard {
+    stopped: bool,
+    ran: Answer<()>,
+}
+/// Calls one listener. Nothing if an earlier one removed it.
+fn hear(this: u32, id: u32, number: u64) -> Answer<Option<Heard>> {
+    // A handler can have a new function.
+    let now = dom(|dom| {
+        let all = dom.listeners.get_mut(&this)?;
+        let at = all.iter().position(|own| own.number == number)?;
+        let listener = all[at].clone();
+        if listener.once {
+            all.remove(at);
         }
-        if stopped {
+        if let Ok(event) = dom.event_mut(id) {
+            event.passive = listener.passive;
+        }
+        Some(listener)
+    });
+    let Some(listener) = now else { return Ok(None) };
+    let message = listener.handler && this == WINDOW && listener.event == "error";
+    let message = message && dom(|dom| dom.interface(id) == "ErrorEvent");
+    let arguments = if message {
+        let fields = ["message", "filename", "lineno", "colno", "error"];
+        let fields = fields
+            .into_iter()
+            .filter_map(|name| position("ErrorEvent", name));
+        fields.map(|at| field(id, at)).collect::<Answer<Vec<_>>>()?
+    } else {
+        vec![Value::Object(id)]
+    };
+    let answer = host()?.call(listener.function, Value::Object(this), &arguments);
+    dom(|dom| {
+        let event = dom.event_mut(id)?;
+        if let Ok(answer) = &answer
+            && listener.handler
+            && *answer == Value::Bool(message)
+        {
+            event.canceled |= event.cancelable;
+        }
+        let stopped = event.stopped_now;
+        let ran = answer.map(drop);
+        Ok(Some(Heard { stopped, ran }))
+    })
+}
+/// Calls the listeners of one object for one phase.
+fn deliver(this: u32, id: u32, phase: usize, capture: bool, seen: Seen) -> Answer<()> {
+    for number in hearing(this, id, phase, capture, seen)? {
+        let Some(heard) = hear(this, id, number)? else {
+            continue;
+        };
+        dom(|dom| dom.event_mut(id).map(|event| event.passive = false))?;
+        match heard.ran {
+            Err(error) if error == THROWN => host()?.report(),
+            other => other?,
+        }
+        if heard.stopped {
             break;
         }
     }
     Ok(())
+}
+
+/// An event from the browser on its way to an object that is in no tree. The host takes one
+/// listener after the other, because the microtasks of one end before the next one runs.
+pub(crate) struct Delivery {
+    pub target: u32,
+    pub event: u32,
+    capture: bool,
+    left: std::vec::IntoIter<u64>,
+    /// The event that the page handled before.
+    pub outer: Option<u32>,
+}
+/// Begins with an event for `target`. `next_listener` and `end_delivery` go on with it.
+pub fn begin_delivery(target: u32, id: u32) -> Answer {
+    dom(|dom| -> Answer<()> {
+        if dom.delivery.is_some() {
+            return Err("the Rust DOM has no two deliveries at the same time".into());
+        }
+        let event = dom.event_mut(id)?;
+        (event.dispatched, event.trusted, event.path) = (true, true, vec![target]);
+        Ok(())
+    })?;
+    let left = hearing(target, id, AT_TARGET, true, (Some(target), None))?.into_iter();
+    dom(|dom| {
+        dom.delivery = Some(Delivery {
+            target,
+            event: id,
+            capture: true,
+            left,
+            outer: dom.event,
+        });
+    });
+    Ok(Value::Undefined)
+}
+/// Calls the next listener. False if there is none. Its error is the answer.
+pub fn next_listener() -> Answer<bool> {
+    loop {
+        let (target, id, number, capture) = dom(|dom| {
+            let own = dom.delivery.as_mut().ok_or("no delivery")?;
+            dom.event = own.outer;
+            Ok::<_, String>((own.target, own.event, own.left.next(), own.capture))
+        })?;
+        let Some(number) = number else {
+            if !capture {
+                return Ok(false);
+            }
+            let left = hearing(target, id, AT_TARGET, false, (Some(target), None))?;
+            dom(|dom| {
+                if let Some(own) = &mut dom.delivery {
+                    (own.capture, own.left) = (false, left.into_iter());
+                }
+            });
+            continue;
+        };
+        dom(|dom| dom.event = Some(id));
+        let Some(heard) = hear(target, id, number)? else {
+            continue;
+        };
+        if heard.stopped {
+            dom(|dom| {
+                if let Some(own) = &mut dom.delivery {
+                    own.left = Vec::new().into_iter();
+                }
+            });
+        }
+        return heard.ran.map(|()| true);
+    }
+}
+/// True unless a listener canceled the event.
+pub fn end_delivery() -> Answer<bool> {
+    dom(|dom| {
+        let own = dom.delivery.take().ok_or("no delivery")?;
+        dom.event = own.outer;
+        let event = dom.event_mut(own.event)?;
+        event.end();
+        Ok(!event.canceled)
+    })
 }
 
 /// The target and the related target of an event, as an object sees them.
@@ -604,6 +697,12 @@ fn related(interface: &str) -> Option<usize> {
 impl Event {
     fn other(&self) -> Option<u32> {
         self.fields.get(&related(self.interface)?)?.object()
+    }
+    /// No object hears of it any more.
+    fn end(&mut self) {
+        (self.phase, self.current, self.dispatched) = (0, None, false);
+        (self.stopped, self.stopped_now, self.passive) = (false, false, false);
+        self.path.clear();
     }
     fn see(&mut self, (target, other): Seen) {
         self.target = target;
@@ -662,9 +761,7 @@ pub fn dispatch(target: u32, id: u32, trusted: bool) -> Answer<bool> {
     let canceled = dom(|dom| {
         dom.event = outer;
         let event = dom.event_mut(id)?;
-        (event.phase, event.current, event.dispatched) = (0, None, false);
-        (event.stopped, event.stopped_now) = (false, false);
-        event.path.clear();
+        event.end();
         Ok::<_, String>(event.canceled)
     })?;
     ran?;

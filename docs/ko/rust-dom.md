@@ -29,7 +29,7 @@
 
 ## 2. 교체와 삭제
 
-워커의 파일은 모듈 경로로 jsdom을 가져온다. 개발 빌드는 그 경로에 `adapters/rust-dom/engine`의 작은 진입점으로 답하고, `crates/dui-render-browserless/build.rs`가 교체한 파일을 모두 나열한다. 교체의 인터페이스는 이것이 전부다. **워커의 어떤 파일도 자신이 어느 문서 위에서 실행되는지 묻지 않는다.** 전환 전까지 jsdom 빌드는 바이트 단위로 같다.
+워커의 파일은 모듈 경로로 jsdom을 가져온다. 개발 빌드는 그 경로에 `adapters/rust-dom/engine`의 작은 진입점으로 답하고, `crates/dui-render-browserless/build.rs`가 교체한 파일을 모두 나열한다. 교체의 인터페이스는 이것이 전부다. **워커의 어떤 파일도 자신이 어느 문서 위에서 실행되는지 묻지 않는다.** 전환 전까지 jsdom 빌드의 결과는 같다.
 
 전환은 풀 리퀘스트 세 개로 한다.
 
@@ -44,16 +44,16 @@
 | `run/{replay-gesture,navigation}.mts` | 2 | 652 |
 | `time/{opacity,instant-host,focus-host}.mts` | 3 | 601 |
 | `document/{shadow-trees.mjs,control-handles,mutation-handles,address-reads}` | 4 | 907 |
-| `dedicated/{serialization,worker,scope,rejections,messages,events}.mts` | 6 | 1,433 |
+| `dedicated/events.mts` | 1 | 127 |
 | `host/`: 폼 데이터, 옵저버, range와 email 입력, 샌드박스, 매개변수, 오류, 프레임, 인터페이스, 리플렉션, 미디어 구간, 노드 종류, 하드웨어 | 15 | 1,955 |
 | `network/{served-resources,bodies,links,blob-urls}.mts`, `network/blob-urls/signals.mts` | 5 | 589 |
 | `fonts/font-descriptors.mts`, `dom/{inner-text,blob-streams}.mjs`, `style/style-blocks.mts`, `style/viewport.mjs`, `style/window-facts/*`(파일 다섯 개) | 10 | 841 |
-| **워커 파일** | **51** | 28,698 중 **8,844** |
+| **워커 파일** | **46** | 28,698 중 **7,538** |
 | `adapters/rust-dom`: `replaced.mts`, `engine/{utils,interfaces,hooks,implementation,environment,reactions}.mts` | 7 | 344 |
 
 - `network/served-resources.mts`는 #2930에서 먼저 Rust로 옮긴다. 그러면 이 목록에서 빠진다.
-- **남는 것:** 약 19,850줄이다. `a43a4d2ee`에서는 호스트 코드 16,268줄과 로직 3,602줄이었다. 호스트 코드 중 최대 5,793줄은 요소를 읽거나 바꾸므로 문서가 Rust로 옮겨진 뒤 따라갈 수 있다. 6,075줄은 페이지가 호출하는 클래스와 콜백이고, 2,937줄은 Node, `vm` 또는 V8의 메모리를 쓰며, 1,463줄은 Rust 규칙에 값을 넘기기만 한다([목록](https://github.com/de-novo/dui/issues/2930#issuecomment-8204841069)).
-- **#2930이 맡는 것:** `XMLHttpRequest`(546줄)와 `fetch` 전체, 두 문서가 함께 호출하는 로직 약 475줄이다. 타이머와 시계는 옮겨도 이득이 없었다. 따라서 전환 뒤에도 19,850줄의 대부분이 남고, 그다음은 부분마다 따로 결정해야 한다.
+- **남는 것:** 약 21,150줄이다. `a43a4d2ee`에서는 호스트 코드 16,268줄과 로직 3,602줄이었다. 호스트 코드 중 최대 5,793줄은 요소를 읽거나 바꾸므로 문서가 Rust로 옮겨진 뒤 따라갈 수 있다. 6,075줄은 페이지가 호출하는 클래스와 콜백이고, 2,937줄은 Node, `vm` 또는 V8의 메모리를 쓰며, 1,463줄은 Rust 규칙에 값을 넘기기만 한다([목록](https://github.com/de-novo/dui/issues/2930#issuecomment-8204841069)).
+- **#2930이 맡는 것:** `XMLHttpRequest`(546줄)와 `fetch` 전체, 두 문서가 함께 호출하는 로직 약 475줄이다. 타이머와 시계는 옮겨도 이득이 없었다. 따라서 전환 뒤에도 21,150줄의 대부분이 남고, 그다음은 부분마다 따로 결정해야 한다.
 - npm 패키지 jsdom은 그것만이 필요로 하는 것과 함께 지운다. 묶은 워커는 jsdom이 있으면 9.0 MB, 없으면 7.2 MB다.
 - 삭제할 파일만 호출하는 `adapters/browserless-execute/rules`의 Rust 규칙도 지운다. `dui-dom`이 호출하면 남긴다.
 
@@ -163,7 +163,7 @@ main만으로는 스크립트가 실행된 화면이 29개, 멈춘 화면이 59�
 |---|---|---|
 | 전환할 때 | `blob:` 주소에 대한 `XMLHttpRequest`, `import`와 스크립트. `Blob`, `File`, `FileReader`는 구현됨 | [#2936](https://github.com/de-novo/dui/issues/2936) |
 | 전환할 때 | `onformdata` 속성과 다른 창의 폼. 파일이 든 `FormData`와 요청 본문은 구현됨 | [#2937](https://github.com/de-novo/dui/issues/2937) |
-| 전환할 때 | 파일이나 `Blob`으로 만든 `Worker` | [#2938](https://github.com/de-novo/dui/issues/2938) |
+| 전환할 때 | `Blob`으로 만든 `Worker`와 프레임의 worker. 파일로 만든 `Worker`는 만들었다 | [#2938](https://github.com/de-novo/dui/issues/2938) |
 | 전환할 때 | `input.files` | [#3325](https://github.com/de-novo/dui/issues/3325) |
 | 전환할 때 | 프레임의 window와 문서 | [#3326](https://github.com/de-novo/dui/issues/3326) |
 | 전환할 때 | 여러 노드에 걸친 `Range`와 `Selection` | [#3329](https://github.com/de-novo/dui/issues/3329) |
@@ -177,7 +177,7 @@ main만으로는 스크립트가 실행된 화면이 29개, 멈춘 화면이 59�
 | v0.0.1 전 | 컴포넌트 섀도 트리의 텍스트 | [#3144](https://github.com/de-novo/dui/issues/3144), [#3149](https://github.com/de-novo/dui/issues/3149) |
 | v0.0.1 전 | 워커의 `OffscreenCanvas`, WebGL 지도 | [#2161](https://github.com/de-novo/dui/issues/2161), [#3337](https://github.com/de-novo/dui/issues/3337) |
 
-`Worker`와 프레임은 설계 하나를 함께 쓴다. 둘 다 한 엔진에 문서나 realm이 둘 이상 필요하기 때문이다. 그 설계에 답이 나오기 전에는 코드를 쓰지 않는다.
+모든 worker는 자기만의 문서 인스턴스를 갖고, 그 사이에는 복제된 메시지만 오간다. 한 페이지의 모든 창은 인스턴스 하나를 함께 쓴다([설계](https://github.com/de-novo/dui/issues/2938#issuecomment-8247243678)).
 
 ## 7. 한도
 

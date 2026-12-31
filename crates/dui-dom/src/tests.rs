@@ -9,6 +9,7 @@ mod popover;
 mod reader;
 mod shadow;
 mod style_digits;
+mod worker;
 
 const PAGE: &str = r#"<!doctype html><html lang="en"><head><title>T</title></head><body><div id="root"></div></body></html>"#;
 const NOTHING: u32 = u32::MAX;
@@ -23,7 +24,7 @@ const THROWS: u32 = 52;
 const OPENS: u32 = 53;
 /// Hides the popover that hears it.
 const HIDES: u32 = 54;
-/// Options with `once`, `subtree` and `childList`.
+/// Options with `once`, `subtree`, `childList` and `cancelable`.
 const OPTIONS: u32 = 60;
 const ATTRIBUTES: u32 = 61;
 
@@ -89,7 +90,8 @@ impl Host for Page {
                 _ => Value::Undefined,
             });
         }
-        let known = object == OPTIONS && ["once", "subtree", "childList"].contains(&name)
+        let known = object == OPTIONS
+            && ["once", "subtree", "childList", "cancelable"].contains(&name)
             || object == ATTRIBUTES && name == "attributes";
         Ok(if known {
             Value::Bool(true)

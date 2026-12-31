@@ -158,8 +158,16 @@ const READS: Record<string, (bytes: Uint8Array) => unknown> = {
 
 export type Document = ReturnType<typeof createDocument>;
 
-/** Makes the objects of a document in `realm`. The document opens with `open`. */
-export function createDocument(compiled: WebAssembly.Module, realm: vm.Context, worker: Worker) {
+/**
+ * Makes the objects of a document in `realm`. The document opens with `open`. The scope of a
+ * `Worker` says which interfaces are `exposed`, and opens with `open_worker`.
+ */
+export function createDocument(
+  compiled: WebAssembly.Module,
+  realm: vm.Context,
+  worker: Worker,
+  exposed?: readonly string[],
+) {
   const inRealm = (code: string) => vm.runInContext(code, realm);
   const global: Realm = inRealm("globalThis");
   const page = {
@@ -357,6 +365,8 @@ export function createDocument(compiled: WebAssembly.Module, realm: vm.Context, 
     }
   }
 
+  // An instance needs this much before it makes anything. For the page it is in no count.
+  const base = exposed ? rust.memory.buffer.byteLength : 0;
   rust.setup();
   let slots: Uint32Array, numbers: Float64Array, units: Uint16Array;
   /**
@@ -791,6 +801,8 @@ export function createDocument(compiled: WebAssembly.Module, realm: vm.Context, 
   const asPage = <T extends object>(value: T, parent = page.Function): T =>
     Object.setPrototypeOf(value, parent);
 
+  /** What constructs an object of each interface, also if the page replaced it. */
+  const makers = new Map<string, new (...values: unknown[]) => object>();
   function constructor(name: string, kind: number, index: number, form: string, parent: object) {
     const make = {
       [name]: function (this: unknown, ...values: unknown[]) {
@@ -812,6 +824,7 @@ export function createDocument(compiled: WebAssembly.Module, realm: vm.Context, 
         return made;
       },
     }[name] as unknown as new () => object;
+    makers.set(name, make);
     asPage(make, parent);
     Object.defineProperty(make, "prototype", {
       value: prototypes[kind],
@@ -827,6 +840,7 @@ export function createDocument(compiled: WebAssembly.Module, realm: vm.Context, 
     for (const line of described.split("\n")) {
       const [what, interfaceName, name, ...rest] = line.split("\t");
       const kind = kinds.get(interfaceName)!;
+      if (what !== "I" && exposed && !exposed.includes(interfaceName)) continue;
       switch (what) {
         case "I":
           defineInterface(interfaceName, name, Number(rest[0]), rest[1]);
@@ -856,6 +870,7 @@ export function createDocument(compiled: WebAssembly.Module, realm: vm.Context, 
     names.push(name);
     kinds.set(name, kind);
     if (parent) parents.set(name, parent);
+    if (exposed && !exposed.includes(name)) return;
     for (let at: string | undefined = name; at; at = parents.get(at)) {
       if (Object.hasOwn(LISTS, at)) lists.set(kind, LISTS[at]);
     }
@@ -1114,32 +1129,35 @@ export function createDocument(compiled: WebAssembly.Module, realm: vm.Context, 
   };
 
   defineAll(ask(rust.describe) as string);
-  // A script finds an element by its `id` alone.
-  const element = (key: PropertyKey) =>
-    typeof key === "string" && key ? ask(() => rust.named(0), key) : undefined;
-  const found = Object.create(prototypes[kinds.get("EventTarget")!]) as object;
-  const elements = new Proxy(found, {
-    get: (target, key, receiver) =>
-      key in target ? Reflect.get(target, key, receiver) : element(key),
-    has: (target, key) => key in target || element(key) !== undefined,
-  });
-  Object.setPrototypeOf(prototypes[kinds.get("Window")!], elements);
-  Object.setPrototypeOf(global, prototypes[kinds.get("Window")!]);
-  for (const [name, run] of Object.entries(given)) {
-    define(global, name, { value: asPage({ [name]: run }[name]), writable: true });
-  }
-  // Its bytes are of the page: a page asks whether they are a `Uint8Array`.
-  const { Uint8Array: Bytes } = global as unknown as typeof globalThis;
-  const encoder = class TextEncoder extends globalThis.TextEncoder {
-    override encode(input?: string) {
-      const own = super.encode(input);
-      const bytes = new Bytes(own.length);
-      bytes.set(own);
-      return bytes;
+  if (!exposed) defineWindow();
+  function defineWindow() {
+    // A script finds an element by its `id` alone.
+    const element = (key: PropertyKey) =>
+      typeof key === "string" && key ? ask(() => rust.named(0), key) : undefined;
+    const found = Object.create(prototypes[kinds.get("EventTarget")!]) as object;
+    const elements = new Proxy(found, {
+      get: (target, key, receiver) =>
+        key in target ? Reflect.get(target, key, receiver) : element(key),
+      has: (target, key) => key in target || element(key) !== undefined,
+    });
+    Object.setPrototypeOf(prototypes[kinds.get("Window")!], elements);
+    Object.setPrototypeOf(global, prototypes[kinds.get("Window")!]);
+    for (const [name, run] of Object.entries(given)) {
+      define(global, name, { value: asPage({ [name]: run }[name]), writable: true });
     }
-  };
-  for (const [name, value] of Object.entries({ ...PLATFORM, TextEncoder: encoder })) {
-    define(global, name, { value, writable: true, enumerable: false });
+    // Its bytes are of the page: a page asks whether they are a `Uint8Array`.
+    const { Uint8Array: Bytes } = global as unknown as typeof globalThis;
+    const encoder = class TextEncoder extends globalThis.TextEncoder {
+      override encode(input?: string) {
+        const own = super.encode(input);
+        const bytes = new Bytes(own.length);
+        bytes.set(own);
+        return bytes;
+      }
+    };
+    for (const [name, value] of Object.entries({ ...PLATFORM, TextEncoder: encoder })) {
+      define(global, name, { value, writable: true, enumerable: false });
+    }
   }
 
   const members = new Map<string, number>();
@@ -1153,7 +1171,16 @@ export function createDocument(compiled: WebAssembly.Module, realm: vm.Context, 
     refuse,
     entries,
     /** The bytes that Rust uses. */
-    used: () => rust.used(),
+    used: () => base + rust.used(),
+    /** Constructs an object as a script does. */
+    make: (name: string, values: unknown[]) => Reflect.construct(makers.get(name)!, values),
+    /** `plain` takes the place of `made`, which nobody has yet. */
+    become(plain: object, made: object) {
+      const handle = handles.get(made)!;
+      objects.set(handle, plain);
+      handles.set(plain, handle);
+      handles.delete(made);
+    },
     part,
     end,
     /** Calls one function of `wasm.rs` with values in the slots. */

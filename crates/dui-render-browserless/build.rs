@@ -108,8 +108,7 @@ fn rust_dom(root: &Path, esbuild: &Path, out_dir: &Path, bundled: &Path) {
 /// The files of the worker that work inside jsdom. `adapters/rust-dom/replaced.mts` stands in for
 /// them. All others run on both documents as they are.
 const REPLACED: &[&str] = &[
-    "dedicated/rejections.mts",
-    "dedicated/worker.mts",
+    "dedicated/events.mts",
     "fonts/font-descriptors.mts",
     "host/attributes.mts",
     "host/email-input.mts",
@@ -142,14 +141,19 @@ const ANSWERED: &[(&str, &str)] = &[
     ("jsdom/living/window/environment", "environment"),
 ];
 const INTERFACES: &[&str] = &[
+    "AbortController",
     "AbortSignal",
     "Blob",
     "DOMException",
     "Document",
     "Element",
     "ErrorEvent",
+    "Event",
+    "EventTarget",
+    "File",
     "FormData",
     "HTMLElement",
+    "MessageEvent",
     "PromiseRejectionEvent",
     "Text",
 ];

@@ -304,6 +304,7 @@ impl Dom {
             modal,
             selected,
             event,
+            delivery,
             tasks,
             popovers,
             listener: _,
@@ -330,6 +331,10 @@ impl Dom {
         names.objects.extend(modal);
         names.objects.extend(selected.as_ref().map(|own| own.range));
         names.objects.extend(event);
+        if let Some(own) = delivery {
+            names.objects.extend([own.target, own.event]);
+            names.objects.extend(own.outer);
+        }
         history.names(&mut names);
         observers.names(&mut names);
         custom.names(&mut names);
