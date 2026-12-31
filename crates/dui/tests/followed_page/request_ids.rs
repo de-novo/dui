@@ -169,7 +169,10 @@ fn a_save_that_changes_a_document_and_its_stylesheet_shows_both_on_a_screen_that
     let sheet = |class: &str, size: u8| Some(format!(".{class} {{ margin-top: {size}px }}"));
     let server = Server::default();
     server.give("/app.css", sheet("mt-4", 16));
-    server.give("/", Some(HOME.to_owned()));
+    // All pages of the application share it.
+    let link = "<link rel=\"stylesheet\" href=\"/app.css\"></head>";
+    let home = HOME.replace("</head>", link);
+    server.give("/", Some(home.clone()));
     server.give("/main.js", Some(LISTENS.to_owned()));
     server.give("/part.js", Some(part("notes")));
     server.give(DOCUMENT, page("old title", "mt-4"));
@@ -178,7 +181,8 @@ fn a_save_that_changes_a_document_and_its_stylesheet_shows_both_on_a_screen_that
         &server,
         &[
             ("package.json", PACKAGE),
-            ("index.html", HOME),
+            ("index.html", &home),
+            ("app.css", ".mt-4 { margin-top: 16px }"),
             ("src/main.tsx", ROUTES),
             ("src/pages.tsx", PAGES),
         ],
