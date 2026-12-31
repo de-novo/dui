@@ -42,6 +42,9 @@ pub fn compose(root: &Path, class: &str, args: &[&Path]) -> Result<String> {
         "DUI_GRADLE",
         "DUI_GRADLE must name the gradle command of an installed Gradle",
     )?;
+    compose_with(root, class, args, gradle)
+}
+pub fn compose_with(root: &Path, class: &str, args: &[&Path], gradle: PathBuf) -> Result<String> {
     let java = command("JAVA_HOME", "JAVA_HOME must name a JDK 21")?;
     let host = root.join("scripts/platforms/compose-host");
     let project = root.join("target/compose-host/project");

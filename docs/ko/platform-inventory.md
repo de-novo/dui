@@ -16,6 +16,8 @@
 
 저장소 루트에서 `cargo run --locked -p dui-check --example motion-host -- samples compose flutter`를 실행하면 두 프레임워크의 모션 측정값을 [samples.json](../../fixtures/native-motion/samples.json)에 기록한다. Compose는 `DUI_GRADLE`과 `JAVA_HOME`, Flutter는 `DUI_FLUTTER`를 설정한다. 한쪽만 지정하면 다른 쪽의 기존 측정값은 유지된다.
 
+`JAVA_HOME`(JDK 21)과 `DUI_GRADLE`을 설정한 뒤 `cargo run --locked -p dui-native-map --example android-looks -- shapes --write`로 Compose의 `material-shapes.v1.json`과 `compose-polygons.json`을 다시 기록한다. `--write`를 빼면 파일을 바꾸지 않고 비교한다.
+
 Node 플랫폼 도구는 `dui-native-map`의 WebAssembly 빌드를 사용한다. Rust 타깃은 한 번만 설치한다. 처음 사용하기 전과 변환기를 변경한 뒤에는 저장소 루트에서 `npm run build:native-map`을 실행한다.
 
 ```sh
