@@ -59,6 +59,34 @@ fn observe(script: &str, expected: Value) -> Value {
 }
 
 #[test]
+fn a_blob_joins_texts_buffers_views_and_blobs_and_gives_page_objects() {
+    observe(
+        r#"
+(async () => {
+  const bytes = new Uint8Array([33, 97, 98, 34]);
+  const inner = new Blob(["\u00e9"], {type: "Text/Plain"});
+  const file = new File([bytes.subarray(1, 3), bytes.buffer, inner, 7], "a.txt", {lastModified: 5});
+  record([file.size, file.name, file.lastModified, file.type, inner.type, String(file)]);
+  record([await file.text(), await file.slice(-3).text(), file.slice(0, 2, "A/B").type,
+    file.slice() instanceof File, file.slice() instanceof Blob]);
+  const buffer = await file.arrayBuffer();
+  record([buffer instanceof ArrayBuffer, buffer.byteLength, file.text() instanceof Promise]);
+  record(await Blob.prototype.text.call({}).catch(error => error instanceof TypeError));
+  const errors = [() => new Blob("text"), () => new Blob([], {endings: "other"}), () => new File([]),
+    () => Blob([])].map(run => { try { run(); } catch (error) { return error instanceof TypeError; } });
+  record(errors);
+})();"#,
+        json!([
+            [9, "a.txt", 5, "", "text/plain", "[object File]"],
+            ["ab!ab\"\u{e9}7", "\u{e9}7", "a/b", false, true],
+            [true, 9, true],
+            true,
+            [true, true, true, true]
+        ]),
+    );
+}
+
+#[test]
 fn file_and_blob_use_platform_slots_and_web_idl_conversion() {
     observe(
         r#"

@@ -103,6 +103,40 @@ return [[...data.keys()], [...data].map(([name, value]) => name + ":" + typeof v
 }
 
 #[test]
+fn a_blob_becomes_a_file_in_a_form_and_a_file_stays_itself() {
+    let observed = observe(
+        r#"
+const data = new FormData();
+const blob = new Blob(["abc"], {type: "text/plain"});
+const file = new File(["d"], "own.txt", {lastModified: 5});
+data.append("part", blob);
+data.append("part", blob, "named.txt");
+data.append("part", file);
+data.set("other", file, "new.txt");
+const all = data.getAll("part");
+const refused = run => { try { run(); return "accepted"; } catch (error) { return error.constructor === TypeError; } };
+return [all.map(one => [one instanceof File, one.name, one.size, one.type]), all[2] === file,
+  data.get("part") === all[0], data.get("other").name, data.get("other") === file,
+  refused(() => data.append("text", "value", "name.txt"))];"#,
+    );
+    assert_eq!(
+        observed,
+        json!([
+            [
+                [true, "blob", 3, "text/plain"],
+                [true, "named.txt", 3, "text/plain"],
+                [true, "own.txt", 1, ""]
+            ],
+            true,
+            true,
+            "new.txt",
+            false,
+            true
+        ])
+    );
+}
+
+#[test]
 fn fire_a_trusted_bubbling_event_and_respect_shadow_boundaries() {
     let observed = observe(
         r#"

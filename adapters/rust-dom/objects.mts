@@ -877,6 +877,15 @@ export function createDocument(compiled: WebAssembly.Module, realm: vm.Context, 
       define(prototype, name, { value: asPage(run), writable: true });
     }
   }
+  /** The names and values of a `FormData`. */
+  function* entries(handle: number) {
+    for (let index = 0; ; index++) {
+      rust.pair(handle, index);
+      const name = read(0) as string | undefined;
+      if (name === undefined) return;
+      yield { name, value: read(1) as string | object };
+    }
+  }
   /** V8 owns the iterator. Rust supplies one current entry at a time. */
   function definePairs(prototype: object, kind: number) {
     function owner(self: object) {
@@ -945,12 +954,8 @@ export function createDocument(compiled: WebAssembly.Module, realm: vm.Context, 
         if (!arguments.length) throw new page.TypeError("1 argument required");
         const wanted = text(name);
         const all = new page.Array();
-        for (let index = 0; ; index++) {
-          rust.pair(id, index);
-          const key = read(0) as string | undefined;
-          if (key === undefined) return all;
-          if (key === wanted) all.push(read(1));
-        }
+        for (const { name, value } of entries(id)) if (name === wanted) all.push(value);
+        return all;
       },
     }.getAll;
     define(prototype, "getAll", { value: asPage(getAll), writable: true });
@@ -1126,6 +1131,7 @@ export function createDocument(compiled: WebAssembly.Module, realm: vm.Context, 
     handle: (value: unknown) => handles.get(value as object),
     isKind,
     refuse,
+    entries,
     /** The bytes that Rust uses. */
     used: () => rust.used(),
     part,

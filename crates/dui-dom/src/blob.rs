@@ -58,6 +58,20 @@ pub fn empty_file() -> Answer<Object> {
     Ok(Object::Blob(Blob::new(Vec::new(), kind, Some(file))))
 }
 
+/// The same file, or a new one with the bytes of a blob or with another name.
+pub fn as_file(id: u32, name: Option<&str>) -> Answer {
+    let own = blob(id, Clone::clone)?;
+    if own.file.is_some() && name.is_none() {
+        return Ok(Value::Object(id));
+    }
+    let date = match own.file {
+        Some((_, date)) => date,
+        None => host()?.date().trunc(),
+    };
+    let file = Some((name.unwrap_or("blob").to_owned(), date));
+    add(Blob { file, ..own })
+}
+
 /// A type with a character outside of printable ASCII is none.
 fn media_type(text: &str) -> String {
     let is_plain = text.bytes().all(|byte| matches!(byte, b' '..=b'~'));

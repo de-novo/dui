@@ -143,6 +143,13 @@ class InnerBlob extends Inner {
   }
 }
 
+class InnerFormData extends Inner {
+  get _entries() {
+    const all = current().entries(this.handle);
+    return Array.from(all, ({ name, value }) => ({ name, value: tryImplForWrapper(value) }));
+  }
+}
+
 /** The list of the keywords in one attribute. */
 export class InnerTokens {
   _element?: { _localName: string; _namespaceURI: string };
@@ -164,6 +171,7 @@ function innerFor(wrapper: unknown, handle: number): object {
     ["History", InnerHistory],
     ["AbortSignal", InnerSignal],
     ["Blob", InnerBlob],
+    ["FormData", InnerFormData],
   ];
   if (page.isKind(wrapper, "DOMTokenList")) return new InnerTokens();
   return new (kinds.find(([name]) => page.isKind(wrapper, name))?.[1] ?? Inner)(handle);

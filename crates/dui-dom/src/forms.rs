@@ -167,20 +167,20 @@ pub fn pair(id: u32, index: usize) -> Answer<Option<[Value; 2]>> {
     })
 }
 
-fn text_value(args: &[Value]) -> Answer {
-    if matches!(args[1], Value::Held(_)) {
-        return missing("FormData entry with a Blob");
+/// The value of an entry (XHR, "create an entry").
+fn entry(args: &[Value]) -> Answer {
+    let name = args.get(2).filter(|name| **name != Value::Undefined);
+    match (&args[1], name) {
+        (Value::Object(blob), name) => super::blob::as_file(*blob, name.map(Value::text)),
+        (_, Some(_)) => Err("TypeError: A filename requires a Blob.".into()),
+        (text, None) => Ok(text.clone()),
     }
-    if args.get(2).is_some_and(|v| !matches!(v, Value::Undefined)) {
-        return Err("TypeError: A filename requires a Blob.".into());
-    }
-    Ok(args[1].text().into())
 }
 
 fn set(id: u32, args: &[Value]) -> Answer {
+    let (key, value) = (args[0].text(), entry(args)?);
     dom(|dom| {
         let list = dom.form_data(id)?;
-        let (key, value) = (args[0].text(), text_value(args)?);
         let mut found = false;
         list.retain_mut(|(name, entry)| {
             if name != key {
@@ -207,10 +207,11 @@ pub const MEMBERS: &[Member] = &[
         Ok(dom.form_data(id)?.iter().find(|(name, _)| name == a[0].text()).map_or(Value::Null, |(_, value)| value.clone()))
     })),
     Member("FormData", "has", "s", Call, |id, a| dom(|dom| Ok(dom.form_data(id)?.iter().any(|(name, _)| name == a[0].text()).into()))),
-    Member("FormData", "append", "sxS", Call, |id, a| dom(|dom| {
-        dom.form_data(id)?.push((a[0].text().to_owned(), text_value(a)?));
+    Member("FormData", "append", "sxS", Call, |id, a| {
+        let value = entry(a)?;
+        dom(|dom| dom.form_data(id).map(|list| list.push((a[0].text().to_owned(), value))))?;
         Ok(Value::Undefined)
-    })),
+    }),
     Member("FormData", "set", "sxS", Call, set),
     Member("FormData", "delete", "s", Call, |id, a| dom(|dom| {
         dom.form_data(id)?.retain(|(name, _)| name != a[0].text());
