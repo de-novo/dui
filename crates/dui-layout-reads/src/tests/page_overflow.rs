@@ -122,7 +122,8 @@ fn settled(
     answer
 }
 
-/// `overflow-x: hidden` makes the other axis `auto`, which is what the viewport has anyway.
+/// `overflow-x: hidden` makes the other axis `auto`, which is what the viewport has anyway. A box
+/// that is as high as its contents has no scrollbar either.
 #[test]
 fn hiding_the_sideways_overflow_of_a_page_keeps_its_containers_proven() {
     let pages = [
@@ -130,6 +131,8 @@ fn hiding_the_sideways_overflow_of_a_page_keeps_its_containers_proven() {
         "html { overflow-x: hidden } * { scrollbar-width: thin }",
         "body { overflow-x: hidden }",
         "html { overflow: auto }",
+        "div { overflow-y: auto }",
+        "html { overflow-x: hidden } body { overflow-y: auto }",
     ];
     for page in pages {
         let model = dashboard(page);
@@ -149,13 +152,13 @@ fn hiding_the_sideways_overflow_of_a_page_keeps_its_containers_proven() {
     }
 }
 
-/// A box of the page that may scroll keeps its scrollbar to itself, and so does the body when the
-/// root has an overflow of its own.
+/// A box of the page with a height of its own may scroll. It keeps its scrollbar to itself, and so
+/// does the body when the root has an overflow of its own.
 #[test]
 fn a_scrollbar_inside_the_page_leaves_the_containers_unproven() {
     let pages = [
-        "div { overflow-y: auto }",
-        "html { overflow-x: hidden } body { overflow-y: auto }",
+        "div { height: 600px; overflow-y: auto }",
+        "html { overflow-x: hidden } body { height: 600px; overflow-y: auto }",
     ];
     for page in pages {
         let model = dashboard(page);

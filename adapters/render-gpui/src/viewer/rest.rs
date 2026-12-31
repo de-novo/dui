@@ -17,13 +17,13 @@ const PART: Duration = Duration::from_millis(25);
 const PATIENCE: Duration = Duration::from_millis(100);
 
 /// Whether the time of one part is over.
-pub(super) fn a_while() -> impl FnMut() -> bool {
+pub fn a_while() -> impl FnMut() -> bool {
     let start = Instant::now();
     move || start.elapsed() >= PART
 }
 
 /// Lets everything else that is to do go first.
-pub(super) async fn idle(cx: &AsyncWindowContext) {
+pub async fn idle(cx: &AsyncWindowContext) {
     let executor = cx.foreground_executor();
     executor.spawn_when_idle(Some(PATIENCE), async {}).await;
 }

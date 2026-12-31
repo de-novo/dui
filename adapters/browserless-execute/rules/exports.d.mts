@@ -333,6 +333,13 @@ export interface Rules {
     errors_after: number,
     same_errors: boolean,
   ): number;
+  dui_follow_patience(
+    connects: boolean,
+    listens: boolean,
+    silent: number,
+    waited: number,
+    batches: number,
+  ): number;
   dui_font_buffer(length: number): number;
   dui_font_busy(set: number): number;
   dui_font_css_length(len: number): number;

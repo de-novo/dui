@@ -60,6 +60,17 @@ pub(crate) fn reason(said: &str) -> String {
     shortened(text.trim(), LONGEST)
 }
 
+/// All of `said` but the source line of the fatal error. That line can be the whole bundle, with
+/// every message that the worker knows.
+#[cfg(any(rust_dom, test))]
+pub(crate) fn without_source(said: &str) -> String {
+    let mut lines: Vec<&str> = said.lines().collect();
+    if let Some((place, _)) = excerpt(&lines) {
+        lines.remove(place + 1);
+    }
+    lines.join("\n")
+}
+
 /// The line with the place of the fatal error, and the first line after its source.
 fn excerpt(lines: &[&str]) -> Option<(usize, usize)> {
     (0..lines.len()).find_map(|at| {
@@ -103,7 +114,7 @@ fn shortened(text: &str, most: usize) -> String {
 
 #[cfg(test)]
 mod tests {
-    use super::{LONGEST, LONGEST_LINE, reason};
+    use super::{LONGEST, LONGEST_LINE, reason, without_source};
 
     const PLACE: &str = "file:///private/worker.js:80";
 
@@ -145,6 +156,13 @@ mod tests {
     #[test]
     fn a_source_line_that_was_cut_off_is_left_out_too() {
         assert_eq!(reason(&format!("{PLACE}\nvar secret = 1;var")), PLACE);
+    }
+
+    #[test]
+    fn only_the_source_line_is_left_out_of_all_that_was_said() {
+        let said = |source| format!("no such API\n{PLACE}\n{source}   ^\n\nError: late\n");
+        assert_eq!(without_source(&said("var secret;\n")), said("").trim_end());
+        assert_eq!(without_source("Error: early"), "Error: early");
     }
 
     #[test]

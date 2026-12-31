@@ -142,7 +142,8 @@ fn pending_as_unmodeled(
 }
 
 fn unmodeled_evidence(style: &sm::StyleDeclaration) -> Option<sm::UnmodeledStyle> {
-    let css_property = dui_css::simple::source_css_property(style.property)?;
+    let css_property = dui_css::simple::source_css_property(style.property)
+        .or_else(|| dui_css::retired::css_property(style.property))?;
     let effect = dui_css::property_effects::classify(css_property);
     // The value a shorthand gave this longhand is no longer in the source text.
     let text = dui_css::simple::keyword_text(style.property, &style.value).map_or_else(

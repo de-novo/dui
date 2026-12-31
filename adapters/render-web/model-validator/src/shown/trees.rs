@@ -515,6 +515,16 @@ pub fn outlined_rect() -> Node {
     shape("rect", attributes, vec![])
 }
 
+/// Lines of 0.4px between two rows of pixels.
+pub fn thin_lines() -> Node {
+    let attributes = vec![
+        ("d", "M10 10H110M10 20H110M10 30H110M10 40H110M10 50H110"),
+        ("stroke", "#0000ff"),
+        ("stroke-width", "0.4"),
+    ];
+    shape("path", attributes, vec![])
+}
+
 /// The width of the stroke is the value.
 pub fn stroked_rect() -> Node {
     let attributes = vec![

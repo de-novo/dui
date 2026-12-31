@@ -198,6 +198,7 @@ impl DuiDesktopView {
                 self.workspace = ws;
                 self.run_models.clear();
                 self.model_cards.clear();
+                self.preparing.start_anew();
                 if self.selected_run >= self.workspace.runs.len() {
                     self.selected_run = 0;
                 }

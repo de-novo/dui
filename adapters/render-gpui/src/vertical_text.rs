@@ -132,7 +132,6 @@ mod tests {
             marker_symbol: None,
             turn: Some(GlyphTurn::Clockwise),
             squeeze: None,
-            glyphs: Vec::new(),
             x: 10.0,
             y: 6.0,
             width: 20.0,

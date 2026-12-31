@@ -351,11 +351,7 @@ fn important(value: &str) -> (&str, bool) {
 /// Serialize a complete group at its first declaration. Keep logical sides,
 /// pending substitutions and mixed priorities in their original positions.
 fn combined(all: &[Declaration], short: &str) -> Option<Vec<Declaration>> {
-    let prefix = short.strip_suffix("-flow").unwrap_or(short);
-    if !all
-        .iter()
-        .any(|(name, _)| name.starts_with(prefix) && name != short)
-    {
+    if all.len() < 2 {
         return None;
     }
     let parts = longhands(short);
@@ -395,16 +391,13 @@ fn combined(all: &[Declaration], short: &str) -> Option<Vec<Declaration>> {
 }
 
 pub fn text(all: &[Declaration]) -> String {
-    let flex = combined(all, "flex");
-    let all = flex.as_deref().unwrap_or(all);
-    let flow = combined(all, "flex-flow");
-    let all = flow.as_deref().unwrap_or(all);
-    let overflow = combined(all, "overflow");
-    let all = overflow.as_deref().unwrap_or(all);
-    let margin = combined(all, "margin");
-    let all: Vec<_> = margin
-        .as_deref()
-        .unwrap_or(all)
+    let mut grouped = std::borrow::Cow::Borrowed(all);
+    for short in ["flex", "flex-flow", "overflow", "margin", "inset"] {
+        if let Some(next) = combined(&grouped, short) {
+            grouped = std::borrow::Cow::Owned(next);
+        }
+    }
+    let all: Vec<_> = grouped
         .iter()
         .map(|(name, (value, important))| {
             format!(
@@ -1084,5 +1077,17 @@ fn editor_backgrounds_use_rgb_channels() {
             "linear-gradient(152deg, rgb(87% 61% 43%) 0%, rgb(49% 14% 95%) 100%)"
         ),
         "linear-gradient(152deg, rgb(222, 156, 110) 0%, rgb(125, 36, 242) 100%)"
+    );
+}
+
+#[test]
+fn tooltip_insets_keep_the_order_of_physical_sides() {
+    assert_eq!(
+        text(&parse("top:auto;right:auto;bottom:0px;left:0px")),
+        "inset: auto auto 0px 0px;"
+    );
+    assert_eq!(
+        text(&parse("top:auto;right:auto;bottom:0px;left:0px!important")),
+        "top: auto; right: auto; bottom: 0px; left: 0px !important;"
     );
 }

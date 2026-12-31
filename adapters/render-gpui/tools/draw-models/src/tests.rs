@@ -314,3 +314,24 @@ fn transforms_that_change_nothing_take_a_map_no_time() {
     assert!(plain == still, "the transforms change the picture");
     assert!(with <= 3 * without + 5, "{with} frames, {without} without");
 }
+
+/// `boxes` has neither the visibility of an element nor the placeholders.
+#[test]
+fn the_report_names_hidden_elements_and_placeholders() {
+    let style = json!({"visibility": {"kind": "keyword", "value": "hidden"}});
+    let gap = json!({"kind": "placeholder", "id": "gap", "location": from(), "reason": "unknown"});
+    let inner = element("inner", &json!({}), Vec::new());
+    let shown = element("shown", &json!({}), Vec::new());
+    let model = page(vec![element("outer", &style, vec![inner, gap]), shown]);
+    let mut screen = Screen::new();
+    screen.picture(&model, None, false);
+    let card = screen
+        .cx
+        .update_window(screen.window.into(), |view, _, cx| {
+            let view = view.downcast::<Sheet>().expect("a sheet");
+            view.read(cx).card.clone().expect("a card")
+        })
+        .expect("the window");
+    let found = unseen_boxes(&card.layout.tree, &card.context);
+    assert_eq!(found, [vec!["outer", "inner"], vec!["gap"]]);
+}

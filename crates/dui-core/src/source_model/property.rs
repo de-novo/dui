@@ -1,5 +1,6 @@
 //! The style properties of the model.
 
+use super::value::StyleValue;
 use serde::{Deserialize, Serialize};
 
 #[derive(Clone, Copy, Debug, Eq, Hash, Ord, PartialEq, PartialOrd, Serialize, Deserialize)]
@@ -1399,4 +1400,52 @@ pub enum StyleProperty {
     /// Whether letters keep the spacing that their font brings for each size (the `trak` table of
     /// Apple's system font). Flutter draws every font without it.
     FontTracking,
+}
+
+/// Styles that dui no longer reads from a page, lays out or draws, because no page that was
+/// found uses them. Version 1 of the schema only grows, so the names stay: a map written
+/// earlier still opens, and a value other than the initial one is reported as not applied.
+pub const RETIRED_STYLES: &[StyleProperty] = &[
+    StyleProperty::BalancedLineCount,
+    StyleProperty::EmbeddedContentSizing,
+    StyleProperty::MarginTrim,
+    StyleProperty::BaselineSource,
+    StyleProperty::TextDecorationInsetStart,
+    StyleProperty::TextDecorationInsetEnd,
+    StyleProperty::TextEmphasisMark,
+    StyleProperty::TextEmphasisPosition,
+    StyleProperty::TextEmphasisColor,
+    StyleProperty::CombinedUprightText,
+    StyleProperty::VerticalGlyphOrientation,
+    StyleProperty::FontPalette,
+    StyleProperty::FontSizeAdjust,
+    StyleProperty::FontSizeAdjustMetric,
+    StyleProperty::FontSynthesisSmallCaps,
+    StyleProperty::WrapShape,
+    StyleProperty::WrapShapeMargin,
+    StyleProperty::WrapShapeImageThreshold,
+    StyleProperty::MathDepth,
+    StyleProperty::MathStyle,
+    StyleProperty::MathShift,
+];
+
+/// Words of other styles that are retired in the same way: they set formulas.
+pub const RETIRED_KEYWORDS: &[(StyleProperty, &str)] = &[
+    (StyleProperty::Display, "math"),
+    (StyleProperty::Display, "block math"),
+    (StyleProperty::FontSize, "math"),
+    (StyleProperty::TextTransform, "math-auto"),
+];
+
+/// Whether the value is one of [`RETIRED_KEYWORDS`].
+pub fn retired_keyword(property: StyleProperty, value: &StyleValue) -> bool {
+    matches!(value, StyleValue::Keyword { value }
+        if RETIRED_KEYWORDS.contains(&(property, value.as_str())))
+}
+
+impl StyleProperty {
+    /// Whether the style is one of [`RETIRED_STYLES`].
+    pub fn retired(self) -> bool {
+        RETIRED_STYLES.contains(&self)
+    }
 }

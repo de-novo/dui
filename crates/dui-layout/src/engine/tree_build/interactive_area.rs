@@ -47,7 +47,9 @@ fn split(mut inner: Style, size: f32, context: ItemContext) -> (Style, Style) {
         display: Display::Flex,
         flex_direction: match context {
             ItemContext::FlexRow => FlexDirection::Row,
-            ItemContext::Flow | ItemContext::OtherItem => FlexDirection::Column,
+            ItemContext::Flow | ItemContext::FlexColumn | ItemContext::GridItem => {
+                FlexDirection::Column
+            }
         },
         justify_content: JustifyContent::CENTER,
         align_items: AlignItems::CENTER,
@@ -90,7 +92,9 @@ fn split(mut inner: Style, size: f32, context: ItemContext) -> (Style, Style) {
     // neither is its frame: the frame is as wide as the larger of the two.
     let (outer, own) = match context {
         ItemContext::FlexRow => (&mut frame.size.height, inner.size.height),
-        ItemContext::Flow | ItemContext::OtherItem => (&mut frame.size.width, inner.size.width),
+        ItemContext::Flow | ItemContext::FlexColumn | ItemContext::GridItem => {
+            (&mut frame.size.width, inner.size.width)
+        }
     };
     let raw = own.into_raw();
     if raw.tag() == CompactLength::LENGTH_TAG {

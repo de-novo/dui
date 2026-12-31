@@ -38,6 +38,8 @@ pub struct SharedLayout {
     /// Whether the model has roles, state conditions or references that must be settled before
     /// anything reads it. To find that out takes a parse of the whole model.
     pub(crate) settles: bool,
+    /// The elements whose content is missing in the picture, a line for each kind.
+    pub(crate) undrawn: Vec<String>,
 }
 
 impl SharedLayout {
@@ -200,6 +202,7 @@ pub(crate) async fn layout_page(
         fonts,
         web,
         settles: dui_core::source_model::settles(&source),
+        undrawn: source.undrawn_content(),
     })
 }
 
@@ -325,6 +328,29 @@ pub fn flatten_layout_evidence(
     context: Option<&SharedPaintContext>,
 ) -> Vec<LayoutEvidenceBox> {
     flatten_evidence(tree, context)
+}
+
+/// The elements that `visibility` hides, and the placeholders in place of what the model could
+/// not say. Neither is in the evidence of the boxes.
+pub fn unseen_boxes(tree: &BoxTree, context: &SharedPaintContext) -> [Vec<String>; 2] {
+    fn walk(node: &BoxNode, context: &SharedPaintContext, found: &mut [Vec<String>; 2]) {
+        let [hidden, placeholders] = found;
+        if node.kind == "placeholder" {
+            placeholders.push(node.id.clone());
+        } else if context
+            .styles
+            .get(&node.id)
+            .is_some_and(super::painter::hidden)
+        {
+            hidden.push(node.id.clone());
+        }
+        for child in &node.children {
+            walk(child, context, found);
+        }
+    }
+    let mut found = Default::default();
+    walk(&tree.root, context, &mut found);
+    found
 }
 
 pub fn flatten_boxes(tree: &BoxTree, context: Option<&SharedPaintContext>) -> Vec<LayoutBox> {

@@ -154,6 +154,34 @@ impl Named {
     }
 }
 
+/// An address that fits the pattern, and whether a value was made up for it. A part that can be left
+/// out is, unless the address `is_full`. None when a part is in a spelling that is not known.
+pub(crate) fn address_of(pattern: &str, is_full: bool) -> Option<(String, bool)> {
+    let mut is_made_up = false;
+    let mut address = String::new();
+    for raw in split(pattern) {
+        let part = Part::new(raw);
+        let text = match part.named {
+            Named::Same if raw.contains(['[', ']', '{', '}', '*']) => return None,
+            Named::Same => part.text,
+            Named::Parameter | Named::Optional | Named::Rest if !part.is_needed && !is_full => {
+                continue;
+            }
+            Named::Optional if !part.text.is_empty() => part.text,
+            Named::Parameter | Named::Optional | Named::Rest => {
+                is_made_up = true;
+                "mock"
+            }
+        };
+        address.push('/');
+        address.push_str(text);
+    }
+    if address.is_empty() {
+        address.push('/');
+    }
+    Some((address, is_made_up))
+}
+
 fn fit(segments: &[&str], parts: &[Part]) -> Option<Vec<Named>> {
     let Some((part, others)) = parts.split_first() else {
         return segments.is_empty().then(Vec::new);
