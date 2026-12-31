@@ -132,6 +132,25 @@ fn a_page_without_its_font_says_which_one_and_why() {
     assert_eq!(server.questions(FONT), 1);
 }
 
+/// A browser goes on to the next family, so the text has the size of that font.
+#[test]
+fn a_text_without_its_font_is_measured_in_the_next_one() {
+    let shop = face(&format!("url({FONT})"));
+    let gone = "@font-face{font-family:Gone;src:url(/gone.ttf)}";
+    let widths = ["Gone,\"Shop Sans\"", "\"Shop Sans\""].map(|families| {
+        let server = Server::default();
+        server.give_bytes(FONT, REGULAR.to_vec());
+        let ruler = RULER.replace("\"Shop Sans\"", families);
+        let viewer = open(&server, &[&shop, gone, &ruler].concat(), false, MEASURED);
+        let card = viewer.until("the page", is_drawn);
+        (width(&viewer, &card), card.reason)
+    });
+    let [(next, reason), (own, nothing)] = widths;
+    assert_eq!(next, own);
+    assert_eq!(reason, "Font \"Gone\" is missing: /gone.ttf answered 404");
+    assert_eq!(nothing, "");
+}
+
 #[test]
 fn a_later_source_of_a_rule_gives_the_font() {
     let server = Server::default();

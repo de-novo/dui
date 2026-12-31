@@ -93,7 +93,7 @@ impl NeededFaces<'_, '_> {
 }
 
 /// A rule can also only rename a font that is installed.
-fn names_a_file(face: &FontFace) -> bool {
+pub(super) fn names_a_file(face: &FontFace) -> bool {
     let is_file = |source: &FontSource| match source {
         FontSource::Local { .. } => false,
         FontSource::Asset { .. } | FontSource::Unavailable { .. } | FontSource::External { .. } => {

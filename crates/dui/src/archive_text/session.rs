@@ -1,6 +1,10 @@
 //! Loads and verifies archived font files and keeps their decoded tables across measurement passes.
 
-use super::font_data::{FontData, Plans};
+use super::{
+    Reason,
+    font_data::{FontData, Plans},
+    needed_faces::names_a_file,
+};
 use crate::expand_font_assets::{
     font_blob_matches, project_folder, read_font_asset, read_project_font, recorded_font,
 };
@@ -14,6 +18,10 @@ use std::{
 };
 
 pub(super) const MAX_FACES: usize = 8;
+/// A font that the archive should have, or that can be installed. Its text has no known size.
+pub(super) const UNKNOWN_FONT: Reason = "unavailable-asset";
+/// A font that neither the project nor its running server has. A browser goes on without it.
+pub(super) const MISSING_FONT: Reason = "missing-asset";
 const MAX_DECODED: usize = 16 * 1024 * 1024;
 
 /// Reuse decoded tables and positive advances within one expansion. Each pass
@@ -69,15 +77,19 @@ impl<'a> FontSession<'a> {
         &mut self,
         face: &sm::FontFace,
         records: &[&sm::RemoteResource],
-    ) -> Option<(Loaded, bool)> {
-        let (digest, bytes) = self.file_of(face, records)?;
-        let (data, hit) = self.decode(&digest, bytes)?;
+    ) -> Result<(Loaded, bool), Reason> {
+        let without = match self.server {
+            Some(_) if names_a_file(face) => MISSING_FONT,
+            Some(_) | None => UNKNOWN_FONT,
+        };
+        let (digest, bytes) = self.file_of(face, records).ok_or(without)?;
+        let (data, hit) = self.decode(&digest, bytes, without)?;
         let loaded = Loaded {
             data,
             plans: Plans::default(),
             digest,
         };
-        Some((loaded, hit))
+        Ok((loaded, hit))
     }
 
     /// The same without a place among the few faces that are kept for measuring.
@@ -153,11 +165,16 @@ impl<'a> FontSession<'a> {
 
     /// Verification precedes every cache lookup. Drop inactive faces under
     /// pressure so a previous screen cannot consume the current pass budget.
-    fn decode(&mut self, sha256: &str, data: Vec<u8>) -> Option<(Arc<FontData>, bool)> {
+    fn decode(
+        &mut self,
+        sha256: &str,
+        data: Vec<u8>,
+        broken: Reason,
+    ) -> Result<(Arc<FontData>, bool), Reason> {
         if let Some(font) = self.decoded.get(sha256) {
-            return Some((Arc::clone(font), true));
+            return Ok((Arc::clone(font), true));
         }
-        let font = decoded(data)?;
+        let font = decoded(data).ok_or(broken)?;
         let fits = |cache: &BTreeMap<String, Arc<FontData>>| {
             cache.len() < MAX_FACES
                 && cache.values().map(|item| item.size()).sum::<usize>() + font.size()
@@ -166,12 +183,12 @@ impl<'a> FontSession<'a> {
         if !fits(&self.decoded) {
             self.decoded.retain(|_, item| Arc::strong_count(item) > 1);
             if !fits(&self.decoded) {
-                return None;
+                return Err(UNKNOWN_FONT);
             }
         }
         let font = Arc::new(font);
         self.decoded.insert(sha256.to_owned(), Arc::clone(&font));
-        Some((font, false))
+        Ok((font, false))
     }
 }
 

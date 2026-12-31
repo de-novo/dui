@@ -24,7 +24,7 @@ use line_metrics::{
 };
 pub(crate) use needed_faces::unread_faces;
 pub(crate) use session::FontSession;
-use session::{Loaded, MAX_FACES};
+use session::{Loaded, MAX_FACES, MISSING_FONT, UNKNOWN_FONT};
 use std::collections::BTreeMap;
 
 const MAX_RUN_BYTES: usize = 512;
@@ -79,7 +79,7 @@ struct FirstFace {
 /// on from it.
 #[derive(Default)]
 pub(crate) struct PageTexts {
-    fonts: BTreeMap<usize, Option<Loaded>>,
+    fonts: BTreeMap<usize, Result<Loaded, Reason>>,
     reused_assets: usize,
     choices: BTreeMap<(String, Asked, char), Result<Choice, Reason>>,
     cache: BTreeMap<(usize, u16, String, String), Option<f64>>,
@@ -264,7 +264,14 @@ impl<'a, 's> ArchiveText<'a, 's> {
                 reason = "unicode-excluded";
             }
             for (index, weight, face) in faces {
-                if !self.loaded(index, face)?.data.maps_character(ch)? && require_glyph {
+                let font = match self.loaded(index, face) {
+                    Err(MISSING_FONT) => {
+                        reason = "unavailable-family";
+                        continue;
+                    }
+                    font => font?,
+                };
+                if !font.data.maps_character(ch)? && require_glyph {
                     reason = "missing-glyph";
                     continue;
                 }
@@ -289,10 +296,10 @@ impl<'a, 's> ArchiveText<'a, 's> {
                 let (loaded, hit) = self.session.load(face, &self.records)?;
                 self.found.verified += 1;
                 self.found.reused_assets += usize::from(hit);
-                Some(loaded)
+                Ok(loaded)
             })
             .as_ref()
-            .ok_or("unavailable-asset")
+            .map_err(|reason| *reason)
     }
 
     fn advance(&mut self, choice: Choice, run: &str, shaping: &Shaping) -> Result<f64, Reason> {
@@ -308,8 +315,8 @@ impl<'a, 's> ArchiveText<'a, 's> {
             .found
             .fonts
             .get_mut(&choice.index)
-            .and_then(Option::as_mut)
-            .ok_or("unavailable-asset")?;
+            .and_then(|font| font.as_mut().ok())
+            .ok_or(UNKNOWN_FONT)?;
         let shared = (
             font.digest.clone(),
             weight,
@@ -376,8 +383,8 @@ impl<'a, 's> ArchiveText<'a, 's> {
             .found
             .fonts
             .get(&choice.index)
-            .and_then(Option::as_ref)
-            .ok_or("unavailable-asset")?;
+            .and_then(|font| font.as_ref().ok())
+            .ok_or(UNKNOWN_FONT)?;
         font.data.vertical_metrics(choice.weight, axes)
     }
 
@@ -481,7 +488,7 @@ impl<'a, 's> ArchiveText<'a, 's> {
         let em = if let Some(em) = self.found.zero_widths.get(&key) {
             *em
         } else {
-            let data = &self.found.fonts.get(&choice.index)?.as_ref()?.data;
+            let data = &self.found.fonts.get(&choice.index)?.as_ref().ok()?.data;
             let em = data
                 .zero_advance(choice.weight, &shaping.axes)
                 .unwrap_or(0.5);

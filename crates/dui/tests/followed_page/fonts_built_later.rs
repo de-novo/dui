@@ -2,7 +2,7 @@
 //! `dui map`, so the saved run has no copy of them.
 
 use super::{
-    developer_server::{Card, Server, Viewer, next},
+    developer_server::{Card, Server, Viewer, is_current, next},
     echoes::all_questions,
     routes::wait_until,
 };
@@ -120,6 +120,7 @@ const GATE: &str = "/gate.js";
 fn widths_beside_a_new_font(script: &str) -> [u32; 2] {
     let server = Server::default();
     let (viewer, first) = held_before_it_listens(&server, script);
+    assert!(lacks_its_font(&first), "{first:?}");
     let (without, font) = drawn(&viewer, &first);
     assert_eq!(font, None);
 
@@ -162,11 +163,12 @@ fn held_before_it_listens(server: &Server, script: &str) -> (Viewer, Card) {
     // The page can be executed more than once before it has a picture.
     let mut passed = 0;
     let first = viewer.until("the first picture", |card| {
-        if !lacks_its_font(card) && server.arrived() > passed {
+        let is_drawn = is_current(card) || lacks_its_font(card);
+        if !is_drawn && server.arrived() > passed {
             server.let_one_through();
             passed += 1;
         }
-        lacks_its_font(card)
+        is_drawn
     });
     wait_until("the page that stays open waits", || {
         server.arrived() > passed
@@ -189,6 +191,7 @@ fn assert_at_rest(server: &Server) {
 fn a_font_that_never_comes_opens_no_further_page() {
     let server = Server::default();
     let (viewer, first) = held_before_it_listens(&server, SCRIPT);
+    assert!(lacks_its_font(&first), "{first:?}");
     let before = server.worker_requests(GATE);
     server.set_gate(None);
     assert_at_rest(&server);
@@ -243,9 +246,7 @@ const ruler = img;";
     server.give("/box.svg", Some(drawing(90)));
     viewer.save_file("public/box.svg", &drawing(90));
     server.set_gate(None);
-    let card = viewer.until("the page with the new picture", |card| {
-        lacks_its_font(card) && card.picture != first.picture
-    });
+    let card = next(&viewer, "the page with the new picture", &first);
     assert_eq!(drawn(&viewer, &card).0, 90);
     assert_at_rest(&server);
 }
