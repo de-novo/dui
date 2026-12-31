@@ -92,7 +92,8 @@ Object.defineProperty(routes, 1, { get() { throw new Error("no second route"); }
     }
     let (code, body) = extract(project.path(), probe_budget()).expect_err("a broken table");
     assert_eq!(code, 3);
-    let reason = "framework route inventory execution failed: no second route";
+    let reason = "framework route inventory failed: \
+                  framework route inventory execution failed: no second route";
     assert_eq!(body["reason"], reason, "{body}");
 }
 
