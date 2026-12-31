@@ -464,6 +464,11 @@ fn a_picture_without_the_content_of_an_element_is_not_called_current() {
     model["diagnostics"] = json!([{"code": "shadow-root-unresolved", "message": "a card"}]);
     let missing = "<x-card>: its content is missing";
     assert_eq!(super::super::undrawn(&model).as_deref(), Some(missing));
+    // Neither is one whose run used up its layouts.
+    let mut cut: Value = serde_json::from_str(reference).expect("model");
+    cut["diagnostics"] = json!([{"code": "layouts-used-up", "message": "a part may be missing"}]);
+    let reason = super::super::undrawn(&cut);
+    assert_eq!(reason.as_deref(), Some("a part may be missing"));
     // A model that nobody can read does not count as complete either.
     let unreadable = json!({"diagnostics": model["diagnostics"]});
     assert!(super::super::undrawn(&unreadable).is_some());

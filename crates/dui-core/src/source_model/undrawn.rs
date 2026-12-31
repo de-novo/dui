@@ -6,9 +6,14 @@ use super::tree::{Element, Node};
 use super::value::StyleValue;
 use std::collections::BTreeMap;
 
+/// The code of the note that the layouts for a run of the page were used up. A part that waits to
+/// be told that it is visible may then be missing.
+pub const LAYOUTS_USED_UP: &str = "layouts-used-up";
+
 impl SourceModel {
     /// One line for each kind of element whose shadow tree is not drawn. Nothing stands where its
-    /// content belongs, neither what is in the tree nor the children of the element.
+    /// content belongs, neither what is in the tree nor the children of the element. A run that
+    /// used up its layouts adds the line that says so.
     pub fn undrawn_content(&self) -> Vec<String> {
         let mut hosts = BTreeMap::new();
         self.count_undrawn(&mut hosts);
@@ -16,7 +21,12 @@ impl SourceModel {
             1 => format!("<{tag}>: its content is missing"),
             count => format!("{count} <{tag}>: their content is missing"),
         };
-        hosts.into_iter().map(line).collect()
+        let notes = self.diagnostics.iter();
+        let notes = notes.filter(|note| note.code == LAYOUTS_USED_UP);
+        let hosts = hosts.into_iter().map(line);
+        hosts
+            .chain(notes.map(|note| note.message.clone()))
+            .collect()
     }
 
     fn count_undrawn<'a>(&'a self, hosts: &mut BTreeMap<&'a str, usize>) {

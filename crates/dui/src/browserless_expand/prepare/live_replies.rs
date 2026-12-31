@@ -62,6 +62,8 @@ impl LiveLayout<'_, '_> {
 /// the same model, viewport and font session.
 pub(super) struct LiveReplies {
     rectangles: BTreeMap<[u8; 32], Option<Value>>,
+    /// How many of them the current run laid out.
+    new_rectangles: usize,
     deliveries: BTreeMap<[u8; 32], Value>,
     shown_scripts: ShownScripts,
     /// The files that the layouts took sizes from. Nothing when two of them saw different ones.
@@ -73,11 +75,19 @@ impl LiveReplies {
     pub(super) fn new() -> Self {
         Self {
             rectangles: BTreeMap::new(),
+            new_rectangles: 0,
             deliveries: BTreeMap::new(),
             shown_scripts: BTreeMap::new(),
             files: Some(FilesRead::default()),
             compact_documents: true,
         }
+    }
+
+    /// Gives the next run of the document all its layouts. One that started with places that are
+    /// no longer right asks about other documents than the runs after it, so what it used says
+    /// nothing about what they need.
+    pub(super) fn begin_run(&mut self) {
+        self.new_rectangles = 0;
     }
 
     /// The boxes for `snapshot`, taken from `measure` when no document with the same layout was
@@ -95,9 +105,10 @@ impl LiveReplies {
                 return entry.clone();
             }
             let limit = rectangle_frame_limit(compact_retry, self.compact_documents, compact);
-            if self.rectangles.len() >= limit {
+            if self.new_rectangles >= limit {
                 return None;
             }
+            self.new_rectangles += 1;
             self.compact_documents &= compact;
             let mut reply = measure();
             self.remember_files(reply.as_mut());
@@ -288,6 +299,23 @@ mod tests {
                 other["tree"]["children"][2]["children"][0]["value"] = json!("other menu");
                 assert_eq!(replies.known(&other), None);
             }
+        }
+    }
+
+    #[test]
+    fn each_run_has_its_own_number_of_layouts() {
+        let mut replies = LiveReplies::new();
+        let ask = |replies: &mut LiveReplies, words: String| {
+            replies.reply(&page(true, &words, ""), false, || Some(laid_out(&[])))
+        };
+        for run in ["first", "second"] {
+            replies.begin_run();
+            for number in 0..6 {
+                assert!(ask(&mut replies, format!("{run} {number}")).is_some());
+            }
+            assert_eq!(ask(&mut replies, format!("{run} 6")), None);
+            // What was laid out before takes nothing away.
+            assert!(ask(&mut replies, "first 0".to_owned()).is_some());
         }
     }
 

@@ -27,7 +27,7 @@ use super::{
     plan::ExecutionPlan,
 };
 use crate::{archive_text::FontSession, failure};
-use dui_core::source_model::SourceModel;
+use dui_core::source_model::{self as sm, SourceModel};
 use dui_expand::{ExpandOptions, ExpandedModel};
 use dui_layout::BoxTree;
 use serde_json::Value;
@@ -255,6 +255,12 @@ impl<'a> LayoutBridge<'a> {
             }
             run.model.diagnostics.push(difference);
         }
+        if let Some(note) = used_up_layouts(&run.output) {
+            if let Some(expanded) = &mut expanded {
+                expanded.model.diagnostics.push(note.clone());
+            }
+            run.model.diagnostics.push(note);
+        }
         attach_canvas_layout_evidence(&mut run.output, expanded.as_mut(), &self.canvas_sizes);
         if let Some(expanded) = expanded.as_mut() {
             place_scrolled_elements(&mut expanded.model, self.finished.as_ref());
@@ -374,6 +380,7 @@ impl<'a> LayoutBridge<'a> {
         let live = !self.schedule.wants_read_time_sample() || self.schedule.has_rectangles();
         self.has_live_answers = live;
         self.answered.containers.note(&self.known.containers);
+        self.replies.begin_run();
         let mut layout = LiveLayout {
             context: self.context,
             source: self.source,
@@ -428,6 +435,19 @@ pub(super) fn snapshot_routes<'a>(
 }
 
 /// Rejects a run whose selected time state failed or whose boot geometry stayed unconfirmed.
+/// The note for a page that observed its parts until no further layout was allowed.
+fn used_up_layouts(output: &Value) -> Option<sm::Diagnostic> {
+    let checks = &output["measurementReads"]["intersections"];
+    let refused = checks["liveLayout"]["layoutLimit"].as_u64()?;
+    (refused > 0).then(|| sm::Diagnostic {
+        code: sm::LAYOUTS_USED_UP.to_owned(),
+        message: "The page changed more often while it was scrolled than dui lays it out in one \
+                  run, so a part that appears on scroll may be missing"
+            .to_owned(),
+        location: None,
+    })
+}
+
 fn check_result(
     output: &Value,
     recovered: &RecoveredReads,
