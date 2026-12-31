@@ -1,7 +1,10 @@
 //! Pages that show the time.
 
-use super::developer_server::{Card, Server, Viewer, is_current, next};
-use std::{thread, time::Duration};
+use super::developer_server::{Card, PATIENCE, Server, Viewer, is_current, next};
+use std::{
+    thread,
+    time::{Duration, Instant},
+};
 
 /// How long the page is left alone. No timer of dui that opens pages again is that short.
 const REST: Duration = Duration::from_secs(20);
@@ -46,11 +49,21 @@ new EventSource('/events').onmessage = () => location.reload();";
 
 /// Leaves the page alone and expects no question to the server and the same picture.
 fn is_left_alone(server: &Server, viewer: &Viewer, words: &str) -> Card {
-    server.wait_for_the_open_page();
+    let started = Instant::now();
+    let asked = || server.asked.lock().expect("asked").clone();
+    // The page that stays open comes after the one that made the first picture.
+    let mut last = (asked(), Instant::now());
+    while last.1.elapsed() < Duration::from_secs(4) {
+        let now = asked();
+        if now != last.0 {
+            last = (now, Instant::now());
+        }
+        assert!(started.elapsed() < PATIENCE, "it never comes to rest");
+        thread::sleep(Duration::from_millis(50));
+    }
     let card = viewer.until("the open page", is_current);
     let picture = viewer.picture(&card);
     assert!(picture.contains(words), "{picture}");
-    let asked = || server.asked.lock().expect("asked").clone();
     let before = asked();
     thread::sleep(REST);
     assert_eq!(asked(), before, "the server is asked again");
