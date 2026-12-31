@@ -537,6 +537,13 @@ impl Viewer {
         Self::mapped(Some(server), files, &[])
     }
 
+    /// The same in a folder where nobody sees saved files.
+    pub fn outside_a_repository(server: &Server, files: &[(&str, &str)]) -> Self {
+        let directory = Self::project(files);
+        fs::remove_dir_all(directory.path().join("project/.git")).expect("repository");
+        Self::from_project(directory, Some(server), &[], false)
+    }
+
     fn mapped(server: Option<&Server>, files: &[(&str, &str)], options: &[&str]) -> Self {
         Self::mapped_at(server, files, options, false)
     }

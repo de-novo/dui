@@ -376,6 +376,12 @@ impl Screens {
             .unwrap_or_default()
     }
 
+    /// The complete picture of `name`.
+    pub(super) fn drawn(&self, name: &str) -> Option<(Arc<[u8]>, Value)> {
+        let picture = self.known.get(name)?.picture.as_ref()?;
+        Some((Arc::clone(&picture.model), picture.times.clone()))
+    }
+
     pub(super) fn is_loading(&self, name: &str) -> bool {
         self.known
             .get(name)

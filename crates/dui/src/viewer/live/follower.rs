@@ -42,6 +42,10 @@ pub(super) struct Found {
     pub(super) was_open: bool,
     /// Why it could not stay open.
     pub(super) refused: Option<String>,
+    /// What does not fit in its last picture.
+    pub(super) refuted: Option<String>,
+    /// A later picture than the one that it opened with was shown.
+    pub(super) drew_later: bool,
     /// The page that the server does not have, with this one in its place.
     pub(super) missing: Option<MissingPage>,
     /// It ended because the server has the real page or something new.
@@ -196,6 +200,8 @@ pub(super) struct Follower<'a> {
     /// Where the words of the server arrive while this is busy.
     words: Option<FollowRevision>,
     has_opened: bool,
+    /// The last picture came after the one that it opened with.
+    draws_later: bool,
     pub(super) found: Found,
 }
 
@@ -227,6 +233,7 @@ impl<'a> Follower<'a> {
             hears: false,
             words: None,
             has_opened: false,
+            draws_later: false,
             found: Found::default(),
         }
     }
@@ -257,6 +264,10 @@ impl<'a> Follower<'a> {
         }
         if let PageStep::Settled(outcome, ..) = &step {
             self.inner.learn(&outcome.inputs);
+            let picture = outcome.picture.as_ref().ok();
+            let refuted = picture.and_then(|(_, times)| times["layoutRefutes"].as_str());
+            self.found.refuted = refuted.map(str::to_owned);
+            self.draws_later = self.has_opened;
         }
         if let PageStep::Settled(_, _, Some(revision))
         | PageStep::Opened(_, revision)
@@ -279,6 +290,13 @@ impl<'a> Follower<'a> {
                 self.inner.quiet.hear(said);
                 let is_kept = self.inner.quiet.applies();
                 let dui_asks = self.inner.common.asking.is_recent(said);
+                let common = &self.inner.common;
+                let heard = match (words == Words::New, dui_asks) {
+                    (true, false) => &common.news,
+                    (true, true) => &common.unsure,
+                    (false, _) => &common.repeated,
+                };
+                heard.fetch_add(1, Ordering::SeqCst);
                 self.change(|state| {
                     state.server_heard(words, dui_asks);
                     if is_kept && state.turns.asked().is_some() {
@@ -611,6 +629,7 @@ impl<'a> Follower<'a> {
                 let lost = state.screens.finish(self.screen, *outcome, state.revision);
                 self.found.lost = lost.filter(|_| first);
                 if self.found.lost.is_none() {
+                    self.found.drew_later |= self.draws_later;
                     state.sheets = sheets;
                 }
             }
