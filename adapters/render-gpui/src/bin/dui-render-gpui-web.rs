@@ -6,6 +6,9 @@ mod bridge;
 #[cfg(any(test, target_family = "wasm"))]
 #[path = "../web/decisions.rs"]
 mod decisions;
+#[cfg(any(test, target_family = "wasm"))]
+#[path = "../web/review.rs"]
+mod review;
 
 #[cfg(target_family = "wasm")]
 #[path = "../web/live.rs"]
