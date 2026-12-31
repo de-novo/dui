@@ -1,39 +1,28 @@
-export W=$HOME/work R=$PWD A=1e16ff6055bb8eca7d1267eae35786fb24f08e95 B=04e8b3f7727c51921d65f952116eab50e7069fc5 app=shadcn-store repo=https://github.com/shadcnstore/shadcn-dashboard-landing-template.git pin=148234476980e909d85cd857f4e25ad3407c01bc
+export W=$HOME/work R=$PWD A=1e16ff6055bb8eca7d1267eae35786fb24f08e95 B=04e8b3f7727c51921d65f952116eab50e7069fc5 app=memos repo=https://github.com/usememos/memos.git pin=953676f08144512d293696ce1828a09d568a6a61
 cat >"$OUT/routes" <<'END'
-/_global-error
-/_not-found
-/analytics
-/calendar
-/chat
-/errors/forbidden
-/errors/internal-server-error
-/errors/not-found
-/errors/unauthorized
-/errors/under-maintenance
-/faqs
-/forgot-password-2
-/forgot-password-3
-/forgot-password
 /
-/landing
-/mail
-/notifications
-/pricing
-/settings/account
-/settings/appearance
-/settings/connections
-/settings/notifications
-/settings/profile
-/settings
-/sign-in-2
-/sign-in-3
-/sign-in
-/sign-up-2
-/sign-up-3
-/sign-up
-/tasks
-/users/_
-/users
+/auth
+/explore
+/auth/signup
+/about
+/attachments
+/inbox
+/archived
+/calendar
+/calendar/2026/12
+/map
+/views
+/setting
+/u/one
+/auth/callback
+/memos/one
+/memos/shares/one
+/spaces/one
+/spaces/one/calendar
+/spaces/one/attachments
+/spaces/one/map
+/403
+/404
 END
 set -eu
 export NEXT_TELEMETRY_DISABLED=1 CARGO_PROFILE_DEV_DEBUG=0 CARGO_INCREMENTAL=0 npm_config_fund=false npm_config_audit=false
