@@ -67,7 +67,7 @@ fn name(step: &ServedStep<'_>) -> &'static str {
         ServedStep::Opened(..) => "opened",
         ServedStep::Quiet => "quiet",
         ServedStep::Computing { .. } => "computing",
-        ServedStep::Refused(_) => "refused",
+        ServedStep::Refused { .. } => "refused",
         ServedStep::Heard(_)
         | ServedStep::Early(..)
         | ServedStep::Unchanged { .. }
@@ -198,7 +198,15 @@ fn a_state_that_draws_nothing_gives_way_also_after_a_quiet_time() {
 /// Another state would only do the same, or hide why this one ended.
 #[test]
 fn a_page_that_ends_before_its_picture_is_the_end_of_the_run() {
-    let refused = |_: &str| vec![ServedStep::Quiet, ServedStep::Refused("sizes".to_owned())];
+    let refused = |_: &str| {
+        vec![
+            ServedStep::Quiet,
+            ServedStep::Refused {
+                reason: "sizes".to_owned(),
+                unconfirmed: None,
+            },
+        ]
+    };
     for (steps, end, enough) in [
         (refused as fn(&str) -> Vec<_>, FollowEnd::Renewed, None),
         (|_| vec![ServedStep::Quiet], FollowEnd::Reload, None),
