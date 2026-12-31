@@ -44,8 +44,8 @@ impl Picture {
             let differs = self.times["layoutRefutes"].as_str();
             let differs = differs.map_or_else(String::new, |differs| format!("\n{differs}"));
             format!(
-                "The sizes that its scripts asked for did not agree with its layout. \
-                 This stays until the next save.{differs}"
+                "Until the next save: the sizes that its scripts asked for did not agree with its \
+                 layout.{differs}"
             )
         })
     }
