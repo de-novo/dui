@@ -586,7 +586,7 @@ new ResizeObserver(divide).observe(list.parentElement);
 }
 
 /// Until the panels have a width, no word of the message fits, and where its lines break is not
-/// known. That says nothing about the panels: Chrome 161 gives them 300 px and 700 px.
+/// known. That says nothing about the panels: Chrome 159.0.8154.112 gives them 300 px and 700 px.
 #[test]
 fn panels_get_their_share_beside_a_pretty_message() {
     let share = "{flexBasis:0,flexShrink:1,flexGrow:1}";
