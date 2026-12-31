@@ -12,7 +12,11 @@ fn value(json: &str) -> sm::StyleValue {
 /// A 200px container whose first child is a 100x100 left float with `float_style`, and
 /// 12px lines of text.
 fn wrapped(float_style: Vec<sm::StyleDeclaration>) -> BoxTree {
-    let mut float = element("f", "div", vec![]);
+    wrapped_tag("div", float_style)
+}
+
+fn wrapped_tag(tag: &str, float_style: Vec<sm::StyleDeclaration>) -> BoxTree {
+    let mut float = element("f", tag, vec![]);
     float.style.extend([
         declaration(P::Float, keyword("left")),
         declaration(P::Width, px(100.0)),
@@ -106,5 +110,29 @@ fn a_picture_without_its_alpha_is_reported_and_keeps_the_margin_box() {
             .any(|reason| reason.contains("alpha")),
         "{:?}",
         float.unresolved
+    );
+}
+
+#[test]
+fn a_floated_image_uses_its_natural_alpha_only_at_matching_size() {
+    let styled = |size| {
+        vec![
+            declaration(P::WrapShape, value(&triangle(size))),
+            declaration(P::WrapShapeMargin, px(10.0)),
+            declaration(
+                P::WrapShapeImageThreshold,
+                sm::StyleValue::Number { value: 0.5 },
+            ),
+        ]
+    };
+    let natural = wrapped_tag("img", styled(100));
+    assert_eq!(starts(&natural, 4), vec![100.0, 100.0, 90.0, 78.0]);
+    let scaled = wrapped_tag("img", styled(50));
+    assert_eq!(starts(&scaled, 4), vec![100.0; 4]);
+    assert!(
+        box_by_id(&scaled, "f")
+            .unresolved
+            .iter()
+            .any(|reason| reason.contains("unscaled"))
     );
 }

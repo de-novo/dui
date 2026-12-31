@@ -38,6 +38,7 @@ pub(super) struct WrapInput {
     threshold: Option<sm::StyleValue>,
     radii: CornerRadii,
     square_corners: bool,
+    default_image_rect: bool,
     env: LayoutEnvironment,
     font_size: f64,
 }
@@ -67,6 +68,13 @@ impl WrapInput {
                 .get(&sm::StyleProperty::WrapShapeImageThreshold)
                 .cloned(),
             radii: CornerRadii::of(values),
+            default_image_rect: !values.contains_key(&sm::StyleProperty::ReplacedContentPosition)
+                && !values.contains_key(&sm::StyleProperty::ImageCrop)
+                && values
+                    .get(&sm::StyleProperty::ReplacedContentFit)
+                    .is_none_or(
+                        |fit| matches!(fit, sm::StyleValue::Keyword { value } if value == "fill"),
+                    ),
             square_corners: CORNER_SHAPES.iter().all(|corner| match values.get(corner) {
                 None => true,
                 Some(sm::StyleValue::Number { value }) => *value == 1.0,
@@ -220,9 +228,18 @@ impl WrapInput {
         boxes: ImageBoxes,
         shape_margin: f64,
     ) -> Result<RasterArea, String> {
-        // Chrome draws the image of an image element in its replaced content rectangle.
+        // A replaced image uses its content rectangle. Its unscaled alpha is exact only
+        // when that rectangle and the natural shape image have the same dimensions.
         if matches!(node.tag.as_deref(), Some("img" | "video")) {
-            return Err("wrapShape: an image area on an image element is not modeled".to_owned());
+            let natural = matches!(&self.value, sm::StyleValue::Image {
+                paint: sm::FillPaint::Image { reference: sm::FillImageReference::Asset { alpha: Some(alpha), .. }, .. }, ..
+            } if f64::from(alpha.width) == boxes.content.2 && f64::from(alpha.height) == boxes.content.3);
+            if node.tag.as_deref() != Some("img") || !self.default_image_rect || !natural {
+                return Err(
+                    "wrapShape: the replaced image needs a resolved, unscaled content rectangle"
+                        .to_owned(),
+                );
+            }
         }
         let threshold = match &self.threshold {
             None => 0.0,
