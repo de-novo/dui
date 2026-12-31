@@ -6,6 +6,7 @@ use std::{
     collections::{BTreeMap, BTreeSet},
     fs,
     io::{BufRead as _, BufReader, ErrorKind, Read as _, Write as _},
+    iter,
     net::{SocketAddr, TcpListener, TcpStream},
     path::{Path, PathBuf},
     process::{Child, Command, ExitStatus, Stdio},
@@ -212,12 +213,15 @@ impl Server {
             if self.listening.lock().expect("listeners").is_empty() {
                 return;
             }
-            stream.write_all(head.as_bytes()).unwrap_or_default();
-            for word in self.greeting.lock().expect("greeting").iter() {
-                let message = format!("data: {word}\n\n");
-                stream.write_all(message.as_bytes()).unwrap_or_default();
-            }
+            // In one write: a page takes a pause between its first words for their end.
+            let greeting = self.greeting.lock().expect("greeting").clone();
+            let words = greeting.iter().map(|word| format!("data: {word}\n\n"));
+            let answer: String = iter::once(head.to_owned()).chain(words).collect();
+            stream.write_all(answer.as_bytes()).unwrap_or_default();
             streams.push(stream);
+            if is_gated {
+                self.gate.0.lock().expect("gate").answered += 1;
+            }
             return;
         }
         let bytes = self.bytes.lock().expect("files").get(&path).cloned();
@@ -287,6 +291,17 @@ impl Server {
     /// How many pages came to the gate so far.
     pub fn arrived(&self) -> usize {
         self.gate.0.lock().expect("gate").arrived
+    }
+
+    /// Whether a page waits at the gate.
+    pub fn has_one_waiting(&self) -> bool {
+        let gate = self.gate.0.lock().expect("gate");
+        gate.arrived > gate.let_through
+    }
+
+    /// How many of them were let through one by one.
+    pub fn let_through(&self) -> usize {
+        self.gate.0.lock().expect("gate").let_through
     }
 
     /// Which pages wait at the gate, and all that pages asked for since it is there.
@@ -539,6 +554,13 @@ impl Viewer {
     /// Follows `server` over a run of a project with these `files`.
     pub fn over(server: &Server, files: &[(&str, &str)]) -> Self {
         Self::mapped(Some(server), files, &[])
+    }
+
+    /// The same in a folder where nobody sees saved files.
+    pub fn outside_a_repository(server: &Server, files: &[(&str, &str)]) -> Self {
+        let directory = Self::project(files);
+        fs::remove_dir_all(directory.path().join("project/.git")).expect("repository");
+        Self::from_project(directory, Some(server), &[], false)
     }
 
     fn mapped(server: Option<&Server>, files: &[(&str, &str)], options: &[&str]) -> Self {
@@ -848,7 +870,7 @@ impl Viewer {
     }
 
     /// The card, as soon as it is what `wanted` describes.
-    pub fn until(&self, what: &str, wanted: impl Fn(&Card) -> bool) -> Card {
+    pub fn until(&self, what: &str, mut wanted: impl FnMut(&Card) -> bool) -> Card {
         let started = Instant::now();
         loop {
             let card = self.card();

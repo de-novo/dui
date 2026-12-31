@@ -3,6 +3,7 @@
 mod action_replay;
 mod addresses;
 mod angular;
+mod at_the_limit;
 mod broken_while_running;
 mod build;
 mod burst;
@@ -24,6 +25,7 @@ mod plain_site;
 mod public_files;
 mod request_ids;
 mod routes;
+mod same_end;
 mod same_twice;
 mod saved_sources;
 mod scrolled_list;

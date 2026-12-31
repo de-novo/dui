@@ -24,6 +24,41 @@ pub(super) fn missed_answers(
     })
 }
 
+/// The answers for all that was `loaded`, when the server still has the same of everything. A text
+/// that is another one for each question belongs to the question and is left out. Nothing when there
+/// was a change.
+pub(super) fn unchanged(
+    origin: &Url,
+    loaded: &ServedInputs,
+    may_ask: MayAsk<'_>,
+) -> Option<ServedInputs> {
+    same(loaded, |wanted| {
+        ask_again(wanted, |wanted| {
+            ask_some(origin, wanted, may_ask, |_, body| digest(&body))
+        })
+    })
+}
+
+fn same(
+    loaded: &ServedInputs,
+    mut ask: impl FnMut(BTreeSet<ServedInput>) -> ServedInputs,
+) -> Option<ServedInputs> {
+    let mut now = ask(loaded.keys().cloned().collect());
+    let mut other = other_than(loaded, now.clone());
+    other.retain(|input, answer| !has_version(loaded, input, answer.as_ref()));
+    if !other.is_empty() {
+        let again = ask(other.keys().cloned().collect());
+        if again
+            .iter()
+            .any(|(input, answer)| other.get(input) == Some(answer))
+        {
+            return None;
+        }
+        now.retain(|input, _| !other.contains_key(input));
+    }
+    Some(now)
+}
+
 /// Asks once more for what a busy server did not answer: this is the only look at these files, and
 /// a save that it does not see is never shown. A server that answers for nothing is gone.
 fn ask_again(
@@ -109,6 +144,29 @@ mod tests {
             let now: &[_] = &[changed, ("/b", Some("1"))];
             assert_eq!(found(&nothing, [now, now]), Some(inputs(&[changed])));
         }
+    }
+
+    #[test]
+    fn a_text_of_each_question_is_no_change_and_is_not_waited_for() {
+        let loaded = inputs(&[("/a", Some("1")), ("/b", Some("1")), ("/bad", None)]);
+        let same_after = |answers: [&[(&str, Option<&str>)]; 2]| {
+            let mut answers = answers.into_iter();
+            same(&loaded, |wanted| {
+                let mut now = inputs(answers.next().expect("an answer"));
+                now.retain(|input, _| wanted.contains(input));
+                now
+            })
+        };
+        let all: &[_] = &[("/a", Some("1")), ("/b", Some("1")), ("/bad", None)];
+        assert_eq!(same_after([all, &[]]), Some(loaded.clone()));
+        let next: &[_] = &[("/a", Some("2")), ("/b", Some("1")), ("/bad", None)];
+        assert_eq!(
+            same_after([next, &[("/a", Some("3"))]]),
+            Some(inputs(&[("/b", Some("1")), ("/bad", None)]))
+        );
+        assert_eq!(same_after([next, &[("/a", Some("2"))]]), None);
+        let broken: &[_] = &[("/a", None)];
+        assert_eq!(same_after([broken, broken]), None);
     }
 
     #[test]
