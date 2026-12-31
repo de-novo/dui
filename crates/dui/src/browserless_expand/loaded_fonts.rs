@@ -23,7 +23,7 @@ pub(super) struct KnownFonts(Mutex<Option<Known>>);
 struct Known {
     app: PathBuf,
     digests: BTreeSet<String>,
-    /// The files that the fonts were read from. Another font can come to the same place.
+    /// Where the fonts were read or missing. Another font can come to the same place.
     files: Vec<(PathBuf, Stamp)>,
     fonts: SheetFonts,
 }
@@ -40,7 +40,7 @@ impl KnownFonts {
         }
         let fonts = fonts_of_loaded_sheets(root, app, &digests);
         // Without a file there is nothing that could show a later change.
-        if !fonts.faces.is_empty()
+        if !fonts.files.is_empty()
             && let Ok(mut known) = self.0.lock()
         {
             *known = Some(Known {
@@ -61,14 +61,15 @@ fn stamp(path: &Path) -> Stamp {
 
 fn files_of(fonts: &SheetFonts, root: &Path) -> Vec<(PathBuf, Stamp)> {
     let sources = fonts.faces.iter().flat_map(|face| &face.sources);
-    let assets = sources.filter_map(|source| match source {
+    let places = sources.filter_map(|source| match source {
         FontSource::Asset { path, .. } => Some(path),
         FontSource::Local { .. } | FontSource::External { .. } | FontSource::Unavailable { .. } => {
             None
         }
     });
-    let paths: BTreeSet<&String> = assets
+    let paths: BTreeSet<&String> = places
         .chain(fonts.files.iter().map(|file| &file.path))
+        .chain(&fonts.missing)
         .collect();
     paths
         .into_iter()
@@ -77,24 +78,27 @@ fn files_of(fonts: &SheetFonts, root: &Path) -> Vec<(PathBuf, Stamp)> {
         .collect()
 }
 
-/// Adds the fonts of the stylesheets that the page loaded and that `model` does not know yet.
+/// Adds the fonts of the stylesheets that the page loaded and that `model` does not know yet. Gives
+/// the places where the project has no such font by now.
 pub(super) fn bind(
     model: &mut SourceModel,
     execution: &Value,
     app: &Path,
     known: Option<&KnownStylesheets>,
-) {
+) -> Vec<PathBuf> {
     let mut digests = loaded_font_sheets(execution);
     digests.retain(|digest| !is_known(model, digest));
     if digests.is_empty() {
-        return;
+        return Vec::new();
     }
     let root = source_workspace(app).unwrap_or_else(|| app.to_owned());
     let fonts = match known {
         Some(known) => known.fonts.read(&root, app, digests),
         None => fonts_of_loaded_sheets(&root, app, &digests),
     };
+    let missing = fonts.missing.iter().map(|path| root.join(path)).collect();
     add(model, fonts);
+    missing
 }
 
 /// The digests of the linked stylesheets with font rules, as the server gave them.

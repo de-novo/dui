@@ -898,6 +898,10 @@ fn a_retired_style_of_a_saved_map_is_reported_unless_it_is_initial() {
     for property in RETIRED_STYLES {
         let style = property.simple().expect("a simple style");
         let (initial, other) = match style.initial {
+            SimpleInitial::Keyword("currentcolor") => (
+                json!({"kind":"keyword","value":"currentcolor"}),
+                json!({"kind":"color","value":"#ff0000"}),
+            ),
             SimpleInitial::Keyword(initial) => {
                 let other = style_keywords(*property)
                     .into_iter()
@@ -908,6 +912,10 @@ fn a_retired_style_of_a_saved_map_is_reported_unless_it_is_initial() {
                     json!({"kind":"keyword","value":other}),
                 )
             }
+            SimpleInitial::Px(initial) => (
+                json!({"kind":"length","value":initial,"unit":"px"}),
+                json!({"kind":"length","value":initial + 1.0,"unit":"px"}),
+            ),
             SimpleInitial::Number(initial) => (
                 json!({"kind":"number","value":initial}),
                 json!({"kind":"number","value":initial + 1.0}),

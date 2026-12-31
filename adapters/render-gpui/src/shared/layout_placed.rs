@@ -248,8 +248,6 @@ pub(super) const PROPERTIES: &[&str] = &[
     "whiteSpace",
     "writingDirection",
     "writingMode",
-    "verticalGlyphOrientation",
-    "combinedUprightText",
     "listMarkerGap",
     "listMarkerSize",
     // dui-layout grows the frame to the minimum interactive size and centers the control.

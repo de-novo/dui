@@ -17,7 +17,7 @@ pub(crate) struct OrderedStylesheetLink {
     pub position: u32,
 }
 
-#[derive(Clone, Default)]
+#[derive(Clone)]
 pub(crate) struct DocumentResources {
     pub external_stylesheets: Vec<String>,
     pub ordered_stylesheets: Vec<OrderedStylesheetLink>,

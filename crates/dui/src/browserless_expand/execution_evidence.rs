@@ -10,7 +10,10 @@ use super::{
 };
 use dui_core::source_model::{self as sm, SourceModel};
 use serde_json::{Map, Value, json};
-use std::{collections::BTreeSet, path::Path};
+use std::{
+    collections::BTreeSet,
+    path::{Path, PathBuf},
+};
 
 /// The executor serves `artifact_root` at the root path of `base_url`'s origin and resolves
 /// same-origin resource URLs through exactly that pair. Recording the pair lets a renderer
@@ -69,12 +72,13 @@ fn execution_time_evidence(execution: &Value) -> Option<sm::ExecutionTimeEvidenc
 
 // Intermediate layout reads and the published tree must resolve the same
 // stylesheet ownership and recorded responses for their respective snapshots.
+// Gives the places where a loaded stylesheet names a font that is not there.
 pub(super) fn bind_executed_styles(
     converted: &mut SourceModel,
     component: &str,
     output: &Value,
     context: &ProbeContext,
-) {
+) -> Vec<PathBuf> {
     let empty_remote = Map::new();
     let remote = context.state["environment"]["remoteResources"]
         .as_object()
@@ -92,10 +96,12 @@ pub(super) fn bind_executed_styles(
         output,
         cascade.as_ref(),
     );
-    if context.served {
+    let missing_fonts = if context.served {
         let known = context.known_stylesheets.as_deref();
-        loaded_fonts::bind(converted, output, &context.app_root, known);
-    }
+        loaded_fonts::bind(converted, output, &context.app_root, known)
+    } else {
+        Vec::new()
+    };
     apply_runtime_stylesheet_cascade(
         converted,
         output,
@@ -128,6 +134,7 @@ pub(super) fn bind_executed_styles(
         );
         document
     });
+    missing_fonts
 }
 
 /// Where the files of an executed document come from.

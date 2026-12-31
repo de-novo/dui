@@ -34,13 +34,14 @@ fn wide_font() -> Vec<u8> {
 /// The width that the page measured, and the font file that its picture names.
 fn drawn(viewer: &Viewer, card: &Card) -> (u32, Option<String>) {
     let picture = viewer.picture(card);
-    let (_, rest) = picture.split_once("measured ").expect("a measured width");
-    let (width, _) = rest.split_once(" wide").expect("a measured width");
+    // The text of the script can be in the picture as well.
+    let mut texts = picture.split("measured ").skip(1);
+    let width = texts.find_map(|text| text.split_once(" wide")?.0.parse().ok());
     let font = picture.find("asset-").map(|at| {
         let name = &picture[at..];
         name[..name.find('"').expect("a name")].to_owned()
     });
-    (width.parse().expect("a number"), font)
+    (width.expect("a measured width"), font)
 }
 
 #[test]
@@ -49,22 +50,22 @@ fn a_font_that_is_built_after_the_map_is_measured_and_given_to_the_viewers() {
     server.give("/", Some(PAGE.to_owned()));
     server.give("/main.js", Some(SCRIPT.to_owned()));
     server.give("/app.css", Some(SHEET.to_owned()));
-    let files = [("index.html", PAGE), ("main.js", SCRIPT), ("main.ts", "")];
+    let files = [
+        ("index.html", PAGE),
+        ("main.js", SCRIPT),
+        ("main.ts", ""),
+        (".next/dev/static/app.css", SHEET),
+    ];
     let viewer = Viewer::over(&server, &files);
     let first = viewer.until("the page without its font", is_current);
     let (without, font) = drawn(&viewer, &first);
     assert_eq!(font, None);
     let saved = viewer.saved_run();
 
-    viewer.save_file("dist/app.css", SHEET);
     let mut last = (first, without);
-    for (name, content) in [("one", REGULAR), ("two", &wide_font())] {
-        viewer.save_bytes("dist/shop.ttf", content);
-        // The save changes the page as well. One that stays the same keeps its sizes.
-        server.give(
-            "/main.js",
-            Some(format!("{SCRIPT}\ndocument.title = '{name}';")),
-        );
+    for content in [REGULAR, &wide_font()] {
+        viewer.save_bytes(".next/dev/static/shop.ttf", content);
+        server.wait_for_the_open_page();
         server.tell("built");
         let card = next(&viewer, "the page with its font", &last.0);
         let (width, font) = drawn(&viewer, &card);
@@ -100,6 +101,7 @@ fn a_page_has_the_fonts_of_the_stylesheets_that_it_loaded() {
         viewer.save_bytes(&format!(".next/dev/static/{name}.ttf"), content);
         viewer.save_file(&format!(".next/dev/static/{name}.css"), &sheet);
         server.give("/app.css", Some(sheet));
+        server.wait_for_the_open_page();
         server.tell("built");
         let card = next(&viewer, "the page with its font", &last.0);
         let (width, font) = drawn(&viewer, &card);

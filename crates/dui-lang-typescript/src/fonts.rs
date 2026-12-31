@@ -85,43 +85,8 @@ pub(crate) fn font_faces(
     let mut collector =
         FontCollector::new(project, FontFiles::new(project, project_root, diagnostics));
     for path in project_sheets(files, artifact, resources, containers) {
-        if !collector.first_visit(&path) {
-            continue;
-        }
-        let sheet = if let Some(file) = files.get(&path) {
-            CssSheet {
-                id: path.clone(),
-                src: file.src.clone(),
-                tree: file.tree.clone(),
-                fallback_location: None,
-                sha256: None,
-                base_url: None,
-            }
-        } else {
-            let Some(src) = fs::read_to_string(project.join(&path))
-                .ok()
-                .filter(|src| src.len() as u64 <= MAX_CSS_BYTES)
-            else {
-                continue;
-            };
-            collector.keep_file(&path, &src);
-            match CssSheet::parse(path.clone(), src, None, None) {
-                Ok(sheet) => sheet,
-                Err(reason) => {
-                    let start = m::Location {
-                        file: path.clone(),
-                        line: 1,
-                        column: 1,
-                        start: 0,
-                        end: 0,
-                    };
-                    collector.files.report(&start, format!("{path}: {reason}"));
-                    continue;
-                }
-            }
-        };
         let evidence = evidence_for_stylesheet(&path, resources, containers);
-        collector.collect(&sheet, 0, evidence);
+        collect_project_sheet(&mut collector, project, files, &path, evidence);
     }
     for url in &resources.external_stylesheets {
         let link = &resources.stylesheet_links[url];
@@ -142,6 +107,52 @@ pub(crate) fn font_faces(
         }
     }
     collector.finish()
+}
+
+/// Adds the font faces of one stylesheet of the project, and of what it imports.
+fn collect_project_sheet(
+    collector: &mut FontCollector<'_>,
+    project: &Path,
+    files: &BTreeMap<String, std::sync::Arc<File>>,
+    path: &str,
+    evidence: Option<m::FontFaceScreenEvidence>,
+) {
+    if !collector.first_visit(path) {
+        return;
+    }
+    let sheet = if let Some(file) = files.get(path) {
+        CssSheet {
+            id: path.to_owned(),
+            src: file.src.clone(),
+            tree: file.tree.clone(),
+            fallback_location: None,
+            sha256: None,
+            base_url: None,
+        }
+    } else {
+        let Some(src) = fs::read_to_string(project.join(path))
+            .ok()
+            .filter(|src| src.len() as u64 <= MAX_CSS_BYTES)
+        else {
+            return;
+        };
+        collector.keep_file(path, &src);
+        match CssSheet::parse(path.to_owned(), src, None, None) {
+            Ok(sheet) => sheet,
+            Err(reason) => {
+                let start = m::Location {
+                    file: path.to_owned(),
+                    line: 1,
+                    column: 1,
+                    start: 0,
+                    end: 0,
+                };
+                collector.files.report(&start, format!("{path}: {reason}"));
+                return;
+            }
+        }
+    };
+    collector.collect(&sheet, 0, evidence);
 }
 
 /// The stylesheets of the project whose font rules count: the built ones when there are any,
@@ -178,6 +189,8 @@ fn project_sheets(
 pub struct SheetFonts {
     pub faces: Vec<m::FontFace>,
     pub files: Vec<m::SourceFile>,
+    /// Where the project has no font that the stylesheets name. One can come later.
+    pub missing: Vec<String>,
 }
 
 /// The font faces of the built stylesheets of `app` with these `digests`, which a page loaded. The
@@ -193,26 +206,26 @@ pub fn fonts_of_loaded_sheets(root: &Path, app: &Path, digests: &BTreeSet<String
         .into_iter()
         .map(|(digest, path)| (project_sheet_path(&member.join(path)), digest))
         .collect();
-    let artifact: Vec<String> = sheets.keys().cloned().collect();
-    if artifact.is_empty() {
-        return SheetFonts::default();
+    let mut diagnostics = Vec::new();
+    let files = FontFiles::new(&root, root.clone(), &mut diagnostics);
+    let mut collector = FontCollector::new(&root, files);
+    for path in sheets.keys() {
+        collect_project_sheet(&mut collector, &root, &BTreeMap::new(), path, None);
     }
+    let missing = collector.files.missing();
     let FontIntake {
         mut faces,
         extra_files: files,
-    } = font_faces(
-        &root,
-        &BTreeMap::new(),
-        &artifact,
-        &DocumentResources::default(),
-        &[],
-        &mut Vec::new(),
-    );
+    } = collector.finish();
     for face in &mut faces {
         let digest = face.stylesheet.as_ref().and_then(|path| sheets.get(path));
         face.stylesheet_sha256 = digest.cloned();
     }
-    SheetFonts { faces, files }
+    SheetFonts {
+        faces,
+        files,
+        missing,
+    }
 }
 
 /// Read one materialized cached font by digest for archive publication. The caller still
