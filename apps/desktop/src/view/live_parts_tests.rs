@@ -28,6 +28,10 @@ struct Server {
     log: Rc<RefCell<Vec<String>>>,
     /// How many downloads of a picture fail before one goes through.
     lost: Rc<Cell<usize>>,
+    /// Whether no download ever ends.
+    silent: Rc<Cell<bool>>,
+    /// Whether other work has to wait for a picture.
+    awaited: Rc<Cell<bool>>,
 }
 
 impl Server {
@@ -48,6 +52,9 @@ impl LiveSource for Server {
 
     async fn text(&self, path: &str) -> Result<String, String> {
         if path.starts_with("/api/live/model") {
+            if self.silent.get() {
+                return future::pending().await;
+            }
             if let Some(left) = self.lost.get().checked_sub(1) {
                 self.lost.set(left);
                 self.note("lost".to_owned());
@@ -137,6 +144,10 @@ impl LiveView for Slow {
         self.server.note("end".to_owned());
         Drawing::Done
     }
+
+    fn await_live(&mut self, awaited: bool, _: &mut Context<Self>) {
+        self.server.awaited.set(awaited);
+    }
 }
 
 fn answer(revision: u64, condition: &str, number: u64) -> Value {
@@ -213,4 +224,24 @@ fn a_newer_picture_ends_the_drawing_of_the_one_before() {
     let log = followed(answer(2, "current", 2));
     let expected = ["Current", "begin 1", "said", "Current", "begin 2", "end"];
     assert_eq!(log, expected);
+}
+
+#[test]
+fn other_work_does_not_wait_for_a_picture_that_never_comes() {
+    for silent in [true, false] {
+        let server = Server::default();
+        server.silent.set(silent);
+        server.lost.set(usize::MAX);
+        server.say(answer(1, "current", 1));
+        let (cx, _opening) = shown(&server, None);
+        cx.run_until_parked();
+        if silent {
+            assert!(server.awaited.get(), "it can still come");
+        }
+        for second in 0..5 {
+            cx.advance_clock(Duration::from_secs(1));
+            cx.run_until_parked();
+            assert!(!server.awaited.get(), "silent {silent}, second {second}");
+        }
+    }
 }

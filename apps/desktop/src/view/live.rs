@@ -516,6 +516,8 @@ mod tests {
 
     /// The number of a picture that never comes.
     const STUCK: u64 = 7;
+    /// The number of a picture that the server answers with an error each time.
+    const LOST: u64 = 6;
 
     /// Gives its answers one after another, an error for `null`, then waits for more.
     #[derive(Clone)]
@@ -534,6 +536,9 @@ mod tests {
                 self.loaded.borrow_mut().push(number.to_owned());
                 if number == STUCK.to_string() {
                     return future::pending().await;
+                }
+                if number == LOST.to_string() {
+                    return Err("the server has ended".to_owned());
                 }
                 let mut live = model(&format!("picture {number}"));
                 live["documentStyle"] = json!({
@@ -1172,6 +1177,25 @@ mod tests {
         assert_eq!(begin(&mut followed, 4), Drawing::Unfinished);
         followed.turn(|view, _, _| view.live.as_mut().expect("live").forget_cards());
         assert_eq!(followed.go_on(), Drawing::Nothing);
+    }
+
+    #[test]
+    fn the_saved_cards_are_drawn_when_a_picture_of_the_server_never_comes() {
+        for number in [STUCK, LOST] {
+            let mut followed = follow([json!({
+                "revision": 1, "screens": [screen("screen-home", "current", number)]
+            })]);
+            assert_eq!(followed.script.loaded.borrow()[0], number.to_string());
+            followed.turn(|view, _, cx| {
+                view.model_cards.clear();
+                cx.notify();
+            });
+            let Followed {
+                cx, handle, view, ..
+            } = &mut followed;
+            let drawn = snapshot::settle_within(cx, *handle, view, Duration::from_secs(10));
+            assert_eq!(drawn, Ok(()), "picture {number}");
+        }
     }
 
     #[test]
