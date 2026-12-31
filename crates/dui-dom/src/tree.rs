@@ -333,6 +333,9 @@ impl Dom {
             None => self.last(parent),
         };
         let owner = self.node(parent)?.owner;
+        if let Some(before) = before {
+            self.ranges_grow(parent, before, nodes.len());
+        }
         for &node in &nodes {
             self.link(parent, node, before)?;
             self.own(node, owner)?;
