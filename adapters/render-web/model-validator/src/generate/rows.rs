@@ -69,6 +69,7 @@ pub(super) fn rust_only(cell: &Value) -> bool {
         ANCHOR["rows"].get(p).is_some()
             || DEPTH["rows"].get(p).is_some()
             || TEXT["rows"].get(p).is_some()
+            || MOTION["rows"].get(p).is_some()
             || EDGES["rows"].get(p).is_some()
             || DECORATION["rows"].get(p).is_some()
             || STROKES["rows"].get(p).is_some()

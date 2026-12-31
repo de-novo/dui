@@ -5,7 +5,6 @@
 import type { CellRow } from "./kit.js";
 import { boxRows } from "./boxes.js";
 import { layoutRows } from "./layout.js";
-import { motionRows } from "./motion.js";
 import { shrinkRows } from "./shrink.js";
 import { topLayerRows } from "./top-layer.js";
 import { lensRows } from "./lens.js";
@@ -25,7 +24,6 @@ function build(): Map<string, CellRow> {
     effectRows(),
     boxRows(),
     layoutRows(),
-    motionRows(),
     typesettingRows(),
     shrinkRows(),
     topLayerRows(),
