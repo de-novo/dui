@@ -251,3 +251,43 @@ fn a_visible_control_and_its_placeholder_count_but_an_empty_card_does_not() {
         }
     });
 }
+
+#[test]
+fn status_uses_the_local_face_for_both_ink_and_spacing_or_keeps_the_host_path() {
+    with_system(true, |system| {
+        // The /status heading and the catalog's measured control. Use a distinct,
+        // pinned face as the server reply so this also runs without Linux fonts.
+        let stack = "system-ui, -apple-system, sans-serif";
+        let input = model(stack, json!([button("System status"), button("Retry")]));
+        let before =
+            Card::lay_out(&input, &RenderEnv::default(), None, system.clone()).expect("fallback");
+        let retry = &before.layout.tree.root.children[1].text_lines[0];
+        let (_, fallback, reason) = shape(&system, "Retry", (&retry.style, 1.0), true, None);
+        assert_eq!(reason, Substitution::HostAdvance);
+        assert_eq!(fallback.width, px(38.46875));
+
+        let bytes = include_bytes!("../../../../fonts/RobotoMono.ttf");
+        crate::page_fonts::provide_font_file("local-status.ttf".into(), bytes.as_slice().into());
+        let card =
+            Card::lay_out(&input, &RenderEnv::default(), None, system.clone()).expect("local face");
+        for (label, text) in card
+            .layout
+            .tree
+            .root
+            .children
+            .iter()
+            .zip(["System status", "Retry"])
+        {
+            let line = &label.text_lines[0];
+            let (runs, drawn, reason) = shape(&system, text, (&line.style, 1.0), true, None);
+            let measured = web_line::shape(&system, text, 16.0, &runs);
+            assert_eq!(reason, Substitution::None);
+            assert_ne!(drawn.font_id_for_index(0), fallback.font_id_for_index(0));
+            assert_eq!(line.width, f64::from(f32::from(measured.width)));
+            for i in 0..=text.len() {
+                assert_eq!(drawn.x_for_index(i), measured.x_for_index(i));
+            }
+        }
+        assert!(report(&card, &input).is_empty());
+    });
+}
