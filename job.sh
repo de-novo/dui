@@ -1,92 +1,101 @@
-# The public pictures of the ten apps, read by main and by this commit. memos stays offline, and no tile server is asked.
-set -o pipefail
-BASE=04e8b3f7727c51921d65f952116eab50e7069fc5
-export NEXT_TELEMETRY_DISABLED=1 ASTRO_TELEMETRY_DISABLED=1 NG_CLI_ANALYTICS=false npm_config_fund=false npm_config_audit=false COREPACK_ENABLE_STRICT=0
-export CARGO_PROFILE_DEV_DEBUG=0 CARGO_INCREMENTAL=0 CARGO_PROFILE_RELEASE_LTO=off CARGO_PROFILE_RELEASE_CODEGEN_UNITS=16 RUST_MIN_STACK=16777216
-D=$PWD W=$HOME/w; mkdir -p "$W/bin" "$W/logs"; NEW=$(git rev-parse HEAD)
-exec 3>&1 2>"$W/logs/job.err"
-trap 'echo "job failed at line $LINENO"' ERR
-for h in tile.openstreetmap.org {a,b,c}.tile.openstreetmap.org tiles.openfreemap.org api.maptiler.com {a,b,c,d}.basemaps.cartocdn.com basemaps.cartocdn.com server.arcgisonline.com tiles.stadiamaps.com api.mapbox.com; do echo "127.0.0.1 $h"; done | sudo tee -a /etc/hosts > /dev/null
-git fetch -q origin "$BASE"
-builds() {
-  git checkout -q "$BASE" && cargo build --release --locked -p dui && cp target/release/dui "$W/bin/dui-old" || return 1
-  git checkout -q "$NEW" && cargo build --release --locked -p dui && cp target/release/dui "$W/bin/dui-new"
+set -eo pipefail
+export DUI_CHROMIUM="$(command -v google-chrome)" DUI_GATES_OUT="$OUT/gates"
+test -x "$DUI_CHROMIUM"
+command -v ffmpeg || sudo apt-get install -y ffmpeg
+(
+  sed -n '/^        rustup target add/,/test "$(\.\/trunk --version)/p' .github/actions/setup-trunk/action.yml | sed 's/^        //' > "$RUNNER_TEMP/setup.sh"
+  source "$RUNNER_TEMP/setup.sh"
+  cp trunk "$RUNNER_TEMP/trunk"
+)
+export PATH="$RUNNER_TEMP:$PATH"
+trunk --version
+cargo run --locked -p dui-check -- gpui-web-build --viewer
+wc -c adapters/render-gpui/target/web/*.wasm
+gzip -9nc adapters/render-gpui/target/web/*.wasm | wc -c
+cargo build --locked -p dui
+npm ci --prefix adapters/render-gpui/fixtures/workspace
+npm run build --prefix adapters/render-gpui/fixtures/workspace
+g=crates/dui/src/chromium/replay_reference/viewer/gates
+cat > "$RUNNER_TEMP/pinch.rs" <<'RS'
+        let start=self.wait("pinch map",|s|s["zoom"].is_number())?["zoom"].as_f64().ok_or("zoom")?;
+        self.page.call("Emulation.setTouchEmulationEnabled",json!({"enabled":true,"maxTouchPoints":5}))?;
+        let x=f64::from(self.width)/2.;
+        let y=f64::from(self.height)/2.;
+        for (kind,d) in [("touchStart",30.),("touchMove",45.),("touchMove",60.)]{
+            self.page.call("Input.dispatchTouchEvent",json!({"type":kind,"touchPoints":[{"x":x-d,"y":y,"id":1},{"x":x+d,"y":y,"id":2}]}))?;
+            thread::sleep(Duration::from_millis(100));
+        }
+        self.page.call("Input.dispatchTouchEvent",json!({"type":"touchEnd","touchPoints":[]}))?;
+        let end=self.wait("two finger zoom",|s|s["zoom"].as_f64().is_some_and(|z|z>start*1.1))?;
+        result["pinch"]=json!([start,end["zoom"]]);
+        self.page.call("Emulation.setTouchEmulationEnabled",json!({"enabled":false}))?;
+        assert_eq!(controls::attr(self.page,"#status","aria-live")?.as_deref(),Some("polite"));
+        assert_eq!(controls::attr(self.page,"#status","role")?.as_deref(),Some("status"));
+        result["aria"]=controls::value(self.page,"#status","textContent")?;
+        assert!(result["aria"].as_str().is_some_and(|s|s.contains("screens")));
+RS
+cat > "$RUNNER_TEMP/reopen.rs" <<'RS'
+        self.select_thread(&added,id)?;
+        self.page.click("#resolve",0)?;
+        self.wait("reopened comment",|s|find(s,"id",id).is_some_and(|v|v["status"]=="open"))?;
+        report["reopened"]=json!(true);
+        self.page.click("#resolve",0)?;
+        self.wait("resolved again",is_resolved)?;
+RS
+sed -i "/self.city(host.url()/r $RUNNER_TEMP/pinch.rs" "$g/journey.rs"
+sed -i "/self.frame(\"live-comment\")/i REOPEN_PLACE" "$g/journey/comments.rs"
+sed -i "/REOPEN_PLACE/r $RUNNER_TEMP/reopen.rs" "$g/journey/comments.rs"
+sed -i '/REOPEN_PLACE/d' "$g/journey/comments.rs"
+grep -q 'reopened comment' "$g/journey/comments.rs"
+sha256sum "$g/journey.rs" "$g/journey/comments.rs"
+cargo test --locked -p dui --bin dui chromium::replay_reference::viewer::gates::switch -- --ignored --exact --nocapture
+# Same viewer check above. Measure alternating navigations in fresh profiles below.
+base=04e8b3f7727c51921d65f952116eab50e7069fc5
+git cat-file -e "$base^{commit}" || git fetch --depth=1 origin "$base"
+a=adapters/render-gpui
+cp -r "$a/target/web" "$RUNNER_TEMP/after"
+git restore --source="$base" -- "$a" tools/check/src/gpui_web_build
+cargo run --locked -p dui-check -- gpui-web-build --viewer
+cp -r "$a/target/web" "$RUNNER_TEMP/before"
+git restore --source=HEAD -- "$a" tools/check/src/gpui_web_build
+rm -f "$a/bridge.js"
+export DUI_GPUI_WEB_DIR="$RUNNER_TEMP/after" DUI_BEFORE="$RUNNER_TEMP/before"
+cat >> "$g/journey.rs" <<'RS'
+impl Visit<'_, '_> {
+    pub(super) fn load_ms(&mut self, origin: &Url) -> Result<u128> {
+        self.observe()?;
+        let url = origin.join("?manifest=gates/city.json")?;
+        let start = Instant::now();
+        self.go(&url)?;
+        let ready = self.wait("ready", |_| true)?;
+        let elapsed = start.elapsed().as_millis();
+        assert_eq!(ready["cards"], 40);
+        Ok(elapsed)
+    }
 }
-pn(){ npx -y pnpm@$1 "${@:2}"; }; export -f pn
-app(){ ( set -e; echo "app $1 build" >&3; git init -q "$W/$1"; cd "$W/$1"; git fetch -q --depth=1 "https://github.com/$2.git" "$3"; git checkout -q FETCH_HEAD; cd "$4"; bash -ec "$5"; export PATH=$PWD/node_modules/.bin:$PATH; bash -ec "$6" ) > "$W/logs/$1-build.txt" 2>&1; echo "app $1 $?"; }
-one(){ case $1 in
-large-router) mkdir -p "$W/$1"; git -C "$D" archive "$BASE" fixtures/large-router | tar x -C "$W/$1" --strip-components=2; ( cd "$W/$1" && npm ci && node_modules/.bin/vite build ) > "$W/logs/$1-build.txt" 2>&1; echo "app $1 $?";;
-shadcn-admin) app $1 satnaing/shadcn-admin e16c87f213a5ba5e45964e9b67c792105ec74d26 . "pn 10.33.2 install --frozen-lockfile" "vite build";;
-shadcn-vue-admin) app $1 Whbbit1999/shadcn-vue-admin 8979c8e0b454b72071dde2d5d304e917ac142234 . "pn 11.28.11 install --frozen-lockfile" "vite build";;
-memos) app $1 usememos/memos 953676f08144512d293696ce1828a09d568a6a61 web "pn 11.0.1 install --frozen-lockfile" "vite build";;
-frigate) app $1 blakeblackshear/frigate 9e4d0a6ba192bceeb86e49c33c7bd16833b1eb0b web "npm ci" "vite build --base=/";;
-angular-realworld) app $1 realworld-apps/angular-realworld-example-app a7a19c511b0b25aab1d929a4c0fe6ba55aaeff5c . "git submodule update --init --depth 1; test -f bun.lock; npx -y bun@1.5.0 install --frozen-lockfile" "npx -y bun@1.5.0 run build";;
-astrowind) app $1 onwidget/astrowind 14e1a691f80548dcc36370847b1a02c0d0b12821 . "npm ci" "astro build";;
-astro-paper) app $1 satnaing/astro-paper 217c4e3362aa481951a6e1cc8ebde4a468f1074c . "pn 10.33.2 install --frozen-lockfile" "astro build && pagefind --site dist";;
-next-shadcn-admin) app $1 arhamkhnz/next-shadcn-admin-dashboard 9a84df667f3b8f9e9bc5d150555f2fc83d8a5637 . "npm ci" "next build";;
-shadcn-store) app $1 shadcnstore/shadcn-dashboard-landing-template 148234476980e909d85cd857f4e25ad3407c01bc . "pn 10.33.2 install --frozen-lockfile" "next build";;
-esac; }
-APPS="shadcn-admin memos frigate shadcn-store next-shadcn-admin shadcn-vue-admin astro-paper astrowind angular-realworld large-router"
-( for a in $APPS; do one $a; done ) & A=$!
-builds > "$W/logs/builds.txt" 2>&1 || { echo "dui build failed"; exit 1; }
-wait $A || { echo "app build failed"; exit 1; }; echo "all ten builds complete"
-cat > "$W/pick.py" <<'P'
-import json,sys
-m=json.load(open(sys.argv[1])); seen={}
-for s in m['screens']:
-    r=s.get('route')
-    if isinstance(r,str) and r.startswith('/') and not any(c in r for c in ':[*${'): seen.setdefault(r.rstrip('/') or '/',s['component'])
-k=sorted(seen,key=lambda r:(r!='/',r)); n=int(sys.argv[2]); step=max(1,len(k)/n)
-for i in range(min(n,len(k))): r=k[int(i*step)]; print(r+'\t'+seen[r])
-P
-folder() { case $1 in memos|frigate) echo "$W/$1/web";; *) echo "$W/$1";; esac; }
-work() { # one app: the same model, then every screen with both builds, each with a home and a cache of its own, empty at the start
-  unset DUI_OFFLINE; local a=$1 F H M v i k offline=; F=$(folder $a); cd "$F" || return
-  if [ "$a" = memos ]; then export DUI_OFFLINE=1; offline=--offline; fi
-  H=$W/home-$a; mkdir -p "$H"; DUI_REMOTE_CACHE=$W/cache/$a/map HOME=$H timeout 900 "$W/bin/dui-old" map . --offline > "$W/$a-map.json" 2> "$W/logs/$a-map.txt" || { echo "$a map failed"; return 1; }
-  M=$(ls -t "$H"/.dui/projects/*/runs/*/source-model.json | head -1); python3 -I "$W/pick.py" "$M" 24 > "$W/$a-routes.txt"
-  i=0; while IFS=$'\t' read -r p c; do i=$((i+1))
-    # Which build goes first changes from screen to screen.
-    for v in $([ $((i % 2)) = 0 ] && echo old new || echo new old); do k=0; mkdir -p "$W/out/$a/$v" "$W/own/$a/$v/$i"
-      DUI_REMOTE_CACHE=$W/cache/$a/$v/$i HOME=$W/own/$a/$v/$i timeout 300 "$W/bin/dui-$v" expand "$M" --component "$c" --width 1440 --height 920 --out "$W/out/$a/$v/$i.json" --execute $offline > /dev/null 2> "$W/out/$a/$v/$i.err" < /dev/null || k=$?
-      [ $k = 0 ] || echo "$a screen $i $v exit $k"
-    done; done < "$W/$a-routes.txt"
-  echo "$a: $i screens"
+RS
+sed -i 's/from_millis(80)/from_millis(10)/g' "$g/journey.rs"
+sed -i '/    let host = static_host::StaticHost::start/,$d' "$g.rs"
+cat >> "$g.rs" <<'RS'
+    let before = PathBuf::from(env::var("DUI_BEFORE")?);
+    let mut values = [Vec::new(),Vec::new()];
+    for i in 0..5 {
+        for (n, path) in [&before, &dist].into_iter().enumerate() {
+            let host = static_host::StaticHost::start(&overlay, path)?;
+            let profile = tempfile::tempdir_in(scratch.path())?;
+            let mut browser = Browser::viewer(&chrome,profile.path(),host.url().port().ok_or("static port")?)?;
+            let mut page = Reference::attach(&mut browser,1440,920)?;
+            let mut frames = Vec::new();
+            let mut visit = journey::Visit {page:&mut page,width:1440,height:920,dir:scratch.path(),frames:&mut frames};
+            let ms = visit.load_ms(host.url())?;
+            host.check()?;
+            println!("ready {i} {n} {ms}");
+            values[n].push(ms);
+        }
+    }
+    fs::write(out.join("ready.json"),serde_json::to_vec(&values)?)?;
+    Ok(())
 }
-export -f work folder; export W OUT
-printf '%s\n' $APPS | xargs -P 3 -I{} bash -c 'work {}'
-cat > "$W/compare.py" <<'P'
-import json,os,re,sys
-from pathlib import Path
-W=Path(os.environ['W']); apps=sys.argv[1:]; bad=0; pictures=0
-def used(a,v):
-    # What each screen shows: the outside files in its model, by kind, and the reasons of the missing ones.
-    shown={}; missing=set(); hashes={}
-    executed=0
-    for f in sorted((W/'out'/a/v).glob('*.json')):
-        t=f.read_text(); m=json.loads(t)
-        if m.get("executedDocument"): executed+=1
-        for r in (m.get('executedDocument') or {}).get('remoteResources') or []:
-            shown.setdefault((r['kind'],r['url']),set()).add(f.stem)
-            hashes[(r["kind"],r["url"],f.stem)]=r["sha256"]
-        missing|=set(re.findall(r'https?://[^\s"\\]+: (?:HTTP \d+|request failed[^"\\]{0,80}|host [^"\\]{0,60}|bounded[^"\\]{0,60})',t))
-    return shown,missing,hashes,executed
-for a in apps:
-    (so,mo,ko,eo),(sn,mn,kn,en)=used(a,"old"),used(a,"new")
-    pic=lambda s:{k:v for k,v in s.items() if k[0] in('img','svg-image','svg-use','icon')}
-    expected=len((W/(a+"-routes.txt")).read_text().splitlines())
-    print(a,"selected",expected,"executed",eo,en)
-    if not expected or min(eo,en)<expected or any(len(list((W/"out"/a/v).glob("*.json"))) != expected for v in ("old","new")): print(a,"INCOMPLETE",expected); bad+=1
-    po,pn=pic(so),pic(sn); lost=sorted(set(po)-set(pn)); more=sorted(set(pn)-set(po)); pictures+=len(pn)
-    screens=sum(len(x) for x in pn.values()); fewer=[k for k in po if k in pn and po[k]-pn[k]]
-    same=sum(1 for k in po if k in pn and all(ko[(*k,i)]==kn.get((*k,i)) for i in po[k]))
-    kinds={}
-    for k,_ in sn: kinds[k]=kinds.get(k,0)+1
-    print(f'{a}: pictures main {len(po)}, now {len(pn)} on {screens} places, same bytes {same}, lost {len(lost)}, only now {len(more)}, on fewer screens {len(fewer)} | all outside files now {kinds} | models {len(list((W/"out"/a/"old").glob("*.json")))} and {len(list((W/"out"/a/"new").glob("*.json")))}')
-    print("  missing only now",len(mn-mo),"missing both",len(mo&mn))
-    bad+=len(lost)+len(fewer)+len(mn-mo)
-print('pictures now',pictures,'comparison failures',bad)
-sys.exit(1 if bad or not pictures else 0)
-P
-k=0; python3 -I "$W/compare.py" $APPS | tee "$OUT/summary.txt" || k=$?
-exit $k
+RS
+cargo test --locked -p dui --bin dui chromium::replay_reference::viewer::gates::switch -- --ignored --exact --nocapture
+for family in system-ui sans-serif serif monospace Arial; do echo "$family"; stat -c '%s %n' "$(fc-match -f '%{file}' "$family")"; done
