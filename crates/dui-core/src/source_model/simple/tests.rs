@@ -194,13 +194,15 @@ fn font_metric_overrides_are_parts_of_the_size_or_normal() {
 }
 
 #[test]
-fn a_float_shape_of_an_earlier_map_is_pending() {
+fn a_float_shape_of_an_earlier_map_is_a_layout_input() {
+    assert!(!layout_pending(StyleProperty::WrapShapeMargin));
+    assert!(!layout_pending(StyleProperty::WrapShapeImageThreshold));
     let clip = serde_json::json!({
         "kind": "clipShape",
         "clips": [{ "shape": { "circle": { "radius": { "value": 50.0, "unit": "percent" } } } }],
     });
     let none = serde_json::json!({ "kind": "keyword", "value": "none" });
-    for (value, pending) in [(clip, true), (none, false)] {
+    for value in [clip, none] {
         let mut document: serde_json::Value = serde_json::from_str(include_str!(
             "../../../../../fixtures/source-model/model.json"
         ))
@@ -218,7 +220,7 @@ fn a_float_shape_of_an_earlier_map_is_pending() {
         let Node::Element(root) = &model.components[0].root else {
             panic!("the root is an element");
         };
-        assert_eq!(layout_pending_style(&root.style[0]), pending, "{value}");
+        assert!(!layout_pending_style(&root.style[0]), "{value}");
     }
 }
 
@@ -226,14 +228,7 @@ fn a_float_shape_of_an_earlier_map_is_pending() {
 #[test]
 fn a_map_with_a_retired_style_opens_and_the_style_is_pending() {
     for property in RETIRED_STYLES {
-        let Some(row) = property.simple() else {
-            assert_eq!(
-                *property,
-                StyleProperty::WrapShape,
-                "a retired style is a simple one"
-            );
-            continue;
-        };
+        let row = property.simple().expect("a retired style is a simple one");
         let mut values: Vec<StyleValue> = super::super::style_keywords(*property)
             .into_iter()
             .map(|value| StyleValue::Keyword {

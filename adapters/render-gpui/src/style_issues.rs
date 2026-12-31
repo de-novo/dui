@@ -475,9 +475,8 @@ fn rest(
 
 /// Only a map saved by an earlier version still holds such a style.
 fn retired_reason(property: &str) -> Option<&'static str> {
-    let retired = property == "wrapShape"
-        || crate::computed_style::simple_style(property)?
-            .property
-            .retired();
-    retired.then_some("dui no longer applies this style")
+    crate::computed_style::simple_style(property)?
+        .property
+        .retired()
+        .then_some("dui no longer applies this style")
 }

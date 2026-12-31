@@ -905,28 +905,19 @@ fn retired_reasons(property: &str, value: Value) -> Vec<(String, String)> {
 }
 
 #[test]
-fn a_float_shape_of_a_saved_map_is_reported_unless_it_is_none() {
+fn a_float_shape_of_a_saved_map_is_a_layout_input() {
     let none = json!({"kind":"keyword","value":"none"});
     assert!(retired_reasons("wrapShape", none).is_empty());
     let circle = json!({"kind":"clipShape","clips":[
         {"shape":{"circle":{"radius":{"value":50,"unit":"percent"}}}}]});
-    assert_eq!(
-        retired_reasons("wrapShape", circle),
-        [(
-            "wrapShape".to_owned(),
-            "dui no longer applies this style".to_owned()
-        )]
-    );
+    assert_eq!(retired_reasons("wrapShape", circle), []);
 }
 
 #[test]
 fn a_retired_style_of_a_saved_map_is_reported_unless_it_is_initial() {
-    use dui_core::source_model::{RETIRED_STYLES, SimpleInitial, StyleProperty, style_keywords};
+    use dui_core::source_model::{RETIRED_STYLES, SimpleInitial, style_keywords};
     for property in RETIRED_STYLES {
-        let Some(style) = property.simple() else {
-            assert_eq!(*property, StyleProperty::WrapShape);
-            continue;
-        };
+        let style = property.simple().expect("a simple style");
         let (initial, other) = match style.initial {
             SimpleInitial::Keyword("currentcolor") => (
                 json!({"kind":"keyword","value":"currentcolor"}),
