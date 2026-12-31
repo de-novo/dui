@@ -1,89 +1,99 @@
-# One test of a page that logs an error, five times, and the other tests of pages that are not final. No times.
-export CARGO_TERM_COLOR=never CARGO_INCREMENTAL=0 CARGO_PROFILE_DEV_DEBUG=0; bad=0; mkdir -p $OUT
-cargo test --locked -q -p dui --test followed_page --no-run > $OUT/build.log 2>&1 || { tail -30 $OUT/build.log; exit 1; }
-set +e
-one() { cargo test --locked -q -p dui --test followed_page -- $2 > $OUT/$1.log 2>&1; local c=$?; echo "$1 exit $c: $(grep 'test result' $OUT/$1.log)"; grep -A1 "\.\.\. FAILED\|--- FAILED\|panicked at" $OUT/$1.log | cut -c1-600 | head -12; return $c; }
-for i in 1 2 3 4 5; do one same$i a_page_that_logs_the_same_error || bad=1; done
-one unsettled unsettled || bad=1; one broken broken_while_running || bad=1
-cargo test --locked -q -p dui --bin dui viewer:: > $OUT/bin.log 2>&1 || bad=1; grep "test result" $OUT/bin.log
-echo "TESTS bad=$bad"; tests=$bad
-# The browser viewer with a card whose picture is not final, and the same card after the next save, in a wide and in a narrow
-# window. Pictures only, no times.
-set +e -uo pipefail; export CARGO_PROFILE_DEV_DEBUG=0 CARGO_PROFILE_RELEASE_DEBUG=0 CARGO_INCREMENTAL=0; fail(){ echo "NO RESULT: $*"; exit 5; }
-D=$PWD W=$HOME/work; mkdir -p $W/bin $W/app $OUT; export CARGO_TARGET_DIR=$D/target PATH=$W/bin:$PATH
-[ -d node_modules ] || npm ci --no-audit --no-fund > $OUT/npm.log 2>&1
-curl -fsSL --retry 3 -o $W/trunk.tgz https://github.com/trunk-rs/trunk/releases/download/v0.22.2/trunk-x86_64-unknown-linux-gnu.tar.gz
-echo "26fca8a9952e46cd7d8b8b9a2e2c1786c090fc14b8e10b6678ab4d0f9f1a385f  $W/trunk.tgz" | sha256sum -c - && tar -xzf $W/trunk.tgz -C $W/bin trunk || fail trunk
-cargo run --locked -p dui-check -- gpui-web-build --viewer > $OUT/build-web.log 2>&1; ls adapters/render-gpui/target/web/*.wasm || { tail -30 $OUT/build-web.log; fail web viewer; }
-cargo build --release --locked -p dui > $OUT/build-dui.log 2>&1 || { tail -40 $OUT/build-dui.log; fail dui; }
-sudo apt-get install -y -q --no-install-recommends mesa-vulkan-drivers libvulkan1 > $OUT/apt.log 2>&1
-cargo build --release --locked --manifest-path apps/desktop/Cargo.toml --target-dir $D/target > $OUT/build-desktop.log 2>&1; ls target/release/dui-desktop || { tail -40 $OUT/build-desktop.log; fail dui-desktop; }
-export DUI_GPUI_WEB_DIR=$D/adapters/render-gpui/target/web; X=$D/target/release/dui
-cat > $W/server.py <<'P'
-import http.server,os,socketserver,time
-class H(http.server.BaseHTTPRequestHandler):
-    def log_message(s,*a): pass
-    def do_GET(s):
-        p=s.path.split('?')[0]
-        if p=='/events':
-            s.send_response(200); s.send_header('content-type','text/event-stream'); s.end_headers(); m=os.stat('main.js').st_mtime_ns
-            try:
-                s.wfile.write(b': open\n\n'); s.wfile.flush()
-                while True:
-                    time.sleep(.2); n=os.stat('main.js').st_mtime_ns
-                    if n!=m: m=n; s.wfile.write(b'data: saved\n\n')
-                    else: s.wfile.write(b': wait\n\n')
-                    s.wfile.flush()
-            except OSError: return
-        f={'/':'index.html','/main.js':'main.js'}.get(p)
-        b=open(f,'rb').read() if f else b''
-        s.send_response(200 if f else 404); s.send_header('content-type','text/html' if p=='/' else 'text/javascript'); s.send_header('content-length',str(len(b))); s.end_headers(); s.wfile.write(b)
-class S(socketserver.ThreadingMixIn,http.server.HTTPServer): daemon_threads=True
-S(('127.0.0.1',4162),H).serve_forever()
+# How often a stopped card of a public app asks its server and what a browser tab on another page hears, in 60 s. No times of work.
+export CARGO_TERM_COLOR=never CARGO_INCREMENTAL=0; bad=0; mkdir -p $OUT
+unset CARGO_PROFILE_DEV_DEBUG; export CARGO_PROFILE_RELEASE_DEBUG=0; set +e; W=$HOME/trial; mkdir -p $W/web; echo x > $W/web/index.html; echo x > $W/web/x.wasm; export DUI_GPUI_WEB_DIR=$W/web NEXT_TELEMETRY_DISABLED=1 BROWSER=none
+cargo build --release --locked -q -p dui && cp target/release/dui $W/dui || { echo "BUILD FAILED"; exit 1; }
+npm install --prefix $W/pnpm pnpm@11 > $OUT/pnpm.log 2>&1; export PATH=$W/pnpm/node_modules/.bin:$PATH
+mkdir -p $W/store; cd $W/store; git init -q; git fetch -q --depth 1 https://github.com/shadcnstore/shadcn-dashboard-landing-template.git 148234476980e909d85cd857f4e25ad3407c01bc && git checkout -q FETCH_HEAD; if [ -f pnpm-lock.yaml ]; then pnpm install --frozen-lockfile; else npm ci --no-audit --no-fund; fi > $OUT/store.install 2>&1; echo "install $?"
+cat > $W/one.py <<'P'
+import json,sys
+run,screen=sys.argv[1:]
+for f in ('source-model.json','expanded-model.json'):
+    p=run+'/'+f; m=json.load(open(p)); m['screens']=[s for s in m['screens'] if s['id']==screen]; m['edges']=[]; assert len(m['screens'])==1; json.dump(m,open(p,'w'))
 P
-cd $W/app; cat > index.html <<'P'
-<!doctype html><html lang="en"><head><title>Orders</title><style>body{margin:0;font:16px/1.5 sans-serif;color:#1f2937;background:#f8fafc}header{padding:16px 24px;background:#fff;border-bottom:1px solid #e2e8f0}main{padding:24px}.row{background:#fff;border:1px solid #e2e8f0;border-radius:8px;padding:12px 16px;margin-bottom:12px}.bar{background:#93c5fd;border-radius:4px}</style></head><body><header><b>Orders</b></header><main><div class="row">Invoice 1042, paid</div><div class="row">Invoice 1043, open</div></main><script type="module" src="/main.js"></script></body></html>
+cat > $W/live.py <<'P'
+import base64,http.client,json,os,signal,socket,struct,subprocess as sp,sys,threading,time,urllib.parse,urllib.request as rq
+D,screen,T,APP,other,O=os.path.abspath(sys.argv[1]),*sys.argv[2:7]; server=sys.argv[7:]
+os.makedirs(O+'/web'); os.makedirs(O+'/home'); open(O+'/web/index.html','w').write('v'); open(O+'/web/v.wasm','w').close()
+os.chdir(APP); env=dict(os.environ,NEXT_TELEMETRY_DISABLED='1',DUI_GPUI_WEB_DIR=O+'/web',HOME=O+'/home')
+DEV,PX=5494,5495; asked=[]; heard=[]
+def pump(a,b):
+    try:
+        while (d:=a.recv(65536)): b.sendall(d)
+    except OSError: pass
+    for s in(a,b):
+        try: s.shutdown(socket.SHUT_RDWR)
+        except OSError: pass
+def serve(c):
+    # Reads only the first head of a connection and answers with one connection each.
+    h=b''
+    try:
+        while b'\r\n\r\n' not in h:
+            d=c.recv(65536)
+            if not d: return
+            h+=d
+    except OSError: return
+    line=h.split(b'\r\n')[0].decode('latin1'); asked.append((time.time(),line))
+    head,rest=h.split(b'\r\n\r\n',1); up=b'upgrade: websocket' in head.lower()
+    if not up: head=b'\r\n'.join(x for x in head.split(b'\r\n') if not x.lower().startswith(b'connection:'))+b'\r\nConnection: close'
+    u=socket.create_connection(('localhost',DEV)); u.sendall(head+b'\r\n\r\n'+rest); threading.Thread(target=pump,args=(c,u),daemon=True).start(); pump(u,c)
+def proxy():
+    s=socket.socket(); s.setsockopt(socket.SOL_SOCKET,socket.SO_REUSEADDR,1); s.bind(('127.0.0.1',PX)); s.listen(256)
+    while True: c,_=s.accept(); threading.Thread(target=serve,args=(c,),daemon=True).start()
+def up(u,t=90):
+    for _ in range(240):
+        try: return rq.urlopen(u,timeout=t).read()
+        except OSError: time.sleep(.3)
+    raise SystemExit('no answer '+u)
+class Tab:
+    # One Chrome tab over its debugging port; counts the messages that its websockets get
+    def __init__(s,url,port=9377):
+        s.p=sp.Popen(['google-chrome','--headless=new','--no-sandbox',f'--remote-debugging-port={port}',f'--user-data-dir={O}/chrome','--no-first-run','about:blank'],stdout=sp.DEVNULL,stderr=sp.DEVNULL,start_new_session=True)
+        l=json.loads(up(f'http://127.0.0.1:{port}/json/list')); w=[x for x in l if x['type']=='page'][0]['webSocketDebuggerUrl']; path=w.split(str(port),1)[1]
+        s.s=socket.create_connection(('127.0.0.1',port)); s.s.sendall(f'GET {path} HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Key: {base64.b64encode(os.urandom(16)).decode()}\r\nSec-WebSocket-Version: 13\r\n\r\n'.encode()); s.f=s.s.makefile('rb')
+        while s.f.readline().strip(): pass
+        s.send('Network.enable'); s.send('Page.enable'); s.send('Page.navigate',url=url); threading.Thread(target=s.read,daemon=True).start()
+    n=0
+    def send(s,m,**k):
+        s.n+=1; d=json.dumps(dict(id=s.n,method=m,params=k)).encode(); k4=os.urandom(4); L=len(d); h=bytes([0x81])+(bytes([0x80|L]) if L<126 else bytes([0xfe])+struct.pack('>H',L)); s.s.sendall(h+k4+bytes(b^k4[i%4] for i,b in enumerate(d)))
+    def read(s):
+        buf=b''
+        while (h:=s.f.read(2)):
+            L=h[1]&127
+            if L==126: L=struct.unpack('>H',s.f.read(2))[0]
+            elif L==127: L=struct.unpack('>Q',s.f.read(8))[0]
+            buf+=s.f.read(L)
+            if h[0]&128:
+                m=json.loads(buf); buf=b''
+                if m.get('method')=='Network.webSocketFrameReceived': heard.append((time.time(),m['params']['response']['payloadData'][:120]))
+ps=[]
+try:
+    threading.Thread(target=proxy,daemon=True).start()
+    ps.append(sp.Popen(server,env=env,stdout=open(O+'/dev.log','w'),stderr=sp.STDOUT,start_new_session=True)); up(f'http://localhost:{DEV}'+screen); up(f'http://localhost:{DEV}{other}')
+    tab=Tab(f'http://localhost:{DEV}{other}'); ps.append(tab.p)
+    run=json.loads(sp.run([D,'map','.'],env=env,stdout=sp.PIPE,stderr=open(O+'/map.err','w'),check=True).stdout)['output']; sp.run(['python3',T+'/one.py',run,'route:'+screen],check=True)
+    ps.append(sp.Popen([D,'serve',run,'--port','5496','--server',f'http://localhost:{PX}'],env=env,stdout=open(O+'/serve.log','w'),stderr=sp.STDOUT,start_new_session=True)); b='http://127.0.0.1:5496'; up(b+'/'); key=json.loads(up(b+'/archive/runs.json'))[0]['key']; t0=time.time(); since=None; seen=None; stop=None; stops=0
+    while time.time()-t0<(200 if not stop else 400) and not(stop and time.time()-stop>70):
+        q=dict(run=key,screen='route:'+screen,width=1440,height=920,viewer='m')
+        if since is not None: q['since']=since
+        d=json.loads(rq.urlopen(b+'/api/live?'+urllib.parse.urlencode(q),timeout=90).read()); since=d.get('revision')
+        for s in d.get('screens',[]):
+            k=(s['condition'],(s.get('picture') or {}).get('number'),(s.get('reason') or '')[:330])
+            if s['screen']=='route:'+screen and k!=seen:
+                seen=k; print(round(time.time()-t0,1),*k,flush=True); stop=time.time() if k[0]=='failed' else None; stops+=k[0]=='failed'
+                n=k[1]
+                if n is not None: open(f'{O}/m{n}.json','wb').write(up(f"{b}/api/live/model?number={n}"))
+    docs=[a for a in asked if a[1].startswith('GET '+screen+' ')]; print('documents asked by dui',[round(a[0]-t0,1) for a in docs])
+    if not stop: print('the card did not stop; counted since it was last',seen); stop=t0+130
+    if stop:
+        for a,z in((0,5),(5,65)):
+            x=[r[1] for r in asked if stop+a<=r[0]<stop+z]; y=[r[1] for r in heard if stop+a<=r[0]<stop+z]; print(f'{a}..{z} s after the stop: requests of dui {len(x)} {x[:5]} | messages to the tab {len(y)} {y[:5]}')
+    print('tab heard in all',len(heard))
+finally:
+    for p in ps[::-1]:
+        try: os.killpg(p.pid,signal.SIGTERM); p.wait(20)
+        except Exception as e: print(e)
 P
-# Asks for COUNT sizes. After too many the late box never has the size that the page was told.
-page(){ cat <<P
-new EventSource('/events').onmessage = () => location.reload();
-const main = document.querySelector('main'), box = document.createElement('div');
-box.className = 'row'; box.textContent = '$2'; main.append(box);
-let sum = 0;
-for (let width = 201; width <= 200 + $1; width += 1) { box.style.width = \`\${width}px\`; sum += box.getBoundingClientRect().width; }
-box.title = \`\${sum}\`;
-const late = document.createElement('div'); late.className = 'bar'; late.style.cssText = 'width:150px;height:30px'; main.append(late);
-late.style.width = \`\${(late.getBoundingClientRect().width || 150) + $3}px\`;
-P
-}
-page 200 'Chart of the week' 10 > main.js; git init -q; git add .; git -c user.name=t -c user.email=t@example.com commit -qm app
-cat > $W/view.mjs <<'JS'
-import { spawn } from "node:child_process"; import { mkdtempSync, writeFileSync } from "node:fs"; import { tmpdir } from "node:os";
-const [out, w, h, wanted] = process.argv.slice(2), W = +w, H = +h;
-const chrome = spawn("google-chrome", ["--headless", "--no-sandbox", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--disable-dev-shm-usage", "--disable-extensions", "--disable-background-networking", "--no-first-run", "--hide-scrollbars", "--lang=en-US", "--remote-debugging-port=0", `--user-data-dir=${mkdtempSync(tmpdir() + "/chrome-")}`, `--window-size=${W},${H}`, "about:blank"], { stdio: ["ignore", "ignore", "pipe"] });
-const address = await new Promise((done) => { let text = ""; chrome.stderr.on("data", (part) => { text += part; const found = text.match(/ws:\S+/); if (found) done(found[0]); }); });
-const socket = new WebSocket(address); await new Promise((done) => (socket.onopen = done));
-let id = 0; const waiting = new Map(); socket.onmessage = (event) => { const m = JSON.parse(event.data); waiting.get(m.id)?.(m); waiting.delete(m.id); };
-const send = (method, params = {}, sessionId) => new Promise((done) => { waiting.set(++id, done); socket.send(JSON.stringify({ id, method, params, sessionId })); });
-const session = (await send("Target.attachToTarget", { targetId: (await send("Target.createTarget", { url: "about:blank" })).result.targetId, flatten: true })).result.sessionId;
-const page = (method, params) => send(method, params, session), sleep = (ms) => new Promise((done) => setTimeout(done, ms));
-await page("Page.enable"); await page("Runtime.enable"); await page("Emulation.setDeviceMetricsOverride", { width: W, height: H, deviceScaleFactor: 1, mobile: false });
-const run = async (expression) => (await page("Runtime.evaluate", { expression, returnByValue: true })).result?.result?.value;
-const shot = async (name) => writeFileSync(name, Buffer.from((await page("Page.captureScreenshot", { format: "png" })).result.data, "base64"));
-const state = async () => { try { return JSON.parse(await run("document.querySelector('[data-dui-gpui]').getAttribute('data-dui-gpui')")) ?? {}; } catch { return {}; } };
-const press = async (k) => { for (const type of ["keyDown", "keyUp"]) await page("Input.dispatchKeyEvent", { type, key: k, code: "Key" + k.toUpperCase(), windowsVirtualKeyCode: k.toUpperCase().charCodeAt(0), ...(type === "keyDown" ? { text: k } : {}) }); await sleep(2000); };
-await page("Page.navigate", { url: "http://127.0.0.1:4262/" });
-let now, r, ok = false; for (let i = 0; i < 240 && !ok; i++) { await sleep(1000); now = await state(); r = now.live?.[0]; ok = r?.condition === wanted && r.painted === r.number && !now.waiting; }
-await sleep(5000); now = await state(); r = now.live?.[0]; await shot(out + ".png"); console.log(ok ? "  " : "  NOT REACHED", wanted, W, JSON.stringify(r ?? now).slice(0, 700));
-console.log("   inspector", now.inspectorOpen, "wider than the window", await run("document.documentElement.scrollWidth > innerWidth")); await press("i"); await shot(out + "-i.png");
-await send("Browser.close"); process.exit(ok ? 0 : 1);
-JS
-export HOME=$W/home; mkdir -p $HOME; python3 $W/server.py & S=$!; bad=0
-$X map . > $OUT/map.json 2> $OUT/map.err; R=$(python3 -c "import json;print(json.load(open('$OUT/map.json'))['output'])"); $X serve $R --port 4262 --server http://127.0.0.1:4162 > $OUT/serve.log 2>&1 & V=$!
-for i in $(seq 60); do curl -s -o /dev/null http://127.0.0.1:4262/ && break; sleep 1; done
-for s in '1440 920' '390 844'; do timeout 400 node $W/view.mjs $OUT/not-final.${s% *} $s failed || bad=1; done
-for s in '1440 920' '390 844'; do w=${s% *}; timeout 400 $X desktop --home $HOME/.dui --server http://127.0.0.1:4162 --screen / --snapshot-pictures 1 --width $w --height ${s#* } --snapshot-out $OUT/desktop.not-final.$w.png > $OUT/desktop.not-final.$w.json 2>&1 < /dev/null; echo "desktop not-final $w exit $?"; python3 -c "import json,sys;d=json.load(open('$OUT/desktop.not-final.$w.json'));print([(r.get('condition'),r.get('reason'),r.get('painted')) for r in d.get('live') or d.get('summary',{}).get('live') or []])" 2>&1 | tail -1 | cut -c1-500; done
-page 3 'Chart of the week' 0 > main.js; sleep 5
-for s in '1440 920' '390 844'; do timeout 400 node $W/view.mjs $OUT/saved.${s% *} $s current || bad=1; done
-for s in '1440 920' '390 844'; do w=${s% *}; timeout 400 $X desktop --home $HOME/.dui --server http://127.0.0.1:4162 --screen / --snapshot-pictures 1 --width $w --height ${s#* } --snapshot-out $OUT/desktop.saved.$w.png > $OUT/desktop.saved.$w.json 2>&1 < /dev/null; echo "desktop saved $w exit $?"; python3 -c "import json,sys;d=json.load(open('$OUT/desktop.saved.$w.json'));print([(r.get('condition'),r.get('reason'),r.get('painted')) for r in d.get('live') or d.get('summary',{}).get('live') or []])" 2>&1 | tail -1 | cut -c1-500; done
-kill $V $S; ls $OUT/*.png; echo "END bad=$bad"; [ $tests = 0 ] || exit 1; exit $bad
+for r in / /analytics; do echo "== next dev $r"; timeout 900 python3 $W/live.py $W/dui $r $W $W/store /users $OUT/next$(echo $r | tr / _) node_modules/.bin/next dev -p 5494 -H localhost < /dev/null; echo "exit $?"; done
+mkdir -p $W/admin; cd $W/admin; git init -q; git fetch -q --depth 1 https://github.com/satnaing/shadcn-admin.git e16c87f213a5ba5e45964e9b67c792105ec74d26 && git checkout -q FETCH_HEAD; pnpm install --frozen-lockfile > $OUT/admin.install 2>&1; echo "admin install $?"
+echo "== vite /"; timeout 900 python3 $W/live.py $W/dui / $W $W/admin /users $OUT/vite node_modules/.bin/vite --port 5494 --strictPort --host localhost < /dev/null; echo "exit $?"
+rm -rf $OUT/*/chrome $OUT/*/home $OUT/*/web; echo "END bad=$bad"; exit $bad
