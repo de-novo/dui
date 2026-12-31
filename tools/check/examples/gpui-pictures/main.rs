@@ -38,6 +38,8 @@ fn main() -> Result<ExitCode> {
         println!("{}", platform::USAGE);
         println!("gpui-pictures platform --metric-lengths [--host NAME] [OPTIONS]");
         println!("gpui-pictures sizes MODELS");
+        println!("{}", platform::VALUES_USAGE);
+        println!("{}", platform::VECTORS_USAGE);
         println!("{}", cells::USAGE);
         println!("{}", cells::INHERIT_USAGE);
         println!("{}", unparsed::USAGE);
@@ -47,6 +49,17 @@ fn main() -> Result<ExitCode> {
         && mode == "platform"
     {
         return platform::run(&repo, options);
+    }
+    if let [mode, options @ ..] = args.as_slice()
+        && mode == "values"
+    {
+        platform::draw_values(&repo, options)?;
+        return Ok(ExitCode::SUCCESS);
+    }
+    if let [mode, options @ ..] = args.as_slice()
+        && mode == "vectors"
+    {
+        return platform::vectors(&repo, options);
     }
     if let [mode, options @ ..] = args.as_slice()
         && mode == "cells"

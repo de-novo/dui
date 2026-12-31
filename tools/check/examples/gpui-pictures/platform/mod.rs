@@ -46,7 +46,9 @@ mod styles;
 #[cfg(test)]
 mod tests;
 mod texts;
+mod value_hosts;
 mod values;
+mod vectors;
 mod words;
 
 use super::Result;
@@ -54,6 +56,8 @@ use std::{ffi::OsString, path::Path, process::ExitCode};
 
 pub use args::USAGE;
 pub use sizes::run as sizes;
+pub use value_hosts::{USAGE as VALUES_USAGE, run as draw_values};
+pub use vectors::{USAGE as VECTORS_USAGE, run as vectors};
 #[cfg(test)]
 pub use {native::Native, styles::Styles, values::Values};
 
