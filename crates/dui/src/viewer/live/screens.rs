@@ -26,7 +26,17 @@ use crate::{
 };
 use dui_render_browserless::budget::used_up_budget_of;
 use serde_json::{Value, json};
-use std::{collections::BTreeMap, sync::Arc, time::Instant};
+use std::{
+    collections::BTreeMap,
+    sync::Arc,
+    time::{Duration, Instant},
+};
+
+/// A page that fails after so long got no answer in time: the server was busy with something else.
+/// One that is refused fails sooner.
+const LATE: Duration = Duration::from_secs(20);
+/// How often such a page loads again without news.
+const LATE_TRIES: u32 = 2;
 
 pub(super) struct Picture {
     pub(super) number: u64,
@@ -71,6 +81,12 @@ struct Screen {
     failed: Option<ServedInputs>,
     /// The news that were there when it was loaded last.
     tried: u64,
+    /// The new answers of the server to dui that were there then.
+    tried_after: u64,
+    /// How often it was loaded again without news.
+    tries: u32,
+    /// Whether the server gave the page no answer in time.
+    is_too_late: bool,
     /// The page that `inputs` were loaded for, and what happened to its stylesheets since.
     kept: Option<Arc<dyn Restylable>>,
     swaps: SheetSwaps,
@@ -116,6 +132,9 @@ impl Screen {
             replaced: ServedInputs::new(),
             failed: None,
             tried: 0,
+            tried_after: 0,
+            tries: 0,
+            is_too_late: false,
             kept: None,
             swaps: SheetSwaps::default(),
             waiting: Vec::new(),
@@ -295,6 +314,12 @@ impl Screens {
         }
     }
 
+    pub(super) fn changed_at(&self, revision: u64) -> bool {
+        self.known
+            .values()
+            .any(|screen| screen.revision >= revision)
+    }
+
     /// Everything that changed after `since`.
     pub(super) fn report(&self, since: Option<u64>) -> Vec<Value> {
         self.known
@@ -349,6 +374,12 @@ impl Screens {
             .get(name)
             .map(|screen| screen.inputs.clone())
             .unwrap_or_default()
+    }
+
+    /// The complete picture of `name`.
+    pub(super) fn drawn(&self, name: &str) -> Option<(Arc<[u8]>, Value)> {
+        let picture = self.known.get(name)?.picture.as_ref()?;
+        Some((Arc::clone(&picture.model), picture.times.clone()))
     }
 
     pub(super) fn is_loading(&self, name: &str) -> bool {
@@ -496,6 +527,7 @@ impl Screens {
         screen.loaded = true;
         screen.is_unsure = false;
         screen.began = Some(outcome.began);
+        screen.is_too_late = outcome.picture.is_err() && outcome.began.elapsed() >= LATE;
         let lost = lost(&outcome.refused, &screen.inputs).cloned();
         if let Err(reason) = &outcome.picture {
             let known = self.mistakes.hear(reason);
@@ -582,17 +614,23 @@ impl Screens {
         }
     }
 
-    /// What each address answered when a screen loaded it.
-    pub(super) fn recorded(&self) -> Recorded {
-        let screens = self.known.values();
-        let inputs =
-            screens.flat_map(|screen| screen.inputs.iter().chain(screen.failed.iter().flatten()));
+    /// What each address answered when a screen other than the `stopped` one loaded it.
+    pub(super) fn recorded(&self, stopped: Option<&str>) -> Recorded {
         let mut recorded = Recorded::new();
+        let screens = self.known.iter();
+        let inputs = screens
+            .filter(|(name, _)| stopped != Some(name.as_str()))
+            .flat_map(|(_, screen)| screen.inputs.iter().chain(screen.failed.iter().flatten()));
         for (input, answer) in inputs {
             let answers = recorded.entry(input.clone()).or_default();
             answers.insert(answer.clone());
         }
         recorded
+    }
+
+    pub(super) fn has_failed(&self, name: &str) -> bool {
+        let screen = self.known.get(name);
+        screen.is_some_and(|screen| matches!(screen.condition, Condition::Failed(_)))
     }
 
     /// Nobody knows any more whether the pictures are what the source says.
@@ -649,27 +687,41 @@ impl Screens {
 
     /// Lets those load again that failed and name nothing they loaded, when there are other `news`
     /// than at their last load. Without any they would only fail again, and the end of each load
-    /// asks for another look at all screens.
-    pub(super) fn try_again(&mut self, shown: &str, news: u64, revision: u64) {
+    /// asks for another look at all screens. One that the server had no time for loads again a few
+    /// times when the server gave new `answers` to dui: it is less busy then.
+    pub(super) fn try_again(&mut self, shown: &str, news: u64, answers: u64, revision: u64) {
         for (name, screen) in &mut self.known {
             let is_nameless = screen.failed.as_ref().is_some_and(ServedInputs::is_empty);
-            if name != shown && is_nameless && screen.tried != news {
+            let has_time =
+                screen.is_too_late && screen.tried_after != answers && screen.tries < LATE_TRIES;
+            if name != shown && is_nameless && (screen.tried != news || has_time) {
                 screen.condition = Condition::Loading;
                 screen.revision = revision;
             }
         }
     }
 
-    /// The screen `name` is loaded now, after so many `news`.
-    pub(super) fn tries(&mut self, name: &str, news: u64) {
+    /// The screen `name` is loaded now, after so many `news` and new `answers`.
+    pub(super) fn tries(&mut self, name: &str, news: u64, answers: u64) {
         if let Some(screen) = self.known.get_mut(name) {
+            screen.tries = match screen.is_too_late && screen.tried == news {
+                true => screen.tries + 1,
+                false => 0,
+            };
             screen.tried = news;
+            screen.tried_after = answers;
         }
     }
 
     /// Whether a screen began to need what the sources say. Asked once for each time.
     pub(super) fn take_need(&mut self) -> bool {
         std::mem::take(&mut self.sources_needed)
+    }
+
+    /// Whether one beside `shown` waits for its picture.
+    pub(super) fn is_other_loading(&self, shown: &str) -> bool {
+        let mut screens = self.known.iter();
+        screens.any(|(name, screen)| name != shown && screen.condition == Condition::Loading)
     }
 
     pub(super) fn is_any_loading(&self) -> bool {
