@@ -1,192 +1,209 @@
-# Release build of dui and its two viewers, then pictures of public apps beside Chrome. Nothing here is a time.
-set +e -uo pipefail
-export CARGO_PROFILE_DEV_DEBUG=0 CARGO_PROFILE_TEST_DEBUG=0; code=0; note(){ echo "RESULT $1: $2"; [ "$2" = 0 ] || code=1; }
-npm ci --no-audit --no-fund > $OUT/npm.log 2>&1; note npm $?
-D=$PWD W=$HOME/work; mkdir -p $W/bin $W/frames; export CARGO_TARGET_DIR=$D/target PATH=$W/bin:$PATH FRAMES=$W/frames
-echo "commit $(git rev-parse HEAD)"; df -h / | tail -1
-sudo apt-get install -y -q --no-install-recommends mesa-vulkan-drivers libvulkan1 vulkan-tools imagemagick ffmpeg fonts-noto-core fonts-noto-color-emoji > $OUT/apt.log 2>&1; echo "packages $?"
-vulkaninfo --summary 2>/dev/null | grep -i deviceName
-curl -fsSL --retry 3 -o $W/trunk.tgz https://github.com/trunk-rs/trunk/releases/download/v0.22.2/trunk-x86_64-unknown-linux-gnu.tar.gz
-echo "26fca8a9952e46cd7d8b8b9a2e2c1786c090fc14b8e10b6678ab4d0f9f1a385f  $W/trunk.tgz" | sha256sum -c - && tar -xzf $W/trunk.tgz -C $W/bin trunk
-npm install --prefix $W/pnpm pnpm@11 > $OUT/pnpm.log 2>&1; export PATH=$W/pnpm/node_modules/.bin:$PATH
-fail(){ echo "NO RESULT: $*"; exit 5; }
-get(){ local n=$1; mkdir -p $W/$n; cd $W/$n; git init -q; git fetch -q --depth 1 https://github.com/$2.git $3 && git checkout -q FETCH_HEAD || return 1; cd $W/$n/${4:-.}
- if [ -f pnpm-lock.yaml ]; then pnpm install --frozen-lockfile; else npm ci --no-audit --no-fund; fi > $OUT/$n.install 2>&1; echo "$n $3 install $?"; }
-build(){ cd $D; cargo run --locked -p dui-check -- gpui-web-build --viewer > $OUT/build-web.log 2>&1; ls adapters/render-gpui/target/web/*.wasm || { tail -30 $OUT/build-web.log; fail web viewer; }
- cargo build --release --locked -p dui > $OUT/build-dui.log 2>&1 || { tail -40 $OUT/build-dui.log; fail dui; }
- ls target/release/dui || fail programs; echo "built"; df -h / | tail -1; }
-export DUI_GPUI_WEB_DIR=$D/adapters/render-gpui/target/web; X=$D/target/release/dui
-up(){ local i; for i in $(seq 120); do curl -s -m 60 -o /dev/null $1 && return 0; sleep 1; done; echo "no answer from $1"; return 1; }
-cat > $W/chrome.mjs <<'JS'
-// chrome.mjs KIND OUT W H URL [TARGET] [SAVE]: page | view | all
-import { spawn } from "node:child_process"; import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs"; import { tmpdir } from "node:os"; import { basename } from "node:path";
-const [kind, out, w, h, url, target, save] = process.argv.slice(2), W = +w, H = +h, film = `${process.env.FRAMES}/${basename(out)}`;
-const chrome = spawn("google-chrome", ["--headless", "--no-sandbox", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--disable-dev-shm-usage", "--disable-extensions", "--disable-background-networking", "--no-first-run", ...(process.env.BARS ? [] : ["--hide-scrollbars"]), "--lang=en-US", "--force-device-scale-factor=1", "--remote-debugging-port=0", `--user-data-dir=${mkdtempSync(tmpdir() + "/chrome-")}`, `--window-size=${W},${H}`, "about:blank"], { stdio: ["ignore", "ignore", "pipe"] });
-const address = await new Promise((done) => { let text = ""; chrome.stderr.on("data", (part) => { text += part; const found = text.match(/ws:\S+/); if (found) done(found[0]); }); });
-const socket = new WebSocket(address); await new Promise((done) => (socket.onopen = done));
-let id = 0, frames = 0; const waiting = new Map(), start = Date.now(), times = [];
-const send = (method, params = {}, sessionId) => new Promise((done) => { waiting.set(++id, done); socket.send(JSON.stringify({ id, method, params, sessionId })); });
-let session; const page = (method, params) => send(method, params, session);
-let revision = 0; const fonts = {}; socket.onmessage = (event) => { const m = JSON.parse(event.data); if (m.method === "Network.requestWillBeSent") revision = Math.max(revision, Number(m.params.request.url.match(/api\/live\?.*since=(\d+)/)?.[1] ?? 0)); if (m.method === "Network.responseReceived" && /asset-[0-9a-f]{64}\.(woff2?|ttf|otf)/.test(m.params.response.url)) (fonts[m.params.response.url.split("/").pop()] ??= []).push(m.params.response.status); if (m.id) { waiting.get(m.id)?.(m); waiting.delete(m.id); } else if (m.method === "Page.screencastFrame") { writeFileSync(`${film}/${String(frames++).padStart(5, "0")}.png`, Buffer.from(m.params.data, "base64")); times.push(Date.now() - start); page("Page.screencastFrameAck", { sessionId: m.params.sessionId }); } };
-session = (await send("Target.attachToTarget", { targetId: (await send("Target.createTarget", { url: "about:blank" })).result.targetId, flatten: true })).result.sessionId;
-await page("Page.enable"); await page("Network.enable"); await page("Runtime.enable"); await page("Emulation.setDeviceMetricsOverride", { width: W, height: H, deviceScaleFactor: 1, mobile: false });
-const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
-const run = async (expression) => (await page("Runtime.evaluate", { expression, returnByValue: true, awaitPromise: true })).result?.result?.value;
-const shot = async (name) => writeFileSync(name, Buffer.from((await page("Page.captureScreenshot", { format: "png" })).result.data, "base64"));
-const say = (...words) => console.log("  ", kind, basename(out), ...words);
-const end = async (code) => { await send("Browser.close"); process.exit(code); };
-if (kind === "page") {
-  await page("Page.navigate", { url });
-  for (let i = 0; i < 100 && !((await run("document.body?.innerText")) || "").trim(); i++) await sleep(600);
-  await sleep(5000); await shot(out + ".png"); say("scroll bar", await run("innerWidth - document.documentElement.clientWidth"));
-  say(JSON.stringify((await run("document.body.innerText"))?.slice(0, 160)), "links", JSON.stringify(await run("[...document.links].map(a=>a.getAttribute('href')).slice(0,12)"))); await end(0);
-}
-const state = async () => { try { return JSON.parse(await run("document.querySelector('[data-dui-gpui]').getAttribute('data-dui-gpui')")) ?? {}; } catch { return {}; } };
-const is = (row) => row.screen === target || row.screen === "route:" + target || row.screen === "route-template:" + target;
-const row = (now) => (now.live || []).find(is);
-const until = async (what, isDone, seconds) => { let now; for (let i = 0; i < seconds; i++) { now = await state(); if (isDone(now)) return now; await sleep(1000); } say("NOT REACHED:", what, JSON.stringify(row(now) ?? now.live?.slice(0, 3) ?? now).slice(0, 600)); return now; };
-const key = async (name) => { for (const type of ["keyDown", "keyUp"]) await page("Input.dispatchKeyEvent", { type, key: name, code: name, windowsVirtualKeyCode: 39 }); await sleep(700); };
-await page("Page.navigate", { url });
-let now = await until("the list of screens", (it) => it.ready && row(it), 300);
-const at = now.live?.findIndex(is) ?? -1, isPicked = (it) => JSON.stringify(it.selection ?? null).includes(process.env.PICK);
-for (let i = 0; i < 90 && !isPicked((now = await state())); i++) await key("ArrowRight");
-if (!isPicked(now)) say("NOT SELECTED", JSON.stringify(now.selection).slice(0, 300));
-const isFine = (it) => { const r = row(it); return r && r.condition === "current" && r.painted === r.number && !it.waiting; };
-now = await until("a current picture", isFine, 400); await sleep(4000); now = await state();
-say("screen", at, "selected", now.selected, "inspector", now.inspectorOpen, JSON.stringify(row(now) ?? null).slice(0, 500)); await shot(out + ".png");
-if (kind === "wide") {
-  const press = async (k) => { for (const type of ["keyDown", "keyUp"]) await page("Input.dispatchKeyEvent", { type, key: k, code: "Key" + k.toUpperCase(), windowsVirtualKeyCode: k.toUpperCase().charCodeAt(0), ...(type === "keyDown" ? { text: k } : {}) }); await sleep(1500); };
-  const wide = (it) => isFine(it) && row(it).times?.viewport?.[0] === 1440;
-  await press("v"); for (let i = 0; i < 20 && (await state()).viewport?.[0] !== 1440; i++) { await sleep(3000); if (i % 5 === 4) { say("the key did nothing, the button is pressed"); await run("document.getElementById('viewport')?.click()"); } }
-  say("viewport", JSON.stringify((await state()).viewport)); await until("the list at 1440", (it) => row(it), 200);
-  for (let i = 0; i < 90 && !isPicked((now = await state())); i++) await key("ArrowRight");
-  now = await until("a current picture at 1440", wide, 400); await sleep(3000); await shot(out + "-fitted.png");
-  if (now.inspectorOpen) await press("i"); await shot(out + "-plain.png");
-  for (const type of ["mousePressed", "mouseReleased"]) await page("Input.dispatchMouseEvent", { type, x: 235, y: H - 59, button: "left", clickCount: 1 });
-  await sleep(4000); now = await until("the picture at 1:1", wide, 100); await shot(out + "-actual.png"); say("wide", JSON.stringify(row(now)).slice(0, 400));
-}
-if (kind === "all" && now.live) {
-  now = await until("every screen", (it) => it.live?.every((r) => !["loading", "computing"].includes(r.condition)), 1500);
-  const counts = {}; for (const r of now.live) counts[r.condition] = (counts[r.condition] || 0) + 1;
-  say(now.live.length, "screens", JSON.stringify(counts)); for (const r of now.live) if (r.condition !== "current") say("  ", r.screen, r.condition, String(r.reason).slice(0, 300));
-  writeFileSync(out + ".live.json", JSON.stringify(now.live, null, 1)); await sleep(3000); await shot(out + "-all.png");
-}
-if (kind === "cards" && now.live) {
-  const press = async (k) => { for (const type of ["keyDown", "keyUp"]) await page("Input.dispatchKeyEvent", { type, key: k, code: "Key" + k.toUpperCase(), windowsVirtualKeyCode: k.toUpperCase().charCodeAt(0), ...(type === "keyDown" ? { text: k } : {}) }); await sleep(1500); };
-  const all = (it) => it.live?.every((r) => !["loading", "computing"].includes(r.condition)), count = () => { const n = {}, c = {}; for (const r of now.live) n[r.condition] = (n[r.condition] || 0) + 1; let t = 0; for (const l of Object.values(fonts)) for (const x of l) { t++; c[x] = (c[x] || 0) + 1; } return `screens ${JSON.stringify(n)}, font files ${Object.keys(fonts).length}, font requests ${t} ${JSON.stringify(c)}, revision ${revision}, ${Math.round((Date.now() - start) / 1000)} s`; };
-  now = await until("every screen", all, 900); say("all screens:", count()); await sleep(30000); now = await state(); say("30 s later:", count());
-  for (const width of [390, 1440]) {
-    if (width === 1440) { await press("v"); for (let i = 0; i < 20 && (await state()).viewport?.[0] !== 1440; i++) { await sleep(2000); if (i % 5 === 4) await run("document.getElementById('viewport')?.click()"); } now = await until("every screen at 1440", all, 900); say("viewport", JSON.stringify((await state()).viewport), count()); }
-    for (const path of process.env.CARDS.split(" ")) {
-      const name = path.split("/").pop(), mine = (it) => it.live?.find((r) => r.screen === "route:" + path), picked = (it) => JSON.stringify(it.selection ?? null).includes(path);
-      for (let i = 0; i < 90 && !picked(await state()); i++) await key("ArrowRight");
-      now = await until(`${path} at ${width}`, (it) => { const r = mine(it); return picked(it) && r?.condition === "current" && r.painted === r.number && r.times?.viewport?.[0] === width && !it.waiting; }, 200); if (now.inspectorOpen) await press("i");
-      for (const type of ["mousePressed", "mouseReleased"]) await page("Input.dispatchMouseEvent", { type, x: 235, y: H - 59, button: "left", clickCount: 1 });
-      await sleep(5000); now = await state(); await shot(`${out}.${name}.${width}.view.png`); say(width, path, mine(now)?.condition, mine(now)?.number);
-    }
-  }
-  now = await state(); say("at the end:", count());
-}
-if (save && row(await state())) {
-  mkdirSync(film, { recursive: true }); await page("Page.startScreencast", { format: "png" }); await sleep(2000);
-  const old = readFileSync(save, "utf8"), before = row(await state()).number;
-  writeFileSync(save, 'export default function Page() {\n  return <main className="p-10 text-2xl">This page exists now</main>;\n}\n');
-  await until("the saved page", (it) => isFine(it) && row(it).number !== before, 200); await sleep(5000);
-  say("saved", JSON.stringify(row(await state())).slice(0, 300)); await shot(out + "-saved.png"); writeFileSync(save, old);
-  await sleep(3000); await until("the old page", isFine, 200); await sleep(5000); await shot(out + "-back.png"); await page("Page.stopScreencast");
-  writeFileSync(film + "/list", times.map((time, i) => `file '${String(i).padStart(5, "0")}.png'\nduration ${(((times[i + 1] ?? time + 2000) - time) / 1000).toFixed(3)}`).join("\n") + "\n");
-}
-await end(0);
-JS
-cat > $W/pair.py <<'PY'
-# pair.py CARD CHROME W H: the picture of the card beside the one of Chrome, and how many pixels differ.
-import subprocess,sys
-card,chrome,w,h=sys.argv[1:]; run=lambda *a: subprocess.run(a,capture_output=True,text=True)
-size=lambda f: run('identify','-format','%w %h',f).stdout.split() or ['0','0']
-tall=int(h); W,H=map(int,size(card)); print('   card',W,H,'chrome',size(chrome))
-raw=subprocess.run(['convert',card,'-depth','8','rgb:-'],capture_output=True).stdout; light=lambda x,y: min(raw[(y*W+x)*3:(y*W+x)*3+3])>240
-best=(0,0)
-for y in range(200,H-200,40):
-    s=None
-    for x in range(W+1):
-        l=x<W and light(x,y)
-        if l and s is None: s=x
-        if not l and s is not None: best=max(best,(x-s,s)); s=None
-wide,left=best; high=round(wide*tall/int(w)); bottom=max(y for y in range(H) if light(left+4,y))+1; print('   crop',wide,high,left,bottom-high)
-cut=card.replace('.card.','.cut.'); run('convert',card,'-crop',f'{wide}x{high}+{left}+{bottom-high}','+repage','-resize',f'{w}x{tall}!',cut); card0,card=card,cut
-for f,o in((card,'/tmp/a.png'),(chrome,'/tmp/b.png')): run('convert',f,'-background','white','-flatten','-crop',f'{w}x{tall}+0+0','+repage',o)
-for fuzz in('0%','25%'): print('   different at',fuzz,run('compare','-metric','AE','-fuzz',fuzz,'/tmp/a.png','/tmp/b.png','null:').stderr,'of',int(w)*tall)
-run('convert','/tmp/a.png','/tmp/b.png','+append',card0.replace('.card.','.pair.'))
-PY
-cat > $W/frame.py <<'PY'
-# frame.py VIEWER CHROME OUT: the page inside the orange frame of the selected card, beside Chrome.
-import subprocess,sys
-view,chrome,out=sys.argv[1:]; run=lambda *a: subprocess.run(a,capture_output=True,text=True)
-W,H=map(int,run('identify','-format','%w %h',view).stdout.split()); raw=subprocess.run(['convert',view,'-depth','8','rgb:-'],capture_output=True).stdout
-def orange(x,y): r,g,b=raw[(y*W+x)*3:(y*W+x)*3+3]; return r>215 and 95<g<160 and b<110
-rows=[y for y in range(H) if sum(orange(x,y) for x in range(0,W,4))*4>300]; cols=[x for x in range(W) if sum(orange(x,y) for y in range(0,H,4))*4>500]
-print('   frame rows',rows[:3],rows[-3:],'cols',cols[:3],cols[-3:])
-if rows and cols:
-    x0=next((x for x in cols if x+1 not in cols),cols[0])+1; y0=next((y for y in rows if y+1 not in rows),rows[0])+1; x1=min(x for x in cols if x>x0+300); y1=min(y for y in rows if y>y0+300)
-    w,h=x1-x0,y1-y0; print('   page',w,h); run('convert',view,'-crop',f'{w}x{h}+{x0}+{y0}','+repage','/tmp/a.png')
-    run('convert','/tmp/a.png',chrome,'+append',out)
-PY
-cat > $W/cut.py <<'PY'
-# cut.py VIEW CHROME OUT W H: the page inside the orange frame of the selected card beside Chrome, and how many pixels differ.
-import subprocess,sys
-view,chrome,out,w,h=sys.argv[1:]; w,h=int(w),int(h); run=lambda *a: subprocess.run(a,capture_output=True,text=True)
-W,H=map(int,run('identify','-format','%w %h',view).stdout.split()); raw=subprocess.run(['convert',view,'-depth','8','rgb:-'],capture_output=True).stdout
-def orange(x,y): r,g,b=raw[(y*W+x)*3:(y*W+x)*3+3]; return r>215 and 95<g<160 and b<110
-rows=[y for y in range(H) if sum(orange(x,y) for x in range(0,W,4))*4>w*.7]; cols=[x for x in range(W) if sum(orange(x,y) for y in range(0,H,4))*4>h*.6]
-xs=[x for x in cols if cols and x>cols[0]+w*.7]
-if not rows or not xs: print('   NO FRAME',view,rows[:4],cols[:4]); sys.exit()
-x0=next(x for x in cols if x+1 not in cols)+1; y0=next(y for y in rows if y+1 not in rows)+1; edge=max(0,(xs[0]-x0-w)//2); print('   frame',x0,y0,'inside',xs[0]-x0,'edge',edge)
-run('convert',view,'-crop',f'{w}x{h}+{x0+edge}+{y0+edge}','+repage','-background','white','-flatten','/tmp/a.png'); run('convert',chrome,'-background','white','-flatten','-crop',f'{w}x{h}+0+0','+repage','/tmp/b.png')
-print('   different at 25%',run('compare','-metric','AE','-fuzz','25%','/tmp/a.png','/tmp/b.png','null:').stderr,'of',w*h); run('convert','/tmp/a.png','/tmp/b.png','+append',out)
-PY
-cat > $W/faces.mjs <<'JS'
-// faces.mjs BASE OUT NAME SCREEN CHROME_FILES: per screen the wanted family, its faces for Latin letters, and whether the server has their files.
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs"; const [base, out, name, screen, files, width, height] = process.argv.slice(2); mkdirSync(`${out}/${name}-models`, { recursive: true });
-const list = new URL("/archive/runs.json", base), entry = (await (await fetch(list)).json())[0], home = new URL(entry.archive ?? "", list); console.log("   archive", entry.archive);
-const look = async () => (await (await fetch(`${base}/api/live?run=${entry.key}&screen=${encodeURIComponent(screen)}&width=${width}&height=${height}&viewer=faces`)).json()).screens;
-let cards = await look(); for (let i = 0; i < 450 && !(cards?.length && cards.every((c) => ["current", "failed", "incomplete"].includes(c.condition))); i++) { await new Promise((d) => setTimeout(d, 2000)); cards = await look(); }
-const asked = existsSync(files) ? JSON.parse(readFileSync(files, "utf8")) : {};
-const has = {}, status = async (asset) => (has[asset] ??= (await fetch(new URL(asset, home))).status), rows = [], plain = (f) => f.trim().replace(/^["']|["']$/g, "");
-const latin = (range) => !range || range.split(",").some((part) => { const t = part.trim().replace(/^U\+/i, ""), [a, b] = t.split("-"); return parseInt(a.replaceAll("?", "0"), 16) <= 0x61 && parseInt((b ?? a).replaceAll("?", "F"), 16) >= 0x61; });
-for (const card of cards) {
-  if (!card.picture) { rows.push({ screen: card.screen, condition: card.condition, reason: card.reason }); continue; }
-  const sent = await (await fetch(`${base}/api/live/model?number=${card.picture.number}`)).json(), model = sent.model ?? sent, all = model.documentStyle?.fontFaces ?? [];
-  const families = [...new Set((JSON.stringify(sent).match(/"property":"fontFamily","value":\{"kind":"keyword","value":"(?:[^"\\]|\\.)*"/g) ?? []).map((t) => JSON.parse("{" + t.slice(t.indexOf('"value":"')) + "}").value))], wanted = [...new Set(families.map((f) => plain(f.split(",")[0])))];
-  const faces = {}; for (const family of wanted) { const own = all.filter((f) => f.family === family && latin(f.unicodeRange)); if (!own.length) { faces[family] = "no @font-face in the model"; continue; }
-    faces[family] = []; for (const f of own) for (const s of f.sources) if (s.asset) faces[family].push({ use: f.screenEvidence?.status ?? "none", why: f.screenEvidence?.reason, server: await status(s.asset), viewer: asked[s.asset] ?? "not asked", path: s.path ?? s.url }); }
-  rows.push({ screen: card.screen, condition: card.condition, wanted, families, faces, allFaces: all.length, remoteResources: model.executedDocument?.remoteResources?.length ?? null, remoteKinds: [...new Set((model.executedDocument?.remoteResources ?? []).map((r) => r.kind))] });
-  if (["route:/unauthorized", "route:/", screen].includes(card.screen)) writeFileSync(`${out}/${name}-models/${card.screen.replace(/[^a-z]+/gi, "_")}.json`, JSON.stringify(sent));
-}
-writeFileSync(`${out}/${name}.faces.json`, JSON.stringify(rows, null, 1));
-const good = rows.filter((r) => r.faces && r.condition === "current" && Object.values(r.faces).some((v) => typeof v !== "string") && Object.values(r.faces).every((v) => typeof v === "string" ? true : v.some((x) => x.use === "applies" && x.server === 200)) && typeof r.faces[r.wanted[0]] !== "string");
-const by = {}; for (const r of rows) (by[r.condition] ??= []).push(r.screen); for (const [c, v] of Object.entries(by)) console.log(`   CONDITION ${name} ${c}: ${v.length}`, c === "current" ? "" : v.map((x) => `${x} (${String(rows.find((r) => r.screen === x).reason ?? cards.find((r) => r.screen === x)?.reason).slice(0, 160)})`).join("; "));
-console.log(`   WEB FONT ${name}: ${good.length} of ${rows.filter((r) => r.condition === "current").length} current screens, ${rows.length} screens`);
-const sum = {}; for (const r of rows) { const k = r.faces ? Object.entries(r.faces).map(([f, v]) => `${f}: ${typeof v === "string" ? v : v.map((x) => `${x.use}/server ${x.server}`).join(" + ")}`).join(" | ") + ` | remoteResources ${r.remoteResources === null ? "absent" : r.remoteKinds}` : r.condition; (sum[k] ??= []).push(r.screen); }
-for (const [k, v] of Object.entries(sum)) console.log("   ", v.length, k, "::", v.join(" "));
-JS
-BASE=c252fd1206a2eeb2acbf57dcc9b4fd463161c37a
-(get nsa arhamkhnz/next-shadcn-admin-dashboard 9a84df667f3b8f9e9bc5d150555f2fc83d8a5637; get store shadcnstore/shadcn-dashboard-landing-template 148234476980e909d85cd857f4e25ad3407c01bc) & apps=$!
-build; wait $apps; cp $X $W/bin/dui-after; cp target/release/dui-desktop $W/bin/dui-desktop 2>/dev/null
-(cd $D; git fetch -q --depth 1 origin $BASE && git checkout -q $BASE -- crates && cargo build --release --locked -p dui > $OUT/build-base.log 2>&1 && cp $X $W/bin/dui-before; echo "old code built $?"; git checkout -q HEAD -- crates)
-[ -x $W/bin/dui-before ] && [ -x $W/bin/dui-after ] || fail programs
-export NEXT_TELEMETRY_DISABLED=1 BROWSER=none ; SETTINGS="/settings/account /settings/connections /settings/notifications /settings/profile"
-# round NAME PROGRAM APP CARDS
-round(){ local name=$1 bin=$2 app=$3 H=$W/home-$1 R dev view c w h f; export CARDS=$4; local one=${4%% *}; mkdir -p $H; cd $W/$app; echo "== $name"; rm -rf .next
- node node_modules/next/dist/bin/next dev -p 4162 > $OUT/$name.dev.log 2>&1 </dev/null & dev=$!
- HOME=$H timeout 900 $bin map . > $OUT/$name.map.json 2> $OUT/$name.map.err </dev/null; R=$(python3 -c "import json;print(json.load(open('$OUT/$name.map.json'))['output'])"); echo "   font files in the run after dui map: $(find $R -name 'asset-*.woff2' | wc -l)"
- up http://localhost:4162/; ( cd $R; find . -type f | sort ) > $OUT/$name.run-before; HOME=$H $bin serve $R --port 4262 --server http://localhost:4162 > $OUT/$name.serve.log 2>&1 </dev/null & view=$!; up http://127.0.0.1:4262/
- PICK=$one timeout 2700 node $W/chrome.mjs cards $OUT/$name 2400 1300 http://127.0.0.1:4262/ $one
- for s in '390 844' '1440 920'; do timeout 1000 node $W/faces.mjs http://127.0.0.1:4262 $OUT $name-${s% *} route:$one none $s; done
- ( cd $R; find . -type f | sort ) | diff - $OUT/$name.run-before > /dev/null; echo "   files of the saved run unchanged: $?"
- for p in $CARDS; do for s in "390 844" "1440 920"; do w=${s% *} h=${s#* } c=${p##*/}; [ -f $OUT/chrome.$c.$w.png ] || timeout 200 node $W/chrome.mjs page $OUT/chrome.$c.$w $w $h http://localhost:4162$p > /dev/null; echo "   $c $w"; python3 $W/cut.py $OUT/$name.$c.$w.view.png $OUT/chrome.$c.$w.png $OUT/$name.$c.$w.pair.png $w $h; done; done
- if [ $name = after ]; then for s in "1440 920" "390 844"; do w=${s% *} h=${s#* }; cp $W/bin/dui-desktop $D/target/release/dui-desktop; cp $bin $X
-  HOME=$H timeout 400 $X desktop --home $H/.dui --server http://localhost:4162 --screen /settings/account --snapshot-pictures 1 --view detail --full-1x --card-width $w --width $((w+(w>1000?824:118))) --height $((h+240)) --snapshot-out $OUT/desktop.card.$w.png > $OUT/desktop.card.$w.json 2>&1 </dev/null; echo "desktop $w exit $?"; python3 $W/pair.py $OUT/desktop.card.$w.png $OUT/chrome.account.$w.png $w $h; done; fi
- mkdir -p $W/fonts; find .next -name '*.woff2' -exec cp -n {} $W/fonts/ \;; echo "   font files in .next at the end: $(ls $W/fonts | wc -l)"; kill $view $dev; wait $view $dev 2>/dev/null; }
-round nsa $W/bin/dui-after nsa /unauthorized
-round before $W/bin/dui-before store "$SETTINGS"
-ls $OUT; for n in nsa before; do ls $OUT/$n.*.pair.png > /dev/null 2>&1 || fail "no pictures of $n"; done; echo done; exit $code
+# Real apps with the program before and after a change: every screen live with the program before and after, its model and its pictures
+# at 1440x920 and 390x844. The program before runs twice, to see what differs between two equal runs.
+R=$PWD; W=$HOME/w; mkdir -p $W $OUT/logs; export npm_config_fund=false npm_config_audit=false NEXT_TELEMETRY_DISABLED=1 ASTRO_TELEMETRY_DISABLED=1 NG_CLI_ANALYTICS=false BROWSER=none HUSKY=0
+APPS="shadcn-store shadcn-admin large-router angular-realworld"
+sudo apt-get install -y -q --no-install-recommends mesa-vulkan-drivers libegl1 libgl1-mesa-dri fonts-liberation psmisc > $OUT/logs/apt.log 2>&1
+b(){ cargo build --release --locked -p dui --bin dui && cargo build --release --locked --manifest-path adapters/render-gpui/tools/draw-models/Cargo.toml --target-dir adapters/render-gpui/target --bin draw-models && cp target/release/dui $W/dui-$1 && cp adapters/render-gpui/target/release/draw-models $W/draw-$1; }
+cp -R fixtures/large-router $W/large-router-src
+# First: is the commit of the program before here?
+git cat-file -e 1f720600f67cbaa96714b9e7912264d43302d154^{commit} || git fetch -q origin 1f720600f67cbaa96714b9e7912264d43302d154 || { echo "the commit before is missing"; exit 1; }
+git rev-parse HEAD; b new > $OUT/logs/build-new.log 2>&1 || { tail -n 30 $OUT/logs/build-new.log; exit 1; }
+git checkout -q -f 1f720600f67cbaa96714b9e7912264d43302d154; git rev-parse HEAD; b old > $OUT/logs/build-old.log 2>&1 || { tail -n 30 $OUT/logs/build-old.log; exit 1; }
+cp $W/dui-old $W/dui-old2; cp $W/draw-old $W/draw-old2
+VS="old new old2" MORE=
+cat > $W/ask.cjs <<'J'
+const [port,w,h,out,...only]=process.argv.slice(2),fs=require('fs');const b='http://127.0.0.1:'+port,t0=Date.now();
+const js=async(u,ms=45000)=>(await fetch(u,{signal:AbortSignal.timeout(ms)})).json();
+const url=(key,screen,since)=>{const u=new URL(b+'/api/live');for(const [k,v] of Object.entries({run:key,screen,width:w,height:h,viewer:'m',...(since!==undefined&&{since})}))u.searchParams.set(k,v);return u};
+(async()=>{const key=(await js(b+'/archive/runs.json'))[0].key;let list=only;
+if(!list.length){const d=await js(url(key,'route:/'));list=(d.screens||[]).map(s=>s.screen)}
+console.log('screens',list.length);const done={};
+for(const screen of list){let since,last,t=Date.now();while(Date.now()-t<(+process.env.EACH||60000)){let d;try{d=await js(url(key,screen,since))}catch(e){last={condition:'no answer '+e};continue}
+ since=d.revision;last=(d.screens||[]).find(s=>s.screen===screen)||last;if(last&&['current','failed','unbuilt','silent'].includes(last.condition))break}
+ const f=screen.replace(/[^\w-]+/g,'_');if(last?.picture)fs.writeFileSync(`${out}/${f}.model.json`,Buffer.from(await (await fetch(b+'/api/live/model?number='+last.picture.number)).arrayBuffer()));
+ if(last?.picture){const text=fs.readFileSync(`${out}/${f}.model.json`,'utf8');for(const name of new Set(text.match(/asset-[0-9a-f]{64}\.\w+/g)||[])){if(fs.existsSync(out+'/'+name))continue;
+  for(let n=0;n<3;n++){try{const a=await fetch(b+'/archive/'+name,{signal:AbortSignal.timeout(30000)});if(a.ok){fs.writeFileSync(out+'/'+name,Buffer.from(await a.arrayBuffer()));break}}catch{}}}}
+ done[screen]={file:f,...last};console.log(((Date.now()-t0)/1000).toFixed(0),screen,last?.condition,(last?.reason||'').slice(0,160));fs.writeFileSync(out+'/screens.json',JSON.stringify(done,null,1))}
+process.exit()})().catch(e=>{console.log(String(e));process.exit(1)});
+J
+mkdir -p $W/bin $W/far; cat > $W/bin/curl <<'J'
+#!/bin/bash
+for u; do :; done; f=$W/far/$(printf %s "$u" | sha256sum | cut -c1-64)
+( flock 9; [ -s $f ] || [ -e $f.failed ] || /usr/bin/curl -L --silent --show-error --fail --retry 2 --max-time 30 -o $f "$u" || { rm -f $f; printf %s "$u" > $f.failed; } ) 9> $f.lock
+[ -s $f ] && cat $f
+J
+chmod +x $W/bin/curl
+cat > $W/refused.py <<'J'
+# The image addresses that dui has no file for and that the app's own server refuses too.
+import glob,json,sys,urllib.request,urllib.error,urllib.parse,os
+O,base=sys.argv[1:]; seen={}
+def word(v): return v.get('value') if isinstance(v,dict) else v
+def ask(url):
+    try:
+        with urllib.request.urlopen(urllib.request.Request(url,headers={'Accept':'image/*','User-Agent':'Mozilla/5.0'}),timeout=20) as a: kind=a.headers.get('Content-Type') or ''; return ('' if kind.startswith('image/') or kind=='application/octet-stream' else f'{a.status} {kind}')
+    except urllib.error.HTTPError as e: return f'status {e.code}'
+    except Exception as e: return '' if url.startswith(base) else f'no answer {type(e).__name__}'
+def walk(n,at):
+    if isinstance(n,dict):
+        if n.get('kind')=='external' and n.get('url'): seen.setdefault('address '+n['url'],n['url'])
+        p=n.get('props')
+        if n.get('tag')=='img' and isinstance(p,dict):
+            src=word(p.get('src')) or word(p.get('srcset'))
+            if src and not p.get('assetSrc') and not str(src).startswith('data:'): seen.setdefault('img '+str(src)[:120],urllib.parse.urljoin(at,str(src).split()[0]))
+        for x in n.values(): walk(x,at)
+    elif isinstance(n,list):
+        for x in n: walk(x,at)
+for sub in('','narrow/'):
+    if not os.path.exists(f'{O}/{sub}screens.json'): continue
+    for screen,x in json.load(open(f'{O}/{sub}screens.json')).items():
+        f=f"{O}/{sub}{x['file']}.model.json"
+        if os.path.exists(f): walk(json.load(open(f)),base+(screen[6:] if screen.startswith('route:/') else '/'))
+no={}
+for name,url in seen.items():
+    said=ask(url)
+    if said: no[name]=said
+    print(name,'|',said or 'has it')
+json.dump(no,open(O+'/refused.json','w')); print(f'{len(seen)} addresses without a file, {len(no)} refused by the server too')
+J
+cat > $W/cmp.py <<'J'
+import glob,os,re,sys,hashlib,shutil,json,collections
+W,OUT=sys.argv[1:]; os.makedirs(OUT,exist_ok=True)
+far={open(p).read() for p in glob.glob(os.environ['W']+'/far/*.failed')}
+def word(v): return v.get('value') if isinstance(v,dict) else v
+def refused(v):
+    try: return set(json.load(open(f'{W}/out-{v}/refused.json')))
+    except Exception: return set()
+nobody=refused('old')&refused('new')
+def missing(v,picture):
+    # What a picture lacks: the picture, an image or font file, or an image of another site.
+    name,size=picture[:-4].rsplit('-',1); folder=f'{W}/out-{v}/'; lost=set()
+    try: text=open(f'{folder}{name}.model.json').read(); report=json.load(open(f'{W}/out-{v}/pic/{picture}.json')); model=json.loads(text)
+    except Exception as e: return {'no picture'}
+    if not os.path.exists(f'{W}/out-{v}/pic/{picture}'): return {'no picture'}
+    lost|={'file '+a for a in re.findall(r'asset-[0-9a-f]{64}\.\w+',text) if not os.path.exists(folder+a)}
+    lost|={'font '+i['text']+': '+i['reason'] for k in('unresolved','unrenderable') for i in report.get(k,[]) if i.get('property')=='fontFamily' and 'did not load' in i.get('reason','')}
+    def walk(n):
+        if isinstance(n,dict):
+            if n.get('kind')=='external' and n.get('url') in far: lost.add('address '+n['url'])
+            p=n.get('props')
+            if n.get('tag')=='img' and isinstance(p,dict):
+                src=word(p.get('src')) or word(p.get('srcset'))
+                if src and not p.get('assetSrc') and not str(src).startswith('data:'): lost.add('img '+str(src)[:120])
+            for x in n.values(): walk(x)
+        elif isinstance(n,list):
+            for x in n: walk(x)
+    walk(model); return lost
+def norm(b):
+    # Differ between two equal runs: run ids, the build, temporary folders, times of a download, and the hash of the page with these in it.
+    for a,r in((rb'\b000\d{13}-[A-Za-z0-9_-]{6}',b'RUN'),(rb'0\.0\.1-dev\+[0-9a-f]+',b'BUILD'),(rb'/tmp/dui-\w{6}(/\.tmp\w{6})?',b'/tmp/T'),(rb'\?X-Amz-[^"]*',b''),(rb'\bfaq-[a-z0-9]{6}\b',b'faq-ID'),(rb'"fetchedAt":\s?"[^"]*"',b'"fetchedAt":""'),(rb'("path":\s?"browserless-dom\.json"[^{}]{0,80}"sha256":\s?")[0-9a-f]{64}',rb'\1')): b=re.sub(a,r,b)
+    return b
+def read(v,sub,end,f=lambda b:b): return {os.path.basename(p):hashlib.sha256(f(open(p,'rb').read())).hexdigest() for p in glob.glob(f'{W}/out-{v}/{sub}*{end}')}
+for what,sub,end,f in(('models','','.model.json',norm),('pictures','pic/','.png',lambda b:b)):
+    o,n,o2=(read(v,sub,end,f) for v in('old','new','old2'))
+    d=lambda a,b:sorted(k for k in a.keys()|b.keys() if a.get(k)!=b.get(k))
+    print(f'RESULT {what}: old {len(o)} new {len(n)} again {len(o2)}; old/new different {len(d(o,n))} {d(o,n)[:12]}; old/again different {len(d(o,o2))} {d(o,o2)[:12]}')
+    if what=='pictures':
+        lost={k:(missing('old',k),missing('new',k)) for k in sorted(o.keys()|n.keys())}
+        # What the app's server refuses too, alike in both runs, is missing in a browser as well.
+        both={k:(a|b if a!=b else a-nobody) for k,(a,b) in lost.items()}; bare={k for k,(a,b) in lost.items() if not both[k] and a}
+        for size in('1440','390'):
+            all_=[k for k in both if k.endswith(f'-{size}.png')]; whole=[k for k in all_ if not both[k]]; unlike=[k for k in whole if o[k]!=n[k]]
+            why=collections.Counter(x for k in all_ for x in both[k])
+            print(f'RESULT pictures at {size}: compared {len(whole)} ({len([k for k in whole if k in bare])} of them: the app has no file), not compared {len(all_)-len(whole)}; of the compared, different {len(unlike)} {unlike[:12]}; missing in the others: {why.most_common(8)}')
+        json.dump({'not compared':{k:sorted(x) for k,x in both.items() if x},'the app has no file':{k:sorted(lost[k][0]) for k in sorted(bare)}},open(f'{OUT}/missing.json','w'),indent=1)
+    for k in d(o,n)[:12]:
+        for v in('old','new','old2'):
+            p=f'{W}/out-{v}/{sub}{k}'
+            if os.path.exists(p): os.makedirs(f'{OUT}/diff/{v}',exist_ok=True); shutil.copy(p,f'{OUT}/diff/{v}/{k}')
+# What differs in the models, over every screen: "equal" and "only a checksum" must not read the same.
+import json
+from collections import Counter
+def fields(a,b,p,o):
+    if type(a)!=type(b): o.add(p)
+    elif isinstance(a,dict):
+        for k in a.keys()|b.keys():
+            if k not in a or k not in b: o.add(f'{p}/{k} (only {"new" if k in b else "old"})')
+            else: fields(a[k],b[k],f'{p}/{k}',o)
+    elif isinstance(a,list):
+        if a and b and all(isinstance(x,dict) and 'path' in x and 'sha256' in x for x in a+b):
+            A,B=({x['path']:x for x in l} for l in(a,b))
+            o|={f'{p}/{k}' for k in A.keys()|B.keys() if A.get(k)!=B.get(k)}; return
+        if len(a)!=len(b): o.add(p+' (length)')
+        for x,y in zip(a,b): fields(x,y,p+'[]',o)
+    elif a!=b: o.add(p)
+def of(x,y):
+    o=set(); fields(x,y,'',o); return {re.sub(r'(/children\[\])+','/...',k) for k in o}
+change,noise,n,broken=Counter(),Counter(),0,[]
+for p in sorted(glob.glob(f'{W}/out-new/*.model.json')):
+    k=os.path.basename(p)
+    try: old,new,old2=(json.loads(norm(open(f'{W}/out-{v}/{k}','rb').read())) for v in('old','new','old2'))
+    except (OSError,ValueError) as e: broken.append((k,type(e).__name__)); continue
+    # The second run before is the nearer one: the first map of a Next.js app rewrites its build.
+    n+=1; loud=of(old,old2); noise.update(loud); change.update(of(old2,new)-loud)
+print(f'RESULT model fields: {n} screens read in all three runs, not read {broken}; differ only with the change: {dict(change.most_common(25))}; differ between two equal runs: {dict(noise.most_common(8))}')
+J
+cat > $W/app.sh <<'APP_END'
+# app.sh APP PORT: installs one app, runs each program of $VS live on it, draws what it shows, removes the app.
+A=$1 P=$2 V=$((P+500)); T=$W/$A; O0=$OUT/logs/$A; mkdir -p $T/web $O0; sub=.; echo v > $T/web/index.html; : > $T/web/v.wasm; export EACH=90000
+get(){ git init -q $T/app; cd $T/app; git fetch -q --depth=1 $1 $2; git checkout -q -f FETCH_HEAD; }
+pn(){ npx -y pnpm@11.28.11 install --frozen-lockfile --ignore-scripts; }
+grab(){ find ${TMPDIR:-/tmp} -name 'asset-*' -type f 2>/dev/null | while read -r f; do cp -n "$f" "$1/" 2>/dev/null; done; true; }
+prepare(){ set -e; case $A in
+ next-shadcn-admin) get https://github.com/arhamkhnz/next-shadcn-admin-dashboard.git 9a84df667f3b8f9e9bc5d150555f2fc83d8a5637; npm ci --ignore-scripts; npm run build;;
+ shadcn-store) get https://github.com/shadcnstore/shadcn-dashboard-landing-template.git 148234476980e909d85cd857f4e25ad3407c01bc; pn; npx next build;;
+ shadcn-admin) get https://github.com/satnaing/shadcn-admin.git e16c87f213a5ba5e45964e9b67c792105ec74d26; pn;;
+ shadcn-vue-admin) get https://github.com/Whbbit1999/shadcn-vue-admin.git 8979c8e0b454b72071dde2d5d304e917ac142234; pn;;
+ angular-realworld) get https://github.com/realworld-apps/angular-realworld-example-app.git a7a19c511b0b25aab1d929a4c0fe6ba55aaeff5c; git -c submodule.fetchJobs=2 submodule update -q --init --depth 1 realworld; npx -y bun@1.3 install --frozen-lockfile --ignore-scripts;;
+ astrowind) get https://github.com/onwidget/astrowind.git 14e1a691f80548dcc36370847b1a02c0d0b12821; npm ci --ignore-scripts; npx astro build;;
+ astro-paper) get https://github.com/satnaing/astro-paper.git 217c4e3362aa481951a6e1cc8ebde4a468f1074c; pn; npx astro build;;
+ memos) get https://github.com/usememos/memos.git 953676f08144512d293696ce1828a09d568a6a61; cd web; pn;;
+ frigate) get https://github.com/blakeblackshear/frigate.git 9e4d0a6ba192bceeb86e49c33c7bd16833b1eb0b; cd web; npm ci --ignore-scripts;;
+ large-router) cp -R $W/large-router-src $T/app; cd $T/app; npm ci --ignore-scripts;;
+esac; }
+(prepare) > $O0/install.log 2>&1; [ $? = 0 ] || { echo "RESULT $A NOT COMPARED: not installed"; touch $W/bad; tail -n 20 $O0/install.log; exit 1; }
+case $A in memos|frigate) sub=web;; esac; cd $T/app/$sub
+case $A in
+ next-shadcn-admin|shadcn-store) C="node_modules/.bin/next dev -p $P -H localhost";;
+ angular-realworld) C="node_modules/.bin/ng serve --port $P --host localhost";;
+ astrowind|astro-paper) C="node_modules/.bin/astro dev --port $P --host localhost";;
+ frigate) C="npx -y -p node@24 -- node node_modules/.bin/vite --port $P --strictPort --host localhost";;
+ *) C="node_modules/.bin/vite --port $P --strictPort --host localhost";;
+esac
+for v in $VS; do O=$T/out-$v; H=$T/home-$v; mkdir -p $O/pic $O/narrow $H; L=$O0/$v
+ HOME=$H timeout 900 $W/dui-$v map . > $L-map.json 2> $L-map.err; echo "$A $v map $?"; run=$(python3 -I -c 'import json,sys;print(json.load(open(sys.argv[1]))["output"])' $L-map.json)
+ HOME=$H setsid env -u CI $C > $L-dev.log 2>&1 < /dev/null & D=$!
+ curl -s -o /dev/null --retry 120 --retry-connrefused --retry-delay 1 -m 180 http://localhost:$P/
+ HOME=$H DUI_GPUI_WEB_DIR=$T/web setsid $W/dui-$v serve "$run" --port $V --server http://localhost:$P > $L-serve.log 2>&1 < /dev/null & S=$!
+ curl -s -o /dev/null --retry 60 --retry-connrefused --retry-delay 1 http://127.0.0.1:$V/
+ node $W/ask.cjs $V 1440 920 $O > $L-ask.log 2>&1; tail -n 1 $L-ask.log; cp $O/screens.json $L-screens.json
+ [ -n "$MORE" ] && . $W/more.sh
+ # A screen that its page lost to the memory cap gets one more try with a fresh follower, so that it is compared too.
+ lost=$(python3 -I -c 'import json,sys;print(" ".join(k for k,x in json.load(open(sys.argv[1])).items() if "memory-cap" in (x.get("reason") or "") and not x.get("picture")))' $O/screens.json)
+ if [ -n "$lost" ]; then
+  grab $O
+  kill -- -$S 2>/dev/null; fuser -k $V/tcp 2>/dev/null; sleep 3; mkdir -p $T/again-$v
+  HOME=$H DUI_GPUI_WEB_DIR=$T/web setsid $W/dui-$v serve "$run" --port $V --server http://localhost:$P > $L-serve2.log 2>&1 < /dev/null & S=$!
+  curl -s -o /dev/null --retry 60 --retry-connrefused --retry-delay 1 http://127.0.0.1:$V/
+  node $W/ask.cjs $V 1440 920 $T/again-$v $lost > $L-again.log 2>&1; cp $T/again-$v/screens.json $L-again-screens.json; cp $T/again-$v/*.model.json $O/ 2>/dev/null
+  echo "RESULT $A $v lost to the memory cap: $lost; drawn in the second try: $(ls $T/again-$v/*.model.json 2>/dev/null | wc -l) of $(echo $lost | wc -w)"
+ fi
+ timeout 300 python3 -I $W/refused.py $O http://localhost:$P > $L-refused.log 2>&1; tail -n 1 $L-refused.log
+ # The pictures and fonts of the page: the live models name them as files beside the model.
+ grab $O
+ kill -- -$S -$D 2>/dev/null; fuser -k $P/tcp $V/tcp 2>/dev/null; sleep 3
+ # An app without one picture says nothing: the job must not read as "equal".
+ ls $O/*.model.json > /dev/null 2>&1 || { echo "RESULT $A NOT COMPARED: $v drew no screen"; tail -n 20 $L-dev.log; touch $W/bad; rm -rf $T; exit 1; }
+ for m in $O/*.model.json; do [ -f "$m" ] || continue; n=$(basename $m .model.json); printf "$m\t$O/pic/$n-1440.png\t1440\t920\n"; [ -z "$MORE" ] && printf "$m\t$O/pic/$n-390.png\t390\t844\n"; done > $O/draw.txt
+ for m in $O/narrow/*.model.json; do [ -f "$m" ] && printf "$m\t$O/pic/$(basename $m .model.json)-390.png\t390\t844\n"; done >> $O/draw.txt
+ [ -s $O/draw.txt ] && PATH=$W/bin:$PATH $W/draw-$v $O/draw.txt > $L-draw.log 2>&1; echo "$A $v draw $?"
+done
+echo "RESULT $A files for pictures and fonts: named in the models $(cat $T/out-*/*.model.json | grep -o 'asset-[0-9a-f]\{64\}\.[a-z0-9]*' | sort -u | wc -l), there $(ls $T/out-new | grep -c '^asset-')"
+python3 -I $W/cmp.py $T $OUT/$A | sed "s/^RESULT/RESULT $A/"
+mkdir -p $OUT/some/$A; for p in $(ls $T/out-new/pic/*.png | head -4); do cp $p $OUT/some/$A/; done
+rm -rf $T
+APP_END
+export W R OUT VS MORE
+# Two apps beside each other: two of the heavy ones never wait for one lane.
+set -- $APPS; i=0; : > $W/queue; for a in $APPS; do echo "$a $((5480+i))" >> $W/queue; i=$((i+1)); done
+lane(){ while :; do l=$(flock $W/lock bash -c "head -n 1 $W/queue; sed -i 1d $W/queue"); [ -n "$l" ] || break; bash $W/app.sh $l 2>&1; done; }
+lane & lane & wait; df -h / | tail -n 1; [ ! -e $W/bad ] || { echo "an app was not compared"; exit 1; }
