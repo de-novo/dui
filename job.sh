@@ -1,111 +1,89 @@
-# A page that loops in a real "next dev" while other pages are compiled: how often dui opens it in 120 s without a save,
-# with nothing else asked for and then with one other route compiled, and that a repair brings it back. Counts, no times of work.
-export CARGO_TERM_COLOR=never CARGO_INCREMENTAL=0 CARGO_PROFILE_RELEASE_DEBUG=0 NEXT_TELEMETRY_DISABLED=1 BROWSER=none; mkdir -p $OUT
-MAIN=7adbe6b9f28df5c2c0322c5c121a0b5b4401347c; W=$HOME/work; mkdir -p $W; H=$PWD
-cargo build --release --locked -q -p dui && cp target/release/dui $W/dui-head || { echo "BUILD FAILED"; exit 1; }
-set +e; A=$W/app; mkdir -p $A/app; cd $A
-echo '{"name":"loops","private":true,"scripts":{"dev":"next dev","build":"next build"}}' > package.json
-printf 'node_modules\n.next\nnext-env.d.ts\n.dui\n' > .gitignore
-npm install --no-audit --no-fund next@latest react@latest react-dom@latest typescript@5 @types/react @types/node > $OUT/install.log 2>&1; echo "install $?"; node -p '"next "+require("next/package.json").version'
-echo 'module.exports = { devIndicators: false };' > next.config.js
-echo 'export default function Layout({ children }: { children: React.ReactNode }) { return <html lang="en"><body>{children}</body></html>; }' > app/layout.tsx
-cat > $W/loop.tsx <<'P'
-"use client";
-import { useEffect, useState } from "react";
-export default function Page() {
-  const [words, say] = useState("Starting");
-  useEffect(() => { for (;;); say("Never"); }, []);
-  return <main><h1>Board</h1><p>{words}</p></main>;
+# One test of a page that logs an error, five times, and the other tests of pages that are not final. No times.
+export CARGO_TERM_COLOR=never CARGO_INCREMENTAL=0 CARGO_PROFILE_DEV_DEBUG=0; bad=0; mkdir -p $OUT
+cargo test --locked -q -p dui --test followed_page --no-run > $OUT/build.log 2>&1 || { tail -30 $OUT/build.log; exit 1; }
+set +e
+one() { cargo test --locked -q -p dui --test followed_page -- $2 > $OUT/$1.log 2>&1; local c=$?; echo "$1 exit $c: $(grep 'test result' $OUT/$1.log)"; grep -A1 "\.\.\. FAILED\|--- FAILED\|panicked at" $OUT/$1.log | cut -c1-600 | head -12; return $c; }
+for i in 1 2 3 4 5; do one same$i a_page_that_logs_the_same_error || bad=1; done
+one unsettled unsettled || bad=1; one broken broken_while_running || bad=1
+cargo test --locked -q -p dui --bin dui viewer:: > $OUT/bin.log 2>&1 || bad=1; grep "test result" $OUT/bin.log
+echo "TESTS bad=$bad"; tests=$bad
+# The browser viewer with a card whose picture is not final, and the same card after the next save, in a wide and in a narrow
+# window. Pictures only, no times.
+set +e -uo pipefail; export CARGO_PROFILE_DEV_DEBUG=0 CARGO_PROFILE_RELEASE_DEBUG=0 CARGO_INCREMENTAL=0; fail(){ echo "NO RESULT: $*"; exit 5; }
+D=$PWD W=$HOME/work; mkdir -p $W/bin $W/app $OUT; export CARGO_TARGET_DIR=$D/target PATH=$W/bin:$PATH
+[ -d node_modules ] || npm ci --no-audit --no-fund > $OUT/npm.log 2>&1
+curl -fsSL --retry 3 -o $W/trunk.tgz https://github.com/trunk-rs/trunk/releases/download/v0.22.2/trunk-x86_64-unknown-linux-gnu.tar.gz
+echo "26fca8a9952e46cd7d8b8b9a2e2c1786c090fc14b8e10b6678ab4d0f9f1a385f  $W/trunk.tgz" | sha256sum -c - && tar -xzf $W/trunk.tgz -C $W/bin trunk || fail trunk
+cargo run --locked -p dui-check -- gpui-web-build --viewer > $OUT/build-web.log 2>&1; ls adapters/render-gpui/target/web/*.wasm || { tail -30 $OUT/build-web.log; fail web viewer; }
+cargo build --release --locked -p dui > $OUT/build-dui.log 2>&1 || { tail -40 $OUT/build-dui.log; fail dui; }
+sudo apt-get install -y -q --no-install-recommends mesa-vulkan-drivers libvulkan1 > $OUT/apt.log 2>&1
+cargo build --release --locked --manifest-path apps/desktop/Cargo.toml --target-dir $D/target > $OUT/build-desktop.log 2>&1; ls target/release/dui-desktop || { tail -40 $OUT/build-desktop.log; fail dui-desktop; }
+export DUI_GPUI_WEB_DIR=$D/adapters/render-gpui/target/web; X=$D/target/release/dui
+cat > $W/server.py <<'P'
+import http.server,os,socketserver,time
+class H(http.server.BaseHTTPRequestHandler):
+    def log_message(s,*a): pass
+    def do_GET(s):
+        p=s.path.split('?')[0]
+        if p=='/events':
+            s.send_response(200); s.send_header('content-type','text/event-stream'); s.end_headers(); m=os.stat('main.js').st_mtime_ns
+            try:
+                s.wfile.write(b': open\n\n'); s.wfile.flush()
+                while True:
+                    time.sleep(.2); n=os.stat('main.js').st_mtime_ns
+                    if n!=m: m=n; s.wfile.write(b'data: saved\n\n')
+                    else: s.wfile.write(b': wait\n\n')
+                    s.wfile.flush()
+            except OSError: return
+        f={'/':'index.html','/main.js':'main.js'}.get(p)
+        b=open(f,'rb').read() if f else b''
+        s.send_response(200 if f else 404); s.send_header('content-type','text/html' if p=='/' else 'text/javascript'); s.send_header('content-length',str(len(b))); s.end_headers(); s.wfile.write(b)
+class S(socketserver.ThreadingMixIn,http.server.HTTPServer): daemon_threads=True
+S(('127.0.0.1',4162),H).serve_forever()
+P
+cd $W/app; cat > index.html <<'P'
+<!doctype html><html lang="en"><head><title>Orders</title><style>body{margin:0;font:16px/1.5 sans-serif;color:#1f2937;background:#f8fafc}header{padding:16px 24px;background:#fff;border-bottom:1px solid #e2e8f0}main{padding:24px}.row{background:#fff;border:1px solid #e2e8f0;border-radius:8px;padding:12px 16px;margin-bottom:12px}.bar{background:#93c5fd;border-radius:4px}</style></head><body><header><b>Orders</b></header><main><div class="row">Invoice 1042, paid</div><div class="row">Invoice 1043, open</div></main><script type="module" src="/main.js"></script></body></html>
+P
+# Asks for COUNT sizes. After too many the late box never has the size that the page was told.
+page(){ cat <<P
+new EventSource('/events').onmessage = () => location.reload();
+const main = document.querySelector('main'), box = document.createElement('div');
+box.className = 'row'; box.textContent = '$2'; main.append(box);
+let sum = 0;
+for (let width = 201; width <= 200 + $1; width += 1) { box.style.width = \`\${width}px\`; sum += box.getBoundingClientRect().width; }
+box.title = \`\${sum}\`;
+const late = document.createElement('div'); late.className = 'bar'; late.style.cssText = 'width:150px;height:30px'; main.append(late);
+late.style.width = \`\${(late.getBoundingClientRect().width || 150) + $3}px\`;
+P
 }
-P
-sed 's/for (;;); say("Never")/say("Repaired")/' $W/loop.tsx > $W/good.tsx; cmp -s $W/loop.tsx $W/good.tsx && exit 1
-for p in one two three four; do mkdir -p app/$p; printf '"use client";\nimport { useState } from "react";\nexport default function Page() { const [n, set] = useState(0); return <main><h1>Page %s</h1><button onClick={() => set(n + 1)}>{n}</button></main>; }\n' $p > app/$p/page.tsx; done
-for p in late1 late2 late3; do mkdir -p app/$p; echo "export function GET() { return new Response('$p'); }" > app/$p/route.ts; done
-cp $W/loop.tsx app/page.tsx; git init -q; git add .; git -c user.name=t -c user.email=t@example.com commit -qm app
-cat > $W/count.py <<'P'
-import hashlib,json,os,shutil,signal,socket,subprocess as sp,sys,threading,time,urllib.parse,urllib.request as rq
-D,O,W=sys.argv[1:4]; server=sys.argv[4:]; DEV,PX,VW=5494,5495,5496
-os.makedirs(O+'/web'); os.makedirs(O+'/home'); open(O+'/web/index.html','w').write('v'); open(O+'/web/v.wasm','w').close()
-env=dict(os.environ,DUI_GPUI_WEB_DIR=O+'/web',HOME=O+'/home'); asked=[]; files=set(); changed=[]; T0=time.time()
-def pump(a,b):
-    try:
-        while (d:=a.recv(65536)): b.sendall(d)
-    except OSError: pass
-    for s in(a,b):
-        try: s.shutdown(socket.SHUT_RDWR)
-        except OSError: pass
-def serve(c):
-    h=b''
-    try:
-        while b'\r\n\r\n' not in h:
-            d=c.recv(65536)
-            if not d: return
-            h+=d
-    except OSError: return
-    head,rest=h.split(b'\r\n\r\n',1); low=head.lower(); path=head.split(b' ')[1].decode('latin1')
-    # What dui asks itself is identity and close; everything else is a page.
-    own=b'accept-encoding: identity' in low and b'connection: close' in low
-    asked.append((time.time(),path,own))
-    if path.startswith('/_next/static/'): files.add(path)
-    if b'upgrade: websocket' not in low: head=b'\r\n'.join(x for x in head.split(b'\r\n') if not x.lower().startswith(b'connection:'))+b'\r\nConnection: close'
-    try: u=socket.create_connection(('localhost',DEV)); u.sendall(head+b'\r\n\r\n'+rest)
-    except OSError: c.close(); return
-    threading.Thread(target=pump,args=(c,u),daemon=True).start(); pump(u,c)
-def proxy():
-    s=socket.socket(); s.setsockopt(socket.SOL_SOCKET,socket.SO_REUSEADDR,1); s.bind(('127.0.0.1',PX)); s.listen(256)
-    while True: c,_=s.accept(); threading.Thread(target=serve,args=(c,),daemon=True).start()
-def watch():
-    # Which script or stylesheet has another text now, looked at beside dui.
-    known={}
-    while True:
-        for f in sorted(files):
-            try: h=hashlib.sha256(rq.urlopen(f'http://localhost:{DEV}'+f,timeout=20).read()).hexdigest()[:10]
-            except Exception: continue
-            if known.setdefault(f,h)!=h: changed.append((time.time(),f)); known[f]=h
-        time.sleep(2)
-def up(u,t=90):
-    for _ in range(240):
-        try: return rq.urlopen(u,timeout=t).read()
-        except OSError: time.sleep(.3)
-    raise SystemExit('no answer '+u)
-ps=[]; bad=0
-try:
-    shutil.copy(W+'/loop.tsx','app/page.tsx'); shutil.rmtree('.next',ignore_errors=True)
-    for f in(proxy,watch): threading.Thread(target=f,daemon=True).start()
-    ps.append(sp.Popen(server,env=env,stdout=open(O+'/dev.log','w'),stderr=sp.STDOUT,start_new_session=True)); up(f'http://localhost:{DEV}/')
-    print('changed in git after the start:',sp.run(['git','status','--short'],stdout=sp.PIPE,text=True).stdout.split('\n')[:5])
-    run=json.loads(sp.run([D,'map','.'],env=env,stdout=sp.PIPE,stderr=open(O+'/map.err','w'),check=True).stdout)['output']
-    ps.append(sp.Popen([D,'serve',run,'--port',str(VW),'--server',f'http://localhost:{PX}'],env=env,stdout=open(O+'/serve.log','w'),stderr=sp.STDOUT,start_new_session=True)); b=f'http://127.0.0.1:{VW}'; up(b+'/'); key=json.loads(up(b+'/archive/runs.json'))[0]['key']; t0=time.time(); at=lambda t:round(t-t0,1)
-    cards={}
-    def look():
-        q=dict(run=key,screen='route:/',width=1440,height=920,viewer='m')
-        d=json.loads(rq.urlopen(b+'/api/live?'+urllib.parse.urlencode(q),timeout=90).read())
-        for s in d.get('screens',[]):
-            k=(s['condition'],(s.get('picture') or {}).get('number'),(s.get('reason') or '')[:200])
-            if cards.get(s['screen'])!=k: cards[s['screen']]=k; print(at(time.time()),s['screen'],*k,flush=True)
-        return cards.get('route:/',('',None,''))
-    while look()[0]!='failed' and time.time()-t0<180: time.sleep(.3)
-    if cards['route:/'][0]!='failed': raise SystemExit('the loop never showed')
-    first=time.time(); late=[(999,"late1")]
-    while time.time()-first<20:
-        look(); time.sleep(.3)
-        if late and time.time()-first>late[0][0]: p=late.pop(0)[1]; print(at(time.time()),'compiles',p,up(f'http://localhost:{DEV}/{p}')[:9])
-    end=time.time(); docs=[at(t) for t,p,own in asked if p=='/' and not own]; again=[d for d in docs if at(first)<d<at(end)]
-    print(f'OPENINGS of the page: all {docs}; in the 120 s after the first end: {len([a for a in again if a<at(first)+120])}; after another route was compiled: {len([a for a in again if a>=at(first)+120])} {again}')
-    print('dui asked for its document in that time',len([1 for t,p,own in asked if p=='/' and own and first<t<end]),'times; for scripts',len([1 for t,p,own in asked if p.startswith('/_next/') and own and first<t<end]))
-    print('files that changed in that time',[(at(t),f[:110]) for t,f in changed if first<t<end][:20])
-    print('changed in git',sp.run(['git','status','--short'],stdout=sp.PIPE,text=True).stdout.split('\n')[:5])
-    shutil.copy(W+'/good.tsx','app/page.tsx'); saved=time.time(); before=len(asked)
-    while (k:=look())[0]!='current' and time.time()-saved<150: time.sleep(.3)
-    print('the picture has the repaired words',bool(k[1]) and b'Repaired' in up(f"{b}/api/live/model?number={k[1]}"))
-    ok=k[0]=='current' and b'Repaired' in up(f"{b}/api/live/model?number={k[1]}"); bad=not ok
-    print('REPAIR shows' if ok else 'REPAIR DOES NOT SHOW',k,'openings after it',len([1 for t,p,own in asked[before:] if p=='/' and not own]))
-finally:
-    for p in ps[::-1]:
-        try: os.killpg(p.pid,signal.SIGTERM); p.wait(20)
-        except Exception as e: print(e)
-sys.exit(bad)
-P
-bad=0
-for b in head; do for k in turbopack webpack; do echo "== $b, next dev --$k"; timeout 700 python3 $W/count.py $W/dui-$b $OUT/$b-$k $W node_modules/.bin/next dev --$k -p 5494 -H localhost < /dev/null; c=$?; echo "exit $c"; [ $b = main ] || [ $c = 0 ] || bad=1; done; done
-rm -rf $OUT/*/home $OUT/*/web; echo "END bad=$bad"; exit $bad
+page 200 'Chart of the week' 10 > main.js; git init -q; git add .; git -c user.name=t -c user.email=t@example.com commit -qm app
+cat > $W/view.mjs <<'JS'
+import { spawn } from "node:child_process"; import { mkdtempSync, writeFileSync } from "node:fs"; import { tmpdir } from "node:os";
+const [out, w, h, wanted] = process.argv.slice(2), W = +w, H = +h;
+const chrome = spawn("google-chrome", ["--headless", "--no-sandbox", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--disable-dev-shm-usage", "--disable-extensions", "--disable-background-networking", "--no-first-run", "--hide-scrollbars", "--lang=en-US", "--remote-debugging-port=0", `--user-data-dir=${mkdtempSync(tmpdir() + "/chrome-")}`, `--window-size=${W},${H}`, "about:blank"], { stdio: ["ignore", "ignore", "pipe"] });
+const address = await new Promise((done) => { let text = ""; chrome.stderr.on("data", (part) => { text += part; const found = text.match(/ws:\S+/); if (found) done(found[0]); }); });
+const socket = new WebSocket(address); await new Promise((done) => (socket.onopen = done));
+let id = 0; const waiting = new Map(); socket.onmessage = (event) => { const m = JSON.parse(event.data); waiting.get(m.id)?.(m); waiting.delete(m.id); };
+const send = (method, params = {}, sessionId) => new Promise((done) => { waiting.set(++id, done); socket.send(JSON.stringify({ id, method, params, sessionId })); });
+const session = (await send("Target.attachToTarget", { targetId: (await send("Target.createTarget", { url: "about:blank" })).result.targetId, flatten: true })).result.sessionId;
+const page = (method, params) => send(method, params, session), sleep = (ms) => new Promise((done) => setTimeout(done, ms));
+await page("Page.enable"); await page("Runtime.enable"); await page("Emulation.setDeviceMetricsOverride", { width: W, height: H, deviceScaleFactor: 1, mobile: false });
+const run = async (expression) => (await page("Runtime.evaluate", { expression, returnByValue: true })).result?.result?.value;
+const shot = async (name) => writeFileSync(name, Buffer.from((await page("Page.captureScreenshot", { format: "png" })).result.data, "base64"));
+const state = async () => { try { return JSON.parse(await run("document.querySelector('[data-dui-gpui]').getAttribute('data-dui-gpui')")) ?? {}; } catch { return {}; } };
+const press = async (k) => { for (const type of ["keyDown", "keyUp"]) await page("Input.dispatchKeyEvent", { type, key: k, code: "Key" + k.toUpperCase(), windowsVirtualKeyCode: k.toUpperCase().charCodeAt(0), ...(type === "keyDown" ? { text: k } : {}) }); await sleep(2000); };
+await page("Page.navigate", { url: "http://127.0.0.1:4262/" });
+let now, r, ok = false; for (let i = 0; i < 240 && !ok; i++) { await sleep(1000); now = await state(); r = now.live?.[0]; ok = r?.condition === wanted && r.painted === r.number && !now.waiting; }
+await sleep(5000); now = await state(); r = now.live?.[0]; await shot(out + ".png"); console.log(ok ? "  " : "  NOT REACHED", wanted, W, JSON.stringify(r ?? now).slice(0, 700));
+console.log("   inspector", now.inspectorOpen, "wider than the window", await run("document.documentElement.scrollWidth > innerWidth")); await press("i"); await shot(out + "-i.png");
+await send("Browser.close"); process.exit(ok ? 0 : 1);
+JS
+export HOME=$W/home; mkdir -p $HOME; python3 $W/server.py & S=$!; bad=0
+$X map . > $OUT/map.json 2> $OUT/map.err; R=$(python3 -c "import json;print(json.load(open('$OUT/map.json'))['output'])"); $X serve $R --port 4262 --server http://127.0.0.1:4162 > $OUT/serve.log 2>&1 & V=$!
+for i in $(seq 60); do curl -s -o /dev/null http://127.0.0.1:4262/ && break; sleep 1; done
+for s in '1440 920' '390 844'; do timeout 400 node $W/view.mjs $OUT/not-final.${s% *} $s failed || bad=1; done
+for s in '1440 920' '390 844'; do w=${s% *}; timeout 400 $X desktop --home $HOME/.dui --server http://127.0.0.1:4162 --screen / --snapshot-pictures 1 --width $w --height ${s#* } --snapshot-out $OUT/desktop.not-final.$w.png > $OUT/desktop.not-final.$w.json 2>&1 < /dev/null; echo "desktop not-final $w exit $?"; python3 -c "import json,sys;d=json.load(open('$OUT/desktop.not-final.$w.json'));print([(r.get('condition'),r.get('reason'),r.get('painted')) for r in d.get('live') or d.get('summary',{}).get('live') or []])" 2>&1 | tail -1 | cut -c1-500; done
+page 3 'Chart of the week' 0 > main.js; sleep 5
+for s in '1440 920' '390 844'; do timeout 400 node $W/view.mjs $OUT/saved.${s% *} $s current || bad=1; done
+for s in '1440 920' '390 844'; do w=${s% *}; timeout 400 $X desktop --home $HOME/.dui --server http://127.0.0.1:4162 --screen / --snapshot-pictures 1 --width $w --height ${s#* } --snapshot-out $OUT/desktop.saved.$w.png > $OUT/desktop.saved.$w.json 2>&1 < /dev/null; echo "desktop saved $w exit $?"; python3 -c "import json,sys;d=json.load(open('$OUT/desktop.saved.$w.json'));print([(r.get('condition'),r.get('reason'),r.get('painted')) for r in d.get('live') or d.get('summary',{}).get('live') or []])" 2>&1 | tail -1 | cut -c1-500; done
+kill $V $S; ls $OUT/*.png; echo "END bad=$bad"; [ $tests = 0 ] || exit 1; exit $bad
