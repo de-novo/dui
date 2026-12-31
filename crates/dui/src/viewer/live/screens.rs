@@ -222,7 +222,7 @@ impl Screen {
         match &self.kept {
             Some(page)
                 if !self.waiting.is_empty()
-                    && !self.unsaved.is_due
+                    && !self.unsaved.is_due()
                     && reach(&self.inputs, now) == Reach::Same =>
             {
                 Job::Restyle(Arc::clone(page), self.swaps.clone())
@@ -717,6 +717,7 @@ impl Screens {
                 true => screen.tries + 1,
                 false => 0,
             };
+            screen.unsaved.begin();
             screen.tried = news;
             screen.tried_after = answers;
         }

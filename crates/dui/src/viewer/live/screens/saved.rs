@@ -28,8 +28,8 @@ pub(super) const TOLD: &str =
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub(super) struct Unsaved {
     /// It is to be drawn again for that, and no look at the server's answers takes this back while
-    /// they stay different.
-    pub(super) is_due: bool,
+    /// they stay different. How many loads began for it so far.
+    due: Option<usize>,
     /// It was drawn again for that. This happens once until the next save.
     is_drawn: bool,
     /// The document changed once more, and the picture stays.
@@ -50,10 +50,22 @@ struct Save {
 }
 
 impl Unsaved {
+    /// How many loads may begin for one redraw. A change that comes again and again ends each.
+    const LOADS: usize = 3;
+
+    pub(super) fn is_due(&self) -> bool {
+        self.due.is_some()
+    }
+
+    /// A load of the screen begins.
+    pub(super) fn begin(&mut self) {
+        self.due = self.due.map(|loads| loads + 1);
+    }
+
     /// The screen has another picture, which came from the server just now.
     pub(super) fn drawn(&mut self) {
-        self.is_drawn |= self.is_due;
-        self.is_due = false;
+        self.is_drawn |= self.is_due();
+        self.due = None;
         self.is_told = false;
     }
 }
@@ -112,13 +124,23 @@ impl Screen {
     pub(super) fn recall(&mut self, doubts: &Doubts) {
         let is_changed = doubts.changed(&self.inputs).next().is_some();
         self.unsaved.is_told &= is_changed;
-        self.unsaved.is_due &= is_changed;
+        self.unsaved.due = self.unsaved.due.filter(|_| is_changed);
     }
 
     /// Keeps the turn that the screen has until it was drawn: another look can come before that.
+    /// When no load came to a picture, it only says that it can be old.
     pub(super) fn keep_turn(&mut self) {
-        if self.unsaved.is_due && self.condition == Condition::Current {
+        let Some(loads) = self.unsaved.due else {
+            return;
+        };
+        if self.condition != Condition::Current {
+            return;
+        }
+        if loads < Unsaved::LOADS {
             self.condition = Condition::Loading;
+        } else {
+            self.unsaved.due = None;
+            self.unsaved.is_told = true;
         }
     }
 }
@@ -177,7 +199,7 @@ impl Screens {
             if screen.unsaved.is_drawn {
                 screen.unsaved.is_told = true;
             } else {
-                screen.unsaved.is_due = true;
+                screen.unsaved.due = Some(0);
                 screen.condition = Condition::Loading;
             }
             screen.revision = revision;

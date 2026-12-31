@@ -919,3 +919,21 @@ fn a_document_that_changes_without_a_save_draws_its_screen_once_and_then_says_so
     screens.draw_unsaved("c", &changed, 13);
     assert_eq!(said(&screens, "a"), "loading");
 }
+
+#[test]
+fn a_redraw_without_a_save_whose_loads_all_end_early_ends_with_the_notice() {
+    let (mut screens, answers) = varied(Variation::Source, Variation::Unknown);
+    screens.compare("c", &answers, 3);
+    let changed = screens.changed_unsaved("c");
+    screens.draw_unsaved("c", &changed, 4);
+    for load in 1..=3 {
+        assert_eq!(said(&screens, "a"), "loading", "load {load}");
+        screens.tries("a", load, 0);
+        // A look ends it.
+        screens.compare("c", &answers, 5);
+    }
+    assert_eq!(said(&screens, "a"), "unbuilt");
+    screens.compare("c", &answers, 6);
+    screens.draw_unsaved("c", &changed, 7);
+    assert_eq!(said(&screens, "a"), "unbuilt");
+}
