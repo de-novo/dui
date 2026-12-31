@@ -6,6 +6,7 @@
 //!
 //! The viewer and the expansion both choose with it, so both measure a text in the same font.
 
+pub mod installed;
 mod web;
 pub use web::{WEB_FALLBACK, WEB_MONO, WEB_MONO_FILE, WebFamily, packaged_family, web_families};
 

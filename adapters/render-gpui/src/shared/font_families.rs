@@ -22,13 +22,7 @@ pub(super) fn platform_sans() -> &'static str {
     }
 }
 
-/// Whether a family name in small letters stands for the font of the system.
-fn is_system_font(name: &str) -> bool {
-    matches!(
-        name,
-        "system-ui" | "-apple-system" | "blinkmacsystemfont" | "ui-sans-serif"
-    )
-}
+use dui_layout::font_matching::installed::is_system_font;
 
 /// Whether a family list names the font of the system.
 pub(super) fn names_system_font(stack: &str) -> bool {
@@ -61,45 +55,7 @@ pub(super) fn shared_family_names(stack: &str, web: bool) -> Vec<String> {
     installed_family_names(stack, web, system.as_ref())
 }
 
-/// The families on a machine that draws with its own fonts. `system` says what stands in for
-/// those of a web page that it lacks.
-fn installed_family_names(stack: &str, web: bool, system: Option<&System>) -> Vec<String> {
-    let mut families = Vec::new();
-    let stack = &super::generic_family::chrome_family_stack(stack);
-    let named = |name: &str| system.map_or_else(|| name.to_owned(), |system| system.named(name));
-    let generic = |name: &'static str, own: &str| {
-        (system.and_then(|system| system.generic(name))).unwrap_or_else(|| own.to_owned())
-    };
-    let (sans, serif) = (named("Arial"), named("Times New Roman"));
-    for raw in stack.split(',') {
-        let name = raw.trim().trim_matches('"').trim_matches('\'');
-        if name.is_empty() {
-            continue;
-        }
-        let lower = name.to_ascii_lowercase();
-        let mapped = match lower.as_str() {
-            font if is_system_font(font) => generic("system-ui", platform_sans()),
-            "sans-serif" => sans.clone(),
-            "ui-monospace" | "sf mono" | ".sf ns mono" | "monospace" => {
-                generic("monospace", "Menlo")
-            }
-            "serif" | "ui-serif" => serif.clone(),
-            _ => named(name),
-        };
-        if !families.iter().any(|family: &String| family == &mapped) {
-            families.push(mapped);
-        }
-    }
-    // A browser ends every list with its standard font.
-    if web {
-        if !families.contains(&serif) {
-            families.push(serif);
-        }
-    } else if families.is_empty() {
-        families.push(sans);
-    }
-    families
-}
+use dui_layout::font_matching::installed::installed_family_names;
 
 /// A family list as installed names for SVG text, the way the box painter's text reads it.
 pub(crate) fn svg_font_family(stack: &str) -> String {
