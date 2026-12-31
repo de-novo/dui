@@ -7,6 +7,7 @@ import idlUtils from "jsdom/lib/generated/idl/utils.js";
 
 import { isElement } from "../host/node-type.mts";
 import { servedMode } from "../host/options.mts";
+import { requestFails } from "../host/page-objects.mts";
 import { window } from "../host/sandbox.mjs";
 import { scheduleVirtual } from "../time/timer-arguments.mts";
 import { network } from "./ledger.mts";
@@ -70,6 +71,10 @@ export function installLinkResources() {
           url = new URL(href, window.document.baseURI).href;
         } catch {
           url = href;
+        }
+        if (requestFails(kind, url)) {
+          scheduleVirtual(() => node.dispatchEvent(new window.Event("error")), 0, [], false);
+          continue;
         }
         const action = resourceResult(
           rules.dui_resource_link(servedMode, allowed, isFile, !isFile && crossOriginUrl(url)),

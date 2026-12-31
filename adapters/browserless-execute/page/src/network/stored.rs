@@ -25,7 +25,7 @@ extern "C" {
 #[wasm_bindgen(raw_module = "../host/artifacts.mjs")]
 extern "C" {
     #[wasm_bindgen(js_name = readArtifact, catch)]
-    fn read_artifact(file: &JsValue) -> Result<Uint8Array, JsValue>;
+    pub fn read_artifact(file: &JsValue) -> Result<Uint8Array, JsValue>;
     #[wasm_bindgen(js_name = servedContentType, catch)]
     pub fn content_type(file: &JsValue) -> Result<JsValue, JsValue>;
 }
@@ -33,6 +33,12 @@ extern "C" {
 extern "C" {
     #[wasm_bindgen(js_name = publicFile, catch)]
     fn public_file(url: &JsString) -> Result<JsValue, JsValue>;
+}
+#[wasm_bindgen(raw_module = "data-urls")]
+extern "C" {
+    /// Null when the address is not valid.
+    #[wasm_bindgen(js_name = default, catch)]
+    pub fn parse_data_url(url: &JsString) -> Result<JsValue, JsValue>;
 }
 #[wasm_bindgen(raw_module = "node:fs")]
 extern "C" {

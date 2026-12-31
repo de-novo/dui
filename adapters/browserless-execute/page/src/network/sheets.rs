@@ -90,16 +90,20 @@ pub fn linked(node: &JsValue, sheet: &JsValue) -> Output<Object> {
         href
     };
     let named = href.is_truthy();
+    let absolute = against_input(&href);
+    let full = absolute.as_ref().ok().map(|url| url.href());
+    let address = full.clone().map_or_else(|| href.clone(), Into::into);
+    if named && is(&answer(&address, None)?, "failed") {
+        let reason = fixed("declared stylesheet resource failed");
+        return evidence("failed", "declared-resource", &[("reason", reason)]);
+    }
     if named {
         let file = served::file(&href, false, &fixed("style"), Server::Known)?;
         if file.is_truthy() {
             return of_file(file, &href, &get(node, "ownerDocument")?);
         }
     }
-    let absolute = against_input(&href);
-    let full = absolute.as_ref().ok().map(|url| url.href());
     let by_state = |key: &JsValue| answer(key, None);
-    let mut exact = JsValue::UNDEFINED;
     for key in [Some(href.clone()), full.clone().map(Into::into)]
         .into_iter()
         .flatten()
@@ -109,13 +113,6 @@ pub fn linked(node: &JsValue, sheet: &JsValue) -> Output<Object> {
         if named && body.is_string() {
             return evidence("readable", "declared-resource", &[("cssText", body)]);
         }
-        if exact.is_null_or_undefined() {
-            exact = entry;
-        }
-    }
-    if is(&exact, "failed") {
-        let reason = fixed("declared stylesheet resource failed");
-        return evidence("failed", "declared-resource", &[("reason", reason)]);
     }
     if let Some(full) = full.filter(|_| named) {
         let copy = recorded(&href)?;

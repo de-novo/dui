@@ -2,6 +2,7 @@
 //! a server would send them, or that the request fails or is not known.
 use super::{
     facts::{Facts, is},
+    record,
     rules::{Entity, Entry, Known, Mode, default_content_type, entity, known},
     served,
 };
@@ -103,6 +104,18 @@ impl Declared {
         let entry = served::answer(url, facts)?;
         let known = known(facts.is_some(), MODE.with(|mode| *mode), kind_of(&entry));
         Ok(Self { known, entry })
+    }
+    /// Whether the state lets the request of an element, a font or a module fail. It is recorded then.
+    pub fn fails(kind: &JsValue, url: &JsString) -> Output<bool> {
+        let Known::Failed(source) = Self::find(url, None)?.known else {
+            return Ok(false);
+        };
+        let fields = [
+            ("source", fixed(source)),
+            ("reason", fixed("declared-failure")),
+        ];
+        record::failed(&record::record(kind, url, &fields)?)?;
+        Ok(true)
     }
     pub fn provenance(&self) -> Output {
         let named = get(&self.entry, "provenance")?;

@@ -1,18 +1,18 @@
 //! What the files of the host use of the requests.
 use crate::{
-    Output, call, fetch, field, fixed,
+    Output, fetch, field, fixed,
     interface::guarded,
     network::{
         declared::{self, Declared},
         facts::{Asked, Facts, Read},
-        record,
-        rules::{Known, element_request},
+        picture, record,
+        rules::Known,
         served::{self, Server},
         sheets, stored, stylesheet_owner,
     },
     object,
 };
-use js_sys::{Array, Function, JsString, Object, Promise};
+use js_sys::{Function, JsString, Object, Promise};
 use wasm_bindgen::prelude::*;
 
 #[wasm_bindgen(js_name = isWrittenAnswer)]
@@ -75,19 +75,20 @@ pub fn wait_for_answer(entry: &JsValue, signal: &JsValue) -> Output<Promise> {
 
 #[wasm_bindgen(js_name = elementRequestFacts)]
 pub fn element_request_facts(element: &JsValue, initiator: &JsValue) -> Output<Object> {
-    guarded(|| {
-        let attribute = call(element, "getAttribute", &[fixed("crossorigin")])?.as_string();
-        let (mode, credentials, explicit) = element_request(attribute.as_deref());
-        object(&[
-            ("initiator", initiator.clone()),
-            ("method", fixed("GET")),
-            ("mode", fixed(mode)),
-            ("credentials", fixed(credentials)),
-            ("headers", Array::new().into()),
-            ("hasBody", false.into()),
-            ("explicitCredentials", explicit.into()),
-        ])
-    })
+    guarded(|| object(&picture::fields_of(initiator, &picture::facts_of(element)?)))
+}
+#[wasm_bindgen(js_name = requestFails)]
+pub fn request_fails(kind: &JsValue, url: &JsString) -> Output<bool> {
+    guarded(|| Declared::fails(kind, url))
+}
+/// What a picture gets, for an element of the kind that the record names.
+#[wasm_bindgen(js_name = answerPicture)]
+pub fn answer_picture(element: &Object, kind: &JsValue, url: &JsString) -> Output<Object> {
+    guarded(|| picture::find(element, kind, url))
+}
+#[wasm_bindgen(js_name = releasePicture)]
+pub fn release_picture(element: &Object) {
+    picture::release(element);
 }
 /// Why no recorded answer may be used for the request, or null.
 #[wasm_bindgen(js_name = ineligibleRemoteRequestReason)]

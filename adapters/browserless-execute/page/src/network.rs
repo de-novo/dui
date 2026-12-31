@@ -5,6 +5,7 @@ pub mod facts;
 mod keys;
 #[path = "../../network/resources/path.rs"]
 mod path;
+pub mod picture;
 pub mod record;
 pub mod rules;
 pub mod served;

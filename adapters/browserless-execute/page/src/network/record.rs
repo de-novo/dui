@@ -97,7 +97,7 @@ pub fn abort(entry: &JsValue) -> Output<bool> {
     }
     Ok(false)
 }
-fn forget(entry: &JsValue) {
+pub fn forget(entry: &JsValue) {
     PENDING.with(|pending| {
         let place = pending.last_index_of(entry, i32::MAX);
         if place >= 0 {

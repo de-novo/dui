@@ -4,7 +4,7 @@ import { remoteBodyBytes } from "../remote-rules.mjs";
 import { readArtifact, state } from "../host/artifacts.mjs";
 import { sha256Hex } from "../host/digest.mjs";
 import { network } from "../network/ledger.mts";
-import { pendingRemoteRequest } from "../host/page-objects.mts";
+import { pendingRemoteRequest, requestFails } from "../host/page-objects.mts";
 import { documentBaseUrl, executedOrigin, resolveLocal } from "../network/served-resources.mts";
 import { rules, putUnits, fontActions as action } from "../worker-rules.mts";
 import type { Source } from "./font-descriptors.mts";
@@ -200,6 +200,8 @@ function attemptFontSource(source: Source): Result {
     resolvedUrl: parsed.href,
     ...(source.format ? { formatHint: source.format } : {}),
   };
+  if (parsed.protocol !== "data:" && requestFails("font", parsed.href))
+    return { ...common, outcome: "failure", reason: "declared-failure" };
   if (route === action.ARTIFACT) return artifact(common);
   if (route === action.RECORDED) return recorded(common);
   const data = parseDataUrl(parsed.href);

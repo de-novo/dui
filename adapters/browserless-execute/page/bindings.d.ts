@@ -15,6 +15,20 @@ export declare function installFetch(host: object): void;
 export declare function installXhr(): void;
 export declare function hasLostCall(): boolean;
 
+type Picture = {
+  bytes?: Uint8Array;
+  contentType?: string;
+  file?: string;
+  loaded?: true;
+  dimensions?: null;
+  failed?: true;
+  waits?: true;
+  reason?: string;
+};
+/** Whether the state lets this request fail. It is recorded then. */
+export declare function requestFails(kind: string, url: string): boolean;
+export declare function answerPicture(element: Element, kind: string, url: string): Picture;
+export declare function releasePicture(element: Element): void;
 export declare function answerDeclaredResource(url: string): Declared;
 export declare function elementRequestFacts(
   element: Element,

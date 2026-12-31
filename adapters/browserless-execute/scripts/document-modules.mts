@@ -10,6 +10,7 @@ import type { ScriptOutcome } from "./inserted-scripts.mts";
 import {
   asFileUrl,
   asWebUrl,
+  declaredModuleFailures,
   instantiateModule,
   linkInlineModule,
   linkModule,
@@ -65,7 +66,7 @@ export async function runInsertedModule(script: Element): Promise<ScriptOutcome>
   try {
     mod = await linkedModule(script);
   } catch (error) {
-    report(error);
+    if (!declaredModuleFailures.has(error as Error)) report(error);
     return "failed";
   }
   // The load event does not wait for a top-level await.

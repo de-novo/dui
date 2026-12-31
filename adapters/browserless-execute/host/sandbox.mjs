@@ -13,6 +13,7 @@ import { parseStyleBlocksWhenRead, trackStyleLocations } from '../style/style-bl
 import { installSvgFontSizes } from '../style/window-facts/computed-styles.mts';
 import { fixStyleFacts } from '../style/window-facts/style-facts.mts';
 import { html, readArtifact, servedContentType, state } from './artifacts.mjs';
+import { requestFails } from './page-objects.mts';
 import { baseUrl, documentScriptsMode } from './options.mts';
 import { fixEventTimes } from '../time/instant-host.mts';
 import { fixHardware } from './hardware.mts';
@@ -62,6 +63,7 @@ const localResourceInterceptor = requestInterceptor(async (request, { element } 
   if (nestsWithoutEnd(element, request.url)) {
     return new Response('', { status: 200, headers: { 'content-type': 'text/html' } });
   }
+  if (stylesheetFetchOwner(element) && requestFails('stylesheet', request.url)) throw new Error('declared-failure');
   const file = fetchLocal(request.url, false, stylesheetFetchOwner(element) ? 'style' : undefined);
   if (file) {
     let bytes;

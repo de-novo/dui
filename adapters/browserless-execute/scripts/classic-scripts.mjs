@@ -14,6 +14,7 @@ import {
 import { context, window } from '../host/sandbox.mjs';
 import { network } from '../network/ledger.mts';
 import { scriptAddresses, servedAt } from '../network/served-origin.mts';
+import { requestFails } from '../host/page-objects.mts';
 import { fetchLocal } from '../network/served-resources.mts';
 import { runAsCurrentScript } from './current-script.mts';
 import { isImportMap, takeImportMap } from './document-import-map.mts';
@@ -70,6 +71,7 @@ export function executeExternalClassicScript(script, initialUrl, recorded, defer
     documentScriptFailures.push({ type: 'external-script-unavailable', src, reason: 'not-same-origin' });
     return;
   }
+  if (requestFails('script', url.href)) return 'failed';
   const file = recorded ? url.href : fetchLocal(url.href, documentScriptsMode, 'script');
   if (!file) {
     network.pending.push({ url: url.href, type: 'script', source: 'unavailable' });
@@ -117,7 +119,7 @@ function insertExternalClassicScript(script) {
   if (executedScripts.has(script) || !executableClassicScript(script)) return;
   runInsertedScript(script, () => {
     const failuresBefore = documentScriptFailures.length;
-    executeExternalClassicScript(script);
+    if (executeExternalClassicScript(script) === 'failed') return 'failed';
     const unavailable = documentScriptFailures.slice(failuresBefore)
       .find((failure) => failure.type === 'external-script-unavailable');
     if (!unavailable) return 'ran';
@@ -148,6 +150,7 @@ export function installScriptObserver() {
       else if (isModuleScript(script)) insertModuleScript(script);
       else if (script.src) {
         if (shellClassicScriptsMode) insertExternalClassicScript(script);
+        else if (requestFails('script', script.src)) runInsertedScript(script, () => 'failed');
         else network.pending.push({ url: script.src, type: 'script' });
       } else executeInlineScript(script);
     }

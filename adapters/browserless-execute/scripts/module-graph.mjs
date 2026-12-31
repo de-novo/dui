@@ -7,7 +7,8 @@ import {
   assetPrefix, insideRoot, moduleFileError, moduleLoadError, mountedAsset, readArtifact, rootReal,
 } from '../host/artifacts.mjs';
 import { baseUrl, htmlPath, root } from '../host/options.mts';
-import { context } from '../host/sandbox.mjs';
+import { requestFails } from '../host/page-objects.mts';
+import { context, window } from '../host/sandbox.mjs';
 import { network } from '../network/ledger.mts';
 import { requestServed, scriptAddresses, servedAt, servedOrigin } from '../network/served-origin.mts';
 import { documentBaseUrl } from '../network/served-resources.mts';
@@ -17,6 +18,8 @@ import { servedImport } from './served-imports.mts';
 
 export const moduleCache = new Map();
 export const moduleRecords = new WeakMap();
+// Errors of modules that the state lets fail. The page goes on without them.
+export const declaredModuleFailures = new WeakSet();
 export function asFileUrl(file) {
   return pathToFileURL(file).href;
 }
@@ -135,6 +138,11 @@ export function instantiateModule(specifier, referrerFile = null, role = 'depend
   const file = path.normalize(resolved);
   const cached = moduleCache.get(type === 'javascript' ? file : `${type} ${file}`);
   if (cached) return cached.mod;
+  if (insideRoot(file) && requestFails('module', asWebUrl(file))) {
+    const error = moduleLoadError('declared-failure');
+    declaredModuleFailures.add(error);
+    throw error;
+  }
   if (!insideRoot(file) || !existsSync(file)) throw moduleFileError(file, role);
   if (type !== 'javascript') {
     const data = dataModule(type, readArtifact(file, 'utf8'), asFileUrl(file), asWebUrl(file));
@@ -217,7 +225,18 @@ async function finishDynamicModule(dynamic) {
   if (dynamic.status === 'linked' || dynamic.status === 'evaluating') await evaluateModule(dynamic);
   return dynamic;
 }
-async function loadDynamicModule(spec, referrerFile, attributes) {
+// What `import()` rejects with is an error of the page, as in a browser.
+async function dynamicImport(spec, referrerFile, load) {
+  try {
+    return await load();
+  } catch (error) {
+    if (!declaredModuleFailures.has(error)) throw error;
+    const url = URL.parse(spec, referrerAddress(referrerFile))?.href ?? spec;
+    throw new window.TypeError(`Failed to fetch dynamically imported module: ${url}`);
+  }
+}
+const loadDynamicModule = (spec, file, attributes) => dynamicImport(spec, file, () => findDynamicModule(spec, file, attributes));
+async function findDynamicModule(spec, referrerFile, attributes) {
   const type = moduleType(attributes);
   if (type !== 'javascript') return finishDynamicModule(instantiateModule(spec, referrerFile, 'dependency', type));
   // import(new URL("./chunk.js", import.meta.url)) now supplies a web URL.
@@ -233,7 +252,8 @@ async function loadDynamicModule(spec, referrerFile, attributes) {
 }
 export async function loadDynamicHtmlModule(spec, htmlFile, attributes) {
   if (servedOrigin || attributes?.type) return loadDynamicModule(spec, htmlFile, attributes);
-  return finishDynamicModule(instantiateResolvedModule(resolveHtmlModuleSpecifier(spec, htmlFile)));
+  return dynamicImport(spec, htmlFile, async () =>
+    finishDynamicModule(instantiateResolvedModule(resolveHtmlModuleSpecifier(spec, htmlFile))));
 }
 export async function linkInlineModule(mod, referrerFile) {
   const dependencies = new Map();

@@ -11,7 +11,7 @@ use crate::{
         record::{self, record},
         rules::{Entry, Inline, Known},
         served::absolute_url,
-        stored::{self, Stored},
+        stored::{self, Stored, parse_data_url},
     },
     object,
     text::text,
@@ -20,13 +20,6 @@ use js_sys::{Function, JsString, Object, Promise, Reflect};
 pub use response::{of_file, of_written};
 use std::cell::RefCell;
 use wasm_bindgen::prelude::*;
-
-#[wasm_bindgen(raw_module = "data-urls")]
-extern "C" {
-    /// Null when the address is not valid.
-    #[wasm_bindgen(js_name = default, catch)]
-    fn parse_data_url(url: &JsString) -> Result<JsValue, JsValue>;
-}
 
 thread_local! {
     static INLINE: RefCell<Inline> = RefCell::default();

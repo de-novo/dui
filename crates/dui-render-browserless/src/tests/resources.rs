@@ -593,3 +593,200 @@ fn a_recorded_sheet_answers_an_address_with_a_fragment() {
     assert_eq!(sheet["status"], "readable", "{sheet}");
     assert_eq!(sheet["cssText"], "p { color: red; }", "{sheet}");
 }
+
+/// Runs `script` where the state lets `address` fail although the build has the file. The script
+/// writes `load` or `error` with `log`. Returns that word and the record of what failed.
+fn with_declared_failure(script: &str, address: &str, files: &[(&str, &[u8])]) -> (String, Value) {
+    let result = run_resource_fixture(
+        &format!("const log = word => document.body.setAttribute('data-log', word);\n{script}"),
+        serde_json::json!({"resources": {address: "failed"}}),
+        files,
+    );
+    assert_eq!(result["errors"], serde_json::json!([]), "{result}");
+    let html = result["html"].as_str().expect("document");
+    let word = html
+        .split_once("data-log=\"")
+        .and_then(|(_, rest)| rest.split_once('"'))
+        .map_or("nothing", |(word, _)| word);
+    (word.into(), result["network"]["failed"].clone())
+}
+fn assert_declared_failure(script: &str, address: &str, kind: &str, files: &[(&str, &[u8])]) {
+    let (word, failed) = with_declared_failure(script, address, files);
+    assert_eq!(word, "error", "{failed}");
+    let failed = failed.as_array().expect("failed requests");
+    assert!(
+        failed.iter().any(|entry| entry["type"] == kind
+            && entry["url"] == format!("https://dui.local{address}")
+            && entry["source"] == "declared"
+            && entry["reason"] == "declared-failure"),
+        "{failed:?}"
+    );
+    // The same page without the failure: the build answers.
+    let (word, failed) = with_declared_failure(script, "/other", files);
+    assert_eq!(word, "load", "{failed}");
+    assert_eq!(failed, serde_json::json!([]));
+}
+fn element(tag: &str, fields: &str) -> String {
+    format!(
+        "const node = Object.assign(document.createElement('{tag}'), {fields});
+node.onload = () => log('load'); node.onerror = () => log('error');
+document.head.append(node);"
+    )
+}
+
+#[test]
+fn a_font_that_the_state_lets_fail_does_not_load_from_the_build() {
+    let font = include_bytes!(
+        "../../../../adapters/render-gpui/fixtures/page-fonts/fonts/DuiTestSans-Regular.woff2"
+    );
+    assert_declared_failure(
+        "new FontFace('Own', 'url(/own.woff2)').load().then(() => log('load'), () => log('error'));",
+        "/own.woff2",
+        "font",
+        &[("own.woff2", font)],
+    );
+}
+
+#[test]
+fn a_style_sheet_that_the_state_lets_fail_does_not_apply() {
+    let files: &[(&str, &[u8])] = &[("own.css", b"body { color: rgb(1, 2, 3) }")];
+    let script = element("link", "{rel: 'stylesheet', href: '/own.css'}");
+    assert_declared_failure(&script, "/own.css", "stylesheet", files);
+    let imported: &[(&str, &[u8])] = &[
+        ("own.css", b"body { color: rgb(1, 2, 3) }"),
+        ("first.css", b"@import '/own.css';"),
+    ];
+    let script = "const node = Object.assign(document.createElement('link'), {rel: 'stylesheet', href: '/first.css'});
+document.head.append(node);
+setTimeout(() => log(getComputedStyle(document.body).color === 'rgb(1, 2, 3)' ? 'load' : 'error'), 50);";
+    assert_declared_failure(script, "/own.css", "stylesheet", imported);
+}
+
+#[test]
+fn a_script_that_the_state_lets_fail_does_not_run() {
+    let files: &[(&str, &[u8])] = &[("own.js", b"document.title = 'ran'")];
+    let element = element("script", "{src: '/own.js'}");
+    let page = format!(
+        "<!doctype html><html><head></head><body><script>
+const log = word => document.body.setAttribute('data-log', word + ' ' + document.title);
+{element}</script></body></html>"
+    );
+    // Without `shell_classic_scripts` such a script does not run, but its failure is known.
+    for (shell, address, expected) in [
+        (true, "/own.js", "error "),
+        (true, "/other", "load ran"),
+        (false, "/own.js", "error "),
+    ] {
+        let state = serde_json::json!({"environment": {"resources": {address: "failed"}}});
+        let (_directory, mut job) = prepare_built_document(
+            &page,
+            "https://dui.local/",
+            (800, 600),
+            state,
+            files,
+            None,
+            None,
+        );
+        job.shell_classic_scripts = shell;
+        job.document_scripts = !shell;
+        let result = BrowserlessRenderer::new()
+            .execute_browserless(&job)
+            .expect("execution")
+            .output;
+        let html = result["html"].as_str().expect("document");
+        assert!(
+            html.contains(&format!("data-log=\"{expected}\"")),
+            "{shell} {address}: {html} {}",
+            result["network"]
+        );
+        let failed = result["network"]["failed"].as_array().expect("failed");
+        assert_eq!(
+            failed.len(),
+            usize::from(expected == "error "),
+            "{failed:?}"
+        );
+        assert!(
+            failed.iter().all(|entry| entry["type"] == "script"),
+            "{failed:?}"
+        );
+    }
+}
+
+#[test]
+fn a_module_that_the_state_lets_fail_does_not_run() {
+    let files: &[(&str, &[u8])] = &[
+        ("own.js", b"document.title = 'ran'"),
+        ("first.js", b"import '/own.js';"),
+    ];
+    for address in ["/own.js", "/first.js"] {
+        let script = format!(
+            "{}\nsetTimeout(() => {{ if ((document.title === 'ran') !== (document.body.dataset.log === 'load')) log('both'); }}, 50);",
+            element("script", &format!("{{type: 'module', src: '{address}'}}"))
+        );
+        assert_declared_failure(&script, "/own.js", "module", files);
+        let script = format!(
+            "import('{address}').then(() => log('load'), error => log(error instanceof TypeError ? 'error' : 'other'));"
+        );
+        assert_declared_failure(&script, "/own.js", "module", files);
+    }
+}
+
+#[test]
+fn a_preload_that_the_state_lets_fail_reports_an_error() {
+    for kind in ["preload", "prefetch", "modulepreload"] {
+        let script = element(
+            "link",
+            &format!("{{rel: '{kind}', as: 'script', href: '/own.js'}}"),
+        );
+        assert_declared_failure(&script, "/own.js", kind, &[("own.js", b"")]);
+    }
+}
+
+#[test]
+fn an_svg_picture_gets_the_answer_of_an_image() {
+    let picture: &[u8] = br#"<svg xmlns="http://www.w3.org/2000/svg" width="2" height="3"></svg>"#;
+    let png = b"\x89PNG\r\n\x1a\n\0\0\0\rIHDR\0\0\0\x03\0\0\0\x02\x08\x06\0\0\0";
+    let files = [
+        ("own.svg", picture),
+        ("bare", png),
+        ("broken.png", b"hello"),
+    ];
+    for (address, expected) in [
+        ("/own.svg", "load"),
+        ("/bare", "load"),
+        ("/broken.png", "error"),
+        ("/missing.png", "error"),
+        ("/failed.svg", "error"),
+        // An `<img>` waits for this one.
+        ("data:text/plain,text", "error"),
+    ] {
+        for tag in ["img", "image", "use"] {
+            if tag == "img" && address.starts_with("data:") {
+                continue;
+            }
+            let (element, name) = if tag == "img" {
+                ("document.createElement('img')".into(), "src")
+            } else {
+                (
+                    format!("document.createElementNS('http://www.w3.org/2000/svg', '{tag}')"),
+                    "href",
+                )
+            };
+            let result = run_selected_fixture(
+                &format!(
+                    "const node = {element};
+for (const word of ['load', 'error']) node.addEventListener(word, () => document.body.setAttribute('data-log', word));
+node.setAttribute('{name}', '{address}'); document.body.append(node);"
+                ),
+                serde_json::json!({"_duiStaticFiles": true, "environment": {"resources": {"/failed.svg": "failed"}}}),
+                &files,
+            );
+            let html = result["html"].as_str().expect("document");
+            assert!(
+                html.contains(&format!("data-log=\"{expected}\"")),
+                "{tag} {address}: {html} {}",
+                result["network"]
+            );
+        }
+    }
+}

@@ -18,7 +18,9 @@ import {
 } from './classic-scripts.mjs';
 import { isImportMap, takeImportMap } from './document-import-map.mts';
 import { instantiateInlineDocumentModule } from './document-modules.mts';
-import { instantiateModule, linkInlineModule, linkModule, moduleRecords } from './module-graph.mjs';
+import {
+  declaredModuleFailures, instantiateModule, linkInlineModule, linkModule, moduleRecords,
+} from './module-graph.mjs';
 
 // The sandbox finishes loading the shipped DOM and local CSS before guest
 // execution. One virtual readiness sequence covers every execution mode:
@@ -139,13 +141,13 @@ async function executeClassicEntry(plan, entry) {
   if (entry.external) {
     if (!documentScriptsMode && !shellClassicScriptsMode) return true;
     const failuresBefore = documentScriptFailures.length;
-    executeExternalClassicScript(script, entry.initialUrl, plan.responses?.get(script),
+    const outcome = executeExternalClassicScript(script, entry.initialUrl, plan.responses?.get(script),
       entry.scheduling === 'deferred');
     if (documentScriptsMode && documentScriptFailures.length) return false;
     await hostTaskBoundary();
     // A script whose input failed fires error in a browser, never load.
     if (documentScriptFailures.length === failuresBefore) {
-      script.dispatchEvent(new window.Event('load'));
+      script.dispatchEvent(new window.Event(outcome === 'failed' ? 'error' : 'load'));
       await hostTaskBoundary();
     }
   } else {
@@ -164,7 +166,14 @@ async function executeModuleEntry(entry) {
     mod = instantiateInlineDocumentModule(entry.inlineSource, entry.moduleIndex);
     await linkInlineModule(mod, path.resolve(htmlPath));
   } else {
-    mod = instantiateModule(entry.moduleSrc, null, 'entry');
+    try {
+      mod = instantiateModule(entry.moduleSrc, null, 'entry');
+    } catch (error) {
+      if (!declaredModuleFailures.has(error)) throw error;
+      entry.script?.dispatchEvent(new window.Event('error'));
+      await hostTaskBoundary();
+      return true;
+    }
     await linkModule(mod);
   }
   await memoryCheckpoint('module-linked');
