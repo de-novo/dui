@@ -179,7 +179,7 @@ fn no_web_or_gpui_credit_for_host_comparisons() -> Result {
         )?;
         assert_eq!(
             *row,
-            json!({"cell":c,"status":"unsupported","reason":"no-official-renderer-proof","detail":"the web renderer's picture of this value differs from Chrome's own drawing, so Chrome's picture of the model proves nothing"})
+            json!({"cell":c,"status":"unsupported","reason":"no-official-renderer-proof","detail":"the reference page's picture of this value differs from Chrome's own drawing, so Chrome's picture of the model proves nothing"})
         );
     }
     Ok(())
