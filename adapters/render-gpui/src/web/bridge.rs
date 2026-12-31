@@ -36,6 +36,7 @@ struct Browser {
     dispatch: std::cell::OnceCell<Closure<dyn FnMut(String, String)>>,
     composition: RefCell<Option<(String, String)>>,
     state: RefCell<Rc<serde_json::Value>>,
+    selection: RefCell<serde_json::Value>,
     comment_composing: std::cell::Cell<bool>,
     busy: std::cell::Cell<bool>,
     signature: RefCell<Option<String>>,

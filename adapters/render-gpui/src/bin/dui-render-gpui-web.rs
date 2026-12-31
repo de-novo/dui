@@ -546,12 +546,6 @@ fn workspace(bundles: Vec<ProjectBundle>, project: Option<String>) -> LaunchInpu
 }
 
 #[cfg(target_family = "wasm")]
-#[wasm_bindgen::prelude::wasm_bindgen(module = "/bridge.js")]
-extern "C" {
-    fn connect(dispatch: wasm_bindgen::JsValue);
-}
-
-#[cfg(target_family = "wasm")]
 #[wasm_bindgen::prelude::wasm_bindgen(start)]
 pub async fn start() {
     gpui_platform::web_init();
@@ -629,7 +623,6 @@ pub async fn start() {
                         });
                     },
                 );
-                connect(dispatch.as_ref().clone());
                 bridge::connect(dispatch).expect("install browser controls");
             }
             Err(error) => {

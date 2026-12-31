@@ -1,10 +1,14 @@
 use super::super::review::message;
-use super::{Browser, JsCast, JsValue, Reflect, Result, document, node, window};
+use super::{
+    Browser, JsCast, JsValue, Reflect, Result,
+    controls::{input, select},
+    document, node, window,
+};
 use serde_json::Value;
 use std::rc::Rc;
 use wasm_bindgen::{UnwrapThrowExt, closure::Closure};
 use web_sys::{
-    MutationObserver, MutationObserverInit,
+    HtmlOptionElement, MutationObserver, MutationObserverInit,
     js_sys::{Array, Function},
 };
 
@@ -132,16 +136,77 @@ impl Browser {
             .ok_or("missing viewer state")?;
         let state = Rc::new(serde_json::from_str::<Value>(&data).map_err(|e| e.to_string())?);
         self.state.replace(state.clone());
+        root.style().set_property(
+            "--rail",
+            &format!(
+                "{}px",
+                state
+                    .get("railWidth")
+                    .filter(|v| !v.is_null())
+                    .unwrap_or(&Value::from(48))
+            ),
+        )?;
+        root.set_attribute(
+            "data-focused",
+            if state["selected"].is_null() {
+                "false"
+            } else {
+                "true"
+            },
+        )?;
+        let inspector = node("#selection");
         let composer = node("#composer");
         let status = node("#status");
         if state["ready"] != true {
+            inspector.set_hidden(true);
             composer.set_hidden(true);
+            status.set_text_content(Some(state["error"].as_str().unwrap_or("Loading map")));
             return Ok(());
         }
+        node("#tools").set_hidden(false);
+        let dark = state["theme"] == "dark";
+        root.set_attribute("data-theme", state["theme"].as_str().unwrap_or_default())?;
+        let search = input("#find");
+        if document().active_element().as_ref() != Some(search.as_ref())
+            && state["filter"] != search.value()
+        {
+            search.set_value(state["filter"].as_str().unwrap_or_default());
+        }
         let dimensions = format!("{}×{}", state["viewport"][0], state["viewport"][1]);
+        let viewport = node("#viewport");
+        if viewport.text_content().as_deref() != Some(&dimensions) {
+            viewport.set_text_content(Some(&dimensions))
+        }
+        viewport.set_attribute(
+            "aria-label",
+            &format!("Switch viewport. Current {dimensions}"),
+        )?;
+        let theme = node("#theme");
+        let label = if dark { "Light" } else { "Dark" };
+        theme.set_text_content(Some(label));
+        theme.set_attribute("aria-label", &format!("Switch to {label} theme"))?;
         let next = &state["selection"];
         let present = |k: &str| next[k].as_str().is_some_and(|s| !s.is_empty());
         let open = state["inspectorOpen"] == true;
+        inspector.set_hidden(!open || (!present("source") && !present("text")));
+        if inspector.hidden() {
+            self.selection.take();
+        } else if ["source", "text"]
+            .iter()
+            .any(|k| self.selection.borrow()[*k] != next[*k])
+        {
+            self.selection.replace(next.clone());
+            let field = select("#field");
+            for (i, k) in ["source", "text"].iter().enumerate() {
+                field
+                    .item(i as u32)
+                    .ok_or("field option")?
+                    .unchecked_into::<HtmlOptionElement>()
+                    .set_disabled(!present(k));
+            }
+            field.set_value(if present("text") { "text" } else { "source" });
+            self.show_value()?;
+        }
         let writable = state["writableComments"] == true;
         if writable {
             self.live()?

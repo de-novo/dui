@@ -114,7 +114,7 @@ impl Browser {
         let find = target.matches("#find")?;
         let editing = !find && target.matches("input, select")?;
         let map = target.matches("textarea, body, canvas")?;
-        let state = snapshot()?;
+        let state = self.state.borrow().clone();
         let trap = map
             && state["tab"] == "inspect"
             && !state["selected"].is_null()
@@ -145,7 +145,7 @@ impl Browser {
     }
     pub(super) fn show_value(&self) -> Result {
         let key = select("#field").value();
-        let selected = snapshot()?["selection"].clone();
+        let selected = self.selection.borrow().clone();
         let field = input("#value");
         field.set_value(selected[&key].as_str().unwrap_or_default());
         field.set_attribute(
@@ -167,11 +167,4 @@ fn copy(text: &str) -> Result<JsFuture> {
             .call1(&clipboard, &text.into())?
             .dyn_into::<web_sys::js_sys::Promise>()?,
     ))
-}
-
-fn snapshot() -> Result<serde_json::Value> {
-    let text = node("html")
-        .get_attribute("data-dui-gpui")
-        .ok_or("viewer state")?;
-    serde_json::from_str(&text).map_err(|e| e.to_string().into())
 }
