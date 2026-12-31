@@ -50,6 +50,7 @@ pub fn web_families<'a>(
             return Some(WebFamily::Named(unquoted));
         }
         match part.to_ascii_lowercase().as_str() {
+            "blinkmacsystemfont" if cfg!(target_os = "linux") => None,
             "ui-monospace" | "ui-sans-serif" | "ui-serif" | "ui-rounded" | "-apple-system"
             | "sf mono" | ".sf ns mono" | "math" | "emoji" | "fangsong" => None,
             "monospace" => Some(WebFamily::Packaged(WEB_MONO)),

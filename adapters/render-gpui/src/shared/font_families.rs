@@ -2,8 +2,7 @@
 
 use super::{
     style_values::{keyword, length_px_value, number},
-    system_aliases::{self, System},
-    text_font,
+    system_aliases, text_font,
 };
 use dui_layout::font_matching::{WEB_FALLBACK, web_families};
 use gpui::{Font, FontFallbacks, FontFeatures, FontStyle, FontWeight, WindowTextSystem, px};
@@ -28,7 +27,10 @@ use dui_layout::font_matching::installed::is_system_font;
 pub(super) fn names_system_font(stack: &str) -> bool {
     super::generic_family::chrome_family_stack(stack)
         .split(',')
-        .any(|name| is_system_font(&name.trim().to_ascii_lowercase()))
+        .any(|name| {
+            let lower = name.trim().to_ascii_lowercase();
+            is_system_font(&lower) && !(cfg!(target_os = "linux") && lower == "blinkmacsystemfont")
+        })
 }
 
 pub(super) fn shared_family_names(stack: &str, web: bool) -> Vec<String> {
@@ -267,7 +269,7 @@ mod tests {
     #[test]
     #[cfg(not(target_family = "wasm"))]
     fn a_missing_family_is_the_one_the_font_configuration_gives() {
-        use super::System;
+        use super::system_aliases::System;
         let fonts = [
             "Liberation Sans",
             "Liberation Serif",
@@ -295,7 +297,7 @@ mod tests {
             ("helvetica", "Liberation Sans"),
             ("sans-serif", "Liberation Sans"),
             ("system-ui", "Liberation Sans"),
-            ("BlinkMacSystemFont", "Liberation Sans"),
+            ("BlinkMacSystemFont, Arial", "Liberation Sans"),
             ("'Times New Roman'", "Liberation Serif"),
             ("serif", "Liberation Serif"),
             ("", "Liberation Serif"),

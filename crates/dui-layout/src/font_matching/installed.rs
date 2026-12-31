@@ -115,6 +115,21 @@ pub fn is_system_font(name: &str) -> bool {
 /// The families on a machine that draws with its own fonts. `system` says what stands in for
 /// those of a web page that it lacks.
 pub fn installed_family_names(stack: &str, web: bool, system: Option<&System>) -> Vec<String> {
+    let mut families = requested_names(stack, system);
+    let named = |name: &str| system.map_or_else(|| name.to_owned(), |system| system.named(name));
+    let serif = named("Times New Roman");
+    if web {
+        if !families.contains(&serif) {
+            families.push(serif);
+        }
+    } else if families.is_empty() {
+        families.push(named("Arial"));
+    }
+    families
+}
+
+/// Only families requested by the model. The server must not offer an implicit fallback.
+pub fn requested_names(stack: &str, system: Option<&System>) -> Vec<String> {
     let mut families = Vec::new();
     let stack = &chrome_family_stack(stack, false);
     let named = |name: &str| system.map_or_else(|| name.to_owned(), |system| system.named(name));
@@ -129,6 +144,7 @@ pub fn installed_family_names(stack: &str, web: bool, system: Option<&System>) -
         }
         let lower = name.to_ascii_lowercase();
         let mapped = match lower.as_str() {
+            "blinkmacsystemfont" if system.is_some() => continue,
             font if is_system_font(font) => generic("system-ui", ".SystemUIFont"),
             "sans-serif" => sans.clone(),
             "ui-monospace" | "sf mono" | ".sf ns mono" | "monospace" => {
@@ -141,13 +157,49 @@ pub fn installed_family_names(stack: &str, web: bool, system: Option<&System>) -
             families.push(mapped);
         }
     }
-    // A browser ends every list with its standard font.
-    if web {
-        if !families.contains(&serif) {
-            families.push(serif);
-        }
-    } else if families.is_empty() {
-        families.push(sans);
-    }
     families
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn linux_passes_over_blink_before_arial_without_changing_system_ui() {
+        let linux = System {
+            installed: &|name| matches!(name, "Liberation Sans" | "DejaVu Sans"),
+            matched: &|name| {
+                Some(
+                    if name == "system-ui" {
+                        "DejaVu Sans"
+                    } else {
+                        "Liberation Sans"
+                    }
+                    .into(),
+                )
+            },
+        };
+        let stack = "-apple-system, BlinkMacSystemFont, Arial, sans-serif";
+        assert_eq!(
+            installed_family_names(stack, true, Some(&linux))[0],
+            "Liberation Sans"
+        );
+        assert_eq!(
+            installed_family_names("ui-sans-serif, system-ui", true, Some(&linux))[0],
+            "DejaVu Sans"
+        );
+        assert_eq!(
+            installed_family_names(stack, true, None)[0],
+            ".SystemUIFont"
+        );
+    }
+
+    #[test]
+    #[cfg(target_os = "linux")]
+    fn blink_does_not_hide_a_web_monospace_face_on_linux() {
+        assert_eq!(
+            crate::font_matching::packaged_family("BlinkMacSystemFont, monospace"),
+            crate::font_matching::WEB_MONO
+        );
+    }
 }

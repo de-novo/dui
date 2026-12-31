@@ -126,6 +126,7 @@ pub(super) fn is_system_font(family: &str) -> bool {
     [
         "system-ui",
         "-apple-system",
+        #[cfg(not(target_os = "linux"))]
         "BlinkMacSystemFont",
         "ui-sans-serif",
     ]
@@ -170,6 +171,10 @@ mod tests {
     #[test]
     fn only_the_system_font_has_secondary_text() {
         assert!(is_system_font("system-ui"));
+        assert_eq!(
+            is_system_font("BlinkMacSystemFont, Arial"),
+            !cfg!(target_os = "linux")
+        );
         assert!(is_system_font("'-apple-system', serif"));
         assert!(!is_system_font("Georgia, system-ui"));
     }
