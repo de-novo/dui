@@ -1,21 +1,71 @@
-# One font test of an open page, 20 times under load, with a line for each step of the test. Counts, no times.
-set +e; set -uo pipefail
-export CARGO_PROFILE_DEV_DEBUG=0 CARGO_PROFILE_TEST_DEBUG=0; npm ci --no-audit --no-fund > $OUT/npm.log 2>&1; bad=0
-python3 - <<'P'
-p='crates/dui/tests/followed_page/fonts_built_later.rs'; s=open(p).read()
-a='        viewer.save_bytes(".next/dev/static/shop.ttf", content);\n        server.wait_for_the_open_page();\n        server.tell("built");\n'
-assert s.count(a)==1
-s=s.replace(a,'''        let name = if content == REGULAR { "REGULAR" } else { "WIDE" };
-        eprintln!("STEP {name} save, last picture {:?} openings {} there {:?}", last.0, server.openings(), server.pages());
-        viewer.save_bytes(".next/dev/static/shop.ttf", content);
-        server.wait_for_the_open_page();
-        server.tell("built");
-        eprintln!("STEP {name} told, card {:?} openings {} there {:?}", viewer.card(), server.openings(), server.pages());
-''')
-open(p,'w').write(s)
-P
-[ $? = 0 ] || exit 6
-cargo test --locked -p dui --test followed_page --no-run > $OUT/build.log 2>&1 || { tail -30 $OUT/build.log; exit 5; }
-L=; for i in $(seq 6); do (while :; do :; done) & L="$L $!"; done
-for i in $(seq 20); do timeout 300 cargo test --locked -p dui --test followed_page -- --nocapture --exact fonts_built_later::a_font_that_is_built_after_the_map_is_measured_and_given_to_the_viewers > $OUT/old.$i.log 2>&1; r=$?; echo "old $i: exit $r"; [ $r = 0 ] || { bad=$((bad+1)); grep -E "^STEP|: Card|panicked" $OUT/old.$i.log | cut -c1-300; }; done
-kill $L; echo "failed: $bad of 20"; [ $bad = 0 ]
+set +e -o pipefail
+base64 -d <<'B' | gunzip | git apply --index - || exit 9
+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
+B
+git diff --cached --stat
+cargo test --locked -p dui --bin dui -- viewer::live 2>&1 | grep -E "^test .*(document|stylesheet|redraw)|FAILED|panicked|test result|^error" -A6 | cut -c1-300 | tee $OUT/unit.txt; a=${PIPESTATUS[0]}
+for i in 1 2 3; do cargo test --locked -p dui --test followed_page -- request_ids:: 2>&1 | grep -E "^test |panicked|test result|^error" -A4 | cut -c1-300 | tee -a $OUT/pages.txt; done
+echo "units $a, pages ok $(grep -c 'test result: ok' $OUT/pages.txt), failed $(grep -c 'test result: FAILED' $OUT/pages.txt)"
+[ $a = 0 ] && ! grep -q "test result: FAILED\|^error" $OUT/pages.txt
