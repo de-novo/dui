@@ -69,6 +69,9 @@ const KIND: [&str; 7] = [
 
 #[derive(Deserialize, Serialize)]
 pub(super) struct KeptAnswers {
+    /// The build of dui that laid the page out. Another one can know more or less about it.
+    #[serde(default)]
+    dui: String,
     /// The measurements as an execution takes them.
     measurements: Value,
     /// The paths that a live rectangle reply may answer.
@@ -76,6 +79,10 @@ pub(super) struct KeptAnswers {
 }
 
 impl KeptAnswers {
+    fn is_of_this_build(&self) -> bool {
+        self.dui == env!("DUI_VERSION")
+    }
+
     /// The answers that the run with `reads` agreed with; nothing for one that asked nothing.
     pub(super) fn of(
         mut measurements: Value,
@@ -94,6 +101,7 @@ impl KeptAnswers {
             measurements.as_object_mut()?.remove(part);
         }
         Some(Self {
+            dui: env!("DUI_VERSION").to_owned(),
             measurements,
             reply_paths,
         })
@@ -129,7 +137,7 @@ impl StartingAnswers {
     ) -> Option<Arc<Self>> {
         let options = request.expand_options?;
         Some(Arc::new(Self {
-            kept: cache_file::read(&place(request, plan)?)?,
+            kept: cache_file::read(&place(request, plan)?).filter(KeptAnswers::is_of_this_build)?,
             options: layout_options(options, &plan.context, plan.color_scheme),
             model_path: request.model_path.to_owned(),
             replies: Mutex::default(),

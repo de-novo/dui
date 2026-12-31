@@ -147,6 +147,25 @@ fn answers_that_cannot_be_read_are_as_good_as_none() {
     assert_eq!(drawn(&expanded), (json!("320"), true));
 }
 
+#[test]
+fn answers_of_another_build_are_as_good_as_none() {
+    let app = app(&page("First", 320));
+    app.show(None);
+    let [kept] = &app.kept(KEPT)[..] else {
+        panic!("one entry for one screen");
+    };
+    let mut entry: Value = serde_json::from_slice(&fs::read(kept).expect("entry")).expect("json");
+    let build = entry["dui"].as_str().expect("the build").to_owned();
+    entry["dui"] = json!("another build");
+    fs::write(kept, entry.to_string()).expect("entry");
+    app.save(&page("Second", 320));
+    let (saved, expanded) = app.show(None);
+    assert_eq!((runs(&saved), started(&saved)), (2, &Value::Null));
+    assert_eq!(drawn(&expanded), (json!("320"), true));
+    let entry: Value = serde_json::from_slice(&fs::read(kept).expect("entry")).expect("json");
+    assert_eq!(entry["dui"], json!(build));
+}
+
 /// The page of `page` with `more` after its first question.
 fn asking(more: &str) -> String {
     format!(

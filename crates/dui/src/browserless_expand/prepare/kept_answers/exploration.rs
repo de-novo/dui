@@ -97,6 +97,7 @@ impl StartingAnswers {
     ) -> Option<Arc<Self>> {
         Some(Arc::new(Self {
             kept: KeptAnswers {
+                dui: env!("DUI_VERSION").to_owned(),
                 measurements: json!({"boxes": {}, "lookups": [], "compactFeedback": true}),
                 reply_paths: BTreeSet::new(),
             },
