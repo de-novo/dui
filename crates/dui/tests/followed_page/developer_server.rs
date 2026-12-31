@@ -48,6 +48,8 @@ pub struct Server {
     gate: Arc<(Mutex<Gate>, Condvar)>,
     /// What it says to each page as soon as that listens.
     pub greeting: Arc<Mutex<Vec<String>>>,
+    /// How long it waits before each of these words.
+    pub greeting_pause: Arc<Mutex<Duration>>,
     /// The updates that it keeps for the open pages. It drops them when anybody asks for a
     /// document, which has all of them already, and answers for a dropped one with an empty text.
     kept: Arc<Mutex<Kept>>,
@@ -165,6 +167,7 @@ impl Server {
             }
             stream.write_all(head.as_bytes()).unwrap_or_default();
             for word in self.greeting.lock().expect("greeting").iter() {
+                thread::sleep(*self.greeting_pause.lock().expect("pause"));
                 let message = format!("data: {word}\n\n");
                 stream.write_all(message.as_bytes()).unwrap_or_default();
             }

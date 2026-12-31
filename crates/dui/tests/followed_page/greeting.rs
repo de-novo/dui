@@ -78,3 +78,35 @@ fn a_click_reaches_the_page_that_its_server_started() {
     assert!(picture.contains("clicked"), "{picture}");
     assert_eq!(server.questions("/api/notes"), 0);
 }
+
+/// The first words come later than the 50 ms that a page waits for them.
+#[test]
+fn a_screen_that_is_not_open_gets_the_late_first_words_of_its_server() {
+    let server = Server::default();
+    *server.greeting_pause.lock().expect("pause") = std::time::Duration::from_millis(100);
+    let viewer = viewer(&server, &serde_json::Value::Null);
+    let started = std::time::Instant::now();
+    let mut seen = Vec::new();
+    while started.elapsed().as_secs() < 40 {
+        for (name, card) in viewer.cards() {
+            let is_whole =
+                card.picture.is_some() && viewer.picture(&card).contains("drawn in an effect");
+            let now = (name.clone(), card.condition.clone(), card.picture, is_whole);
+            let last = seen
+                .iter()
+                .rev()
+                .find(|(_, it): &&(u128, (String, _, _, _))| it.0 == name);
+            if last.is_none_or(|(_, it)| *it != now) {
+                seen.push((started.elapsed().as_millis(), now));
+            }
+        }
+        std::thread::sleep(std::time::Duration::from_millis(50));
+    }
+    for (at, it) in &seen {
+        println!("SEEN {at} ms {it:?}");
+    }
+    for (name, card) in viewer.cards() {
+        let is_whole = viewer.picture(&card).contains("drawn in an effect");
+        assert!(is_whole, "{name} {card:?}");
+    }
+}

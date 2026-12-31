@@ -154,3 +154,57 @@ fn a_page_that_nobody_can_compare_says_so_after_a_save_and_is_drawn_again() {
         "one save is one turn"
     );
 }
+
+/// One save gives a server component another utility class and another text. The build no longer
+/// writes the old class into the stylesheet, which reaches the page that dui keeps for the card.
+#[test]
+fn a_save_that_changes_a_document_and_its_stylesheet_shows_both_on_a_screen_that_is_not_open() {
+    let page = |title: &str, class: &str| {
+        Some(format!(
+            "<!doctype html><html><head><title>Notes</title><link rel=\"stylesheet\" href=\"/app.css\">\
+             </head><body data-request=\"{{{{number}}}}\"><h1 class=\"{class}\">{title}</h1>\
+             <script type=\"module\" src=\"{SCRIPT}\"></script></body></html>"
+        ))
+    };
+    let sheet = |class: &str, size: u8| Some(format!(".{class} {{ margin-top: {size}px }}"));
+    let server = Server::default();
+    server.give("/app.css", sheet("mt-4", 16));
+    server.give("/", Some(HOME.to_owned()));
+    server.give("/main.js", Some(LISTENS.to_owned()));
+    server.give("/part.js", Some(part("notes")));
+    server.give(DOCUMENT, page("old title", "mt-4"));
+    server.give(SCRIPT, Some("export {};".to_owned()));
+    let viewer = Viewer::over(
+        &server,
+        &[
+            ("package.json", PACKAGE),
+            ("index.html", HOME),
+            ("src/main.tsx", ROUTES),
+            ("src/pages.tsx", PAGES),
+        ],
+    );
+    viewer.until_all("the map fills", is_current);
+    server.wait_for_the_open_page();
+    look(&server, &viewer, 1);
+    let before = other(&viewer).picture;
+    server.give("/app.css", sheet("mt-8", 32));
+    server.give(DOCUMENT, page("new title", "mt-8"));
+    save(&viewer, 1);
+    server.update("/news2.js", &part("news 2"));
+    wait_until("the other screen is drawn again", || {
+        let card = other(&viewer);
+        card.picture != before && is_current(&card)
+    });
+    let started = std::time::Instant::now();
+    let mut old = 0;
+    while started.elapsed().as_secs() < 30 && !shows(&viewer, "new title") {
+        old += usize::from(shows(&viewer, "old title"));
+        std::thread::sleep(std::time::Duration::from_millis(100));
+    }
+    let took = started.elapsed();
+    let ends_right = shows(&viewer, "new title");
+    assert!(
+        old == 0,
+        "called current {old} times with the old title in {took:?}; right at the end: {ends_right}"
+    );
+}
