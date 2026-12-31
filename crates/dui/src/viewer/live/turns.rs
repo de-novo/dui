@@ -70,6 +70,10 @@ pub(super) struct Turns {
 }
 
 impl Turns {
+    pub(super) fn sees_saves(&self) -> bool {
+        self.sees_saves
+    }
+
     /// From now on each saved file is told as well.
     pub(super) fn see_saves(&mut self) {
         self.sees_saves = true;
@@ -286,6 +290,11 @@ impl Turns {
     pub(super) fn begin_look(&mut self) {
         let are_answers = |[first, _]: [Instant; 2]| self.are_answers(first);
         self.is_confirming = self.asked().is_none() && self.echoed.is_some_and(are_answers);
+    }
+
+    /// Whether this look is only the later one after what dui did itself.
+    pub(super) fn is_confirming(&self) -> bool {
+        self.is_confirming
     }
 
     /// Another screen loads, which can make the server speak as well.
