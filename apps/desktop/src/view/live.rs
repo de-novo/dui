@@ -1197,7 +1197,7 @@ mod tests {
         assert_eq!(frames.get(), 1);
         followed.hear(news(6, "failed"));
         assert_eq!(frames.get(), 2);
-        assert_eq!(report(&mut followed)[0]["condition"], "failed");
+        assert_eq!(report(&mut followed)[1]["condition"], "failed");
     }
 
     #[test]

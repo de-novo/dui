@@ -14,7 +14,7 @@ use crate::{
 use dui_core::source_model::Diagnostic;
 use dui_render_gpui::viewer::{
     ProjectEntry,
-    live::{LiveCondition, LiveNews, LivePicture, LiveView as _},
+    live::{Drawing, LiveCondition, LiveNews, LivePicture, LiveView as _},
 };
 use gpui_kit::{
     AnyWindowHandle, Entity, HeadlessAppContext, Modifiers, MouseButton, MouseDownEvent,
@@ -458,7 +458,11 @@ fn a_picture_of_one_screen_leads_to_the_screens_of_the_map() {
         .update_window(desk.handle, |_, window, cx| {
             view.update(cx, |view, cx| {
                 view.live = Some(followed());
-                view.draw_live(picture, || 0.0, window, cx);
+                let mut drawing = view.draw_live(picture, || 0.0, window, cx);
+                while drawing == Drawing::Unfinished {
+                    drawing = view.go_on_live("route:/", || 0.0, window, cx);
+                }
+                assert_eq!(drawing, Drawing::Done);
             });
         })
         .expect("window");
