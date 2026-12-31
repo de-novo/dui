@@ -295,7 +295,9 @@ impl Card {
             self.paint_canvas(origin, zoom, window);
         }
         let picture = kept.picture.as_ref();
-        picture.map_or_else(Vec::new, |picture| picture.refused.clone())
+        let refused = picture.map_or_else(Vec::new, |picture| picture.refused.clone());
+        self.note_covers(&refused);
+        refused
     }
 
     /// Takes over what `older`, the same screen before a change, drew last. It shows until this

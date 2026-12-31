@@ -1,9 +1,10 @@
 //! What a page does with nodes: `Node`, `ParentNode`, `ChildNode`, `Element` and `CharacterData`.
 use super::lists::What;
 use super::members::{Kind::*, Member};
-use super::tree::Kind;
+use super::tree::{Kind, SVG};
 use super::value::{Answer, Value};
-use super::{Dom, Object, attributes, dom, markup::beside, selector};
+use super::window::Task;
+use super::{Dom, Object, attributes, dom, markup::beside, missing, selector};
 
 const NODE: &str = "Element|CharacterData|DocumentType";
 const PARENT: &str = "Document|DocumentFragment|Element";
@@ -398,6 +399,31 @@ fn namespace(dom: &Dom, id: u32, prefix: Option<&str>) -> Option<String> {
     }
     None
 }
+/// The nearest `svg` around an element, out of the shadow tree of a `use` or a component as well.
+fn owner_svg(dom: &Dom, id: u32) -> Option<u32> {
+    let up = |id: &u32| dom.parent(*id).or_else(|| dom.host(*id));
+    std::iter::successors(up(&id), up)
+        .find(|id| (dom.element(*id)).is_ok_and(|own| own.namespace == SVG && own.name == "svg"))
+}
+impl Dom {
+    pub fn is_muted(&self, id: u32) -> Answer<bool> {
+        match self.element(id)?.muted {
+            Some(muted) => Ok(muted),
+            // Browsers differ in whether an attribute that a script adds changes the sound.
+            None if self.attribute(id, "muted")?.is_some() => {
+                missing("HTMLMediaElement.muted after a script set the attribute")
+            }
+            None => Ok(false),
+        }
+    }
+    fn mute(&mut self, id: u32, muted: bool) -> Answer<()> {
+        if self.is_muted(id)? != muted {
+            self.element_mut(id)?.muted = Some(muted);
+            self.later(Task::Fire(id, "volumechange", false))?;
+        }
+        Ok(())
+    }
+}
 fn no_text(value: &Value) -> Option<&str> {
     Some(value.text()).filter(|text| !text.is_empty())
 }
@@ -467,6 +493,9 @@ pub const MEMBERS: &[Member] = &[
     Member("Element", "webkitMatchesSelector", "s", Call, matches),
     Member("Element", "insertAdjacentElement", "so", Call, |this, a| insert_adjacent(this, a[0].text(), &a[1])),
     Member("Element", "insertAdjacentText", "ss", Call, |this, a| insert_adjacent(this, a[0].text(), &a[1]).map(|_| Value::Undefined)),
+    Member("SVGElement", "ownerSVGElement", "", Get, |this, _| see(this, owner_svg)),
+    Member("HTMLMediaElement", "muted", "", Get, |this, _| dom(|dom| Ok(dom.is_muted(this)?.into()))),
+    Member("HTMLMediaElement", "muted", "b", Set, |this, a| dom(|dom| dom.mute(this, a[0].is_true())).map(|()| Value::Undefined)),
     Member("HTMLTemplateElement", "content", "", Get, |this, _| dom(|dom| Ok(dom.element(this)?.content.map_or(Value::Null, Value::Object)))),
     Member("CharacterData", "data", "", Get, |this, _| dom(|dom| Ok(dom.data(this)?.into()))),
     Member("CharacterData", "data", "z", Set, |this, a| set_value(this, a[0].text())),

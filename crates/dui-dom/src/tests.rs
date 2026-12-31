@@ -2136,6 +2136,21 @@ fn a_canvas_without_a_size_has_the_size_of_its_picture() {
 }
 
 #[test]
+fn a_style_after_the_head_is_no_child_of_the_body() {
+    start("");
+    let text = "<!doctype html><head></head><style>p{}</style><body><p id=first>x</p></body>";
+    let parser = new("DOMParser", &[]);
+    let page = id(call(
+        parser,
+        "parseFromString",
+        &[text.into(), "text/html".into()],
+    ));
+    let find = |selector: &str| id(call(page, "querySelector", &[selector.into()]));
+    assert_eq!(get(find("body > :first-child"), "id"), "first".into());
+    assert_eq!(get(find("head > style"), "textContent"), "p{}".into());
+}
+
+#[test]
 fn canvas_defaults_apply_only_to_missing_or_invalid_sizes() {
     start("<canvas height=invalid></canvas>");
     let canvas = query("canvas");
@@ -2430,4 +2445,44 @@ fn a_style_element_says_that_each_version_of_its_text_loaded() {
     set(style, "type", "text/x-other".into());
     set(style, "textContent", "p{top:2px}".into());
     assert_eq!(queued(), 0);
+}
+
+#[test]
+fn a_part_of_a_picture_names_the_svg_around_it() {
+    start("<svg id=a><g><foreignObject><svg id=b><path/></svg><p></p></foreignObject></g></svg>");
+    let owner = |of: &str| get(query(of), "ownerSVGElement");
+    assert_eq!(owner("path"), Value::Object(query("#b")));
+    assert_eq!(owner("#b"), Value::Object(query("#a")));
+    assert_eq!(owner("g"), Value::Object(query("#a")));
+    assert_eq!(owner("#a"), Value::Null);
+    call(query("path"), "remove", &[]).expect("a path");
+    let alone = id(call(
+        DOCUMENT,
+        "createElementNS",
+        &["http://www.w3.org/2000/svg".into(), "path".into()],
+    ));
+    assert_eq!(get(alone, "ownerSVGElement"), Value::Null);
+}
+
+#[test]
+fn a_video_says_once_that_it_was_made_silent() {
+    start("<video></video><audio muted></audio>");
+    let (video, audio) = (query("video"), query("audio"));
+    let queued = || calls().matches("queue:").count();
+    assert_eq!(get(video, "muted"), false.into());
+    assert_eq!(get(audio, "muted"), true.into());
+    set(video, "muted", true.into());
+    set(video, "muted", true.into());
+    set(audio, "muted", true.into());
+    assert_eq!(queued(), 1);
+    assert_eq!(get(video, "muted"), true.into());
+    // The attribute stays the wish of the markup.
+    assert_eq!(get(video, "defaultMuted"), false.into());
+    set(audio, "muted", false.into());
+    assert_eq!(get(audio, "defaultMuted"), true.into());
+    let late = id(call(DOCUMENT, "createElement", &["video".into()]));
+    set(late, "defaultMuted", true.into());
+    let gap = "the Rust DOM has no HTMLMediaElement.muted after a script set the attribute";
+    let error = dom(|dom| dom.is_muted(late)).expect_err("a gap");
+    assert!(error.contains(gap));
 }
