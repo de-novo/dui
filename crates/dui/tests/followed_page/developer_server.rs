@@ -55,6 +55,8 @@ pub struct Server {
     pub date: Arc<Mutex<Option<String>>>,
     /// Whether each answer is two seconds later than the one before it, instead.
     pub ticks: Arc<AtomicBool>,
+    /// The second at which the first of them is.
+    pub first_second: Arc<AtomicUsize>,
     answers: Arc<AtomicUsize>,
 }
 
@@ -199,7 +201,8 @@ impl Server {
         }
         let mut date = self.date.lock().expect("date").clone();
         if self.ticks.load(Ordering::SeqCst) {
-            let seconds = 2 * self.answers.fetch_add(1, Ordering::SeqCst);
+            let first = self.first_second.load(Ordering::SeqCst);
+            let seconds = first + 2 * self.answers.fetch_add(1, Ordering::SeqCst);
             let (minutes, seconds) = (seconds / 60, seconds % 60);
             date = Some(format!("Thu, 31 Dec 2026 04:{minutes:02}:{seconds:02} GMT"));
         }
