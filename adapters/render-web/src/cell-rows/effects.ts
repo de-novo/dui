@@ -117,27 +117,21 @@ function paintRows(): Record<string, CellRow> {
       contrast: "normal",
       scene: stripes({}),
     }),
-    filter: row(
-      {
-        value: { kind: "filters", operations: [{ kind: "grayscale", amount: 1 }] },
-        contrast: { kind: "filters", operations: [{ kind: "hueRotate", degrees: 120 }] },
-        scene: stripes({ background: "#ff4080" }),
-        css: filterCss,
+    filter: row({
+      value: { kind: "filters", operations: [{ kind: "grayscale", amount: 1 }] },
+      contrast: { kind: "filters", operations: [{ kind: "hueRotate", degrees: 120 }] },
+      scene: stripes({ background: "#ff4080" }),
+      css: filterCss,
+    }),
+    maskLayers: row({
+      value: layers(gradient(90, "#000000", "#00000000")),
+      contrast: layers(gradient(180, "#000000", "#00000040")),
+      scene: stripes({ background: "#0040ff" }),
+      css: (input) => {
+        const images = layerImages(input);
+        return images === undefined ? [] : [`mask-image: ${images}`];
       },
-      "filter",
-    ),
-    maskLayers: row(
-      {
-        value: layers(gradient(90, "#000000", "#00000000")),
-        contrast: layers(gradient(180, "#000000", "#00000040")),
-        scene: stripes({ background: "#0040ff" }),
-        css: (input) => {
-          const images = layerImages(input);
-          return images === undefined ? [] : [`mask-image: ${images}`];
-        },
-      },
-      "mask-image",
-    ),
+    }),
     // The adapter draws the layers in a box over the content; so does the reference.
     foregroundLayers: row({
       value: layers(gradient(90, "#ff000080", "#0000ff80")),
@@ -209,30 +203,24 @@ function imageRows(): Record<string, CellRow> {
       }),
       input: IMAGE_INPUT,
     },
-    imageOrientation: row(
-      {
-        value: "none",
-        contrast: "from-image",
-        scene: turned,
-        input: IMAGE_INPUT,
-        css: (input) => turnedCss(String(input.value)),
+    imageOrientation: row({
+      value: "none",
+      contrast: "from-image",
+      scene: turned,
+      input: IMAGE_INPUT,
+      css: (input) => turnedCss(String(input.value)),
+    }),
+    imageCrop: row({
+      value: inset(10),
+      contrast: inset(3),
+      scene: cropped,
+      input: IMAGE_INPUT,
+      css: (input, view) => {
+        if (input.kind === "keyword") return [`object-view-box: ${input.value}`];
+        const shape = clipShapeCss(input, view);
+        return shape ? [`object-view-box: ${shape}`] : [];
       },
-      "image-orientation",
-    ),
-    imageCrop: row(
-      {
-        value: inset(10),
-        contrast: inset(3),
-        scene: cropped,
-        input: IMAGE_INPUT,
-        css: (input, view) => {
-          if (input.kind === "keyword") return [`object-view-box: ${input.value}`];
-          const shape = clipShapeCss(input, view);
-          return shape ? [`object-view-box: ${shape}`] : [];
-        },
-      },
-      "object-view-box",
-    ),
+    }),
     imageSlice: row({
       value: {
         kind: "imageSlice",

@@ -44,36 +44,30 @@ function cornerRows(): Record<string, CellRow> {
   const out: Record<string, CellRow> = {};
   for (const corner of CORNERS) {
     // CSS Borders 4 §corner-shape: a number is the exponent of a superellipse.
-    out[`corner${corner}Shape`] = row(
-      {
-        value: "notch",
-        contrast: 1,
-        numbers: [-1, 2],
-        scene: card({ ...framed, borderRadius: "30px" }),
-        css: (input) => {
-          const shape =
-            input.kind === "number" ? `superellipse(${input.value})` : String(input.value);
-          return [`corner-${kebab(corner).slice(1)}-shape: ${shape}`];
-        },
+    out[`corner${corner}Shape`] = row({
+      value: "notch",
+      contrast: 1,
+      numbers: [-1, 2],
+      scene: card({ ...framed, borderRadius: "30px" }),
+      css: (input) => {
+        const shape =
+          input.kind === "number" ? `superellipse(${input.value})` : String(input.value);
+        return [`corner-${kebab(corner).slice(1)}-shape: ${shape}`];
       },
-      "corner shape",
-    );
+    });
     // CSS Backgrounds 3 §4.1: a corner's vertical radius after its horizontal one.
-    out[`border${corner}RadiusY`] = row(
-      {
-        value: "12px",
-        contrast: "2px",
-        scene: card({ ...framed, [`border${corner}Radius`]: "40px" }),
-        css: (input, view, values) => {
-          const horizontal = values[`border${corner}Radius`] ?? values.borderRadius ?? value("0px");
-          const parts = [horizontal, input].map((part) => cssValue(part, view));
-          if (parts.some((part) => part === undefined)) return [];
-          const name = `border-${kebab(corner).slice(1)}-radius`;
-          return [`${name}: ${parts[1] === "auto" ? parts[0] : parts.join(" ")}`];
-        },
+    out[`border${corner}RadiusY`] = row({
+      value: "12px",
+      contrast: "2px",
+      scene: card({ ...framed, [`border${corner}Radius`]: "40px" }),
+      css: (input, view, values) => {
+        const horizontal = values[`border${corner}Radius`] ?? values.borderRadius ?? value("0px");
+        const parts = [horizontal, input].map((part) => cssValue(part, view));
+        if (parts.some((part) => part === undefined)) return [];
+        const name = `border-${kebab(corner).slice(1)}-radius`;
+        return [`${name}: ${parts[1] === "auto" ? parts[0] : parts.join(" ")}`];
       },
-      "border radius",
-    );
+    });
   }
   return out;
 }
@@ -200,56 +194,44 @@ function nineSliceCss(prefix: string, input: Json): string[] {
 function imageRows(): Record<string, CellRow> {
   const bordered = card({ borderWidth: "12px", borderStyle: "solid", borderColor: "#888888" });
   return {
-    borderImage: row(
-      {
-        value: nineSlice(gradient(45, "#ff0000", "#0000ff"), 10, "stretch"),
-        contrast: nineSlice(gradient(0, "#00aa00", "#ffcc00"), 4, "repeat"),
-        scene: bordered,
-        css: (input) => nineSliceCss("border-image", input),
+    borderImage: row({
+      value: nineSlice(gradient(45, "#ff0000", "#0000ff"), 10, "stretch"),
+      contrast: nineSlice(gradient(0, "#00aa00", "#ffcc00"), 4, "repeat"),
+      scene: bordered,
+      css: (input) => nineSliceCss("border-image", input),
+    }),
+    maskBorder: row({
+      // Filled: an unfilled mask hides the middle, and with it a whole parent of the inherit cell.
+      value: { ...nineSlice(gradient(90, "#000000", "#00000000"), 10, "stretch"), fill: true },
+      contrast: nineSlice(gradient(0, "#000000", "#00000020"), 4, "repeat"),
+      scene: bordered,
+      css: (input) => nineSliceCss("-webkit-mask-box-image", input),
+    }),
+    reflection: row({
+      value: { kind: "reflection", direction: "below", offset: px(4) },
+      contrast: { kind: "reflection", direction: "right", offset: px(2) },
+      scene: () =>
+        stage([target(div({ width: "60px", height: "40px", background: "#ff8000" }, "Ag"))]),
+      css: (input, view) =>
+        input.kind === "reflection"
+          ? [
+              `-webkit-box-reflect: ${input.direction} ${scalarCss({ kind: "length", ...input.offset }, view)}`,
+            ]
+          : input.kind === "keyword"
+            ? // Chrome's `-webkit-box-reflect` does not parse `none`, its initial value.
+              [`-webkit-box-reflect: ${input.value === "none" ? "initial" : input.value}`]
+            : [],
+    }),
+    boxShape: row({
+      value: insetShape(16),
+      contrast: insetShape(4),
+      scene: card({ borderWidth: "6px", borderStyle: "solid", borderColor: "#0000aa" }),
+      css: (input: Json, view: View) => {
+        if (input.kind === "keyword") return [`border-shape: ${input.value}`];
+        const shape = clipShapeCss(input, view);
+        return shape ? [`border-shape: ${shape}`] : [];
       },
-      "border-image",
-    ),
-    maskBorder: row(
-      {
-        // Filled: an unfilled mask hides the middle, and with it a whole parent of the inherit cell.
-        value: { ...nineSlice(gradient(90, "#000000", "#00000000"), 10, "stretch"), fill: true },
-        contrast: nineSlice(gradient(0, "#000000", "#00000020"), 4, "repeat"),
-        scene: bordered,
-        css: (input) => nineSliceCss("-webkit-mask-box-image", input),
-      },
-      "-webkit-mask-box-image",
-    ),
-    reflection: row(
-      {
-        value: { kind: "reflection", direction: "below", offset: px(4) },
-        contrast: { kind: "reflection", direction: "right", offset: px(2) },
-        scene: () =>
-          stage([target(div({ width: "60px", height: "40px", background: "#ff8000" }, "Ag"))]),
-        css: (input, view) =>
-          input.kind === "reflection"
-            ? [
-                `-webkit-box-reflect: ${input.direction} ${scalarCss({ kind: "length", ...input.offset }, view)}`,
-              ]
-            : input.kind === "keyword"
-              ? // Chrome's `-webkit-box-reflect` does not parse `none`, its initial value.
-                [`-webkit-box-reflect: ${input.value === "none" ? "initial" : input.value}`]
-              : [],
-      },
-      "-webkit-box-reflect",
-    ),
-    boxShape: row(
-      {
-        value: insetShape(16),
-        contrast: insetShape(4),
-        scene: card({ borderWidth: "6px", borderStyle: "solid", borderColor: "#0000aa" }),
-        css: (input: Json, view: View) => {
-          if (input.kind === "keyword") return [`border-shape: ${input.value}`];
-          const shape = clipShapeCss(input, view);
-          return shape ? [`border-shape: ${shape}`] : [];
-        },
-      },
-      "border-shape",
-    ),
+    }),
   };
 }
 
@@ -365,25 +347,19 @@ function clipRows(): Record<string, CellRow> {
       ),
     ]);
   return {
-    overflowClipMargin: row(
-      {
-        value: "10px",
-        contrast: "2px",
-        ...SMALL_LENGTHS,
-        scene: clipped({}),
-        css: (_input, view, values) => clipMarginCss(values, view),
-      },
-      "overflow-clip-margin",
-    ),
-    overflowClipBox: row(
-      {
-        value: "content-box",
-        contrast: "border-box",
-        scene: clipped({ overflowClipMargin: "4px" }),
-        css: (_input, view, values) => clipMarginCss(values, view),
-      },
-      "overflow-clip-margin",
-    ),
+    overflowClipMargin: row({
+      value: "10px",
+      contrast: "2px",
+      ...SMALL_LENGTHS,
+      scene: clipped({}),
+      css: (_input, view, values) => clipMarginCss(values, view),
+    }),
+    overflowClipBox: row({
+      value: "content-box",
+      contrast: "border-box",
+      scene: clipped({ overflowClipMargin: "4px" }),
+      css: (_input, view, values) => clipMarginCss(values, view),
+    }),
   };
 }
 
