@@ -29,7 +29,7 @@ impl Parser {
         {
             return false;
         }
-        for entry in self.stack.iter().rev() {
+        for entry in self.stack.iter().skip(self.fragment_depth).rev() {
             let open = entry.tag.as_str();
             if closes(tag, open) {
                 return false;

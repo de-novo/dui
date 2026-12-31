@@ -43,7 +43,7 @@ pub(super) struct Parser {
     comments: Vec<HtmlComment>,
     doctype: Option<[String; 3]>,
     pub(super) stack: Vec<StackEntry>,
-    /// Synthetic fragment ancestors select the insertion mode but cannot be implicitly ended.
+    /// Depth of the synthetic fragment ancestors, excluded from end-tag searches.
     pub(super) fragment_depth: usize,
     recovery: HtmlRecovery,
     pub(super) pending_ignored_end: Option<usize>,

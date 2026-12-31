@@ -2471,15 +2471,20 @@ fn markup_is_read_as_the_element_around_a_range_says() {
 }
 #[test]
 fn fragment_context_is_not_an_open_ancestor() {
-    start("<p>start</p><ul><li>item</li></ul>");
     let mut results = Vec::new();
     let mut wanted = Vec::new();
     for (tag, input, expected) in [
+        ("p", "a</p>b", "a<p></p>b"),
+        ("li", "a</li>b", "ab"),
+        ("div", "a</div>b", "ab"),
+        ("p", "a<p>x</p>b", "a<p>x</p>b"),
+        ("div", "a<div>x</div>b", "a<div>x</div>b"),
         ("p", "a<div>x</div>b", "a<div>x</div>b"),
         ("li", "a<li>x</li>b", "a<li>x</li>b"),
         ("p", "a<p>x<div>y</div>b", "a<p>x</p><div>y</div>b"),
         ("li", "a<li>x<li>y</li>b", "a<li>x</li><li>y</li>b"),
     ] {
+        start("<p>start</p><ul><li>item</li></ul><div>block</div>");
         let element = query(tag);
         for node in [Value::Object(element), get(element, "firstChild")] {
             let range = range_of((&node, 0.0), (&node, 0.0));

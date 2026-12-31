@@ -830,6 +830,19 @@ fn a_fragment_follows_the_element_that_it_stands_in() {
     assert_eq!(tags("<tr><td>1", "table"), ["tbody"]);
 }
 
+#[test]
+fn end_tags_cannot_close_the_fragment_context() {
+    for (tag, markup, expected) in [
+        ("li", "a</li>b", "<li'ab'>"),
+        ("div", "a</div>b", "<div'ab'>"),
+        ("p", "a</p>b", "<p'a'<p>'b'>"),
+    ] {
+        let (doc, at) = parse_fragment(markup, tag);
+        assert!(doc.parse_errors);
+        assert_eq!(tree(&doc, at), expected);
+    }
+}
+
 /// The tree in short: each element with its name, and each text in quotes.
 fn tree(doc: &HtmlDocument, at: usize) -> String {
     let node = &doc.nodes[at];
