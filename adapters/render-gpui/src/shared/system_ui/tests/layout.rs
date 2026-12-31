@@ -258,7 +258,19 @@ fn status_uses_the_local_face_for_both_ink_and_spacing_or_keeps_the_host_path() 
         // The /status heading and the catalog's measured control. Use a distinct,
         // pinned face as the server reply so this also runs without Linux fonts.
         let stack = "system-ui, -apple-system, sans-serif";
-        let input = model(stack, json!([button("System status"), button("Retry")]));
+        let mut heading = button("System status");
+        heading["tag"] = json!("h1");
+        heading["style"] = json!([
+            keyword("display", "inline-block"),
+            length("width", 320),
+            declaration(
+                "fontSize",
+                json!({"kind":"length","unit":"rem","value":1.25})
+            ),
+            declaration("fontWeight", json!({"kind":"number","value":600})),
+            declaration("lineHeight", json!({"kind":"number","value":1.4}))
+        ]);
+        let input = model(stack, json!([heading, button("Retry")]));
         let before =
             Card::lay_out(&input, &RenderEnv::default(), None, system.clone()).expect("fallback");
         let retry = &before.layout.tree.root.children[1].text_lines[0];
@@ -267,7 +279,17 @@ fn status_uses_the_local_face_for_both_ink_and_spacing_or_keeps_the_host_path() 
         assert_eq!(fallback.width, px(38.46875));
 
         let bytes = include_bytes!("../../../../fonts/RobotoMono.ttf");
-        crate::page_fonts::provide_font_file("local-status.ttf".into(), bytes.as_slice().into());
+        let mut doc = dui_core::source_model::share_styles(input);
+        let declaration = doc["sharedStyles"]["declarations"]
+            .as_array()
+            .expect("declarations")
+            .iter()
+            .position(|d| d["property"] == "fontFamily")
+            .expect("family");
+        let index = json!({"slots":[{"declaration":declaration,"faces":[{"slot":0,"weight":400,"italic":false},{"slot":0,"weight":600,"italic":false}]}]});
+        let mut owner = crate::page_fonts::local::LocalFaces::default();
+        owner.bind(&mut doc, &index, &[bytes.as_slice().into()]);
+        let input = dui_core::source_model::unshare_styles(doc).expect("model");
         let card =
             Card::lay_out(&input, &RenderEnv::default(), None, system.clone()).expect("local face");
         for (label, text) in card
@@ -280,7 +302,7 @@ fn status_uses_the_local_face_for_both_ink_and_spacing_or_keeps_the_host_path() 
         {
             let line = &label.text_lines[0];
             let (runs, drawn, reason) = shape(&system, text, (&line.style, 1.0), true, None);
-            let measured = web_line::shape(&system, text, 16.0, &runs);
+            let measured = web_line::shape(&system, text, line.style.font.size as f32, &runs);
             assert_eq!(reason, Substitution::None);
             assert_ne!(drawn.font_id_for_index(0), fallback.font_id_for_index(0));
             assert_eq!(line.width, f64::from(f32::from(measured.width)));

@@ -56,6 +56,7 @@ pub struct Card {
     /// The links of the model that `component` is from.
     pub(super) links: Rc<ModelLinks>,
     /// Where `metadata` and `component` come from again once they are given up.
+    pub(super) local_faces: crate::page_fonts::local::LocalFaces,
     pub(super) kept: Option<Rc<KeptModel>>,
     pub(super) slot_ids: BTreeSet<String>,
     pub(super) slot_names: BTreeMap<String, String>,
@@ -119,6 +120,7 @@ impl Card {
             variants: BTreeMap::new(),
             component: Rc::new(Value::Null),
             links: Rc::default(),
+            local_faces: Default::default(),
             kept: None,
             slot_ids: BTreeSet::new(),
             slot_names: BTreeMap::new(),
@@ -147,6 +149,7 @@ impl Card {
         self.component = executed.component;
         self.links = executed.links;
         self.metadata = executed.metadata;
+        self.local_faces = executed.local_faces;
         self.kept = executed.kept;
         self.images = executed.images;
         self.item_schemas = executed.item_schemas;

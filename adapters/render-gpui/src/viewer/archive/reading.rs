@@ -86,6 +86,25 @@ impl Archive {
         Ok((screens, document))
     }
 
+    /// Resolve local face handles only in the transient copy used by this picture.
+    pub fn read_with_fonts(
+        text: &str,
+        index: &Value,
+        files: &[std::sync::Arc<[u8]>],
+    ) -> Result<Self, String> {
+        if files.is_empty() {
+            return Self::read(text);
+        }
+        let mut document: Value = serde_json::from_str(text).map_err(|e| e.to_string())?;
+        let mut local = crate::page_fonts::local::LocalFaces::default();
+        local.bind(&mut document, index, files);
+        let mut archive = Self::read(&document.to_string())?;
+        for card in &mut archive.cards {
+            card.local_faces = local.clone();
+        }
+        Ok(archive)
+    }
+
     pub fn read(text: &str) -> Result<Self, String> {
         let (mut model, mut shared) = Self::validated(text)?;
         let (edges, present_edges) = screen_links(&model);
@@ -255,6 +274,7 @@ impl Document {
                 Some(value) => Rc::clone(value),
                 None => Rc::new(serde_json::to_value(component).map_err(|e| e.to_string())?),
             },
+            local_faces: Default::default(),
             kept: self.kept.clone(),
             slot_ids: slots.iter().map(|s| s.id.clone()).collect(),
             slot_names: slots

@@ -22,8 +22,31 @@ impl LiveSource for PageServer {
         download(&url.href()).await
     }
 
-    async fn picture(&self, query: &LiveQuery, model: &str) -> Result<Archive, String> {
-        let mut archive = Archive::read(model)?;
+    async fn picture(
+        &self,
+        query: &LiveQuery,
+        number: u64,
+        model: &str,
+    ) -> Result<Archive, String> {
+        let path = format!("/api/live/fonts?number={number}&slot=");
+        let index: serde_json::Value =
+            serde_json::from_str(&self.text(&format!("{path}index")).await?)
+                .map_err(|e| e.to_string())?;
+        let mut files = Vec::new();
+        let mut total = 0;
+        let count = index["files"]
+            .as_u64()
+            .filter(|n| *n <= 16)
+            .ok_or("Invalid local font count")?;
+        for slot in 0..count {
+            let file = crate::font_file(&format!("{path}{slot}")).await?;
+            total += file.len();
+            if file.len() > 8 * 1024 * 1024 || total > 24 * 1024 * 1024 {
+                return Err("Local font limit exceeded".into());
+            }
+            files.push(file.into());
+        }
+        let mut archive = Archive::read_with_fonts(model, &index, &files)?;
         let base = resolve_member_url(&self.0, &query.entry.archive)?;
         archive
             .load_images(async |name, limit| archive_image(&base, name, limit).await)

@@ -98,6 +98,7 @@ pub trait LiveSource: 'static {
     fn picture(
         &self,
         query: &LiveQuery,
+        number: u64,
         model: &str,
     ) -> impl Future<Output = Result<Self::Picture, String>>;
 
@@ -523,7 +524,7 @@ async fn load<S: LiveSource>(
         .text(&format!("/api/live/model?number={number}"))
         .await?;
     let fetched = S::now_ms();
-    let picture = source.picture(query, &text).await;
+    let picture = source.picture(query, number, &text).await;
     times["viewport"] = json!(query.viewport);
     times["heardAtMs"] = json!(started);
     times["fetchMs"] = json!(fetched - started);
@@ -685,7 +686,7 @@ mod tests {
                 Ok(path.to_owned())
             }
 
-            async fn picture(&self, _: &LiveQuery, model: &str) -> Result<String, String> {
+            async fn picture(&self, _: &LiveQuery, _: u64, model: &str) -> Result<String, String> {
                 Ok(model.to_owned())
             }
 

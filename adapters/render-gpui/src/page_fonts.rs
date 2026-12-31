@@ -7,6 +7,7 @@
 
 mod aliases;
 mod hidden;
+pub(crate) mod local;
 pub(crate) mod mono;
 mod palettes;
 mod plan;

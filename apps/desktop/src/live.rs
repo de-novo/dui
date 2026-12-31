@@ -74,7 +74,7 @@ impl LiveSource for Desk {
         String::from_utf8(self.bytes(path.to_owned()).await?).map_err(|error| error.to_string())
     }
 
-    async fn picture(&self, query: &LiveQuery, model: &str) -> Result<RunModel, String> {
+    async fn picture(&self, query: &LiveQuery, _: u64, model: &str) -> Result<RunModel, String> {
         // The map viewer knows which files a model names; the card reads them from the folder.
         let (screens, document) = Archive::read_live_document(model, async |name, limit| {
             self.file(&query.entry.archive, name, limit).await
