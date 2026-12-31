@@ -734,6 +734,8 @@ JSON Schema는 모양, enum, 패턴, 필수 필드를 검사한다. Rust 리더(
 
 ## 11. 모델 그리기
 
+**플로트 모양.** 줄은 `wrapShape` 주위에 `wrapShapeMargin`만큼 간격을 두고 배치된다. 이미지나 그라디언트에서는 알파 값이 `wrapShapeImageThreshold`를 넘는 픽셀로 모양을 정한다. 플로트된 `img`는 콘텐츠 영역이 확정되고 이미지가 원래 크기일 때만 처리한다. 모양을 확정할 수 없으면 레이아웃은 이유를 알리고 여백 상자를 사용한다.
+
 **MathML 수식.** 공용 레이아웃은 `mathStyle`, `mathDepth`, `mathShift`를 읽어 분수와 첨자의 크기와 위치를 정한다. 모델은 수식 트리를 유지한다. Chrome과 다른 비교 결과는 [지원 표](support-matrix.md)에 계속 표시한다.
 
 렌더러는 `dui-core`의 `SourceModel`을 읽는다. `dui-core`는 I/O가 없고 `wasm32-unknown-unknown`으로 빌드되므로 데스크톱 뷰어와 웹 캔버스가 리더 하나를 함께 쓴다. 모든 속성은 flexbox 엔진에 매핑된다. 참조 대상인 [GPUI](roadmap.md#default-pipeline)는 아래와 같이 매핑한다. 이렇게 그린 카드에는 근사 표시가 붙는다.

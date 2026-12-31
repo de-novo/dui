@@ -690,6 +690,8 @@ JSON Schema 检查形状、枚举、模式和必填字段。Rust 读取器（`So
 
 ## 10. 绘制模型
 
+**浮动形状。** 文本行沿 `wrapShape` 排列，并留出 `wrapShapeMargin` 指定的间距。对于图像或渐变，只有透明通道值超过 `wrapShapeImageThreshold` 的像素才计入形状。浮动的 `img` 需要确定的内容区域和未经缩放的图像。如果无法确定形状，布局会报告原因并使用外边距框。
+
 **MathML 公式。** 共享布局读取 `mathStyle`、`mathDepth` 和 `mathShift`，确定分数和上下标的大小与位置。模型保留公式树。与 Chrome 仍有差异的比较结果继续列在[支持矩阵](support-matrix.md)中。
 
 渲染器读取 `dui-core` 中的 `SourceModel`。`dui-core` 没有 I/O，并且可以构建为 `wasm32-unknown-unknown`，因此桌面查看器和网页画布共用同一个读取器。所有属性都映射到 flexbox 引擎。参考目标 [GPUI](roadmap.md#default-pipeline) 的映射如下。以这种方式绘制的卡片标注为近似。

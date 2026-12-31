@@ -5,8 +5,10 @@ mod motion;
 mod node;
 mod placeholder;
 mod rows;
-pub fn formula_pictures() -> crate::Result<serde_json::Value> {
-    rows::formula_pictures()
+pub fn scene_pictures() -> crate::Result<serde_json::Value> {
+    let mut pictures = rows::formula_pictures()?;
+    rows::add_wrap_pictures(&mut pictures["files"])?;
+    Ok(pictures)
 }
 mod scroll;
 use crate::{
@@ -381,25 +383,31 @@ fn mixed_rows_match_the_original_generator() -> Result<()> {
         .collect();
     assert_eq!(cells.len(), rows.len());
     let request = plan(&mut derived, &cells, &drawn);
-    // The current TypeScript generator has no formula rows.
+    // The current TypeScript generator has no formula or float shape rows.
     // Compare those directly with the committed models and capture specs.
     let mut original = request.clone();
-    let formulas = read_json(&adapter_root().join("fixtures/cell-sets/style.math.json"))?;
+    let mut restored = read_json(&adapter_root().join("fixtures/cell-sets/style.math.json"))?;
+    let wraps = read_json(&adapter_root().join("fixtures/cell-sets/style.wrap.json"))?;
+    for (id, entry) in wraps["cells"].as_object().ok_or("wrap cells")? {
+        if id.starts_with("style.wrapShape") {
+            restored["cells"][id] = entry.clone();
+        }
+    }
     original["cells"]
         .as_array_mut()
         .ok_or("missing cells")?
         .retain(|cell| {
-            formulas["cells"]
+            restored["cells"]
                 .get(cell["id"].as_str().expect("cell ID"))
                 .is_none()
         });
     let mut old = typescript(&original)?;
     let mut lines = BufReader::new(old.stdout.take().ok_or("missing generator output")?).lines();
     let mut count = 0;
-    let mut formula_count = 0;
+    let mut restored_count = 0;
     draw(&request, |actual| {
         let id = actual["cell"].as_str().ok_or("missing cell ID")?;
-        if let Some(expected) = formulas["cells"].get(id) {
+        if let Some(expected) = restored["cells"].get(id) {
             for field in ["model", "spec"] {
                 assert_eq!(
                     serde_json::to_vec(&actual[field])?,
@@ -407,7 +415,7 @@ fn mixed_rows_match_the_original_generator() -> Result<()> {
                     "{id} {field}"
                 );
             }
-            formula_count += 1;
+            restored_count += 1;
             return Ok(());
         }
         let expected: Value = serde_json::from_str(&lines.next().ok_or("missing original row")??)?;
@@ -417,8 +425,8 @@ fn mixed_rows_match_the_original_generator() -> Result<()> {
     })?;
     assert!(lines.next().is_none());
     assert!(old.wait()?.success());
-    assert_eq!(formula_count, 15);
-    assert_eq!(count + formula_count, drawn.len());
-    eprintln!("{count} identical generator rows and {formula_count} saved formula rows");
+    assert_eq!(restored_count, 15 + 57);
+    assert_eq!(count + restored_count, drawn.len());
+    eprintln!("{count} identical generator rows and {restored_count} saved Rust rows");
     Ok(())
 }

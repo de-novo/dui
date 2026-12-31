@@ -28,11 +28,16 @@ static EDGES: LazyLock<Value> =
     LazyLock::new(|| serde_json::from_str(include_str!("edges.json")).expect("edge row inputs"));
 #[path = "math.rs"]
 mod math;
+#[path = "wrap.rs"]
+mod wrap;
+static WRAP: LazyLock<Value> = LazyLock::new(wrap::table);
 static MATH: LazyLock<Value> = LazyLock::new(math::table);
 fn table(p: &str) -> Option<&'static Value> {
-    [&*BOXES, &*MOTION, &*DEPTH, &*VECTOR, &*EDGES, &*MATH]
-        .into_iter()
-        .find(|table| table["rows"].get(p).is_some())
+    [
+        &*BOXES, &*MOTION, &*DEPTH, &*VECTOR, &*EDGES, &*MATH, &*WRAP,
+    ]
+    .into_iter()
+    .find(|table| table["rows"].get(p).is_some())
 }
 
 const TOKEN: &str = "src/Fixture.tsx#cellToken";
@@ -44,6 +49,9 @@ fn word(v: &Value) -> &str {
 }
 
 fn amount(p: &str, row: &Value, u: &str) -> f64 {
+    if p == "wrapShapeMargin" && u == "percent" {
+        return 4.;
+    }
     if EDGES["rows"].get(p).is_some() {
         let target = row["sample"]["value"].as_f64().expect("cutout length");
         if p == "edgeCutoutCenter" && (u.contains('v') || u.starts_with("cq")) {
@@ -115,6 +123,7 @@ fn pair(p: &str, row: &Value, input: &Value) -> Result<(Value, Value)> {
         kind => {
             let test = match kind {
                 "keyword" => json!(keyword(word(&input["keyword"]))),
+                "image" => values::image(word(&input["form"]))?,
                 "clipShape" => values::clip_shape(word(&input["shape"]))?,
                 _ => return Err(format!("unsupported {p} input {input}").into()),
             };
@@ -230,7 +239,9 @@ impl Scene<'_> {
         }
         let mut declarations = vec![];
         for (p, v) in pairs {
-            if EDGES["rows"].get(p).is_some() {
+            if let Some(name) = WRAP["rows"][p]["css"].as_str() {
+                declarations.push(format!("{name}: {}", wrap::value(v)?));
+            } else if EDGES["rows"].get(p).is_some() {
                 if p == "edgeCutoutEdge" {
                     edges::write(&values, &mut declarations)?;
                 }
@@ -511,4 +522,45 @@ pub(super) fn formula_pictures() -> Result<Value> {
         files[file] = json!(serde_json::to_string(&picture)?);
     }
     Ok(json!({"ok":true,"files":files}))
+}
+
+/// The same paragraph wraps beside each shape. Keep the unscaled image alpha
+/// in the input so the layout pass can sample it without loading a resource.
+pub(super) fn add_wrap_pictures(files: &mut Value) -> Result<()> {
+    let shapes: serde_json::Map<String, Value> =
+        serde_json::from_str(include_str!("wrap-pictures.json"))?;
+    for (name, shape) in shapes {
+        let mut style = json!({
+            "float":keyword("left"),"width":px(90.),"height":px(90.),"background":color("#c0d0ff")
+        });
+        for (property, value) in shape.as_object().ok_or("wrap properties")? {
+            style[property] = value.clone();
+        }
+        let root = json!({
+            "style":{"width":px(240.),"height":px(160.),"background":color("#ffffff"),"fontSize":px(20.),"color":color("#111111"),"position":keyword("relative")},
+            "children":[{"style":{"width":px(220.),"fontSize":px(16.)},"children":[
+                {"style":style},
+                {"tag":"p","style":{"marginTop":px(0.)},"text":(["aa";40].join(" "))}
+            ]}]
+        });
+        let picture = model(build(&root, "root", None));
+        files[format!("{name}.json")] = json!(serde_json::to_string(&picture)?);
+    }
+    Ok(())
+}
+
+#[test]
+fn wrap_pictures_match_the_saved_float_models() -> Result<()> {
+    let expected =
+        crate::read_json(&crate::adapter_root().join("fixtures/pictures/style.wrap.json"))?;
+    let mut files = json!({});
+    add_wrap_pictures(&mut files)?;
+    let pictures = files.as_object().ok_or("wrap pictures")?;
+    assert_eq!(pictures.len(), 16);
+    for (file, source) in pictures {
+        let name = file.strip_suffix(".json").ok_or("wrap picture file")?;
+        let actual: Value = serde_json::from_str(source.as_str().ok_or("wrap picture")?)?;
+        assert_eq!(actual, expected["models"][name], "{name}");
+    }
+    Ok(())
 }
