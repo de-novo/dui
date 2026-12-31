@@ -71,7 +71,7 @@ mod tests {
         let props = props.collect::<serde_json::Map<_, _>>();
         let keyword = |(name, value): (&String, &Value)| {
             json!({"property": name, "value": {"kind": "keyword", "value": value},
-                "from": {"syntax": "inlineStyle", "text": "", "location": place()}})
+                "from": {"syntax": "inline", "text": "", "location": place()}})
         };
         let style = style.as_object().expect("style").iter().map(keyword);
         json!({"kind": "element", "id": id, "tag": tag, "location": place(), "props": props,

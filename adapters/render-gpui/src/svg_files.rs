@@ -644,9 +644,12 @@ fn copies(
         let mut part = String::new();
         match serialize_svg_node(element, &mut part, 1, env, false, color, walk, scope) {
             Ok(()) => out.push_str(&part),
-            Err(error) => walk
-                .dropped
-                .push(format!("an element of another drawing: {error}")),
+            // The drawing uses it, so its absence is seen.
+            Err(error) => {
+                let dropped = format!("an element of another drawing: {error}");
+                walk.dropped_in_sight.push(dropped.clone());
+                walk.dropped.push(dropped);
+            }
         }
     }
     out.push_str("</defs>");
@@ -676,9 +679,7 @@ fn serialize_children(
             Ok(()) => out.push_str(&part),
             // Leaving the element out changes nothing else in the drawing.
             Err(error) if inline_svg::may_drop(scope, child) => {
-                let name = child["tag"].as_str().unwrap_or("text");
-                walk.dropped.push(format!("{name}: {error}"));
-                inline_svg::ids_in(child, &mut walk.dropped_ids);
+                inline_svg::drop_child(child, &error, scope, walk);
             }
             Err(error) => return Err(error),
         }
@@ -737,6 +738,7 @@ pub(crate) fn serialize_svg_with(
 ) -> Result<(), String> {
     let scope = inline_svg::SvgScope {
         droppable: true,
+        defined: false,
         viewport: None,
         nested: false,
         anchor: Default::default(),
@@ -750,6 +752,7 @@ pub(crate) fn serialize_svg_with(
         out.clear();
         walk.issues.clear();
         walk.dropped.clear();
+        walk.dropped_in_sight.clear();
         walk.dropped_ids.clear();
         walk.trims.clear();
         walk.instances.restart();
@@ -761,6 +764,7 @@ pub(crate) fn serialize_svg_with(
     // The second pass finds every issue of the first one again.
     walk.issues.clear();
     walk.dropped.clear();
+    walk.dropped_in_sight.clear();
     walk.dropped_ids.clear();
     inline_svg::measure(out, walk);
     let measured = std::mem::take(&mut walk.issues);

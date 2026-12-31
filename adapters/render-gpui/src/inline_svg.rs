@@ -28,6 +28,8 @@ pub(crate) type RootText = Vec<(&'static str, String)>;
 pub(crate) struct SvgWalk {
     /// Elements left out of the drawing, with the reason.
     pub dropped: Vec<String>,
+    /// Those of them that would have been seen: not definitions that the drawing does not use.
+    pub dropped_in_sight: Vec<String>,
     /// The ids of these elements and of what is in them.
     pub dropped_ids: Vec<String>,
     /// Local filters whose unresolved paint would change or hide the source.
@@ -89,6 +91,8 @@ pub(crate) struct SvgScope {
     /// resource (clip path, mask, marker, pattern, filter, gradient, symbol), a `switch` or
     /// text, the element shapes what other elements draw, so it is never left out.
     pub droppable: bool,
+    /// Whether the element is in `defs`, where nothing is seen by itself.
+    pub defined: bool,
     /// The user-space size of the nearest viewport.
     pub viewport: Option<(f64, f64)>,
     /// Whether the element is inside the outermost drawing rather than that drawing.
@@ -141,6 +145,7 @@ impl SvgScope {
         };
         SvgScope {
             droppable,
+            defined: self.defined || tag == "defs",
             viewport,
             nested: true,
             anchor: self.anchor,
@@ -246,7 +251,7 @@ fn paints_a_box(node: &Value) -> bool {
 }
 
 /// Adds the ids of `node` and of what is in it, by which another element could name them.
-pub(crate) fn ids_in(node: &Value, ids: &mut Vec<String>) {
+fn ids_in(node: &Value, ids: &mut Vec<String>) {
     if let Some(id) = crate::literal_prop(node, "id").and_then(|id| Some(id.as_str()?.to_owned())) {
         ids.push(id);
     }
@@ -293,11 +298,11 @@ pub(crate) fn missing(node: &Value, env: &crate::RenderEnv) -> Option<(String, b
         crate::svg_files::serialize_svg_node(node, &mut out, 0, env, false, None, &mut walk, scope);
     match read {
         Err(reason) => Some((reason, true)),
-        Ok(()) if walk.dropped.is_empty() => None,
+        Ok(()) if walk.dropped_in_sight.is_empty() => None,
         Ok(()) => {
-            walk.dropped.sort();
-            walk.dropped.dedup();
-            Some((walk.dropped.join("; "), false))
+            walk.dropped_in_sight.sort();
+            walk.dropped_in_sight.dedup();
+            Some((walk.dropped_in_sight.join("; "), false))
         }
     }
 }
@@ -467,15 +472,33 @@ pub(crate) fn instance_group(
     group
 }
 
-/// Whether `tag` is a resource whose typed `display` is `none`. Markers are drawn even then.
-pub(crate) fn hidden_resource(tag: &str, declarations: &[&Value]) -> bool {
+/// Whether `tag` is one of the elements that only show something where another one uses them.
+/// Markers are drawn even with `display: none`, so they are not among these.
+fn is_resource(tag: &str) -> bool {
     matches!(
         tag,
         "clipPath" | "mask" | "linearGradient" | "radialGradient" | "pattern" | "filter" | "symbol"
-    ) && matches!(
-        last(declarations, "display").and_then(typed),
-        Some(sm::StyleValue::Keyword { value }) if value == "none"
     )
+}
+
+/// Notes that `child` is left out for the reason `error`.
+pub(crate) fn drop_child(child: &Value, error: &str, scope: SvgScope, walk: &mut SvgWalk) {
+    let tag = child["tag"].as_str().unwrap_or("text");
+    let dropped = format!("{tag}: {error}");
+    if !scope.defined && !is_resource(tag) && tag != "marker" {
+        walk.dropped_in_sight.push(dropped.clone());
+    }
+    walk.dropped.push(dropped);
+    ids_in(child, &mut walk.dropped_ids);
+}
+
+/// Whether `tag` is a resource whose typed `display` is `none`.
+pub(crate) fn hidden_resource(tag: &str, declarations: &[&Value]) -> bool {
+    is_resource(tag)
+        && matches!(
+            last(declarations, "display").and_then(typed),
+            Some(sm::StyleValue::Keyword { value }) if value == "none"
+        )
 }
 
 /// The `overflow` attribute of a viewport from the typed CSS overflow on both axes. The
@@ -1091,16 +1114,22 @@ mod tests {
         let found = issues(&node);
         assert_eq!(found.len(), 1, "{found:?}");
         assert!(found[0].contains("foreignObject"), "{found:?}");
-        // Inside a clip path the element shapes another drawing, so nothing is drawn.
-        let clipped = drawing(vec![el(
-            "clipPath",
-            json!({"id":"c"}),
-            json!({}),
-            vec![el("foreignObject", json!({}), json!({}), vec![words()])],
-        )]);
+        // A clip path that lacks the element is left out. Then nothing may need it.
+        let clipped = |clip: &str| {
+            let part = el("foreignObject", json!({}), json!({}), vec![words()]);
+            let mut shape = rect(8.0, 8.0);
+            shape["props"]["clip-path"] = json!({"kind":"literal","value":clip});
+            drawing(vec![
+                el("clipPath", json!({"id":"c"}), json!({}), vec![part]),
+                shape,
+            ])
+        };
         assert!(
-            crate::serialized_inline_svg(&clipped, None, &crate::RenderEnv::default()).is_err()
+            crate::serialized_inline_svg(&clipped("url(#c)"), None, &crate::RenderEnv::default())
+                .is_err()
         );
+        assert_eq!(issues(&clipped("none")).len(), 1);
+        assert_eq!(super::missing(&clipped("none"), &page(true)), None);
         // An element that another one needs is not left out either.
         let part = |id: &str| {
             el(
