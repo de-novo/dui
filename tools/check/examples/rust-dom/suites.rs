@@ -93,31 +93,61 @@ fn result(line: &str) -> Option<(&str, &str)> {
     Some((name.strip_suffix(" - should panic").unwrap_or(name), result))
 }
 
+/// Only an unfiltered, completed libtest run can repair a split row.
+fn complete_summary(summary: &str, passed: usize, failed: usize, ignored: usize) -> bool {
+    let outcome = if failed == 0 { "ok" } else { "FAILED" };
+    let counts = format!(
+        "{outcome}. {passed} passed; {failed} failed; {ignored} ignored; 0 measured; 0 filtered out; finished in "
+    );
+    let Some((seconds, fraction)) = summary
+        .strip_prefix(&counts)
+        .and_then(|time| time.strip_suffix('s'))
+        .and_then(|time| time.split_once('.'))
+    else {
+        return false;
+    };
+    [seconds, fraction]
+        .iter()
+        .all(|part| !part.is_empty() && part.bytes().all(|b| b.is_ascii_digit()))
+}
+
 /// Cargo and the worker share a log. Diagnostics can split a result before its
 /// status. Use only the named lists of a completed --show-output suite, and
 /// only when they agree with the other result lines and the harness counts.
 /// Key by line number so repeated names cannot cross suite boundaries.
 fn split_results(log: &str) -> BTreeMap<usize, bool> {
     let mut recovered = BTreeMap::new();
+    let mut seen = BTreeMap::new();
+    let mut current = String::new();
+    let mut running = None;
     let mut rows = BTreeMap::new();
     let mut listed = BTreeMap::new();
     let mut ignored = 0;
     let mut section = None;
     let mut valid = false;
     for (index, line) in log.lines().enumerate() {
-        if suite(line).is_some() {
+        if let Some(name) = suite(line) {
+            current = name;
+            running = None;
             ignored = 0;
             rows.clear();
             listed.clear();
             section = None;
             valid = true;
+        } else if let Some(count) = line.strip_prefix("running ") {
+            if running.is_some() || !rows.is_empty() || ignored != 0 {
+                valid = false;
+            }
+            running = count
+                .strip_suffix(" tests")
+                .or_else(|| count.strip_suffix(" test"))
+                .and_then(|n| n.parse::<usize>().ok());
         } else if let Some(summary) = line.strip_prefix("test result: ") {
             let passed = listed.values().filter(|&&ok| ok).count();
             let failed = listed.len() - passed;
-            let outcome = if failed == 0 { "ok" } else { "FAILED" };
-            let counts = format!("{outcome}. {passed} passed; {failed} failed; {ignored} ignored;");
             if valid
-                && summary.starts_with(&counts)
+                && running == Some(listed.len() + ignored)
+                && complete_summary(summary, passed, failed, ignored)
                 && rows.len() == listed.len()
                 && rows.iter().all(|(name, (_, status))| {
                     listed.get(name).is_some_and(|&ok| match *status {
@@ -135,10 +165,16 @@ fn split_results(log: &str) -> BTreeMap<usize, bool> {
             }
             valid = false;
         } else if let Some((name, status)) = result(line) {
+            // A repeated suite can arrive after the first summary. Withdraw
+            // any inferred status for a name that is no longer unique.
+            if let Some(previous) = seen.insert((current.clone(), name), index) {
+                recovered.remove(&previous);
+                valid = false;
+            }
             if status == "ignored" || status.starts_with("ignored,") {
                 ignored += 1;
-            } else if rows.insert(name, (index, status)).is_some() {
-                valid = false;
+            } else {
+                rows.insert(name, (index, status));
             }
         } else if matches!(line, "successes:" | "failures:") {
             section = Some(line == "successes:");
@@ -170,7 +206,12 @@ pub fn tests(log: &str) -> BTreeMap<(String, String), Test> {
             };
             if let Some(passed) = status {
                 let key = (suite.clone(), name.to_owned());
-                all.entry(key).or_default().passed = passed;
+                all.entry(key)
+                    .and_modify(|test| test.passed &= passed)
+                    .or_insert_with(|| Test {
+                        passed,
+                        ..Test::default()
+                    });
             }
         } else if let Some(name) = line
             .strip_prefix("---- ")
@@ -291,7 +332,7 @@ fn a_test_counts_when_it_starts_a_page_and_misses_no_api() {
 
 #[test]
 fn warnings_can_split_a_status_but_cannot_supply_one() {
-    let rows = "     Running tests/served.rs (target/b)\n\
+    let rows = "     Running tests/served.rs (target/b)\nrunning 3 tests\n\
         test one ... (node:1) ExperimentalWarning: VM Modules\n\
         (node:2) ExperimentalWarning: VM Modules\nok\n\
         test two ... TypeError: interrupted\n    at worker\nFAILED\ntest three ... ok\n\
@@ -309,6 +350,14 @@ fn warnings_can_split_a_status_but_cannot_supply_one() {
     assert!(missing(&found[&key("two")].output).contains("Window.foo"));
     for incomplete in [
         rows.to_owned(),
+        complete.replace("running 3 tests", "running 4 tests"),
+        complete.replace("running 3 tests\n", ""),
+        complete
+            .split_once(" 0 measured")
+            .expect("summary")
+            .0
+            .to_owned(),
+        complete.replace("0.01s", "0.01"),
         format!("{rows}     Running tests/other.rs (target/c)\nok\n{totals}"),
         complete.replace("2 passed", "3 passed"),
         complete.replace("0 ignored", "1 ignored"),
@@ -321,4 +370,29 @@ fn warnings_can_split_a_status_but_cannot_supply_one() {
             "{incomplete}"
         );
     }
+}
+
+#[test]
+fn a_split_status_cannot_replace_a_failure_or_an_ignored_test() {
+    let header = "     Running tests/a.rs (target/a)\nrunning 1 test\n";
+    let split = "test x ... warning\nok\nsuccesses:\n    x\n\n\
+        test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s\n";
+    let failed = "test x ... FAILED\nfailures:\n    x\n\n\
+        test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s\n";
+    let key = ("tests/a.rs".to_owned(), "x".to_owned());
+    for log in [
+        format!("{header}{failed}{header}{split}"),
+        format!("{header}{split}{header}{failed}"),
+        format!("{header}{failed}{header}test x ... ok\n"),
+    ] {
+        assert!(!tests(&log)[&key].passed);
+    }
+    let ignored = format!("{header}test x ... ignored\n{split}")
+        .replace("running 1 test", "running 2 tests")
+        .replace("0 ignored", "1 ignored");
+    assert!(!tests(&ignored).contains_key(&key));
+    let other = header.replace("tests/a.rs", "tests/b.rs");
+    let distinct = tests(&format!("{header}{split}{other}{failed}"));
+    assert!(distinct[&key].passed);
+    assert!(!distinct[&("tests/b.rs".to_owned(), "x".to_owned())].passed);
 }
