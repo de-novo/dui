@@ -48,7 +48,7 @@ fn document(root: &Path, url: &Url) -> Result<Vec<u8>> {
 }
 
 /// The project's own preview server and everything it started.
-struct Server(Child);
+pub(crate) struct Server(Child);
 
 impl Server {
     fn start(build: &Build, url: &Url) -> Result<Self> {
@@ -66,9 +66,18 @@ impl Server {
             .env_clear()
             .env("NODE_ENV", "production")
             .envs(env::var_os("PATH").map(|path| ("PATH", path)));
+        Self::spawn(&mut command)
+    }
+
+    /// Starts a server in a process group of its own. Dropping it ends the group.
+    pub(crate) fn spawn(command: &mut Command) -> Result<Self> {
         #[cfg(unix)]
-        std::os::unix::process::CommandExt::process_group(&mut command, 0);
+        std::os::unix::process::CommandExt::process_group(command, 0);
         Ok(Self(command.spawn()?))
+    }
+
+    pub(crate) fn has_exited(&mut self) -> Result<bool> {
+        Ok(self.0.try_wait()?.is_some())
     }
 }
 

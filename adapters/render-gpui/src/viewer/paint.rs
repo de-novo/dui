@@ -2,7 +2,7 @@
 
 use super::{
     Pos, Rect, Viewer,
-    archive::{Card, Drawing, Frame, NO_ROOM, REMOVED, WAITING},
+    archive::{Card, Drawing, Frame, NO_ROOM, REMOVED, UNREAD, WAITING},
     caption::{Beside, caption_text, cut},
     edge,
     links::{outline, outset},
@@ -43,6 +43,8 @@ pub(super) struct Painted {
 fn missing_label(error: &str) -> &'static str {
     if error == WAITING {
         WAITING
+    } else if error == UNREAD {
+        UNREAD
     } else if error == NO_ROOM {
         NO_ROOM
     } else if error == REMOVED {
@@ -533,7 +535,8 @@ impl Viewer {
                 }
                 window.paint_quad(fill(rect, rgb(colors.muted)));
                 window.with_content_mask(Some(ContentMask { bounds: rect }), |window| {
-                    placeholder_label(missing_label(err), rect, colors.text, window, cx);
+                    let label = missing_label(self.archive.reason_shown(i, err));
+                    placeholder_label(label, rect, colors.text, window, cx);
                 });
             }
         }

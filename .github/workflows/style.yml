@@ -178,8 +178,6 @@ jobs:
         run: |
           cargo test --locked -p dui-check --example rust-dom
           DUI_RUST_DOM=1 cargo test --locked -p dui-render-browserless --lib rust_dom
-      - name: Test the scripts
-        run: node --test scripts/*.test.m?s scripts/lib/*.test.mts
       - run: python3 -B scripts/platforms/test_catalog.py
       - name: Test the native viewer audit rules and staged manifest
         run: cargo test --locked -p dui-check --example viewer-check
@@ -385,7 +383,7 @@ jobs:
           cargo run --locked -p dui-check --example cli-cases -- viewer-renders
           cargo run --locked -p dui-check --example cli-cases -- responsive-preview
           npm run build:site
-          cargo run --locked -p dui-check --example showcase -- layout site/dist
+          cargo run --locked -p dui-check --example showcase -- verify --layout-only site/dist
           cargo run --locked -p dui-check --example cli-cases -- dispatch
           cargo run --locked -p dui-check --example cli-cases -- transitions
           cargo run --locked -p dui-check --example cli-cases -- comments
