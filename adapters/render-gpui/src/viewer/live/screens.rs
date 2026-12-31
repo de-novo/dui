@@ -187,8 +187,11 @@ impl LiveNotice {
     /// complete never stands there without a word.
     pub fn short_title(&self) -> Option<&'static str> {
         match self {
+            // A fresh load can still bring a part that an update in place left out.
             Self::Measuring
             | Self::Partial(_)
+            | Self::Checking(_)
+            | Self::Unchecked(_)
             | Self::TimeLimit {
                 picture: StandIn::Unfinished,
                 ..
@@ -197,8 +200,6 @@ impl LiveNotice {
             Self::Loading
             | Self::Opening(_)
             | Self::Computing
-            | Self::Checking(_)
-            | Self::Unchecked(_)
             | Self::Silent(_)
             | Self::Old(_)
             | Self::Preview(_)
@@ -673,6 +674,12 @@ mod tests {
             over(Some(checking)),
             Some(LiveNotice::Checking(both.clone()))
         );
+        for said in [
+            LiveNotice::Checking(saved()),
+            LiveNotice::Unchecked(saved()),
+        ] {
+            assert_eq!(said.short_title(), Some("Not final"));
+        }
         let unchecked = LiveNotice::Unchecked(saved());
         assert_eq!(over(Some(unchecked)), Some(LiveNotice::Unchecked(both)));
         assert_eq!(over(Some(LiveNotice::Loading)), Some(LiveNotice::Loading));

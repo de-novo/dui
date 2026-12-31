@@ -655,6 +655,9 @@ mod tests {
                 language.short_notice(&LiveNotice::Partial(Vec::new()))
             );
             assert!(short.is_some());
+            for notice in [LiveNotice::Checking, LiveNotice::Unchecked] {
+                assert_eq!(language.short_notice(&notice(Vec::new())), short);
+            }
             assert_eq!(language.short_notice(&LiveNotice::Loading), None);
         }
     }
