@@ -97,7 +97,7 @@ fn root_file<'a>(root: &'a Value, original: &Value, label: &str) -> Result<&'a s
 
 /// Validates the public model boundary without changing the CLI's fallback behavior. Returns how
 /// many screens were executed and how many of them stay unverified.
-fn require_executed(source: &[Value], model: &Value, label: &str) -> Result<[usize; 2]> {
+pub(super) fn require_executed(source: &[Value], model: &Value, label: &str) -> Result<[usize; 2]> {
     let mut expected = source
         .iter()
         .map(|s| Ok((string(s, "id")?, s)))

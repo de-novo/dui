@@ -12,7 +12,6 @@ pub(crate) fn copy_font_assets(
 ) -> Result<(), String> {
     use dui_core::source_model::FontSource;
     use sha2::{Digest, Sha256};
-    let project = project.canonicalize().map_err(|e| e.to_string())?;
     let mut total = 0u64;
     let mut copied = BTreeMap::new();
     for face in model
@@ -38,24 +37,10 @@ pub(crate) fn copy_font_assets(
                     bytes,
                     ..
                 } => {
-                    if path.is_empty()
-                        || path.starts_with('/')
-                        || path.contains('\\')
-                        || path
-                            .split('/')
-                            .any(|part| part.is_empty() || part == "." || part == "..")
-                        || *bytes == 0
-                        || *bytes > 4 * 1024 * 1024
-                    {
-                        return Err(format!("unsafe font asset path in source model: {path}"));
+                    if *bytes == 0 || *bytes > 4 * 1024 * 1024 {
+                        return Err(format!("unsafe font asset size in source model: {path}"));
                     }
-                    let full = project
-                        .join(path)
-                        .canonicalize()
-                        .map_err(|e| format!("{path}: {e}"))?;
-                    if !full.starts_with(&project) || !full.is_file() {
-                        return Err(format!("font asset escapes the project: {path}"));
-                    }
+                    let full = crate::expand_font_assets::font_in_project(project, path)?;
                     let data = fs::read(&full).map_err(|e| format!("{path}: {e}"))?;
                     (asset, sha256, bytes, data, path.clone())
                 }

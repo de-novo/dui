@@ -109,10 +109,15 @@ struct Dom {
     history: window::History,
     observers: observers::Agent,
     custom: custom::Registry,
-    /// Whether there was an `<iframe>`.
-    has_frames: bool,
+    /// Whether there was an element that says when it loaded, an `<iframe>` or a `<style>`.
+    has_loads: bool,
+    /// Whether an element got a shadow tree.
+    has_shadows: bool,
+    slots: shadow::Slots,
     /// Changes with each write to the tree or to an attribute.
     version: u64,
+    /// Each text that was the `id` or the `name` of an element. Not all of them still are.
+    called: BTreeSet<String>,
     /// The lists that stay the same object, by their node and what they hold.
     lists: BTreeMap<(u32, lists::What), u32>,
     /// The `DOMImplementation` of each document that a page asked for.
@@ -131,6 +136,9 @@ struct Dom {
     popovers: popover::Popovers,
     /// Every `NodeIterator`.
     iterators: Vec<u32>,
+    /// Every `Range`. They follow each change of the tree.
+    ranges: Vec<u32>,
+    selected: Option<selection::Selected>,
     /// How many objects there were when a collection began.
     parting: Option<u32>,
     name: String,

@@ -126,7 +126,7 @@ impl DuiDesktopView {
         }
         let width = self.card_viewport_width(screen);
         let height = ((width as f32) * aspect).round().max(1.0) as u32;
-        let CardModel::Painted(card) = self.model_card(run, screen, width, height) else {
+        let Ok(CardModel::Painted(card)) = self.model_card(run, screen, width, height) else {
             return None;
         };
         let known = self.travel.on_page.as_ref();

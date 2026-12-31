@@ -7,7 +7,11 @@ use super::members::{Kind::*, Member};
 use super::tree::{Kind, Shadow};
 use super::value::{Answer, Value};
 use super::{Dom, dom, host, markup, missing};
+use std::collections::{BTreeMap, BTreeSet};
 use std::iter::successors;
+
+/// The slots of each shadow tree that can show something, by their names.
+pub type Slots = BTreeMap<u32, BTreeMap<String, u32>>;
 
 /// The elements without a hyphen in their name that can be a host.
 const HOSTS: [&str; 18] = [
@@ -97,6 +101,86 @@ impl Dom {
     pub fn assigned_slot(&self, id: u32) -> Option<u32> {
         let root = self.shadow(self.parent(id)?)?;
         self.slot(root, self.slot_name(id)?)
+    }
+    /// Children of `parent` came or went. DOM standard, "insert" and "remove": which slots show
+    /// something else now.
+    pub fn children_changed<'a>(
+        &mut self,
+        parent: u32,
+        nodes: impl Iterator<Item = &'a u32> + Clone,
+    ) -> Answer<()> {
+        if !self.has_shadows || nodes.clone().next().is_none() {
+            return Ok(());
+        }
+        if let Some(root) = self.shadow(parent) {
+            let names = nodes.clone().filter_map(|id| self.slot_name(*id));
+            let names: BTreeSet<_> = names.collect();
+            let slots = names.into_iter().filter_map(|name| self.slot(root, name));
+            for slot in slots.collect::<Vec<_>>() {
+                self.signal_slot(slot)?;
+            }
+        }
+        let root = self.root(parent);
+        if self.host(root).is_none() {
+            return Ok(());
+        }
+        // Its own content shows while nothing is assigned.
+        if self.is(parent, "slot") && self.assigned(parent).is_empty() {
+            self.signal_slot(parent)?;
+        }
+        let mut below = nodes.flat_map(|id| std::iter::once(*id).chain(self.elements_below(*id)));
+        let has_slot = below.any(|id| self.is(id, "slot"));
+        drop(below);
+        if has_slot {
+            self.slots_changed(root)?;
+        }
+        Ok(())
+    }
+    /// The same for the attributes that connect a node with a slot.
+    pub fn slots_renamed(&mut self, id: u32, name: &str, old: Option<&str>) -> Answer<()> {
+        if !self.has_shadows {
+            return Ok(());
+        }
+        if name == "name" && self.is(id, "slot") && self.host(self.root(id)).is_some() {
+            return self.slots_changed(self.root(id));
+        }
+        let host = self.parent(id).filter(|_| name == "slot");
+        let Some(root) = host.and_then(|host| self.shadow(host)) else {
+            return Ok(());
+        };
+        let new = self.attribute(id, name)?.unwrap_or_default();
+        let old = old.unwrap_or_default();
+        if new != old {
+            let slots = [self.slot(root, old), self.slot(root, new)];
+            for slot in slots.into_iter().flatten() {
+                self.signal_slot(slot)?;
+            }
+        }
+        Ok(())
+    }
+    /// A slot came, went or got another name.
+    fn slots_changed(&mut self, root: u32) -> Answer<()> {
+        let mut new = BTreeMap::new();
+        for id in self.elements_below(root).filter(|id| self.is(*id, "slot")) {
+            let name = self.attribute(id, "name")?.unwrap_or_default().to_owned();
+            new.entry(name).or_insert(id);
+        }
+        let old = self.slots.insert(root, new.clone()).unwrap_or_default();
+        let host = self.host(root);
+        let names: BTreeSet<_> = old.keys().chain(new.keys()).collect();
+        for name in names {
+            let slots = [old.get(name), new.get(name)];
+            let mut shown = host.into_iter().flat_map(|host| self.children(host));
+            let is_shown = shown.any(|id| self.slot_name(id) == Some(name));
+            drop(shown);
+            if slots[0] == slots[1] || !is_shown {
+                continue;
+            }
+            for slot in slots.into_iter().flatten() {
+                self.signal_slot(*slot)?;
+            }
+        }
+        Ok(())
     }
     /// The nodes of the host that a slot shows.
     fn assigned(&self, slot: u32) -> Vec<u32> {
@@ -202,6 +286,7 @@ fn attach(this: u32, a: &[Value]) -> Answer {
         });
         let root = dom.make(kind, owner);
         dom.element_mut(this)?.shadow = Some(root);
+        dom.has_shadows = true;
         dom.version += 1;
         Ok(Value::Object(root))
     })

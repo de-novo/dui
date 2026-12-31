@@ -1,6 +1,7 @@
 //! What a card shows while the scripts of its page still wait for a size, and what takes its place.
 
 use super::developer_server::{Card, PATIENCE, Server, Viewer, is_current};
+use serde_json::json;
 use std::{
     thread,
     time::{Duration, Instant},
@@ -27,12 +28,18 @@ fn notes(text: &str) -> String {
 
 /// A viewer over a page that ran once, and whose next run waits.
 fn waiting(script: &str) -> (Server, Viewer) {
+    waiting_with(script, &[])
+}
+
+/// The same with `more` files of the project.
+fn waiting_with(script: &str, more: &[(&str, &str)]) -> (Server, Viewer) {
     let server = Server::default();
     server.give("/", Some(PAGE.to_owned()));
     server.give("/main.js", Some(script.to_owned()));
     server.give(PART, Some(notes("three notes")));
     server.set_gate(Some(PART));
-    let files = [("index.html", PAGE), ("main.js", script)];
+    let mut files = vec![("index.html", PAGE), ("main.js", script)];
+    files.extend_from_slice(more);
     let viewer = Viewer::over(&server, &files);
     // The page opens as soon as somebody looks at it.
     viewer.card();
@@ -157,4 +164,34 @@ fetch('/api/me').then(() => {}, () => { main.textContent = notes; });",
     let shown = viewer.picture(&last);
     assert!(shown.contains("three notes"), "{shown}");
     assert!(shown.contains("Drawn at 40"), "{shown}");
+}
+
+/// Draws the box only after a click.
+const CLICKED: &str = "const { notes } = await import('/part.js');
+const main = document.querySelector('main');
+main.innerHTML = '<button id=\"more\">More</button><p>' + notes + '</p>';
+document.querySelector('button').onclick = () => {
+  main.innerHTML = '<p>Opened</p><div style=\"width:240px;height:24px\"></div>';
+  const box = main.querySelector('div');
+  const { width } = box.getBoundingClientRect();
+  if (width > 0) box.textContent = 'Drawn at ' + width;
+};";
+
+#[test]
+fn the_page_after_a_saved_click_shows_before_its_sizes_are_known() {
+    let inputs = json!({"sourceInputs": {"defaultState": "default", "states": {"default": {"execution": {
+        "replay": {"id": "open", "steps": [{"kind": "click", "targetId": "more"}]}
+    }}}}});
+    let (server, viewer) = waiting_with(CLICKED, &[("dui.json", &inputs.to_string())]);
+    let early = first_picture(&server, &viewer);
+    let shown = viewer.picture(&early);
+    assert!(shown.contains("Opened"), "{shown}");
+    assert!(!shown.contains("Drawn at"), "{shown}");
+    assert_eq!(early.condition, "loading");
+    assert!(is_partial(&viewer));
+
+    server.set_gate(None);
+    let last = viewer.until("the final page shows", is_current);
+    assert!(viewer.picture(&last).contains("Drawn at 240"));
+    assert!(!is_partial(&viewer));
 }

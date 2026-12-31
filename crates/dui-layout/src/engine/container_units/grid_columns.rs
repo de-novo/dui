@@ -3,6 +3,7 @@
 use super::{
     axis::ContainerAxis,
     sizing_proof::{atomic_parent_context_unproven, container_dimension_proven},
+    stretched_items::open_beside_containment,
 };
 use crate::engine::tree_build::{
     builder::Builder,
@@ -60,12 +61,24 @@ fn zero_minimum_track(track: &TrackSizingFunction) -> Option<bool> {
 /// Grid §§7.2, 8.5, 12.7: auto placement in row order cannot create implicit columns
 /// beside those of the template, as no item asks for more columns than there are, and the item
 /// fills its column.
+///
+/// Containment that is not laid out leaves the contents of an item in the width that it asks for.
+/// Columns with a `zero_minimum` ask no item for that, so there it is no doubt about their width.
+/// An `auto` minimum counts it, for the item itself and for the items beside it.
 pub(super) fn stretched_grid_item(
     builder: &Builder<'_>,
     indices: &BTreeMap<u64, usize>,
     (item, style): (&Record, &Style),
     (parent, grid): (&Record, &Style),
+    zero_minimum: bool,
 ) -> bool {
+    let open = |record: &Record| {
+        if zero_minimum {
+            open_beside_containment(record, crate::property_affects_geometry)
+        } else {
+            record_geometry_unproven(record)
+        }
+    };
     grid.grid_auto_flow == GridAutoFlow::Row
         && grid.grid_template_areas.is_none()
         && matches!(grid.gap.width.expand(), ExpandedLengthPercentage::Length(_))
@@ -79,13 +92,13 @@ pub(super) fn stretched_grid_item(
         && container_dimension_proven(item, ContainerAxis::Inline)
         && container_dimension_proven(parent, ContainerAxis::Inline)
         && !record_geometry_unproven(parent)
-        && !record_geometry_unproven(item)
+        && !open(item)
         && !atomic_parent_context_unproven(parent)
         && builder.tree.children(parent.taffy).is_ok_and(|children| {
             children.into_iter().all(|child| {
                 indices
                     .get(&u64::from(child))
-                    .is_some_and(|&i| !record_geometry_unproven(&builder.records[i]))
+                    .is_some_and(|&i| !open(&builder.records[i]))
                     && builder.tree.style(child).is_ok_and(|s| {
                         stays_in_columns(&s.grid_column, grid.grid_template_columns.len())
                             && s.grid_row == Default::default()

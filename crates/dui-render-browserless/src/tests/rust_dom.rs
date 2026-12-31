@@ -1116,6 +1116,8 @@ fn a_tooltip_arrow_uses_the_visible_tooltip_box() {
         tooltip.style.cssText = "position:absolute; display:none";
         const arrow = tooltip.appendChild(document.createElement("div"));
         arrow.style.position = "absolute";
+        Object.assign(arrow.style, {top:"auto",right:"auto",bottom:"0px",left:"0px"});
+        if (!arrow.style.cssText.includes("inset: auto auto 0px 0px;")) throw Error(arrow.style.cssText);
         document.body.append(tooltip);
         const hidden = arrow.offsetParent === null;
         tooltip.style.display = "block";

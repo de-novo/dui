@@ -54,7 +54,6 @@ function roundedText(text: string, values: Record<string, Json>): string {
   return `<span style="display: inline-block; inline-size: ${width}px">${text}</span>`;
 }
 
-/** A box as wide as its text of 4 boxes at 15.1px, 36.24px. */
 /** The text is 36.24px wide: the box after it fits into the line, but not after 37px. */
 const sizedBox = () => ({
   ...stage([

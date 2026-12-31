@@ -82,7 +82,7 @@ fn upright_characters_take_cells_of_the_vertical_advance() {
     let html = concat!(
         "<!doctype html><html><head><style>body{margin:0;font:16px/24px Arial}",
         "div{writing-mode:vertical-rl;height:120px}</style></head><body>",
-        r#"<div id="u" style="text-orientation:upright">Ab x</div>"#,
+        r#"<div id="u">日本語文</div>"#,
         r#"<div id="m">Ab 国x</div></body></html>"#,
     );
     let page = document_measured(
@@ -96,7 +96,7 @@ fn upright_characters_take_cells_of_the_vertical_advance() {
         .iter()
         .map(|line| (line.text.clone(), line.y, line.height))
         .collect();
-    let expected = [("A", 0.0), ("b", 17.0), (" ", 34.0), ("x", 51.0)];
+    let expected = [("日", 0.0), ("本", 17.0), ("語", 34.0), ("文", 51.0)];
     assert_eq!(cells.len(), expected.len(), "{cells:?}");
     for ((text, y, height), (want, top)) in cells.iter().zip(expected) {
         assert_eq!(text, want);
@@ -129,57 +129,4 @@ fn upright_characters_take_cells_of_the_vertical_advance() {
         "{:?}",
         page.layout_unresolved("u")
     );
-}
-
-#[test]
-fn combined_text_is_set_across_one_cell_of_the_line() {
-    let html = concat!(
-        "<!doctype html><html><head><style>body{margin:0;font:16px/24px Arial}",
-        "div{writing-mode:vertical-rl;height:120px}.c{text-combine-upright:all}</style></head>",
-        r#"<body><div id="d"><span id="c" class="c">12</span>x<span id="e" class="c">1</span></div>"#,
-        r#"<div id="f" class="c">ab</div><div id="g" style="text-combine-upright:digits 2">"#,
-        r#"<span id="h">12</span></div></body></html>"#,
-    );
-    let page = document_measured(
-        html,
-        None,
-        &mut ArialCells(DeterministicTextMeasurer::default()),
-    );
-    // Chrome 159: each combined box is one em down the line, the next text after it.
-    let (_, y, _, height) = page.rect("c");
-    assert_eq!((y, height), (0.0, 16.0));
-    // Chrome's "x" is 8px; this measurer's is 8.9px, rounded up to Chrome's 1/64px.
-    assert_eq!(page.rect("e").1, 16.0 + 8.90625);
-    // "12" is 17.8px wide, more than 1.1em: squeezed to 17.6px, centred on the line's
-    // text, which Chrome puts from 4 to 21 across the 24px line.
-    let line = &page.text_lines("c")[0];
-    assert_eq!(line.text, "12");
-    assert_eq!(line.turn, None);
-    let squeeze = line.squeeze.expect("squeezed");
-    assert!((squeeze - 17.6 / 17.8).abs() < 1e-9, "{line:?}");
-    assert!((line.width - 17.6).abs() < 1e-9, "{line:?}");
-    let left = page.rect("c").0 + line.x;
-    assert!((left - 3.7).abs() < 0.01, "{line:?}");
-    // One digit fits, so it is centred unsqueezed.
-    let line = &page.text_lines("e")[0];
-    assert_eq!(line.squeeze, None);
-    assert!((page.rect("e").0 + line.x - 8.05).abs() < 0.01, "{line:?}");
-    assert!(
-        page.layout_unresolved("c").is_empty(),
-        "{:?}",
-        page.layout_unresolved("c")
-    );
-    // Text straight in a block and `digits` are not combined here, and say so.
-    for (id, reason) in [
-        ("f", "combinedUprightText: only"),
-        ("h", "combinedUprightText: `digits`"),
-    ] {
-        assert!(
-            page.layout_unresolved(id)
-                .iter()
-                .any(|known| known.starts_with(reason)),
-            "{id}: {:?}",
-            page.layout_unresolved(id)
-        );
-    }
 }

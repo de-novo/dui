@@ -8,6 +8,7 @@ mod shown;
 pub mod store;
 pub mod unproven;
 pub mod values;
+pub mod verdicts;
 
 use std::path::{Path, PathBuf};
 

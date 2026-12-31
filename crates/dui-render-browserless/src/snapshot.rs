@@ -46,6 +46,40 @@ pub(crate) fn reply(
     to_worker.flush()
 }
 
+/// Why a run got no more layouts, as an open page names it too.
+pub(crate) const LAYOUT_LIMIT: &str = "layout-limit";
+
+/// What a finished exchange leaves.
+#[derive(Debug, Default)]
+pub(crate) struct Exchanged {
+    /// What the worker wrote after its last request.
+    pub(crate) output: Vec<u8>,
+    pub(crate) refused: Option<&'static str>,
+}
+
+/// Answers a worker until it is done. After a request that is not answered, the worker reads the
+/// end of its input instead of waiting. What it still writes is read and dropped, because a full
+/// pipe would stop it. That ends with the worker, which the caller ends at its deadline.
+pub(crate) fn answer_worker(
+    mut from_worker: impl std::io::Read,
+    to_worker: impl std::io::Write,
+    measure: &mut dui_ports::ResizeMeasurement<'_>,
+) -> Exchanged {
+    match snapshot_exchange(&mut from_worker, to_worker, measure) {
+        Ok(output) => Exchanged {
+            output,
+            refused: None,
+        },
+        Err(error) => {
+            let _ = std::io::copy(&mut from_worker, &mut std::io::sink());
+            Exchanged {
+                output: Vec::new(),
+                refused: (error.kind() == ErrorKind::QuotaExceeded).then_some(LAYOUT_LIMIT),
+            }
+        }
+    }
+}
+
 // Only the host worker can issue these length-prefixed frames. The normal
 // completion line starts with JSON and is drained without invoking layout.
 pub(crate) fn snapshot_exchange(
@@ -70,7 +104,7 @@ pub(crate) fn snapshot_exchange(
             && snapshot.as_ref().is_some_and(|s| s["rectangle"] == true);
         units = units
             .checked_sub(if compact { 1 } else { 2 })
-            .ok_or(ErrorKind::InvalidData)?;
+            .ok_or(ErrorKind::QuotaExceeded)?;
         let answer = snapshot.and_then(|snapshot| measure(&snapshot));
         reply(&mut to_worker, answer.as_ref())?;
         // A clean close has no next byte. A partial header is a truncated frame.
@@ -81,7 +115,7 @@ pub(crate) fn snapshot_exchange(
         }
     }
     if header[0] == 0 {
-        return Err(std::io::Error::from(ErrorKind::InvalidData));
+        return Err(std::io::Error::from(ErrorKind::QuotaExceeded));
     }
     output.extend_from_slice(&header);
     drop(to_worker);

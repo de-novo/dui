@@ -18,6 +18,8 @@ mod chrome;
 mod command;
 mod determinism;
 mod files;
+#[path = "../../src/json_schema/mod.rs"]
+mod json_schema;
 mod overview;
 mod pack;
 mod pages;
@@ -46,7 +48,8 @@ const USAGE: &str = "usage: showcase COMMAND
   site [--check]
   stage DIR [--source-only]
   export-captured-model RUN DIR HOME
-  layout SITE";
+  demo
+  verify [--layout-only | --pages-only] SITE";
 
 /// The two reviewed screen sizes.
 const VIEWPORTS: [[u32; 2]; 2] = [[390, 844], [1440, 920]];
@@ -69,7 +72,8 @@ fn run() -> Result {
         "pixels" => pixels::run(rest),
         "site" => site::run(rest),
         "stage" => pages::stage::run(rest),
-        "layout" => pages::browser::run(rest),
+        "demo" => pages::build::run(rest),
+        "verify" => pages::verify::run(rest),
         "export-captured-model" => pages::export::run(rest),
         _ => Err(USAGE.into()),
     }
