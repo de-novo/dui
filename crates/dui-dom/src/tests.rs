@@ -1748,11 +1748,13 @@ fn a_number_steps_from_its_grid_without_the_limits_of_a_slider() {
         ("step=5 value=3", "4", "stepUp", 1, "8"),
         ("step=5", "4", "stepDown", 1, "0"),
         ("min=5 max=1", "3", "stepUp", 1, "3"),
+        ("max=5", "9", "stepUp", -1, "5"),
+        ("", "3", "stepUp", -2, "1"),
     ] {
         start(&format!("<input type=number {attributes}>"));
         let input = query("input");
         set(input, "value", value.into());
-        call(input, call_name, &[Value::Number(count.into())]).expect("step");
+        call(input, call_name, &[Value::Number(f64::from(count))]).expect("step");
         assert_eq!(
             get(input, "value"),
             after.into(),
