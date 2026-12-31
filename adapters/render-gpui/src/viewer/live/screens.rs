@@ -150,6 +150,24 @@ impl LiveNotice {
         live.filter(|said| !matches!(said, Self::Preview(reason) if reason.is_empty()))
     }
 
+    /// The least that a card says, when it is too narrow for its short title as well.
+    pub fn shortest_title(&self) -> Option<&'static str> {
+        match self {
+            Self::Preview(_) => Some("Preview"),
+            Self::Loading
+            | Self::Measuring
+            | Self::Partial(_)
+            | Self::Incomplete(_)
+            | Self::Opening(_)
+            | Self::Computing
+            | Self::Silent(_)
+            | Self::Old(_)
+            | Self::NotShown(_)
+            | Self::TimeLimit { .. }
+            | Self::Unbuilt(_) => self.short_title(),
+        }
+    }
+
     fn with_undrawn(said: Option<Self>, undrawn: &[String]) -> Option<Self> {
         if undrawn.is_empty() {
             return said;

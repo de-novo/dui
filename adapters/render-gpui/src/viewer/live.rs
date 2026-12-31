@@ -361,9 +361,11 @@ impl Viewer {
             .collect()
     }
 
-    /// The words for `card` while it is too narrow for its notice.
-    pub(super) fn short_notice(&self, card: &Card) -> Option<&'static str> {
-        self.notice_on(card)?.short_title()
+    /// The words for `card` while it is too narrow for its notice, and those for one that is too
+    /// narrow for them.
+    pub(super) fn short_notice(&self, card: &Card) -> Option<[&'static str; 2]> {
+        let notice = self.notice_on(card)?;
+        Some([notice.short_title()?, notice.shortest_title()?])
     }
 
     /// The title of the notice on `card`, and all lines of its reason.

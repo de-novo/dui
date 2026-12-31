@@ -27,13 +27,8 @@ const NOTICE_LINE: f32 = 20.0;
 const DOT_WIDTH: f32 = 20.0;
 
 /// The size of the letters that makes the short words of a notice fit a narrow card.
-fn short_notice_size(width: f32, text: &str) -> f32 {
-    // A Korean or Chinese character takes the room of about two Latin letters.
-    let wide: f32 = text
-        .chars()
-        .map(|c| if c.is_ascii() { 0.5 } else { 1.0 })
-        .sum();
-    ((width - 8.0) / wide.max(4.5)).clamp(6.0, 12.0)
+fn short_notice_size(width: f32) -> f32 {
+    ((width - 8.0) / 4.5).clamp(6.0, 12.0)
 }
 
 /// A round mark on a card of a width: its words, shortened to the card, or a dot of the same
@@ -182,7 +177,7 @@ impl DuiDesktopView {
                 .border_color(p.removed)
                 .bg(p.background)
                 .text_color(p.foreground)
-                .text_size(px(short_notice_size(width, text)))
+                .text_size(px(short_notice_size(width)))
                 .whitespace_nowrap()
                 .overflow_hidden()
                 .child(text);
