@@ -46,6 +46,7 @@ pub(super) fn start(inner: &Arc<Inner>, cancel: &Arc<AtomicBool>) {
             let _asking = inner.common.asking.begin();
             let found_news = look_at_all(&inner, &cancel, &mut changes, words);
             pause = pause_after(pause, found_news);
+            super::turns::note(&format!("LOOK END news={found_news} after {} ms", started.elapsed().as_millis()));
             inner.change(&cancel, |state| state.turns.look(words, started));
         }
     });
@@ -185,6 +186,8 @@ fn take_answers(state: &mut LiveState, shown: &str, answers: ServedAnswers, word
     }
     // What a screen loaded since the last look was asked for the first time now.
     let found_news = differs(&state.answers, &answers.now);
+    let changed: Vec<_> = state.answers.iter().filter(|(input, answer)| answers.now.get(*input).is_some_and(|new| new != *answer)).map(|(input, _)| format!("{input:?}").chars().take(160).collect::<String>()).collect();
+    super::turns::note(&format!("{:x} ANSWERS shown={shown} asked for {} changed {} varied {} e.g. {:?}", std::ptr::from_ref(&state.turns) as usize, answers.now.len(), changed.len(), answers.varied.len(), changed.iter().take(4).collect::<Vec<_>>()));
     let news = state.turns.news();
     let given = state.turns.answers();
     state.screens.try_again(shown, news, given, state.revision);
@@ -296,6 +299,7 @@ fn take_turn(state: &mut LiveState) -> Option<Turn> {
     let mine = Cancel::new();
     let flag = Arc::clone(&mine.0);
     state.taken.insert(screen.clone(), mine);
+    super::turns::note(&format!("{:x} LOAD {screen} {}", std::ptr::from_ref(&state.turns) as usize, if matches!(job, Job::Load) { "load" } else { "restyle" }));
     let first = state.screens.first_load(&screen);
     let (news, answers) = (state.turns.news(), state.turns.answers());
     state.screens.tries(&screen, news, answers);
@@ -321,6 +325,7 @@ fn take_load(
     let newer = differs(&state.answers, &outcome.inputs);
     let unchecked = is_unchecked(state, last_news, &outcome.inputs);
     let recheck = outcome.picture.is_ok() && (unchecked || first.is_some() && newer);
+    super::turns::note(&format!("{:x} LOADED {screen} ok={} newer={newer} unchecked={unchecked} recheck={recheck} loading={}", std::ptr::from_ref(&state.turns) as usize, outcome.picture.is_ok(), state.screens.is_any_loading()));
     let lost = state.screens.finish(screen, outcome, revision);
     if recheck && lost.is_none() {
         // A picture made from different inputs must never be

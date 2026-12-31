@@ -4,6 +4,21 @@
 use crate::silent_save::Saved;
 use std::time::{Duration, Instant};
 
+/// Measurement only.
+pub(super) fn note(what: &str) {
+    use std::io::Write as _;
+    let up = std::fs::read_to_string("/proc/uptime").unwrap_or_default();
+    let up = up.split(' ').next().unwrap_or("").to_owned();
+    if let Ok(mut file) = std::fs::OpenOptions::new().create(true).append(true).open("/tmp/look-trace.txt") {
+        let _ = file.write_all(format!("{up} {what}\n").as_bytes());
+    }
+}
+#[track_caller]
+fn at() -> String {
+    let at = std::panic::Location::caller();
+    format!("{}:{}", at.file().rsplit('/').next().unwrap_or(""), at.line())
+}
+
 /// How long the others wait for the shown page. One that takes longer hangs, or waits itself for a
 /// server that is busy with something else.
 const PATIENCE: Duration = Duration::from_secs(10);
@@ -84,6 +99,7 @@ impl Turns {
     /// most likely an answer: `next dev` names each page that somebody opens. One more look is enough
     /// for all answers: see `end_echo`. That holds only where a save is seen by itself, and new words
     /// shortly after one count.
+    #[track_caller]
     pub(super) fn hear(
         &mut self,
         now: Instant,
@@ -91,6 +107,7 @@ impl Turns {
         is_repeated: bool,
         dui_asks: bool,
     ) {
+        note(&format!("{:x} START hear from {} {}", std::ptr::from_ref(self) as usize, at(), format!("echo={can_be_echo} repeated={is_repeated} asks={dui_asks}")));
         // What follows nothing is the first word.
         let is_first = self.taking_in.is_none() || self.is_nothing;
         self.is_nothing = false;
@@ -147,7 +164,9 @@ impl Turns {
     /// of what it took in before. False when a save can only be known by that. A change can be behind
     /// it whenever it comes, so it always asks for a look, for a page with a clock more and more
     /// rarely.
+    #[track_caller]
     pub(super) fn drew_by_itself(&mut self, now: Instant) -> bool {
+        note(&format!("{:x} START drew_by_itself from {} {}", std::ptr::from_ref(self) as usize, at(), ""));
         let is_unasked = self.taking_in.is_none() && self.sees_saves;
         if is_unasked {
             self.answer(now, true);
@@ -163,7 +182,9 @@ impl Turns {
 
     /// A file was `saved`, and the server `is_heard` to have said something new after that. Otherwise
     /// what was taken for an answer to dui can have been about it. This gives when that came.
+    #[track_caller]
     pub(super) fn save(&mut self, saved: Saved, is_heard: bool) -> Option<Instant> {
+        note(&format!("{:x} START save from {} {}", std::ptr::from_ref(self) as usize, at(), format!("heard={is_heard}")));
         self.saved = Some(saved.before);
         if is_heard {
             return None;
@@ -183,7 +204,9 @@ impl Turns {
     }
 
     /// The shown page took in an echo, and has all of it.
+    #[track_caller]
     pub(super) fn end_echo(&mut self, now: Instant) {
+        note(&format!("{:x} START end_echo from {} {}", std::ptr::from_ref(self) as usize, at(), ""));
         let is_own = std::mem::take(&mut self.is_own);
         self.rest();
         if is_own {
@@ -196,7 +219,9 @@ impl Turns {
     /// The server said something that is most likely an answer to dui. A save can hide behind it,
     /// so all screens are looked at once more, and what is repeated during that look counts as nothing.
     /// Something new counts: a change that is no saved file of the project can come in between.
+    #[track_caller]
     fn answer(&mut self, now: Instant, is_new: bool) {
+        note(&format!("{:x} START answer from {} {}", std::ptr::from_ref(self) as usize, at(), format!("new={is_new} confirming={}", self.is_confirming)));
         if self.is_confirming && !is_new {
             return;
         }
@@ -208,14 +233,18 @@ impl Turns {
         self.wait_to_look(now);
     }
 
+    #[track_caller]
     fn wait_to_look(&mut self, now: Instant) {
+        note(&format!("{:x} START wait_to_look from {} {}", std::ptr::from_ref(self) as usize, at(), ""));
         let [first, _] = self.echoed.unwrap_or([now; 2]);
         self.echoed = Some([first, now]);
     }
 
     /// The server said again what it had said before, or a file was saved that it said nothing new
     /// about.
+    #[track_caller]
     pub(super) fn echo(&mut self, now: Instant) {
+        note(&format!("{:x} START echo from {} {}", std::ptr::from_ref(self) as usize, at(), ""));
         self.news += 1;
         self.rounds = 0;
         self.outside = Some(now);
@@ -228,13 +257,17 @@ impl Turns {
     }
 
     /// All screens have to be looked at again: something came from outside.
+    #[track_caller]
     pub(super) fn ask(&mut self) {
+        note(&format!("{:x} START ask from {} {}", std::ptr::from_ref(self) as usize, at(), ""));
         self.news += 1;
         self.look_again();
     }
 
     /// The same because of what dui did itself.
+    #[track_caller]
     pub(super) fn look_again(&mut self) {
+        note(&format!("{:x} START look_again from {} {}", std::ptr::from_ref(self) as usize, at(), ""));
         self.words += 1;
     }
 
@@ -247,7 +280,9 @@ impl Turns {
     }
 
     /// A check already in flight may never have asked for this page's inputs.
+    #[track_caller]
     pub(super) fn confirm_load(&mut self) {
+        note(&format!("{:x} START confirm_load from {} {}", std::ptr::from_ref(self) as usize, at(), ""));
         self.look_again();
         self.confirm_after = self.words;
     }
@@ -290,6 +325,7 @@ impl Turns {
     pub(super) fn begin_look(&mut self) {
         let are_answers = |[first, _]: [Instant; 2]| self.are_answers(first);
         self.is_confirming = self.asked().is_none() && self.echoed.is_some_and(are_answers);
+        note(&format!("{:x} LOOK asked={:?} echo_age={:?} answers_only={} rounds={}", std::ptr::from_ref(self) as usize, self.asked(), self.echoed.map(|it| it.map(|at| at.elapsed().as_millis())), self.is_confirming, self.rounds));
     }
 
     /// Whether this look is only the later one after what dui did itself.

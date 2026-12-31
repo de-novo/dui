@@ -1,5 +1,6 @@
 // WebSocket and EventSource of a page of a running local server, to that one origin only. A
 // message waits in line until the document takes it: the page never runs in the middle of a drain.
+import { appendFileSync, readFileSync } from "node:fs";
 import http from "node:http";
 import { setImmediate as nextTurn, setTimeout as nextTask } from "node:timers/promises";
 import { sha256Hex } from "../host/digest.mjs";
@@ -66,6 +67,8 @@ function deliver(delivery: Delivery, said?: string | ArrayBuffer, refusal = fals
   const message = said !== undefined;
   waiting.push({ delivery, message, refusal });
   lastWord = wallClockNow();
+  const head = typeof said === "string" ? said.slice(0, 220).replaceAll("\n", " ") : message ? "(bytes)" : refusal ? "(refused)" : "(open)";
+  appendFileSync("/tmp/look-trace.txt", `${readFileSync("/proc/uptime", "utf8").split(" ")[0]} WORD page=${process.pid} open=${followMode} ${head}\n`);
   // The host alone sees arrival. Rust pairs these receipts with the next batch's "heard", and finds
   // out what the server says once more. A long message or one of bytes counts as a whole.
   if (message && followMode) {

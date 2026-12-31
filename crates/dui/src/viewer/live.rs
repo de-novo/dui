@@ -485,7 +485,9 @@ impl LiveState {
 
     /// The shown page heard the server. What that changes is known when it took it in, and what it
     /// means for the other screens is looked at after that.
+    #[track_caller]
     fn server_heard(&mut self, words: Words, dui_asks: bool) {
+        turns::note(&format!("{:x} server_heard shown={}", std::ptr::from_ref(&self.turns) as usize, self.shown));
         let now = Instant::now();
         if words == Words::Nothing {
             self.turns.hear_nothing(now);
@@ -500,7 +502,9 @@ impl LiveState {
 
     /// A word of the server can mean a change for any screen. What it only says again does not:
     /// each question for a broken file makes it say the same to every open page.
+    #[track_caller]
     fn server_spoke(&mut self) {
+        turns::note(&format!("{:x} server_spoke shown={}", std::ptr::from_ref(&self.turns) as usize, self.shown));
         let now = Instant::now();
         self.screens.set_computing(None, self.revision);
         let is_echo = self.screens.take_echo() || self.turns.waits_for_one_look();
@@ -520,7 +524,9 @@ impl LiveState {
 
     /// The shown page came to its end for now, with or without a word of the server. When it opens or
     /// draws by itself, the others are looked at once later, unless it loaded something newer.
+    #[track_caller]
     fn page_settled(&mut self, is_newer: bool) {
+        turns::note(&format!("{:x} page_settled shown={}", std::ptr::from_ref(&self.turns) as usize, self.shown));
         let now = Instant::now();
         if !is_newer && self.turns.drew_by_itself(now) {
             self.screens.set_computing(None, self.revision);
@@ -533,7 +539,9 @@ impl LiveState {
 
     /// The server said only what it had said before, and the page is the same. The next question to
     /// the server would make it say that again, so this asks for no other one at once.
+    #[track_caller]
     fn server_repeated(&mut self) {
+        turns::note(&format!("{:x} server_repeated shown={}", std::ptr::from_ref(&self.turns) as usize, self.shown));
         let now = Instant::now();
         self.screens.set_computing(None, self.revision);
         if self.turns.hears_nothing() {
@@ -547,7 +555,9 @@ impl LiveState {
     /// A file was `saved`. When the server says something new about that, all screens are looked at
     /// for it. Otherwise they are looked at for the save itself: the server can have repeated
     /// something, or tell nobody. The word of the server can have come before.
+    #[track_caller]
     fn file_saved(&mut self, saved: Saved) {
+        turns::note(&format!("{:x} file_saved shown={}", std::ptr::from_ref(&self.turns) as usize, self.shown));
         self.save_count += 1;
         let is_word = |news: &Instant| *news >= saved.after && self.listens_since != Some(*news);
         let news = self.last_news.filter(is_word);
