@@ -2555,6 +2555,8 @@ fn fragment_context_is_not_an_open_ancestor() {
     let mut results = Vec::new();
     let mut wanted = Vec::new();
     for (tag, input, expected) in [
+        ("td", "a<td>x</td>b", "axb"),
+        ("th", "a<td>x</td>b", "axb"),
         ("p", "a</p>b", "a<p></p>b"),
         ("li", "a</li>b", "ab"),
         ("div", "a</div>b", "ab"),
@@ -2565,7 +2567,9 @@ fn fragment_context_is_not_an_open_ancestor() {
         ("p", "a<p>x<div>y</div>b", "a<p>x</p><div>y</div>b"),
         ("li", "a<li>x<li>y</li>b", "a<li>x</li><li>y</li>b"),
     ] {
-        start("<p>start</p><ul><li>item</li></ul><div>block</div>");
+        start(
+            "<p>start</p><ul><li>item</li></ul><div>block</div><table><tr><td>x</td><th>y</th></tr></table>",
+        );
         let element = query(tag);
         for node in [Value::Object(element), get(element, "firstChild")] {
             let range = range_of((&node, 0.0), (&node, 0.0));

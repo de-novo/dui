@@ -13,7 +13,7 @@ use crate::html_tokenizer::{HtmlTokenizerAttribute, HtmlTokenizerState};
 
 impl Parser {
     fn apply_implicit_closures(&mut self, incoming: &str, tag_start: usize) {
-        if self.current_namespace() != Namespace::Html {
+        if self.stack.len() <= self.fragment_depth || self.current_namespace() != Namespace::Html {
             return;
         }
         if is_p_closing_tag(incoming) && self.formatting_element_crosses_p_scope() {
@@ -113,7 +113,9 @@ impl Parser {
     }
 
     fn close_same_scope(&mut self, closable: &[&str], barriers: &[&str], end: usize) {
-        while let Some(top) = self.stack.last() {
+        while self.stack.len() > self.fragment_depth
+            && let Some(top) = self.stack.last()
+        {
             if barriers.contains(&top.tag.as_str()) {
                 break;
             }
@@ -171,6 +173,15 @@ impl Parser {
         token_start: usize,
         token_end: usize,
     ) {
+        // A fragment has no actual column group or head to pop and reprocess
+        // the token outside. Keep the context for the following tokens.
+        if (self.at_fragment_context("colgroup")
+            && !matches!(token_name.as_str(), "col" | "template"))
+            || (self.at_fragment_context("head") && token_name == "frameset")
+        {
+            self.note_recovery(token_start, HtmlRecovery::IgnoredTag);
+            return;
+        }
         if self.ignores_structure_tag(&token_name, token_start)
             || self.ignores_table_part(&token_name, token_start)
         {

@@ -843,6 +843,42 @@ fn end_tags_cannot_close_the_fragment_context() {
     }
 }
 
+#[test]
+fn start_tags_close_real_children_but_never_the_fragment_context() {
+    for (tag, markup, expected) in [
+        ("td", "a<td>x</td>b", "<td'axb'>"),
+        ("th", "a<tr><td>x</td></tr>b", "<th'axb'>"),
+        ("caption", "a<td>x</td>b", "<caption'axb'>"),
+        (
+            "td",
+            "<table><tr><td>x</td></tr></table>",
+            "<td<table<tbody<tr<td'x'>>>>>",
+        ),
+        (
+            "option",
+            "a<option>x<option>y",
+            "<option'a'<option'x'><option'y'>>",
+        ),
+        (
+            "optgroup",
+            "a<optgroup>x</optgroup>b",
+            "<optgroup'a'<optgroup'x'>'b'>",
+        ),
+        ("rp", "a<rt>x</rt>b", "<rp'a'<rt'x'>'b'>"),
+        ("rt", "a<rp>x</rp>b", "<rt'a'<rp'x'>'b'>"),
+        ("h1", "a<h2>x</h2>b", "<h1'a'<h2'x'>'b'>"),
+        ("colgroup", "<div>x</div><col>", "<colgroup<col>>"),
+        (
+            "head",
+            "<frameset></frameset><title>x</title>",
+            "<head<title'x'>>",
+        ),
+    ] {
+        let (doc, at) = parse_fragment(markup, tag);
+        assert_eq!(tree(&doc, at), expected, "{tag}: {markup}");
+    }
+}
+
 /// The tree in short: each element with its name, and each text in quotes.
 fn tree(doc: &HtmlDocument, at: usize) -> String {
     let node = &doc.nodes[at];
