@@ -18,7 +18,7 @@ fn zero(value: Option<&V>) -> bool {
     )
 }
 
-fn fixed(track: &GridTrack) -> bool {
+pub(super) fn fixed(track: &GridTrack) -> bool {
     let GridTrack::Length(length) = track else {
         return false;
     };
@@ -44,7 +44,7 @@ fn positive_px(value: Option<&V>) -> bool {
     matches!(value, Some(V::Length {unit: LengthUnit::Px, value}) if value.is_finite() && *value > 0.0)
 }
 
-fn percentage(value: Option<&V>) -> bool {
+pub(super) fn percentage(value: Option<&V>) -> bool {
     matches!(
         value,
         Some(V::Length {
@@ -56,7 +56,7 @@ fn percentage(value: Option<&V>) -> bool {
 
 /// The column span of an item that names no line. The cascade preserves the two original
 /// longhands alongside the composed span, so a definite line still pins placement.
-fn auto_placed_span(item: &sm::Element, columns: usize) -> Option<usize> {
+pub(super) fn auto_placed_span(item: &sm::Element, columns: usize) -> Option<usize> {
     let span = match style_value(item, P::GridColumnSpan) {
         None => 1,
         Some(V::Number { value })
@@ -647,7 +647,7 @@ impl Context<'_> {
 
     /// A whitespace-only text sequence between flex items does not form an anonymous item.
     /// Never discard non-breaking spaces.
-    fn no_anonymous_item(&self, id: &str, child: &sm::Node) -> bool {
+    pub(super) fn no_anonymous_item(&self, id: &str, child: &sm::Node) -> bool {
         let sm::Node::Text(text) = child else {
             return false;
         };

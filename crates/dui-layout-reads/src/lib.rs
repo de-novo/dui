@@ -42,6 +42,7 @@ mod context;
 mod controls;
 mod dependencies;
 mod elements;
+mod fixed_cells;
 mod flow_order;
 mod grid;
 mod held_contents;

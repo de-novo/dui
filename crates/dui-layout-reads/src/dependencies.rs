@@ -362,6 +362,9 @@ impl<'a> Context<'a> {
         if unknown_item != unknown && self.later_flow_row(parent, unknown_item, read_item) {
             return false;
         }
+        if unknown_item != unknown && self.stands_in_fixed_cell(parent, read_item) {
+            return false;
+        }
         match axis {
             DependencyAxis::Full => self.sibling_dependency(parent, unknown_item, read_item),
             DependencyAxis::InlineSize => {
