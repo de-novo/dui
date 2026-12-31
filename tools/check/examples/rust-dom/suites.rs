@@ -115,8 +115,8 @@ fn complete_summary(summary: &str, passed: usize, failed: usize, ignored: usize)
 /// status. Use only the named lists of a completed --show-output suite, and
 /// only when they agree with the other result lines and the harness counts.
 /// Key by line number so repeated names cannot cross suite boundaries.
-fn split_results(log: &str) -> BTreeMap<usize, bool> {
-    let mut recovered = BTreeMap::new();
+fn statuses(log: &str) -> BTreeMap<usize, bool> {
+    let mut answers = BTreeMap::new();
     let mut seen = BTreeMap::new();
     let mut current = String::new();
     let mut running = None;
@@ -159,17 +159,24 @@ fn split_results(log: &str) -> BTreeMap<usize, bool> {
             {
                 for (name, (row, status)) in &rows {
                     if !matches!(*status, "ok" | "FAILED") {
-                        recovered.insert(*row, listed[name]);
+                        answers.insert(*row, listed[name]);
                     }
                 }
             }
             valid = false;
         } else if let Some((name, status)) = result(line) {
-            // A repeated suite can arrive after the first summary. Withdraw
-            // any inferred status for a name that is no longer unique.
-            if let Some(previous) = seen.insert((current.clone(), name), index) {
-                recovered.remove(&previous);
+            // A second run of the same test makes the result ambiguous in
+            // either order. Keep explicit failures, never a duplicate pass.
+            if let Some((previous, old)) = seen.insert((current.clone(), name), (index, status)) {
+                if old != "FAILED" {
+                    answers.remove(&previous);
+                }
                 valid = false;
+            } else if status == "ok" {
+                answers.insert(index, true);
+            }
+            if status == "FAILED" {
+                answers.insert(index, false);
             }
             if status == "ignored" || status.starts_with("ignored,") {
                 ignored += 1;
@@ -186,32 +193,22 @@ fn split_results(log: &str) -> BTreeMap<usize, bool> {
             section = None;
         }
     }
-    recovered
+    answers
 }
 
 /// The tests of a log by suite and name. An ignored test is not among them.
 pub fn tests(log: &str) -> BTreeMap<(String, String), Test> {
     let mut all: BTreeMap<_, Test> = BTreeMap::new();
-    let recovered = split_results(log);
+    let answers = statuses(log);
     let (mut suite, mut open) = (String::new(), None);
     for (index, line) in log.lines().enumerate() {
         if let Some(name) = self::suite(line) {
             suite = name;
             open = None;
-        } else if let Some((name, result)) = result(line) {
-            let status = match result {
-                "ok" => Some(true),
-                "FAILED" => Some(false),
-                _ => recovered.get(&index).copied(),
-            };
-            if let Some(passed) = status {
+        } else if let Some((name, _)) = result(line) {
+            if let Some(&passed) = answers.get(&index) {
                 let key = (suite.clone(), name.to_owned());
-                all.entry(key)
-                    .and_modify(|test| test.passed &= passed)
-                    .or_insert_with(|| Test {
-                        passed,
-                        ..Test::default()
-                    });
+                all.entry(key).or_default().passed = passed;
             }
         } else if let Some(name) = line
             .strip_prefix("---- ")
@@ -380,6 +377,16 @@ fn a_split_status_cannot_replace_a_failure_or_an_ignored_test() {
     let failed = "test x ... FAILED\nfailures:\n    x\n\n\
         test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s\n";
     let key = ("tests/a.rs".to_owned(), "x".to_owned());
+    let ok = split.replace("warning\nok", "ok");
+    let broken = failed.replace(" ... FAILED", " ... warning\nFAILED");
+    for log in [
+        format!("{header}{ok}{header}{broken}"),
+        format!("{header}{broken}{header}{ok}"),
+        format!("{header}{ok}{header}{split}"),
+        format!("{header}{split}{header}{ok}"),
+    ] {
+        assert!(!tests(&log).contains_key(&key), "{log}");
+    }
     for log in [
         format!("{header}{failed}{header}{split}"),
         format!("{header}{split}{header}{failed}"),
