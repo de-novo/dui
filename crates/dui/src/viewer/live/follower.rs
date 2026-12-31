@@ -173,6 +173,8 @@ pub(super) struct Follower<'a> {
     /// Set as soon as the page is open.
     at_rest: &'a AtomicBool,
     started: Instant,
+    /// How many saves were seen until then.
+    saves: u64,
     /// It said something already.
     has_begun: bool,
     /// What the page that stays open loaded, also since it is open.
@@ -213,6 +215,7 @@ impl<'a> Follower<'a> {
             cancel,
             at_rest,
             started: Instant::now(),
+            saves: inner.save_count(),
             has_begun: false,
             loaded: ServedInputs::new(),
             pending: None,
@@ -458,7 +461,7 @@ impl<'a> Follower<'a> {
     /// Shows the picture of a page that came to it after a newer save, as an old one. A failure is
     /// not worth it: the newer save can be the repair.
     fn show_behind(&mut self, outcome: Outcome) -> bool {
-        self.found.last = Some(Ended::of(&outcome));
+        self.found.last = Some(Ended::of(&outcome, self.saves));
         let start = self.start.take().unwrap_or_default();
         let origin = &self.inner.common.origin;
         let may_ask = self.until_quiet();
@@ -592,7 +595,7 @@ impl<'a> Follower<'a> {
                 if let Some(document) = outcome.document.take() {
                     self.inner.texts.keep_loaded(document);
                 }
-                self.found.last = Some(Ended::of(&outcome));
+                self.found.last = Some(Ended::of(&outcome, self.saves));
                 self.loaded.extend(outcome.inputs.clone());
                 if outcome.picture.is_ok() {
                     state.read_after = Some(self.started);
