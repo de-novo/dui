@@ -1,7 +1,7 @@
 //! Small references to completed jobs. The execution cache alone owns the models.
 use crate::viewer::{
     hot_reload::{HotSession, newer_than_pictures},
-    http::{JSON, NO_STORE, Request, Response},
+    http::{Request, Response},
     json_file::read_optional_json,
     live::{ScreenSource, sent_model, undrawn},
     run_list::built_project,
@@ -87,7 +87,7 @@ impl Picture {
 pub(in crate::viewer::api) fn model(
     request: &Request,
     state: &SharedState,
-) -> Result<Response, Response> {
+) -> Result<Arc<[u8]>, Response> {
     let replaced = || Response::error(404, "picture-replaced");
     let number: u64 = request
         .given("number")
@@ -110,5 +110,5 @@ pub(in crate::viewer::api) fn model(
     let value = entry.current(home.as_deref()).ok_or_else(replaced)?;
     let bytes = sent_model(value["model"].clone())
         .map_err(|_| Response::error(500, "invalid-executed-model"))?;
-    Ok(Response::new(200, JSON, NO_STORE, bytes))
+    Ok(bytes.into())
 }

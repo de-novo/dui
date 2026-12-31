@@ -7,6 +7,7 @@ mod comments;
 mod diff;
 mod glyph_fonts;
 mod live;
+mod local_fonts;
 mod responsive;
 mod source_model;
 
@@ -21,6 +22,7 @@ pub(super) fn answer(request: &Request, state: &SharedState, assets: &ViewerAsse
         "/api/responsive" => responsive::answer(request, state),
         "/api/source-model" | "/api/source-model/" => source_model::answer(request, state),
         "/api/live" => live::answer(request, state),
+        "/api/live/fonts" => local_fonts::answer(request, state),
         "/api/live/model" => live::model(request, state),
         "/api/audit" | "/api/audit/" => audit::answer(request, state),
         "/api/comments" | "/api/comments/" => comments::answer(request, state),

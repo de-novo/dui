@@ -40,6 +40,13 @@ pub(super) fn answer(request: &Request, state: &SharedState) -> Result<Response,
 
 /// The model of one numbered picture; a newer picture replaces it.
 pub(super) fn model(request: &Request, state: &SharedState) -> Result<Response, Response> {
+    picture(request, state).map(|bytes| Response::new(200, JSON, NO_STORE, bytes.to_vec()))
+}
+
+pub(super) fn picture(
+    request: &Request,
+    state: &SharedState,
+) -> Result<std::sync::Arc<[u8]>, Response> {
     require_viewer(request)?;
     let Some(live) = lock(state)?.live.clone() else {
         return built::model(request, state);
@@ -49,7 +56,6 @@ pub(super) fn model(request: &Request, state: &SharedState) -> Result<Response, 
         .get("number")
         .and_then(|number| number.parse().ok())
         .and_then(|number| live.model(number))
-        .map(|bytes| Response::new(200, JSON, NO_STORE, bytes.to_vec()))
         .ok_or_else(|| Response::error(404, "picture-replaced"))
 }
 

@@ -24,13 +24,17 @@ pub(super) fn answer(request: &Request) -> Result<Response, Response> {
     let text = request.query.get("text").filter(|text| !text.is_empty());
     let text = text.ok_or_else(|| Response::empty(400))?;
     let monospace = request.query.get("monospace").is_some_and(|on| on == "1");
-    let fonts = INSTALLED.get_or_init(|| {
+    let fonts = installed();
+    let file = font_with(fonts, text, monospace).ok_or_else(|| Response::empty(404))?;
+    Ok(Response::new(200, "font/ttf", NO_STORE, file))
+}
+
+pub(super) fn installed() -> &'static Database {
+    INSTALLED.get_or_init(|| {
         let mut fonts = Database::new();
         fonts.load_system_fonts();
         fonts
-    });
-    let file = font_with(fonts, text, monospace).ok_or_else(|| Response::empty(404))?;
-    Ok(Response::new(200, "font/ttf", NO_STORE, file))
+    })
 }
 
 /// The file of the installed face that fits best: regular, as wide as asked, and the smallest,
