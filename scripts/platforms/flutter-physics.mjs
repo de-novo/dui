@@ -8,7 +8,7 @@ import { execFileSync } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import * as flutter from "./flutter-controls.mjs";
-import { convertMotion } from "./convert-motion.mts";
+import { convertMotion } from "../../adapters/native-map/offline-styles.mts";
 
 const path = (relative) => fileURLToPath(new URL("../../" + relative, import.meta.url));
 const OUTPUT = path("fixtures/native-motion/flutter-physics.json");

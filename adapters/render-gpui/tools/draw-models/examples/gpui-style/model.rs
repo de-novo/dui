@@ -101,7 +101,7 @@ fn source(node: &Node, text: &mut String, facts: &mut Value) {
 
 fn convert(input: &str) -> Result<Value> {
     let mut child = Command::new("node")
-        .arg("scripts/platforms/convert.mjs")
+        .arg("adapters/native-map/offline-styles.mts")
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .spawn()?;

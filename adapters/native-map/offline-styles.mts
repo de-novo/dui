@@ -14,6 +14,7 @@ const validate = (name: string) => ajv.getSchema(schema.$id + "#/$defs/" + name)
 export const validateNode = (value: unknown) => validate("node")(value);
 const source = validate("styleSource");
 const checks = {
+  animation: validate("animation"),
   style: validate("styleDeclaration"),
   unresolvedStyle: validate("unresolvedStyle"),
 };
@@ -55,6 +56,8 @@ const ports = {
 function project(op: string, a: unknown, b?: unknown, c?: unknown): any {
   return checkedProject("offline_styles", op, a, b, c, ports);
 }
+export const convertMotion = (facts: unknown[], options: Record<string, unknown>) =>
+  project("motion", facts, options);
 export function convertElements(
   elements: Fact[][],
   sourceForGroup?: Join,
@@ -73,6 +76,7 @@ const program = {
   fileUrl: (path: string) => pathToFileURL(path).href,
   input: () => JSON.parse(readFileSync(0, "utf8")),
   convert: (input: unknown, state: boolean) => project("cli", input, state),
+  motion: (input: unknown) => project("motion-input", input),
   print: (output: unknown) => console.log(JSON.stringify(output)),
 };
 export const runIfMain = (url: string) => content("readers.main", url, process.argv, program);

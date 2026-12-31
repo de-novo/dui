@@ -171,8 +171,26 @@ pub(super) fn apply(op: &str, a: Js) -> Outcome {
         _ => Err(actions::unknown(op)),
     }
 }
+// Keep the caller's live style converter and validate each animation before
+// returning the result. The native motion reader parses path segments itself.
+fn motion(facts: Js, options: Js) -> Outcome {
+    let defaults = object([("convert", port("convertElement"))]);
+    let result = actions::call("motion.native", &[facts, spread(defaults, options)])?;
+    for animation in entries(result.field("animations")) {
+        pair(port("validate"), text("animation"), animation)?;
+    }
+    Ok(result)
+}
+
 fn dispatch() -> Outcome {
     let (action, a, b, options) = (Js(1), Js(2), Js(3), Js(4));
+    if equal(action, text("motion")) {
+        return motion(a, b);
+    }
+    if equal(action, text("motion-input")) {
+        let options = builtins::without(a, list(&[text("facts")]))?;
+        return motion(a.field("facts"), options);
+    }
     if equal(action, text("cli")) {
         let tree = if is_array(a) {
             object([("node", single(port("convertElement"), a)?)])

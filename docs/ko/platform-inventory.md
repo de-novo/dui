@@ -196,8 +196,10 @@ SDK 26.5로 Swift 6.3.3 타입 검사를 실행하면 다음 기존 입력은 �
 
 ```sh
 node scripts/platforms/android.mjs res/layout/main.xml < res/layout/main.xml
-node scripts/platforms/convert.mjs < facts.json
+node adapters/native-map/offline-styles.mts < facts.json
 ```
+
+모션 변환에는 `node adapters/native-map/offline-styles.mts --motion`을 사용한다. 표준 입력으로 `{"target": NODE, "facts": [...]}`를 받는다.
 
 Android 명령은 UTF-8 레이아웃 XML의 계층, 미대응 속성, 원문 범위를 보존한다. 등록된 필드의 리소스 참조는 미확정으로 남긴다. 두 번째 명령은 요소 하나의 입력 배열을 순서대로 받는다. 각 입력은 플랫폼, 소속이 명시된 경로, 값, 선택적 단위와 [스타일 출처](source-model.md)인 `from`을 제공한다. 길이는 확인된 모델 단위로, 색상은 RGBA 4바이트로 전달한다. 미확정 입력에는 원문과 이유가 남는다. 두 명령은 선언 조각을 스키마로 검증한다. 기본 매핑 경로에는 연결되지 않았으며 네이티브 레이아웃, 캐스케이드, 수정자 순서와 렌더링은 검증하지 않는다.
 

@@ -325,7 +325,7 @@ fn converted_tree(root: impl Js) -> V {
 }
 
 fn convert_motion(facts: impl Js, options: impl Js) -> V {
-    let name = "scripts/platforms/convert-motion.mts#convertMotion";
+    let name = "adapters/native-map/offline-styles.mts#convertMotion";
     call(name, json!([facts, options]))
 }
 

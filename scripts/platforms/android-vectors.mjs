@@ -9,8 +9,7 @@
 //   node scripts/platforms/android-vectors.mjs                               compare the record
 import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { convertElement } from "../../adapters/native-map/offline-styles.mts";
-import { convertMotion } from "./convert-motion.mts";
+import { convertElement, convertMotion } from "../../adapters/native-map/offline-styles.mts";
 import { colorOf } from "../../adapters/native-map/content-host.mts";
 
 const OUTPUT = fileURLToPath(new URL("../../fixtures/native-motion/android-vectors.json", import.meta.url));

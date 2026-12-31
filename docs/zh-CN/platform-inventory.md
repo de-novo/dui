@@ -196,8 +196,10 @@ Swift 记录区分参数类型、返回类型、泛型约束和可用性。Dart 
 
 ```sh
 node scripts/platforms/android.mjs res/layout/main.xml < res/layout/main.xml
-node scripts/platforms/convert.mjs < facts.json
+node adapters/native-map/offline-styles.mts < facts.json
 ```
+
+使用 `node adapters/native-map/offline-styles.mts --motion` 转换运动数据。该命令从标准输入读取 `{"target": NODE, "facts": [...]}`。
 
 Android 命令读取 UTF-8 布局 XML，保留层级、未匹配属性及原文范围。已注册字段的资源引用保持未解析状态。第二个命令按顺序接收单个元素的事实数组。每项包含平台、限定路径、值、可选单位和名为 `from` 的[样式来源](source-model.md)。长度使用已确认的模型单位，颜色使用 RGBA 4 字节。未知输入保留来源和原因。两个命令都依据架构验证声明片段。它们不在默认映射路径中运行，也不验证原生布局、级联、修饰符顺序或渲染。
 

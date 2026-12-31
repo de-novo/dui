@@ -79,7 +79,7 @@ fn convert(fact: &V) -> Result<V, String> {
     fact["from"] = json!({"syntax":"modifier","text":"sample","location":{"file":"a","line":1,"column":1,"start":0,"end":6}});
     fact["platform"] = json!("Flutter");
     let mut child = Command::new("node")
-        .arg("scripts/platforms/convert-motion.mts")
+        .args(["adapters/native-map/offline-styles.mts", "--motion"])
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .spawn()

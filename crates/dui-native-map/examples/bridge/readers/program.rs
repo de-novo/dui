@@ -17,8 +17,12 @@ pub(super) fn main(url: Js, argv: Js, host: Js) -> Outcome {
         return Ok(NONE);
     }
     let input = callback(host.field("input"), &[])?;
-    let state = boolean(includes(argv, text("--state")));
-    let output = pair(host.field("convert"), input, state)?;
+    let output = if includes(argv, text("--motion")) {
+        single(host.field("motion"), input)?
+    } else {
+        let state = boolean(includes(argv, text("--state")));
+        pair(host.field("convert"), input, state)?
+    };
     single(host.field("print"), output)?;
     Ok(NONE)
 }
