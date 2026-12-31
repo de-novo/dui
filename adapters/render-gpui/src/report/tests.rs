@@ -891,3 +891,152 @@ fn styles_that_only_the_layout_reads_are_not_unresolved() {
     ]));
     assert_eq!(reported(&model), []);
 }
+
+/// What the report says about an element with only this style.
+fn retired_reasons(property: &str, value: Value) -> Vec<(String, String)> {
+    let model = json!({
+        "documentStyle":{"rootFontSize":{"value":16,"unit":"px"},"colorScheme":"light"},
+        "components":[{"root":{"kind":"element","id":"a","tag":"div","children":[],
+            "style":[{"property":property,"value":value}]}}]
+    });
+    let report = analyze_model(&model, &env());
+    let issues = report.unresolved.into_iter().chain(report.unrenderable);
+    issues.map(|item| (item.property, item.reason)).collect()
+}
+
+#[test]
+fn a_float_shape_of_a_saved_map_is_reported_unless_it_is_none() {
+    let none = json!({"kind":"keyword","value":"none"});
+    assert!(retired_reasons("wrapShape", none).is_empty());
+    let circle = json!({"kind":"clipShape","clips":[
+        {"shape":{"circle":{"radius":{"value":50,"unit":"percent"}}}}]});
+    assert_eq!(
+        retired_reasons("wrapShape", circle),
+        [(
+            "wrapShape".to_owned(),
+            "dui no longer applies this style".to_owned()
+        )]
+    );
+}
+
+#[test]
+fn a_retired_style_of_a_saved_map_is_reported_unless_it_is_initial() {
+    use dui_core::source_model::{RETIRED_STYLES, SimpleInitial, StyleProperty, style_keywords};
+    for property in RETIRED_STYLES {
+        let Some(style) = property.simple() else {
+            assert_eq!(*property, StyleProperty::WrapShape);
+            continue;
+        };
+        let (initial, other) = match style.initial {
+            SimpleInitial::Keyword("currentcolor") => (
+                json!({"kind":"keyword","value":"currentcolor"}),
+                json!({"kind":"color","value":"#ff0000"}),
+            ),
+            SimpleInitial::Keyword(initial) => {
+                let other = style_keywords(*property)
+                    .into_iter()
+                    .find(|word| *word != initial)
+                    .expect("another value");
+                (
+                    json!({"kind":"keyword","value":initial}),
+                    json!({"kind":"keyword","value":other}),
+                )
+            }
+            SimpleInitial::Px(initial) => (
+                json!({"kind":"length","value":initial,"unit":"px"}),
+                json!({"kind":"length","value":initial + 1.0,"unit":"px"}),
+            ),
+            SimpleInitial::Number(initial) => (
+                json!({"kind":"number","value":initial}),
+                json!({"kind":"number","value":initial + 1.0}),
+            ),
+            SimpleInitial::Px(initial) => {
+                let px = |value: f64| json!({"kind":"length","value":value,"unit":"px"});
+                (px(initial), px(initial + 1.0))
+            }
+            other => panic!("{}: no sample for {other:?}", style.name),
+        };
+        assert!(
+            retired_reasons(style.name, initial).is_empty(),
+            "{}",
+            style.name
+        );
+        assert_eq!(
+            retired_reasons(style.name, other),
+            [(
+                style.name.to_owned(),
+                "dui no longer applies this style".to_owned()
+            )]
+        );
+    }
+}
+
+#[test]
+fn an_unknown_position_or_inset_of_a_sticky_or_fixed_box_is_reported() {
+    // #1017: dui draws such a box by what is known, so the report has to name what is not.
+    let open = json!({"kind":"unresolved","text":"var(--place)","reason":"not proven"});
+    let zero = json!({"kind":"length","value":0,"unit":"px"});
+    let word = |value: &str| json!({"kind":"keyword","value":value});
+    let names = |position: &Value, top: &Value| {
+        let model = json!({
+            "documentStyle":{"rootFontSize":{"value":16,"unit":"px"},"colorScheme":"light"},
+            "components":[{"root":{"kind":"element","id":"box","tag":"div","children":[],"style":[
+                {"property":"position","value":position},
+                {"property":"top","value":top}
+            ]}}]
+        });
+        let found = reported(&model).into_iter();
+        found
+            .filter(|(name, _)| name == "position" || name == "top")
+            .map(|(name, reason)| (name, reason.contains("not proven")))
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(names(&open, &zero), [("position".to_owned(), true)]);
+    for scheme in ["sticky", "fixed"] {
+        assert_eq!(names(&word(scheme), &open), [("top".to_owned(), true)]);
+        assert_eq!(names(&word(scheme), &zero), []);
+    }
+}
+
+#[test]
+fn an_unknown_value_is_reported_by_its_name_and_reason() {
+    // dui draws the element without the value, so the picture alone does not say what is missing.
+    let missing = |tag: &str, property: &str| {
+        let open = json!({"kind":"unresolved","text":"var(--open)","reason":"not proven"});
+        let model = json!({
+            "documentStyle":{"rootFontSize":{"value":16,"unit":"px"},"colorScheme":"light"},
+            "components":[{"root":{"kind":"element","id":"box","tag":tag,
+                "style":[{"property":property,"value":open}],
+                "children":[{"kind":"text","id":"words","value":"Words"}]}}]
+        });
+        !reported(&model)
+            .iter()
+            .any(|(name, reason)| name == property && reason.contains("not proven"))
+    };
+    let of_a_box = [
+        "background",
+        "color",
+        "width",
+        "display",
+        "visibility",
+        "outlineStyle",
+        "outlineColor",
+        "overflowWrap",
+        "transform",
+        "transformOriginX",
+        "gridAutoFlow",
+        "columnCount",
+        "fontSize",
+        "lineHeight",
+        "opacity",
+    ];
+    let silent = |tag: &'static str, all: &[&'static str]| {
+        let left = all.iter().copied().filter(|name| missing(tag, name));
+        left.collect::<Vec<_>>()
+    };
+    assert_eq!(silent("div", &of_a_box), Vec::<&str>::new());
+    let of_an_image = ["replacedContentFit", "replacedContentPosition", "height"];
+    assert_eq!(silent("img", &of_an_image), Vec::<&str>::new());
+    assert_eq!(silent("a", &["color"]), Vec::<&str>::new());
+    assert_eq!(silent("li", &["listStyleType"]), Vec::<&str>::new());
+}

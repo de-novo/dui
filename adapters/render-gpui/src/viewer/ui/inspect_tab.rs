@@ -132,6 +132,7 @@ impl Viewer {
         if self.can_try_again(card) {
             body = body.child(self.pill("try-again", "Try again", false, Action::TryAgain, cx));
         }
+        body = body.children(notes_section("Not found", &card.not_found(), &p));
         body = body.children(notes_section("Unverified", &card.unverified(), &p));
         body = body.children(notes_section("Page errors", &card.page_errors(), &p));
         body = body.children(mocked_section(&card.mocked_data(), &p));

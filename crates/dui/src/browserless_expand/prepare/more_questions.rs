@@ -11,7 +11,7 @@ const QUESTION: [&str; 3] = ["xpath", "registration", "disconnected"];
 /// A question with one of these was answered by a layout of its own moment, and the next run may
 /// take another answer. The one that `metricAtRead` marks is asked for by the schedule alone, so
 /// a run with the same schedule gets it again.
-const ANSWERED_THEN: [&str; 2] = ["measuredAtRead", "textRun"];
+const ANSWERED_THEN: &str = "measuredAtRead";
 /// They leave a scroll position behind, which is kept only in the order of the earlier run.
 const SCROLLS: [&str; 2] = ["scrollTo", "scrollBy"];
 
@@ -47,9 +47,18 @@ pub(super) fn are_answered(told: &Value, reads: &Value, lookups: &Value, now: &V
         && !leaves_one_open(added, reads, now)
 }
 
+/// Whether the document of its own moment answered a question for the size of a text. A run that
+/// is told the same up to there has the same document then, and with it the same answer.
+pub(super) fn is_measured_text(row: &Value) -> bool {
+    row["textRun"][1].is_number()
+}
+
 /// Whether the box at the path of the question is the same before and now.
 fn has_the_answer_of(row: &Value, told: &Value, now: &Value) -> bool {
-    if ANSWERED_THEN.iter().any(|part| !row[*part].is_null()) {
+    if is_measured_text(row) {
+        return true;
+    }
+    if !row[ANSWERED_THEN].is_null() || !row["textRun"].is_null() {
         return false;
     }
     if row["disconnected"] == true {
@@ -151,6 +160,11 @@ mod tests {
         let mut measured = row(SECOND);
         measured["measuredAtRead"] = json!(true);
         assert!(!answered(&[row(FIRST), measured], &[], &boxes()));
+        let mut text = row("/html[1]/span[1]");
+        text["textRun"] = json!(["a digest", 0.0, 0.0, 12.0, 15.0]);
+        assert!(answered(&[row(FIRST), text.clone()], &[], &boxes()));
+        text["textRun"] = json!([1, null, null, null, null]);
+        assert!(!answered(&[row(FIRST), text], &[], &boxes()));
         let mut scheduled = row(SECOND);
         scheduled["metricAtRead"] = json!(["IntersectionObserver", null]);
         assert!(answered(&[row(FIRST), scheduled], &[], &boxes()));

@@ -58,15 +58,54 @@ pub(in crate::engine) struct LeafSpec<'a> {
     pub(in crate::engine) measure_insets: Size<f64>,
 }
 
-/// How the text of a flex container, which is its only item, is aligned.
+/// Alignment of the only anonymous text item in a flex or grid container.
 #[derive(Default)]
-struct FlexText {
+struct ItemText {
     horizontal: Option<String>,
     vertical: Option<String>,
 }
 
-impl FlexText {
+impl ItemText {
     fn of(style: &ComputedStyle, display: &str) -> Self {
+        if matches!(display, "grid" | "inline-grid") {
+            use sm::StyleProperty as P;
+            // Without specified tracks on this axis, content alignment positions
+            // the single auto track. Only a stretched
+            // track has spare room in which to align its anonymous item.
+            let specified =
+                |p| style.values.contains_key(&p) || style.unresolved_values.contains_key(&p);
+            let axis = |content, items, tracks: &[P]| {
+                if specified(P::GridTemplateAreas) || tracks.iter().copied().any(specified) {
+                    return None;
+                }
+                let position = match keyword(&style.values, content) {
+                    None | Some("normal" | "stretch") => keyword(&style.values, items),
+                    explicit => explicit,
+                };
+                match position {
+                    Some("center" | "spaceAround" | "spaceEvenly") => Some("center".to_owned()),
+                    Some("end" | "flex-end") => Some("end".to_owned()),
+                    Some("start" | "flex-start" | "spaceBetween") => Some("start".to_owned()),
+                    _ => None,
+                }
+            };
+            return Self {
+                horizontal: axis(
+                    P::JustifyContent,
+                    P::JustifyItems,
+                    &[
+                        P::GridTemplateColumns,
+                        P::GridAutoColumns,
+                        P::GridColumnMinimum,
+                    ],
+                ),
+                vertical: axis(
+                    P::AlignContent,
+                    P::AlignItems,
+                    &[P::GridTemplateRows, P::GridAutoRows],
+                ),
+            };
+        }
         if !matches!(display, "flex" | "inline-flex") {
             return Self::default();
         }
@@ -140,9 +179,9 @@ struct LinePlacement {
 impl LinePlacement {
     /// The place of the lines in a box of this `display`, whose text is aligned by `align`.
     fn of(style: &ComputedStyle, display: &str, align: Option<String>) -> Self {
-        let flex_text = FlexText::of(style, display);
-        // `justify-content` places the whole text item, so the last line follows it.
-        let last = if flex_text.horizontal.is_some() {
+        let item_text = ItemText::of(style, display);
+        // Alignment places the whole text item, so the last line follows it.
+        let last = if item_text.horizontal.is_some() {
             None
         } else {
             keyword(&style.values, sm::StyleProperty::TextAlignLast)
@@ -152,14 +191,14 @@ impl LinePlacement {
         // The item is as wide as its longest line, so the container places that line with it
         // and lets it overflow both edges (CSS Box Alignment 3, "unsafe" by default).
         let overlong = match Overlong::of(style) {
-            Overlong::Start if flex_text.horizontal.is_some() => Overlong::Aligned,
+            Overlong::Start if item_text.horizontal.is_some() => Overlong::Aligned,
             own => own,
         };
         Self {
-            horizontal: flex_text.horizontal.or(align),
+            horizontal: item_text.horizontal.or(align),
             last,
             overlong,
-            vertical: flex_text.vertical,
+            vertical: item_text.vertical,
         }
     }
 }
@@ -357,7 +396,7 @@ impl Builder<'_> {
         let own_display = keyword(&style.values, sm::StyleProperty::Display)
             .or_else(|| tag.as_deref().map(default_display));
         let display = own_display.unwrap_or_else(|| default_display("div"));
-        self.child_item_context.resolve_row_basis(&mut solver);
+        self.child_item_context.resolve_basis(&mut solver);
         self.child_item_context.resolve_block_minimum(
             &mut solver,
             display,

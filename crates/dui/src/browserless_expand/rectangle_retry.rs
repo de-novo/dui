@@ -1,7 +1,9 @@
 //! Owns executing a document again when its boot failed on a missing rectangle.
 
 use super::{
-    live_snapshots::{RectangleTrace, SnapshotRoutes, rectangle_reply, snapshot_boxes},
+    live_snapshots::{
+        AnswerTools, AnsweredPages, RectangleTrace, SnapshotRoutes, rectangle_reply, snapshot_boxes,
+    },
     probe::execute_probe_detailed,
     probe_context::ProbeContext,
     verification::non_finite_layout_answers,
@@ -76,6 +78,7 @@ pub(super) fn retry_document_rectangles(
     let mut requests = 0;
     let mut replies = 0;
     let mut trace = RectangleTrace::default();
+    let mut pages = AnsweredPages::default();
     let mut measure = |snapshot: &Value| {
         // No callbacks or final-state estimates from the failed execution.
         if snapshot["rectangle"] != true || requests >= 6 {
@@ -100,10 +103,14 @@ pub(super) fn retry_document_rectangles(
                 source: (component, context.proof_url()),
                 destination: None,
             },
-            fonts,
+            &mut AnswerTools {
+                fonts: &mut *fonts,
+                pages: &mut pages,
+            },
             options,
             Some((&sites, &mut trace)),
-        )?;
+        )?
+        .boxes;
         let reply = rectangle_reply(boxes, &priority)?;
         replies += 1;
         measured.extend(

@@ -288,7 +288,8 @@ impl Dom {
         {
             element.content = Some(self.make(Kind::Fragment, owner));
         }
-        self.has_frames |= matches!(&kind, Kind::Element(element) if element.is("iframe"));
+        self.has_loads |=
+            matches!(&kind, Kind::Element(own) if own.is("iframe") || own.is("style"));
         self.add(Object::Node(Node::new(kind, owner)))
     }
 
@@ -332,6 +333,9 @@ impl Dom {
             None => self.last(parent),
         };
         let owner = self.node(parent)?.owner;
+        if let Some(before) = before {
+            self.ranges_grow(parent, before, nodes.len());
+        }
         for &node in &nodes {
             self.link(parent, node, before)?;
             self.own(node, owner)?;
@@ -347,13 +351,27 @@ impl Dom {
     /// A frame is a box without a document. It still says once that it loaded, as a frame does whose
     /// page nobody can read.
     fn load_frames(&mut self, node: u32) -> Answer<()> {
-        if !self.has_frames || !self.is_connected(node) {
+        if !self.has_loads || !self.is_connected(node) {
             return Ok(());
         }
         for id in self.whole(node) {
             if self.is(id, "iframe") {
                 self.later(Task::Fire(id, "load", false))?;
+            } else {
+                self.load_style(id)?;
             }
+        }
+        Ok(())
+    }
+    /// HTML standard, "update a style block": the element says that its sheet is there, once for
+    /// each text.
+    pub fn load_style(&mut self, id: u32) -> Answer<()> {
+        if !self.is(id, "style") || !self.is_connected(id) {
+            return Ok(());
+        }
+        let kind = self.attribute(id, "type")?.unwrap_or_default();
+        if kind.is_empty() || kind.eq_ignore_ascii_case("text/css") {
+            self.later(Task::Fire(id, "load", false))?;
         }
         Ok(())
     }

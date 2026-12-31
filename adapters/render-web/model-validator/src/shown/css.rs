@@ -11,6 +11,8 @@ fn value<'a>(property: &str, value: &'a str) -> &'a str {
     match value {
         "start" if flex => "flex-start",
         "end" if flex => "flex-end",
+        "crisp" => "crispEdges",
+        "precise" => "geometricPrecision",
         "spaceBetween" => "space-between",
         "spaceAround" => "space-around",
         "spaceEvenly" => "space-evenly",
@@ -39,6 +41,7 @@ fn written(decl: &Decl) -> String {
 /// The CSS name of a property that is one CSS property.
 fn name(property: &str) -> String {
     match property {
+        "edgeRendering" => "shape-rendering".to_owned(),
         "background" => "background-color".to_owned(),
         "direction" => "flex-direction".to_owned(),
         "marginEnd" => "margin-inline-end".to_owned(),

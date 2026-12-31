@@ -57,9 +57,6 @@ fn text_refusal(values: &Values) -> Option<&'static str> {
     if keyword(values, "textDecorationLine").is_some_and(|line| line != "none") {
         return Some("text decorations inside an effect group are not drawn on the CPU");
     }
-    if crate::emphasis::Marks::new(values).is_some() {
-        return Some("emphasis marks inside an effect group are not drawn on the CPU");
-    }
     if crate::glyph_paint::clips_text(values) {
         return Some("background-clip: text inside an effect group is not drawn on the CPU");
     }
@@ -250,11 +247,6 @@ fn step_refusal(
             if !(node.inline_ellipses.iter()).all(|mark| ellipsis_is_line(node, mark)) {
                 return Some(
                     "text overflow ellipses inside an effect group are not drawn on the CPU",
-                );
-            }
-            if !node.formula_lines.is_empty() {
-                return Some(
-                    "the lines of a formula inside an effect group are not drawn on the CPU",
                 );
             }
             if node.inline_fragments.is_empty()

@@ -55,8 +55,7 @@ fn page_says_that_it_heard_the_server_before_it_takes_the_change_in() {
       </script>"#,
         &[],
     );
-    assert_eq!(page.word()["follow"], "opened");
-    while page.word()["follow"] != "unchanged" {}
+    page.opened();
     let words = [("2", "changed"), ("2", "unchanged"), ("3", "changed")].map(|(word, result)| {
         page.server.send(word);
         let queued = page.word();
@@ -75,7 +74,7 @@ fn page_says_that_it_heard_the_server_before_it_takes_the_change_in() {
 #[test]
 fn page_says_when_it_listens_between_what_it_loaded_and_what_it_hears() {
     let page = follow(LISTENS, &[]);
-    for word in ["opened", "heard", "listens", "unchanged"] {
+    for word in ["heard", "opened", "listens"] {
         assert_eq!(page.word()["follow"], word);
     }
     page.server.send("2");
@@ -119,7 +118,7 @@ fn a_silence_of_the_page_is_told_once_each_time() {
         let is_quiet = matches!(step, FollowStep::Quiet);
         assert!(!(is_quiet && was_quiet), "the same silence is told twice");
         was_quiet = is_quiet;
-        listens |= matches!(step, FollowStep::Listens);
+        listens |= matches!(step, FollowStep::Listens(_));
         if is_quiet && listens {
             if sent {
                 return false;

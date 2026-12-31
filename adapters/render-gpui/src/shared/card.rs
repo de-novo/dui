@@ -1,4 +1,4 @@
-//! Scrolls a painted component and finds the box under a pointer.
+//! Scrolls a painted component.
 
 use super::{
     context::SharedPaintContext,
@@ -15,7 +15,7 @@ use gpui::{App, Pixels, Point, Window};
 use std::collections::BTreeMap;
 
 impl SharedPaintContext {
-    fn overflow_x<'a>(&'a self, node: &BoxNode) -> Option<&'a str> {
+    pub(super) fn overflow_x<'a>(&'a self, node: &BoxNode) -> Option<&'a str> {
         let values = self.styles.get(&node.id)?;
         keyword(values, "overflowX").or_else(|| keyword(values, "overflow"))
     }
@@ -62,53 +62,12 @@ impl SharedPaintContext {
     }
 
     /// Whether the element of a box has a transform of its own.
-    fn transforms(&self, node: &BoxNode) -> bool {
+    pub(super) fn transforms(&self, node: &BoxNode) -> bool {
         node.placed_transform.is_some()
             || self
                 .styles
                 .get(&node.id)
                 .is_some_and(crate::transform::has_own)
-    }
-
-    /// The box that shows at a point of the painted tree.
-    pub(crate) fn hit<'a>(&self, root: &'a BoxNode, at: Point<Pixels>) -> Option<&'a BoxNode> {
-        self.hit_at(root, at).map(|(node, _)| node)
-    }
-
-    /// The box under a pointer, and the pointer on the plane of that box.
-    pub(crate) fn hit_at<'a>(
-        &self,
-        root: &'a BoxNode,
-        at: Point<Pixels>,
-    ) -> Option<(&'a BoxNode, Point<Pixels>)> {
-        self.hit_in(root, crate::transform::Pointer::new(at))
-    }
-
-    fn hit_in<'a>(
-        &self,
-        node: &'a BoxNode,
-        pointer: crate::transform::Pointer,
-    ) -> Option<(&'a BoxNode, Point<Pixels>)> {
-        crate::transform::front_to_back(node, |through| {
-            let pointer = pointer.enter(node, self.transforms(node))?;
-            let at = pointer.local();
-            let bounds = frame(node);
-            if matches!(
-                self.overflow_x(node),
-                Some("auto" | "scroll" | "hidden" | "clip")
-            ) && at.is_none_or(|at| at.x < bounds.left() || at.x >= bounds.right())
-            {
-                return None;
-            }
-            node.children
-                .iter()
-                .rev()
-                .find_map(|child| self.hit_in(child, pointer))
-                .or_else(|| {
-                    let at = at.filter(|at| !through && bounds.contains(at))?;
-                    Some((node, at))
-                })
-        })
     }
 
     /// Move the deepest proven horizontal scrollport that shows under a pointer.

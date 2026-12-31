@@ -651,6 +651,16 @@ fn valid_registered_length_text(text: &str) -> bool {
     })
 }
 
+/// css-properties-values-api-1 §2.4: `var()` stands for the computed value of a registered
+/// property, and a `<length>` computes to a length with its unit. A unitless zero is only
+/// a length on its own: inside `calc()` it is a number, so it must get its unit here.
+fn registered_length_with_unit(text: &str) -> &str {
+    match text.trim() {
+        "0" => "0px",
+        length => length,
+    }
+}
+
 /// css-properties-values-api-1 §3: when a registered custom property's substituted
 /// value violates its `<length>` syntax, the property is invalid at computed-value
 /// time and resets to the registered initial value; without an initial value the
@@ -659,25 +669,27 @@ fn validate_registered_length(
     nested: Substitution,
     registration: &sm::BuiltCssRegisteredProperty,
 ) -> Substitution {
-    let violates = match &nested {
-        Substitution::Value { text, .. } => !valid_registered_length_text(text),
-        Substitution::Invalid => true,
+    let own = match &nested {
+        Substitution::Value { text, .. } if valid_registered_length_text(text) => {
+            if text.trim() != "0" {
+                return nested;
+            }
+            Some(text.as_str())
+        }
+        Substitution::Value { .. } | Substitution::Invalid => None,
         Substitution::Unknown => return nested,
     };
-    if !violates {
-        return nested;
-    }
-    let Some(initial) = registration.initial_value.as_deref() else {
-        return Substitution::Invalid;
-    };
-    if valid_registered_length_text(initial) {
-        Substitution::Value {
-            text: initial.trim().to_owned(),
+    let initial = registration
+        .initial_value
+        .as_deref()
+        .filter(|initial| valid_registered_length_text(initial));
+    match own.or(initial) {
+        Some(length) => Substitution::Value {
+            text: registered_length_with_unit(length).to_owned(),
             exact_typed: None,
             standalone: true,
-        }
-    } else {
-        Substitution::Invalid
+        },
+        None => Substitution::Invalid,
     }
 }
 
