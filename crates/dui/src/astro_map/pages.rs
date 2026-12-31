@@ -45,7 +45,7 @@ fn without_extension<'a>(file: &'a str, extensions: &[&str]) -> Option<&'a str> 
 }
 
 /// The route pattern of a page file below `src/pages`. Parameters keep their brackets.
-fn pattern(file: &str) -> String {
+pub(super) fn pattern(file: &str) -> String {
     let stem = without_extension(file, &PAGE_EXTENSIONS).unwrap_or(file);
     let stem = stem.strip_prefix("src/pages/").unwrap_or(stem);
     let mut parts: Vec<&str> = stem.split('/').filter(|part| !part.is_empty()).collect();

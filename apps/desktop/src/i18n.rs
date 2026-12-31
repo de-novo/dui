@@ -109,10 +109,20 @@ impl UiLang {
 
     /// The words for a card that is too narrow for the notice.
     pub fn short_notice(self, notice: &LiveNotice) -> Option<&'static str> {
-        let title = notice.short_title()?;
+        let title = notice.shortest_title()?;
+        if matches!(notice, LiveNotice::Preview(_)) {
+            return Some(match self {
+                Self::En => title,
+                Self::Ko => "미리보기",
+                Self::ZhCn => "预览",
+            });
+        }
         let incomplete = matches!(notice, LiveNotice::Incomplete(_));
+        let no_source = matches!(notice, LiveNotice::NoSource(_));
         Some(match self {
             Self::En => title,
+            Self::Ko if no_source => "서버 없음",
+            Self::ZhCn if no_source => "无服务器",
             Self::Ko if incomplete => "불완전",
             Self::Ko => "미완성",
             Self::ZhCn if incomplete => "不完整",
@@ -136,6 +146,7 @@ impl UiLang {
             (Self::Ko, LiveNotice::Preview(_)) => "저장된 미리보기",
             (Self::Ko, LiveNotice::NotShown(_)) => "현재 페이지를 그리지 못함",
             (Self::Ko, LiveNotice::Unbuilt(_)) => "이전일 수도: 새 소스 있음",
+            (Self::Ko, LiveNotice::NoSource(_)) => "빌드도 서버도 없음",
             (Self::ZhCn, LiveNotice::Loading) => "旧画面：正在加载更改",
             (Self::ZhCn, LiveNotice::Measuring) => "未完成：仍在计算尺寸",
             (Self::ZhCn, LiveNotice::Partial(_)) => "未完成：缺少一部分",
@@ -148,6 +159,7 @@ impl UiLang {
             (Self::ZhCn, LiveNotice::Preview(_)) => "已保存的预览",
             (Self::ZhCn, LiveNotice::NotShown(_)) => "未能绘制当前页面",
             (Self::ZhCn, LiveNotice::Unbuilt(_)) => "可能是旧画面：有更新的源码",
+            (Self::ZhCn, LiveNotice::NoSource(_)) => "没有构建，也没有服务器",
         }
     }
 
@@ -632,8 +644,10 @@ mod tests {
                 picture: StandIn::Old,
                 reason: Vec::new(),
             },
+            LiveNotice::Preview(Vec::new()),
             LiveNotice::NotShown(Vec::new()),
             LiveNotice::Unbuilt(Vec::new()),
+            LiveNotice::NoSource(Vec::new()),
         ];
         for language in [UiLang::En, UiLang::Ko, UiLang::ZhCn] {
             for notice in &notices {
@@ -650,6 +664,14 @@ mod tests {
             );
             assert!(short.is_some());
             assert_eq!(language.short_notice(&LiveNotice::Loading), None);
+            let preview = LiveNotice::Preview(Vec::new());
+            let short = language.short_notice(&preview).expect("words");
+            assert!(
+                language
+                    .live_notice(&preview)
+                    .to_lowercase()
+                    .ends_with(&short.to_lowercase())
+            );
         }
     }
 

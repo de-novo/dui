@@ -156,7 +156,7 @@ impl Viewer {
     /// What the wide rail says about the open project.
     fn rail_facts(&self) -> Vec<String> {
         let mut facts = vec![format!("{} screens", self.shown().count())];
-        facts.extend(self.routes_note.as_ref().map(RoutesNote::text));
+        facts.extend(self.routes_note().as_ref().map(RoutesNote::text));
         if let Some(diff) = &self.archive.diff {
             facts.push(format!(
                 "{} changed · {} added",
