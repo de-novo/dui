@@ -361,7 +361,7 @@ pub fn derived_cells() -> Result<Value> {
     Ok(json!({ "ok": true, "cells": ids, "unparsedByChrome": unparsed }))
 }
 
-// During the handoff, run the original generator independently on the complete plan.
+// Run the original generator independently on all rows that it still implements.
 // The render-web job also checks every generated file against git after generation.
 #[test]
 fn mixed_rows_match_the_original_generator() -> Result<()> {
@@ -381,10 +381,35 @@ fn mixed_rows_match_the_original_generator() -> Result<()> {
         .collect();
     assert_eq!(cells.len(), rows.len());
     let request = plan(&mut derived, &cells, &drawn);
-    let mut old = typescript(&request)?;
+    // The current TypeScript generator has no formula rows.
+    // Compare those directly with the committed models and capture specs.
+    let mut original = request.clone();
+    let formulas = read_json(&adapter_root().join("fixtures/cell-sets/style.math.json"))?;
+    original["cells"]
+        .as_array_mut()
+        .ok_or("missing cells")?
+        .retain(|cell| {
+            formulas["cells"]
+                .get(cell["id"].as_str().expect("cell ID"))
+                .is_none()
+        });
+    let mut old = typescript(&original)?;
     let mut lines = BufReader::new(old.stdout.take().ok_or("missing generator output")?).lines();
     let mut count = 0;
+    let mut formula_count = 0;
     draw(&request, |actual| {
+        let id = actual["cell"].as_str().ok_or("missing cell ID")?;
+        if let Some(expected) = formulas["cells"].get(id) {
+            for field in ["model", "spec"] {
+                assert_eq!(
+                    serde_json::to_vec(&actual[field])?,
+                    serde_json::to_vec(&expected[field])?,
+                    "{id} {field}"
+                );
+            }
+            formula_count += 1;
+            return Ok(());
+        }
         let expected: Value = serde_json::from_str(&lines.next().ok_or("missing original row")??)?;
         assert_eq!(actual, expected, "{}", actual["cell"]);
         count += 1;
@@ -392,7 +417,8 @@ fn mixed_rows_match_the_original_generator() -> Result<()> {
     })?;
     assert!(lines.next().is_none());
     assert!(old.wait()?.success());
-    assert_eq!(count, drawn.len());
-    eprintln!("{count} identical generator rows");
+    assert_eq!(formula_count, 15);
+    assert_eq!(count + formula_count, drawn.len());
+    eprintln!("{count} identical generator rows and {formula_count} saved formula rows");
     Ok(())
 }

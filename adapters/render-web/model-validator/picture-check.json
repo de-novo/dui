@@ -224,7 +224,7 @@
       "cells": ["style.perspectiveDistance=length:rch"]
     },
     {
-      "reason": "dui's picture of this value is not proven, and the property is being removed from the model.",
+      "reason": "The drop cap has no passing picture comparison with the independent Chrome reference.",
       "issue": 2931,
       "cells": [
         "style.initialLetterSink=inherit",

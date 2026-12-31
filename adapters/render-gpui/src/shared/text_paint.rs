@@ -14,9 +14,7 @@ use super::{
 };
 use crate::{decoration::DecoratingBox, hsla};
 use dui_layout::{BoxNode, TextStyle};
-use gpui::{
-    App, Bounds, Hsla, Pixels, Point, ShapedLine, SharedString, TextRun, Window, point, px, size,
-};
+use gpui::{App, Bounds, Pixels, Point, ShapedLine, TextRun, Window, point, px, size};
 use std::{borrow::Cow, collections::BTreeMap, rc::Rc, sync::Arc};
 use unicode_segmentation::UnicodeSegmentation;
 

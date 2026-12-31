@@ -186,9 +186,6 @@ export function simpleCss(
     textSpacingTrim: ["text-spacing-trim", same],
     minimumLinesBeforeBreak: ["orphans", same],
     minimumLinesAfterBreak: ["widows", same],
-    mathDepth: ["math-depth", same],
-    mathStyle: ["math-style", same],
-    mathShift: ["math-shift", same],
   };
   const out: SimpleDeclaration[] = [];
   const text = (value: Json): string | undefined => {
