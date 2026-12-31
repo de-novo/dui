@@ -6,7 +6,7 @@ use crate::{
     served_inputs::{ServedInputs, confirmed},
 };
 use std::{
-    collections::BTreeMap,
+    collections::{BTreeMap, BTreeSet},
     sync::{
         Arc, MutexGuard,
         atomic::{AtomicBool, Ordering},
@@ -23,6 +23,10 @@ const CANCELLATION_CHECK: Duration = Duration::from_millis(200);
 /// How long the server is left alone after a look at all screens that found nothing new, at first
 /// and at most. The look itself can be what it speaks of.
 const ECHO_PAUSES: [Duration; 2] = [Duration::from_millis(250), Duration::from_secs(1)];
+
+/// How long after its first answer a document is asked for again before its screen is drawn without a
+/// save: a clock with seconds gives two answers in a row the same time.
+const CLOCK_MOVES: Duration = Duration::from_millis(1100);
 
 /// The screens that load now. A change that reaches one of them ends its loading.
 pub(super) type Taken = BTreeMap<String, Cancel>;
@@ -144,7 +148,9 @@ fn look_at_all(
     };
     // An existing picture can wait for a fresh load. A new route gets
     // its first picture even during a burst. Check what it read at completion.
+    let mut answered = Instant::now();
     let make_room = |now: &ServedInputs| {
+        answered = Instant::now();
         if differs(&before, now)
             && let Some(mut state) = inner.lock()
         {
@@ -161,10 +167,36 @@ fn look_at_all(
         return true;
     };
     let mut found_news = false;
+    let first = answers.first.clone();
+    let mut unsaved = BTreeSet::new();
     inner.change(cancel, |state| {
         found_news = take_answers(state, &shown, answers, words);
+        if state.turns.covers_loads(words) {
+            unsaved = state.screens.changed_unsaved(&shown);
+        }
     });
+    if unsaved.is_empty() || !wait_until(answered + CLOCK_MOVES, cancel) {
+        return found_news;
+    }
+    if let Some(changed) = changes.still_changed(origin, unsaved, &first) {
+        inner.change(cancel, |state| {
+            let (shown, revision) = (state.shown.clone(), state.revision);
+            state.screens.draw_unsaved(&shown, &changed, revision);
+        });
+    }
     found_news
+}
+
+/// False when the work ended before `time`.
+fn wait_until(time: Instant, cancel: &AtomicBool) -> bool {
+    while !ended(cancel) {
+        let left = time.saturating_duration_since(Instant::now());
+        if left.is_zero() {
+            return true;
+        }
+        thread::sleep(left.min(CANCELLATION_CHECK));
+    }
+    false
 }
 
 /// Takes in what the server `answers` for all screens. Whether some of it is another answer than at
