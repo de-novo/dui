@@ -1,36 +1,21 @@
-set +e -o pipefail
-base64 -d <<'B' | gunzip | git apply --index - || exit 9
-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
-B
-git diff --cached --stat
-cargo test --locked -p dui --bin dui -- viewer::live 2>&1 | grep -E "^test .*(document|stylesheet|redraw)|FAILED|panicked|test result|^error" -A6 | cut -c1-300 | tee $OUT/unit.txt; a=${PIPESTATUS[0]}
-for i in 1 2 3; do cargo test --locked -p dui --test followed_page -- request_ids:: 2>&1 | grep -E "^test |panicked|test result|^error" -A4 | cut -c1-300 | tee -a $OUT/pages.txt; done
-echo "units $a, pages ok $(grep -c 'test result: ok' $OUT/pages.txt), failed $(grep -c 'test result: FAILED' $OUT/pages.txt)"
-[ $a = 0 ] && ! grep -q "test result: FAILED\|^error" $OUT/pages.txt
+# One font test of an open page, 20 times under load, with a line for each step of the test. Counts, no times.
+set +e; set -uo pipefail
+export CARGO_PROFILE_DEV_DEBUG=0 CARGO_PROFILE_TEST_DEBUG=0; npm ci --no-audit --no-fund > $OUT/npm.log 2>&1; bad=0
+python3 - <<'P'
+p='crates/dui/tests/followed_page/fonts_built_later.rs'; s=open(p).read()
+a='        viewer.save_bytes(".next/dev/static/shop.ttf", content);\n        server.wait_for_the_open_page();\n        server.tell("built");\n'
+assert s.count(a)==1
+s=s.replace(a,'''        let name = if content == REGULAR { "REGULAR" } else { "WIDE" };
+        eprintln!("STEP {name} save, last picture {:?} openings {} there {:?}", last.0, server.openings(), server.pages());
+        viewer.save_bytes(".next/dev/static/shop.ttf", content);
+        server.wait_for_the_open_page();
+        server.tell("built");
+        eprintln!("STEP {name} told, card {:?} openings {} there {:?}", viewer.card(), server.openings(), server.pages());
+''')
+open(p,'w').write(s)
+P
+[ $? = 0 ] || exit 6
+cargo test --locked -p dui --test followed_page --no-run > $OUT/build.log 2>&1 || { tail -30 $OUT/build.log; exit 5; }
+L=; for i in $(seq 6); do (while :; do :; done) & L="$L $!"; done
+for i in $(seq 20); do timeout 300 cargo test --locked -p dui --test followed_page -- --nocapture --exact fonts_built_later::a_font_that_is_built_after_the_map_is_measured_and_given_to_the_viewers > $OUT/old.$i.log 2>&1; r=$?; echo "old $i: exit $r"; [ $r = 0 ] || { bad=$((bad+1)); grep -E "^STEP|: Card|panicked" $OUT/old.$i.log | cut -c1-300; }; done
+kill $L; echo "failed: $bad of 20"; [ $bad = 0 ]
