@@ -12,7 +12,7 @@ pub(in crate::viewer) use self::source::ScreenSource;
 use self::{
     mistakes::Mistakes,
     places::Places,
-    saved::{Doubts, TOLD, UNSURE, Unsaved},
+    saved::{Doubts, Redraw, TOLD, UNSURE},
 };
 use super::{
     Condition, Outcome,
@@ -61,7 +61,7 @@ struct Screen {
     condition: Condition,
     /// It is loading because nobody can tell whether the picture is old.
     is_unsure: bool,
-    unsaved: Unsaved,
+    redraw: Redraw,
     /// The last execution asked the server for everything after this.
     began: Option<Instant>,
     /// What to say about a file that was saved after the picture, without a word of the server.
@@ -123,7 +123,7 @@ impl Screen {
             revision,
             condition: Condition::Loading,
             is_unsure: false,
-            unsaved: Unsaved::default(),
+            redraw: Redraw::default(),
             began: None,
             silence: None,
             computes: false,
@@ -222,7 +222,7 @@ impl Screen {
         match &self.kept {
             Some(page)
                 if !self.waiting.is_empty()
-                    && !self.unsaved.is_due()
+                    && !self.redraw.is_due()
                     && reach(&self.inputs, now) == Reach::Same =>
             {
                 Job::Restyle(Arc::clone(page), self.swaps.clone())
@@ -337,7 +337,7 @@ impl Screens {
                     (Condition::Loading, _) if screen.is_unsure => ("unbuilt", Some(UNSURE)),
                     (Condition::Loading, _) => ("loading", None),
                     (Condition::Failed(reason), _) => ("failed", Some(reason.as_str())),
-                    (Condition::Current, _) if screen.unsaved.is_told => ("unbuilt", Some(TOLD)),
+                    (Condition::Current, _) if screen.redraw.is_told => ("unbuilt", Some(TOLD)),
                     (Condition::Current, _) if screen.computes => ("computing", None),
                     (Condition::Current, Some(Note::Opening(note))) => {
                         ("opening", Some(note.as_str()))
@@ -413,9 +413,9 @@ impl Screens {
         if let Some(screen) = self.known.get_mut(name)
             && screen.condition == Condition::Current
         {
-            let before = screen.unsaved;
-            screen.unsaved.drawn();
-            if screen.unsaved != before {
+            let before = screen.redraw;
+            screen.redraw.drawn();
+            if screen.redraw != before {
                 screen.revision = revision;
             }
         }
@@ -562,7 +562,7 @@ impl Screens {
         match picture {
             Ok((model, times)) => {
                 screen.show(model, times, revision);
-                screen.unsaved.drawn();
+                screen.redraw.drawn();
                 screen.inputs = outcome.inputs;
                 screen.failed = None;
                 screen.kept = outcome.kept;
@@ -619,6 +619,10 @@ impl Screens {
         if let Ok((model, times)) = picture {
             screen.revision = revision;
             screen.show(model, times, revision);
+            if screen.redraw.is_due() {
+                // Its document is an old one.
+                screen.condition = Condition::Loading;
+            }
             screen.waiting.clear();
             screen.unconfirmed |= page.is_refuted();
             screen.kept = Some(page);
@@ -665,7 +669,7 @@ impl Screens {
         let over = self.mistakes.compare(&answers.now);
         self.doubts.learn(&answers.varied);
         for (name, screen) in &mut self.known {
-            let before = (screen.condition.clone(), screen.is_unsure, screen.unsaved);
+            let before = (screen.condition.clone(), screen.is_unsure, screen.redraw);
             let condition = if name == shown {
                 discard_replaced(&mut screen.replaced, &mut screen.inputs, &answers.now);
                 self.mistakes.after(screen, &answers.now)
@@ -686,9 +690,9 @@ impl Screens {
             }
             screen.recall(&self.doubts);
             if name != shown {
-                screen.keep_turn();
+                screen.keep_turn(&before.0);
             }
-            if (screen.condition.clone(), screen.is_unsure, screen.unsaved) != before {
+            if (screen.condition.clone(), screen.is_unsure, screen.redraw) != before {
                 screen.revision = revision;
             }
         }
@@ -717,7 +721,7 @@ impl Screens {
                 true => screen.tries + 1,
                 false => 0,
             };
-            screen.unsaved.begin();
+            screen.redraw.begin();
             screen.tried = news;
             screen.tried_after = answers;
         }

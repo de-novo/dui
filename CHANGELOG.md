@@ -8,6 +8,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ## [Unreleased] — v0.0.1
 
 - With `--server`, a card no longer calls an old text current when a file that git ignores, such as a generated one, changed it. The screen is drawn again once. If its text changes again without a save that dui sees, the card says that it may be old. (#3287)
+- With `--server`, a save that changes the text of a page and its stylesheet at once, as with a new Tailwind class, now shows both on screens that are not open. Before, such a card could keep the old text and call it current. (#3395)
 - With `--server`, a page is drawn and measured in its own fonts also when the development server built them after `dui map`, as `next dev` does in an app that runs for the first time. Before, the text had another font and the wrong width. (#3266)
 - The map of an app with many links no longer blocks the browser viewer on a computer without a graphics card. Links that lie on the same line are now drawn as one line, so they look thinner. (#3129)
 - With `--server`, the open screen of a page that dui shows in another state, for example its error state because its backend does not answer, no longer fails with `it came to another page` although its picture is right. (#3265)

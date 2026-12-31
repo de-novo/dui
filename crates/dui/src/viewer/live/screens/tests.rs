@@ -937,3 +937,59 @@ fn a_redraw_without_a_save_whose_loads_all_end_early_ends_with_the_notice() {
     screens.draw_unsaved("c", &changed, 7);
     assert_eq!(said(&screens, "a"), "unbuilt");
 }
+
+/// The screen `b` waits for a new stylesheet, and the answers of a save that changed its document.
+fn doubted() -> (Screens, ServedAnswers) {
+    let mut screens = styled(false);
+    let document = ServedInput {
+        url: "/b".to_owned(),
+        destination: "document".to_owned(),
+    };
+    let mut drawn = outcome(Ok(()), &[("/css", Some("1"))]);
+    drawn.inputs.insert(document.clone(), Some("1".to_owned()));
+    drawn.kept = Some(Arc::new(Page("x", false)));
+    screens.finish("b", drawn, 5);
+    let mut answers = saved("1", "2", ".x{color:red}", ".x{color:blue}");
+    answers
+        .varied
+        .insert((document, "1".to_owned()), Variation::Source);
+    (screens, answers)
+}
+
+fn save_now(screens: &mut Screens, revision: u64) {
+    let now = Instant::now();
+    let saved = Saved {
+        after: now,
+        before: now,
+    };
+    screens.saved("a", saved, None, revision);
+}
+
+#[test]
+fn a_changed_document_loads_although_its_page_waits_for_a_stylesheet() {
+    let (mut screens, answers) = doubted();
+    save_now(&mut screens, 6);
+    screens.compare("a", &answers, 7);
+    assert_eq!(next(&screens, "a", &[]), Some(("b".to_owned(), true)));
+    screens.finish("b", outcome(Ok(()), &[("/css", Some("2"))]), 8);
+    assert_eq!(condition(&screens, "b"), Condition::Current);
+    assert_eq!(next(&screens, "a", &[]), None);
+}
+
+#[test]
+fn a_document_that_changes_while_its_page_gets_a_stylesheet_is_not_called_current() {
+    let (mut screens, mut answers) = doubted();
+    let varied = std::mem::take(&mut answers.varied);
+    screens.compare("a", &answers, 6);
+    assert_eq!(next(&screens, "a", &[]), Some(("b".to_owned(), false)));
+    // Meanwhile a save changes the document.
+    save_now(&mut screens, 7);
+    answers.varied = varied;
+    screens.compare("a", &answers, 7);
+    screens.restyled("b", picture("blue"), 8);
+    assert_eq!(screens.model(8).as_deref(), Some(&b"blue"[..]));
+    assert_eq!(condition(&screens, "b"), Condition::Loading);
+    assert_eq!(next(&screens, "a", &[]), Some(("b".to_owned(), true)));
+    screens.finish("b", outcome(Ok(()), &[("/css", Some("2"))]), 9);
+    assert_eq!(condition(&screens, "b"), Condition::Current);
+}

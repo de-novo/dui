@@ -266,3 +266,90 @@ fn a_page_that_nobody_can_compare_says_so_after_a_save_and_is_drawn_again() {
         "one save is one turn"
     );
 }
+
+/// A page whose stylesheet all pages share, as the build of an application writes it.
+fn styled(title: &str, class: &str) -> Option<String> {
+    Some(format!(
+        "<!doctype html><html><head><title>Notes</title><link rel=\"stylesheet\" href=\"/app.css\">\
+         </head><body data-request=\"{{{{number}}}}\"><h1 class=\"{class}\">{title}</h1>\
+         <script type=\"module\" src=\"{SCRIPT}\"></script></body></html>"
+    ))
+}
+
+fn sheet(class: &str, size: u8) -> String {
+    format!(".{class} {{ margin-top: {size}px }}")
+}
+
+/// The viewer over two such pages at rest.
+fn open_styled(server: &Server) -> Viewer {
+    let link = "<link rel=\"stylesheet\" href=\"/app.css\"></head>";
+    let home = HOME.replace("</head>", link);
+    server.give("/app.css", Some(sheet("mt-4", 16)));
+    server.give("/", Some(home.clone()));
+    server.give("/main.js", Some(LISTENS.to_owned()));
+    server.give("/part.js", Some(part("notes")));
+    server.give(DOCUMENT, styled("old title", "mt-4"));
+    server.give(SCRIPT, Some("export {};".to_owned()));
+    let viewer = Viewer::over(
+        server,
+        &[
+            ("package.json", PACKAGE),
+            ("index.html", &home),
+            ("app.css", &sheet("mt-4", 16)),
+            ("src/main.tsx", ROUTES),
+            ("src/pages.tsx", PAGES),
+        ],
+    );
+    viewer.until_all("the map fills", is_current);
+    server.wait_for_the_open_page();
+    look(server, &viewer, 1);
+    viewer
+}
+
+/// The build has another stylesheet, and the open page takes it in without a reload.
+fn swap_the_sheet(server: &Server, sheet: &str) {
+    server.give("/app.css", Some(sheet.to_owned()));
+    server.give("/app.css?t=2", Some(sheet.to_owned()));
+    let swap = "document.querySelector('link').href = '/app.css?t=2';";
+    server.update("/news2.js", &format!("{}\n{swap}", part("news 2")));
+}
+
+/// The other card once it is called current with another picture than `before`.
+fn drawn_again(viewer: &Viewer, before: Option<u64>) -> Card {
+    wait_until("the other screen is drawn again", || {
+        let card = other(viewer);
+        card.picture != before && is_current(&card)
+    });
+    other(viewer)
+}
+
+/// One save gives a server component another utility class and another text. The build no longer
+/// writes the old class into the stylesheet, which reaches the page that dui keeps for the card.
+#[test]
+fn a_save_that_changes_a_document_and_its_stylesheet_shows_both_on_a_screen_that_is_not_open() {
+    let server = Server::default();
+    let viewer = open_styled(&server);
+    let before = other(&viewer).picture;
+    server.give(DOCUMENT, styled("new title", "mt-8"));
+    save(&viewer, 1);
+    swap_the_sheet(&server, &sheet("mt-8", 32));
+    let card = drawn_again(&viewer, before);
+    let picture = viewer.picture(&card);
+    assert!(
+        picture.contains("new title"),
+        "the old title is called current: {card:?}"
+    );
+}
+
+#[test]
+fn a_save_of_a_stylesheet_alone_draws_a_screen_without_loading_its_page() {
+    let server = Server::default();
+    let viewer = open_styled(&server);
+    let before = other(&viewer).picture;
+    let loads = server.worker_requests(SCRIPT);
+    viewer.save_file("app.css", &sheet("mt-4", 32));
+    swap_the_sheet(&server, &sheet("mt-4", 32));
+    drawn_again(&viewer, before);
+    look(&server, &viewer, 3);
+    assert_eq!(server.worker_requests(SCRIPT), loads);
+}
