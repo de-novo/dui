@@ -144,10 +144,18 @@ pub(super) struct KnownGeometry {
 }
 
 impl KnownGeometry {
-    /// What the page itself takes in, as a message or another stylesheet, happens after it got its
-    /// answers. A font or a picture that dui reads for the layout does not happen to the page: with
-    /// another file it is as if the page had begun with that one, and nothing has confirmed its
-    /// answers yet. `model` is what the next layout is made from.
+    /// A confirmation ends when dui lays out with a file that the page did not take in itself. It is
+    /// as if the page had begun with that file, and nothing has confirmed its answers for it yet.
+    ///
+    /// | Input of the layout | Confirmation |
+    /// |---|---|
+    /// | Font or picture file that dui reads | ends with another file |
+    /// | Stylesheet of a page that is closed | ends, see `KeptDocument::restyled` |
+    /// | Stylesheet or message that the open page takes in | stays: it came after the answers |
+    /// | Picture that arrives late | stays: the page hears of it and can measure again |
+    /// | Width of the card | never changes: each size has its own document |
+    ///
+    /// `model` is what the next layout is made from.
     pub(super) fn keep_confirmed(&mut self, model: &SourceModel) {
         self.confirmed =
             self.confirmed && self.fonts == drawn_fonts(model) && self.images.are_unchanged();
