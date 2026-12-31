@@ -38,8 +38,8 @@ unsafe extern "C" {
     fn matches_pattern() -> bool;
     /// Slot 0 has the bytes.
     fn buffer();
-    /// Slot 0 has the bytes, slots 1 and 2 the names of encodings.
-    fn decode();
+    /// Slot 0 has the encoding. The host reads the bytes only during this call.
+    fn decode(bytes: *const u8, len: usize);
     fn used_size(element: u32, border_box: bool);
     fn supports(element: u32);
     /// Slot 0 has the address, slot 1 its base and slots 2 and 3 a part and its new text.
@@ -335,10 +335,15 @@ impl Host for JavaScript {
         unsafe { buffer() }
         read(0)
     }
-    fn decode(&self, bytes: Rc<[u8]>, labels: [&str; 2]) -> Answer {
-        give(&[Value::Bytes(bytes), labels[0].into(), labels[1].into()]);
-        unsafe { decode() }
-        read(0)
+    fn decode(&self, bytes: &[u8], label: &str) -> Answer<Option<Value>> {
+        give(&[label.into()]);
+        // SAFETY: the host decodes synchronously and never retains or mutates this slice.
+        unsafe { decode(bytes.as_ptr(), bytes.len()) }
+        match read(0)? {
+            Value::Undefined => Ok(None),
+            text @ Value::Text(_) => Ok(Some(text)),
+            _ => crate::missing("decoded file text"),
+        }
     }
     fn used_size(&self, element: u32, name: &str, border_box: bool) -> Answer<Option<f64>> {
         give(&[name.into()]);

@@ -314,17 +314,17 @@ export function createDocument(compiled: WebAssembly.Module, realm: vm.Context, 
         const bytes = read() as Uint8Array;
         guarded(() => bytes.buffer);
       },
-      decode() {
-        const bytes = read() as Uint8Array;
-        const labels = [read(1), read(2), "utf-8"] as string[];
+      decode(address: number, length: number) {
+        const label = read() as string;
         guarded(() => {
-          for (const label of labels) {
-            try {
-              return new TextDecoder(label).decode(bytes);
-            } catch {
-              // No such encoding.
-            }
+          let decoder: TextDecoder;
+          try {
+            decoder = new TextDecoder(label);
+          } catch (error) {
+            if (error instanceof RangeError) return undefined;
+            throw error;
           }
+          return decoder.decode(new Uint8Array(rust.memory.buffer, address >>> 0, length));
         });
       },
       used_size(element: number, border: number) {

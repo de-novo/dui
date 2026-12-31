@@ -67,8 +67,8 @@ pub trait Host {
     fn matches_pattern(&self, pattern: &str, text: &str) -> bool;
     /// An `ArrayBuffer` of the page.
     fn buffer(&self, bytes: Rc<[u8]>) -> Answer;
-    /// The text of bytes in the first encoding that is known, or else in UTF-8.
-    fn decode(&self, bytes: Rc<[u8]>, labels: [&str; 2]) -> Answer;
+    /// Decode with one label. Only an unsupported label returns None.
+    fn decode(&self, bytes: &[u8], label: &str) -> Answer<Option<Value>>;
     /// A measured CSS box dimension, or None after a recorded unresolved read.
     fn used_size(&self, element: u32, name: &str, border_box: bool) -> Answer<Option<f64>>;
     /// Whether the list of keywords in this attribute knows this one.

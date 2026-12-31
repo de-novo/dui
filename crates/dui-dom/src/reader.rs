@@ -131,7 +131,10 @@ fn content(given: u32, how: How) -> Answer {
     };
     match how {
         How::Buffer => host()?.buffer(bytes),
-        How::Text(label) => host()?.decode(bytes, [&label, charset(&kind)]),
+        How::Text(label) => {
+            let host = host()?;
+            decode_text(&label, &kind, |encoding| host.decode(&bytes, encoding))
+        }
         How::Url => {
             let kind = if kind.is_empty() {
                 "application/octet-stream"
@@ -147,6 +150,23 @@ fn content(given: u32, how: How) -> Answer {
             .into()),
     }
 }
+/// File API readAsText tries the explicit label, the Blob's charset, then UTF-8.
+/// Only a missing or unknown encoding allows trying another one.
+fn decode_text(
+    label: &str,
+    kind: &str,
+    mut decode: impl FnMut(&str) -> Answer<Option<Value>>,
+) -> Answer {
+    for encoding in [label, charset(kind), "utf-8"] {
+        if !encoding.is_empty()
+            && let Some(text) = decode(encoding)?
+        {
+            return Ok(text);
+        }
+    }
+    crate::missing("UTF-8 file decoding")
+}
+
 /// The encoding that a type names, or an empty text.
 fn charset(kind: &str) -> &str {
     let mut parameters = kind
@@ -190,6 +210,21 @@ pub const MEMBERS: &[Member] = &[
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_decoder_error_does_not_try_the_next_label() {
+        let mut seen = Vec::new();
+        let result = decode_text("unknown", "text/plain;charset=latin1", |label| {
+            seen.push(label.to_owned());
+            if label == "unknown" {
+                Ok(None)
+            } else {
+                Err("decoder failed".into())
+            }
+        });
+        assert_eq!(result.expect_err("a host failure"), "decoder failed");
+        assert_eq!(seen, ["unknown", "latin1"]);
+    }
 
     #[test]
     fn bytes_become_padded_letters_and_a_type_names_its_encoding() {

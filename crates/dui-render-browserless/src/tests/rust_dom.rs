@@ -52,6 +52,31 @@ fn fails(script: &str, name: &str) {
 }
 
 #[test]
+fn file_reader_prefers_the_label_then_the_mime_charset_then_utf8() {
+    let script = r#"
+        const root = document.getElementById("root");
+        const read = (type, label) => new Promise(resolve => {
+            const reader = new FileReader();
+            reader.onload = () => resolve(reader.result);
+            reader.readAsText(new Blob([new Uint8Array([195, 169])], {type}), label);
+        });
+        const latin = 'text/plain; charset="windows-1252"';
+        Promise.all([
+            read(latin, "utf-8"),
+            read(latin, "not-an-encoding"),
+            read(latin, undefined),
+            read("text/plain;charset=bad", "bad"),
+            read("text/plain", undefined)
+        ]).then(texts => { root.textContent = texts.join("|"); });
+    "#;
+    let result = page(script, json!({})).expect("read a file");
+    assert_eq!(
+        result["tree"]["children"][1]["children"][0]["children"][0]["value"],
+        "é|Ã©|Ã©|é|é"
+    );
+}
+
+#[test]
 fn a_click_has_its_place_on_the_scrolled_page() {
     let text = PAGE.replace(
         r#"<div id="root"></div>"#,

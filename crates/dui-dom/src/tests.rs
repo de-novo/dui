@@ -148,8 +148,8 @@ impl Host for Page {
     fn buffer(&self, _: std::rc::Rc<[u8]>) -> Answer {
         Ok(Value::Held(78))
     }
-    fn decode(&self, bytes: std::rc::Rc<[u8]>, _: [&str; 2]) -> Answer {
-        Ok(String::from_utf8_lossy(&bytes).into_owned().into())
+    fn decode(&self, bytes: &[u8], label: &str) -> Answer<Option<Value>> {
+        Ok((label == "utf-8").then(|| String::from_utf8_lossy(bytes).into_owned().into()))
     }
     fn used_size(&self, element: u32, name: &str, border_box: bool) -> Answer<Option<f64>> {
         // A real measurement can reenter the document.
