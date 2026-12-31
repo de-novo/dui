@@ -156,8 +156,6 @@ impl KeptDocument {
             cancellation: Some(page.cancellation),
             opened_with: page.opened_with,
             known_stylesheets: Some(Arc::default()),
-            // Another document of the server has a time of its own.
-            fixed_now: request.options.fixed_now,
             ..self.active.clone()
         };
         // The document that is kept stays as it is.
