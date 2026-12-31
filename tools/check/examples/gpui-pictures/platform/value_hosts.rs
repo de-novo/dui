@@ -275,9 +275,10 @@ impl Drawer<'_> {
     fn window(&self, host: Host) -> Result<Json> {
         let mut colors = obj! {};
         for scene in ["light", "dark"] {
-            let shows = |one: &Json| match &one["scenes"] {
-                Json::Absent => scene == "light",
-                scenes => scenes.items().iter().any(|name| name.is(scene)),
+            let shows = |one: &Json| {
+                let mut scenes = one["scenes"].items().iter();
+                let is_plain = !one.has("scenes") && scene == "light";
+                is_plain || scenes.any(|name| name.is(scene))
             };
             let mut cases = self.cases[host.name()].entries().iter();
             if let Some((id, _)) = cases.find(|(_, one)| shows(one)) {
