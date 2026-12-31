@@ -62,15 +62,20 @@ pub(super) enum LeftOut {
     Untitled,
     Redirect,
     Empty,
+    TooLarge,
 }
 
 impl LeftOut {
-    fn reason(self) -> &'static str {
+    fn reason(self) -> String {
         match self {
-            Self::Fragment => "it has neither a doctype nor an html tag",
-            Self::Untitled => "it has no title",
-            Self::Redirect => "it leads to another page at once",
-            Self::Empty => "it has neither content nor a script",
+            Self::Fragment => "it has neither a doctype nor an html tag".into(),
+            Self::Untitled => "it has no title".into(),
+            Self::Redirect => "it leads to another page at once".into(),
+            Self::Empty => "it has neither content nor a script".into(),
+            Self::TooLarge => format!(
+                "it is over the limit of {} bytes for one file",
+                declared::DOCUMENT_LIMIT
+            ),
         }
     }
 }
@@ -201,13 +206,16 @@ pub(super) fn documents(
     let mut routes = BTreeSet::new();
     for path in paths {
         let mut bytes = Vec::new();
-        fs::File::open(root.join(&path))
-            .map_err(|e| e.to_string())?
+        let mut file = fs::File::open(root.join(&path)).map_err(|e| e.to_string())?;
+        (&mut file)
             .take(declared::DOCUMENT_LIMIT + 1)
             .read_to_end(&mut bytes)
             .map_err(|e| e.to_string())?;
         if bytes.len() as u64 > declared::DOCUMENT_LIMIT {
-            return Err(format!("HTML document byte limit exceeded for {path}"));
+            let size = file.metadata().map_err(|e| e.to_string())?.len();
+            let named = format!("{path} with {size} bytes");
+            skipped.entry(LeftOut::TooLarge).or_default().push(named);
+            continue;
         }
         remaining = remaining
             .checked_sub(bytes.len() as u64)
@@ -376,15 +384,50 @@ mod tests {
             vec![b'x'; declared::DOCUMENT_LIMIT as usize + 1],
         )
         .expect("large");
-        assert!(extract_directory(root, Path::new("pages")).is_err());
         assert_eq!(select(), original);
         fs::rename(
             root.join("pages/nested/oversize.html"),
             root.join("pages/oversize.html"),
         )
         .expect("move");
+        assert_eq!(select().screens, original.screens);
+    }
+
+    #[test]
+    fn a_page_that_is_too_large_is_left_out_with_its_size_and_the_limit() {
+        let dir = tempfile::tempdir().expect("fixture");
+        let root = dir.path();
+        let large = |name: &str| {
+            let bytes = vec![b'x'; declared::DOCUMENT_LIMIT as usize + 1];
+            fs::write(root.join(name), bytes).expect("a large file");
+        };
+        page(root, "index.html", "", "Home");
+        large("stats.html");
+        let reason = "left out of the map: stats.html with 1048577 bytes \
+                      (it is over the limit of 1048576 bytes for one file)";
+        for scope in [DirectoryScope::Direct, DirectoryScope::Recursive] {
+            let map = extract_directory_with_scope(root, Path::new("."), scope).expect("a map");
+            let screens = map.model.screens.iter();
+            let files: Vec<_> = screens
+                .map(|screen| screen.location.file.as_str())
+                .collect();
+            assert_eq!(files, ["index.html"]);
+            let notes = map.model.diagnostics.iter();
+            let mut notes = notes.filter(|note| note.code == "static-html-left-out");
+            assert_eq!(notes.next().map(|note| note.message.as_str()), Some(reason));
+            assert_eq!(notes.next(), None);
+        }
+
+        fs::remove_file(root.join("stats.html")).expect("removed");
+        large("index.html");
+        let nothing = extract_directory(root, Path::new(".")).expect_err("no page is left");
         assert!(
-            extract_directory_with_scope(root, Path::new("pages"), DirectoryScope::Direct).is_err()
+            nothing.contains("no standalone HTML documents"),
+            "{nothing}"
+        );
+        assert!(
+            nothing.contains(&reason.replace("stats", "index")),
+            "{nothing}"
         );
     }
 
@@ -416,12 +459,6 @@ mod tests {
             assert!(extract_directory(root, Path::new(path)).is_err());
         }
         assert!(extract_directory(root, root).is_err());
-        fs::write(
-            root.join("b.html"),
-            vec![b'x'; declared::DOCUMENT_LIMIT as usize + 1],
-        )
-        .expect("large");
-        assert!(extract_directory(root, Path::new(".")).is_err());
     }
 
     #[cfg(unix)]
