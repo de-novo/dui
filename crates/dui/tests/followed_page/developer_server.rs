@@ -443,11 +443,16 @@ impl Server {
         asked.get(path).copied().unwrap_or_default()
     }
 
-    /// Waits until the page that stays open listens: no other one opened for a while.
+    /// Waits until the page that stays open listens: one is connected, and no other one opened for
+    /// a while. The quiet alone says nothing. The page that gave the first picture has ended by
+    /// then, and on a busy computer the one that stays can take longer than that to connect, so a
+    /// word of the server would reach nobody.
     pub fn wait_for_the_open_page(&self) {
-        let mut before = 0;
-        while before != self.openings() {
-            before = self.openings();
+        let started = Instant::now();
+        let mut before = None;
+        while self.pages().is_empty() || before != Some(self.openings()) {
+            assert!(started.elapsed() < PATIENCE, "no page stays open");
+            before = Some(self.openings());
             thread::sleep(Duration::from_secs(1));
         }
     }
