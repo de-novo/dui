@@ -1,35 +1,30 @@
-export W=$HOME/work R=$PWD A=2828051d30ff258a1917a4ef87605af05df85609 B=04e8b3f7727c51921d65f952116eab50e7069fc5 app=shadcn-admin repo=https://github.com/satnaing/shadcn-admin.git pin=e16c87f213a5ba5e45964e9b67c792105ec74d26
+export W=$HOME/work R=$PWD A=2828051d30ff258a1917a4ef87605af05df85609 B=04e8b3f7727c51921d65f952116eab50e7069fc5 app=shadcn-vue-admin repo=https://github.com/Whbbit1999/shadcn-vue-admin.git pin=8979c8e0b454b72071dde2d5d304e917ac142234
 cat >"$OUT/routes" <<'END'
 /
+/dashboard
 /tasks
 /users
-/sign-in
-/sign-up
-/settings
-/settings/appearance
-/chats
+/auth/sign-in
 /apps
+/settings/profile
+/billing
+/ai-talk
+/auth
+/auth/forgot-password
+/auth/otp
+/auth/sign-in-2
+/auth/sign-up
+/errors
+/errors/404
 /help-center
-/404
-/clerk
-/clerk/sign-in
-/clerk/sign-up
-/clerk/user-management
-/forgot-password
-/otp
-/sign-in-2
-/401
-/403
-/500
-/503
-/errors/unauthorized
+/marketing
+/marketing/hello
+/settings
 /settings/account
+/settings/appearance
 /settings/display
 /settings/notifications
-/errors/forbidden
-/errors/internal-server-error
-/errors/maintenance-error
-/errors/not-found
+/prop-components
 END
 set -eu
 export NEXT_TELEMETRY_DISABLED=1 CARGO_PROFILE_DEV_DEBUG=0 CARGO_INCREMENTAL=0 npm_config_fund=false npm_config_audit=false
@@ -126,21 +121,3 @@ cd "$R"
 cargo build --locked --manifest-path adapters/render-gpui/tools/draw-models/Cargo.toml --target-dir adapters/render-gpui/target
 DUI_DRAW_BOXES=1 adapters/render-gpui/target/debug/draw-models "$W/draw.tsv"
 fi
-cd "$R"
-mkdir -p check-boxes
-cat >check-boxes/index.html <<'HTML'
-<!doctype html><style>body{margin:0;--s:10px;--t:40px}div{width:200px;height:20px}</style>
-<div style="padding:var(--s)var(--t)"></div><div style="padding:var(--s) var(--t)"></div>
-<div style="margin:var(--x,10px)var(--y,40px)"></div><div style="margin:var(--x,10px) var(--y,40px)"></div>
-<div style="border:var(--s)solid red"></div><div style="border:var(--s) solid red"></div>
-HTML
-for t in before after;do
-"$W/$t" map check-boxes >"$OUT/$t.map"
-run=$(jq -er .output "$OUT/$t.map")
-"$W/$t" expand "$run/source-model.json" --screen route:/ --width 1440 --height 920 --out "$OUT/$t.json" >"$OUT/$t.report"
-"$W/$t" layout-boxes "$OUT/$t.json" --component 'index.html#document' --width 1440 --height 920 --tree-out "$OUT/$t.tree" --out "$OUT/$t.boxes"
-done
-git fetch origin 2828051d30ff258a1917a4ef87605af05df85609
-git checkout --detach FETCH_HEAD
-cargo test --locked -p dui-css -p dui-expand --no-fail-fast >"$OUT/tests" 2>&1
-cargo clippy --locked -p dui-css -p dui-expand --all-targets -- -D warnings >"$OUT/clippy" 2>&1
