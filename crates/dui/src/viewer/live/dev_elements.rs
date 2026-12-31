@@ -137,8 +137,8 @@ mod tests {
         let date = (children.expect("children").iter_mut())
             .find(|child| child["tag"] == "relative-time")
             .expect("date");
-        let text = json!({"kind": "text", "id": "added/date", "value": {"kind": "literal",
-            "value": "2 days ago"}, "location": date["location"]});
+        let text = json!({"kind": "text", "id": "added/date", "location": date["location"],
+            "parts": [{"kind": "literal", "value": "2 days ago"}]});
         date["shadowRoot"] = json!({"version": 1, "mode": "open", "slotAssignment": "named",
             "projection": "represented", "children": [text], "slots": [], "styleSheets": []});
         assert!(without_dev_elements(&page).undrawn_content().is_empty());
