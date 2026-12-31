@@ -346,11 +346,11 @@ impl<'a> Collector<'a> {
         }
         if escaping {
             let style = text_style(around.inherited, around.env);
-            self.chars.push(InlineChar {
-                edge: Some(0.0),
-                node_id: Some(boxed.element.id.as_str().into()),
-                ..InlineChar::mark(static_position::PLACEHOLDER, around.item, style)
-            });
+            self.chars.push(static_position::place_mark(
+                &boxed.element.id,
+                around.item,
+                style,
+            ));
         }
         let Some(container) = around.item else {
             return true;
@@ -380,20 +380,27 @@ impl<'a> Collector<'a> {
         true
     }
 
-    /// Gives a floating element to the atomic box around it, where that lays it out. Returns
-    /// whether it did.
+    /// Leaves a mark for a floating element that its block lays out, or gives it to the atomic
+    /// box around it, where that lays it out. Returns whether it did.
     fn leave_float(
         &mut self,
         node: &sm::Node,
         boxed: &InlineElement<'_>,
         around: Surroundings<'_>,
     ) -> bool {
-        if physical_float_side(&boxed.style).is_none() || inline_replaced_element(boxed.element) {
+        if physical_float_side(&boxed.style).is_none() {
             return false;
         }
         let Some(container) = around.item else {
-            return false;
+            // The block places it beside the line that holds this mark.
+            let style = text_style(around.inherited, around.env);
+            self.chars
+                .push(static_position::place_mark(&boxed.element.id, None, style));
+            return true;
         };
+        if inline_replaced_element(boxed.element) {
+            return false;
+        }
         if can_extract_atomic_sized_float(
             &boxed.style,
             boxed.env,

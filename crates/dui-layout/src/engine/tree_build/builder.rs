@@ -9,7 +9,7 @@ use crate::{
         container_units::axis::ScrollbarGutterRisk,
         containment,
         document_scope::DocumentScope,
-        fitting_alternative, intrinsic_limits, lane_grid,
+        fitting_alternative, float_beside_line, intrinsic_limits, lane_grid,
         leaf_context::LeafContext,
         optical_insets::OpticalInsets,
         orthogonal,
@@ -109,6 +109,8 @@ pub(in crate::engine) struct Builder<'a> {
     /// Absolutely positioned boxes met after inline content, by model id: what their static
     /// position needs once the lines are laid out.
     pub(in crate::engine) inline_static: BTreeMap<String, static_position::Hypothetical>,
+    /// The floats met after inline content, with the lines they stand beside.
+    pub(in crate::engine) floats_in_lines: Vec<float_beside_line::FloatsInLines>,
 }
 
 /// Where the document has vertical text, and which boxes it reaches.
@@ -192,6 +194,7 @@ impl<'a> Builder<'a> {
             viewport_gutter: None,
             body_scrolls_viewport: false,
             inline_static: BTreeMap::new(),
+            floats_in_lines: Vec::new(),
         };
         builder.tree.disable_rounding();
         builder

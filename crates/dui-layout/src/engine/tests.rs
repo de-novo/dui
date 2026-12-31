@@ -33,6 +33,7 @@ mod first_letter_layout;
 mod fitting_alternative_layout;
 mod flex_layout;
 mod flexible_rows_layout;
+mod float_beside_line_layout;
 mod float_layout;
 mod float_width_layout;
 mod font_leading_layout;

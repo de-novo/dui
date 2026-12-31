@@ -10,6 +10,7 @@ use super::{
             scroller_holds_contents,
         },
     },
+    float_beside_line,
     inline::items::InlineItem,
     output::{EdgeSizes, LayoutFacts, NodeLayoutFacts, TurningFacts},
     relative_offset,
@@ -57,7 +58,7 @@ fn record_facts(
         .layout(record.taffy)
         .map(|layout| EdgeSizes {
             left: f64::from(layout.margin.left),
-            top: f64::from(layout.margin.top),
+            top: f64::from(layout.margin.top) - float_beside_line::lowered(builder, record.taffy),
             right: f64::from(layout.margin.right),
             bottom: f64::from(layout.margin.bottom),
         })

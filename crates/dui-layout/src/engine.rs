@@ -33,6 +33,7 @@ mod fitting_alternative;
 mod fixed;
 mod flex_shares;
 mod flexible_rows;
+mod float_beside_line;
 mod float_lines;
 mod font_leading;
 mod font_metric_evidence;
