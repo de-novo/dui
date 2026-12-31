@@ -278,7 +278,19 @@ impl DuiDesktopView {
 
     pub fn live_report(&self) -> Value {
         let live = self.live.as_ref();
-        live.map_or(Value::Null, |live| live.screens.report())
+        live.map_or(Value::Null, |live| {
+            live.screens.report(|screen| {
+                let picture = live.pictures.get(screen);
+                let mut cards = picture
+                    .into_iter()
+                    .flat_map(|picture| picture.cards.values());
+                let undrawn = cards.find_map(|card| match card {
+                    CardModel::Painted(painted) => Some(painted.card.undrawn().to_vec()),
+                    CardModel::Unrenderable(_) => None,
+                });
+                undrawn.unwrap_or_default()
+            })
+        })
     }
 
     /// The renderer's report for the completed paint in the snapshot frame.

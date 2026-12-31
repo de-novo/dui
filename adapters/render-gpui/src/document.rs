@@ -21,6 +21,8 @@ pub struct RenderEnv {
     pub asset_dir: Option<PathBuf>,
     /// What the inline drawings of the page use from each other.
     pub page_references: PageReferences,
+    /// The model is one of a page that ran. Its styles come from all style sheets of the page.
+    pub executed: bool,
 }
 
 impl Default for RenderEnv {
@@ -36,6 +38,7 @@ impl Default for RenderEnv {
             unresolved_labels: true,
             asset_dir: None,
             page_references: PageReferences::default(),
+            executed: false,
         }
     }
 }
@@ -98,6 +101,7 @@ pub fn render_env_for_model(model: &Value, env: &RenderEnv) -> RenderEnv {
     }
     effective.root_font_size = expanded_root_font_size(model).unwrap_or(16.0);
     effective.page_references = PageReferences::of(model_root(model));
+    effective.executed |= model.get("executedDocument").is_some();
     effective
 }
 

@@ -28,6 +28,8 @@ pub(crate) type RootText = Vec<(&'static str, String)>;
 pub(crate) struct SvgWalk {
     /// Elements left out of the drawing, with the reason.
     pub dropped: Vec<String>,
+    /// The ids of these elements and of what is in them.
+    pub dropped_ids: Vec<String>,
     /// Local filters whose unresolved paint would change or hide the source.
     pub omitted_filters: std::collections::BTreeSet<String>,
     /// Styles the drawing cannot show, as (model property, reason).
@@ -204,42 +206,100 @@ fn number_prop(node: &Value, name: &str) -> Option<f64> {
     .filter(|value: &f64| value.is_finite() && *value > 0.0)
 }
 
-/// Elements that never paint: metadata, scripts, SMIL animation elements and empty style
-/// sheets. A style sheet with rules may style its siblings, and a sheet that reaches the
-/// renderer is one the cascade has not read, so it is not inert.
-pub(crate) fn inert_node(node: &Value, tag: &str) -> bool {
+/// Elements that never paint: metadata, scripts, SMIL animation elements, elements of other
+/// namespaces, style sheets that the cascade has read, and a `foreignObject` around nothing
+/// else. The page that ran gave the cascade its style sheets, also those inside a drawing. In
+/// other models a sheet with rules may style its siblings, so it is not inert.
+pub(crate) fn inert_node(node: &Value, tag: &str, env: &crate::RenderEnv) -> bool {
+    let children = || node["children"].as_array().into_iter().flatten();
+    let blank = |child: &Value| {
+        child["kind"] == "text"
+            && crate::text_content(child).is_ok_and(|text| text.trim().is_empty())
+    };
     match tag {
         "metadata" | "script" => true,
         // SMIL's animation elements draw nothing; what they change is an animation of the model
         // (dui-expand's motion/smil.rs), or a note that says why not.
         "animate" | "set" | "animateTransform" | "animateMotion" | "mpath" => true,
-        "style" => node["children"]
-            .as_array()
-            .into_iter()
-            .flatten()
-            .all(|child| {
-                child["kind"] == "text"
-                    && crate::text_content(child).is_ok_and(|text| text.trim().is_empty())
-            }),
-        _ => false,
+        "style" => env.executed || children().all(blank),
+        "foreignObject" => {
+            !paints_a_box(node)
+                && children().all(|child| {
+                    let tag = child["tag"].as_str().unwrap_or_default();
+                    blank(child) || matches!(tag, "style" | "script") && inert_node(child, tag, env)
+                })
+        }
+        _ => crate::svg_files::has_foreign_prefix(tag),
     }
 }
 
-/// Whether `node` or a descendant has an id another element could reference.
-fn has_id(node: &Value) -> bool {
-    crate::literal_prop(node, "id").is_some()
-        || node["children"]
-            .as_array()
-            .into_iter()
-            .flatten()
-            .any(has_id)
+/// Whether an element without content may still show something of its own box.
+fn paints_a_box(node: &Value) -> bool {
+    let styles = node["style"].as_array().into_iter().flatten();
+    styles
+        .filter_map(|style| style["property"].as_str())
+        .any(|name| {
+            ["background", "border", "outline", "boxShadow", "shadow"]
+                .iter()
+                .any(|part| name.starts_with(part))
+        })
+}
+
+/// Adds the ids of `node` and of what is in it, by which another element could name them.
+pub(crate) fn ids_in(node: &Value, ids: &mut Vec<String>) {
+    if let Some(id) = crate::literal_prop(node, "id").and_then(|id| Some(id.as_str()?.to_owned())) {
+        ids.push(id);
+    }
+    for child in node["children"].as_array().into_iter().flatten() {
+        ids_in(child, ids);
+    }
 }
 
 /// Whether a child that cannot be serialized may be left out of the drawing. The rest of
-/// the drawing is then exactly what it would be with the element: SVG elements do not
-/// move one another, and nothing can reference an element without an id.
+/// the drawing is then exactly what it would be with the element, because SVG elements do not
+/// move one another, unless something names it: see [`needs_no_dropped`].
 pub(crate) fn may_drop(scope: SvgScope, child: &Value) -> bool {
-    scope.droppable && !has_id(child) && child["tag"] != "style"
+    scope.droppable && child["tag"] != "style"
+}
+
+/// An error when the whole drawing `svg` names an element that was left out of it.
+pub(crate) fn needs_no_dropped(svg: &str, walk: &SvgWalk) -> Result<(), String> {
+    let named = |id: &&String| {
+        let name = format!("#{}", crate::svg_files::xml_escape(id));
+        let ends = |rest: &str| rest.starts_with(['"', '\'', ')', '&', ' ']);
+        svg.match_indices(&name)
+            .any(|(at, _)| ends(&svg[at + name.len()..]))
+    };
+    match walk.dropped_ids.iter().find(named) {
+        Some(id) => Err(format!(
+            "it needs #{id}, which is left out: {}",
+            walk.dropped.join("; ")
+        )),
+        None => Ok(()),
+    }
+}
+
+/// Why the drawing `node` or a part of it is missing in the picture. The second is true when
+/// all of it is.
+pub(crate) fn missing(node: &Value, env: &crate::RenderEnv) -> Option<(String, bool)> {
+    let mut walk = SvgWalk::default();
+    let mut out = String::new();
+    // One pass finds all of them. Another one only measures.
+    let scope = SvgScope {
+        droppable: true,
+        ..SvgScope::default()
+    };
+    let read =
+        crate::svg_files::serialize_svg_node(node, &mut out, 0, env, false, None, &mut walk, scope);
+    match read {
+        Err(reason) => Some((reason, true)),
+        Ok(()) if walk.dropped.is_empty() => None,
+        Ok(()) => {
+            walk.dropped.sort();
+            walk.dropped.dedup();
+            Some((walk.dropped.join("; "), false))
+        }
+    }
 }
 
 fn typed(declaration: &Value) -> Option<sm::StyleValue> {
@@ -693,6 +753,10 @@ mod tests {
         json!({"kind":"element","tag":tag,"props":props,"style":style,"children":children})
     }
 
+    fn words() -> Value {
+        el("div", json!({}), json!({}), vec![])
+    }
+
     /// A 32 x 16 drawing at one pixel per user unit.
     fn drawing(children: Vec<Value>) -> Value {
         el(
@@ -1018,7 +1082,7 @@ mod tests {
                 "foreignObject",
                 json!({"width":32,"height":16}),
                 json!({}),
-                vec![],
+                vec![words()],
             ),
             el("metadata", json!({}), json!({}), vec![]),
             el("rect", json!({"width":8,"height":8}), json!({}), vec![]),
@@ -1032,21 +1096,34 @@ mod tests {
             "clipPath",
             json!({"id":"c"}),
             json!({}),
-            vec![el("foreignObject", json!({}), json!({}), vec![])],
+            vec![el("foreignObject", json!({}), json!({}), vec![words()])],
         )]);
         assert!(
             crate::serialized_inline_svg(&clipped, None, &crate::RenderEnv::default()).is_err()
         );
-        // An element with an id may be referenced, so it is not left out either.
-        let referenced = drawing(vec![el(
-            "foreignObject",
-            json!({"id":"f"}),
-            json!({}),
-            vec![],
-        )]);
-        assert!(
-            crate::serialized_inline_svg(&referenced, None, &crate::RenderEnv::default()).is_err()
-        );
+        // An element that another one needs is not left out either.
+        let part = |id: &str| {
+            el(
+                "g",
+                json!({"id": id}),
+                json!({}),
+                vec![el(
+                    "foreignObject",
+                    json!({"id":"f"}),
+                    json!({}),
+                    vec![words()],
+                )],
+            )
+        };
+        let free = drawing(vec![part("a"), rect(8.0, 8.0)]);
+        assert_eq!(alpha(&pixels(&free), 4, 4), 255);
+        assert_eq!(issues(&free).len(), 1);
+        let needed = drawing(vec![
+            el("foreignObject", json!({"id":"f"}), json!({}), vec![words()]),
+            el("use", json!({"href":"#f"}), json!({}), vec![]),
+        ]);
+        let error = crate::serialized_inline_svg(&needed, None, &crate::RenderEnv::default());
+        assert!(error.is_err_and(|error| error.contains("#f")));
     }
 
     #[test]
@@ -1305,6 +1382,72 @@ mod tests {
         );
     }
 
+    /// What the chart libraries write into their drawings (#3398).
+    #[test]
+    fn names_of_other_namespaces_and_read_style_sheets_change_nothing() {
+        let sheet = |tag: &str| {
+            let text = json!({"kind":"text","parts":[{"kind":"literal","value":".a{fill:red}"}]});
+            el(tag, json!({}), json!({}), vec![text])
+        };
+        let chart = |sheets: Vec<Value>| {
+            let mut children = sheets;
+            children.push(el(
+                "path",
+                json!({"d":"M0 0H8V8H0Z","data:pathKey":"p","data:realIndex":0}),
+                json!({}),
+                vec![el("data:note", json!({}), json!({}), vec![words()])],
+            ));
+            let mut node = drawing(children);
+            node["props"]["xmlns:data"] = json!({"kind":"literal","value":"SomeNS"});
+            node
+        };
+        let node = chart(vec![el(
+            "foreignObject",
+            json!({"width":32,"height":16}),
+            json!({}),
+            vec![],
+        )]);
+        assert_eq!(alpha(&pixels(&node), 4, 4), 255);
+        assert_eq!(issues(&node), Vec::<String>::new());
+
+        let env = |executed| crate::RenderEnv {
+            executed,
+            ..crate::RenderEnv::default()
+        };
+        let around = el("foreignObject", json!({}), json!({}), vec![sheet("style")]);
+        for sheets in [vec![sheet("style")], vec![around]] {
+            let node = chart(sheets);
+            assert_eq!(super::missing(&node, &env(true)), None);
+            // Without a run nobody knows whether the cascade has read it.
+            assert!(super::missing(&node, &env(false)).is_some());
+        }
+        // `xlink` and `xml` are of SVG.
+        let mut linked = drawing(vec![rect(8.0, 8.0)]);
+        linked["props"]["xlink:title"] = json!({"kind":"literal","value":"t"});
+        let missing = super::missing(&linked, &env(true)).expect("refused");
+        assert!(
+            missing.1 && missing.0.contains("xlink:title"),
+            "{missing:?}"
+        );
+    }
+
+    #[test]
+    fn a_foreign_object_that_shows_something_is_named() {
+        let of = |style: Value, children: Vec<Value>| {
+            let object = el("foreignObject", json!({}), style, children);
+            super::missing(
+                &drawing(vec![object, rect(8.0, 8.0)]),
+                &crate::RenderEnv::default(),
+            )
+        };
+        assert_eq!(of(json!({}), vec![]), None);
+        let color = json!({"background": {"kind":"color","value":"#ff0000"}});
+        for missing in [of(json!({}), vec![words()]), of(color, vec![])] {
+            let (reason, all) = missing.expect("named");
+            assert!(reason.contains("foreignObject") && !all, "{reason}");
+        }
+    }
+
     /// Chrome clips the rect of an objectBoundingBox clip path against the box of every
     /// child, so a child of the group cannot be left out alone: the group is left out as a
     /// whole and reported.
@@ -1319,7 +1462,7 @@ mod tests {
                     "foreignObject",
                     json!({"width":32,"height":16}),
                     json!({}),
-                    vec![],
+                    vec![words()],
                 ),
                 rect(8.0, 8.0),
             ],

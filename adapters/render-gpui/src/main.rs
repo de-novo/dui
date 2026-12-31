@@ -338,6 +338,7 @@ fn main() {
         unresolved_labels: true,
         asset_dir: args.asset_dir,
         page_references: Default::default(),
+        executed: false,
     };
     let evidence = Rc::new(Evidence {
         report: RefCell::new(analyze_model(&model, &env)),

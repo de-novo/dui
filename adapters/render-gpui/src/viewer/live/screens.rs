@@ -379,8 +379,11 @@ impl LiveScreens {
         self.0.get(screen)?.times["layoutRefutes"].as_str()
     }
 
-    pub fn report(&self) -> Value {
-        let reports = self.0.iter().map(|(screen, live)| live.report(screen));
+    /// What is known about each screen. `undrawn` says what is missing in its picture, which only
+    /// the one who draws it knows.
+    pub fn report(&self, undrawn: impl Fn(&str) -> Vec<String>) -> Value {
+        let screens = self.0.iter();
+        let reports = screens.map(|(screen, live)| live.report(screen, &undrawn(screen)));
         reports.collect()
     }
 }
@@ -450,8 +453,16 @@ impl LiveScreen {
         self.painted.set(now);
     }
 
-    fn report(&self, screen: &str) -> Value {
-        let condition = self.condition();
+    fn report(&self, screen: &str, undrawn: &[String]) -> Value {
+        let mut condition = self.condition();
+        if !undrawn.is_empty()
+            && matches!(
+                condition,
+                LiveCondition::Current | LiveCondition::Incomplete(_)
+            )
+        {
+            condition = LiveCondition::Incomplete(undrawn.join("\n"));
+        }
         let reason = match &condition {
             LiveCondition::Failed(reason)
             | LiveCondition::Incomplete(reason)
@@ -539,6 +550,10 @@ fn lines(reason: &str) -> Vec<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn no_gaps(_: &str) -> Vec<String> {
+        Vec::new()
+    }
 
     #[test]
     fn a_small_card_has_room_for_the_title_of_every_notice() {
@@ -639,7 +654,17 @@ mod tests {
             number: Some(4),
             ..LiveScreen::default()
         };
-        let report = screen.report("home");
+        let report = screen.report("home", &[]);
+        assert_eq!(report["condition"], "incomplete");
+        assert_eq!(report["reason"], undrawn[0]);
+        // The server does not know what the viewer cannot draw.
+        let current = LiveScreen {
+            said: LiveCondition::Current,
+            number: Some(4),
+            ..LiveScreen::default()
+        };
+        assert_eq!(current.report("home", &[])["condition"], "current");
+        let report = current.report("home", &undrawn);
         assert_eq!(report["condition"], "incomplete");
         assert_eq!(report["reason"], undrawn[0]);
     }
@@ -791,7 +816,7 @@ mod tests {
                 };
                 screens.take(picture, || 0.0, |_, ()| drawn);
             }
-            screens.report()[0].clone()
+            screens.report(no_gaps)[0].clone()
         };
         let old = |reason: &str| (json!("failed"), json!(1), json!(reason));
         let said = |report: Value| {
@@ -891,19 +916,19 @@ mod tests {
         };
         let frame = |screens: &LiveScreens, complete: Option<bool>| {
             screens.painted("home", complete);
-            let report = &screens.report()[0];
+            let report = &screens.report(no_gaps)[0];
             (report["painted"].as_u64(), report["paintedAtMs"].as_f64())
         };
         draw(&mut screens, 1, || 10.0);
         assert_eq!(frame(&screens, None), (None, None));
         assert_eq!(frame(&screens, Some(false)), (None, None));
-        assert_eq!(screens.report()[0]["paintSequence"], 0);
+        assert_eq!(screens.report(no_gaps)[0]["paintSequence"], 0);
         assert_eq!(frame(&screens, Some(true)), (Some(1), Some(10.0)));
-        assert_eq!(screens.report()[0]["paintSequence"], 1);
+        assert_eq!(screens.report(no_gaps)[0]["paintSequence"], 1);
         // The next one is laid out, and the map moves: the one before is still what shows.
         draw(&mut screens, 2, || 20.0);
         assert_eq!(frame(&screens, Some(false)), (Some(1), Some(10.0)));
-        assert_eq!(screens.report()[0]["paintSequence"], 1);
+        assert_eq!(screens.report(no_gaps)[0]["paintSequence"], 1);
         assert_eq!(screens.notice("home"), Some(LiveNotice::Loading));
         assert_eq!(frame(&screens, Some(true)), (Some(2), Some(20.0)));
         assert_eq!(screens.notice("home"), None);
@@ -914,17 +939,17 @@ mod tests {
         assert_eq!(frame(&screens, Some(true)), (Some(2), Some(20.0)));
         assert_eq!(frame(&screens, None), (None, None));
         assert_eq!(frame(&screens, Some(true)), (Some(2), Some(30.0)));
-        assert_eq!(screens.report()[0]["paintSequence"], 2);
+        assert_eq!(screens.report(no_gaps)[0]["paintSequence"], 2);
         // Even if no report was sampled between two switches, both are visible in the count.
         for number in [1, 2] {
             draw(&mut screens, number, || 40.0);
             screens.painted("home", Some(true));
         }
-        assert_eq!(screens.report()[0]["paintSequence"], 4);
+        assert_eq!(screens.report(no_gaps)[0]["paintSequence"], 4);
         screens.clear();
         draw(&mut screens, 2, || 50.0);
         screens.painted("home", Some(true));
-        assert_eq!(screens.report()[0]["paintSequence"], 1);
+        assert_eq!(screens.report(no_gaps)[0]["paintSequence"], 1);
     }
 
     #[test]

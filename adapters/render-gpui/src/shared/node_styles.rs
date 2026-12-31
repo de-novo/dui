@@ -299,6 +299,11 @@ async fn collect_element(
         }
         // SVG painting walks the children of the drawing.
         if node["tag"] == "svg" {
+            if env.executed
+                && let Some(missing) = crate::inline_svg::missing(node, env)
+            {
+                context.missing_drawings.insert(id.to_owned(), missing);
+            }
             let drawing = vector_values::Drawing {
                 tokens,
                 env,

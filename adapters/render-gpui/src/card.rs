@@ -74,6 +74,7 @@ pub fn card_env(model: &Value, width: f32, height: f32, asset_dir: Option<PathBu
             unresolved_labels: false,
             asset_dir,
             page_references: Default::default(),
+            executed: false,
         },
     )
 }
@@ -143,7 +144,7 @@ impl Card {
         turn().await;
         let page = fonts.page_model_in_turns(model).await;
         turn().await;
-        let layout = layout_page(&page, fonts.clone(), &env, None, text.clone()).await?;
+        let mut layout = layout_page(&page, fonts.clone(), &env, None, text.clone()).await?;
         turn().await;
         let mut context = layout
             .page_context(&page, &env)
@@ -169,6 +170,8 @@ impl Card {
             &text,
         )?;
         turn().await;
+        let missing = context.missing_drawings(&layout.tree.root);
+        layout.undrawn.extend(missing);
         Ok(Self {
             background,
             no_component,
