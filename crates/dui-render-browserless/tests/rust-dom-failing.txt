@@ -5,7 +5,6 @@ src/lib.rs: tests::bodies::boundary_collision
 src/lib.rs: tests::bodies::multipart_bytes
 src/lib.rs: tests::bodies::realm_and_body_reuse
 src/lib.rs: tests::bodies::stream_chunks
-src/lib.rs: tests::dom::range_geometry_is_empty_only_for_proven_detached_content
 src/lib.rs: tests::fixed_inputs::disabled_focus
 src/lib.rs: tests::fixed_inputs::event_origins
 src/lib.rs: tests::fixed_inputs::frame_sequence
@@ -109,7 +108,6 @@ tests/dedicated_workers.rs: unsupplied_stalled_and_silent_jobs_have_no_response_
 tests/dedicated_workers.rs: worker_query_entries_keep_order_and_invalid_rows_throw_the_worker_intrinsic
 tests/dedicated_workers.rs: worker_timer_errors_and_time_are_bound_to_the_worker_job
 tests/document_worker/main.rs: window_facts::a_frame_has_the_size_of_its_element_and_the_document_around_it_keeps_its_own
-tests/dom_node_identity.rs: internal_geometry_and_effects_never_evaluate_a_pages_node_type
 tests/email_input.rs: all_windows_use_live_controls_without_calling_shadow_properties_or_converting_twice
 tests/email_input.rs: the_end_of_a_long_list_and_unpaired_utf16_units_survive_the_host_boundary
 tests/form_data.rs: attribute_scans_leave_the_current_formdata_slot_alone

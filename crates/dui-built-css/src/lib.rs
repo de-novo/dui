@@ -22,6 +22,7 @@ pub mod woff2;
 pub use cascade::{BuiltCssCascadeEvidence, cascade_model};
 pub use discovery::discover;
 use dui_core::source_model as m;
+pub use inventory::stylesheets_with_digests;
 use std::path::{Path, PathBuf};
 
 #[derive(Clone, Debug)]
