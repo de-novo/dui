@@ -1,14 +1,39 @@
-export W=$HOME/work R=$PWD A=2828051d30ff258a1917a4ef87605af05df85609 B=04e8b3f7727c51921d65f952116eab50e7069fc5 app=next-shadcn-admin repo=https://github.com/arhamkhnz/next-shadcn-admin-dashboard.git pin=9a84df667f3b8f9e9bc5d150555f2fc83d8a5637
+export W=$HOME/work R=$PWD A=2828051d30ff258a1917a4ef87605af05df85609 B=04e8b3f7727c51921d65f952116eab50e7069fc5 app=shadcn-store repo=https://github.com/shadcnstore/shadcn-dashboard-landing-template.git pin=148234476980e909d85cd857f4e25ad3407c01bc
 cat >"$OUT/routes" <<'END'
 /_global-error
 /_not-found
-/auth/v1/login
-/auth/v1/register
-/auth/v2/login
-/auth/v2/register
+/analytics
+/calendar
 /chat
+/errors/forbidden
+/errors/internal-server-error
+/errors/not-found
+/errors/unauthorized
+/errors/under-maintenance
+/faqs
+/forgot-password-2
+/forgot-password-3
+/forgot-password
 /
-/unauthorized
+/landing
+/mail
+/notifications
+/pricing
+/settings/account
+/settings/appearance
+/settings/connections
+/settings/notifications
+/settings/profile
+/settings
+/sign-in-2
+/sign-in-3
+/sign-in
+/sign-up-2
+/sign-up-3
+/sign-up
+/tasks
+/users/_
+/users
 END
 set -eu
 export NEXT_TELEMETRY_DISABLED=1 CARGO_PROFILE_DEV_DEBUG=0 CARGO_INCREMENTAL=0 npm_config_fund=false npm_config_audit=false
