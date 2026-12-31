@@ -176,6 +176,9 @@ impl LayoutBridge<'_> {
         let feedback = measured.answers;
         let boxes = feedback_boxes(&feedback);
         let lookups = measurement_box_lookups(&run.output);
+        // After the layout, so that no file can change between this and its reads.
+        self.known.keep_confirmed(&run.model);
+        self.known.images = expansion.images.clone();
         let given = self.known.given.as_ref();
         let refuted = if self.stays_open {
             let told = told_at_the_opening(given, &reads, &lookups, self.known.confirmed);

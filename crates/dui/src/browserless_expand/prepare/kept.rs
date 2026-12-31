@@ -186,6 +186,9 @@ impl KeptDocument {
         swaps.apply(&mut output);
         let executed = restyled_model(&self.active, model, request.component, &output)?;
         let times = json!({ "restyleMs": milliseconds(started) });
+        // No page takes the other text in. The picture is that of a page that begins with it.
+        let known = || self.known.lock().unwrap_or_else(PoisonError::into_inner);
+        known().confirmed = false;
         let document = ServedDocument {
             model,
             request,

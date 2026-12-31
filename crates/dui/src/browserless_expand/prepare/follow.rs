@@ -513,13 +513,9 @@ impl<'a> ServedDocument<'a> {
         times: Value,
     ) -> ServedStep<'a> {
         let run = ExecutedRun::new(output, executed, document_files(self.active));
-        let fonts = drawn_fonts(&run.model);
         // An error message instead of the page leaves what is known of the page.
-        let resuming = |bridge: LayoutBridge<'a>| {
-            let mut known = std::mem::take(&mut *self.known());
-            known.keep_confirmed_in(&fonts);
-            bridge.resuming(known)
-        };
+        let resuming =
+            |bridge: LayoutBridge<'a>| bridge.resuming(std::mem::take(&mut *self.known()));
         self.drawn(run, times, resuming, None).0
     }
 

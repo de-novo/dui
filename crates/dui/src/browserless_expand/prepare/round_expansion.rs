@@ -6,7 +6,11 @@ use super::super::{
     },
     step_times::Step,
 };
-use crate::{archive_text::FontSession, failure};
+use crate::{
+    archive_text::FontSession,
+    expand_image_assets::{FilesRead, annotate_intrinsic_dimensions},
+    failure,
+};
 use dui_core::source_model::{Component, SourceModel};
 use dui_expand::{ExpandError, ExpandOptions, ExpandedModel};
 use serde_json::Value;
@@ -34,6 +38,8 @@ pub(super) struct RoundExpansion {
     pub(super) fixed_point: ContainerFixedPointExpansion,
     /// The components to publish. `None` when a pending observer forces a new expansion.
     published: Option<Vec<Component>>,
+    /// The pictures that its sizes are from.
+    pub(super) images: FilesRead,
 }
 
 impl RoundExpansion {
@@ -60,11 +66,8 @@ impl RoundExpansion {
         // the public tree separate without copying the CSS or other metadata.
         // Pending observers always re-expand before publishing.
         let published = (!pending_observer).then(|| fixed_point.expanded.model.components.clone());
-        fixed_point.times.time(Step::Images, || {
-            crate::expand_image_assets::annotate_intrinsic_dimensions(
-                &mut fixed_point.expanded.model,
-                input.model_path,
-            );
+        let images = fixed_point.times.time(Step::Images, || {
+            annotate_intrinsic_dimensions(&mut fixed_point.expanded.model, input.model_path)
         });
         // Sizes of images that became known change the layout.
         if published.as_ref() != Some(&fixed_point.expanded.model.components) {
@@ -73,6 +76,7 @@ impl RoundExpansion {
         Ok(Self {
             fixed_point,
             published,
+            images,
         })
     }
 

@@ -21,9 +21,9 @@ createRoot(document.getElementById("root")!).render(<RouterProvider router={rout
 const PAGES: &str = "export function Home() { return <main>notes</main>; }
 export function A() { return <main>notes</main>; }";
 /// The screen that is not open, its document, and the script that only its page loads.
-const OTHER: &str = "route:/a";
-const DOCUMENT: &str = OTHERS[0];
-const SCRIPT: &str = "/a.js";
+pub(super) const OTHER: &str = "route:/a";
+pub(super) const DOCUMENT: &str = OTHERS[0];
+pub(super) const SCRIPT: &str = "/a.js";
 
 /// The document of the other screen with this `title`, and what the server adds to each answer.
 fn document(title: &str, of_the_request: &str) -> Option<String> {
@@ -35,11 +35,17 @@ fn document(title: &str, of_the_request: &str) -> Option<String> {
 
 /// The viewer with all pictures, and the first screen open.
 fn open(server: &Server, of_the_request: &str) -> Viewer {
+    let document = document("old title", of_the_request).expect("a document");
+    open_with_document(server, document, "export {};")
+}
+
+/// The same with this `document` and `script` for the other screen.
+pub(super) fn open_with_document(server: &Server, document: String, script: &str) -> Viewer {
     server.give("/", Some(HOME.to_owned()));
     server.give("/main.js", Some(LISTENS.to_owned()));
     server.give("/part.js", Some(part("notes")));
-    server.give(DOCUMENT, document("old title", of_the_request));
-    server.give(SCRIPT, Some("export {};".to_owned()));
+    server.give(DOCUMENT, Some(document));
+    server.give(SCRIPT, Some(script.to_owned()));
     let viewer = Viewer::over(
         server,
         &[
@@ -55,7 +61,7 @@ fn open(server: &Server, of_the_request: &str) -> Viewer {
 }
 
 /// The open page hears something, and dui looks at all screens for it.
-fn look(server: &Server, viewer: &Viewer, number: usize) {
+pub(super) fn look(server: &Server, viewer: &Viewer, number: usize) {
     let before = server.questions(DOCUMENT);
     server.update(
         &format!("/news{number}.js"),

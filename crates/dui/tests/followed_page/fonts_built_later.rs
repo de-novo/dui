@@ -46,6 +46,11 @@ fn wider_font(eighths: u16) -> Vec<u8> {
     font
 }
 
+/// `is_current` also takes a picture that a fresh load has yet to confirm.
+fn is_confirmed(card: &Card) -> bool {
+    card.condition == "current"
+}
+
 /// The width that the page measured, and the font file that its picture names.
 fn drawn(viewer: &Viewer, card: &Card) -> (u32, Option<String>) {
     let picture = viewer.picture(card);
@@ -64,7 +69,7 @@ fn next_font(viewer: &Viewer, server: &Server, name: &str, last: &Card) -> Card 
     let started = Instant::now();
     loop {
         let card = viewer.card();
-        if is_current(&card) && card.picture != last.picture {
+        if is_confirmed(&card) && card.picture != last.picture {
             return card;
         }
         assert!(
@@ -159,19 +164,21 @@ fn a_font_that_comes_before_a_message_leaves_no_picture_with_the_size_of_the_fon
     server.tell("built");
     let mut seen = first.picture;
     let card = viewer.until("the page with the size of its font", |card| {
-        if !is_current(card) || card.picture == seen {
+        if card.picture == seen {
             return false;
         }
         seen = card.picture;
         let (width, font) = drawn(&viewer, card);
         assert!(
-            font.is_none() || width != without || card.condition != "current",
+            font.is_none() || width != without || !is_confirmed(card),
             "the new font with the size of the other one: {card:?}"
         );
         font.is_some() && width != without
     });
     assert_at_rest(&server);
-    assert_eq!(viewer.card().picture, card.picture, "the same picture");
+    let last = viewer.card();
+    assert_eq!(last.picture, card.picture, "the same picture");
+    assert!(is_confirmed(&last), "{last:?}");
 }
 
 /// A save right after a picture comes while the page opens to stay open. What the server says then
@@ -195,7 +202,7 @@ fn each_font_that_is_built_while_the_page_opens_to_stay_open_is_shown() {
     }
     server.set_gate(None);
     assert_at_rest(&server);
-    let card = viewer.until("the page is open", is_current);
+    let card = viewer.until("the page is open", is_confirmed);
     assert_eq!(card.picture, last.1.picture, "the same picture");
 }
 
@@ -221,6 +228,7 @@ fn widths_beside_a_new_font(script: &str) -> [u32; 2] {
     );
     assert_at_rest(&server);
     assert_eq!(viewer.card(), card, "the same picture");
+    assert!(is_confirmed(&card), "{card:?}");
     let runs = server.worker_requests(GATE) - before;
     // Executed without the size, with it, and once more to stay open. A page that asks for no size
     // is only drawn again.
@@ -355,6 +363,54 @@ const ruler = img;";
     let card = next(&viewer, "the page with the new picture", &first);
     assert_eq!(drawn(&viewer, &card).0, 90);
     assert_at_rest(&server);
+}
+
+/// The open page keeps the picture and the size that it has, but dui reads the new file.
+#[test]
+fn a_picture_that_is_saved_before_a_message_leaves_no_size_of_the_one_before() {
+    const PICTURE: &str = "const img = document.createElement('img');
+img.src = '/box.svg';
+await new Promise((done) => { img.onload = done; document.body.prepend(img); });
+const width = Math.round(img.getBoundingClientRect().width);
+document.querySelector('main').textContent = `measured ${width} wide`;
+new EventSource('/events').onmessage = (event) => document.body.append(` heard ${event.data}`);";
+    let server = Server::default();
+    server.give("/", Some(PAGE.to_owned()));
+    server.give("/main.js", Some(PICTURE.to_owned()));
+    server.give("/app.css", Some(String::new()));
+    server.give("/box.svg", Some(drawing(60)));
+    let files = [
+        ("index.html", PAGE),
+        ("main.js", PICTURE),
+        ("main.ts", ""),
+        ("public/box.svg", &drawing(60)),
+    ];
+    let viewer = Viewer::over(&server, &files);
+    let first = viewer.until("the page with its picture", is_current);
+    assert_eq!(drawn(&viewer, &first).0, 60);
+    server.wait_for_the_open_page();
+    assert_at_rest(&server);
+
+    server.give("/box.svg", Some(drawing(90)));
+    viewer.save_file("public/box.svg", &drawing(90));
+    server.tell("built");
+    let mut seen = first.picture;
+    viewer.until("the page with the size of the new picture", |card| {
+        if card.picture == seen {
+            return false;
+        }
+        seen = card.picture;
+        let (width, _) = drawn(&viewer, card);
+        assert!(
+            width == 90 || !is_confirmed(card),
+            "the size before: {card:?}"
+        );
+        width == 90
+    });
+    assert_at_rest(&server);
+    let last = viewer.card();
+    assert!(is_confirmed(&last), "{last:?}");
+    assert_eq!(drawn(&viewer, &last).0, 90);
 }
 
 /// Next writes what it builds for a page to a folder that dui does not watch, and leaves the files

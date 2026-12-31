@@ -6,6 +6,7 @@ use super::{
         canvas_sizes::attach_canvas_layout_evidence,
         grid_preview::preview_grid_slots,
         live_snapshots::{AnswerTools, AnsweredPages, SnapshotRoutes},
+        loaded_fonts::drawn_fonts,
         measurement_feedback::feedback_boxes,
         navigation::navigation_destination,
         probe::execute_probe_detailed,
@@ -26,7 +27,7 @@ use super::{
     measurement_schedule::MeasurementSchedule,
     plan::ExecutionPlan,
 };
-use crate::{archive_text::FontSession, failure};
+use crate::{archive_text::FontSession, expand_image_assets::FilesRead, failure};
 use dui_core::source_model::SourceModel;
 use dui_expand::{ExpandOptions, ExpandedModel};
 use dui_layout::BoxTree;
@@ -133,17 +134,23 @@ pub(super) struct KnownGeometry {
     pub(super) replies: Option<Arc<LiveReplies>>,
     /// The font files of the project that the picture is drawn in, with their digests.
     pub(super) fonts: BTreeSet<(String, String)>,
-    /// A layout in these fonts has confirmed all of them, so they were right when the page got them.
+    /// The pictures that dui read for the layout.
+    pub(super) images: FilesRead,
+    /// A layout has confirmed all of them, so they were right when the page got them. That ends
+    /// with the files of the layout: see [`Self::keep_confirmed`].
     pub(super) confirmed: bool,
     /// An open page has yet to hear of the size of an observed element.
     pub(super) outdated: Option<OutdatedSize>,
 }
 
 impl KnownGeometry {
-    /// A document that is drawn in other `fonts` was measured without them, so a layout in the
-    /// fonts before confirms nothing for it.
-    pub(super) fn keep_confirmed_in(&mut self, fonts: &BTreeSet<(String, String)>) {
-        self.confirmed &= self.fonts == *fonts;
+    /// What the page itself takes in, as a message or another stylesheet, happens after it got its
+    /// answers. A font or a picture that dui reads for the layout does not happen to the page: with
+    /// another file it is as if the page had begun with that one, and nothing has confirmed its
+    /// answers yet. `model` is what the next layout is made from.
+    pub(super) fn keep_confirmed(&mut self, model: &SourceModel) {
+        self.confirmed =
+            self.confirmed && self.fonts == drawn_fonts(model) && self.images.are_unchanged();
     }
 }
 
@@ -200,6 +207,7 @@ impl<'a> LayoutBridge<'a> {
                 refuted: None,
                 replies: None,
                 fonts: BTreeSet::new(),
+                images: FilesRead::default(),
                 confirmed: false,
                 outdated: None,
             },
