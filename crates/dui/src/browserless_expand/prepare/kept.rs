@@ -47,8 +47,6 @@ pub(crate) struct StaysOpen {
     pub(crate) cancellation: Arc<AtomicBool>,
     /// Where it writes what it had at its start, for a later page in its place.
     pub(crate) opened_with: Option<PathBuf>,
-    /// See [`ExecuteOptions::keeps_fonts`](super::super::request::ExecuteOptions::keeps_fonts).
-    pub(crate) keeps_fonts: bool,
 }
 
 /// Executes the served document once and gives what it comes to.

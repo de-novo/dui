@@ -146,6 +146,11 @@ fn new_fonts(
     Some((root, fonts))
 }
 
+/// Whether the page can have fonts that only its stylesheets name.
+pub(super) fn has_font_sheets(execution: &Value) -> bool {
+    !loaded_font_sheets(execution).is_empty()
+}
+
 /// The digests of the linked stylesheets with font rules, as the server gave them.
 fn loaded_font_sheets(execution: &Value) -> BTreeSet<String> {
     let sheets = execution["stylesheets"].as_array().into_iter().flatten();

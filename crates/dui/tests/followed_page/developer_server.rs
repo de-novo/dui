@@ -285,6 +285,11 @@ impl Server {
         gate.arrived > gate.let_through
     }
 
+    /// How many of them were let through one by one.
+    pub fn let_through(&self) -> usize {
+        self.gate.0.lock().expect("gate").let_through
+    }
+
     /// Which pages wait at the gate, and all that pages asked for since it is there.
     pub fn gate_report(&self) -> String {
         let gate = self.gate.0.lock().expect("gate");
