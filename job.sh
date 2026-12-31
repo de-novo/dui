@@ -1,26 +1,66 @@
-# The desktop viewer with one public app that has a dynamic route: number of screens and pictures, with main and with one change. No times.
-set +e; set -uo pipefail
-BASE=7426a56d84ffff00756345638622cf263a133224
-D=$PWD W=$HOME/work; mkdir -p $W/bin; code=0
-(sudo apt-get install -y -q --no-install-recommends mesa-vulkan-drivers libvulkan1 imagemagick fonts-noto-core fonts-noto-color-emoji > $OUT/apt.log 2>&1; echo "packages $?"; mkdir -p $W/nsa; cd $W/nsa; git init -q; git fetch -q --depth 1 https://github.com/arhamkhnz/next-shadcn-admin-dashboard.git 9a84df667f3b8f9e9bc5d150555f2fc83d8a5637 && git checkout -q FETCH_HEAD; npm ci --no-audit --no-fund > $OUT/nsa.install 2>&1; echo "app $?") & apps=$!
-npm ci --no-audit --no-fund > $OUT/npm.log 2>&1
-cargo build --release --locked -p dui > $OUT/build-dui.log 2>&1 || { tail -30 $OUT/build-dui.log; exit 5; }
-desk(){ cargo build --release --locked --manifest-path apps/desktop/Cargo.toml > $OUT/build-$1.log 2>&1 || { tail -30 $OUT/build-$1.log; exit 5; }; cp target/release/dui-desktop $W/bin/dui-desktop-$1; echo "desktop $1 built"; }
-desk after; git fetch -q --depth 1 origin $BASE && git checkout -q $BASE -- apps && rm -f apps/desktop/src/store/without_cells.rs && desk before; wait $apps
-export NEXT_TELEMETRY_DISABLED=1 BROWSER=none HOME=$W/home; mkdir -p $HOME; X=$D/target/release/dui; cd $W/nsa; rm -rf .next
-timeout 600 $X map . > $OUT/map.json 2> $OUT/map.err </dev/null; R=$(python3 -c "import json;print(json.load(open('$OUT/map.json'))['output'])"); python3 -c "import json;g=json.load(open('$R/graph.json'));print('screens in the archive',sum(n['kind']=='screen' for n in g['nodes']))"
-node node_modules/next/dist/bin/next dev -p 4162 > $OUT/dev.log 2>&1 </dev/null & dev=$!
-for i in $(seq 90); do curl -s -m 60 -o /dev/null http://localhost:4162/unauthorized && break; sleep 1; done; curl -s -m 100 -o /dev/null http://localhost:4162/dashboard/nothing-here
-shot(){ local v=$1 n=$2; shift 2; cp $W/bin/dui-desktop-$v $D/target/release/dui-desktop; timeout 500 $X desktop --home $HOME/.dui --snapshot-pictures 1 --snapshot-out $OUT/$v.$n.png "$@" > $OUT/$v.$n.json 2> $OUT/$v.$n.err </dev/null; echo "== $v $n exit $?"
- python3 - $OUT/$v.$n.json <<'P'
-import json,sys
-t=open(sys.argv[1]).read(); d=json.loads(t[t.index('{'):]); s=d.get('summary') or {}
-print('   summary',json.dumps(s)[:500]); live=d.get('live') or []; rows=live if isinstance(live,list) else live.get('screens',[]); print('   live rows',len(rows),[ (r.get('screen'),r.get('condition'),str(r.get('reason'))[:80]) for r in rows if 'not-found' in str(r.get('screen'))])
-print('   labels',[e['label'] for e in d.get('elements',[]) if any(w in str(e.get('label')) for w in('not-found','Mock','mock'))][:8])
-P
-}
-for v in before after; do shot $v overview.1440 --view overview --width 1440 --height 920; done
-shot after overview.390 --view overview --width 390 --height 844
-shot before card.1440 --server http://localhost:4162 --screen '/dashboard/*not-found' --view detail --width 1440 --height 920
-for s in "1440 920" "390 844"; do shot after card.${s% *} --server http://localhost:4162 --screen '/dashboard/*not-found' --view detail --width ${s% *} --height ${s#* }; done
-kill $dev; wait $dev 2>/dev/null; ls $OUT/*.png; for f in before.overview.1440 after.overview.1440 after.overview.390 after.card.1440 after.card.390; do [ -s $OUT/$f.png ] || code=1; done; exit $code
+set -eu
+export CARGO_PROFILE_DEV_DEBUG=0 CARGO_INCREMENTAL=0 DUI_CHROME=$(which google-chrome)
+sudo apt-get install -y mesa-vulkan-drivers
+cargo build --locked -p dui
+bin=$PWD/target/debug/dui
+mkdir -p sample/pages
+cd sample
+echo '{}' > package.json
+npm install --prefix . --ignore-scripts --no-save pnpm@10 playwright-core@1.56.1
+git init admin
+git -C admin fetch --depth=1 https://github.com/satnaing/shadcn-admin.git e16c87f213a5ba5e45964e9b67c792105ec74d26
+git -C admin checkout FETCH_HEAD
+(cd admin && ../node_modules/.bin/pnpm install --frozen-lockfile --ignore-scripts && ../node_modules/.bin/pnpm exec vite build) || echo 'admin build failed'
+node <<'JS'
+const fs=require('fs');
+for (const [n,css] of Object.entries({index:'',forced:'overflow-y:scroll',stable:'scrollbar-gutter:stable',both:'scrollbar-gutter:stable both-edges',dark:'color-scheme:dark',thin:'scrollbar-width:thin',none:'scrollbar-width:none',body:'}body{overflow-y:scroll',custom:'}html::-webkit-scrollbar{width:24px'}))
+fs.writeFileSync('pages/'+n+'.html','<!doctype html><style>html{'+css+'}body{margin:0}main{height:1600px;background:#def}div{width:80%;margin:auto;height:100px;background:teal}</style><main><div>center</div></main>')
+const boxes=['border:4px solid red;padding:6px;border-radius:24px','height:27px','height:34px','scrollbar-width:none','scrollbar-color:rgba(255,0,0,.5) rgba(0,0,255,.5)','zoom:1.25','writing-mode:vertical-rl','','scrollbar-color:red blue','scrollbar-width:thin'];
+fs.writeFileSync('pages/boxes.html','<!doctype html><style>body{margin:0}section{display:flex;flex-wrap:wrap;gap:10px}article,textarea,select,aside{width:140px;height:112px;overflow:scroll;background:#dceefe;box-sizing:border-box}main{width:220px;height:270px;background:#eee}.custom::-webkit-scrollbar{width:24px;height:24px;background:pink}.custom::-webkit-scrollbar-thumb{background:purple}</style><section>'+boxes.map((s,i)=>'<article class="'+(i>=7?'custom':'')+'" style="'+s+'"><main>'+i+'</main></article>').join('')+'<textarea>'+('line\n').repeat(20)+'</textarea><select size=4>'+('<option>item</option>').repeat(18)+'</select><article><table>'+('<tr><td>cell</td></tr>').repeat(20)+'</table></article><article><aside style="width:95px;height:80px"><main>inner</main></aside><main>outer</main></article></section>')
+JS
+cp pages/*.html "$OUT/"
+python3 -m http.server 8124 --directory pages >/dev/null 2>&1 &
+(cd admin && node_modules/.bin/vite preview --port 8125 --host 127.0.0.1) &
+sleep 3
+node <<'JS'
+const {chromium}=require('playwright-core'),fs=require('fs');
+(async()=>{
+const b=await chromium.launch({executablePath:process.env.DUI_CHROME,args:['--no-sandbox'],ignoreDefaultArgs:['--hide-scrollbars']});console.log(b.version());
+for(const w of [390,1440])for(const n of [...fs.readdirSync('pages').map(f=>f.split('.')[0]),'tasks','dashboard']){
+const p=await b.newPage({viewport:{width:w,height:920}});
+await p.route('**/*',r=>r.request().url().startsWith('http://127.0.0.1:')?r.continue():r.abort());
+try{
+await p.goto('http://127.0.0.1:'+(n==='tasks'?'8125/tasks':n==='dashboard'?'8125/':'8124/'+n+'.html'));
+await p.waitForTimeout(450);
+const f=process.env.OUT+'/'+n+'-'+w;
+await p.screenshot({path:f+'.chrome.png'});
+fs.writeFileSync(f+'.chrome',JSON.stringify(await p.evaluate(()=>Array.from(document.querySelectorAll('*')).filter(e=>['HTML','BODY','MAIN','ARTICLE','SELECT','TEXTAREA','ASIDE'].includes(e.tagName)||e.scrollHeight>e.clientHeight).map(e=>[e.tagName,e.className,e.getBoundingClientRect(),e.clientWidth,e.clientHeight,e.scrollWidth,e.scrollHeight,getComputedStyle(e).overflowY]))))
+}catch(e){console.log(e.message)}await p.close()
+}await b.close()})().catch(e=>{console.error(e);process.exit(1)})
+JS
+touch list
+for dir in pages admin/dist;do
+"$bin" map "$PWD/$dir" > "$OUT/${dir##*/}.map" || true
+run=$(jq -r .output "$OUT/${dir##*/}.map") || continue
+model="$run/source-model.json"
+test -f "$model" || continue
+jq -r '.screens[]|[.id,.component]|@tsv' "$model" > screens
+cat screens
+for w in 390 1440;do
+while read -r id c;do
+n=${c%%.html*}
+routes=("$n"); if [ "$dir" = admin/dist ];then routes=(tasks dashboard);fi
+for name in "${routes[@]}";do
+base=$OUT/$name-$w
+opts=(--screen "$id")
+if [ "$dir" = admin/dist ];then route=/tasks;[ "$name" = dashboard ] && route=/;opts=(--component "$c" --execute-route "$route" --execute-html "$PWD/admin/dist/index.html");fi
+"$bin" expand "$model" "${opts[@]}" --execute --execute-root "$PWD/$dir" --width "$w" --height 920 --scrollbar classic --out "$base.json" >"$base.report" || continue
+printf '%s\t%s\t%s\t920\n' "$base.json" "$base.png" "$w" >>list
+done
+if [ "$dir" = admin/dist ];then break;fi
+done <screens
+done
+done
+cd ..
+cargo build --locked --manifest-path adapters/render-gpui/tools/draw-models/Cargo.toml --target-dir adapters/render-gpui/target
+DUI_DRAW_BOXES=1 adapters/render-gpui/target/debug/draw-models sample/list
