@@ -1,113 +1,71 @@
-# Tests before and after a change of the renderer, and a covered card of a public app with made-up answers beside Chrome.
-export npm_config_fund=false npm_config_audit=false COREPACK_ENABLE_STRICT=0 DUI_SKIP_CANVAS=1 npm_config_manage_package_manager_versions=false PNPM_CONFIG_MANAGE_PACKAGE_MANAGER_VERSIONS=false CARGO_PROFILE_DEV_DEBUG=0
-R=$PWD; W=$HOME/app; mkdir -p $W $OUT/logs $OUT/pic $OUT/m; echo "head $(git rev-parse HEAD)"
-(sudo apt-get update && sudo apt-get install -y --no-install-recommends build-essential fonts-dejavu-core pkg-config libfontconfig-dev libwayland-dev libxkbcommon-dev libxcb1-dev libxkbcommon-x11-dev libvulkan1 mesa-vulkan-drivers) > $OUT/logs/apt.log 2>&1
-(cd $W; git init -q .; git fetch -q --depth=1 https://github.com/usememos/memos.git 953676f08144512d293696ce1828a09d568a6a61; git checkout -q -f FETCH_HEAD); A=$W/web
-(cd $A; npx -y pnpm@11.0.1 install --frozen-lockfile; node_modules/.bin/vite build) > $OUT/logs/app.log 2>&1; tail -2 $OUT/logs/app.log; date +%T
-git fetch -q --unshallow origin 2>/dev/null || true; T=1be7fd1eb; N=098fa496c; B=06d4fdd16; H=$(git rev-parse HEAD); git worktree add -q $HOME/base $B; git worktree add -q $HOME/red $N; bad=0; mkdir -p $OUT/bin
-for v in red head; do R1=$R; [ $v = red ] && R1=$HOME/red; (cd $R1/apps/desktop; cargo test --locked --lib --bins --target-dir $HOME/tk $([ $v = red ] && echo a_card_says_that_a_blur) > $OUT/logs/desk-$v.log 2>&1 && echo "desktop $v: passed" || echo "desktop $v: failed"; grep -E "FAILED|a_card_says_that|panicked|test result|^error" $OUT/logs/desk-$v.log | head -30 || true); done; rm -rf $HOME/tk; date +%T
-(cd adapters/render-gpui; cargo test --locked --target-dir $HOME/tg > $OUT/logs/green.log 2>&1 && echo "green: passed" || echo "green: failed"; grep -E "FAILED|panicked|test result|^error" $OUT/logs/green.log | head -30 || true); date +%T
-for v in base head; do R1=$R; [ $v = base ] && R1=$HOME/base; (cd $R1/adapters/render-gpui/tools/draw-models; cargo build --locked --target-dir $HOME/td-$v > $OUT/logs/draw-$v.log 2>&1 || tail -5 $OUT/logs/draw-$v.log); cp $HOME/td-$v/debug/draw-models $OUT/bin/draw-$v; rm -rf $HOME/td-$v; strip $OUT/bin/draw-$v; done; cmp $OUT/bin/draw-base $OUT/bin/draw-head && bad=1; date +%T
-cargo build --locked -p dui > $OUT/logs/dui.log 2>&1; cp target/debug/dui $HOME/dui0; date +%T
-cat > $HOME/mk.py <<'T'
-# mk.py DIST OUT: the build of memos with canned answers, one page for each state
-import base64,json,sys,os,shutil
-import base64,json
-def v(n):
-    o=b''
-    while True:
-        b=n&127; n>>=7
-        if n: o+=bytes([b|128])
-        else: return o+bytes([b])
-def F(*fs):
-    o=b''
-    for n,x in fs:
-        if isinstance(x,bool): x=int(x)
-        if isinstance(x,int): o+=v(n<<3)+v(x)
-        else:
-            if isinstance(x,str): x=x.encode()
-            o+=v(n<<3|2)+v(len(x))+x
-    return o
-T=lambda s:F((1,s)); now=1735689600
-user=F((1,'users/mina'),(2,'mina'),(3,'Mina'),(8,2),(9,1),(10,T(now-86400*90)),(11,T(now-86400*90)))
-memo=lambda i,c,age,vis=3:F((1,f'memos/m{i}'),(2,'users/mina'),(4,c),(6,vis),(7,1),(14,b''),(15,c),(16,T(now-age)),(17,T(now-age)))
-gen=F((1,'instance/settings/GENERAL'),(2,b''))
-R={'AuthService/RefreshToken':F((1,'aaa.bbb.ccc'),(2,T(now+86400))),'AuthService/GetCurrentUser':F((1,user)),'InstanceService/GetInstanceProfile':F((1,'0.30.0'),(4,''),(7,user)),
-'InstanceService/BatchGetInstanceSettings':F((1,gen)),
-'InstanceService/GetInstanceSetting':gen,
-'MemoService/ListMemos':F((1,memo(1,'Water the plants on the balcony',7200)),(1,memo(2,'Book the train to **Busan**',86400*3))),
-'UserService/BatchGetUsers':F((1,user)),'UserService/GetUser':user}
-def memo2(i,c,age,tags): return F((1,f'memos/m{i}'),(2,'users/mina'),(4,c),(6,3),(7,1),*[(13,t) for t in tags],(14,b''),(15,c),(16,T(now-age)),(17,T(now-age)))
-R['MemoService/ListMemos']=F((1,memo2(1,'Water the plants on the balcony',7200,[])),(1,memo2(2,'Gift for Yuna is a red bicycle, hidden behind the shelf in the cellar.\n\nPick up the bell on Friday #secret',86400*3,['secret'])))
-R['UserService/ListUserSettings']=F((1,F((1,'users/mina/settings/TAGS'),(4,F((1,F((1,'secret'),(2,F((2,True))))))))))
-click='''const S=ms=>new Promise(r=>setTimeout(r,ms)),find=async f=>{for(let i=0;i<60;i++){const e=f();if(e)return e;await S(50)}throw Error("not found: "+f)};
-const hit=e=>{for(const [t,C] of [["pointerdown",PointerEvent],["mousedown",MouseEvent],["pointerup",PointerEvent],["mouseup",MouseEvent],["click",MouseEvent]])e.dispatchEvent(new C(t,{bubbles:true,cancelable:true,button:0,detail:1,pointerType:"mouse"}))};
-const log=[];const P=Range.prototype,o=P.selectNodeContents;P.selectNodeContents=function(n){log.push(n.nodeName+":"+n.textContent.slice(0,40));return o.call(this,n)};
-'''
-ACT={'plain':'','env':'log.push(String(isSecureContext),typeof navigator.clipboard,typeof document.execCommand,location.origin);','copy':'''hit(await find(()=>document.querySelector('[aria-haspopup="menu"][aria-label="More"]')));log.push("menu");
-const item=r=>find(()=>[...document.querySelectorAll('[role=menuitem]')].find(e=>r.test(e.textContent)));const sub=await item(/^Copy$/);sub.focus();await S(100);sub.dispatchEvent(new KeyboardEvent("keydown",{key:"ArrowRight",code:"ArrowRight",bubbles:true,cancelable:true}));log.push("submenu");hit(await item(/^Copy link/i));log.push("clicked");await find(()=>/copied/i.test(document.body.innerText||document.body.textContent));log.push("toast");''',
-'home':'''const at=()=>{const s=getSelection(),n=s.anchorNode;return [n&&n.nodeName,n&&n.textContent.slice(0,20),s.anchorOffset,s.focusOffset,s.anchorNode===s.focusNode,s.rangeCount,s.isCollapsed]};document.addEventListener("selectionchange",()=>{window.__sc=1+(window.__sc||0)});
-await find(()=>document.activeElement&&document.activeElement.closest("[contenteditable]"));await find(()=>getSelection().rangeCount);await S(300);log.push(at());log.push("selectionchange "+(window.__sc>0));''',
-'key':'''const at=()=>{const s=getSelection(),n=s.anchorNode;return [n&&n.nodeName,n&&n.textContent.slice(0,20),s.anchorOffset,s.focusOffset,s.rangeCount]};
-hit(await find(()=>document.querySelector('[aria-haspopup="menu"][aria-label="More"]')));hit(await find(()=>[...document.querySelectorAll('[role=menuitem]')].find(e=>/^Edit$/.test(e.textContent))));
-await find(()=>document.activeElement&&document.activeElement.closest("[contenteditable]"));await find(()=>getSelection().rangeCount);await S(300);log.push(at());
-for(const k of ["ArrowUp","ArrowLeft","Home","ArrowDown"]){document.activeElement.dispatchEvent(new KeyboardEvent("keydown",{key:k,code:k,bubbles:true,cancelable:true}));await S(60);log.push([k,...at()])}''',
-'cover':'''await find(()=>document.querySelector("canvas"));await S(300);const c=document.querySelector("canvas"),b=c.getBoundingClientRect();log.push("canvas "+[c.width,c.height,"ready" in c.dataset,b.width,b.height]);'''}
-def page(act): return '''<script>{const R=%s;const D0=Date;if(D0.now()>1.75e12){const off=D0.now()-1735689600000;globalThis.Date=class extends D0{constructor(...a){a.length?super(...a):super(D0.now()-off)}static now(){return D0.now()-off}}}window.fetch=async(i,o)=>{const u=String(i&&i.url||i),k=u.split("memos.api.")[1]||u;
-if(k in R)return new Response(Uint8Array.from(atob(R[k]),c=>c.charCodeAt(0)),{status:200,headers:{"content-type":"application/proto"}});
-return new Response(new Uint8Array(0),{status:200,headers:{"content-type":"application/proto"}})};
-document.addEventListener("DOMContentLoaded",async()=>{%s try{%s}catch(e){log.push("ERR "+e.message)}for(const e of [document.documentElement,document.body])e.setAttribute("data-hook",JSON.stringify(log))})}</script>'''%(json.dumps({k:base64.b64encode(b).decode() for k,b in R.items()}),click,act)
-dist,out=sys.argv[1:]
-if not os.path.exists(out): shutil.copytree(dist,out)
-s=open(dist+'/index.html').read(); i=s.index('<head>')+6
-for n,a in ACT.items(): open(f'{out}/{n}.html','w').write(s[:i]+page(a)+s[i:])
-T
-cat > $HOME/addr.py <<'T'
-# Give each page its route before the app starts and its own address back when the app has drawn it.
-import sys
-for n in ('copy','cover','home','key'):
-    f=f'{sys.argv[1]}/{n}.html'; s=open(f).read(); at='/' if n=='home' else '/explore'
-    if 'const own=' in s: continue
-    i=s.index('<head>')+6
-    s=s[:i]+'<script>if(location.pathname=="/%s.html"){const own=location.href;history.replaceState(null,"","%s");const back=()=>document.querySelector("#root main,#root [contenteditable],#root article")?history.replaceState(history.state,"",own):setTimeout(back,20);addEventListener("DOMContentLoaded",back)}</script>'%(n,at)+s[i:]
-    open(f,'w').write(s)
-T
-python3 -I $HOME/mk.py $A/dist $HOME/d; python3 -I $HOME/addr.py $HOME/d; ls $HOME/d | head -20
-cat > $HOME/srv.py <<'T'
-import http.server,os,sys
-root,state,port=sys.argv[1:]
-class H(http.server.SimpleHTTPRequestHandler):
-    def __init__(s,*a): super().__init__(*a,directory=root)
-    def do_GET(s):
-        if not os.path.isfile(root+s.path.split('?')[0]): s.path='/'+state+'.html'
-        super().do_GET()
-    def log_message(s,*a): pass
-http.server.ThreadingHTTPServer(('127.0.0.1',int(port)),H).serve_forever()
-T
-python3 $HOME/srv.py $HOME/d cover 5992 & SRV=$!; trap 'kill $SRV 2>/dev/null' EXIT; sleep 1
-cat > $HOME/shot.mjs <<'T'
-import {spawn} from 'node:child_process';import fs from 'node:fs';import os from 'node:os';
-const out=process.argv[2],sleep=ms=>new Promise(r=>setTimeout(r,ms)),dir=fs.mkdtempSync(os.tmpdir()+'/c-');
-const b=spawn('google-chrome',['--headless=new','--remote-debugging-port=0',`--user-data-dir=${dir}`,'--no-sandbox','--lang=en-US','--host-resolver-rules=MAP app.test 127.0.0.1','about:blank'],{stdio:['ignore','ignore','pipe'],env:{...process.env,TZ:'Asia/Seoul'}});process.on('exit',()=>b.kill());
-const ws=await new Promise(ok=>{let t='';b.stderr.on('data',d=>{t+=d;const m=t.match(/ws:\S+/);if(m)ok(m[0])})}),sock=new WebSocket(ws);await new Promise(r=>sock.onopen=r);let id=0;const wait=new Map();
-sock.onmessage=e=>{const m=JSON.parse(e.data);if(m.id){wait.get(m.id)?.(m);wait.delete(m.id)}};
-const call=(method,params={},sessionId)=>new Promise((ok,no)=>{wait.set(++id,m=>m.error?no(Error(method+m.error.message)):ok(m.result));sock.send(JSON.stringify({id,method,params,sessionId}))});
-for(const [w,h] of [[1440,920],[390,844]])for(const [p,port,at] of [['cover',5992,'/explore']]){const {targetId}=await call('Target.createTarget',{url:'about:blank'}),{sessionId:s}=await call('Target.attachToTarget',{targetId,flatten:true});await call('Emulation.setDeviceMetricsOverride',{width:w,height:h,deviceScaleFactor:1,mobile:false},s);await call('Page.enable',{},s);await call('Page.navigate',{url:`http://app.test:${port}${at}`},s);
-let v;for(let i=0;i<100;i++){await sleep(100);v=(await call('Runtime.evaluate',{returnByValue:true,expression:`document.documentElement.getAttribute('data-hook')`},s)).result.value;if(v)break}await sleep(400);
-fs.writeFileSync(`${out}/${p}-${w}-chrome.png`,Buffer.from((await call('Page.captureScreenshot',{format:'png'},s)).data,'base64'));console.log('CHROME',p,w,v)}
-process.exit();
-T
-google-chrome --version; timeout 120 node $HOME/shot.mjs $OUT/pic
-U=$HOME; cd $U/d; export HOME=$HOME/h; mkdir -p $HOME $U/x
-timeout 600 $U/dui0 map . --html-dir . --direct-only > $OUT/logs/map.json 2> $OUT/logs/map.err || { tail -5 $OUT/logs/map.err; exit 1; }
-run=$(python3 -I -c 'import json,sys;print(json.load(open(sys.argv[1]))["output"])' $OUT/logs/map.json); case $run in /*) ;; *) run=$U/d/$run;; esac; date +%T; : > $U/list
-ex(){ v=$1 p=$2 w=$3 k=$4; h=$([ $w = 390 ] && echo 844 || echo 920); $U/dui$v --offline expand $run/source-model.json --component "$p.html#document" --execute --execute-html $U/d/$p.html --execute-root $U/d --execute-base-url http://app.test/$p.html --width $w --height $h --out $U/x/$k.json --omit-expansion-report --execution-report $U/x/$k-report.json > $OUT/logs/$k.json 2> $OUT/logs/$k.err || { bad=1; tail -3 $OUT/logs/$k.err; }
- python3 -I - $OUT/logs/$k.json $U/x/$k-report.json $k <<'P' || bad=1
-import json,sys,re,html
-e=json.load(open(sys.argv[1])).get("execution") or {}; print(sys.argv[3],e.get("status"),str(e.get("reason") or "")[:300])
-r=json.load(open(sys.argv[2])); m=re.findall(r'data-hook="([^"]*)"',r.get("html") or ""); print("  hook",html.unescape(m[-1])[:900] if m else None)
-print("  failure",str(r.get("failure"))[:300],"missing",str(r.get("missingBrowserApis"))[:300]); sys.exit(e.get("status")!="executed")
-P
+# Pages that have both a date in a text-only shadow tree and the toolbar of a development server: the word of the card with main and with this head.
+set +e
+export CARGO_PROFILE_RELEASE_DEBUG=0 CARGO_PROFILE_DEV_DEBUG=0 CARGO_TERM_COLOR=never npm_config_fund=false npm_config_audit=false NEXT_TELEMETRY_DISABLED=1 ASTRO_TELEMETRY_DISABLED=1 DUI_SKIP_CANVAS=1 BROWSER=none COREPACK_ENABLE_STRICT=0
+R=$PWD W=$HOME/w; mkdir -p $W/web $OUT/logs; code=0; echo v > $W/web/index.html; : > $W/web/v.wasm; head=$(git rev-parse HEAD); echo "head $head"
+sudo apt-get install -y -q --no-install-recommends mesa-vulkan-drivers libegl1 libgl1-mesa-dri fonts-liberation > $OUT/logs/apt.log 2>&1
+echo Y29uc3QgW3BvcnQsdyxoLG91dCwuLi5vbmx5XT1wcm9jZXNzLmFyZ3Yuc2xpY2UoMiksZnM9cmVxdWlyZSgnZnMnKTtjb25zdCBiPSdodHRwOi8vMTI3LjAuMC4xOicrcG9ydCx0MD1EYXRlLm5vdygpOwpjb25zdCBqcz1hc3luYyh1LG1zPTQ1MDAwKT0+KGF3YWl0IGZldGNoKHUse3NpZ25hbDpBYm9ydFNpZ25hbC50aW1lb3V0KG1zKX0pKS5qc29uKCk7CmNvbnN0IHVybD0oa2V5LHNjcmVlbixzaW5jZSk9Pntjb25zdCB1PW5ldyBVUkwoYisnL2FwaS9saXZlJyk7Zm9yKGNvbnN0IFtrLHZdIG9mIE9iamVjdC5lbnRyaWVzKHtydW46a2V5LHNjcmVlbix3aWR0aDp3LGhlaWdodDpoLHZpZXdlcjonbScsLi4uKHNpbmNlIT09dW5kZWZpbmVkJiZ7c2luY2V9KX0pKXUuc2VhcmNoUGFyYW1zLnNldChrLHYpO3JldHVybiB1fTsKKGFzeW5jKCk9Pntjb25zdCBrZXk9KGF3YWl0IGpzKGIrJy9hcmNoaXZlL3J1bnMuanNvbicpKVswXS5rZXk7bGV0IGxpc3Q9b25seTsKaWYoIWxpc3QubGVuZ3RoKXtjb25zdCBkPWF3YWl0IGpzKHVybChrZXksJ3JvdXRlOi8nKSk7bGlzdD0oZC5zY3JlZW5zfHxbXSkubWFwKHM9PnMuc2NyZWVuKX0KY29uc29sZS5sb2coJ3NjcmVlbnMnLGxpc3QubGVuZ3RoKTtjb25zdCBkb25lPXt9Owpmb3IoY29uc3Qgc2NyZWVuIG9mIGxpc3Qpe2xldCBzaW5jZSxsYXN0LHQ9RGF0ZS5ub3coKTt3aGlsZShEYXRlLm5vdygpLXQ8KCtwcm9jZXNzLmVudi5FQUNIfHw2MDAwMCkpe2xldCBkO3RyeXtkPWF3YWl0IGpzKHVybChrZXksc2NyZWVuLHNpbmNlKSl9Y2F0Y2goZSl7bGFzdD17Y29uZGl0aW9uOidubyBhbnN3ZXIgJytlfTtjb250aW51ZX0KIHNpbmNlPWQucmV2aXNpb247bGFzdD0oZC5zY3JlZW5zfHxbXSkuZmluZChzPT5zLnNjcmVlbj09PXNjcmVlbil8fGxhc3Q7aWYobGFzdCYmWydjdXJyZW50JywnaW5jb21wbGV0ZScsJ2ZhaWxlZCcsJ3VuYnVpbHQnLCdzaWxlbnQnXS5pbmNsdWRlcyhsYXN0LmNvbmRpdGlvbikpYnJlYWt9CiBjb25zdCBmPXNjcmVlbi5yZXBsYWNlKC9bXlx3LV0rL2csJ18nKTtpZihsYXN0Py5waWN0dXJlKWZzLndyaXRlRmlsZVN5bmMoYCR7b3V0fS8ke2Z9Lm1vZGVsLmpzb25gLEJ1ZmZlci5mcm9tKGF3YWl0IChhd2FpdCBmZXRjaChiKycvYXBpL2xpdmUvbW9kZWw/bnVtYmVyPScrbGFzdC5waWN0dXJlLm51bWJlcikpLmFycmF5QnVmZmVyKCkpKTsKIGlmKGxhc3Q/LnBpY3R1cmUpe2NvbnN0IHRleHQ9ZnMucmVhZEZpbGVTeW5jKGAke291dH0vJHtmfS5tb2RlbC5qc29uYCwndXRmOCcpO2Zvcihjb25zdCBuYW1lIG9mIG5ldyBTZXQodGV4dC5tYXRjaCgvYXNzZXQtWzAtOWEtZl17NjR9XC5cdysvZyl8fFtdKSl7aWYoZnMuZXhpc3RzU3luYyhvdXQrJy8nK25hbWUpKWNvbnRpbnVlOwogIGZvcihsZXQgbj0wO248MztuKyspe3RyeXtjb25zdCBhPWF3YWl0IGZldGNoKGIrJy9hcmNoaXZlLycrbmFtZSx7c2lnbmFsOkFib3J0U2lnbmFsLnRpbWVvdXQoMzAwMDApfSk7aWYoYS5vayl7ZnMud3JpdGVGaWxlU3luYyhvdXQrJy8nK25hbWUsQnVmZmVyLmZyb20oYXdhaXQgYS5hcnJheUJ1ZmZlcigpKSk7YnJlYWt9fWNhdGNoe319fX0KIGRvbmVbc2NyZWVuXT17ZmlsZTpmLC4uLmxhc3R9O2NvbnNvbGUubG9nKCgoRGF0ZS5ub3coKS10MCkvMTAwMCkudG9GaXhlZCgwKSxzY3JlZW4sbGFzdD8uY29uZGl0aW9uLChsYXN0Py5yZWFzb258fCcnKS5zbGljZSgwLDE2MCkpO2ZzLndyaXRlRmlsZVN5bmMob3V0Kycvc2NyZWVucy5qc29uJyxKU09OLnN0cmluZ2lmeShkb25lLG51bGwsMSkpfQpwcm9jZXNzLmV4aXQoKX0pKCkuY2F0Y2goZT0+e2NvbnNvbGUubG9nKFN0cmluZyhlKSk7cHJvY2Vzcy5leGl0KDEpfSk7Cg== | base64 -d > $W/ask.cjs; echo PHNjcmlwdD5pZihsb2NhdGlvbi5wYXRobmFtZSE9PSIvZXhwbG9yZSIpaGlzdG9yeS5yZXBsYWNlU3RhdGUobnVsbCwiIiwiL2V4cGxvcmUiKTt7Y29uc3QgUj17IkF1dGhTZXJ2aWNlL1JlZnJlc2hUb2tlbiI6ICJDZ3RoWVdFdVltSmlMbU5qWXhJR0NJQ3UxN3NHIiwgIkF1dGhTZXJ2aWNlL0dldEN1cnJlbnRVc2VyIjogIkNpd0tDblZ6WlhKekwyMXBibUVTQkcxcGJtRWFCRTFwYm1GQUFrZ0JVZ1lJZ0wzM3R3WmFCZ2lBdmZlM0JnPT0iLCAiSW5zdGFuY2VTZXJ2aWNlL0dldEluc3RhbmNlUHJvZmlsZSI6ICJDZ1l3TGpNd0xqQWlBRG9zQ2dwMWMyVnljeTl0YVc1aEVnUnRhVzVoR2dSTmFXNWhRQUpJQVZJR0NJQzk5N2NHV2dZSWdMMzN0d1k9IiwgIkluc3RhbmNlU2VydmljZS9CYXRjaEdldEluc3RhbmNlU2V0dGluZ3MiOiAiQ2gwS0dXbHVjM1JoYm1ObEwzTmxkSFJwYm1kekwwZEZUa1ZTUVV3U0FBPT0iLCAiSW5zdGFuY2VTZXJ2aWNlL0dldEluc3RhbmNlU2V0dGluZyI6ICJDaGxwYm5OMFlXNWpaUzl6WlhSMGFXNW5jeTlIUlU1RlVrRk1FZ0E9IiwgIk1lbW9TZXJ2aWNlL0xpc3RNZW1vcyI6ICJDbkFLQ0cxbGJXOXpMMjB4RWdwMWMyVnljeTl0YVc1aEloOVhZWFJsY2lCMGFHVWdjR3hoYm5SeklHOXVJSFJvWlNCaVlXeGpiMjU1TUFNNEFYSUFlaDlYWVhSbGNpQjBhR1VnY0d4aGJuUnpJRzl1SUhSb1pTQmlZV3hqYjI1NWdnRUdDT0RTMGJzR2lnRUdDT0RTMGJzR0NtZ0tDRzFsYlc5ekwyMHlFZ3AxYzJWeWN5OXRhVzVoSWh0Q2IyOXJJSFJvWlNCMGNtRnBiaUIwYnlBcUtrSjFjMkZ1S2lvd0F6Z0JjZ0I2RzBKdmIyc2dkR2hsSUhSeVlXbHVJSFJ2SUNvcVFuVnpZVzRxS29JQkJnaUFvc0s3Qm9vQkJnaUFvc0s3Qmc9PSIsICJVc2VyU2VydmljZS9CYXRjaEdldFVzZXJzIjogIkNpd0tDblZ6WlhKekwyMXBibUVTQkcxcGJtRWFCRTFwYm1GQUFrZ0JVZ1lJZ0wzM3R3WmFCZ2lBdmZlM0JnPT0iLCAiVXNlclNlcnZpY2UvR2V0VXNlciI6ICJDZ3AxYzJWeWN5OXRhVzVoRWdSdGFXNWhHZ1JOYVc1aFFBSklBVklHQ0lDOTk3Y0dXZ1lJZ0wzM3R3WT0ifTt3aW5kb3cuX19hc2tlZD1bXTt3aW5kb3cuZmV0Y2g9YXN5bmMoaSxvKT0+e2NvbnN0IHU9U3RyaW5nKGkmJmkudXJsfHxpKSxrPXUuc3BsaXQoIm1lbW9zLmFwaS4iKVsxXXx8dTtfX2Fza2VkLnB1c2goayk7CmlmKGsgaW4gUilyZXR1cm4gbmV3IFJlc3BvbnNlKFVpbnQ4QXJyYXkuZnJvbShhdG9iKFJba10pLGM9PmMuY2hhckNvZGVBdCgwKSkse3N0YXR1czoyMDAsaGVhZGVyczp7ImNvbnRlbnQtdHlwZSI6ImFwcGxpY2F0aW9uL3Byb3RvIn19KTsKcmV0dXJuIG5ldyBSZXNwb25zZShuZXcgVWludDhBcnJheSgwKSx7c3RhdHVzOjIwMCxoZWFkZXJzOnsiY29udGVudC10eXBlIjoiYXBwbGljYXRpb24vcHJvdG8ifX0pfTsKZG9jdW1lbnQuYWRkRXZlbnRMaXN0ZW5lcigiRE9NQ29udGVudExvYWRlZCIsKCk9PnNldFRpbWVvdXQoKCk9PmRvY3VtZW50LmRvY3VtZW50RWxlbWVudC5zZXRBdHRyaWJ1dGUoImRhdGEtYXNrZWQiLF9fYXNrZWQuam9pbigiICIpKSwzMDAwKSl9PC9zY3JpcHQ+ | base64 -d > $W/script.html
+# 1. The tests that a draft does not run.
+cargo test --locked -p dui --bins dev_elements > $OUT/logs/dev.txt 2>&1 || code=1; grep -E "^test |FAILED|panicked|^error" $OUT/logs/dev.txt | head -30
+cargo test --locked -p dui-core -p dui-layout shadow > $OUT/logs/core.txt 2>&1 || code=1; grep -E "^test result: .* [1-9][0-9]* passed|FAILED|panicked|^error" $OUT/logs/core.txt | head
+cargo test --locked -p dui --test browserless_expand_cli > $OUT/logs/expand.txt 2>&1 || code=1; grep -E "^test result|FAILED|panicked|^error" $OUT/logs/expand.txt | head -20
+cargo clippy --locked --workspace -- -D warnings -D clippy::unwrap_used > $OUT/logs/clippy.txt 2>&1 && cargo clippy --locked --workspace --all-targets -- -D warnings >> $OUT/logs/clippy.txt 2>&1 && echo "clippy workspace clean" || { code=1; grep -A6 "^error" $OUT/logs/clippy.txt | head -40; }
+cargo clippy --locked --manifest-path adapters/render-gpui/Cargo.toml --all-targets -- -D warnings > $OUT/logs/clippy-gpui.txt 2>&1 && echo "clippy render-gpui clean" || { code=1; grep -A6 "^error" $OUT/logs/clippy-gpui.txt | head -40; }
+rm -rf target/debug adapters/render-gpui/target/debug; echo "checks $code $(date +%T)"
+# 2. The programs: this head, this head on the Rust document, and main.
+build(){ DUI_RUST_DOM=$2 cargo build --release --locked -p dui --bin dui > $OUT/logs/build-$1.log 2>&1 || { tail -n 30 $OUT/logs/build-$1.log; exit 1; }; cp target/release/dui $W/dui-$1; }
+build new 0; build rust 1
+cargo build --release --locked --manifest-path adapters/render-gpui/tools/draw-models/Cargo.toml --target-dir adapters/render-gpui/target --bin draw-models > $OUT/logs/draw.log 2>&1 || { tail -n 30 $OUT/logs/draw.log; exit 1; }
+cp adapters/render-gpui/target/release/draw-models $W/draw-models
+git fetch -q --depth=1 origin 7426a56d84ffff00756345638622cf263a133224; git checkout -q -f 7426a56d84ffff00756345638622cf263a133224 || exit 1; build main 0; git checkout -q -f $head; echo "built $(date +%T)"
+# 3. The apps.
+( git init -q $W/memos && cd $W/memos && git fetch -q --depth=1 https://github.com/usememos/memos.git 953676f08144512d293696ce1828a09d568a6a61 && git checkout -q -f FETCH_HEAD && cd web && npx -y pnpm@11.28.11 install --frozen-lockfile --ignore-scripts && python3 -I -c "import sys;s=open('index.html').read();open('index.html','w').write(s.replace('<head>','<head>'+open(sys.argv[1]).read(),1))" $W/script.html ) > $OUT/logs/memos.log 2>&1 || { tail -n 20 $OUT/logs/memos.log; code=1; }
+date=$(node -p "require('$W/memos/web/package.json').dependencies['@github/relative-time-element']"); echo "the date element of memos: $date"
+mkdir -p $W/astro/src/pages $W/next/app/broken $W/next/app/card
+cat > $W/astro/package.json <<J
+{"name":"both","type":"module","private":true,"dependencies":{"astro":"latest","@github/relative-time-element":"$date"}}
+J
+echo 'export default {};' > $W/astro/astro.config.mjs
+page(){ printf '<html lang="en"><head><title>%s</title></head><body><h1>%s</h1><p>Saved <relative-time datetime="2024-03-01T00:00:00Z">March 1</relative-time></p>%s<script>import "@github/relative-time-element";%s</script></body></html>\n' "$1" "$1" "$2" "$3"; }
+page Date '' '' > $W/astro/src/pages/index.astro
+page Card '<x-card>light</x-card>' 'customElements.define("x-card",class extends HTMLElement{connectedCallback(){this.attachShadow({mode:"open"}).innerHTML="<style>p{color:red}</style><p>in the card</p><slot></slot>"}});' > $W/astro/src/pages/card.astro
+cat > $W/next/package.json <<J
+{"name":"both-next","private":true,"dependencies":{"next":"16.4.6","react":"^19","react-dom":"^19","@github/relative-time-element":"$date"}}
+J
+echo 'export default function L({children}){return <html lang="en"><body>{children}</body></html>}' > $W/next/app/layout.jsx
+cat > $W/next/app/when.jsx <<'J'
+'use client';
+import { createElement, useEffect } from 'react';
+export default function When({ error, card }) {
+  useEffect(() => {
+    import('@github/relative-time-element');
+    if (card && !customElements.get('x-card')) customElements.define('x-card', class extends HTMLElement { connectedCallback() { this.attachShadow({ mode: 'open' }).innerHTML = '<style>p{color:red}</style><p>in the card</p><slot></slot>'; } });
+    if (error) throw new Error('the effect fails');
+  }, []);
+  return <main><h1>Next</h1><p>Saved {createElement('relative-time', { datetime: '2024-03-01T00:00:00Z', suppressHydrationWarning: true }, 'March 1')}</p>{card && createElement('x-card', null, 'light')}</main>;
 }
-for v in base head; do : > $U/list-$v; done; for w in 1440 390; do h=$([ $w = 390 ] && echo 844 || echo 920); k=cover-$w; ex 0 cover $w $k; for v in base head; do printf '%s\t%s\t%s\t%s\n' $U/x/$k.json $OUT/pic/$k-$v.png $w $h >> $U/list-$v; done; done
-for v in base head; do $OUT/bin/draw-$v $U/list-$v > $OUT/logs/pic-$v.log 2>&1 || bad=1; echo "== $v"; { grep -h unrenderable $OUT/logs/pic-$v.log || true; } | sort | uniq -c; done; ls -l $OUT/pic; exit $bad
+J
+echo "import When from './when';export default function P(){return <When/>}" > $W/next/app/page.jsx
+echo "import When from '../when';export default function P(){return <When error/>}" > $W/next/app/broken/page.jsx
+echo "import When from '../when';export default function P(){return <When card/>}" > $W/next/app/card/page.jsx
+for a in astro next; do ( cd $W/$a && npm install --ignore-scripts && if [ $a = next ]; then npx next build; else npx astro build; fi ) > $OUT/logs/$a.log 2>&1 || { tail -n 20 $OUT/logs/$a.log; code=1; }; done
+echo "apps ready $(date +%T)"
+# 4. Each app with its development server. Every program is stopped by its saved number.
+P=6100
+for a in astro next memos; do D=$W/$a; [ $a = memos ] && D=$W/memos/web
+ for v in main new rust; do P=$((P+2)); V=$((P+1)); H=$W/home-$a-$v; L=$OUT/logs/$a-$v; O=$W/out/$a-$v; mkdir -p $H; cd $D
+  case $a in astro) C="node_modules/.bin/astro dev --port $P --host localhost"; S="route:/ route:/card";; next) C="node_modules/.bin/next dev -p $P -H localhost"; S="route:/ route:/card route:/broken";; memos) C="node_modules/.bin/vite --port $P --strictPort --host localhost"; S=route:/explore;; esac
+  HOME=$H timeout 600 $W/dui-$v map . > $L-map.json 2> $L-map.err; run=$(python3 -I -c 'import json,sys;print(json.load(open(sys.argv[1]))["output"])' $L-map.json)
+  HOME=$H env -u CI $C > $L-dev.log 2>&1 < /dev/null & A=$!
+  curl -s -o /dev/null --retry 120 --retry-connrefused --retry-delay 1 -m 180 http://localhost:$P/
+  HOME=$H DUI_GPUI_WEB_DIR=$W/web $W/dui-$v serve "$run" --port $V --server http://localhost:$P > $L-serve.log 2>&1 < /dev/null & B=$!
+  curl -s -o /dev/null --retry 60 --retry-connrefused --retry-delay 1 http://127.0.0.1:$V/
+  for s in 1440x920 390x844; do mkdir -p $O/$s; EACH=90000 timeout 400 node $W/ask.cjs $V ${s%x*} ${s#*x} $O/$s $S > $L-$s.log 2>&1 < /dev/null; sed 1d $L-$s.log | sed -E "s/^[0-9]+ /RESULT $a $v $s /"
+   for m in $O/$s/*.model.json; do [ -f "$m" ] || continue; n=$a-$(basename $m .model.json)-$s-$v; printf "$m\t$OUT/$n.png\t${s%x*}\t${s#*x}\n"
+    python3 -I - "$m" "$n" >> $OUT/words.txt <<'Y'
+import json,re,sys
+t=open(sys.argv[1]).read(); m=json.loads(t)
+print(sys.argv[2],'elements',{k:t.count('"tag":"%s"'%k)+t.count('"tag": "%s"'%k) for k in('relative-time','x-card','astro-dev-toolbar','nextjs-portal')},'notes',sorted({d['code'] for d in m.get('diagnostics',[])}))
+Y
+   done > $O/draw-$s.txt; timeout 300 $W/draw-models $O/draw-$s.txt > $L-draw-$s.log 2>&1 || echo "$a $v $s not drawn"; done
+  kill $B $A; wait $B $A 2>/dev/null; done; done
+cat $OUT/words.txt; echo "end $(date +%T)"; exit $code
