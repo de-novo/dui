@@ -1,6 +1,5 @@
 //! Frames of embedded documents keep the default object size, also as block-level boxes in
-//! a narrower container and with every `embeddedContentSizing` value: Chrome 161 never
-//! resizes a frame by `frame-sizing`.
+//! a narrower container.
 
 use super::*;
 use sm::StyleProperty as P;
@@ -36,20 +35,5 @@ fn a_block_frame_keeps_its_natural_width_past_its_container() {
         ],
     ] {
         assert_eq!(size(&framed(style)), (300.0, 150.0));
-    }
-}
-
-#[test]
-fn frame_sizing_keeps_the_default_object_size() {
-    for sizing in [
-        "auto",
-        "content-width",
-        "content-height",
-        "content-inline-size",
-        "content-block-size",
-    ] {
-        let tree = framed(vec![declaration(P::EmbeddedContentSizing, keyword(sizing))]);
-        assert_eq!(size(&tree), (300.0, 150.0), "{sizing}");
-        assert!(box_by_id(&tree, "frame").unresolved.is_empty(), "{sizing}");
     }
 }

@@ -1,5 +1,5 @@
 use super::*;
-use crate::column::{Verdicts, derive, from_host};
+use crate::column::{derive, from_host};
 use serde_json::json;
 
 #[test]
@@ -134,19 +134,7 @@ fn reject_transfers_incomplete_series_and_failed_web_proofs() -> Result {
         .insert(key, "same picture as the proven start".into());
     assert!(controls::register(&mut swapped, &expected()).is_err());
     let cell = "style.safeAreaInsets=end";
-    let verdicts = Verdicts {
-        chrome: String::new(),
-        options: vec![],
-        pictures: [("style.safeAreaInsets--end".into(), "differs".into())].into(),
-    };
-    for web in [
-        json!({"status":"unsupported","reason":"assertion-failed"}),
-        json!({"status":"supported"}),
-    ] {
-        assert_eq!(
-            derive(cell, &web, &verdicts, &expected())?.status,
-            "unsupported"
-        );
-    }
+    let web = json!({"status":"unsupported","reason":"assertion-failed"});
+    assert_eq!(derive(cell, &web, &expected())?.status, "unsupported");
     Ok(())
 }

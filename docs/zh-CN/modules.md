@@ -32,7 +32,7 @@ Rust 示例 `android-looks` 根据已记录的测量值生成 Android 框架控�
 
 运行 `cargo test --locked -p dui-check --example apple-proofs` 检查已记录的符号模式以及 AppKit 和 Catalyst 的度量长度。实时比较仍需要 SDK 证据和现有的 Node 模型转换器。
 
-Rust 示例 `gpui-pictures platform` 将 dui 绘制的平台控件与各宿主记录的图片进行比较。它判定文本及其颜色和位置，并用 `--proofs` 写入图片所证明的内容。`--metric-lengths` 重放以其他单位书写的长度。`gpui-pictures sizes MODELS` 检查 AppKit 控件自身占用的尺寸，仅能在 macOS 上运行。原生输入的转换器仍通过 `adapters/native-map/widget-proofs.mts` 在 Node 中运行。`adapters/render-gpui/scripts` 中剩余的脚本用于已记录的证据、其他平台脚本以及两项可选的 Chrome 比较。
+Rust 示例 `gpui-pictures platform` 将 dui 绘制的平台控件与各宿主记录的图片进行比较。它判定文本及其颜色和位置，并用 `--proofs` 写入图片所证明的内容。`--metric-lengths` 重放以其他单位书写的长度。`gpui-pictures sizes MODELS` 检查 AppKit 控件自身占用的尺寸，仅能在 macOS 上运行。原生输入的转换器仍通过 `adapters/native-map/widget-proofs.mts` 在 Node 中运行。Rust 根据测得的组件信息构建树。`adapters/render-gpui/scripts` 中的脚本仍用于 Android 布局检查、已记录的证据、其他平台脚本和 Pages 验证。
 
 Rust 示例 `motion-host` 记录 Apple 自身框架的小型测量值。在安装了 Xcode 的 macOS 上运行 `cargo run --locked -p dui-check --example motion-host -- record NAME --write`，并指定 `copy-delay`、`tile-fade`、`glass-joins`、`continuous-corners`、`swiftui-shapes` 或 `appkit-frames`，即可更新一个 fixture。`appkit-frames` 无需该标志也会写入。`uikit-names` 将内容表与 UIKit 进行比较，不写入任何文件。
 

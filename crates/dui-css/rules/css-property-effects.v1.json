@@ -7,6 +7,48 @@
     "appliesToDisplay": "Optional array of display keywords copied from a display-type restriction in the spec property definition's Applies to line. Absence means no display restriction is recorded. A reader may use this fact only with a proven display type; an undecided display never discharges a guard."
   },
   "properties": {
+    "font-size-adjust": {
+      "affectsPaint": true,
+      "affectsLayout": true,
+      "category": "retired",
+      "inherited": true,
+      "spec": "CSS Fonts 5 §2.6"
+    },
+    "font-synthesis-small-caps": {
+      "affectsPaint": true,
+      "affectsLayout": true,
+      "category": "retired",
+      "inherited": true,
+      "spec": "CSS Fonts 4 §font-synthesis-small-caps"
+    },
+    "text-orientation": {
+      "affectsPaint": true,
+      "affectsLayout": true,
+      "category": "retired",
+      "inherited": true,
+      "spec": "CSS Writing Modes 4 §5.1"
+    },
+    "text-combine-upright": {
+      "affectsPaint": true,
+      "affectsLayout": true,
+      "category": "retired",
+      "inherited": true,
+      "spec": "CSS Writing Modes 4 §8.1"
+    },
+    "text-emphasis-style": {
+      "affectsPaint": true,
+      "affectsLayout": true,
+      "category": "retired",
+      "inherited": true,
+      "spec": "CSS Text Decoration 3 §3.1"
+    },
+    "text-emphasis-position": {
+      "affectsPaint": true,
+      "affectsLayout": true,
+      "category": "retired",
+      "inherited": true,
+      "spec": "CSS Text Decoration 3 §3.3"
+    },
     "cursor": {
       "affectsPaint": false,
       "affectsLayout": false,
@@ -1637,18 +1679,21 @@
       "spec": "-webkit-text-stroke-color: the stroke is centered on the glyph outline and keeps its advance (Compatibility Standard)."
     },
     "font-palette": {
+      "inherited": true,
       "affectsPaint": true,
       "affectsLayout": false,
       "category": "paint",
       "spec": "font-palette: a palette changes the colors of a glyph, not its metrics (CSS Fonts Module Level 4)."
     },
     "text-emphasis-color": {
+      "inherited": true,
       "affectsPaint": true,
       "affectsLayout": false,
       "category": "paint",
       "spec": "text-emphasis-color: it colors marks whose space text-emphasis-style reserves (CSS Text Decoration Module Level 4)."
     },
     "text-decoration-inset": {
+      "inherited": false,
       "affectsPaint": true,
       "affectsLayout": false,
       "category": "paint",
@@ -1701,6 +1746,83 @@
       "affectsLayout": false,
       "category": "paint",
       "spec": "lighting-color: it colors the light of a filter step (Filter Effects Module Level 1 §9.8)."
+    },
+    "margin-trim": {
+      "affectsPaint": false,
+      "affectsLayout": true,
+      "category": "retired",
+      "initialValue": ["keyword", "none"],
+      "inherited": false,
+      "spec": "CSS Box 4 §margin-trim: a container drops the margins of children at its edges, which moves boxes and paints nothing."
+    },
+    "flex-line-count": {
+      "affectsPaint": false,
+      "affectsLayout": true,
+      "category": "retired",
+      "inherited": false,
+      "spec": "CSS Flexbox 2 §flex-line-count: the least number of lines of a balanced flex container, which places its items."
+    },
+    "frame-sizing": {
+      "affectsPaint": false,
+      "affectsLayout": true,
+      "category": "retired",
+      "initialValue": ["keyword", "auto"],
+      "inherited": false,
+      "spec": "CSS Sizing 4 §frame-sizing: which axis of an embedded document sizes its frame."
+    },
+    "baseline-source": {
+      "affectsPaint": false,
+      "affectsLayout": true,
+      "category": "retired",
+      "initialValue": ["keyword", "auto"],
+      "inherited": false,
+      "spec": "CSS Inline 3 §baseline-source: which baseline of an inline-level box is aligned."
+    },
+    "shape-outside": {
+      "affectsPaint": false,
+      "affectsLayout": true,
+      "category": "retired",
+      "initialValue": ["keyword", "none"],
+      "inherited": false,
+      "spec": "CSS Shapes 1 §shape-outside: the area of a float that the lines beside it wrap around."
+    },
+    "shape-margin": {
+      "affectsPaint": false,
+      "affectsLayout": true,
+      "category": "retired",
+      "initialValue": ["length", "0"],
+      "inherited": false,
+      "spec": "CSS Shapes 1 §shape-margin: the distance between a float shape and the lines beside it."
+    },
+    "shape-image-threshold": {
+      "affectsPaint": false,
+      "affectsLayout": true,
+      "category": "retired",
+      "inherited": false,
+      "spec": "CSS Shapes 1 §shape-image-threshold: the alpha above which a pixel belongs to a float shape."
+    },
+    "math-depth": {
+      "affectsPaint": false,
+      "affectsLayout": true,
+      "category": "retired",
+      "inherited": true,
+      "spec": "MathML Core §math-depth: how many script levels deep a part of a formula is."
+    },
+    "math-style": {
+      "affectsPaint": false,
+      "affectsLayout": true,
+      "category": "retired",
+      "initialValue": ["keyword", "normal"],
+      "inherited": true,
+      "spec": "MathML Core §math-style: whether formulas are laid out tall or compact."
+    },
+    "math-shift": {
+      "affectsPaint": false,
+      "affectsLayout": true,
+      "category": "retired",
+      "initialValue": ["keyword", "normal"],
+      "inherited": true,
+      "spec": "MathML Core §math-shift: how far superscripts are raised."
     }
   }
 }

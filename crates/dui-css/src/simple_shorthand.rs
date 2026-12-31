@@ -331,13 +331,16 @@ const OTHER: &[(&str, &[&str])] = &[
         "position-try",
         &["position-try-order", "position-try-fallbacks"],
     ),
-    ("font-synthesis", FONT_SYNTHESIS),
+    (
+        "font-synthesis",
+        &[
+            "font-synthesis-weight",
+            "font-synthesis-style",
+            "font-synthesis-position",
+        ],
+    ),
     ("offset", OFFSET),
     ("text-box", &["text-box-trim", "text-box-edge"]),
-    (
-        "text-emphasis",
-        &["text-emphasis-style", "text-emphasis-color"],
-    ),
     (
         "-webkit-text-stroke",
         &["-webkit-text-stroke-width", "-webkit-text-stroke-color"],
@@ -362,7 +365,7 @@ const ROW_INSET: &[&str] = &[
     "row-rule-inset-junction-start",
     "row-rule-inset-junction-end",
 ];
-const FONT_SYNTHESIS: &[&str] = &[
+pub(crate) const FONT_SYNTHESIS: &[&str] = &[
     "font-synthesis-weight",
     "font-synthesis-style",
     "font-synthesis-small-caps",
@@ -468,13 +471,18 @@ pub fn expand(name: &str, value: &str) -> Option<Vec<Part>> {
             Some(all(&[a, b, c, d]))
         }
         "position-try" => Some(position_try(targets, value)),
-        "font-synthesis" => font_synthesis(targets, &words),
+        "font-synthesis" => Some(
+            font_synthesis(&words)?
+                .into_iter()
+                .filter(|(name, _)| targets.contains(name))
+                .collect(),
+        ),
         "offset" => offset(targets, value),
         "text-box" => {
             let (trim, edge) = text_box(value, &words)?;
             Some(all(&[&trim, &edge]))
         }
-        "text-emphasis" | "-webkit-text-stroke" => text_and_color(targets, &words),
+        "-webkit-text-stroke" => text_and_color(targets, &words),
         _ => Some(all(&pair(value)?)),
     }
 }
@@ -556,7 +564,7 @@ fn text_box(value: &str, words: &[&str]) -> Option<(String, String)> {
 }
 
 /// The color in any place, and the other words together.
-fn text_and_color(targets: &[&'static str], words: &[&str]) -> Option<Vec<Part>> {
+pub(crate) fn text_and_color(targets: &[&'static str], words: &[&str]) -> Option<Vec<Part>> {
     let (color, rest): (Vec<&str>, Vec<&str>) = words
         .iter()
         .partition(|word| crate::value::color_like(word));
@@ -656,7 +664,8 @@ fn pair(value: &str) -> Option<[&str; 2]> {
 }
 
 /// CSS Fonts 4 §5.6: the listed parts are `auto` and the others `none`.
-fn font_synthesis(targets: &'static [&'static str], words: &[&str]) -> Option<Vec<Part>> {
+pub(crate) fn font_synthesis(words: &[&str]) -> Option<Vec<Part>> {
+    let targets = FONT_SYNTHESIS;
     let mut values = ["none"; 4];
     let lower: Vec<String> = words.iter().map(|word| word.to_ascii_lowercase()).collect();
     if lower.is_empty() {

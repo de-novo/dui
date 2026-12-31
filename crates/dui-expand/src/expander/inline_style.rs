@@ -30,7 +30,6 @@ struct KeyDeclarations {
 
 /// One string value of a style object, read as a CSS declaration.
 struct StringDeclaration<'v> {
-    css_key: &'v str,
     written: &'v str,
     value: &'v str,
     text: String,
@@ -231,7 +230,6 @@ impl InlineWriter<'_> {
             dui_css::syntax::split_declaration_importance(written);
         let runtime_decides = importance == Some(true);
         let string = StringDeclaration {
-            css_key,
             written,
             value: if runtime_decides {
                 without_importance
@@ -257,6 +255,15 @@ impl InlineWriter<'_> {
             .iter()
             .chain(&declaration.omitted_longhand_resets)
         {
+            if css_key != longhand.css_property
+                && dui_css::retired::is_retired(&longhand.css_property)
+            {
+                recorded = true;
+                if !dui_css::retired::changes_nothing(&longhand.css_property, &string.text) {
+                    self.record_unmodeled(&longhand.css_property, &string);
+                }
+                continue;
+            }
             if dui_css::motion::CSS_PROPERTIES.contains(&longhand.css_property.as_str()) {
                 dui_css::motion::record_inline(
                     self.target.unmodeled,
@@ -295,7 +302,7 @@ impl InlineWriter<'_> {
             }
         }
         if values.is_empty() && !recorded && !shared_background && !shared_mask {
-            self.record_unmodeled(&string);
+            self.record_unmodeled(css_key, &string);
         }
         KeyDeclarations {
             values,
@@ -304,12 +311,11 @@ impl InlineWriter<'_> {
         }
     }
 
-    fn record_unmodeled(&mut self, string: &StringDeclaration<'_>) {
-        let css_key = string.css_key;
+    fn record_unmodeled(&mut self, css_key: &str, string: &StringDeclaration<'_>) {
         if css_key.is_empty() {
             return;
         }
-        let effect = dui_css::property_effects::classify(css_key);
+        let effect = dui_css::retired::declaration_effect(css_key, &string.text);
         if !(self.target.unmodeled.iter()).any(|entry| entry.css_property == css_key) {
             self.target.unmodeled.push(sm::UnmodeledStyle {
                 substituted_value: None,

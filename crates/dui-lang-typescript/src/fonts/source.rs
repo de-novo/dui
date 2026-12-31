@@ -151,6 +151,15 @@ impl<'a> FontFiles<'a> {
         });
     }
 
+    /// The places of the project where no font could be read.
+    pub(super) fn missing(&self) -> Vec<String> {
+        let places = self
+            .cache
+            .iter()
+            .filter(|(place, source)| source.is_none() && !place.contains("://"));
+        places.map(|(place, _)| place.clone()).collect()
+    }
+
     fn count(&mut self, bytes: u64) -> Result<(), &'static str> {
         if self.total_bytes + bytes > MAX_TOTAL_FONT_BYTES {
             return Err("project font assets exceed the bounded total size");

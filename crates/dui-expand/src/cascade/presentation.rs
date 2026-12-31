@@ -5,7 +5,7 @@ use super::inherit::initial::written_place;
 use super::inline_evidence::{literal, scalar_text};
 use super::property_names::{inherited_property_css, model_properties_for_css_property};
 use super::report::FONT_WEIGHT_CSS_PROPERTY;
-use crate::cascade::{html_hints, mathml_hints};
+use crate::cascade::html_hints;
 use dui_core::source_model as sm;
 use dui_core::source_model::accepts_style_value;
 use serde_json::Value;
@@ -444,15 +444,10 @@ pub(super) fn html_presentation_rule(
     at: usize,
 ) -> Option<sm::BuiltCssRule> {
     let element = &elements[at];
-    if element.namespace.is_svg() || element.opaque_component {
+    if !element.namespace.is_html() || element.opaque_component {
         return None;
     }
-    let hints = if element.namespace.is_mathml() {
-        mathml_hints::declarations(element)
-    } else {
-        html_hints::declarations(elements, at)
-    };
-    let mut declarations: Vec<_> = hints
+    let mut declarations: Vec<_> = html_hints::declarations(elements, at)
         .into_iter()
         .map(|(property, value)| presentation_declaration(element, property, Some(&value)))
         .collect();

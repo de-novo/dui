@@ -27,6 +27,10 @@ pub const PATIENCE: Duration = Duration::from_secs(60);
 #[derive(Clone, Default)]
 pub struct Server {
     files: Arc<Mutex<BTreeMap<String, Option<String>>>>,
+    /// What it answers for an address without a file.
+    missing_page: Arc<Mutex<Option<String>>>,
+    /// The files that are no text.
+    bytes: Arc<Mutex<BTreeMap<String, Vec<u8>>>>,
     streams: Arc<Mutex<Vec<TcpStream>>>,
     /// Whether it tells all open pages of a file that it refuses, each time it is asked for.
     pub is_loud: Arc<AtomicBool>,
@@ -42,6 +46,18 @@ pub struct Server {
     /// How long the answers for some paths take.
     delays: Arc<Mutex<BTreeMap<String, Duration>>>,
     gate: Arc<(Mutex<Gate>, Condvar)>,
+    /// What it says to each page as soon as that listens.
+    pub greeting: Arc<Mutex<Vec<String>>>,
+    /// The updates that it keeps for the open pages. It drops them when anybody asks for a
+    /// document, which has all of them already, and answers for a dropped one with an empty text.
+    kept: Arc<Mutex<Kept>>,
+}
+
+#[derive(Default)]
+struct Kept {
+    updates: BTreeSet<String>,
+    announced: Option<Instant>,
+    soonest: Option<Duration>,
 }
 
 /// Where pages wait until one after another is let through. What dui itself asks for passes.
@@ -128,7 +144,9 @@ impl Server {
             *loads.entry(path.clone()).or_default() += 1;
         }
         let mut asked = self.asked.lock().expect("asked");
-        *asked.entry(path.clone()).or_default() += 1;
+        let number = asked.entry(path.clone()).or_default();
+        *number += 1;
+        let number = *number;
         drop(asked);
         self.wait_for_release(&path);
         let delay = self.delays.lock().expect("delays").get(&path).copied();
@@ -146,19 +164,50 @@ impl Server {
                 return;
             }
             stream.write_all(head.as_bytes()).unwrap_or_default();
+            for word in self.greeting.lock().expect("greeting").iter() {
+                let message = format!("data: {word}\n\n");
+                stream.write_all(message.as_bytes()).unwrap_or_default();
+            }
             streams.push(stream);
             return;
         }
+        let bytes = self.bytes.lock().expect("files").get(&path).cloned();
+        if let Some(bytes) = bytes {
+            let head = format!(
+                "HTTP/1.1 200 OK\r\ncontent-type: font/ttf\r\ncontent-length: {}\r\nconnection: close\r\n\r\n",
+                bytes.len()
+            );
+            let answer = [head.as_bytes(), &bytes].concat();
+            stream.write_all(&answer).unwrap_or_default();
+            return;
+        }
         let file = self.files.lock().expect("files").get(&path).cloned();
+        if matches!(&file, Some(Some(text)) if text.starts_with("<!doctype html>")) {
+            let mut kept = self.kept.lock().expect("kept updates");
+            let since = kept.announced.map(|announced| announced.elapsed());
+            kept.soonest = kept.soonest.into_iter().chain(since).min();
+            let dropped = std::mem::take(&mut kept.updates);
+            drop(kept);
+            for update in dropped {
+                self.give(&update, Some(String::new()));
+            }
+        }
         let (status, text) = match file {
-            Some(Some(text)) => ("200 OK", text),
+            // What a server writes anew for each request: a word, or as many as nobody can foresee.
+            Some(Some(text)) => {
+                let text = text.replace("{{number}}", &number.to_string());
+                ("200 OK", text.replace("{{words}}", &"word ".repeat(number)))
+            }
             Some(None) => {
                 if self.is_loud.load(Ordering::SeqCst) {
                     self.tell(&path);
                 }
                 ("500 Broken", "it does not compile".to_owned())
             }
-            None => ("404 Not Found", String::new()),
+            None => {
+                let page = self.missing_page.lock().expect("missing page");
+                ("404 Not Found", page.clone().unwrap_or_default())
+            }
         };
         let kind = if text.starts_with("<!doctype html>") {
             "text/html"
@@ -263,9 +312,35 @@ impl Server {
         }
     }
 
+    /// Keeps `text` for the open pages until somebody asks for a document, and tells them of it
+    /// with `word`.
+    pub fn announce_update(&self, path: &str, text: String, word: &str) {
+        self.give(path, Some(text));
+        let mut kept = self.kept.lock().expect("kept updates");
+        kept.updates.insert(path.to_owned());
+        kept.announced = Some(Instant::now());
+        drop(kept);
+        self.tell(word);
+    }
+
+    /// The shortest time from the word of an update to the next question for a document.
+    pub fn soonest_document(&self) -> Option<Duration> {
+        self.kept.lock().expect("kept updates").soonest
+    }
+
     pub fn give(&self, path: &str, text: Option<String>) {
         let mut files = self.files.lock().expect("files");
         files.insert(path.to_owned(), text);
+    }
+
+    /// Answers with `page` for every address without a file.
+    pub fn give_missing_page(&self, page: &str) {
+        *self.missing_page.lock().expect("missing page") = Some(page.to_owned());
+    }
+
+    pub fn give_bytes(&self, path: &str, bytes: Vec<u8>) {
+        let mut files = self.bytes.lock().expect("files");
+        files.insert(path.to_owned(), bytes);
     }
 
     /// Lets everyone who asks for one of `paths` wait for the answer.
@@ -555,19 +630,34 @@ impl Viewer {
 
     /// The text that the viewer answers at `path`.
     fn file_at(&self, path: &str) -> String {
+        String::from_utf8(self.bytes_at(path)).expect("a text")
+    }
+
+    fn bytes_at(&self, path: &str) -> Vec<u8> {
         let mut stream = TcpStream::connect(&self.address).expect("viewer");
         let host = &self.address;
         let request = format!("GET {path} HTTP/1.1\r\nHost: {host}\r\nConnection: close\r\n\r\n");
         stream.write_all(request.as_bytes()).expect("request");
-        let mut answer = String::new();
-        stream.read_to_string(&mut answer).expect("answer");
-        let (_, body) = answer.split_once("\r\n\r\n").expect("body");
-        body.to_owned()
+        let mut answer = Vec::new();
+        stream.read_to_end(&mut answer).expect("answer");
+        let head = answer.windows(4).position(|end| end == b"\r\n\r\n");
+        answer.split_off(head.expect("body") + 4)
     }
 
     /// A file that the viewer keeps for the pictures of the run.
     pub fn asset(&self, name: &str) -> String {
-        self.file_at(&format!("/archive/{}/{name}", self.run))
+        String::from_utf8(self.asset_bytes(name)).expect("a text")
+    }
+
+    pub fn asset_bytes(&self, name: &str) -> Vec<u8> {
+        self.bytes_at(&format!("/archive/{}/{name}", self.run))
+    }
+
+    /// The names of the files in the folder of the saved run.
+    pub fn saved_run(&self) -> BTreeSet<String> {
+        let files = fs::read_dir(&self.folder).expect("the run");
+        let names = files.map(|file| file.expect("a file").file_name());
+        names.filter_map(|name| name.into_string().ok()).collect()
     }
 
     /// Where dui puts its temporary files.
@@ -606,8 +696,13 @@ impl Viewer {
 
     /// Saves a file of the project, which the server does not hear of.
     pub fn save_file(&self, name: &str, text: &str) {
+        self.save_bytes(name, text.as_bytes());
+    }
+
+    pub fn save_bytes(&self, name: &str, content: &[u8]) {
         let file = self.directory.path().join("project").join(name);
-        fs::write(file, text).expect("source");
+        fs::create_dir_all(file.parent().expect("folder")).expect("project");
+        fs::write(file, content).expect("source");
     }
 
     /// A file of the project.

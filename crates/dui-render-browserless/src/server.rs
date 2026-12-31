@@ -91,7 +91,7 @@ pub(crate) fn render(
     )?;
     let mut command = worker_command(node, job, directory.path());
     let (child, _running) = running::start(&mut command)?;
-    let (output, _cpu) = run_bounded_process(
+    let ended = run_bounded_process(
         child,
         ProcessBudget::cpu(job.timeout).with_memory_cap(rss_safety_cap_bytes(job.memory_cap_bytes)),
         job.cancellation.as_ref(),
@@ -99,7 +99,7 @@ pub(crate) fn render(
         &mut |_| {},
     )?;
     let (value, stderr) = worker_output(
-        &output,
+        &ended.output,
         &directory.path().join("server-render.json"),
         job.output_size_cap_bytes,
         ("server worker", "server-render output"),
