@@ -607,43 +607,6 @@ fn what_only_the_worker_keeps_is_there_after_a_collection() {
 }
 
 #[test]
-fn form_data_names_binary_writes_instead_of_coercing_them() {
-    for method in ["append", "set"] {
-        for value in ["new Blob([])", "new File([], 'name')"] {
-            fails(
-                &format!("new FormData().{method}('key', {value});"),
-                "FormData entry with a Blob",
-            );
-        }
-    }
-}
-
-#[test]
-fn form_data_defers_the_gap_until_a_file_value_is_read() {
-    for read in ["get('file')", "getAll('file')", "entries().next()"] {
-        fails(
-            &format!(
-                r#"
-const form = document.createElement("form");
-form.innerHTML = '<input type=file name=file><input name=title value=profile>';
-const data = new FormData(form);
-if (!data.has("file") || data.get("title") !== "profile") throw Error("lost entry");
-data.{read};"#
-            ),
-            "file entries in FormData",
-        );
-    }
-}
-
-#[test]
-fn form_data_request_bodies_are_not_strings() {
-    fails(
-        "new Request('https://app.test/save', {method:'POST', body:new FormData()});",
-        "FormData as a request body",
-    );
-}
-
-#[test]
 fn form_data_pairs_belong_to_the_page_realm() {
     page(
         "const data = new FormData(); data.append('key', 'value'); if (!(data.entries().next().value instanceof Array)) throw Error('foreign array');",

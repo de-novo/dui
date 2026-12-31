@@ -1,5 +1,6 @@
 // The objects that a page holds, in the page's own realm. Only JavaScript can define them. What a
 // member does is decided in `crates/dui-dom`: this file passes values both ways.
+import { types } from "node:util";
 import vm from "node:vm";
 import type { HostRecord } from "../browserless-execute/host/observers.mts";
 
@@ -33,8 +34,8 @@ export type Worker = {
   loseFocus(): void;
 };
 
-const [UNDEFINED, NULL, BOOLEAN, NUMBER, TEXT, OBJECT, HELD, FAILED, OBJECTS, TEXTS] = [
-  0, 1, 2, 3, 4, 5, 6, 7, 8, 9,
+const [UNDEFINED, NULL, BOOLEAN, NUMBER, TEXT, OBJECT, HELD, FAILED, OBJECTS, TEXTS, BYTES] = [
+  0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10,
 ];
 const ASCII = 11;
 const NOTHING = 0xffffffff;
@@ -47,6 +48,27 @@ export class List {
     readonly items: readonly unknown[],
     readonly isText: boolean,
   ) {}
+}
+
+/** The parts of a `Blob` for Rust. `blob.rs` says what each head has. */
+class Parts {
+  readonly size: number;
+  constructor(readonly all: readonly (readonly [kind: number, own: Uint8Array | number])[]) {
+    const sizes = all.map(([, own]) => 5 + (typeof own === "number" ? 0 : own.length));
+    this.size = sizes.reduce((sum, size) => sum + size, 0);
+  }
+  write(target: Uint8Array) {
+    const view = new DataView(target.buffer, target.byteOffset);
+    let at = 0;
+    for (const [kind, own] of this.all) {
+      view.setUint8(at, kind);
+      view.setUint32(at + 1, typeof own === "number" ? own : own.length, true);
+      at += 5;
+      if (typeof own === "number") continue;
+      target.set(own, at);
+      at += own.length;
+    }
+  }
 }
 
 /** How many places one page of a `Table` has, and the shift that gives the page of a number. */
@@ -126,7 +148,13 @@ const PARTS = [
 ] as const;
 
 /** These come from the platform of the worker. */
-const PLATFORM = { Blob, File, Headers };
+const PLATFORM = { Headers };
+/** What a `Blob` gives in a promise, from an array with its bytes. */
+const READS: Record<string, (bytes: Uint8Array) => unknown> = {
+  arrayBuffer: (bytes) => bytes.buffer,
+  bytes: (bytes) => bytes,
+  text: (bytes) => new TextDecoder().decode(bytes),
+};
 
 export type Document = ReturnType<typeof createDocument>;
 
@@ -143,7 +171,8 @@ export function createDocument(compiled: WebAssembly.Module, realm: vm.Context, 
     Iterator: inRealm(
       "Object.getPrototypeOf(Object.getPrototypeOf([][Symbol.iterator]()))",
     ) as object,
-    promise: inRealm("Promise.withResolvers.bind(Promise)") as () => object,
+    Uint8Array: inRealm("Uint8Array") as Uint8ArrayConstructor,
+    promise: inRealm("Promise.withResolvers.bind(Promise)") as () => PromiseWithResolvers<unknown>,
     values: inRealm("Array.prototype") as Realm,
   };
   // Rust names an object of the document by its handle, and a value of the page by its place in
@@ -271,6 +300,23 @@ export function createDocument(compiled: WebAssembly.Module, realm: vm.Context, 
           throw error;
         }
       },
+      buffer() {
+        const bytes = read() as Uint8Array;
+        guarded(() => bytes.buffer);
+      },
+      decode() {
+        const bytes = read() as Uint8Array;
+        const labels = [read(1), read(2), "utf-8"] as string[];
+        guarded(() => {
+          for (const label of labels) {
+            try {
+              return new TextDecoder(label).decode(bytes);
+            } catch {
+              // No such encoding.
+            }
+          }
+        });
+      },
       used_size(element: number, border: number) {
         const name = read() as string;
         guarded(() => worker.usedSize(object(element) as Element, name, !!border));
@@ -358,6 +404,11 @@ export function createDocument(compiled: WebAssembly.Module, realm: vm.Context, 
           : putPair(handleIn(item as object)!, end);
       }
       [tag, first, second] = [isText ? TEXTS : OBJECTS, at, value.items.length];
+    } else if (value instanceof Parts) {
+      end = at + Math.ceil(value.size / 2);
+      if (end > units.length) start(end);
+      value.write(new Uint8Array(units.buffer, units.byteOffset + at * 2, value.size));
+      [tag, first, second] = [BYTES, at, value.size];
     } else if (value !== undefined) {
       const handle = handleIn(value as object);
       [tag, first] = handle === undefined ? [HELD, hold(value)] : [OBJECT, handle];
@@ -389,6 +440,11 @@ export function createDocument(compiled: WebAssembly.Module, realm: vm.Context, 
         return object(first, second);
       case HELD:
         return heldAt(first);
+      case BYTES: {
+        const bytes = new page.Uint8Array(second);
+        bytes.set(new Uint8Array(rust.memory.buffer, rust.out() + first * 2, second));
+        return bytes;
+      }
       case FAILED:
         throw failed(textAt(first, second));
     }
@@ -623,6 +679,13 @@ export function createDocument(compiled: WebAssembly.Module, realm: vm.Context, 
     }
   }
 
+  function isKind(value: unknown, name: string) {
+    const handle = handles.get(value as object);
+    if (handle === undefined) return false;
+    let own: string | undefined = names[rust.interface(handle)];
+    while (own && own !== name) own = parents.get(own);
+    return own === name;
+  }
   function text(value: unknown) {
     if (typeof value === "symbol") {
       throw new page.TypeError("Cannot convert a Symbol value to a string");
@@ -671,7 +734,21 @@ export function createDocument(compiled: WebAssembly.Module, realm: vm.Context, 
         return new List(all, false);
       }
       case "x":
-        return value instanceof Blob ? value : text(value);
+        return isKind(value, "Blob") ? value : text(value);
+      case "p": {
+        if (!isObject(value) || typeof (value as Realm)[Symbol.iterator] !== "function") {
+          throw wrong(what, "sequence");
+        }
+        const all: [number, Uint8Array | number][] = [];
+        for (const part of value as Iterable<any>) {
+          if (types.isAnyArrayBuffer(part)) all.push([0, new Uint8Array(part)]);
+          else if (ArrayBuffer.isView(part)) {
+            all.push([0, new Uint8Array(part.buffer, part.byteOffset, part.byteLength)]);
+          } else if (isKind(part, "Blob")) all.push([2, handles.get(part)!]);
+          else all.push([1, new TextEncoder().encode(text(part))]);
+        }
+        return new Parts(all);
+      }
       case "m":
         return handles.has(value) ? value : text(value);
       case "v":
@@ -795,10 +872,38 @@ export function createDocument(compiled: WebAssembly.Module, realm: vm.Context, 
       define(prototype, Symbol.iterator, { value: values, writable: true, enumerable: false });
     }
     if (PAIRS.includes(name)) definePairs(prototype, kind);
+    if (name === "Blob") defineReads(prototype);
     if (ITERABLE.includes(name)) {
       for (const method of ["entries", "forEach", "keys", "values"]) {
         define(prototype, method, { value: page.values[method], writable: true });
       }
+    }
+  }
+  /** The bytes come in a promise of the page. */
+  function defineReads(prototype: object) {
+    for (const [name, make] of Object.entries(READS)) {
+      const run = {
+        [name](this: object) {
+          const { promise, resolve, reject } = page.promise();
+          try {
+            const handle = handleOf(this);
+            resolve(make(ask(() => rust.bytes(handle)) as Uint8Array));
+          } catch (error) {
+            reject(error);
+          }
+          return promise;
+        },
+      }[name];
+      define(prototype, name, { value: asPage(run), writable: true });
+    }
+  }
+  /** The names and values of a `FormData`. */
+  function* entries(handle: number) {
+    for (let index = 0; ; index++) {
+      rust.pair(handle, index);
+      const name = read(0) as string | undefined;
+      if (name === undefined) return;
+      yield { name, value: read(1) as string | object };
     }
   }
   /** V8 owns the iterator. Rust supplies one current entry at a time. */
@@ -862,6 +967,18 @@ export function createDocument(compiled: WebAssembly.Module, realm: vm.Context, 
       },
     }.forEach;
     define(prototype, "forEach", { value: asPage(forEach), writable: true });
+    // The values can be texts and files, so Rust cannot hand them over as one list.
+    const getAll = {
+      getAll(this: object, name: unknown) {
+        const id = owner(this);
+        if (!arguments.length) throw new page.TypeError("1 argument required");
+        const wanted = text(name);
+        const all = new page.Array();
+        for (const { name, value } of entries(id)) if (name === wanted) all.push(value);
+        return all;
+      },
+    }.getAll;
+    define(prototype, "getAll", { value: asPage(getAll), writable: true });
   }
   /** Window members are on the global itself. */
   const holder = (name: string) => (name === "Window" ? global : prototypes[kinds.get(name)!]);
@@ -874,6 +991,8 @@ export function createDocument(compiled: WebAssembly.Module, realm: vm.Context, 
       ["entries", "forEach", "keys", "values"].includes(own)
     )
       return;
+    if (PAIRS.includes(owner) && own === "getAll") return;
+    if (owner === "Blob" && Object.hasOwn(READS, own)) return;
     if (owner === "Window" && own in given) return;
     const full = `${owner}.${own}`;
     const run = {
@@ -1030,14 +1149,9 @@ export function createDocument(compiled: WebAssembly.Module, realm: vm.Context, 
     /** The object for a handle. */
     object,
     handle: (value: unknown) => handles.get(value as object),
-    isKind(value: unknown, name: string) {
-      const handle = handles.get(value as object);
-      if (handle === undefined) return false;
-      let own: string | undefined = names[rust.interface(handle)];
-      while (own && own !== name) own = parents.get(own);
-      return own === name;
-    },
+    isKind,
     refuse,
+    entries,
     /** The bytes that Rust uses. */
     used: () => rust.used(),
     part,

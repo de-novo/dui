@@ -5,6 +5,7 @@
 pub mod abort;
 mod address;
 mod attributes;
+mod blob;
 mod computed;
 mod controls;
 mod cookies;
@@ -23,6 +24,7 @@ pub mod members;
 mod nodes;
 pub mod observers;
 mod popover;
+mod reader;
 mod reflect;
 mod rules;
 mod selection;
@@ -76,6 +78,8 @@ enum Object {
     Range(selection::TextRange),
     Rect([f64; 4]),
     FormData(forms::Entries),
+    Blob(blob::Blob),
+    Reader(reader::Reader),
     Walker(walker::Walker),
     Exception {
         name: String,
@@ -219,6 +223,8 @@ impl Dom {
             Some(Object::Range(_)) => "Range",
             Some(Object::Rect(_)) => "DOMRect",
             Some(Object::FormData(_)) => "FormData",
+            Some(Object::Blob(blob)) => blob.interface(),
+            Some(Object::Reader(_)) => "FileReader",
             Some(Object::Controller(_)) => "AbortController",
             Some(Object::Walker(walker)) => walker.interface,
             Some(Object::Exception { .. }) => "DOMException",
