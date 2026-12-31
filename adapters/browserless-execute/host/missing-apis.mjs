@@ -17,7 +17,11 @@ export function installMissingBrowserApiProbes() {
   Object.setPrototypeOf(prototype, new Proxy(namedProperties, {
     has(target, name) {
       const present = Reflect.has(target, name);
-      if (rules.dui_window_miss(catalog.has(name), present)) recordMissingBrowserApi(name);
+      if (rules.dui_window_miss(catalog.has(name), present)) {
+        recordMissingBrowserApi(name);
+        // A bare `new Name()` ends here: V8 throws before it asks for the value.
+        missingApiRead(name);
+      }
       return present;
     },
     get(target, name, receiver) {
