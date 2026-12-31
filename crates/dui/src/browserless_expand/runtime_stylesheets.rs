@@ -4,6 +4,7 @@ use super::{
     evidence_values::{numeric_u32, project_relative_evidence_path},
     font_faces::annotate_screen_font_face_evidence,
     hashing::sha256_hex,
+    loaded_fonts::KnownFonts,
 };
 use dui_core::source_model::{self as sm, SourceModel};
 use serde_json::{Map, Value};
@@ -276,7 +277,10 @@ pub(super) type ReadCascade = (sm::BuiltCssCascade, Vec<sm::Diagnostic>);
 /// Reuse only self-contained sheets. Import resolution also depends on the
 /// page address and the recorded responses, which can change on each save.
 #[derive(Default)]
-pub(crate) struct KnownStylesheets(Mutex<Option<(Value, ReadCascade)>>);
+pub(crate) struct KnownStylesheets {
+    cascade: Mutex<Option<(Value, ReadCascade)>>,
+    pub(super) fonts: KnownFonts,
+}
 
 impl KnownStylesheets {
     /// Always match the entire sheet reports, including owner order and media.
@@ -286,7 +290,7 @@ impl KnownStylesheets {
         remote: &Map<String, Value>,
     ) -> Option<ReadCascade> {
         let sheets = execution.get("stylesheets")?;
-        if let Ok(known) = self.0.lock()
+        if let Ok(known) = self.cascade.lock()
             && let Some((before, cascade)) = &*known
             && before == sheets
         {
@@ -297,7 +301,7 @@ impl KnownStylesheets {
         let cascade = read_document(execution, remote, &mut has_imports)?;
         if !has_imports && cascade.0.unknown_sheets.is_empty() {
             let entry = (sheets.clone(), cascade.clone());
-            if let Ok(mut known) = self.0.lock() {
+            if let Ok(mut known) = self.cascade.lock() {
                 *known = Some(entry);
             }
         }

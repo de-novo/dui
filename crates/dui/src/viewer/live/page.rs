@@ -1,7 +1,9 @@
 //! Executes the page that the server has for a screen, once or as long as the screen is shown.
 
 use super::{
-    Condition, Inner, LiveState, News, Openness, Outcome, ended,
+    Condition, Inner, LiveState, News, Openness, Outcome,
+    dev_elements::leave_dev_elements_out,
+    ended,
     follower::{Follower, Found, Refused},
     kept::Restylable,
     repair::{Ended, has_changed, unless_repaired, wait_for_repair},
@@ -679,7 +681,7 @@ impl Page {
             Some(reason) => Err(reason),
             None => {
                 let started = Instant::now();
-                leave_rules_out(&mut prepared);
+                leave_out(&mut prepared);
                 executed_card(
                     *prepared,
                     &self.model_path,
@@ -712,9 +714,11 @@ impl Page {
 }
 
 /// The rules of all sheets are what the styles were made of; a picture needs only the styles.
-fn leave_rules_out(prepared: &mut ExecutionPreparation<'_>) {
+/// And it shows the app, not the tools of its server.
+fn leave_out(prepared: &mut ExecutionPreparation<'_>) {
     if let Some(PreparedExpansion::Expanded(expanded)) = &mut prepared.expanded {
         expanded.model.built_css_cascade = None;
+        leave_dev_elements_out(&mut expanded.model);
     }
 }
 
