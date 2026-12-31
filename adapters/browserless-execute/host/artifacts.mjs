@@ -1,9 +1,9 @@
 // The served build files and the declared state: the only inputs this process reads. Every
 // file read goes through `readArtifact`, which records the bytes that were consumed.
-import { copyFileSync, lstatSync, readFileSync, realpathSync, statSync } from 'node:fs';
+import { lstatSync, readFileSync, realpathSync, statSync } from 'node:fs';
 import path from 'node:path';
 import servedContentTypeTable from '../../../rules/served-content-types.v1.json' with { type: 'json' };
-import { servedAt, servedFile } from '../network/served-origin.mts';
+import { openDocument, servedAt } from '../network/served-origin.mts';
 import { sha256Hex } from './digest.mjs';
 import { baseUrl, htmlPath, root, servedMode, statePath } from './options.mts';
 
@@ -33,11 +33,7 @@ export function readArtifact(file, encoding, kind = 'asset') {
   }
   return encoding ? bytes.toString(encoding) : bytes;
 }
-if (servedMode) {
-  const page = servedFile(baseUrl, 'document');
-  if (!page) throw new Error(`the local server does not answer ${baseUrl}`);
-  copyFileSync(page.file, htmlPath);
-}
+if (servedMode) openDocument();
 export const html = readArtifact(htmlPath, 'utf8', 'html');
 export const state = statePath ? JSON.parse(readFileSync(statePath, 'utf8')) : {};
 // Remote stylesheets the shell read before execution (#935), keyed by absolute URL. This
