@@ -40,6 +40,7 @@ mod behind;
 mod blending;
 mod box_paint;
 mod canvas;
+pub(crate) mod cover;
 mod description;
 mod filter_passes;
 mod glass;
@@ -76,8 +77,7 @@ use refusals::{check, refusal};
 pub(super) use vibrancy::support as vibrancy_support;
 
 const TOO_LARGE: &str = "the effect group is too large for the CPU raster";
-pub(crate) const COARSE: &str =
-    "the effect group is drawn below the device resolution to fit the CPU raster";
+const COARSE: &str = "the effect group is drawn below the device resolution to fit the CPU raster";
 const UNDRAWN: &str = "the effect group could not be drawn on the CPU raster";
 
 /// The ink of a text fragment at a raster scale, its line starting `start` device pixels
@@ -578,6 +578,19 @@ impl SharedPainter<'_> {
         turns::group(|| self.paint_as_one((of, property), steps, window, cx))
     }
 
+    /// Reports a group that is not drawn, and that something shows then which it covers.
+    fn refuse(
+        &self,
+        (node, property): (&BoxNode, &'static str),
+        steps: &[Step<'_>],
+        reason: &'static str,
+    ) {
+        raster::report(property, reason);
+        if let Some(words) = cover::missing(self, (node, property), steps) {
+            raster::report(cover::PROPERTY, words);
+        }
+    }
+
     fn paint_as_one(
         &self,
         (of, property): (&Painted<'_>, &'static str),
@@ -589,10 +602,11 @@ impl SharedPainter<'_> {
             // Without an effect that needs its picture, each layer goes to the screen by itself.
             return false;
         }
+        let node = of.node;
         if let Some(reason) = refusal(self, of, steps) {
             // Without the group, a shape still clips by device pixels.
             if ![clip_coverage::PROPERTY, box_shape::PROPERTY].contains(&property) {
-                raster::report(property, reason);
+                self.refuse((node, property), steps, reason);
             }
             return false;
         }
@@ -627,7 +641,7 @@ impl SharedPainter<'_> {
                 }
             };
         let Some(scale) = raster::fitting_scale(area, texels) else {
-            raster::report(property, TOO_LARGE);
+            self.refuse((node, property), steps, TOO_LARGE);
             return false;
         };
         if scale < texels {
@@ -641,7 +655,7 @@ impl SharedPainter<'_> {
                     | "surfaceMaterial"
             ) {
                 // A coarser group would blur crisp content; the GPU path keeps it sharp.
-                raster::report(property, TOO_LARGE);
+                self.refuse((node, property), steps, TOO_LARGE);
                 return false;
             }
             raster::report(property, COARSE);
@@ -690,7 +704,7 @@ impl SharedPainter<'_> {
                 .and_then(|build| raster::cached_image(key.clone(), window, build));
         });
         let Some(image) = image else {
-            raster::report(property, UNDRAWN);
+            self.refuse((node, property), steps, UNDRAWN);
             return false;
         };
         let sampling = match upright {
@@ -763,7 +777,11 @@ impl SharedPainter<'_> {
             return;
         };
         if canvas & 0xff != 0xff {
-            raster::report(property, "the canvas below the page is translucent");
+            self.refuse(
+                (node, property),
+                steps,
+                "the canvas below the page is translucent",
+            );
             return;
         }
         // The area the result differs in, and the area it is drawn from: a backdrop blur
@@ -785,7 +803,7 @@ impl SharedPainter<'_> {
             .map(|(element, behind)| behind.area(frame(element), self.css_pixel(&element.id)))
             .fold(area, |all, read| all.union(&read));
         if let Some(reason) = check(self, steps, 0, Some(source)) {
-            raster::report(property, reason);
+            self.refuse((node, property), steps, reason);
             return;
         }
         if !area.intersects(&crate::transform::local_mask(window)) {
@@ -793,7 +811,7 @@ impl SharedPainter<'_> {
         }
         let device = window.scale_factor();
         if raster::fitting_scale(source, device) != Some(device) {
-            raster::report(property, TOO_LARGE);
+            self.refuse((node, property), steps, TOO_LARGE);
             return;
         }
         let (local, offset) = raster::local(area, device);
@@ -831,7 +849,7 @@ impl SharedPainter<'_> {
             Some(out)
         });
         if painted.is_none() {
-            raster::report(property, UNDRAWN);
+            self.refuse((node, property), steps, UNDRAWN);
         }
     }
 }

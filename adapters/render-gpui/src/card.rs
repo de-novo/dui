@@ -9,7 +9,7 @@ use crate::{
     model_in_turns::{free_all, free_later},
     page_fonts::PageFonts,
     render_env_for_model, resolve_document_color_scheme,
-    shared::{PlacedCard, Screen, layout_page},
+    shared::{PlacedCard, Screen, cover, layout_page},
 };
 use dui_layout::turns::{finish, turn};
 use gpui::{App, Bounds, IntoElement, Pixels, Point, Styled, Window, WindowTextSystem};
@@ -39,8 +39,6 @@ pub type ArchiveFiles = BTreeMap<String, Arc<[u8]>>;
 /// The canvas of a page without a background.
 const WHITE: u32 = 0xffff_ffff;
 
-const UNCOVERED: &str = "A blur or mask is not drawn: hidden content shows";
-
 /// A laid-out screen, ready to paint at any place and size.
 pub struct Card {
     pub layout: SharedLayout,
@@ -54,8 +52,8 @@ pub struct Card {
     report: RefCell<Option<Rc<RenderReport>>>,
     /// Where it shows something, once words are to be written beside it.
     rows: OnceCell<words_place::Rows>,
-    /// Whether something that the page hides shows in what it drew last.
-    uncovered: Cell<bool>,
+    /// What to say of a blur or mask that is missing in what it drew last.
+    uncovered: Cell<Option<&'static str>>,
     /// What it drew last, to draw it again while it moves.
     kept: RefCell<moving::Kept>,
 }
@@ -104,7 +102,7 @@ impl Card {
     /// What the picture lacks, a line for each kind: the content of an element, and once it was
     /// painted a blur or mask that hides something.
     pub fn undrawn(&self) -> Vec<String> {
-        let uncovered = self.uncovered.get().then(|| UNCOVERED.to_owned());
+        let uncovered = self.uncovered.get().map(str::to_owned);
         self.layout
             .undrawn
             .iter()
@@ -113,10 +111,12 @@ impl Card {
             .collect()
     }
 
-    /// Keeps whether the painter `refused` what covers a part of the page.
+    /// Keeps what the painter `refused` of what covers a part of the page.
     fn note_covers(&self, refused: &[crate::raster::Failure]) {
+        let covers = refused.iter().filter(|(kind, _)| *kind == cover::PROPERTY);
+        let said = covers.map(|(_, words)| *words);
         self.uncovered
-            .set(refused.iter().any(crate::raster::uncovers));
+            .set(said.max_by_key(|words| *words == cover::READABLE));
     }
 
     /// Lay out the first component of `model`, the screen, in `env`. With `files`, images

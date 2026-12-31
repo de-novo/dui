@@ -200,6 +200,8 @@ fn a_card_says_that_a_blur_over_its_text_is_not_drawn() {
     assert_eq!(count(&blurred("solid"), title), 0);
     let words = blurred("dotted");
     assert!(count(&words, title) >= 1, "{words:?}");
+    let line = "A blur or mask is not drawn: covered content is readable";
+    assert!(count(&words, line) >= 1, "{words:?}");
 }
 
 #[test]

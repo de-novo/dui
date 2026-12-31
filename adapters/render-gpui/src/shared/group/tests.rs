@@ -9,6 +9,7 @@ use serde_json::{Value, json};
 /// One box of a test scene: id, parent, x, y, width, height, border width and styles.
 mod bounded;
 mod colour_glyphs;
+mod cover;
 mod fields;
 mod glass;
 mod inline_boxes;
