@@ -6,7 +6,6 @@
 //! at 1x of what it laid out for a screen at 2x. The report goes to `OUT.png.json`: what is not
 //! drawn, every line of text with the place where it is painted (`texts`), and what the looks
 //! of the controls leave open, such as a mark that stands in for artwork of the toolkit (`open`).
-//! `undrawn` has the lines that a card says of what is missing in it.
 //! With `DUI_DRAW_MAP` each model is painted as a card on a map that moved and came to rest,
 //! in as many frames as it takes: the pictures must be the same.
 //! With `DUI_DRAW_BOXES` set the report also has the place of every element (`boxes`), the
@@ -262,11 +261,9 @@ fn show(
         ..card_env(model, width, height, asset_dir)
     };
     let refused = Refused::default();
-    let mut undrawn = Vec::new();
     let (report, texts, boxes, snapped, units) = cx
         .update_window(window.into(), |view, window, cx| {
             let card = lay_out(model, &env, window)?;
-            undrawn = card.undrawn().to_vec();
             let boxes = env::var_os("DUI_DRAW_BOXES").map(|_| {
                 let tree = &card.layout.tree;
                 let boxes = flatten_layout_evidence(tree, Some(&card.context));
@@ -305,7 +302,6 @@ fn show(
     let unresolved_elements = report.unresolved_elements;
     let mut report = serde_json::to_value(&report).map_err(|error| error.to_string())?;
     report["texts"] = json!(texts);
-    report["undrawn"] = json!(undrawn);
     if let Some((boxes, [hidden, placeholders])) = boxes {
         report["boxes"] = json!(boxes);
         report["hidden"] = json!(hidden);

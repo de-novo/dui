@@ -1382,53 +1382,53 @@ mod tests {
         );
     }
 
-    /// What the chart libraries write into their drawings (#3398).
-    #[test]
-    fn names_of_other_namespaces_and_read_style_sheets_change_nothing() {
-        let sheet = |tag: &str| {
-            let text = json!({"kind":"text","parts":[{"kind":"literal","value":".a{fill:red}"}]});
-            el(tag, json!({}), json!({}), vec![text])
-        };
-        let chart = |sheets: Vec<Value>| {
-            let mut children = sheets;
-            children.push(el(
-                "path",
-                json!({"d":"M0 0H8V8H0Z","data:pathKey":"p","data:realIndex":0}),
-                json!({}),
-                vec![el("data:note", json!({}), json!({}), vec![words()])],
-            ));
-            let mut node = drawing(children);
-            node["props"]["xmlns:data"] = json!({"kind":"literal","value":"SomeNS"});
-            node
-        };
-        let node = chart(vec![el(
-            "foreignObject",
-            json!({"width":32,"height":16}),
+    /// A drawing with a shape in its corner, as the chart libraries write it (#3398).
+    fn chart(mut children: Vec<Value>) -> Value {
+        children.push(el(
+            "path",
+            json!({"d":"M0 0H8V8H0Z","data:pathKey":"p","data:realIndex":0}),
             json!({}),
-            vec![],
-        )]);
-        assert_eq!(alpha(&pixels(&node), 4, 4), 255);
-        assert_eq!(issues(&node), Vec::<String>::new());
+            vec![el("data:note", json!({}), json!({}), vec![words()])],
+        ));
+        let mut node = drawing(children);
+        node["props"]["xmlns:data"] = json!({"kind":"literal","value":"SomeNS"});
+        node
+    }
 
-        let env = |executed| crate::RenderEnv {
+    fn page(executed: bool) -> crate::RenderEnv {
+        crate::RenderEnv {
             executed,
             ..crate::RenderEnv::default()
-        };
-        let around = el("foreignObject", json!({}), json!({}), vec![sheet("style")]);
-        for sheets in [vec![sheet("style")], vec![around]] {
-            let node = chart(sheets);
-            assert_eq!(super::missing(&node, &env(true)), None);
-            // Without a run nobody knows whether the cascade has read it.
-            assert!(super::missing(&node, &env(false)).is_some());
         }
+    }
+
+    #[test]
+    fn names_of_other_namespaces_change_nothing() {
+        let node = chart(vec![]);
+        assert_eq!(super::missing(&node, &page(true)), None);
+        assert_eq!(alpha(&pixels(&node), 4, 4), 255);
+        assert_eq!(issues(&node), Vec::<String>::new());
         // `xlink` and `xml` are of SVG.
         let mut linked = drawing(vec![rect(8.0, 8.0)]);
         linked["props"]["xlink:title"] = json!({"kind":"literal","value":"t"});
-        let missing = super::missing(&linked, &env(true)).expect("refused");
+        let missing = super::missing(&linked, &page(true)).expect("refused");
         assert!(
             missing.1 && missing.0.contains("xlink:title"),
             "{missing:?}"
         );
+    }
+
+    #[test]
+    fn a_style_sheet_that_the_cascade_has_read_does_not_refuse_the_drawing() {
+        let text = json!({"kind":"text","parts":[{"kind":"literal","value":".a{fill:red}"}]});
+        let sheet = || el("style", json!({}), json!({}), vec![text.clone()]);
+        let around = el("foreignObject", json!({}), json!({}), vec![sheet()]);
+        for sheets in [vec![sheet()], vec![around]] {
+            let node = drawing([sheets, vec![rect(8.0, 8.0)]].concat());
+            assert_eq!(super::missing(&node, &page(true)), None);
+            // Without a run nobody knows whether the cascade has read it.
+            assert!(super::missing(&node, &page(false)).is_some());
+        }
     }
 
     #[test]
