@@ -232,7 +232,10 @@ impl LiveScreens {
         for update in news {
             if matches!(
                 update.condition,
-                LiveCondition::Loading | LiveCondition::Failed(_) | LiveCondition::Unbuilt(_)
+                LiveCondition::Loading
+                    | LiveCondition::Failed(_)
+                    | LiveCondition::Refused(_)
+                    | LiveCondition::Unbuilt(_)
             ) && self.0.remove(&update.screen).is_some()
             {
                 restore(&update.screen);
@@ -247,7 +250,9 @@ impl LiveScreens {
             live.number.is_none()
                 && matches!(
                     live.condition(),
-                    LiveCondition::Failed(_) | LiveCondition::Unbuilt(_)
+                    LiveCondition::Failed(_)
+                        | LiveCondition::Refused(_)
+                        | LiveCondition::Unbuilt(_)
                 )
         })
     }
@@ -355,10 +360,17 @@ impl LiveScreens {
                 true
             }
             LiveCondition::Failed(_)
+            | LiveCondition::Refused(_)
             | LiveCondition::TimeLimit { .. }
             | LiveCondition::Unbuilt(_) => false,
         };
         live.number.map(|number| (number, current))
+    }
+
+    /// Whether the server did not give the page of `screen`.
+    pub fn is_refused(&self, screen: &str) -> bool {
+        let live = self.0.get(screen);
+        live.is_some_and(|live| matches!(live.said, LiveCondition::Refused(_)))
     }
 
     /// The addresses that the page of `screen` asked the running server for while it applied an
@@ -408,6 +420,7 @@ impl LiveScreen {
             }
             LiveCondition::Loading
             | LiveCondition::Failed(_)
+            | LiveCondition::Refused(_)
             | LiveCondition::TimeLimit { .. }
             | LiveCondition::Unbuilt(_) => self.said.clone(),
         }
@@ -454,6 +467,7 @@ impl LiveScreen {
         let condition = self.condition();
         let reason = match &condition {
             LiveCondition::Failed(reason)
+            | LiveCondition::Refused(reason)
             | LiveCondition::Incomplete(reason)
             | LiveCondition::TimeLimit { reason, .. }
             | LiveCondition::Opening(reason)
@@ -504,8 +518,12 @@ impl LiveScreen {
                 };
                 Some(LiveNotice::time_limit(seconds, picture))
             }
-            LiveCondition::Failed(reason) if any => Some(LiveNotice::Old(lines(&reason))),
-            LiveCondition::Failed(reason) => Some(LiveNotice::NotShown(lines(&reason))),
+            LiveCondition::Failed(reason) | LiveCondition::Refused(reason) if any => {
+                Some(LiveNotice::Old(lines(&reason)))
+            }
+            LiveCondition::Failed(reason) | LiveCondition::Refused(reason) => {
+                Some(LiveNotice::NotShown(lines(&reason)))
+            }
             LiveCondition::Unbuilt(reason) => Some(LiveNotice::Unbuilt(lines(&reason))),
         }
     }
@@ -525,6 +543,7 @@ fn not_final(condition: LiveCondition) -> LiveNotice {
         LiveCondition::Opening(reason)
         | LiveCondition::Silent(reason)
         | LiveCondition::Failed(reason)
+        | LiveCondition::Refused(reason)
         | LiveCondition::Unbuilt(reason) => LiveNotice::Partial(lines(&reason)),
     }
 }

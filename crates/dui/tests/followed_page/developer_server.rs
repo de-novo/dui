@@ -18,7 +18,7 @@ use std::{
     time::{Duration, Instant},
 };
 
-const PAGE: &str = r#"<!doctype html><html><head><title>Notes</title></head>
+pub const PAGE: &str = r#"<!doctype html><html><head><title>Notes</title></head>
 <body><main></main><script type="module" src="/main.js"></script></body></html>"#;
 /// How long a slow machine may take for one step.
 pub const PATIENCE: Duration = Duration::from_secs(60);
@@ -73,7 +73,12 @@ struct Gate {
 
 impl Server {
     pub fn start(&self) -> String {
-        let listener = TcpListener::bind("127.0.0.1:0").expect("server");
+        self.start_at("127.0.0.1:0")
+    }
+
+    /// The same at the address that it had before [`Self::stop`].
+    pub fn start_at(&self, address: &str) -> String {
+        let listener = TcpListener::bind(address).expect("server");
         let address = listener.local_addr().expect("address");
         self.listening.lock().expect("listeners").push(address);
         let server = self.clone();
@@ -101,6 +106,12 @@ impl Server {
     /// Includes requests that reached the listener before the handler started.
     pub fn replying(&self) -> bool {
         self.replying.load(Ordering::SeqCst) != 0
+    }
+
+    /// Where it listens.
+    pub fn address(&self) -> String {
+        let listening = self.listening.lock().expect("listeners");
+        listening.first().expect("a server").to_string()
     }
 
     /// Stop accepting requests and close existing event streams.
@@ -473,12 +484,25 @@ impl Viewer {
         server.give("/", Some(PAGE.to_owned()));
         server.save(Some(script.to_owned()));
         let files = [("index.html", PAGE), ("main.js", script), ("main.ts", "")];
-        Self::serve(Self::project(&files), Some(server), &[], false, executable)
+        Self::serve(
+            Self::repository(&files),
+            Some(server),
+            &[],
+            false,
+            executable,
+        )
+    }
+
+    /// The same for a project where dui sees no saved files.
+    pub fn open_without_repository(server: &Server, script: &str) -> Self {
+        server.save(Some(script.to_owned()));
+        let files = [("index.html", PAGE), ("main.js", script), ("main.ts", "")];
+        Self::from_project(Self::project(&files), Some(server), &[], false)
     }
 
     /// The same for a project whose build tool is the one of this repository.
     pub fn over_with_packages(server: &Server, files: &[(&str, &str)]) -> Self {
-        let directory = Self::project(files);
+        let directory = Self::repository(files);
         let packages = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../node_modules");
         let packages = packages.canonicalize().expect("npm ci");
         std::os::unix::fs::symlink(packages, directory.path().join("project/node_modules"))
@@ -501,7 +525,7 @@ impl Viewer {
         options: &[&str],
         detached: bool,
     ) -> Self {
-        Self::from_project(Self::project(files), server, options, detached)
+        Self::from_project(Self::repository(files), server, options, detached)
     }
 
     fn project(files: &[(&str, &str)]) -> tempfile::TempDir {
@@ -513,6 +537,12 @@ impl Viewer {
             fs::create_dir_all(file.parent().expect("folder")).expect("project");
             fs::write(file, text).expect("source");
         }
+        directory
+    }
+
+    fn repository(files: &[(&str, &str)]) -> tempfile::TempDir {
+        let directory = Self::project(files);
+        let project = directory.path().join("project");
         // Saved files are seen in a repository only.
         let repository = Command::new("git")
             .arg("-C")
