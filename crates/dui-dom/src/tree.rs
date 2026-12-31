@@ -627,6 +627,7 @@ impl Dom {
             self.renew_sheet(parent);
         }
         self.version += 1;
+        self.texts += 1;
         self.record(Change::data(id, old))
     }
     pub fn data(&self, id: u32) -> Answer<&str> {

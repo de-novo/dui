@@ -973,6 +973,18 @@ pub const MEMBERS: &[Member] = &[
     })),
     Member("Window", "getComputedStyle", "oN", Call, computed),
     Member("HTMLStyleElement|HTMLLinkElement", "sheet", "", Get, |this, _| dom(|dom| Ok(dom.sheet(this)?.into()))),
+    // The element passes both on to its sheet, and without one there is nothing to switch.
+    Member("HTMLStyleElement", "disabled", "", Get, |this, _| match dom(|dom| dom.sheet(this))? {
+        Some(sheet) => state(sheet, |sheet| sheet.disabled.into()),
+        None => Ok(false.into()),
+    }),
+    Member("HTMLStyleElement", "disabled", "b", Set, |this, a| {
+        if let Some(sheet) = dom(|dom| dom.sheet(this))? {
+            state(sheet, |sheet| sheet.disabled = a[0].is_true())?;
+            dom(|dom| dom.version += 1);
+        }
+        Ok(Value::Undefined)
+    }),
     Member("StyleSheet", "disabled", "", Get, |this, _| state(this, |sheet| sheet.disabled.into())),
     Member("StyleSheet", "disabled", "b", Set, |this, a| {
         state(this, |sheet| sheet.disabled = a[0].is_true())?;

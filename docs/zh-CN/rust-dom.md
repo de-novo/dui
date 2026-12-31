@@ -25,7 +25,7 @@
 - **布局应答。** 几何信息来自 worker 之外的 `dui-layout`。文档按节点编号询问，并保留这次读取。它从不计算尺寸。
 - **资源。** 哪些字节应答一个地址以及相应证据，是 [#2930](https://github.com/de-novo/dui/issues/2930) 的规则。文档得到结果：带文本的样式表、带尺寸的图片，或一个错误。
 
-**哪些内容跨越到 Node。** 只有这些形式：数字、UTF-16 文本、文档对象的编号、宿主保存的页面值的位置，以及文本或对象的列表。没有 JSON，也没有树的副本。`wasm.rs` 和 `objects.mts` 是两侧。使用未实现的成员会以其名称结束运行，除非第 6 节决定省略它。
+**哪些内容跨越到 Node。** 只有这些形式：数字、UTF-16 文本、文档对象的编号、宿主保存的页面值的位置，以及文本或对象的列表。没有 JSON，也没有树的副本。`wasm.rs` 和 `objects.mts` 是两侧。使用未实现的成员会以其名称结束运行。
 
 ## 2. 替换与删除
 
@@ -94,17 +94,16 @@ worker 自己的文件按模块路径导入 jsdom。开发构建用 `adapters/ru
 | 停止 | 0 |
 | 两个文档上都没有自己的内容：没有服务器的 memos | 4 |
 | 两边都运行了脚本，且页面显示自己的内容 | 85 |
-| 其中相同 | 51 |
-| 其中不同，全部列在下面 | 34 |
+| 其中相同 | 52 |
+| 其中不同，全部列在下面 | 33 |
 
-**这 34 处差异是什么。** 除一处外都在文本或 `<noscript>` 的内容中，另一处是计时器的数量。没有缺少元素。这些界面中有 31 个 Rust 文档正确，3 个有误。
+**这 33 处差异是什么。** 每一处都在文本或 `<noscript>` 的内容中。没有缺少元素。这些界面中有 32 个 Rust 文档正确，1 个有误。
 
 | 差异：先是 jsdom，后是 Rust 文档 | 界面 | 谁正确 |
 |---|---:|---|
-| Next.js 的实时区域中，先是 `clip: rect(0px 0px 0px 0px)`，后是带逗号的写法。shadcn-store 的聊天界面还有 jsdom 编造的 `min-size`，以及被 jsdom 合并为 `border: 0px` 的 `border: none; border-width: 0px`；最后这种写法尚未在 Chrome 中测量 | 22 | 我们正确。Chrome 159 写逗号 |
-| 同样的 `clip` 和字体名引号，以及先是 `margin: 0px 0px 20px`，后是多出第四个值 `0px`，出现在两个应用的 `/_global-error` | 2 | **`margin` 是 jsdom 正确。** 最短的写法才对。在 B 线修复 |
+| Next.js 的实时区域中，先是 `clip: rect(0px 0px 0px 0px)`，后是带逗号的写法。两个应用的 `/_global-error` 还有字体名的引号 | 23 | 我们正确。Chrome 159 写逗号 |
+| shadcn-store 的聊天界面中同样的 `clip`，以及先是 `border: 0px`，后是 `border: none; border-width: 0px`。还有 jsdom 编造的 `min-size` | 1 | **`border` 是 jsdom 正确。** Chrome 159 把两者合并为 `border: 0px`。在 B 线修复 |
 | `<noscript>` 先读作元素，后读作文本 | 5 | 按 [HTML 标准](https://html.spec.whatwg.org/multipage/scripting.html#the-noscript-element)，我们正确：在运行脚本的地方它是文本 |
-| frigate `/login` 上 `pendingTimers` 先是 0，后是 1。画面相同 | 1 | **jsdom 正确。** 检查焦点的帧多了一个。在 B 线修复 |
 | 字体名先无引号，后为带引号的 `"Segoe UI"`。两个界面也有下一行的差异 | 2 | 我们正确。Chrome 159 保留含空格名称的引号 |
 | 仅先是 `outline: medium`，后是 `outline: none` | 2 | 我们正确。Chrome 159 保留脚本写入的 `none` |
 
@@ -143,63 +142,42 @@ worker 自己的文件按模块路径导入 jsdom。开发构建用 `adapters/ru
 
 | 省略 | 谁需要 |
 |---|---|
-| 针对插槽中元素的 `::slotted()` | 第 6 节 75 个包中的 6 个：Shoelace、Web Awesome、Ionic、Ionicons、Swiper、Framework7。十个应用中没有 |
+| 针对插槽中元素的 `::slotted()` | 检索的 75 个包中的 6 个：Shoelace、Web Awesome、Ionic、Ionicons、Swiper、Framework7。十个应用中没有 |
 | 第 9 部分 | 同样的六个，在其影子树中。在文档中：用于主题的 Vuetify、PrimeNG、React Aria，以及两个 Next.js 应用都附带的 react-resizable-panels |
 
 两者都在 web 语料库中重新统计。
 
-### 离开计数的测试
+### 计数中的测试
 
-636 个页面测试中 392 个通过，244 个失败。各组按每个测试的源码所用内容统计，因此接近但不精确。**这是给维护者移除表的提案。** 在 jsdom 移除之前，测试为 jsdom 保留。移除测试的拉取请求逐个列出名称。在该决定之前不移除任何测试。
+目前没有测试被移出计数。失败的测试按名称列在 [`rust-dom-failing.txt`](../../crates/dui-render-browserless/tests/rust-dom-failing.txt) 中，属于第 6 节的各行。
 
-| 组 | 失败 | 十个应用的界面需要吗？ | 提案 |
-|---|---:|---|---|
-| Worker | 78 | 静止时没有一个启动它 | 不构建。全部离开计数 |
-| 框架的 window | 54 | 没有一个读取框架的 window | 不构建。26 个只测试框架，离开。另外 28 个在每个 window 中测试别的内容：保留主 window，去掉框架 |
-| Blob、`File` 和对象 URL | 25 | 用于下载和用户选择的文件。没有选定状态用到 | 不构建。全部离开 |
-| `FormData` | 14 | 第 5 部分 | 保留，除非测试只读取框架或 worker |
-| 电子邮件、范围、月份 | 15 | 第 4 部分。月份：不需要 | 月份的 7 个随第 6 节中的对应行离开 |
-| 弹出层 | 12 | 第 6 部分 | 保留。嵌套弹出层的顺序最后构建 |
-| 影子树和插槽 | 15 | 第 3 部分 | 保留 |
-| 字体 | 5 | 没有静止页面调用 `FontFace` | 随第 6 节中的对应行决定 |
-| 其他 | 26 | 逐个阅读：更新客户端、登录、滚动、文本 | 保留 |
+## 6. v0.0.1 之前的工作
 
-**用户会失去什么** 见第 6 节。
+**2026-12-31 决定：在 v0.0.1 的 Web 上，页面显示的内容不得有任何缺失。** 不再有省略列表。下面每一行都是要做的工作。在卡片上指明缺失 API 的标记（[#3323](https://github.com/de-novo/dui/issues/3323)）是开发工具和发布门槛，十个应用和已比较的路由上不得出现标记。它不是带着缺口发布的办法。不作说明的错误或缺失内容比标记更糟。
 
-### 时间
+没有任何显示状态依赖的 API 给出符合事实的简单回答，不加标记。在某一行实现之前，不支持的调用会结束运行，报告指明其名称。
 
-2026-12-30 18:00 KST 的估计。“工作”是智能体的工作时间，“轮次”是每轮 10 到 20 分钟的检查。
+**切换时**表示目前由 jsdom 或现有 worker 回答，因此切换不得丢失它。worker 代码及其测试保留到替代实现可用为止。顺序和状态记录在 [#2749](https://github.com/de-novo/dui/issues/2749)。
 
-| 线 | 剩余 | 工作 | 轮次 |
-|---|---|---|---:|
-| A | 1、3 和 6 已作为 [#3054](https://github.com/de-novo/dui/pull/3054)、[#3060](https://github.com/de-novo/dui/pull/3060) 和 [#3072](https://github.com/de-novo/dui/pull/3072) 打开。然后是 7 | 1 到 3 小时 | 4 |
-| B | 2、4、5 和 9 已作为 [#3053](https://github.com/de-novo/dui/pull/3053)、[#3055](https://github.com/de-novo/dui/pull/3055)、[#3056](https://github.com/de-novo/dui/pull/3056)、[#3071](https://github.com/de-novo/dui/pull/3071)、[#3079](https://github.com/de-novo/dui/pull/3079)、[#3087](https://github.com/de-novo/dui/pull/3087) 和 [#3098](https://github.com/de-novo/dui/pull/3098) 打开。然后是比较接下来显示的内容 | 2 到 4 小时 | 4 |
-| C | 省略项、更改的成本、保持打开的页面的内存、点击、第 8 部分、单模块 | 8 到 14 小时 | 9 |
+| 何时 | 内容 | Issue |
+|---|---|---|
+| 切换时 | 对 `blob:` 地址的 `XMLHttpRequest`、`import` 和脚本。`Blob`、`File` 和 `FileReader` 已实现 | [#2936](https://github.com/de-novo/dui/issues/2936) |
+| 切换时 | `onformdata` 属性，以及其他窗口的表单。含文件的 `FormData` 和请求正文已实现 | [#2937](https://github.com/de-novo/dui/issues/2937) |
+| 切换时 | 由文件或 `Blob` 创建的 `Worker` | [#2938](https://github.com/de-novo/dui/issues/2938) |
+| 切换时 | `input.files` | [#3325](https://github.com/de-novo/dui/issues/3325) |
+| 切换时 | 框架的 window 和文档 | [#3326](https://github.com/de-novo/dui/issues/3326) |
+| 切换时 | 跨多个节点的 `Range` 和 `Selection`。可以设置、比较和跟踪两个端点。跨节点读取文本、在影子树中选择以及折叠到一个节点仍会停止并说明原因。 | [#3329](https://github.com/de-novo/dui/issues/3329) |
+| 切换时 | `buffered`、`played` 和 `seekable` | [#3331](https://github.com/de-novo/dui/issues/3331) |
+| 切换时 | 在表情符号中间被截断的文本 | [#3333](https://github.com/de-novo/dui/issues/3333) |
+| 切换时 | 未发现使用页面的小调用，例如月份输入框。`::slotted()` 不得结束运行 | [#3338](https://github.com/de-novo/dui/issues/3338) |
+| v0.0.1 之前 | 使用页面自身存储的 `StorageEvent` | [#3143](https://github.com/de-novo/dui/issues/3143) |
+| v0.0.1 之前 | `contentEditable` 编辑器的焦点 | [#2728](https://github.com/de-novo/dui/issues/2728) |
+| v0.0.1 之前 | 来自 `blob:` 的图片，以及已选择文件的状态 | [#3086](https://github.com/de-novo/dui/issues/3086), [#3335](https://github.com/de-novo/dui/issues/3335) |
+| v0.0.1 之前 | 开发服务器的框架，以及执行后的 `srcdoc` | [#1813](https://github.com/de-novo/dui/issues/1813), [#3134](https://github.com/de-novo/dui/issues/3134) |
+| v0.0.1 之前 | 组件影子树中的文本 | [#3144](https://github.com/de-novo/dui/issues/3144), [#3149](https://github.com/de-novo/dui/issues/3149) |
+| v0.0.1 之前 | worker 中的 `OffscreenCanvas`，以及使用 WebGL 的地图 | [#2161](https://github.com/de-novo/dui/issues/2161), [#3337](https://github.com/de-novo/dui/issues/3337) |
 
-**最早可在 2027-01-02 提议切换。** C 线最长，由它决定日期。有两件事可能使日期推移数天，目前都无法估计：第 8 节的框架和 web 语料库还会显示什么，以及对第 6 节的决定。
-
-## 6. 待决定的省略建议
-
-**已决定省略的功能绝不能终止运行。** 成员必须不存在或按标准报错，卡片报告须列出名称。下表尚未决定。除另有说明外，目前调用未实现的功能仍会报出名称并停止运行。若有界面需要该行为，就移到第 5 节。
-
-证据截至 2026-12-30。“未发现”涵盖 397 条路由的报告、十个应用的构建产物、八个应用中 65 个静止界面的调用计数和 [#2931](https://github.com/de-novo/dui/issues/2931) 的 75 个包的检索。包内引用不证明实际运行。样本中地图、编辑器和播放器较少。末列按第 2 节现有宿主代码统计切换后可能省去的行数，共用部分只计一次。不能据此推算 Rust 实现规模。目前没有删除代码。
-
-| 项目 | 当前 jsdom | 证据 | 当前 Rust DOM | 建议和理由 | 行数 |
-|---|---|---|---|---|---|
-| 应用 HTML 或 `srcdoc` 的活动框架 | [嵌入文档](source-model.md#embedded-documents) 单独绘制。静态 `srcdoc` 执行后只剩空框 | 未发现应用写入 `srcdoc`。见下文 Astrowind | 同样的框，无活动子文档 | 有需求再做。静止界面没有损失 | 181 |
-| `contentWindow`、`contentDocument` | 可复制框架内的文本 | React 焦点工具、视频和图表导出库。未发现实际读取 | 指明名称并停止，无法复制文本 | 等界面需要读取子文档再做 | 共用 |
-| `Worker` | 运行打包脚本，可能失去线程生成的内容 | frigate 编辑器、memos、astro-paper 搜索、MathJax 和 Quasar 的构建产物 | 构造时停止 | 有需求再做。未发现静止时启动 | 1,433 |
-| 从 `Blob` 创建的工作线程 | 可执行生成的代码。地图仍缺 WebGL | maplibre-gl 和 hls.js 在交互或收到数据后使用 | 创建 URL 或构造时停止 | 等选定状态启动线程再做 | 共用 |
-| `blob:` 图片 | 能创建对象 URL，图片本来就不可用 | 八个预览包。CoreUI 的文件控件为空 | 对 Blob 调用 `createObjectURL` 时停止 | 等预览需要再做 | 162 |
-| `blob:` 数据 | 可读回生成的文本，省略后可能丢失 | plyr 在网络响应后读取字幕 | 创建时同样停止。未知 URL 的 fetch 以 `TypeError` 拒绝 | 等界面读取再做 | 共用 |
-| 月份数值和步进 | 计算月份数值和步进 | 未发现 | `valueAsNumber` 和步进停止 | 实现。其他输入框共用此 API，虚构数值会误导 | 0 |
-| 视频 `buffered` | 未播放时区间为空 | 三篇 astro-paper 文章含视频，未发现读取区间 | 指明名称并停止 | 等播放器显示缓冲状态再做 | 122 |
-| 新增 — 其他 `Range` 操作 | 可选择整个节点的内容 | Solid CodeImage `/` 只用一个文本节点 | 光标可用。`selectNodeContents` 停止 | 仅保留已验证的光标需求，其余暂缓 | 0 |
-| 新增 — `::slotted()` | 未验证可见效果 | Shoelace、Web Awesome、Ionic、Ionicons、Swiper、Framework7。未发现受影响路由 | 读取相关样式时停止 | 等界面读取再做 | 0 |
-
-在 Astrowind 的 `/homes/startup/` 和 `/markdown-elements-demo-post/`，jsdom 和 Chrome 159 在静止时都显示播放控件。框架位于 `noscript` 内。点击前都不创建活动框架，因此静止时没有损失框架内容。未测试点击。
-
-这些建议由维护者决定。在此之前保留现有代码。在 `crates/dui-dom` 中统一记录已决定的省略。不得因决定而失去 jsdom 显示的界面。
+`Worker` 和框架共用一份设计，因为两者都需要在一个引擎中有多个文档或 realm。在该设计得到答复之前不写代码。
 
 ## 7. 限制
 
@@ -249,7 +227,7 @@ worker 自己的文件按模块路径导入 jsdom。开发构建用 `adapters/ru
 3. 除维护者移出计数的测试外，所有页面测试通过。
 4. 满足第 7 节的限制。
 5. 已统计能看到自己垃圾的页面。每个都保持在上限之下，或如第 7 节所述重新打开。
-6. 没有因已决定的省略而失去 jsdom 显示的界面。
+6. 没有失去 jsdom 显示的任何界面，并且第 6 节中标为“切换时”的各行均已实现。
 7. worker 的内存、处理器和时间限制在 Rust 文档上有通过的测试。
 8. 实时视图、保存和重放在真实查看器中基于 Rust 文档运行。
 

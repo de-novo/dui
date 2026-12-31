@@ -2,9 +2,11 @@ use super::value::{Host, THROWN};
 use super::*;
 use std::cell::{Cell, RefCell};
 
+mod blob;
 mod custom;
 mod frames;
 mod popover;
+mod reader;
 mod shadow;
 mod style_digits;
 
@@ -142,6 +144,12 @@ impl Host for Page {
     }
     fn matches_pattern(&self, _: &str, _: &str) -> bool {
         panic!("pattern requires V8")
+    }
+    fn buffer(&self, _: std::rc::Rc<[u8]>) -> Answer {
+        Ok(Value::Held(78))
+    }
+    fn decode(&self, bytes: &[u8], label: &str) -> Answer<Option<Value>> {
+        Ok((label == "utf-8").then(|| String::from_utf8_lossy(bytes).into_owned().into()))
     }
     fn used_size(&self, element: u32, name: &str, border_box: bool) -> Answer<Option<f64>> {
         // A real measurement can reenter the document.
@@ -1731,6 +1739,69 @@ fn slider_rounds_ties_up_and_steps_from_the_current_grid() {
 }
 
 #[test]
+fn a_number_steps_from_its_grid_without_the_limits_of_a_slider() {
+    // Chrome 159, with the attributes and the value before, and the value after the call.
+    for (attributes, value, call_name, count, after) in [
+        ("", "3", "stepUp", 1, "4"),
+        ("", "", "stepDown", 1, "-1"),
+        ("", "150", "stepUp", 2, "152"),
+        ("step=.1", "0.2", "stepUp", 1, "0.3"),
+        ("min=1 max=5 step=2", "3", "stepUp", 4, "5"),
+        ("min=0", "0", "stepDown", 1, "0"),
+        ("max=5", "9", "stepUp", 1, "9"),
+        ("max=5", "9", "stepDown", 1, "5"),
+        ("step=5 value=3", "4", "stepUp", 1, "8"),
+        ("step=5", "4", "stepDown", 1, "0"),
+        ("step=5", "4", "stepUp", -1, "0"),
+        ("step=5", "4", "stepDown", -1, "5"),
+        ("step=5", "4", "stepUp", 0, "4"),
+        ("step=5", "4", "stepDown", 0, "4"),
+        ("step=5", "4", "stepUp", -3, "-10"),
+        ("step=5", "4", "stepDown", -3, "15"),
+        ("step=5", "4", "stepUp", 2, "10"),
+        ("step=5", "4", "stepDown", 2, "-5"),
+        ("min=5 max=1", "3", "stepUp", 1, "3"),
+        ("max=5", "9", "stepUp", -1, "5"),
+        ("", "3", "stepUp", -2, "1"),
+    ] {
+        start(&format!("<input type=number {attributes}>"));
+        let input = query("input");
+        set(input, "value", value.into());
+        call(input, call_name, &[Value::Number(f64::from(count))]).expect("step");
+        assert_eq!(
+            get(input, "value"),
+            after.into(),
+            "{attributes} {value} {call_name}"
+        );
+    }
+    start("<input type=number step=any value=3><input id=text>");
+    let refused =
+        |name: &str| call(query(name), "stepUp", &[Value::Undefined]).expect_err("no step");
+    assert!(refused("input").starts_with("InvalidStateError"));
+    assert!(refused("#text").starts_with("InvalidStateError"));
+}
+
+#[test]
+fn an_empty_file_field_gives_its_form_an_empty_file() {
+    start("<form><input name=a value=1><input type=file name=b><input name=b value=2></form>");
+    let data = new(
+        "FormData",
+        &[Value::Object(query("form")), Value::Undefined],
+    );
+    let file = forms::pair(data, 1).expect("entry").expect("file")[1].clone();
+    let id = file.object().expect("an object");
+    assert_eq!(dom(|dom| dom.interface(id)), "File");
+    assert_eq!(get(id, "type"), "application/octet-stream".into());
+    assert_eq!(get(id, "size"), Value::Number(0.0));
+    // It is one file, however often a script asks for it, and it stays as long as the list.
+    assert_eq!(call(data, "get", &["b".into()]), Ok(file.clone()));
+    assert!(dom(|dom| dom.reach(&[data])).objects.contains(&id));
+    call(data, "set", &["b".into(), "3".into()]).expect("replace");
+    assert_eq!(forms::pair(data, 1), Ok(Some(["b".into(), "3".into()])));
+    assert_eq!(forms::pair(data, 2), Ok(None));
+}
+
+#[test]
 fn form_entries_preserve_order_and_only_the_chosen_button() {
     start(
         "<form><input name=a value=1><button name=b value=send></button><input name=a value=2><input disabled name=x><input type=checkbox name=y></form>",
@@ -1740,10 +1811,7 @@ fn form_entries_preserve_order_and_only_the_chosen_button() {
     let data = new("FormData", &[Value::Object(form), Value::Object(button)]);
     assert_eq!(forms::pair(data, 1), Ok(Some(["b".into(), "send".into()])));
     assert_eq!(forms::pair(data, 3), Ok(None));
-    assert_eq!(
-        call(data, "getAll", &["a".into()]),
-        Ok(Value::Texts(vec!["1".into(), "2".into()]))
-    );
+    assert_eq!(forms::pair(data, 2), Ok(Some(["a".into(), "2".into()])));
     call(data, "set", &["a".into(), "3".into()]).expect("replace");
     assert_eq!(forms::pair(data, 0), Ok(Some(["a".into(), "3".into()])));
     assert_eq!(forms::pair(data, 2), Ok(None));
@@ -1924,14 +1992,6 @@ fn an_editor_puts_its_caret_in_one_node() {
     assert_eq!(get(selection, "isCollapsed"), true.into());
     assert_eq!(call(selection, "toString", &[]), Ok("".into()));
     assert!(put_caret(&text, 7.0, 7.0).is_err_and(|e| e.starts_with("IndexSizeError: ")));
-    let across = [
-        text.clone(),
-        0.0.into(),
-        Value::Object(query("i")),
-        0.0.into(),
-    ];
-    let error = call(selection, "setBaseAndExtent", &across).expect_err("not built");
-    assert!(error.contains("across different nodes"), "{error}");
     assert_eq!(selected().1, 6.0.into());
     call(selection, "removeAllRanges", &[]).expect("nothing is selected");
     assert_eq!(
@@ -1997,10 +2057,8 @@ fn a_caret_follows_what_the_page_changes() {
     let last = call(DOCUMENT, "createTextNode", &["split".into()]).expect("a text");
     call(of(&body), "appendChild", std::slice::from_ref(&last)).expect("added");
     put_caret(&last, 4.0, 4.0).expect("a caret");
-    call(of(&last), "splitText", &[2.0.into()]).expect("split");
-    let selection = id(call(DOCUMENT, "getSelection", &[]));
-    let ask = members::invoke(member(selection, "anchorNode", "G", 3), selection, &[]);
-    assert!(ask.is_err_and(|e| e.contains("two boundaries in one node")));
+    let rest = call(of(&last), "splitText", &[2.0.into()]).expect("split");
+    assert_eq!(selected(), at(&rest, 2.0, 2.0));
 }
 
 #[test]
@@ -2423,6 +2481,200 @@ fn a_form_names_a_formdata_attribute_that_nobody_compiled() {
     assert_eq!(forms::dispatch_entries(form, None).expect_err("a gap"), own);
     set(form, "onformdata", Value::Held(12));
     assert!(forms::dispatch_entries(form, None).is_ok());
+}
+
+#[test]
+fn a_name_of_the_window_is_found_again_until_an_element_or_its_name_changes() {
+    start("<style id=look>a{}</style><p></p>");
+    let named = |name: &str| lists::named(WINDOW, name).expect("a name");
+    let look = query("style");
+    assert_eq!(named("look"), Value::Object(look));
+    set(look, "textContent", "b{}".into());
+    let text = id(Ok(get(look, "firstChild")));
+    set(text, "data", "c{}".into());
+    assert_eq!(named("look"), Value::Object(look));
+    assert_eq!(named("other"), Value::Undefined);
+    call(query("p"), "setAttribute", &["id".into(), "other".into()]).expect("a name");
+    assert_eq!(named("other"), Value::Object(query("p")));
+    set(look, "id", "new".into());
+    assert_eq!(named("look"), Value::Undefined);
+    call(look, "remove", &[]).expect("gone");
+    assert_eq!(named("new"), Value::Undefined);
+}
+
+/// A range with these two ends.
+fn range_of(start: (&Value, f64), end: (&Value, f64)) -> u32 {
+    let range = id(call(DOCUMENT, "createRange", &[]));
+    call(range, "setStart", &[start.0.clone(), start.1.into()]).expect("start");
+    call(range, "setEnd", &[end.0.clone(), end.1.into()]).expect("end");
+    range
+}
+fn compared(range: u32, how: f64, other: u32) -> Answer {
+    call(
+        range,
+        "compareBoundaryPoints",
+        &[how.into(), Value::Object(other)],
+    )
+}
+#[test]
+fn a_selection_goes_over_several_nodes_in_both_directions() {
+    start("<div><p>one</p><p>two</p></div><i></i>");
+    let first = get(query("p"), "firstChild");
+    let second = get(query("p + p"), "firstChild");
+    let selection = id(call(DOCUMENT, "getSelection", &[]));
+    let select = |a: &Value, from: f64, b: &Value, to: f64| {
+        let ends = [a.clone(), from.into(), b.clone(), to.into()];
+        call(selection, "setBaseAndExtent", &ends)
+    };
+    let own = |name| get(selection, name);
+    for (a, from, b, to) in [(&first, 2.0, &second, 1.0), (&second, 1.0, &first, 2.0)] {
+        select(a, from, b, to).expect("both are in the document");
+        assert_eq!(
+            (own("anchorNode"), own("anchorOffset")),
+            (a.clone(), from.into())
+        );
+        assert_eq!(
+            (own("focusNode"), own("focusOffset")),
+            (b.clone(), to.into())
+        );
+        assert_eq!(own("isCollapsed"), false.into());
+        let range = id(call(selection, "getRangeAt", &[0.0.into()]));
+        assert_eq!(
+            get(range, "commonAncestorContainer"),
+            Value::Object(query("div"))
+        );
+        let same = range_of((&first, 2.0), (&second, 1.0));
+        assert_eq!(compared(range, 0.0, same), Ok(0.0.into()));
+        assert_eq!(compared(range, 2.0, same), Ok(0.0.into()));
+        // The text between two nodes is not built and says so.
+        assert!(call(range, "toString", &[]).is_err_and(|e| e.contains("across different nodes")));
+    }
+    // An end outside of the document changes nothing.
+    let loose = call(DOCUMENT, "createElement", &["b".into()]).expect("made");
+    select(&first, 0.0, &loose, 0.0).expect("no error");
+    assert_eq!(own("anchorNode"), second);
+}
+#[test]
+fn ends_of_ranges_are_compared_in_the_order_of_the_tree() {
+    start("<div><b>ab</b>cd</div>");
+    let (div, b) = (Value::Object(query("div")), Value::Object(query("b")));
+    let ab = get(query("b"), "firstChild");
+    let point = |node: &Value, at| range_of((node, at), (node, at));
+    let order = |a, b| compared(a, 0.0, b).expect("one tree");
+    // In the order of the tree: before <b>, inside it, in its text, after it.
+    let places = [
+        point(&div, 0.0),
+        point(&b, 0.0),
+        point(&ab, 1.0),
+        point(&b, 1.0),
+        point(&div, 1.0),
+    ];
+    for (i, a) in places.iter().enumerate() {
+        for (j, b) in places.iter().enumerate() {
+            let expected = f64::from(i.cmp(&j) as i8);
+            assert_eq!(order(*a, *b), expected.into(), "{i} and {j}");
+        }
+    }
+    let after = id(call(DOCUMENT, "createRange", &[]));
+    call(after, "setStartAfter", std::slice::from_ref(&b)).expect("it has a parent");
+    assert_eq!(order(after, places[4]), 0.0.into());
+    let wide = range_of((&div, 0.0), (&div, 2.0));
+    assert_eq!(compared(wide, 1.0, places[2]), Ok(1.0.into()));
+    assert_eq!(compared(wide, 3.0, places[2]), Ok((-1.0).into()));
+    assert!(compared(wide, 4.0, wide).is_err_and(|e| e.starts_with("NotSupportedError: ")));
+    let loose = call(DOCUMENT, "createElement", &["b".into()]).expect("made");
+    let other = point(&loose, 0.0);
+    assert!(compared(wide, 0.0, other).is_err_and(|e| e.starts_with("WrongDocumentError: ")));
+    let alone = call(after, "setStartAfter", &[loose]);
+    assert!(alone.is_err_and(|e| e.starts_with("InvalidNodeTypeError: ")));
+}
+#[test]
+fn the_ends_of_a_range_stay_at_their_text_when_it_is_split_and_joined() {
+    start("<p>abcdef</p>");
+    let p = Value::Object(query("p"));
+    let text = get(query("p"), "firstChild");
+    let inside = range_of((&text, 1.0), (&text, 5.0));
+    let around = range_of((&p, 0.0), (&p, 1.0));
+    let rest = call(id(Ok(text.clone())), "splitText", &[3.0.into()]).expect("split");
+    let is = |range, start: (&Value, f64), end: (&Value, f64)| {
+        let expected = range_of(start, end);
+        assert_eq!(compared(range, 0.0, expected), Ok(0.0.into()), "start");
+        assert_eq!(compared(range, 2.0, expected), Ok(0.0.into()), "end");
+    };
+    is(inside, (&text, 1.0), (&rest, 2.0));
+    is(around, (&p, 0.0), (&p, 2.0));
+    let between = range_of((&p, 1.0), (&p, 1.0));
+    call(query("p"), "normalize", &[]).expect("joined");
+    is(inside, (&text, 1.0), (&text, 5.0));
+    is(between, (&text, 3.0), (&text, 3.0));
+    is(around, (&p, 0.0), (&p, 1.0));
+}
+
+#[test]
+fn a_style_element_is_switched_off_and_on() {
+    start("<style>p{color:red}</style><p>x");
+    let style = query("style");
+    let color = || {
+        let own = call(
+            0,
+            "getComputedStyle",
+            &[Value::Object(query("p")), Value::Null],
+        );
+        get(id(own), "color").text().to_owned()
+    };
+    assert_eq!(
+        (get(style, "disabled"), color()),
+        (false.into(), "rgb(255, 0, 0)".into())
+    );
+    set(style, "disabled", true.into());
+    assert_eq!(
+        (get(style, "disabled"), color()),
+        (true.into(), "rgb(0, 0, 0)".into())
+    );
+    // It is the state of the sheet, and no attribute.
+    let sheet = get(style, "sheet").object().expect("a sheet");
+    assert_eq!(get(sheet, "disabled"), true.into());
+    assert_eq!(
+        call(style, "hasAttribute", &["disabled".into()]),
+        Ok(false.into())
+    );
+    set(sheet, "disabled", false.into());
+    assert_eq!(
+        (get(style, "disabled"), color()),
+        (false.into(), "rgb(255, 0, 0)".into())
+    );
+    // Without a sheet the page can write what it wants.
+    let loose = id(call(DOCUMENT, "createElement", &["style".into()]));
+    set(loose, "disabled", true.into());
+    assert_eq!(get(loose, "disabled"), false.into());
+}
+
+#[test]
+fn overflow_axes_use_the_other_axis_after_substitution() {
+    has_style(
+        "[data-scroll-locked]{overflow:unset!important}",
+        "<div id=a data-scroll-locked style=overflow:hidden>",
+        "overflow-y overflow-x",
+        &["visible", "visible"],
+    );
+    has_style(
+        "#a{--x:hidden;overflow-x:var(--x);overflow-y:clip}",
+        "<div id=a>",
+        "overflow-y overflow-x",
+        &["hidden", "hidden"],
+    );
+    has_style(
+        "#a{overflow:var(--pair,visible scroll)}",
+        "<div id=a>",
+        "overflow-x overflow-y",
+        &["auto", "scroll"],
+    );
+    has_style(
+        "#a{overflow:clip;overflow-y:unset}",
+        "<div id=a>",
+        "overflow-y overflow-x",
+        &["visible", "clip"],
+    );
 }
 
 #[test]

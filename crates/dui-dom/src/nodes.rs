@@ -107,7 +107,7 @@ impl Dom {
         }
         Ok(Some(fragment))
     }
-    fn compare(&self, this: u32, other: u32) -> Answer<usize> {
+    pub(super) fn compare(&self, this: u32, other: u32) -> Answer<usize> {
         if this == other {
             return Ok(0);
         }
@@ -175,18 +175,18 @@ impl Dom {
             }
             let mut joined = Vec::new();
             while at < texts.len()
-                && self.next(joined.last().copied().unwrap_or(first)) == Some(texts[at])
+                && self.next(joined.last().map_or(first, |(id, _)| *id)) == Some(texts[at])
             {
+                let length = data.encode_utf16().count();
                 data += self.data(texts[at])?;
-                joined.push(texts[at]);
+                joined.push((texts[at], length));
                 at += 1;
             }
-            let parent = self.parent(first);
             if !joined.is_empty() {
                 self.set_data(first, data)?;
             }
-            for id in joined {
-                self.ranges_forget(|node| node == id || Some(node) == parent);
+            for (id, length) in joined {
+                self.ranges_join(first, length, id);
                 self.detach(id)?;
             }
         }
@@ -345,8 +345,8 @@ fn split(this: u32, a: &[Value]) -> Answer {
         let new = dom.make(Kind::Text(rest.text().to_owned()), owner);
         if let Some(parent) = dom.parent(this) {
             let next = dom.next(this);
-            dom.ranges_forget(|node| node == this || node == parent);
             dom.insert(parent, new, next)?;
+            dom.ranges_split(this, at as usize, new);
         }
         Ok::<_, String>(new)
     })
