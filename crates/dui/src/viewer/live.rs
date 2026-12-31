@@ -479,7 +479,9 @@ impl LiveState {
             return;
         }
         let is_repeated = words == Words::Repeated;
-        if !is_repeated {
+        // While the map fills, dui's own loads make a server build and say so all the time. A save
+        // among that ends the fresh load when the page takes it in.
+        if !is_repeated && !dui_asks {
             self.hold_check();
         }
         let can_be_echo = is_repeated || self.screens.can_echo();

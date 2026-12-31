@@ -19,6 +19,8 @@ pub(super) struct Check {
     /// When its page took something in last.
     since: Instant,
     pause: Duration,
+    /// The page takes in a word that can be another save.
+    is_held: bool,
     /// A word of the server ended a load.
     was_ended: bool,
     /// That word changed nothing. The load itself can make the server speak, so the next one goes
@@ -32,6 +34,7 @@ impl Check {
         Self {
             since: now,
             pause: pause.map_or(PAUSE, Duration::from_millis),
+            is_held: false,
             was_ended: false,
             goes_on: false,
         }
@@ -59,6 +62,7 @@ impl LiveState {
             return;
         };
         check.since = Instant::now();
+        check.is_held = true;
         if !check.goes_on {
             check.was_ended |= self.taken.remove(&self.shown).is_some();
         }
@@ -66,7 +70,9 @@ impl LiveState {
 
     /// What the server said was nothing for the open page.
     pub(super) fn release_check(&mut self, now: Instant) {
-        if let Some(check) = &mut self.check {
+        if let Some(check) = &mut self.check
+            && std::mem::take(&mut check.is_held)
+        {
             check.since = now;
             check.goes_on |= std::mem::take(&mut check.was_ended);
         }
@@ -123,6 +129,7 @@ impl LiveState {
 mod tests {
     use super::*;
     use crate::viewer::live::OpenPage;
+    use dui_ports::Words;
     use std::sync::atomic::Ordering;
 
     /// A page that is open and took a save in at `now`.
@@ -153,6 +160,28 @@ mod tests {
         assert!(state.is_check_due(now + PAUSE * 2));
         state.page = Openness::Opening;
         assert!(!state.is_check_due(now + PAUSE * 2));
+    }
+
+    /// Without this no fresh load begins while a map fills.
+    #[test]
+    fn words_that_follow_a_question_of_dui_do_not_hold_the_fresh_load() {
+        let now = Instant::now();
+        for (dui_asks, goes_on) in [(true, true), (false, false)] {
+            let mut state = open_page(now);
+            state.server_heard(Words::New, dui_asks);
+            assert_eq!(state.is_check_due(now + PAUSE), goes_on);
+            state.release_check(Instant::now());
+            assert_eq!(state.is_check_due(now + PAUSE), goes_on);
+            load(&mut state);
+            state.server_heard(Words::New, dui_asks);
+            assert_eq!(state.taken.contains_key("shown"), goes_on);
+        }
+        // A save among them ends the load.
+        let mut state = open_page(now);
+        load(&mut state);
+        state.server_heard(Words::New, true);
+        state.took_in_place(Instant::now());
+        assert!(state.taken.is_empty() && !state.is_check_due(now + PAUSE));
     }
 
     #[test]
