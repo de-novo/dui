@@ -37,7 +37,7 @@ use executed_models::ViewportCard;
 pub(super) use followed::REMOVED;
 use frames::Frames;
 pub use frames::{Drawing, Surface};
-pub(super) use frames::{NO_ROOM, WAITING};
+pub(super) use frames::{NO_ROOM, UNREAD, WAITING};
 pub use mocked::{DataMark, MockedData};
 use serde_json::Value;
 pub use source_inputs::{SourceInputTruncation, SourceInputs};

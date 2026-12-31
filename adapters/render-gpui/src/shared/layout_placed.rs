@@ -212,13 +212,8 @@ pub(super) const PROPERTIES: &[&str] = &[
     "listMarkerFormat",
     "textBoxTrim",
     "textSpacingTrim",
-    // dui-layout sets formulas; what it cannot set it reports on the part.
-    "mathStyle",
-    "mathDepth",
-    "mathShift",
-    // Fragmentation and float shapes: dui-layout splits the boxes and lines over the
-    // columns and shortens the lines beside a float shape. What it cannot place is
-    // reported as unresolved on the box.
+    // Fragmentation: dui-layout splits the boxes and lines over the columns. What it cannot
+    // place is reported as unresolved on the box.
     "breakBefore",
     "breakAfter",
     "breakInside",
@@ -227,9 +222,6 @@ pub(super) const PROPERTIES: &[&str] = &[
     "columnWrap",
     "minimumLinesBeforeBreak",
     "minimumLinesAfterBreak",
-    "wrapShape",
-    "wrapShapeMargin",
-    "wrapShapeImageThreshold",
     // dui-layout crops the natural size of an img and gives the view box to the image
     // painter; on other elements it reports the crop as unresolved.
     "imageCrop",

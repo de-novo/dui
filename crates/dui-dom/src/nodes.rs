@@ -49,6 +49,7 @@ fn set_value(this: u32, new: &str) -> Answer {
     }
     dom(|dom| {
         if dom.data(this).is_ok() {
+            dom.ranges_edit(this, 0, usize::MAX, new);
             dom.set_data(this, new.to_owned())?;
         }
         Ok(Value::Undefined)
@@ -179,10 +180,12 @@ impl Dom {
                 joined.push(texts[at]);
                 at += 1;
             }
+            let parent = self.parent(first);
             if !joined.is_empty() {
                 self.set_data(first, data)?;
             }
             for id in joined {
+                self.ranges_forget(|node| node == id || Some(node) == parent);
                 self.detach(id)?;
             }
         }
@@ -317,6 +320,7 @@ fn edit(this: u32, from: f64, count: f64, new: &str) -> Answer {
         }
         let to = from.saturating_add(count).min(units.len());
         units.splice(from..to, new.encode_utf16());
+        dom.ranges_edit(this, from, to, new);
         dom.set_data(this, String::from_utf16_lossy(&units))?;
         Ok(Value::Undefined)
     })
@@ -340,6 +344,7 @@ fn split(this: u32, a: &[Value]) -> Answer {
         let new = dom.make(Kind::Text(rest.text().to_owned()), owner);
         if let Some(parent) = dom.parent(this) {
             let next = dom.next(this);
+            dom.ranges_forget(|node| node == this || node == parent);
             dom.insert(parent, new, next)?;
         }
         Ok::<_, String>(new)

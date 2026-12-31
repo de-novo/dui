@@ -1,6 +1,6 @@
 //! Turns a saved run into the graph, trees and file list the viewer loads.
 
-use super::json_file::read_optional_json;
+use super::{json_file::read_optional_json, screen_models::ScreenModels};
 use serde_json::{Map, Value, json};
 use std::{
     borrow::Cow,
@@ -32,6 +32,7 @@ pub(super) struct OpenedArchive {
     pub(super) images: BTreeSet<String>,
     pub(super) split_trees: BTreeSet<usize>,
     pub(super) render_trees: BTreeMap<usize, Vec<u8>>,
+    pub(super) screen_models: ScreenModels,
 }
 
 impl ArchiveGraph {
@@ -142,6 +143,7 @@ pub(super) fn open_archive(root: &Path) -> Result<OpenedArchive, String> {
         fields.insert("cells".into(), Value::Array(cells));
         files.add_model_files(fields);
     }
+    let screen_models = ScreenModels::name_in(&mut graph, root);
     let previews_ready = graph["nodes"].as_array().is_some_and(|nodes| {
         nodes
             .iter()
@@ -156,6 +158,7 @@ pub(super) fn open_archive(root: &Path) -> Result<OpenedArchive, String> {
         images: files.names,
         render_trees: trees.taken,
         split_trees: trees.split,
+        screen_models,
     })
 }
 

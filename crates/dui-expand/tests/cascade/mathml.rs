@@ -1,5 +1,4 @@
-//! MathML elements: their namespace, the defaults of the user agent and the attributes that
-//! stand for declarations.
+//! MathML elements: their namespace and what the user agent hides of them.
 
 use crate::support::cases::expand;
 use crate::support::model::{element_with_props, location, model_components, nested_target};
@@ -48,89 +47,49 @@ fn shown(element: &sm::Element, property: P) -> String {
     }
 }
 
-/// `<math><mfrac><mi>a</mi><msup><mi>b</mi><mn>2</mn></msup></mfrac></math>` with changes.
-fn formula(fraction: &[(&str, &str)]) -> Value {
-    let script = node("exp@0", "mn", &[], vec![]);
-    let base = node("base@0", "mi", &[("mathvariant", "normal")], vec![]);
-    let power = node("power@0", "msup", &[], vec![base, script]);
-    let top = node("top@0", "mi", &[], vec![]);
-    let fraction = node("fraction@0", "mfrac", fraction, vec![top, power]);
-    let math = node("math@0", "math", &[("display", "block")], vec![fraction]);
-    node("root@0", "main", &[], vec![math])
-}
-
+/// dui lays out no formulas: the parts stand in a line like the text around them.
 #[test]
-fn a_formula_has_the_defaults_of_the_mathml_sheet() {
-    let model = expanded(formula(&[]), "mi { color: #010203; }");
-    let math = nested_target(&model, &[0]);
-    assert_eq!(shown(&math, P::Display), "block math");
-    assert_eq!(shown(&math, P::MathStyle), "normal");
-    assert_eq!(shown(&math, P::MathDepth), "0");
-    assert_eq!(shown(&math, P::FontFamily), "math");
-    let fraction = nested_target(&model, &[0, 0]);
-    assert_eq!(shown(&fraction, P::FontSize), "math");
-    assert_eq!(shown(&fraction, P::PaddingStart), "1Px");
-    let top = nested_target(&model, &[0, 0, 0]);
-    assert_eq!(shown(&top, P::MathDepth), "auto-add");
-    assert_eq!(shown(&top, P::MathStyle), "compact");
-    assert_eq!(shown(&top, P::TextTransform), "math-auto");
+fn the_parts_of_a_formula_stand_in_a_line() {
+    let top = node("top@0", "mi", &[("mathcolor", "#00ff00")], vec![]);
+    let bottom = node("bottom@0", "mn", &[], vec![]);
+    let fraction = node("fraction@0", "mfrac", &[], vec![top, bottom]);
+    let block = node("math@0", "math", &[("display", "block")], vec![fraction]);
+    let inline = node("math@1", "math", &[], vec![]);
+    let root = node("root@0", "main", &[], vec![block, inline]);
+    let model = expanded(root, "mi { color: #010203; }");
+    let display = |path: &[usize]| shown(&nested_target(&model, path), P::Display);
+    assert_eq!(display(&[0]), "block");
+    assert_eq!(display(&[0, 0]), "inline");
+    assert_eq!(display(&[0, 0, 0]), "inline");
+    assert_eq!(display(&[1]), "inline");
     // An author rule without a namespace matches in every namespace.
+    let top = nested_target(&model, &[0, 0, 0]);
     assert_eq!(shown(&top, P::Color), "#010203");
-    let base = nested_target(&model, &[0, 0, 1, 0]);
-    assert_eq!(shown(&base, P::TextTransform), "none");
-    // The depth its parent steps to is only known to layout, which passes it on.
-    assert_eq!(shown(&base, P::MathDepth), "-");
-    assert_eq!(shown(&base, P::MathShift), "compact");
-    let script = nested_target(&model, &[0, 0, 1, 1]);
-    assert_eq!(shown(&script, P::MathDepth), "add(1)");
+    for property in [P::MathDepth, P::MathStyle] {
+        assert_eq!(shown(&top, property), "-", "{property:?}");
+    }
+    // The numerator is as large as the text around it, and its letters stay as they are.
+    assert_eq!(shown(&top, P::FontSize), "16Px");
+    assert_ne!(shown(&top, P::TextTransform), "math-auto");
     assert!(
         (model.files.iter()).any(|file| file.path == dui_css::ua::MATHML_USER_AGENT_PATH),
         "MathML user-agent declarations need their source file fact"
     );
 }
 
+/// KaTeX keeps the TeX source of each formula in an `annotation`.
 #[test]
-fn legacy_attributes_are_declarations() {
-    let attributes = [
-        ("displaystyle", "TRUE"),
-        ("scriptlevel", "+2"),
-        ("mathsize", "150%"),
-        ("mathcolor", "#00ff00"),
-        ("mathbackground", "no color"),
-        ("dir", "RTL"),
-        ("width", "50px"),
-    ];
-    let model = expanded(formula(&attributes), "");
-    let fraction = nested_target(&model, &[0, 0]);
-    for (property, value) in [
-        (P::MathStyle, "normal"),
-        (P::MathDepth, "add(2)"),
-        (P::FontSize, "150Percent"),
-        (P::Color, "#00ff00"),
-        (P::Background, "-"),
-        (P::WritingDirection, "rtl"),
-        // Only spaces and padded rows take a width.
-        (P::Width, "-"),
-    ] {
-        assert_eq!(shown(&fraction, property), value, "{property:?}");
-    }
-}
-
-#[test]
-fn spaces_add_their_height_and_depth() {
-    let space = |attributes: &[(&str, &str)]| {
-        let space = node("space@0", "mspace", attributes, vec![]);
-        let math = node("math@0", "math", &[], vec![space]);
-        let model = expanded(node("root@0", "main", &[], vec![math]), "");
-        let space = nested_target(&model, &[0, 0]);
-        [P::Width, P::Height].map(|property| shown(&space, property))
-    };
-    assert_eq!(
-        space(&[("width", "2em"), ("height", "3px"), ("depth", "4px")]),
-        ["2Em", "7Px"]
-    );
-    assert_eq!(space(&[("width", "50%"), ("depth", "4px")]), ["-", "4Px"]);
-    assert_eq!(space(&[("width", "2")]), ["-", "-"]);
+fn the_hidden_parts_of_a_formula_stay_hidden() {
+    let row = node("row@0", "mrow", &[], vec![]);
+    let source = node("source@0", "annotation", &[], vec![]);
+    let semantics = node("semantics@0", "semantics", &[], vec![row, source]);
+    let phantom = node("phantom@0", "mphantom", &[], vec![]);
+    let math = node("math@0", "math", &[], vec![semantics, phantom]);
+    let model = expanded(node("root@0", "main", &[], vec![math]), "");
+    let part = |path: &[usize]| nested_target(&model, path);
+    assert_eq!(shown(&part(&[0, 0, 0]), P::Display), "inline");
+    assert_eq!(shown(&part(&[0, 0, 1]), P::Display), "none");
+    assert_eq!(shown(&part(&[0, 1]), P::Visibility), "hidden");
 }
 
 /// HTML Standard §13.2.6: the token elements hold HTML again.
@@ -143,24 +102,7 @@ fn html_inside_a_token_is_html() {
     let math = node("math@0", "math", &[], vec![text, unknown]);
     let model = expanded(node("root@0", "main", &[], vec![math]), "");
     let display = |path: &[usize]| shown(&nested_target(&model, path), P::Display);
-    assert_eq!(display(&[0]), "math");
-    assert_eq!(display(&[0, 0]), "block math");
     assert_eq!(display(&[0, 0, 0]), "block");
     assert_eq!(display(&[0, 0, 1]), "none");
-    assert_eq!(display(&[0, 1]), "block math");
-}
-
-#[test]
-fn an_accent_is_as_large_as_its_base() {
-    let base = node("base@0", "mi", &[], vec![]);
-    let accent = node("accent@0", "mo", &[], vec![]);
-    let over = node("over@0", "mover", &[("accent", "true")], vec![base, accent]);
-    let math = node("math@0", "math", &[], vec![over]);
-    let model = expanded(node("root@0", "main", &[], vec![math]), "");
-    let base = nested_target(&model, &[0, 0, 0]);
-    assert_eq!(shown(&base, P::MathShift), "compact");
-    let accent = nested_target(&model, &[0, 0, 1]);
-    assert_eq!(shown(&accent, P::MathDepth), "add(1)");
-    // Layout reads the size its parent computed.
-    assert_eq!(shown(&accent, P::FontSize), "inherit");
+    assert_eq!(display(&[0, 1]), "inline");
 }

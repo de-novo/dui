@@ -1,7 +1,9 @@
 //! Executes the page that the server has for a screen, once or as long as the screen is shown.
 
 use super::{
-    Condition, Inner, LiveState, News, Openness, Outcome, ended,
+    Condition, Inner, LiveState, News, Openness, Outcome,
+    dev_elements::leave_dev_elements_out,
+    ended,
     follower::{Follower, Found, Refused},
     kept::Restylable,
     repair::{Ended, has_changed, unless_repaired, wait_for_repair},
@@ -133,7 +135,7 @@ pub(super) fn follow(inner: &Inner, screen: &str, cancel: &Arc<AtomicBool>) {
                 let reason = found
                     .refused
                     .as_deref()
-                    .unwrap_or("it came to another page");
+                    .unwrap_or_else(|| ended_early(&end));
                 say(Condition::Failed(format!(
                     "the page cannot be kept open: {reason}; it is opened again after a change"
                 )));
@@ -195,6 +197,15 @@ fn is_refusal(found: &Found, end: &Result<FollowEnd, String>) -> bool {
     !found.was_open
         && !found.is_answered
         && matches!(end, Ok(FollowEnd::Renewed | FollowEnd::Reload))
+}
+
+/// Why a page that says nothing about it is given up. It went to another address or was to be
+/// loaded again, which are one to its worker, or something else ended it.
+fn ended_early(end: &Result<FollowEnd, String>) -> &'static str {
+    match end {
+        Ok(FollowEnd::Reload) => "it asks for a new page load before it is open",
+        _ => "it ended each time before it was open",
+    }
 }
 
 /// Waits until the server has the page or there is news.
@@ -663,7 +674,7 @@ impl Page {
             Some(reason) => Err(reason),
             None => {
                 let started = Instant::now();
-                leave_rules_out(&mut prepared);
+                leave_out(&mut prepared);
                 executed_card(
                     *prepared,
                     &self.model_path,
@@ -693,9 +704,11 @@ impl Page {
 }
 
 /// The rules of all sheets are what the styles were made of; a picture needs only the styles.
-fn leave_rules_out(prepared: &mut ExecutionPreparation<'_>) {
+/// And it shows the app, not the tools of its server.
+fn leave_out(prepared: &mut ExecutionPreparation<'_>) {
     if let Some(PreparedExpansion::Expanded(expanded)) = &mut prepared.expanded {
         expanded.model.built_css_cascade = None;
+        leave_dev_elements_out(&mut expanded.model);
     }
 }
 
@@ -718,7 +731,7 @@ fn epoch_ms() -> f64 {
 mod tests {
     use super::{
         super::{Openness, asking::Asking},
-        LiveState, Refusals, Retries, is_refusal,
+        LiveState, Refusals, Retries, ended_early, is_refusal,
     };
     use crate::{
         served_inputs::{ServedInput, ServedInputs},
@@ -752,6 +765,12 @@ mod tests {
         assert!(!is_refusal(&found, &Ok(FollowEnd::Closed)));
         found.is_answered = true;
         assert!(!is_refusal(&found, &Ok(FollowEnd::Reload)));
+    }
+
+    #[test]
+    fn only_a_page_that_asks_for_a_load_is_said_to() {
+        assert!(ended_early(&Ok(FollowEnd::Reload)).contains("a new page load"));
+        assert!(ended_early(&Ok(FollowEnd::Renewed)).starts_with("it ended each time"));
     }
 
     #[test]
