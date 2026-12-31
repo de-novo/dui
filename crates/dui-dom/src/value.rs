@@ -15,6 +15,8 @@ pub enum Value {
     Objects(Vec<u32>),
     /// A new array of the page with texts.
     Texts(Vec<String>),
+    /// Bytes, which the page gets as an array of its own.
+    Bytes(std::rc::Rc<[u8]>),
 }
 
 /// An error starts with the name of its class, as `NotFoundError: …`, or it is [`THROWN`].
@@ -62,8 +64,6 @@ pub trait Host {
     fn activate(&self, element: u32, event: u32) -> Answer<()>;
     /// Test one nonempty value against the HTML pattern in the host engine.
     fn matches_pattern(&self, pattern: &str, text: &str) -> bool;
-    /// The file without a name or content that a form has for an empty file field.
-    fn empty_file(&self) -> Answer;
     /// A measured CSS box dimension, or None after a recorded unresolved read.
     fn used_size(&self, element: u32, name: &str, border_box: bool) -> Answer<Option<f64>>;
     /// Whether the list of keywords in this attribute knows this one.
@@ -84,7 +84,8 @@ impl Value {
             | Self::Object(_)
             | Self::Held(_)
             | Self::Objects(_)
-            | Self::Texts(_) => "",
+            | Self::Texts(_)
+            | Self::Bytes(_) => "",
         }
     }
     pub fn number(&self) -> f64 {

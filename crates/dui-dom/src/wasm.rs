@@ -35,7 +35,6 @@ unsafe extern "C" {
     fn scroll(axis: u32) -> f64;
     fn activate(element: u32, event: u32);
     fn matches_pattern() -> bool;
-    fn empty_file();
     fn used_size(element: u32, border_box: bool);
     fn supports(element: u32);
     /// Slot 0 has the address, slot 1 its base and slots 2 and 3 a part and its new text.
@@ -124,6 +123,8 @@ const FAILED: u32 = 7;
 const OBJECTS: u32 = 8;
 /// Texts, each after its length as two units.
 const TEXTS: u32 = 9;
+/// Bytes, two in each unit, with their number.
+const BYTES: u32 = 10;
 
 fn double(units: &[u16]) -> usize {
     usize::from(units[0]) | usize::from(units[1]) << 16
@@ -157,6 +158,12 @@ fn read(slot: usize) -> Answer {
                     rest = after;
                 }
                 Value::Texts(all)
+            }
+            BYTES => {
+                let all = units()[..(b as usize).div_ceil(2)].iter();
+                let mut all: Vec<u8> = all.flat_map(|unit| unit.to_le_bytes()).collect();
+                all.truncate(b as usize);
+                Value::Bytes(all.into())
             }
             _ => Value::Held(a),
         })
@@ -222,6 +229,14 @@ fn write(values: &[Answer]) {
                         page.out[start + 1] = (length >> 16) as u16;
                     }
                     [TEXTS, start, texts.len() as u32]
+                }
+                Ok(Value::Bytes(all)) => {
+                    page.out.reserve_exact(all.len().div_ceil(2));
+                    let pairs = all.chunks(2);
+                    page.out.extend(pairs.map(|pair| {
+                        u16::from_le_bytes([pair[0], pair.get(1).copied().unwrap_or(0)])
+                    }));
+                    [BYTES, start, all.len() as u32]
                 }
                 Err(message) => text(FAILED, message),
             };
@@ -297,10 +312,6 @@ impl Host for JavaScript {
     fn matches_pattern(&self, pattern: &str, text: &str) -> bool {
         give(&[pattern.into(), text.into()]);
         unsafe { matches_pattern() }
-    }
-    fn empty_file(&self) -> Answer {
-        unsafe { empty_file() }
-        read(0)
     }
     fn used_size(&self, element: u32, name: &str, border_box: bool) -> Answer<Option<f64>> {
         give(&[name.into()]);
@@ -445,6 +456,11 @@ extern "C" fn invoke(member: usize, this: u32, count: usize) {
 extern "C" fn find() {
     let find = || members::find(&text(0)?, &text(1)?);
     answer(find());
+}
+/// The bytes of a `Blob`.
+#[unsafe(no_mangle)]
+extern "C" fn bytes(id: u32) {
+    answer(crate::blob::bytes(id));
 }
 #[unsafe(no_mangle)]
 extern "C" fn place(id: u32) {

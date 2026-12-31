@@ -3,7 +3,7 @@ use super::members::{Kind::*, Member};
 use super::value::{Answer, Value};
 use super::{Dom, Object, dom, illegal, missing};
 
-/// The value is a text, or the file of the host for an empty file field.
+/// The value is a text or a file.
 pub(super) type Entries = Vec<(String, Value)>;
 
 impl Dom {
@@ -40,10 +40,11 @@ impl Dom {
         Ok(())
     }
 
-    fn form_entries(&self, form: u32, submitter: Option<u32>) -> Answer<Entries> {
+    fn form_entries(&mut self, form: u32, submitter: Option<u32>) -> Answer<Entries> {
         let mut entries = Vec::new();
         // form.elements omits image buttons. Include the submitter in tree order.
-        for id in self.elements_below(self.root(form)) {
+        let all: Vec<_> = self.elements_below(self.root(form)).collect();
+        for id in all {
             if !(self.is(id, "input")
                 || self.is(id, "select")
                 || self.is(id, "textarea")
@@ -89,7 +90,7 @@ impl Dom {
                     }
                 }
             } else if kind == "file" {
-                entries.push((name.to_owned(), super::host()?.empty_file()?));
+                entries.push((name.to_owned(), file.clone()));
             } else {
                 entries.push((name.to_owned(), self.value_of(id)?.into()));
             }

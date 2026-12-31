@@ -2,6 +2,7 @@ use super::value::{Host, THROWN};
 use super::*;
 use std::cell::{Cell, RefCell};
 
+mod blob;
 mod custom;
 mod frames;
 mod popover;
@@ -142,9 +143,6 @@ impl Host for Page {
     }
     fn matches_pattern(&self, _: &str, _: &str) -> bool {
         panic!("pattern requires V8")
-    }
-    fn empty_file(&self) -> Answer {
-        Ok(Value::Held(77))
     }
     fn used_size(&self, element: u32, name: &str, border_box: bool) -> Answer<Option<f64>> {
         // A real measurement can reenter the document.
@@ -1776,10 +1774,13 @@ fn an_empty_file_field_gives_its_form_an_empty_file() {
         &[Value::Object(query("form")), Value::Undefined],
     );
     let file = forms::pair(data, 1).expect("entry").expect("file")[1].clone();
-    assert!(matches!(file, Value::Held(_)));
+    let id = file.object().expect("an object");
+    assert_eq!(dom(|dom| dom.interface(id)), "File");
+    assert_eq!(get(id, "type"), "application/octet-stream".into());
+    assert_eq!(get(id, "size"), Value::Number(0.0));
     // It is one file, however often a script asks for it, and it stays as long as the list.
     assert_eq!(call(data, "get", &["b".into()]), Ok(file.clone()));
-    assert!(dom(|dom| dom.reach(&[data])).held.contains(&77));
+    assert!(dom(|dom| dom.reach(&[data])).objects.contains(&id));
     call(data, "set", &["b".into(), "3".into()]).expect("replace");
     assert_eq!(forms::pair(data, 1), Ok(Some(["b".into(), "3".into()])));
     assert_eq!(forms::pair(data, 2), Ok(None));

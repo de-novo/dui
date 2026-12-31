@@ -194,7 +194,8 @@ impl Names {
             | Value::Bool(_)
             | Value::Number(_)
             | Value::Text(_)
-            | Value::Texts(_) => {}
+            | Value::Texts(_)
+            | Value::Bytes(_) => {}
         }
     }
 }
@@ -241,7 +242,11 @@ impl Object {
                     names.value(value);
                 }
             }
-            Self::Rect(_) | Self::Exception { .. } | Self::Storage(_) | Self::Plain(_) => {}
+            Self::Rect(_)
+            | Self::Blob(_)
+            | Self::Exception { .. }
+            | Self::Storage(_)
+            | Self::Plain(_) => {}
         }
     }
 }
