@@ -2431,3 +2431,18 @@ fn a_style_element_says_that_each_version_of_its_text_loaded() {
     set(style, "textContent", "p{top:2px}".into());
     assert_eq!(queued(), 0);
 }
+
+#[test]
+fn adjacent_variable_tokens_in_computed_styles() {
+    has_style(
+        concat!(
+            "#a{--s:1px;--t:2px;--pair:var(--s)var(--t);",
+            "margin:var(--pair);padding:var(--s)2px;border:var(--s)solid red;",
+            "animation:enter var(--d,.15s)var(--e,ease);",
+            "transition:opacity var(--d,.15s)var(--e,ease)}"
+        ),
+        "<div id=a>",
+        "margin padding-right border-top-width animation-name transition-duration --pair",
+        &["1px 2px", "2px", "1px", "enter", "0.15s", "1px2px"],
+    );
+}
