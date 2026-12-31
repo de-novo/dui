@@ -18,13 +18,13 @@ export default function Page() {
   const [greeting, setGreeting] = useState('Welcome back');
   const [count, setCount] = useState(0);
   useEffect(() => setGreeting('Good afternoon'), []);
-  return <main><h1>{greeting}</h1><button id=\"count\" onClick={() => setCount(count + 1)}>Count {count}</button></main>;
+  return <main><h1>{greeting}</h1><button id=\"count\" onClick={() => setCount(count + 1)}>Count {count}</button><p>Open today</p></main>;
 }";
 const SCRIPT: &str = "/_next/static/chunks/main.js";
 /// What the server makes of it. Every document has its own name.
 const PAGE: &str = "<!doctype html><html lang=\"en\"><head><title>Shop</title>\
     <script>self.__next_r = 'document-{{number}}';</script></head>\
-    <body><main><h1>Welcome back</h1><button id=\"count\">Count 0</button></main>\
+    <body><main><h1>Welcome back</h1><button id=\"count\">Count 0</button><p>Open today</p></main>\
     <script src=\"/_next/static/chunks/main.js\" async></script></body></html>";
 /// The server sends binary messages: a 0, the length of the document's name, the name, and debug
 /// data. One without data is the last. Only then the page takes over: its effect runs and its
@@ -155,15 +155,14 @@ fn a_saved_handler_shows_what_the_click_does_now() {
 
 #[test]
 fn a_saved_handler_within_the_document_shows_what_the_click_does_now() {
-    let inline =
-        "<script>addEventListener('click', () => { document.title = 'Sold'; });</script></body>";
+    let inline = "<script>addEventListener('click', () => { document.body.append('Sold'); });</script></body>";
     let shown = click_after(|server| server.give("/", Some(PAGE.replace("</body>", inline))));
     assert!(shown.contains("Sold"), "{shown}");
 }
 
 #[test]
 fn a_saved_word_of_the_document_shows() {
-    let saved = PAGE.replace("Shop", "Store");
+    let saved = PAGE.replace("Open today", "Open tomorrow");
     let shown = click_after(|server| server.give("/", Some(saved)));
-    assert!(shown.contains("Store"), "{shown}");
+    assert!(shown.contains("Open tomorrow"), "{shown}");
 }
