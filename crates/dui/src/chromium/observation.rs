@@ -1,9 +1,10 @@
 //! Owns recording a screen once it has settled.
 
-use super::{Result, connection::Browser, settling::ScreenReader};
+use super::{Result, connection::Browser, page_reads, settling::ScreenReader};
 use base64::{Engine, engine::general_purpose::STANDARD};
 use serde_json::{Value, json};
 use std::{
+    collections::BTreeSet,
     fs,
     path::Path,
     time::{Duration, Instant},
@@ -117,17 +118,17 @@ impl Browser {
         if let Ok(links) = self.evaluate(
             session,
             &format!("globalThis.__duiRuntime.links({selector})"),
-        ) && links.is_array()
+        ) && links.is_object()
         {
-            observation["links"] = links;
+            observation["links"] = json!(page_reads::screen_paths(&links));
         }
         if spec["measureSemantics"] == true {
             observation["semantic"] =
                 self.evaluate_async(session, "globalThis.__duiRuntime.semantic()")?;
         }
         if spec["locale"].is_string() {
-            observation["localeAudit"] =
-                self.evaluate(session, "globalThis.__duiRuntime.auditLocale()")?;
+            let reading = self.evaluate(session, "globalThis.__duiRuntime.readLocale()")?;
+            observation["localeAudit"] = page_reads::locale_audit(&reading);
         }
         Ok(())
     }
@@ -185,12 +186,8 @@ impl Browser {
         // Safely expand collapsed WAI-ARIA nav disclosures to discover hidden submenu links.
         if let Some(selector) = spec["routeSelector"].as_str() {
             let selector = serde_json::to_string(selector)?;
-            if let Ok(links) = self.evaluate_async(
-                session,
-                &format!("globalThis.__duiRuntime.discoverLinks({selector})"),
-            ) && links.is_array()
-            {
-                observation["links"] = links;
+            if let Some(links) = self.navigation_links(session, &selector) {
+                observation["links"] = json!(links);
             }
         }
         let started = Instant::now();
@@ -204,6 +201,29 @@ impl Browser {
             return Ok(ms(started.elapsed()));
         }
         Ok(0)
+    }
+
+    /// The links of the page and of its closed navigation menus. `None` when it cannot be read.
+    fn navigation_links(&mut self, session: &str, selector: &str) -> Option<BTreeSet<String>> {
+        let reading = self
+            .evaluate(
+                session,
+                &format!("globalThis.__duiRuntime.navigation({selector})"),
+            )
+            .ok()
+            .filter(Value::is_object)?;
+        let mut links = BTreeSet::from_iter(page_reads::screen_paths(&reading));
+        let chosen = page_reads::safe_disclosures(&reading);
+        if !chosen.is_empty() {
+            let opened = self
+                .evaluate_async(
+                    session,
+                    &format!("globalThis.__duiRuntime.openNavigation({selector},{chosen:?})"),
+                )
+                .ok()?;
+            links.extend(page_reads::screen_paths(&opened));
+        }
+        Some(links)
     }
 
     /// Adds what proves the screen: assertions, script coverage and API traffic.
