@@ -25,7 +25,7 @@ pub(in crate::browserless_expand) enum BarSearch {
 }
 
 /// How often a search works out the styles of the page.
-const MOST_STYLE_PASSES: usize = 3;
+const MOST_STYLE_PASSES: usize = 2;
 
 type Sizes = BTreeMap<String, f64>;
 

@@ -648,18 +648,27 @@ mod tests {
         }
     }
 
-    /// Chrome 159 on Linux shows a scrollbar of 15px and a container of 385px in both, so 400px
-    /// would be wrong. In the second one the contents do not need the scrollbar once it is there.
+    /// Chrome 159 on Linux shows a scrollbar of 15px and a container of 385px in all of them, so
+    /// 400px would be wrong.
     #[test]
     fn a_scrollbar_that_the_contents_need_leaves_everything_as_it_was() {
-        for query in ["min-width:350px", "min-width:390px"] {
-            let model = moved_by_a_query("0", query, "20px");
+        for (top, query, moved, searches) in [
+            ("20px", "min-width:350px", "30px", true),
+            // The scrollbar changes what the query decides.
+            ("20px", "min-width:390px", "30px", true),
+            // The passes before a search contradict each other already.
+            ("0", "min-width:350px", "20px", false),
+            ("0", "min-width:390px", "20px", false),
+        ] {
+            let case = format!("{top}, {query}: {moved}");
+            let model = moved_by_a_query(top, query, moved);
             let plain = expand_beside_bars(&model, &BTreeMap::new(), &mut BarSearch::Over);
             let page = expand_beside_bars(&model, &BTreeMap::new(), &mut BarSearch::Allowed);
-            assert!(layouts(&page) > layouts(&plain), "it did search");
-            assert_eq!(undecided(&page), 1, "{query}");
-            assert_eq!(page.sizes_by_place, BTreeMap::new(), "{query}");
-            assert_eq!(page.expanded.model, plain.expanded.model, "{query}");
+            assert_eq!(layouts(&page) > layouts(&plain), searches, "{case}");
+            assert_eq!(undecided(&page), 1, "{case}");
+            assert_eq!(page.sizes_by_place, BTreeMap::new(), "{case}");
+            assert_eq!(page.converged, plain.converged, "{case}");
+            assert_eq!(page.expanded.model, plain.expanded.model, "{case}");
         }
     }
 
@@ -674,7 +683,7 @@ mod tests {
         assert_eq!(search, BarSearch::Allowed);
         assert_eq!(style_passes(&other), style_passes(&plain));
         assert_eq!(layouts(&other), layouts(&plain));
-        let waits = moved_by_a_query("0", "min-width:350px", "20px");
+        let waits = moved_by_a_query("20px", "min-width:350px", "30px");
         let plain = expand_beside_bars(&waits, &known, &mut BarSearch::Over);
         let first = expand_beside_bars(&waits, &known, &mut search);
         assert_eq!(search, BarSearch::Over);
