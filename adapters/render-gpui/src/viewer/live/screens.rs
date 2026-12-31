@@ -228,7 +228,9 @@ impl LiveScreens {
 
     /// A saved build loses its picture as soon as its inputs no longer match.
     /// A running development server can instead keep its last good frame.
-    pub fn hear_built(&mut self, news: Vec<LiveNews>, mut restore: impl FnMut(&str)) {
+    /// The answer is that of [`Self::hear`].
+    pub fn hear_built(&mut self, news: Vec<LiveNews>, mut restore: impl FnMut(&str)) -> bool {
+        let mut changed = false;
         for update in news {
             if matches!(
                 update.condition,
@@ -236,9 +238,11 @@ impl LiveScreens {
             ) && self.0.remove(&update.screen).is_some()
             {
                 restore(&update.screen);
+                changed = true;
             }
-            self.record(update, true);
+            changed |= self.record(update, true);
         }
+        changed
     }
 
     /// A failed local execution leaves the saved preview on screen.
@@ -256,19 +260,21 @@ impl LiveScreens {
         self.0.clear();
     }
 
-    /// Takes in what the server said, before the pictures that go with it are there.
-    pub fn hear(&mut self, news: Vec<LiveNews>) {
-        for news in news {
-            self.record(news, false);
-        }
+    /// Takes in what the server said, before the pictures that go with it are there. Whether
+    /// something else is said over a picture now.
+    pub fn hear(&mut self, news: Vec<LiveNews>) -> bool {
+        news.into_iter()
+            .fold(false, |changed, news| self.record(news, false) | changed)
     }
 
-    fn record(&mut self, news: LiveNews, built: bool) {
+    fn record(&mut self, news: LiveNews, built: bool) -> bool {
+        let before = self.notice(&news.screen);
         let live = self.0.entry(news.screen).or_default();
         live.built = built;
         live.said = news.condition;
         live.awaited = news.awaited;
         live.place = news.place;
+        live.notice() != before
     }
 
     /// Takes a picture in, which goes to `draw`; one that cannot be read or drawn leaves the

@@ -381,15 +381,18 @@ impl LiveView for DuiDesktopView {
 
     fn hear_live(&mut self, news: Vec<LiveNews>, cx: &mut Context<Self>) {
         if let Some((live, _)) = self.live_at_its_size() {
-            if live.entry.built_execution {
+            let changed = if live.entry.built_execution {
                 live.screens.hear_built(news, |screen| {
                     live.pictures.remove(screen);
                     live.begun.take_if(|begun| begun.screen == screen);
-                });
+                })
             } else {
-                live.screens.hear(news);
+                live.screens.hear(news)
+            };
+            // A frame of a full map takes long.
+            if changed {
+                cx.notify();
             }
-            cx.notify();
         }
     }
 
@@ -1169,6 +1172,32 @@ mod tests {
         assert_eq!(begin(&mut followed, 4), Drawing::Unfinished);
         followed.turn(|view, _, _| view.live.as_mut().expect("live").forget_cards());
         assert_eq!(followed.go_on(), Drawing::Nothing);
+    }
+
+    #[test]
+    fn news_that_changes_nothing_on_the_screen_gives_no_frame() {
+        let news = |revision: u64, condition: &str| json!({"revision": revision, "screens": [screen("screen-home", condition, 1)]});
+        let mut followed = follow([news(1, "current")]);
+        followed.frame(|_| {});
+        let frames = Rc::new(std::cell::Cell::new(0));
+        let (counted, view) = (frames.clone(), followed.view.clone());
+        let _counting = followed
+            .cx
+            .update(|cx| cx.observe(&view, move |_, _| counted.set(counted.get() + 1)));
+        followed.hear(news(2, "current"));
+        // The saved picture stands there, and nothing is said over it.
+        followed.hear(json!({"revision": 3, "screens": [
+            screen("screen-home", "current", 1), {"screen": "other", "condition": "loading"},
+        ]}));
+        assert_eq!(frames.get(), 0);
+        assert_eq!(followed.script.asked.borrow().len(), 4);
+        followed.hear(news(4, "computing"));
+        assert_eq!(frames.get(), 1);
+        followed.hear(news(5, "computing"));
+        assert_eq!(frames.get(), 1);
+        followed.hear(news(6, "failed"));
+        assert_eq!(frames.get(), 2);
+        assert_eq!(report(&mut followed)[0]["condition"], "failed");
     }
 
     #[test]
