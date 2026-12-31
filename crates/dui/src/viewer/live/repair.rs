@@ -201,6 +201,7 @@ impl Ended {
             likely: Vec::new(),
             loaded,
             is_drawn: false,
+            limit: None,
         }
     }
 
