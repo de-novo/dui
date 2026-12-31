@@ -129,6 +129,15 @@ const PLATFORM = { Blob, File, Headers };
 
 export type Document = ReturnType<typeof createDocument>;
 
+/** The generated calls of the page objects, which are in the same module. */
+type PageObjects = WebAssembly.ModuleImports & { __wbg_set_wasm(exports: object): void };
+let pageObjects: PageObjects;
+let started = false;
+/** Comes before the first document, which makes the module. */
+export function usePageObjects(bindings: PageObjects) {
+  pageObjects = bindings;
+}
+
 /** Makes the objects of a document in `realm`. The document opens with `open`. */
 export function createDocument(compiled: WebAssembly.Module, realm: vm.Context, worker: Worker) {
   const inRealm = (code: string) => vm.runInContext(code, realm);
@@ -204,6 +213,7 @@ export function createDocument(compiled: WebAssembly.Module, realm: vm.Context, 
   }
 
   const rust = new WebAssembly.Instance(compiled, {
+    "./bindings_bg.js": pageObjects,
     host: {
       call(fn: number, handle: number, count: number) {
         // An import gets its numbers with a sign.
@@ -310,6 +320,12 @@ export function createDocument(compiled: WebAssembly.Module, realm: vm.Context, 
     }
   }
 
+  // The page objects live in the first instance. That of a later window only has its document.
+  if (!started) {
+    started = true;
+    pageObjects.__wbg_set_wasm(rust);
+    rust.__wbindgen_start();
+  }
   rust.setup();
   let slots: Uint32Array, numbers: Float64Array, units: Uint16Array;
   /**

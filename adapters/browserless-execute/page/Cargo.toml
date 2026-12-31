@@ -1,0 +1,41 @@
+[package]
+name = "dui-page-objects"
+version = "0.1.0"
+edition = "2024"
+license = "Apache-2.0"
+publish = false
+
+[workspace]
+
+[lib]
+crate-type = ["cdylib"]
+
+[features]
+# Ways to fail on purpose, for the checks alone.
+checks = []
+# The document in Rust joins the module. Only a build with `DUI_RUST_DOM=1` asks for it.
+dom = ["dep:dui-dom"]
+
+[dependencies]
+dui-dom = { path = "../../../crates/dui-dom", optional = true }
+js-sys = "=0.3.107"
+wasm-bindgen = { version = "=0.2.130", features = ["enable-interning"] }
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+panic = "abort"
+
+# The module with the document. Its size matters less than its speed.
+[profile.document]
+inherits = "release"
+opt-level = 3
+# `false` still optimises across the units of each crate, as cargo's own release profile does.
+# `"off"` stops that too: the document then runs up to 7.8% more instructions on a real feed page.
+lto = false
+codegen-units = 16
+
+[lints.clippy]
+unwrap_used = "deny"
+wildcard_enum_match_arm = "deny"

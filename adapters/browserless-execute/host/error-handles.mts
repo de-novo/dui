@@ -11,6 +11,7 @@ import {
   tellException,
   tellRejection,
 } from "./error-events.mts";
+import { endRun } from "./memory.mts";
 import { window } from "./sandbox.mjs";
 
 type Extra = { type?: string; src?: string; attribute?: string };
@@ -110,11 +111,18 @@ export function recordUncaughtError(type: string, error: unknown) {
   record(event.ERROR_UNCAUGHT, error, row, false, runtimeFault(row));
 }
 
+// A trap of our own module. An error of the page's `WebAssembly` is one of its realm, not of this one.
+function endAfterTrap(error: unknown) {
+  if (error instanceof WebAssembly.RuntimeError)
+    endRun("host-code-failed", { name: "HostCodeFailed", message: `a trap: ${error.message}` });
+}
+
 export function installHostErrorHandlers(
   routeWorkerRejection: (promise: Promise<unknown>, reason: unknown) => boolean,
   workerRejectionHandled: (promise: Promise<unknown>) => void,
 ) {
   process.on("uncaughtException", (error) => {
+    endAfterTrap(error);
     const type = "uncaughtException";
     const row = serializeError(error, { type });
     if (!runtimeFault(row) && tellException(error)) record(event.ERROR_CAUGHT, error, row);
@@ -122,6 +130,7 @@ export function installHostErrorHandlers(
   });
   process.on("unhandledRejection", (reason, promise) => {
     if (routeWorkerRejection(promise, reason)) return;
+    endAfterTrap(reason);
     const type = "unhandledRejection";
     const row = serializeError(reason, { type });
     if (tellRejection(promise, reason) && !runtimeFault(row))
