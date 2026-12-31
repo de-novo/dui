@@ -147,3 +147,44 @@ mod tests {
         );
     }
 }
+
+#[derive(Debug, PartialEq)]
+pub(super) enum Key {
+    Pass,
+    Trap,
+    Map,
+    Clear,
+    Search,
+}
+pub(super) fn key_action(
+    key: &str,
+    search: bool,
+    editing: bool,
+    composing_comment: bool,
+    inspector: bool,
+) -> Key {
+    match key {
+        "Tab" if inspector => Key::Trap,
+        "Escape" if editing && !composing_comment => Key::Map,
+        _ if editing => Key::Pass,
+        "/" if !search => Key::Search,
+        "Escape" if search => Key::Clear,
+        "Enter" if search => Key::Map,
+        _ => Key::Pass,
+    }
+}
+pub(super) fn submit(key: &str, code: u32, composing: bool) -> bool {
+    key == "Enter" && code != 229 && !composing
+}
+#[cfg(test)]
+#[test]
+fn editing_and_ime_own_their_keys() {
+    assert_eq!(key_action("/", false, true, false, false), Key::Pass);
+    assert_eq!(key_action("Escape", false, true, true, false), Key::Pass);
+    assert_eq!(key_action("Escape", true, false, false, false), Key::Clear);
+    assert_eq!(key_action("Tab", false, false, false, true), Key::Trap);
+    assert_eq!(key_action("/", false, false, false, false), Key::Search);
+    assert!(!submit("Enter", 229, false));
+    assert!(!submit("Enter", 13, true));
+    assert!(submit("Enter", 13, false));
+}

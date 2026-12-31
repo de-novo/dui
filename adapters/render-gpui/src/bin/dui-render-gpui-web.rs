@@ -626,8 +626,8 @@ pub async fn start() {
                         });
                     },
                 );
-                bridge::connect().expect("install touch input");
-                connect(dispatch.into_js_value());
+                connect(dispatch.as_ref().clone());
+                bridge::connect(dispatch).expect("install browser controls");
             }
             Err(error) => {
                 write_state(

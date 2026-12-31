@@ -1,4 +1,6 @@
 //! Browser controls have the lifetime of the single GPUI web window.
+#[path = "bridge/controls.rs"]
+mod controls;
 use super::decisions::{Gesture, Touch};
 use std::{cell::RefCell, rc::Rc};
 use wasm_bindgen::{JsCast, JsValue, UnwrapThrowExt, closure::Closure};
@@ -27,6 +29,9 @@ impl Drop for Binding {
 
 #[derive(Default)]
 struct Browser {
+    dispatch: std::cell::OnceCell<Closure<dyn FnMut(String, String)>>,
+    composition: RefCell<Option<(String, String)>>,
+    comment_composing: std::cell::Cell<bool>,
     listeners: RefCell<Vec<Binding>>,
     gesture: RefCell<Gesture>,
     cancelling: RefCell<Option<Event>>,
@@ -149,7 +154,7 @@ fn coords(init: &JsValue, x: f64, y: f64) -> Result {
     Reflect::set(init, &"clientY".into(), &y.into())?;
     Ok(())
 }
-pub fn connect() -> Result {
+pub fn connect(dispatch: Closure<dyn FnMut(String, String)>) -> Result {
     let owner = Rc::new(Browser::default());
     for kind in [
         "pointerdown",
@@ -159,6 +164,14 @@ pub fn connect() -> Result {
         "lostpointercapture",
     ] {
         owner.listen(&node("canvas"), kind, true, |b, e| b.pointer(e))?;
+    }
+    let _ = owner.dispatch.set(dispatch);
+    owner.controls()?;
+    for (kind, active) in [("compositionstart", true), ("compositionend", false)] {
+        owner.listen(&node("#comment"), kind, false, move |b, _| {
+            b.comment_composing.set(active);
+            Ok(())
+        })?;
     }
     ACTIVE.with(|active| active.replace(Some(owner)));
     Ok(())

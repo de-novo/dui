@@ -21,15 +21,11 @@ export function connect(dispatch) {
   const canvas = document.querySelector("canvas");
   canvas.setAttribute("aria-label", "Screen map");
 
-  let composition;
   let commentComposing = false;
   let selection;
   let state = {};
   let notice = "";
   let noticeTimer;
-  function filter(text) {
-    dispatch("filter", text);
-  }
   function announce(text) {
     notice = text;
     clearTimeout(noticeTimer);
@@ -39,74 +35,10 @@ export function connect(dispatch) {
     }, 6000);
     sync();
   }
-  search.addEventListener("compositionstart", () => {
-    composition = {
-      before: search.value.slice(0, search.selectionStart),
-      after: search.value.slice(search.selectionEnd),
-    };
-  });
-  search.addEventListener("compositionupdate", (event) => {
-    if (composition) filter(composition.before + event.data + composition.after);
-  });
-  search.addEventListener("compositionend", () => {
-    composition = undefined;
-    filter(search.value);
-  });
-  search.addEventListener("input", () => filter(search.value));
-  document.addEventListener("keydown", (event) => {
-    if (event.isComposing || composition || event.ctrlKey || event.metaKey || event.altKey) return;
-    // Keep Tab in the GPUI inspector while the canvas owns keyboard input.
-    // Escape closes the inspector and restores native traversal.
-    if (event.key === "Tab" && state.tab === "inspect" && state.selected != null &&
-        (state.slotDetails?.length || state.lists?.length || state.states?.length || state.overlays?.length) &&
-        (event.target === map || event.target === document.body || event.target.matches?.("canvas"))) {
-      event.preventDefault();
-      return;
-    }
-    // Other native fields keep every key, including "/" and digits.
-    const editing = event.target !== search && event.target.matches?.("input, select");
-    if (editing) {
-      if (event.key !== "Escape" || commentComposing) return;
-      map.focus();
-    } else if (event.key === "/" && event.target !== search) {
-      search.focus();
-      search.select();
-    } else if (event.target === search && ["Escape", "Enter"].includes(event.key)) {
-      if (event.key === "Escape") {
-        search.value = "";
-        filter("");
-      }
-      map.focus();
-    } else {
-      return;
-    }
-    event.preventDefault();
-    event.stopPropagation();
-  }, true);
-  for (const button of [theme, viewport]) {
-    button.onclick = (event) => {
-      dispatch(button.id, "");
-      if (event.detail) map.focus();
-    };
-  }
-
   function showValue() {
     value.value = selection?.[field.value] ?? "";
     value.setAttribute("aria-label", field.value === "text" ? "Selected node text" : "Source location");
   }
-  field.onchange = showValue;
-  value.onfocus = () => value.select();
-  document.querySelector("#copy").onclick = async () => {
-    value.focus();
-    value.select();
-    try {
-      await navigator.clipboard.writeText(value.value);
-      status.textContent = "Copied";
-    } catch {
-      status.textContent = "Text selected. Use the system copy command.";
-    }
-  };
-
   // Live review comments exist only on `dui open`. The manifest marks those runs
   // `writableComments`; static hosts never set it, so they send no API requests.
   let commentsText;
