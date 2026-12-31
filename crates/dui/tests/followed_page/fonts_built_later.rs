@@ -139,7 +139,8 @@ fn each_font_that_is_built_while_the_page_opens_to_stay_open_is_shown() {
     for (name, content) in [("the font", REGULAR), ("the wide font", &wide_font())] {
         viewer.save_bytes(FONT_FILE, content);
         server.tell("built");
-        let is_next = |card: &Card| is_current(card) && card.picture != last.1.picture;
+        // The card says "opening" after a save until the page is open.
+        let is_next = |card: &Card| card.picture != last.1.picture;
         let card = until_held(&viewer, &server, name, is_next);
         let (width, font) = drawn(&viewer, &card);
         let font = font.expect("the picture names the font");
@@ -149,7 +150,8 @@ fn each_font_that_is_built_while_the_page_opens_to_stay_open_is_shown() {
     }
     server.set_gate(None);
     assert_at_rest(&server);
-    assert_eq!(viewer.card(), last.1, "the same picture");
+    let card = viewer.until("the page is open", is_current);
+    assert_eq!(card.picture, last.1.picture, "the same picture");
 }
 
 const FONT_FILE: &str = ".next/dev/static/shop.ttf";
@@ -219,9 +221,16 @@ fn until_held(
         }
         is_wanted
     });
-    wait_until("the page that stays open waits", || {
-        server.arrived() > passed
-    });
+    let started = Instant::now();
+    while server.arrived() <= passed {
+        assert!(
+            started.elapsed() < PATIENCE,
+            "after {what} no page opens to stay open: {:?}; {}",
+            viewer.card(),
+            server.gate_report()
+        );
+        thread::sleep(Duration::from_millis(20));
+    }
     card
 }
 
