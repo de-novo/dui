@@ -249,7 +249,7 @@ pub struct Styled {
 #[derive(Default)]
 pub struct Styles {
     /// Script registrations take precedence over sheet rules and survive sheet changes.
-    pub lengths: BTreeMap<String, Registered>,
+    pub registrations: BTreeMap<String, (super::css::Syntax, Registered)>,
     /// Constructed sheets have a constructor document instead of an owner element.
     pub constructed: BTreeMap<u32, super::rules::Constructed>,
     pub adopted: BTreeMap<u32, Vec<u32>>,
@@ -447,7 +447,7 @@ impl Dom {
             return Ok(Resolved::Text(String::new()));
         };
         if name.starts_with("--") {
-            if !self.styles.lengths.contains_key(&name)
+            if !self.styles.registrations.contains_key(&name)
                 && self
                     .rules()?
                     .registered
@@ -798,8 +798,11 @@ impl Dom {
         }
         let matched = self.matched(own)?;
         let rules = self.rules()?;
-        let script = self.styles.lengths.get(name);
-        let registered = script.or_else(|| rules.registered.get(name)).cloned();
+        let script = self.styles.registrations.get(name);
+        let registered = script
+            .map(|(_, rule)| rule)
+            .or_else(|| rules.registered.get(name))
+            .cloned();
         let registered = registered.unwrap_or(Registered {
             any: true,
             inherits: true,
@@ -830,11 +833,11 @@ impl Dom {
             open.push(name.to_owned());
             let text = self.replaced(own, &found.text, open)?;
             open.pop();
-            if script.is_some() {
+            if let Some((kind, _)) = script {
                 if let Some(value) = text
-                    && let Some(px) = super::css::pixels(&value)?
+                    && let Some(parsed) = kind.parse(&value)?
                 {
-                    return Ok(Some(px));
+                    return Ok(Some(parsed));
                 }
                 break;
             }

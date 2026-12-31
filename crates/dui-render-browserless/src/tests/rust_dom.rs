@@ -1216,3 +1216,24 @@ fn editor_rectangles_keep_signed_dimensions() {
         "10,20,-8,-6,2,14,10,20"
     );
 }
+
+#[test]
+fn navigation_registers_a_unitless_property() {
+    let result = page(r#"
+        const root = document.getElementById("root");
+        const definition = {name: "--progress", inherits: false, initialValue: "0", syntax: "<number>"};
+        CSS.registerProperty(definition);
+        document.body.style.setProperty("--progress", "1");
+        const read = () => getComputedStyle(root).getPropertyValue("--progress");
+        const values = [read()];
+        root.style.setProperty("--progress", ".5");
+        values.push(read());
+        root.style.setProperty("--progress", "1px");
+        values.push(read());
+        try { CSS.registerProperty({...definition, name:"--bad", initialValue:"0px"}); }
+        catch (e) { values.push(e.name); }
+        root.textContent = values.join();
+    "#, json!({})).expect("navigation");
+    let root = &result["tree"]["children"][1]["children"][0];
+    assert_eq!(root["children"][0]["value"], "0,0.5,0,SyntaxError");
+}
