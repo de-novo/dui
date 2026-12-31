@@ -109,7 +109,14 @@ impl UiLang {
 
     /// The words for a card that is too narrow for the notice.
     pub fn short_notice(self, notice: &LiveNotice) -> Option<&'static str> {
-        let title = notice.short_title()?;
+        let title = notice.shortest_title()?;
+        if matches!(notice, LiveNotice::Preview(_)) {
+            return Some(match self {
+                Self::En => title,
+                Self::Ko => "미리보기",
+                Self::ZhCn => "预览",
+            });
+        }
         let incomplete = matches!(notice, LiveNotice::Incomplete(_));
         let no_source = matches!(notice, LiveNotice::NoSource(_));
         Some(match self {
@@ -637,6 +644,7 @@ mod tests {
                 picture: StandIn::Old,
                 reason: Vec::new(),
             },
+            LiveNotice::Preview(Vec::new()),
             LiveNotice::NotShown(Vec::new()),
             LiveNotice::Unbuilt(Vec::new()),
             LiveNotice::NoSource(Vec::new()),
@@ -656,6 +664,14 @@ mod tests {
             );
             assert!(short.is_some());
             assert_eq!(language.short_notice(&LiveNotice::Loading), None);
+            let preview = LiveNotice::Preview(Vec::new());
+            let short = language.short_notice(&preview).expect("words");
+            assert!(
+                language
+                    .live_notice(&preview)
+                    .to_lowercase()
+                    .ends_with(&short.to_lowercase())
+            );
         }
     }
 

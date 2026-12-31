@@ -232,13 +232,16 @@ mod tests {
         let waits = card(CARDS[0].0, &[gap]);
         let saved = || Some(LiveNotice::Unbuilt(vec!["a file was saved".to_owned()]));
         let needs = ["Build it,", "or give a server"].map(str::to_owned);
-        for said in [None, saved()] {
+        // The empty page is no preview of anything, so this comes before "Saved preview".
+        let preview = || Some(LiveNotice::Preview(Vec::new()));
+        for said in [None, saved(), preview()] {
             let notice = LiveNotice::over(said, &waits, false);
             assert_eq!(notice, Some(LiveNotice::NoSource(needs.to_vec())));
         }
         // With a server the page comes, so only the server says what is wrong.
         assert_eq!(LiveNotice::over(None, &waits, true), None);
         assert_eq!(LiveNotice::over(saved(), &waits, true), saved());
+        assert_eq!(LiveNotice::over(preview(), &waits, true), preview());
         let page = card(CARDS[0].0, &[words("start")]);
         assert_eq!(LiveNotice::over(None, &page, false), None);
     }
