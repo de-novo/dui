@@ -60,7 +60,6 @@ pub mod transition;
 pub mod ua;
 pub mod ua_text;
 pub mod value;
-pub mod wrap_shape;
 
 pub use candidate::{intern_candidate_set, temporary_candidate_set_id};
 #[cfg(feature = "sheets")]

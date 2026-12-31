@@ -22,9 +22,8 @@ use super::{
     facts::layout_facts,
     fitting_alternative, flex_shares, flexible_rows,
     float_lines::{float_line_constraints, floats_on_lines, update_float_line_contexts},
-    float_shape,
     inline::{items::TransformStyles, truncation_line::prepare_inline_truncations},
-    intrinsic_limits, lane_grid, leaf_baselines, line_clamp, math, max_items_per_line, multicol,
+    intrinsic_limits, lane_grid, leaf_baselines, line_clamp, max_items_per_line, multicol,
     optical_insets, orthogonal,
     out_of_flow::prepare_inline_out_of_flow,
     output::{BoxNode, BoxTree, LayoutError, LayoutFacts, LayoutInput, Size2},
@@ -210,14 +209,6 @@ async fn layout_pass(
     let whole_root = whole_root.as_ref();
     turn().await;
     let scope = document_scope(model, whole_root, input, root_sizing.outer, measurer);
-    // The parts are already in the model of an independent layout inside this one.
-    let formulas = pass
-        .outermost()
-        .then(|| math::prepare(whole_root, &scope, measurer))
-        .flatten();
-    let whole_root = formulas
-        .as_ref()
-        .map_or(whole_root, |formulas| &formulas.root);
     let broken = pass
         .outermost()
         .then(|| split_inline::split(whole_root, &scope.inherited, scope.env))
@@ -307,9 +298,6 @@ async fn layout_pass(
     turn().await;
     apply_to_boxes(&builder, &mut root_box, pass)?;
     let transforms = transform_styles(&builder, !pass.outermost());
-    if let Some(formulas) = formulas {
-        math::join(&mut root_box, &mut facts, formulas);
-    }
     Ok(Layout {
         tree: BoxTree {
             component: input.component.clone(),
@@ -408,21 +396,10 @@ async fn settle_float_lines(
         return Ok(());
     }
     let mut unconverged_float_lines = Vec::new();
-    let wrap_inputs: BTreeMap<String, float_shape::WrapInput> = builder
-        .records
-        .iter()
-        .filter(|record| record.float.is_some())
-        .filter_map(|record| Some((record.model_id.clone(), record.wrap_shape.clone()?)))
-        .collect();
-    let mut wrap_problems = BTreeMap::new();
     for pass in 0..8 {
         let preliminary = absolute_root_box(builder, root)?;
         let preliminary_facts = layout_facts(builder);
-        let (shapes, problems) = float_shape::resolve_all(&preliminary, &wrap_inputs, &|id| {
-            preliminary_facts.get(id).map(|fact| fact.margin)
-        });
-        wrap_problems = problems;
-        let constraints = float_line_constraints(&preliminary, &preliminary_facts, &shapes);
+        let constraints = float_line_constraints(&preliminary, &preliminary_facts);
         let mut widths = BTreeMap::new();
         floats_on_lines(&preliminary, &preliminary_facts, &mut widths);
         let updated = update_float_line_contexts(builder, &constraints, &widths)?;
@@ -433,14 +410,6 @@ async fn settle_float_lines(
         builder.compute_layout(root, available)?;
         turn().await;
         unconverged_float_lines = if pass == 7 { updated } else { Vec::new() };
-    }
-    for record in &mut builder.records {
-        if let Some(problem) = wrap_problems.get(&record.model_id) {
-            let reason = format!("{problem}; the lines wrap around the margin box");
-            if !record.unresolved.contains(&reason) {
-                record.unresolved.push(reason);
-            }
-        }
     }
     if !unconverged_float_lines.is_empty() {
         for record in &mut builder.records {

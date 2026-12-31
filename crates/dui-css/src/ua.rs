@@ -148,9 +148,7 @@ mod tests {
     fn embedded_user_agent_table_is_versioned_supported_and_attributed() {
         let table = html_user_agent_cascade();
         assert!(!table.model.rules.is_empty());
-        // Expansion decides sibling combinators from the element tree; the MathML sheet has
-        // some for prescripts.
-        assert_eq!(table.model.match_limits, ["general-sibling-combinator"]);
+        assert!(table.model.match_limits.is_empty());
         assert!(table.model.rules.iter().all(|rule| {
             ["ua-r", "ua-svg-r", "ua-math-r"]
                 .iter()

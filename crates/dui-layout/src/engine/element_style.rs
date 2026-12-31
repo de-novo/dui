@@ -1,6 +1,6 @@
 //! The computed style of an element and the display its tag gives it.
 
-use super::{initial_letter, math, ruby, style_values::keyword};
+use super::{initial_letter, ruby, style_values::keyword};
 use crate::style::{ComputedStyle, LayoutEnvironment, compute_style};
 use dui_core::source_model as sm;
 use std::collections::BTreeMap;
@@ -11,7 +11,7 @@ pub(super) fn compute_element_style(
     env: LayoutEnvironment,
 ) -> ComputedStyle {
     let mut style = compute_style(&element.style, parent, env);
-    math::display::settle(&mut style, &element.tag, parent);
+    settle_retired_display(&mut style, &element.tag);
     crate::style::record_element_display(&mut style, default_display(&element.tag));
     initial_letter::float(element, &mut style);
     let block_rtl = style.font_state.block_rtl;
@@ -38,8 +38,23 @@ pub(super) fn compute_element_style(
     }
     super::quarter_turns::turn_drawing(&mut style);
     ruby::take_role(&mut style, &element.tag);
-    math::depth::settle(&mut style, parent);
     style
+}
+
+/// A map saved earlier can hold the two words of `display` that set formulas
+/// (`sm::RETIRED_KEYWORDS`). The text of a formula stands in a line.
+fn settle_retired_display(style: &mut ComputedStyle, tag: &str) {
+    let display = match keyword(&style.values, sm::StyleProperty::Display) {
+        Some("block math") if tag == "math" => "block",
+        Some("math" | "block math") => "inline",
+        _ => return,
+    };
+    style.values.insert(
+        sm::StyleProperty::Display,
+        sm::StyleValue::Keyword {
+            value: display.to_owned(),
+        },
+    );
 }
 
 /// The style of an anonymous box: it takes the inherited properties of the box around it, and
@@ -92,6 +107,7 @@ fn is_inline_tag(tag: &str) -> bool {
             | "kbd"
             | "label"
             | "map"
+            | "math"
             | "mark"
             | "nobr"
             | "output"
@@ -181,8 +197,6 @@ pub fn default_display(tag: &str) -> &'static str {
             "caption" => "table-caption",
             "col" => "table-column",
             "colgroup" => "table-column-group",
-            "math" => "math",
-            _ if math::display::formula_tag(tag) => "block math",
             _ => "block",
         }
     }
