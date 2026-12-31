@@ -798,7 +798,7 @@ impl Viewer {
     }
 
     /// The card, as soon as it is what `wanted` describes.
-    pub fn until(&self, what: &str, wanted: impl Fn(&Card) -> bool) -> Card {
+    pub fn until(&self, what: &str, mut wanted: impl FnMut(&Card) -> bool) -> Card {
         let started = Instant::now();
         loop {
             let card = self.card();

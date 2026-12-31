@@ -7,6 +7,7 @@ use super::{
         action_replay,
         backend_requests::{MOCKED_ANSWERS, REQUEST_STATES, offered_states},
         evidence_values::record_evidence,
+        loaded_fonts::{drawn_fonts, has_other_fonts},
         page_errors::{has_failed, page_error_first, threw},
         probe::{converted_output, execute_probe_detailed, execution_job},
         probe_context::{ProbeContext, ProbeFailure},
@@ -275,7 +276,17 @@ impl<'a> ServedDocument<'a> {
                         if replaying {
                             observation = replay_observation(&result.output);
                         }
+                        // Nobody tells the page of a font that came before it listened.
                         let is_drawn = drawn.as_ref() == Some(&document_text(&result.output))
+                            && (self.request.options.keeps_fonts
+                                || !has_other_fonts(
+                                    self.model,
+                                    &result.output,
+                                    &active.app_root,
+                                    &active.base_url,
+                                    active.known_stylesheets.as_deref(),
+                                    &self.known().fonts,
+                                ))
                             && action_replay::matches_opening(
                                 &active.state,
                                 shown_replay.as_ref(),
@@ -503,7 +514,8 @@ impl<'a> ServedDocument<'a> {
             let early = early.as_mut().map(|early| early as TakeEarly<'_>);
             let expanded = bridge.settle(&mut run, self.recovered, early);
             layout = bridge.take_layout();
-            let (known, steps) = bridge.into_known();
+            let (mut known, steps) = bridge.into_known();
+            known.fonts = drawn_fonts(&run.model);
             *self.known() = known;
             times["steps"] = json!(steps);
             expanded
