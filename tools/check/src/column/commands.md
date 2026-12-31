@@ -9,7 +9,7 @@ cargo build --locked --manifest-path adapters/render-gpui/tools/draw-models/Carg
 cargo run --locked --release -q -p dui-check --example gpui-pictures -- cells
 
 # Compare one cell.
-cargo run --locked --release -q -p dui-check --example gpui-pictures -- cells --cell style.wrapShape=clipShape
+cargo run --locked --release -q -p dui-check --example gpui-pictures -- cells --cell style.clipShape=clipShape:circle
 
 # Record what a platform host's pictures prove of the values Chrome cannot draw
 # (a whole run in the host's own look; see gpui-pictures platform for each host).

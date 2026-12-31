@@ -75,7 +75,7 @@ fn left_to_layout(
 ) -> bool {
     is_inherited_property(property)
         && proven_parent_style_value(parent_style, property, viewport, color_scheme)
-            .is_some_and(|value| computed_by_layout(property, &value))
+            .is_some_and(|value| computed_by_layout(&value))
 }
 
 fn is_word(value: &sm::StyleValue, word: &str) -> bool {
