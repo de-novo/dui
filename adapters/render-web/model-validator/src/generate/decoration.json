@@ -1,0 +1,8 @@
+{
+  "rows": {
+    "decorationArea": {"sample":{"kind":"clipShape","clips":[{"shape":{"xywh":{"x":{"value":20,"unit":"px"},"y":{"value":10,"unit":"px"},"width":{"value":50,"unit":"px"},"height":{"value":30,"unit":"px"}}}}]},"contrast":{"kind":"keyword","value":"none"},"scene":"decorationArea"}
+  },
+  "scenes": {
+    "decorationArea": [{"tag":"div","style":{"boxSizing":{"kind":"keyword","value":"border-box"},"width":{"kind":"length","value":100,"unit":"px"},"height":{"kind":"length","value":60,"unit":"px"},"background":{"kind":"color","value":"#d0d8f0"},"borderWidth":{"kind":"length","value":4,"unit":"px"},"borderStyle":{"kind":"keyword","value":"solid"},"borderColor":{"kind":"color","value":"#2060d0"},"borderRadius":{"kind":"length","value":8,"unit":"px"}},"text":"Ag","target":true}]
+  }
+}

@@ -38,9 +38,22 @@ static EDGES: LazyLock<Value> =
 mod strokes;
 static STROKES: LazyLock<Value> =
     LazyLock::new(|| serde_json::from_str(include_str!("strokes.json")).expect("strokes inputs"));
+#[path = "decoration.rs"]
+mod decoration;
+static DECORATION: LazyLock<Value> = LazyLock::new(|| {
+    serde_json::from_str(include_str!("decoration.json")).expect("decoration inputs")
+});
 fn table(p: &str) -> Option<&'static Value> {
     [
-        &*STROKES, &*BOXES, &*MOTION, &*DEPTH, &*VECTOR, &*EDGES, &*ANCHOR, &*TEXT,
+        &*STROKES,
+        &*DECORATION,
+        &*BOXES,
+        &*MOTION,
+        &*DEPTH,
+        &*VECTOR,
+        &*EDGES,
+        &*ANCHOR,
+        &*TEXT,
     ]
     .into_iter()
     .find(|table| table["rows"].get(p).is_some())
@@ -266,6 +279,10 @@ impl Scene<'_> {
         for (p, v) in pairs {
             if text_scene {
                 typography::write(p, v, &values, has_text, &mut declarations)?;
+            } else if p == "decorationArea" {
+                if values[p]["kind"] == "clipShape" {
+                    declarations.push("position: relative; z-index: 0; background: none; border-color: transparent".into());
+                }
             } else if STROKES["rows"].get(p).is_some() {
                 if node["tag"] == "path" {
                     strokes::write(p, &values, &mut declarations)?;
@@ -308,6 +325,9 @@ impl Scene<'_> {
             } else {
                 html.push_str(&self.html(child, &values, baseline)?);
             }
+        }
+        if values["decorationArea"]["kind"] == "clipShape" {
+            html.push_str(&decoration::layer(&values)?);
         }
         html.push_str(&format!("</{tag}>"));
         Ok(html)
@@ -470,6 +490,11 @@ fn depth_css(p: &str, v: &Value, all: &Value) -> Result<String> {
 #[test]
 fn strokes_cells_match_saved_models_and_specs() -> Result<()> {
     check_table(|p| STROKES["rows"].get(p).is_some(), draw)
+}
+
+#[test]
+fn decoration_cells_match_saved_models_and_specs() -> Result<()> {
+    check_table(|p| DECORATION["rows"].get(p).is_some(), draw)
 }
 
 #[test]
