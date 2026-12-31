@@ -1,7 +1,6 @@
 use super::{html, pictures, run};
 use dui_ports::BrowserlessExecutionJob;
 use serde_json::{Value, json};
-use std::process::Command;
 
 const MADE_UP: &str = "the address comes from a mocked answer, so no file is expected for it";
 const NO_FILE: &str = "no file in the served build answers this path";
@@ -103,36 +102,4 @@ fn only_addresses_derived_from_mocked_answer_stay_pending() {
     );
     let failed: Vec<_> = pictures(&report, "failed").map(|e| &e["url"]).collect();
     assert_eq!(failed, [&json!("https://dui.local/faces/70.png")]);
-}
-
-#[test]
-fn address_values_match_only_whole_parts() {
-    let cases = json!([
-        ["/faces/7.png", "7"],
-        ["/faces/70-7.png", "7"],
-        ["/faces/70.png", "7"],
-        ["/faces/one.png", "/faces/one.png"],
-        ["/undefined", "fin"]
-    ]);
-    let result = Command::new("node")
-        .args([
-            "--input-type=module",
-            "--eval",
-            r#"
-        import { namesValue } from "../../adapters/browserless-execute/images/address-values.mts";
-        console.log(JSON.stringify(JSON.parse(process.argv[1]).map(pair => namesValue(...pair))));
-    "#,
-        ])
-        .arg(cases.to_string())
-        .output()
-        .expect("run address matcher");
-    assert!(
-        result.status.success(),
-        "{}",
-        String::from_utf8_lossy(&result.stderr)
-    );
-    assert_eq!(
-        serde_json::from_slice::<[bool; 5]>(&result.stdout).expect("matches"),
-        [true, true, false, true, false]
-    );
 }

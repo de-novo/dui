@@ -9,8 +9,8 @@ use super::{
     served::{self, Server},
     stored::{content_type, parse_data_url, read_artifact},
 };
-use crate::{Output, call, fixed, get, object};
-use js_sys::{Array, JsString, Object, Uint8Array, WeakMap};
+use crate::{Output, call, fixed, get, object, text::text};
+use js_sys::{Array, JsString, Object, RegExp, Uint8Array, WeakMap};
 use std::{
     cell::RefCell,
     collections::{BTreeMap, BTreeSet},
@@ -21,6 +21,12 @@ use wasm_bindgen::prelude::*;
 extern "C" {
     #[wasm_bindgen(js_name = imageResponseDecision, catch)]
     fn decide(remote: &JsValue, url: &JsString, asked: &Object) -> Result<JsValue, JsValue>;
+}
+
+#[wasm_bindgen]
+extern "C" {
+    #[wasm_bindgen(js_namespace = Buffer, js_name = from)]
+    fn from_base64(digits: &JsString, encoding: &str) -> Uint8Array;
 }
 
 thread_local! {
@@ -156,6 +162,41 @@ fn read(bytes: Uint8Array, content_type: JsValue) -> Output<Object> {
     object(&[("bytes", bytes.into()), ("contentType", content_type)])
 }
 
+/// The bytes that a `data:` address holds and their type. The host decodes base64, because the
+/// general reader copies an address of megabytes several times.
+fn written_bytes(url: &JsString) -> Output<Option<(Uint8Array, JsString)>> {
+    let general = |url: &JsString| {
+        let data = parse_data_url(url)?;
+        if data.is_falsy() {
+            return Ok::<_, JsValue>(None);
+        }
+        let content_type = text(&get(&data, "mimeType")?)?;
+        Ok(Some((get(&data, "body")?.unchecked_into(), content_type)))
+    };
+    let Ok(comma) = u32::try_from(url.index_of(",", 0)) else {
+        return Ok(None);
+    };
+    let head = url.slice(0, comma + 1);
+    let end = u32::try_from(url.index_of("#", 0)).unwrap_or(url.length());
+    let body = url.slice(comma + 1, end);
+    let is_base64 = String::from(&head)
+        .trim_end_matches([',', ' '])
+        .to_ascii_lowercase()
+        .ends_with("base64");
+    if !is_base64 || body.includes("%", 0) {
+        return general(url);
+    }
+    let Some((_, content_type)) = general(&head)? else {
+        return Ok(None);
+    };
+    let body = body.replace_by_pattern(&RegExp::new("[\\t\\n\\f\\r ]+", "g"), "");
+    let digits = body.replace_by_pattern(&RegExp::new("={1,2}$", ""), "");
+    let padded = digits.length() == body.length() || body.length() % 4 == 0;
+    let valid =
+        padded && digits.length() % 4 != 1 && digits.search(&RegExp::new("[^A-Za-z0-9+/]", "")) < 0;
+    Ok(valid.then(|| (from_base64(&digits, "base64"), content_type)))
+}
+
 /// Finds what stands at `url` and records it: `bytes` with their `contentType`, `loaded` without
 /// bytes, `failed`, or `waits`.
 pub fn find(element: &Object, kind: &JsValue, url: &JsString) -> Output<Object> {
@@ -182,13 +223,11 @@ pub fn find(element: &Object, kind: &JsValue, url: &JsString) -> Output<Object> 
     if scheme == "data:" {
         // The record gets the start of the address, never the picture itself.
         let start = url.slice(0, 128).into();
-        let data = parse_data_url(url)?;
-        if data.is_falsy() {
+        let Some((bytes, content_type)) = written_bytes(url)? else {
             return picture.fails(&start, "data-url", fixed("invalid data URL"), &[]);
-        }
+        };
         picture.note(false, &start, "data-url", &[])?;
-        let content_type = crate::text::text(&get(&data, "mimeType")?)?;
-        return read(get(&data, "body")?.unchecked_into(), content_type.into());
+        return read(bytes, content_type.into());
     }
     let file = served::file(url, false, &fixed("image"), Server::Known)?;
     if file.is_truthy() {

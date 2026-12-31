@@ -518,6 +518,11 @@ function __wbg_get_imports() {
             const ret = fetchServed(arg0, arg1);
             return ret;
         }, arguments); },
+        __wbg_from_4ae8e22e743f49e1: function(arg0, arg1, arg2) {
+            var v0 = getCachedStringFromWasm0(arg1, arg2);
+            const ret = Buffer.from(arg0, v0);
+            return ret;
+        },
         __wbg_from_eac91875c8a5ffa4: function(arg0) {
             const ret = Array.from(arg0);
             return ret;
@@ -594,6 +599,11 @@ function __wbg_get_imports() {
         __wbg_includes_0a1f1c2c693261b6: function(arg0, arg1, arg2, arg3) {
             var v0 = getCachedStringFromWasm0(arg1, arg2);
             const ret = arg0.includes(v0, arg3);
+            return ret;
+        },
+        __wbg_indexOf_f23b7abee0a86624: function(arg0, arg1, arg2, arg3) {
+            var v0 = getCachedStringFromWasm0(arg1, arg2);
+            const ret = arg0.indexOf(v0, arg3);
             return ret;
         },
         __wbg_insideRoot_b96a066d6fe1a6c4: function() { return handleError(function (arg0) {
@@ -725,6 +735,12 @@ function __wbg_get_imports() {
             const ret = new Headers(arg0);
             return ret;
         }, arguments); },
+        __wbg_new_7da53f115fb66156: function(arg0, arg1, arg2, arg3) {
+            var v0 = getCachedStringFromWasm0(arg0, arg1);
+            var v1 = getCachedStringFromWasm0(arg2, arg3);
+            const ret = new RegExp(v0, v1);
+            return ret;
+        },
         __wbg_new_851f287e78cd660a: function(arg0, arg1) {
             const ret = new Proxy(arg0, arg1);
             return ret;
@@ -882,6 +898,11 @@ function __wbg_get_imports() {
             const ret = remoteStylesheetDecision(arg0, arg1);
             return ret;
         }, arguments); },
+        __wbg_replace_f86ae6313e989f97: function(arg0, arg1, arg2, arg3) {
+            var v0 = getCachedStringFromWasm0(arg2, arg3);
+            const ret = arg0.replace(arg1, v0);
+            return ret;
+        },
         __wbg_resolve_dbf78ab4942478b0: function(arg0) {
             const ret = Promise.resolve(arg0);
             return ret;
@@ -896,6 +917,10 @@ function __wbg_get_imports() {
         }, arguments); },
         __wbg_searchParams_9c1bd5ea77229f94: function(arg0) {
             const ret = arg0.searchParams;
+            return ret;
+        },
+        __wbg_search_8ee1049d049e449d: function(arg0, arg1) {
+            const ret = arg0.search(arg1);
             return ret;
         },
         __wbg_search_faf913ffc8505781: function(arg0) {

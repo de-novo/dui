@@ -759,6 +759,22 @@ fn every_picture_gets_the_same_answer() {
         ("/failed.svg", "error"),
         ("data:text/plain,text", "error"),
         (
+            "data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==",
+            "load",
+        ),
+        (
+            "data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEK\\nAAEALAAAAAABAAEAAAICTAEAOw",
+            "load",
+        ),
+        (
+            "data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw=",
+            "error",
+        ),
+        (
+            "data:image/gif;base64,R0lG*ODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==",
+            "error",
+        ),
+        (
             "DATA:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22/>",
             "load",
         ),

@@ -123,6 +123,8 @@ mod tests {
             ("/a/김철수씨.png", "김철수", false),
             ("/avatars/a.png", "/avatars/a.png", true),
             ("/a.png", "", false),
+            ("/faces/70-7.png", "7", true),
+            ("/undefined", "fin", false),
         ] {
             assert_eq!(stands_in(address, value), expected, "{address} {value}");
         }
