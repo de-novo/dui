@@ -22,10 +22,10 @@ The DOM renderer leaves to Chrome what Chrome draws itself, so that it stays the
 
 The verdicts of `rules/render/web.json` come from another check. `gpui-pictures cells` compares what dui itself draws for a cell with the same reference page in Chrome, at both sizes. Up to 8 pixels may differ by more than 24 in a colour channel. The value has to show: without it, both the reference and what dui draws must differ from the reference by more than that. dui must not report a value that it does not draw. The check also draws six deliberately wrong pictures and fails when it does not see one of them. [`picture-check.json`](../../adapters/render-web/model-validator/picture-check.json) lists the cells that do not pass:
 
-- `failing`: 196 cells are not supported (`picture-check-failed`), each group with its reason and its issue. The check fails when one of them passes.
+- `failing`: 135 cells are not supported (`picture-check-failed`), each group with its reason and its issue. The check fails when one of them passes.
 - `cannotShow`: two cells, `role.list` and `role.routeOutlet`, change no pixel by definition. They are supported, and their row says why. Each names a test, and the check fails when the test is gone or when the cell does change a picture.
 
-This leaves 5,589 supported cells of 8,776. The check of the DOM renderer runs beside the new one until that renderer is removed ([#2903](https://github.com/de-novo/dui/issues/2903)). It writes no verdict.
+This leaves 5,580 supported cells of 8,700. The check of the DOM renderer runs beside the new one until that renderer is removed ([#2903](https://github.com/de-novo/dui/issues/2903)). It writes no verdict.
 
 A PNG file by itself is not proof. The command of `gpui-pictures cells` is the proof entry point and is recorded per cell in `rules/render/web.json`.
 

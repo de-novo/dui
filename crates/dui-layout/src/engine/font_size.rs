@@ -21,8 +21,6 @@ pub(super) struct ParentFont {
     pub absolute: bool,
     pub keyword: Option<usize>,
     pub monospace: bool,
-    /// The factor of `math` ([`super::math::depth::font_scale`]).
-    pub math_scale: f64,
 }
 
 /// An element's computed font size.
@@ -76,9 +74,8 @@ pub(super) fn keyword(value: &str, parent: ParentFont, monospace: bool) -> Optio
     let factor = match lower.as_str() {
         "larger" => RELATIVE_FACTOR,
         "smaller" => 1.0 / RELATIVE_FACTOR,
-        // CSS Fonts 4 §2.5: `math` scales by the math-depth change from the parent.
-        "math" if parent.math_scale == 1.0 => return Some(inherited_size(parent, monospace)),
-        "math" => parent.math_scale,
+        // Retired (`sm::RETIRED_KEYWORDS`): a formula has the size of the text around it.
+        "math" => return Some(inherited_size(parent, monospace)),
         _ => return None,
     };
     Some(relative(parent.specified * factor, parent, monospace))
@@ -218,7 +215,7 @@ pub(super) fn resolve_font_size(
     style: &mut ComputedStyle,
     inherited: &ComputedStyle,
     parent_env: LayoutEnvironment,
-    (parent_specified, math_scale): (f64, f64),
+    parent_specified: f64,
 ) {
     let document_parent = !inherited.values.contains_key(&sm::StyleProperty::FontSize);
     // The document root's font size is `medium` unless the document proves otherwise:
@@ -239,7 +236,6 @@ pub(super) fn resolve_font_size(
             inherited.font_state.keyword
         },
         monospace: only_monospace(inherited),
-        math_scale,
     };
     let monospace = only_monospace(style);
     let size = if !style.font_state.declared {
@@ -544,7 +540,6 @@ mod tests {
             absolute,
             keyword,
             monospace,
-            math_scale: 1.0,
         }
     }
 
