@@ -690,6 +690,8 @@ JSON Schema 检查形状、枚举、模式和必填字段。Rust 读取器（`So
 
 ## 10. 绘制模型
 
+设置 `DUI_GRADLE` 和 `JAVA_HOME`（JDK 21）后，运行 `cargo run --locked -p dui-native-map --example compose-drawing` 比较四张 Compose 位图。加上 `-- --write` 可记录结果，使用 `-- --stored` 可离线输出转换后的调用和已保存的差异像素数。
+
 渲染器读取 `dui-core` 中的 `SourceModel`。`dui-core` 没有 I/O，并且可以构建为 `wasm32-unknown-unknown`，因此桌面查看器和网页画布共用同一个读取器。所有属性都映射到 flexbox 引擎。参考目标 [GPUI](roadmap.md#default-pipeline) 的映射如下。以这种方式绘制的卡片标注为近似。
 
 [Rust 读取器](../../crates/dui-native-map/examples/platforms/swift/mod.rs) 对每棵已记录的 Swift 树逐一与 Mac 验证所用的 JavaScript 读取器比较结果。运行 `npm run build:native-map` 后执行 `cargo test --locked -p dui-native-map --example native-map-tools recorded_calls_match_with_and_without_app_state`，检查着色器和 Core Image 的程序、参数、位置和未确定项。只有通过编译器刷新语法树时才需要 Xcode。
