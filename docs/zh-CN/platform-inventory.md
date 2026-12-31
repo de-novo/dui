@@ -16,6 +16,8 @@
 
 在仓库根目录运行 `cargo run --locked -p dui-check --example motion-host -- samples compose flutter`，将两个框架的动画测量值写入 [samples.json](../../fixtures/native-motion/samples.json)。为 Compose 设置 `DUI_GRADLE` 和 `JAVA_HOME`，为 Flutter 设置 `DUI_FLUTTER`。仅指定其中一个框架时，另一个框架的原有测量值会保留。
 
+设置 `JAVA_HOME`（JDK 21）和 `DUI_GRADLE` 后，运行 `cargo run --locked -p dui-native-map --example android-looks -- shapes --write` 重新记录 Compose 的 `material-shapes.v1.json` 和 `compose-polygons.json`。省略 `--write` 则只比较，不写入文件。
+
 Node 平台工具使用 `dui-native-map` 的 WebAssembly 构建。只需安装一次 Rust 目标。首次使用前及每次修改转换器后，请在仓库根目录运行 `npm run build:native-map`。
 
 ```sh
