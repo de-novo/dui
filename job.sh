@@ -1,6 +1,5 @@
-# The whole page test program 5 times, as the checks run it.
-set +e; set -uo pipefail
-export CARGO_PROFILE_DEV_DEBUG=0 CARGO_PROFILE_TEST_DEBUG=0; npm ci --no-audit --no-fund > $OUT/npm.log 2>&1; bad=0
-cargo test --locked -p dui --test followed_page --no-run > $OUT/build.log 2>&1 || { tail -30 $OUT/build.log; exit 5; }
-for i in $(seq 5); do timeout 1500 cargo test --locked -p dui --test followed_page > $OUT/whole.$i.log 2>&1; r=$?; echo "whole $i: exit $r $(grep 'test result' $OUT/whole.$i.log)"; [ $r = 0 ] || { bad=$((bad+1)); grep -E "^test .*FAILED$" $OUT/whole.$i.log; grep -A4 panicked $OUT/whole.$i.log | cut -c1-500; }; done
-echo "failed: $bad of 5"; [ $bad = 0 ]
+set +e -o pipefail
+cargo test --locked -p dui --bin dui -- viewer::live::screens 2>&1 | grep -E "^test .*FAILED|panicked|test result|^error" -A5 | cut -c1-300 | tee $OUT/unit.txt
+for i in 1 2 3 4 5; do cargo test --locked -p dui --test followed_page -- request_ids:: 2>&1 | grep -E "^test .*FAILED|panicked|test result|^error" -A4 | cut -c1-300 | tee -a $OUT/pages.txt; done
+echo "pages: ok $(grep -c 'test result: ok' $OUT/pages.txt), failed $(grep -c 'test result: FAILED' $OUT/pages.txt)"
+grep -q "test result: ok" $OUT/unit.txt && ! grep -q "FAILED\|^error" $OUT/pages.txt
