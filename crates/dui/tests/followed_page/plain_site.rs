@@ -189,8 +189,10 @@ box.textContent = 'Measured width ' + box.getBoundingClientRect().width;
     let first = loop {
         assert!(started.elapsed() < PATIENCE, "{}", server.gate_report());
         thread::sleep(Duration::from_millis(5));
-        if server.has_one_waiting() {
-            let card = viewer.card();
+        // Nothing is opened until somebody looks at the card.
+        let is_waiting = server.has_one_waiting();
+        let card = viewer.card();
+        if is_waiting {
             if is_current(&card) {
                 break card;
             }
