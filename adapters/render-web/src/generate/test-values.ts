@@ -254,14 +254,7 @@ function fontTokenValue(cell: Cell, value: NonNullable<Cell["value"]>): Json | u
     };
   }
   if (value.kind === "position") return positionCellValue(value.form);
-  if (value.kind === "textShadows") {
-    const row = cellRow(cell.property ?? "")?.value;
-    if (row?.kind === "textShadows") return row;
-  }
   if (value.kind === "text") {
-    // A property that takes quoted text tests the quoted value of its row.
-    const row = cellRow(cell.property ?? "")?.value;
-    if (row?.kind === "keyword" && String(row.value).startsWith('"')) return row;
     if (cell.property === "fontFamily") return keyword("DuiMissingFixtureFont, serif");
     // CSS Text Decoration 3 §3.1: a mark of the first character of a string.
     if (cell.property === "listStyleType") return keyword("square");

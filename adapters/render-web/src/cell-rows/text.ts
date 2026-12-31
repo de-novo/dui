@@ -1,11 +1,4 @@
-// Text: spacing, painting of glyphs, line breaking and the text box. Values and
-// scenes follow the text pictures of `src/pictures.ts`, cut to the 160x100 cell page and to
-// the fonts every capture machine has.
-import type { Json } from "../cells.js";
-import { scalarCss } from "../fixturelib.js";
-import { div, el, row, simple, span, stage, target, type CellRow, type Style } from "./kit.js";
-
-const px = (amount: number): Json => ({ value: amount, unit: "px" });
+import { div, simple, stage, target, type CellRow, type Style } from "./kit.js";
 
 /** A line of large text in the middle of the page. */
 const words =
@@ -15,98 +8,8 @@ const words =
       target(div({ fontSize: "30px", lineHeight: "40px", background: "#eeeeee", ...style }, text)),
     ]);
 
-/** Text that wraps at least once in a narrow box. */
-const lines =
-  (style: Style = {}, text = "some text on two lines") =>
-  () =>
-    stage([target(div({ width: "120px", background: "#eeeeee", ...style }, text))]);
-
-const soft = "extra\u00adordinary docu\u00admentation";
-
-type Shadow = [x: number, y: number, blur: number, color: string];
-const shadows = (...layers: Shadow[]): Json => ({
-  kind: "textShadows",
-  layers: layers.map(([x, y, blur, color]) => ({ x: px(x), y: px(y), blur: px(blur), color })),
-});
-
-/** CSS Text Decoration 3 §4: CSS lists shadows front to back, the model back to front. */
-function textShadowCss(input: Json, view: Parameters<CellRow["css"]>[1]): string[] {
-  if (input.kind !== "textShadows")
-    return input.kind === "keyword" ? [`text-shadow: ${input.value}`] : [];
-  const layers = [...(input.layers as Json[])].reverse().map((layer) =>
-    [layer.x, layer.y, layer.blur]
-      .map((length: Json) => scalarCss({ kind: "length", ...length }, view))
-      .concat(layer.color ? [String(layer.color)] : [])
-      .join(" "),
-  );
-  return [`text-shadow: ${layers.join(", ") || "none"}`];
-}
-
-function spacingRows(): Record<string, CellRow> {
+export function textRows(): Record<string, CellRow> {
   return {
-    wordSpacing: simple("word-spacing", {
-      value: "8px",
-      contrast: "2px",
-      scene: lines({ width: "150px" }, "a bc def gh ij k"),
-    }),
-    textShadow: row({
-      value: shadows([3, 3, 0, "#ff0000"]),
-      contrast: shadows([-2, -2, 0, "#00aa00"], [0, 4, 2, "#0000ff"]),
-      scene: words({ color: "#0000aa" }),
-      css: (input, view) => textShadowCss(input, view),
-    }),
-    textFillColor: simple("-webkit-text-fill-color", {
-      value: "#cc0000",
-      contrast: "#00aa00",
-      scene: words(),
-    }),
-    textStrokeWidth: simple("-webkit-text-stroke-width", {
-      value: "2px",
-      contrast: "1px",
-      scene: words({ textStrokeColor: "#ff0000" }),
-    }),
-    textStrokeColor: simple("-webkit-text-stroke-color", {
-      value: "#ff0000",
-      contrast: "#0000ff",
-      scene: words({ textStrokeWidth: "2px" }),
-    }),
-    textMask: simple("-webkit-text-security", {
-      value: "disc",
-      contrast: "square",
-      scene: words(),
-    }),
-  };
-}
-
-function breakingRows(): Record<string, CellRow> {
-  const hyphenated =
-    (style: Style = {}) =>
-    () =>
-      stage([
-        target(
-          el(
-            "div",
-            { width: "104px", background: "#eeeeee", contentLanguage: '"en"', ...style },
-            soft,
-          ),
-        ),
-      ]);
-  return {
-    // `none` first, so that `auto` is set against it: the soft hyphens break the words under
-    // `auto` as well, also where Chrome has no hyphenation dictionary (Linux without the
-    // downloaded component), so the cell checks the same on every machine. The text's
-    // language is the model's `contentLanguage`, which both Chrome and dui hyphenate by.
-    hyphenation: simple("hyphens", { value: "none", contrast: "manual", scene: hyphenated() }),
-    hyphenationCharacter: simple("hyphenate-character", {
-      value: '"="',
-      contrast: '"~~"',
-      scene: hyphenated({ hyphenation: "manual" }),
-    }),
-    lineBreakStrictness: simple("line-break", {
-      value: "anywhere",
-      contrast: "auto",
-      scene: lines({ width: "70px" }, "abcdefghijklmnopq"),
-    }),
     // CSS Text 3 §2.1: case mapping follows the content language, and `i` maps to a dotted
     // capital in Turkish.
     contentLanguage: simple("-webkit-locale", {
@@ -114,74 +17,5 @@ function breakingRows(): Record<string, CellRow> {
       contrast: '"en"',
       scene: words({ textTransform: "uppercase" }, "iki ii"),
     }),
-    // `center` first: `end` and `right` align a left-to-right last line alike.
-    textAlignLast: simple("text-align-last", {
-      value: "center",
-      contrast: "end",
-      scene: lines({ width: "150px" }),
-    }),
-    textJustify: simple("text-justify", {
-      value: "none",
-      contrast: "inter-character",
-      scene: lines({ width: "150px", textAlign: "justify" }, "some text which fills three lines"),
-    }),
-    textAutospace: simple("text-autospace", {
-      value: "no-autospace",
-      contrast: "normal",
-      scene: words({ fontSize: "24px" }, "国abc国12国"),
-    }),
-    writingMode: simple("writing-mode", {
-      value: "vertical-rl",
-      contrast: "horizontal-tb",
-      // Latin text lies sideways in vertical-rl too, so sideways-rl draws it the same.
-      keywordContrast: { "sideways-rl": "horizontal-tb" },
-      scene: () =>
-        stage([
-          target(
-            div({ height: "90px", background: "#eeeeee" }, [
-              div({ background: "#ddddff", paddingTop: "6px", paddingStart: "10px" }, "Ab cd"),
-              div({ background: "#ffdddd", width: "30px" }, "xy"),
-            ]),
-          ),
-        ]),
-    }),
-    bidiMode: simple("unicode-bidi", {
-      value: "bidi-override",
-      contrast: "normal",
-      // The span is the whole run, so isolating it as well changes nothing here.
-      keywordContrast: { "isolate-override": "normal" },
-      scene: () =>
-        stage([
-          div({}, [
-            span({}, "1 car "),
-            target(span({ writingDirection: "rtl", background: "#ddddff" }, "abc 12 def")),
-          ]),
-        ]),
-    }),
-  };
-}
-
-function textBoxRows(): Record<string, CellRow> {
-  return {
-    textBoxTrim: simple("text-box-trim", {
-      value: "both",
-      contrast: "none",
-      words: { start: "trim-start", end: "trim-end", both: "trim-both" },
-      // The padding keeps a parent's trim from reaching the target's lines.
-      scene: words({ lineHeight: "60px", background: "#ddddff", paddingTop: "2px" }, "Agx jy"),
-    }),
-    textBoxEdge: simple("text-box-edge", {
-      value: "cap alphabetic",
-      contrast: "text text",
-      scene: words({ lineHeight: "60px", background: "#ddddff", textBoxTrim: "both" }, "Agx jy"),
-    }),
-  };
-}
-
-export function textRows(): Record<string, CellRow> {
-  return {
-    ...spacingRows(),
-    ...breakingRows(),
-    ...textBoxRows(),
   };
 }

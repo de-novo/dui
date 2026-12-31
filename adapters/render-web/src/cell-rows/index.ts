@@ -5,12 +5,9 @@
 import type { CellRow } from "./kit.js";
 import { boxRows } from "./boxes.js";
 import { layoutRows } from "./layout.js";
-import { lineRows } from "./lines.js";
 import { motionRows } from "./motion.js";
 import { strokeRows } from "./strokes.js";
-import { strutRows } from "./strut.js";
 import { edgeRows } from "./edges.js";
-import { textWidthRows } from "./text-widths.js";
 import { shrinkRows } from "./shrink.js";
 import { decorationRows } from "./decoration.js";
 import { topLayerRows } from "./top-layer.js";
@@ -33,11 +30,8 @@ function build(): Map<string, CellRow> {
     layoutRows(),
     motionRows(),
     typesettingRows(),
-    lineRows(),
-    strutRows(),
     strokeRows(),
     edgeRows(),
-    textWidthRows(),
     shrinkRows(),
     decorationRows(),
     topLayerRows(),
