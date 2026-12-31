@@ -6,7 +6,7 @@ use super::{
 };
 use sha2::{Digest, Sha256};
 use std::{
-    collections::BTreeMap,
+    collections::{BTreeMap, BTreeSet},
     fs,
     path::{Path, PathBuf},
 };
@@ -28,6 +28,31 @@ pub(crate) struct Inventory<'a> {
     by_path: BTreeMap<PathBuf, usize>,
     /// `None` when several stylesheets have the digest.
     by_digest: BTreeMap<String, Option<usize>>,
+}
+
+/// The stylesheets in the build directories that have exactly the bytes of one of `digests`, by
+/// digest. The files of an earlier build stay beside the ones in use; the content tells them apart.
+pub fn stylesheets_with_digests(
+    project: &Path,
+    digests: &BTreeSet<String>,
+) -> BTreeMap<String, PathBuf> {
+    let mut found = BTreeMap::new();
+    let roots = BUILD_DIRECTORIES.iter().map(|name| project.join(name));
+    for file in roots.flat_map(|root| css_files(&root)) {
+        if found.len() == digests.len() {
+            break;
+        }
+        let Ok(bytes) = fs::read(&file) else {
+            continue;
+        };
+        let digest = format!("{:x}", Sha256::digest(&bytes));
+        if digests.contains(&digest)
+            && let Ok(path) = file.strip_prefix(project)
+        {
+            found.entry(digest).or_insert_with(|| path.to_path_buf());
+        }
+    }
+    found
 }
 
 impl<'a> Inventory<'a> {
