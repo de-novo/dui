@@ -38,6 +38,7 @@
 - 如果页面在 `</head>` 与 `<body>` 之间有 `<style>`、`<script>`、`<link>` 或 `<meta>`，现在会像浏览器一样读取：该元素属于 head。以前 `dui expand` 会以 "cannot parse HTML document completely" 停止，静态地图在此类页面中也找不到样式表。
 - 使用 `--server` 时，如果打开的页面询问了尺寸却没有得到回答，卡片不再把这样的画面标为当前画面。最后一张完整的画面会保留并标为旧画面，直到新打开的页面准备好。
 - `dui desktop` 现在即使地图很大也会立即打开窗口。以前，页面较大的应用要等约半分钟窗口才出现，在繁忙的电脑上更久。卡片会从所选卡片开始逐个出现，尚无画面的卡片会说明它在等待什么。
+- 分栏画面（例如旁边带列表的聊天）的宽度现在与 Chrome 一致。允许断开长单词的 `text-wrap: pretty` 消息，只要没有过长的单词，dui 也能确定其尺寸。脚本同时设置元素的 `min-width` 和 `min-height` 时，它们不再丢失。
 - 打开 React Router 应用的地图时，如果保存只改变 JSX 标签之间的文字、`className` 或样式表的规则，不再在后台重新运行项目的路由器。(#3013)
 
 [Unreleased]: https://github.com/de-novo/dui/commits/main
