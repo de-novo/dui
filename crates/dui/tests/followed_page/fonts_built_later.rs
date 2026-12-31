@@ -249,7 +249,8 @@ fn a_font_that_never_comes_opens_no_further_page() {
 }
 
 /// Each run of the page finds another font than the layout before it, so a measurement never agrees
-/// and takes all the runs that it may. Then the font stays, and one more measurement is the last.
+/// and takes all the runs that it may. A font that really is another file gives a new measurement,
+/// and after the last change dui rests.
 #[test]
 fn a_font_that_goes_on_changing_opens_no_page_after_its_last_change() {
     // `MAX_ROUNDS` in `prepare/bridge_report.rs`.
