@@ -2,10 +2,10 @@
 
 use super::{
     Pos, Rect, Viewer,
-    archive::{Card, Drawing, Frame, NO_ROOM, REMOVED, WAITING},
+    archive::{Card, Drawing, Frame, NO_ROOM, REMOVED, UNREAD, WAITING},
     caption::{Beside, caption_text, cut},
     edge,
-    links::{Evidence, outline, outset},
+    links::{outline, outset},
     rest::{a_while, idle},
     ui::Palette,
 };
@@ -43,6 +43,8 @@ pub(super) struct Painted {
 fn missing_label(error: &str) -> &'static str {
     if error == WAITING {
         WAITING
+    } else if error == UNREAD {
+        UNREAD
     } else if error == NO_ROOM {
         NO_ROOM
     } else if error == REMOVED {
@@ -413,28 +415,32 @@ impl Viewer {
         };
         window.with_content_mask(Some(ContentMask { bounds: canvas }), |window| {
             self.paint_dots(canvas, window);
+            let frames = |(a, b): (usize, usize)| {
+                let (from, to) = (rects[a]?, rects[b]?);
+                Some((self.camera.frame(from), self.camera.frame(to)))
+            };
             // The visits of a replay follow each other because a run went there, and so do the
             // screens where another one ended and where a step of its replay led. The other links
             // are only in the source.
-            let known = if self.archive.is_replay() {
-                Evidence::Observed
+            let mut followed = Vec::new();
+            if self.archive.is_replay() {
+                followed.extend(self.archive.edges.iter().copied());
             } else {
-                Evidence::Discovered
-            };
-            let links = self.archive.edges.iter().map(|&edge| (edge, known));
+                let mut links = edge::Unfollowed::default();
+                for (from, to) in self.archive.edges.iter().copied().filter_map(frames) {
+                    links.add(from, to);
+                }
+                links.paint(self.camera.origin, canvas, colors.link, window);
+            }
             let left = self.archive.cards.iter().enumerate();
             let left = left.filter(|(_, card)| card.links().has_departures());
             let left = left.flat_map(|(i, card)| {
                 let went = card.links().went_to(card.id(), &self.screens(i));
                 went.into_iter().map(move |to| (i, to))
             });
-            let went = self.archive.ends().into_iter().chain(left);
-            for ((a, b), evidence) in links.chain(went.map(|edge| (edge, Evidence::Observed))) {
-                if let (Some(from), Some(to)) = (rects[a], rects[b]) {
-                    let (from, to) = (self.camera.frame(from), self.camera.frame(to));
-                    let view = (self.camera.origin, canvas);
-                    edge::paint(from, to, evidence, view, colors.link, window);
-                }
+            followed.extend(self.archive.ends().into_iter().chain(left));
+            for (from, to) in followed.into_iter().filter_map(frames) {
+                edge::paint(from, to, colors.link, window);
             }
             for (i, rect) in rects.iter().enumerate() {
                 if let Some(rect) = *rect
@@ -529,7 +535,8 @@ impl Viewer {
                 }
                 window.paint_quad(fill(rect, rgb(colors.muted)));
                 window.with_content_mask(Some(ContentMask { bounds: rect }), |window| {
-                    placeholder_label(missing_label(err), rect, colors.text, window, cx);
+                    let label = missing_label(self.archive.reason_shown(i, err));
+                    placeholder_label(label, rect, colors.text, window, cx);
                 });
             }
         }

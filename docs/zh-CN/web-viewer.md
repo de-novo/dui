@@ -140,7 +140,7 @@ Web 项目的每个视口都可以声明包含 `state`、`screenId`、`expandedM
 
 静态落地页（`site/src/pages/index.astro`）展示真实 GPUI 截图，并通过 `./demo/` 链接到 [GPUI 演示](https://dui.sh/demo/)。演示运行单线程 GPUI WebAssembly 查看器（`adapters/render-gpui`），读取 `./archive/runs.json` 并默认打开 Workspace。可用 `?project=dispatch` 或既有的 `?run=dispatch` 链接按键选择项目。加上 `?view=compare`（例如 `?run=workspace&view=compare`）会在 Diff 标签页打开第一个界面。演示为只读模式，不发送任何 `/api` 请求，也不会轮询（[深层链接](render-gpui.md#deep-links-and-live-comments)）。项目列表较长时，项目栏会切换为 Previous 和 Next。按 `P` 切换项目，按 `/` 搜索，用方向键选择界面，按 `1`、`2` 或 `3` 查看界面、diff 或评论。
 
-[Pages 构建](../../scripts/build-pages-demo.mts)映射 TSX Workspace、HTML Dispatch、固定的 Web 展示仓库以及站点源码，并同时导出两份模型文件（`source-model.json` 和 `expanded-model.json`）与图数据。Workspace 还包含已声明的输入。两个示例使用经审查的 diff 与评论夹具。同时捕获浏览器证据的运行将其独立捕获 ID 保存在 `capture.json`，模型图保存在 `graph.json`。站点 diff 根据捕获结果计算。仅供对比的包（`comparisonOnly: true`）以及缺少 v1 源模型的仅捕获归档（`captureOnly: true`）会保留供静态画廊使用的归档文件，但会在 GPUI 项目切换器中跳过。非活动清单项目在选中时按需加载。没有匹配模型的界面会显示 `unverified · not-rendered`。捕获 PNG 永不用于填充 GPUI 卡片。参见[归档选择与构建命令](render-gpui.md#pages-and-local-archives)。
+[Pages 构建](../../tools/check/examples/showcase/pages/build.rs)映射 TSX Workspace、HTML Dispatch、固定的 Web 展示仓库以及站点源码，并同时导出两份模型文件（`source-model.json` 和 `expanded-model.json`）与图数据。Workspace 还包含已声明的输入。两个示例使用经审查的 diff 与评论夹具。同时捕获浏览器证据的运行将其独立捕获 ID 保存在 `capture.json`，模型图保存在 `graph.json`。站点 diff 根据捕获结果计算。仅供对比的包（`comparisonOnly: true`）以及缺少 v1 源模型的仅捕获归档（`captureOnly: true`）会保留供静态画廊使用的归档文件，但会在 GPUI 项目切换器中跳过。非活动清单项目在选中时按需加载。没有匹配模型的界面会显示 `unverified · not-rendered`。捕获 PNG 永不用于填充 GPUI 卡片。参见[归档选择与构建命令](render-gpui.md#pages-and-local-archives)。
 
 <a id="local-viewer"></a>
 ### 本地查看器
@@ -194,6 +194,8 @@ Web 项目的每个视口都可以声明包含 `state`、`screenId`、`expandedM
 切换视口时，新画面绘制完成前可能仍显示旧画面。演示检查会等到 `selection.waiting` 为 `false` 才计入所选屏幕。[内存测试](../../adapters/render-gpui/tests/plain_memory.rs)将重新打开的各个布局与从头读取归档的结果进行比较。
 
 GPUI 客户端读取 `/archive/runs.json` 数组。每个条目包含稳定的运行键、项目名、版本以及指向 `<key>/graph.json` 的相对 `archive` 路径。图中的 `expandedModel`、`sourceModel` 和可选 `sourceInputs` 在 `/archive/<key>/` 下解析。既有的 `?run=<key>` 与 `/archive/r/<key>/` 归档路由仍然可用。
+
+一次运行把所有屏幕的展开模型保存在同一个 `expanded-model.json` 中。在 dui 服务器发送的图中，每个屏幕节点改为指向自己的模型 `screen-model-<n>.json`。服务器读取一次已保存的文件，找出每个组件的起始位置。收到请求时，它只读取该屏幕的组件，去掉样式表的规则和指向这些规则的引用，并且每条重复的样式声明只写一次。写在源码同一位置的其他页面的链接会保留。磁盘上的文件不变，`expanded-model.json` 也仍可整体获取。查看器先请求可见的屏幕，再请求附近的屏幕。在此之前，卡片显示 `Waiting for its saved page`。如果某个屏幕的模型无法读取，则尝试 `source-model.json`。有两种情况仍会读取整个文件：没有 dui 服务器的静态主机，以及指定了 `viewportModels` 的运行（[#3129](https://github.com/de-novo/dui/issues/3129)）。
 
 为保持初始归档加载轻量化，`dui open` 会在所提供的 `graph.json` 的 `cells[]` 中省略体积较大的内联 `renderTree` 数组，将链接锚点几何信息（`href` 与 `rect`）以内联 `linkAnchors` 保留，并在包含渲染树的每个格子上记录 `renderTreePath`（`render-trees/<index>.json`）和 `renderTreeCount`。服务器通过 `/archive/<key>/render-trees/<index>.json`, `/archive/r/<key>/render-trees/<index>.json`, `/archive/render-trees/<index>.json` 提供每个格子的渲染树。显式指定运行键时可使用不可变缓存。默认运行可能改变，因此其别名使用 `Cache-Control: no-store`。GPUI 尚未获取这些渲染树，首张卡片的显示时间也尚未测量。当客户端在 `Accept-Encoding` 中声明支持 `gzip`（且未以 `q=0` 拒绝）时，查看器会对至少 512 字节的 JSON、HTML、JavaScript、CSS、WebAssembly 和 SVG 响应启用压缩，并返回 `Content-Encoding: gzip` 与 `Vary: Accept-Encoding`。仍保留内联 `renderTree` 的静态 Pages 归档继续保持兼容。
 
@@ -299,7 +301,7 @@ SvelteKit 的服务清单可能省略已生成静态 HTML 的页面。对于 `pr
 
 地址必须与地图中的路由匹配。相对地址以卡片的路由为基准解析。查看器先比较完整地址，再去掉片段比较，最后去掉查询比较。忽略末尾斜杠，区分大小写。基路径保留在地址中，不读取 `<base href>`，所有绝对 URL 均视为外部地址。查看器不匹配路由模式：如果地图只有 `/orders/:id`，指向 `/orders/1` 的链接保持未解析。如果多个屏幕具有同一地址，则使用地图顺序中的第一个，底栏显示 `first of <N> screens`。如果模型的边与元素的地址不一致，以边为准，**Inspect** 同时显示两者。
 
-**卡片上的提示。** 当图片已过时、仍在计算或缺失时，卡片上会显示说明以及最多八行原因。提示位于卡片顶部。如果顶部会遮挡内容，而底部同样大小的空间空闲，提示就放在底部，因此短页面仍然可见。在较小的卡片上，如果页面旁只放得下部分行，就只显示这些行。选中的链接始终可见。**Inspect** 选项卡和 `dui desktop` 的面板会完整显示全部原因。在窄窗口的 Web 查看器中，先轻触卡片，再轻触 **Inspect**，或按 Enter 和 `i`。`Current page not drawn` 表示没有服务器当前页面的图片，原因文本会说明为什么。 如果页面的脚本询问尚未确定的尺寸（例如图表），页面会在尺寸确定后再次运行。首次打开时，卡片先显示此前的页面，并标注 `Not final, still measuring`。最终图片会自动取代它。如果没有得到最终图片，提示会变为 `Not final: a part is missing` 并附上原因。卡片过窄、放不下这两种提示时，会用更小的字显示 `Not final`；连这也放不下时，只保留提示的彩色线条。保存之后，上一张完整图片会保留到下一张完整图片就绪。如果打开的页面重新绘制自己时没有得到某个尺寸的回答，它也会保留并标为旧图片，随后会打开一个新页面。此类图片的 `times` 带有 `partial: true`，状态绝不会是 `current`。无论页面还有什么其他提示（例如计算时间较长），卡片都会显示 `Not final`。
+**卡片上的提示。** 当图片已过时、仍在计算或缺失时，卡片上会显示说明以及最多八行原因。提示位于卡片顶部。如果顶部会遮挡内容，而底部同样大小的空间空闲，提示就放在底部，因此短页面仍然可见。在较小的卡片上，如果页面旁只放得下部分行，就只显示这些行。选中的链接始终可见。**Inspect** 选项卡和 `dui desktop` 的面板会完整显示全部原因。在窄窗口的 Web 查看器中，先轻触卡片，再轻触 **Inspect**，或按 Enter 和 `i`。`Current page not drawn` 表示没有服务器当前页面的图片，原因文本会说明为什么。 如果页面的脚本询问尚未确定的尺寸（例如图表），页面会在尺寸确定后再次运行。首次打开时，卡片先显示此前的页面，并标注 `Not final, still measuring`。最终图片会自动取代它。如果没有得到最终图片，提示会变为 `Not final: a part is missing` 并附上原因。卡片过窄、放不下这两种提示时，会用更小的字显示 `Not final`；连这也放不下时，只保留提示的彩色线条。保存之后，上一张完整图片会保留到下一张完整图片就绪。如果打开的页面重新绘制自己时没有得到某个尺寸的回答，它也会保留并标为旧图片，随后会打开一个新页面。此类图片的 `times` 带有 `partial: true`，状态绝不会是 `current`。无论页面还有什么其他提示（例如计算时间较长），卡片都会显示 `Not final`。`Incomplete: content missing` 表示 dui 没有绘制某些元素的内容，原因中会列出这些元素的名称。这些元素的内容位于 dui 尚不能绘制的影子树中。页面的其余部分照常显示。此类图片的状态是 `incomplete`，绝不会是 `current`。过窄的卡片只显示 `Incomplete`；如果卡片上有其他提示，则在其末尾列出同样的元素。
 
 回放中[离开屏幕的步骤](state-machine.md#replay-departure)优先于模型的边和元素的地址，在卡片所显示的状态中看到时标为已观测。查看器从该屏幕的已执行模型中读取它，或从包含所有屏幕的已保存地图的 [`departures`](state-machine.md#saved-departures) 中读取。在其他状态中看到的步骤不改变该链接，详细信息会给出那个状态的名称。在有此列表之前保存的地图只有诊断，因此其链接为 `Discovered`。目标为树地址（`scoped`）的步骤不关联任何元素。在较窄的 `dui desktop` 窗口中，检查器会遮住地图，直到选择或跟随某个链接。轻触卡片上链接以外的位置会重新打开检查器。屏幕阅读器不会读出底栏的文字。
 
@@ -777,7 +779,7 @@ MCP 工具 `inspect` 接受 `directory` 和相同的 `selection` 对象。每项
 
 **同步实时地图。** 使用 `dui open --server` 时，GPUI Web 查看器跟随最近一次可用的路由分析。添加或删除文件后，系统会在 2 秒内安排分析。分析期间可以腾出一个后台加载名额供新路由使用。即使分析失败，原地图也会恢复加载。每条路由都执行自己的页面。后台加载可共享内容完全相同、完整可读且没有导入的样式表的解析规则。相对 `@import` 会根据页面或样式表的 URL 和当前记录的响应重新解析。新屏幕占用第一个空位或排在末尾。链接同时出现，绘制新画面的优先级高于等待中的卡片。首次加载期间可以继续保存其他文件。当窗口改变尺寸且没有其他窗口使用原尺寸时，dui 会暂停原尺寸的后台加载，并按原有时限保留画面。若加载过程中服务器的响应发生变化，查看器会保留加载标记，直到确认输入或获得新画面。删除屏幕后原位留空。如果该屏幕已选中，则保留其位置直到关闭选择。卡片显示删除提示，下方保留原路由。其他卡片保持原来的行和列。手动调整后的视图保持缩放比例和平移位置。点击适应（Fit）会填补空位。出现新的解析错误或无法解析的导入时，保留上一张地图。只有运行中的路由器知道的屏幕也会保留。`/api/live` 在 `map` 中发送当前的 `nodes` 和 `edges`，`gone` 仅列出初始源码分析中存在、现在已消失的屏幕。后来添加的屏幕离开当前快照后即会消失。删除路由时，dui 取消所有尺寸下该页面的执行，包括已暂停的尺寸。重新使用同一地址会打开新页面。迟到的模型不会覆盖删除提示。最后一个可见屏幕消失后，查看器仍会继续监听。
 
-**只有路由器知道的路由。** 如果 `dui map` 运行过项目的路由器，打开该记录时会保留路由器找到的页面。仅分析源码可能会遗漏这些页面。保存页面文件后，其画面立即更新。查看器无法证明路由器的构建读取了哪些文件，因此会在打开记录后以及每次变更后在后台重新运行路由器，使用与 `dui map` 相同的代码和限制，不启动浏览器。距最后一次保存满半秒且没有正在生成的画面时开始运行。即使保存不断，也会在第一次保存后 10 秒开始。在 Linux 上，其进程使用最低优先级。只有运行成功后，页面列表才会改变。在此之前，展开的侧栏会针对整张地图提示一次：路由来自已保存的地图，或者可能已过期。运行失败时保留已知页面，并在侧栏显示原因。下一次运行随下一次变更进行。因达到限制而结束的运行则不同：同一个路由器在每次保存后只会再次达到限制。只有在含有路由器的文件、应用自身模块和样式表之外的文件（如 `package.json`、锁文件、Vite 配置或 `.env`）、新增或删除的文件发生变更，或者重新打开查看器时，才会再次运行。侧栏会说明这一点。`/api/live` 在 `routes` 中以 `status`（`unconfirmed`、`old`、`failed` 或 `limited`）和 `reason` 报告相同信息。使用 `--no-execute` 时不运行路由器，已保存的路由保留标记。`dui desktop` 列出已保存记录中的页面，不显示此标记。
+**只有路由器知道的路由。** 如果 `dui map` 运行过项目的路由器，打开该记录时会保留路由器找到的页面。仅分析源码可能会遗漏这些页面。保存页面文件后，其画面立即更新。查看器无法证明路由器的构建读取了哪些文件，因此会在打开记录后以及每次可能影响路由的变更后在后台重新运行路由器，使用与 `dui map` 相同的代码和限制，不启动浏览器。运行成功后，如果保存只改变了 JSX 标签之间的文字、`className` 中的字符串或样式表的规则，则不会启动运行。更改 `@import` 等指向文件的规则仍会启动运行；CSS 模块、提到路由器的文件、新增或删除的文件，以及运行期间的任何保存也是如此。表达式中的文字（如 `t("orders")`）同样会启动运行，因为字符串可能是路径；保存语言文件也会启动运行。距最后一次保存满半秒且没有正在生成的画面时开始运行。即使保存不断，也会在第一次保存后 10 秒开始。在 Linux 上，其进程使用最低优先级。只有运行成功后，页面列表才会改变。在此之前，展开的侧栏会针对整张地图提示一次：路由来自已保存的地图，或者可能已过期。运行失败时保留已知页面，并在侧栏显示原因。下一次运行随下一次任意保存进行。因达到限制而结束的运行则不同：同一个路由器在每次保存后只会再次达到限制。只有在含有路由器的文件、应用自身模块和样式表之外的文件（如 `package.json`、锁文件、Vite 配置或 `.env`）、新增或删除的文件发生变更，或者重新打开查看器时，才会再次运行。侧栏会说明这一点。`/api/live` 在 `routes` 中以 `status`（`unconfirmed`、`old`、`failed` 或 `limited`）和 `reason` 报告相同信息。使用 `--no-execute` 时不运行路由器，已保存的路由保留标记。`dui desktop` 列出已保存记录中的页面，不显示此标记。
 
 保存与加载重叠时，服务器的部分响应无法确认新发现的输入。不同的查询参数保持独立。如果脚本只有一个数值型版本参数 `t` 或 `v`，页面已加载两个版本，并且同一次服务器检查确认旧地址现在也返回新版本的字节，dui 可以停止跟踪旧地址。此规则也适用于最初没有版本参数的地址。
 
@@ -886,7 +888,6 @@ cargo run --locked -p dui-check --example showcase -- reconstruct --capture --pr
 cargo run --locked -p dui-check --example showcase -- pack --projects "$work/projects" --input "$work" --out fixtures/showcase --only "$key"
 cargo run --locked -p dui-check --example showcase -- site
 cargo test --locked -p dui-check --example showcase
-node --test scripts/*showcase*.test.mts
 cargo run --locked -p dui-check --example showcase -- site --check
 ```
 

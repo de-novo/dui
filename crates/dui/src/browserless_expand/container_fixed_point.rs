@@ -336,7 +336,13 @@ impl<'a> ContainerRounds<'a> {
 
 #[cfg(test)]
 pub(super) mod tests {
-    use super::{super::runtime_stylesheets::runtime_stylesheet_cascade, *};
+    use super::{
+        super::{
+            measurement_feedback::{MeasurementViewport, measurement_feedback},
+            runtime_stylesheets::runtime_stylesheet_cascade,
+        },
+        *,
+    };
     use crate::archive_text::FontSession;
     use serde_json::{Map, Value, json};
 
@@ -685,5 +691,58 @@ pub(super) mod tests {
         let second = expand_beside_bars(&waits, &known, &mut search);
         assert_eq!(style_passes(&second), style_passes(&plain));
         assert_eq!(layouts(&second), layouts(&plain));
+    }
+
+    /// The chart of `/settings/appearance` in shadcn-store asks for its own box, next to the
+    /// theme list. Both are in a container that a label for screen readers leaves. The read has
+    /// an answer only when every query in that container is decided, so also the one that waits
+    /// for the width of the list. Chrome 159 on Linux: the chart is at y 40, 400 by 80 px.
+    #[test]
+    fn a_chart_beside_a_decided_list_gets_its_box() {
+        const CHART: &str = "/html[1]/body[1]/main[1]/section[1]/div[2]/div[1]/div[1]";
+        let css = "*{box-sizing:border-box}
+            .column{display:flex;flex-direction:column}
+            .outer{container-type:inline-size}
+            .label{position:absolute;height:1px}
+            .inner{height:20px}
+            @container (min-width:250px){.inner{height:40px}}
+            .room{height:80px}
+            .chart{width:100%;height:100%}";
+        let list = element("inner@0", "div", "inner", "", json!([]));
+        let list = element("list@0", "div", "outer column", "", json!([list]));
+        let chart = element("chart@0", "div", "chart", CHART, json!([]));
+        let room = element("room@0", "div", "room", "", json!([chart]));
+        let card = element("card@0", "div", "column", "", json!([room]));
+        let label = element("label@0", "label", "label", "", json!([]));
+        let settings = json!([label, list, card]);
+        let settings = element("settings@0", "section", "outer column", "", settings);
+        let model = document(
+            &element("root@0", "main", "column", "", json!([settings])),
+            css,
+        );
+        let page = expand_with(&model, &BTreeMap::new());
+        let mut fonts = FontSession::new(std::path::Path::new("model.json"));
+        let read = json!({"api":"getBoundingClientRect","status":"unknown","xpath":CHART});
+        let viewport = MeasurementViewport {
+            width: 400.0,
+            height: 400.0,
+            root_font_size: Some(16.0),
+            empty_cascade_complete: true,
+        };
+        let answers = measurement_feedback(
+            &mut fonts,
+            &mut json!({"reads":[read]}),
+            &page.expanded.model,
+            "page",
+            viewport,
+            Some(&page.expanded.report.built_css_cascade),
+            page.layout,
+        )
+        .expect("answers")
+        .answers;
+        let answers = serde_json::to_value(&answers).expect("answers");
+        let chart = &answers["boxes"][CHART];
+        let place = ["x", "y", "width", "height"].map(|side| chart[side].as_f64());
+        assert_eq!(place, [0.0, 40.0, 400.0, 80.0].map(Some), "{answers:#}");
     }
 }
