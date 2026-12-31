@@ -230,7 +230,7 @@ Supply related fields once per declaration with the same `from`. The XML reader 
 
 ### Compare GPUI Style with native GPUI
 
-The opt-in [GPUI Style check](../../adapters/render-gpui/tools/draw-models/examples/gpui-style/main.rs) runs two paths from the [same resolved fields](../../adapters/render-gpui/tools/draw-models/examples/gpui-style/scene.rs). The [reference](../../adapters/render-gpui/tools/draw-models/examples/gpui-style/native.rs) builds GPUI 0.3.0 divs, records their child bounds at prepaint and captures the native headless renderer. It uses neither the source model nor dui layout or painting. The other path sends the fields to `adapters/native-map/offline-styles.mts`, then runs the normal `draw-models` validation, layout and GPUI paint. The two paths share the toolkit's GPU backend. This comparison checks conversion and drawing decisions above it.
+The opt-in [GPUI Style check](../../adapters/render-gpui/tools/draw-models/examples/gpui-style/main.rs) runs two paths from the [same resolved fields](../../adapters/render-gpui/tools/draw-models/examples/gpui-style/scene.rs). The [reference](../../adapters/render-gpui/tools/draw-models/examples/gpui-style/native.rs) builds GPUI 0.3.0 divs, records their child bounds at prepaint and captures the native headless renderer. It uses neither the source model nor dui layout or painting. The other path sends the fields to `scripts/platforms/convert.mjs`, then runs the normal `draw-models` validation, layout and GPUI paint. The two paths share the toolkit's GPU backend. This comparison checks conversion and drawing decisions above it.
 
 On macOS, after building the native converter as above, run from the repository root with a working headless GPU renderer.
 
