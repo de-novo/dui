@@ -82,6 +82,8 @@ jobs:
           prefix-key: v1-rust
           cache-on-failure: true
           save-if: ${{ github.ref == 'refs/heads/main' }}
+      - name: Install the generator of the page bindings
+        run: cargo install --locked wasm-bindgen-cli --version 0.2.130
       - name: Compare the page tests with the list of those that fail
         # Names bash so that a failure inside the pipe fails the step (pipefail).
         shell: bash

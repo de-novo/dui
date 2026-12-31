@@ -36,7 +36,6 @@ export function lensRows(): Record<string, CellRow> {
         childCss: (input, _parent, values) =>
           input.kind === "number" && isMiddle(values) ? [`transform: scale(${input.value})`] : [],
       }),
-      mapping: "construction of a scale of the row under the lens about the viewport's center",
     },
   };
 }

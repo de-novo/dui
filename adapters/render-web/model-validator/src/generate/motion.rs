@@ -123,9 +123,7 @@ pub(super) fn draw(id: &str) -> Result<Value> {
         &[region_equal()],
         &actions,
     );
-    Ok(
-        json!({"cell":id,"model":model,"spec":spec,"mapping":"adapter implements the motion trigger with Web Animations and fixture-controlled animation time"}),
-    )
+    Ok(json!({"cell":id,"model":model,"spec":spec}))
 }
 
 #[cfg(test)]
