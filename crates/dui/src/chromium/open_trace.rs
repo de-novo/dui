@@ -97,7 +97,11 @@ impl OpenTrace {
         };
         require("/archive/runs.json")?;
         require(&format!("/archive/{archive}"))?;
-        require(&format!("/archive/{key}/expanded-model.json"))?;
+        // The server gives the model of each screen by itself.
+        let model = format!("/archive/{key}/screen-model-");
+        if !(self.requests.iter()).any(|request| request.starts_with(&model)) {
+            return Err(format!("Missing request {model}*"));
+        }
         let source = format!("/archive/{key}/source-model.json");
         if self.requests.iter().any(|request| {
             request
@@ -133,7 +137,7 @@ mod tests {
         for path in [
             "/archive/runs.json?#fragment",
             "/archive/new/map.json",
-            "/archive/new/expanded-model.json",
+            "/archive/new/screen-model-0.json",
             "/api/comments?run=new&extra=1",
         ] {
             request(&mut trace, path);

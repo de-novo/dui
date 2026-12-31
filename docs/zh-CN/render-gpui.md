@@ -26,6 +26,7 @@ Pages 使用 `dui expand --all-screens MODEL --width PX --height PX --out FILE -
 ```sh
 rustup target add wasm32-unknown-unknown
 SHOWCASE_PROJECTS=dui-site npm run build:pages-demo
+cargo run --locked -p dui-check --example showcase -- stage target/pages
 npm run verify:pages-demo
 cargo run --manifest-path adapters/render-gpui/Cargo.toml --locked --bin dui-render-gpui -- --map site/demo/archive/workspace
 ```
