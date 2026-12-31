@@ -2,13 +2,13 @@
 
 use super::{Cancel, Inner, LiveState, Openness, Outcome, ended, kept::Job, page};
 use crate::{
-    served_changes::{ServedAnswers, ServedChanges},
-    served_inputs::{ServedInputs, confirmed},
+    served_changes::{Recorded, ServedAnswers, ServedChanges},
+    served_inputs::{ServedInput, ServedInputs, confirmed},
 };
 use std::{
-    collections::BTreeMap,
+    collections::{BTreeMap, BTreeSet},
     sync::{
-        Arc, MutexGuard,
+        Arc, MutexGuard, Weak,
         atomic::{AtomicBool, Ordering},
     },
     thread,
@@ -44,7 +44,10 @@ pub(super) fn start(inner: &Arc<Inner>, cancel: &Arc<AtomicBool>) {
             }
             let started = Instant::now();
             let _asking = inner.common.asking.begin();
-            let found_news = look_at_all(&inner, &cancel, &mut changes, words);
+            let Some(found_news) = look_at_all(&inner, &cancel, &mut changes, words) else {
+                pause = Duration::ZERO;
+                continue;
+            };
             pause = pause_after(pause, found_news);
             inner.change(&cancel, |state| state.turns.look(words, started));
         }
@@ -127,28 +130,97 @@ fn pause_after(last: Duration, found_news: bool) -> Duration {
     }
 }
 
-/// The shown screen when its page failed and is not open. What waits to open that page again asks for
-/// what it needs, and the end of the page is no news about its files. So the later look that it
-/// makes dui take leaves them out. A look for a word of the server or a save asks for them.
-fn stopped(state: &LiveState) -> Option<&str> {
-    let is_stopped = state.page != Openness::Listening && state.screens.has_failed(&state.shown);
-    (is_stopped && state.turns.is_confirming()).then_some(&state.shown)
+/// Only the answers obtained by this page, before the next save, can stand
+/// in for an outstanding check. Failed and retained pictures may use other files.
+pub(super) struct Checked {
+    pub(super) words: u64,
+    pub(super) saves: u64,
+    pub(super) inputs: BTreeSet<ServedInput>,
 }
 
-/// Finds out which screens the server answers differently for by now. False when it answers all as
-/// it did at the last look.
+/// The single background reader can already hold a copy of the page's inputs.
+/// Its ticket expires even on an error or if the reader exits.
+#[derive(Default)]
+pub(super) struct Looks {
+    reading: Weak<()>,
+    checked: Weak<Checked>,
+}
+
+impl Looks {
+    fn reading(&mut self) -> Arc<()> {
+        let ticket = Arc::new(());
+        self.reading = Arc::downgrade(&ticket);
+        ticket
+    }
+
+    fn checked(&mut self, pending: Option<&Arc<Checked>>) -> Weak<()> {
+        self.checked = pending.map(Arc::downgrade).unwrap_or_default();
+        self.reading.clone()
+    }
+}
+
+/// The page has just checked its own files. Leave them to the page for the pending
+/// request, and finish only the read that already copied them. A queued request
+/// need not have a running reader yet. New words still get their own check.
+pub(super) fn before_stop(
+    inner: &Inner,
+    cancel: &AtomicBool,
+    pending: Option<&Arc<Checked>>,
+) -> bool {
+    let Some(mut state) = inner.lock() else {
+        return false;
+    };
+    if ended(cancel) {
+        return false;
+    }
+    let reading = state.looks.checked(pending);
+    drop(state);
+    wait_for(inner, cancel, |_| reading.upgrade().is_none().then_some(())).is_some()
+}
+
+/// Recheck the selection under the lock that protects the input snapshot.
+/// An overtaken reader must return to selection without acknowledging a word
+/// or delaying the next check.
+fn recorded(state: &LiveState, words: u64) -> Option<Recorded> {
+    let asked = state.turns.asked();
+    if asked.is_some_and(|latest| latest != words) {
+        return None;
+    }
+    let checked = state
+        .looks
+        .checked
+        .upgrade()
+        .filter(|last| asked == Some(last.words) && last.saves == state.save_count);
+    let confirming = state.page != Openness::Listening
+        && state.screens.has_failed(&state.shown)
+        && state.turns.is_confirming();
+    Some(state.screens.recorded(|name, input| {
+        name == state.shown
+            && (confirming
+                || checked
+                    .as_ref()
+                    .is_some_and(|last| last.inputs.contains(input)))
+    }))
+}
+
+/// Whether any answers changed. An overtaken selection returns None before
+/// copying inputs, so the caller immediately selects again.
 fn look_at_all(
     inner: &Inner,
     cancel: &AtomicBool,
     changes: &mut ServedChanges<'_>,
     words: u64,
-) -> bool {
-    let Some((shown, recorded, sheets, before)) = inner.lock().map(|state| {
-        let recorded = state.screens.recorded(stopped(&state));
-        let before = state.answers.clone();
-        (state.shown.clone(), recorded, state.sheets.clone(), before)
-    }) else {
-        return false;
+) -> Option<bool> {
+    let (shown, recorded, sheets, before, _reading) = {
+        let mut state = inner.lock()?;
+        let recorded = recorded(&state, words)?;
+        (
+            state.shown.clone(),
+            recorded,
+            state.sheets.clone(),
+            state.answers.clone(),
+            state.looks.reading(),
+        )
     };
     // An existing picture can wait for a fresh load. A new route gets
     // its first picture even during a burst. Check what it read at completion.
@@ -166,13 +238,13 @@ fn look_at_all(
     let Some(answers) = changes.look(origin, &recorded, &sheets, make_room) else {
         inner.change(cancel, |state| state.screens.server_gone(state.revision));
         // It can come back at any time.
-        return true;
+        return Some(true);
     };
     let mut found_news = false;
     inner.change(cancel, |state| {
         found_news = take_answers(state, &shown, answers, words);
     });
-    found_news
+    Some(found_news)
 }
 
 /// Takes in what the server `answers` for all screens. Whether some of it is another answer than at
@@ -460,7 +532,7 @@ mod tests {
                 let started = Instant::now();
                 speaks(state);
                 let mut answers = ServedAnswers::of(answers);
-                for (input, digests) in state.screens.recorded(None) {
+                for (input, digests) in state.screens.recorded(|_, _| false) {
                     if is_document(&input) {
                         let digests = digests.into_iter().flatten();
                         let varied = digests.map(|it| ((input.clone(), it), Variation::Unknown));
@@ -693,6 +765,224 @@ mod tests {
     }
 
     #[test]
+    fn a_selected_look_overtaken_before_copying_cannot_read_the_stopped_document() {
+        let mut state = at_rest();
+        let document = ServedFacts::of(&json!({"served": {"inputs": [
+            {"url": "/shown", "destination": "document", "sha256": "1"}
+        ]}}))
+        .inputs;
+        let outcome = Outcome {
+            picture: Err(BROKEN.to_owned()),
+            inputs: document.clone(),
+            refused: Vec::new(),
+            failed: Vec::new(),
+            document: None,
+            began: Instant::now(),
+            kept: None,
+        };
+        state.screens.finish("shown", outcome, 1);
+        state.screens.set_condition("shown", Condition::Loading, 1);
+        state.turns.ask();
+        let selected = due(&state, Instant::now()).expect("ordinary look");
+        state.turns.begin_look();
+        assert!(!state.turns.is_confirming());
+
+        // The reader has left next_words but has not locked the inputs yet.
+        state.page_settled(true);
+        let pending = Arc::new(Checked {
+            words: state.turns.asked().expect("page settled"),
+            saves: state.save_count,
+            inputs: document.keys().cloned().collect(),
+        });
+        assert_eq!(pending.words, selected + 1);
+        state.page_ended();
+        assert!(state.looks.checked(Some(&pending)).upgrade().is_none());
+        state
+            .screens
+            .set_condition("shown", Condition::Failed(BROKEN.to_owned()), 2);
+        let all = state.screens.recorded(|_, _| false);
+        assert!(!document.is_empty() && document.keys().all(|key| all.contains_key(key)));
+        assert!(
+            recorded(&state, selected).is_none(),
+            "stale look copied the stopped document"
+        );
+        assert_eq!(due(&state, Instant::now()), Some(pending.words));
+        state.turns.begin_look();
+        let latest = recorded(&state, pending.words).expect("latest look");
+        assert!(document.keys().all(|key| !latest.contains_key(key)));
+        assert!(
+            all.keys()
+                .filter(|key| !document.contains_key(*key))
+                .all(|key| latest.contains_key(key))
+        );
+        save(&mut state);
+        let after = recorded(&state, pending.words).expect("save leaves the request pending");
+        assert_eq!(after, all);
+    }
+
+    #[test]
+    fn the_latest_look_skips_only_documents_checked_by_the_stopping_page() {
+        let mut state = at_rest();
+        let document = |id: &str| {
+            ServedFacts::of(&json!({"served": {"inputs": [
+                {"url": "/shown", "destination": "document", "sha256": id}
+            ]}}))
+            .inputs
+        };
+        let loaded = document("first");
+        let key = loaded.keys().next().expect("document");
+        state.screens.finish(
+            "shown",
+            Outcome {
+                picture: Err(BROKEN.to_owned()),
+                inputs: loaded.clone(),
+                refused: Vec::new(),
+                failed: Vec::new(),
+                document: None,
+                began: Instant::now(),
+                kept: None,
+            },
+            1,
+        );
+        state.turns.ask();
+        let selected = due(&state, Instant::now()).expect("ordinary look");
+        state.turns.begin_look();
+        state.page_settled(true);
+        state.page_ended();
+        let words = state.turns.asked().expect("page settled");
+        assert_eq!(words, selected + 1);
+        assert!(recorded(&state, selected).is_none());
+
+        let check = |answers: Vec<ServedInputs>| {
+            let mut answers = answers.into_iter();
+            super::super::missed::same(&loaded, |_| answers.next().expect("answer"))
+        };
+        assert!(check(vec![document("second"), document("second")]).is_none());
+        for (answers, retry) in [
+            (vec![ServedInputs::new()], true),
+            (vec![document("second"), ServedInputs::new()], true),
+            (vec![document("second"), document("third")], false),
+        ] {
+            let now = check(answers).expect("no stable change");
+            assert!(now.stable.is_empty(), "no stable digest");
+            let pending = Arc::new(Checked {
+                words,
+                saves: state.save_count,
+                inputs: now.checked,
+            });
+            state.looks.checked(Some(&pending));
+            state
+                .screens
+                .set_condition("shown", Condition::Failed(BROKEN.to_owned()), 2);
+            state.turns.begin_look();
+            let latest = recorded(&state, words).expect("latest look");
+            assert_eq!(
+                latest.contains_key(key),
+                retry,
+                "latest look retried a twice-answered document"
+            );
+        }
+    }
+
+    fn checked_page(state: &mut LiveState) -> Arc<Checked> {
+        let inputs = inputs("/shown.js", Some("1"));
+        let outcome = Outcome {
+            picture: Ok((Arc::from(&b"{}"[..]), json!({}))),
+            inputs: inputs.clone(),
+            refused: Vec::new(),
+            failed: Vec::new(),
+            document: None,
+            began: Instant::now(),
+            kept: None,
+        };
+        state.screens.finish("shown", outcome, 1);
+        Arc::new(Checked {
+            words: state.turns.asked().expect("unread word"),
+            saves: state.save_count,
+            inputs: inputs.into_keys().collect(),
+        })
+    }
+
+    fn includes_page(state: &LiveState, words: u64) -> bool {
+        let asked = recorded(state, words).expect("current look");
+        asked.keys().any(|input| input.url == "/shown.js")
+    }
+
+    #[test]
+    fn a_partial_check_keeps_retained_files_and_another_screens_shared_input() {
+        let mut state = at_rest();
+        state.turns.ask();
+        let retained = checked_page(&mut state);
+        let shared = unsure(8);
+        let mut checked = inputs("/failed.js", Some("2"));
+        checked.extend(shared.clone());
+        let mut failed = checked.clone();
+        failed.extend(inputs("/unchecked.js", Some("3")));
+        state.screens.finish(
+            "shown",
+            Outcome {
+                picture: Err(BROKEN.to_owned()),
+                inputs: failed,
+                refused: Vec::new(),
+                failed: Vec::new(),
+                document: None,
+                began: Instant::now(),
+                kept: None,
+            },
+            2,
+        );
+        let pending = Arc::new(Checked {
+            words: retained.words,
+            saves: state.save_count,
+            inputs: checked.into_keys().collect(),
+        });
+        state.looks.checked(Some(&pending));
+        let asked = recorded(&state, pending.words).expect("pending look");
+        assert!(retained.inputs.iter().all(|key| asked.contains_key(key)));
+        assert!(shared.keys().all(|key| asked.contains_key(key)));
+        assert!(asked.keys().any(|key| key.url == "/unchecked.js"));
+        assert!(!asked.keys().any(|key| key.url == "/failed.js"));
+    }
+
+    #[test]
+    fn stopping_waits_only_for_the_reader_that_already_has_the_inputs() {
+        let mut state = at_rest();
+        state.page = Openness::Open;
+        state.turns.ask();
+        let words = state.turns.asked().expect("unread word");
+        let pending = checked_page(&mut state);
+        let reader = state.looks.reading();
+        assert!(includes_page(&state, words));
+        let outstanding = state.looks.checked(Some(&pending));
+        assert!(outstanding.upgrade().is_some());
+        drop(reader);
+        let _next = state.looks.reading();
+        assert!(outstanding.upgrade().is_none());
+        assert!(!includes_page(&state, words));
+        state.turns.ask();
+        let newer = state.turns.asked().expect("later word");
+        assert!(includes_page(&state, newer));
+        state.turns.look(words, Instant::now());
+        assert_eq!(state.turns.asked(), Some(newer));
+    }
+
+    #[test]
+    fn stopping_before_the_reader_starts_needs_no_acknowledgement() {
+        let mut state = at_rest();
+        state.turns.ask();
+        let pending = checked_page(&mut state);
+        let words = pending.words;
+        assert!(state.looks.checked(Some(&pending)).upgrade().is_none());
+        assert!(!includes_page(&state, words));
+        drop(pending);
+        assert!(includes_page(&state, words), "the page restarted");
+        state.turns.look(words, Instant::now());
+        assert_eq!(state.turns.asked(), None);
+        assert!(state.looks.checked(None).upgrade().is_none());
+        assert!(includes_page(&state, words));
+    }
+
+    #[test]
     fn the_later_look_leaves_out_the_files_of_a_page_that_stopped() {
         let asks_for_it = |page: Openness, condition: Condition, is_news: bool| {
             let mut state = at_rest();
@@ -723,9 +1013,9 @@ mod tests {
             }
             state.page_settled(false);
             let later = Instant::now() + Duration::from_secs(5);
-            assert!(due(&state, later).is_some(), "the others are looked at");
+            let words = due(&state, later).expect("the others are looked at");
             state.turns.begin_look();
-            let recorded = state.screens.recorded(stopped(&state));
+            let recorded = recorded(&state, words).expect("current look");
             assert!(shared.keys().all(|it| recorded.contains_key(it)));
             let asked = own.keys().filter(|it| recorded.contains_key(it)).count();
             assert!(asked == 0 || asked == own.len());

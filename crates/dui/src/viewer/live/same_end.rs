@@ -86,6 +86,9 @@ impl SameEnd {
         };
         // What an open page hears during the question below can be an answer to it, and more.
         let heard = Heard::by_now(inner);
+        let pending = inner
+            .lock()
+            .and_then(|state| Some((state.turns.asked()?, state.save_count)));
         say(inner, screen, Condition::Loading, cancel);
         let mut loaded = self.loaded.clone();
         loaded.append(&mut before.loaded);
@@ -97,6 +100,16 @@ impl SameEnd {
         let Some(now) = now else {
             return false;
         };
+        let pending = pending.map(|(words, saves)| {
+            Arc::new(super::rest::Checked {
+                words,
+                saves,
+                inputs: now.checked,
+            })
+        });
+        if !super::rest::before_stop(inner, cancel, pending.as_ref()) {
+            return false;
+        }
         if before.files.as_mut().is_some_and(ProjectFiles::has_save) {
             return false;
         }
@@ -111,7 +124,16 @@ impl SameEnd {
             state.screens.set_condition(screen, failed, revision);
         });
         let missing = self.missing.as_ref();
-        wait(inner, screen, now, before.files, missing, heard, cancel);
+        wait(
+            inner,
+            screen,
+            now.stable,
+            before.files,
+            missing,
+            heard,
+            cancel,
+        );
+        drop(pending);
         say(inner, screen, Condition::Loading, cancel);
         inner.change(cancel, LiveState::server_spoke);
         true
