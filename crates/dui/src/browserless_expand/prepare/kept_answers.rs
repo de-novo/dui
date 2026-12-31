@@ -15,6 +15,7 @@ use super::{
     answers::refuted_answer,
     cache_file,
     first_run::layout_options,
+    kept_containers::KeptContainers,
     live_replies::{LiveLayout, LiveReplies},
     more_questions,
     opening::window_key,
@@ -26,7 +27,7 @@ use dui_expand::ExpandOptions;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::{
-    collections::BTreeSet,
+    collections::{BTreeMap, BTreeSet},
     fs,
     path::PathBuf,
     sync::{Arc, Mutex, PoisonError},
@@ -118,6 +119,8 @@ pub(in super::super) struct StartingAnswers {
     kept: KeptAnswers,
     options: ExpandOptions,
     model_path: PathBuf,
+    /// The sizes of the query containers in the last picture, by place.
+    containers: BTreeMap<String, f64>,
     /// What the live layouts of the last execution answered.
     replies: Mutex<Option<LiveReplies>>,
 }
@@ -132,6 +135,7 @@ impl StartingAnswers {
             kept: cache_file::read(&place(request, plan)?)?,
             options: layout_options(options, &plan.context, plan.color_scheme),
             model_path: request.model_path.to_owned(),
+            containers: KeptContainers::read(request, plan).sizes().clone(),
             replies: Mutex::default(),
         }))
     }
@@ -173,7 +177,7 @@ impl StartingAnswers {
             options: &self.options,
             tools: AnswerTools {
                 fonts: &mut FontSession::executing(&self.model_path),
-                pages: &mut AnsweredPages::default(),
+                pages: &mut AnsweredPages::with_containers(&self.containers),
             },
             replies: &mut replies,
             compact_retry: self.measurements()["compactFeedback"] == true,

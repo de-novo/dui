@@ -141,7 +141,7 @@ pub(super) struct LayoutBridge<'a> {
 #[derive(Clone, Default)]
 pub(super) struct KnownGeometry {
     /// The sizes of the query containers, by their place.
-    containers: BTreeMap<String, f64>,
+    pub(super) containers: BTreeMap<String, f64>,
     /// The measurements that the execution was given, unless it needed none.
     pub(super) given: Option<Value>,
     /// The first of them that the layout does not confirm.

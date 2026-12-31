@@ -100,3 +100,44 @@ fn sizes_that_cannot_be_read_are_as_good_as_none() {
     assert_eq!(containers(&again), (2, vec![300.0]), "{again}");
     assert_eq!(drawn(&expanded), afresh(&page("First", 300)));
 }
+
+/// The container is as wide as the page unless a scrollbar stands beside it, and only what the
+/// query decides leaves no room for one. The layouts that answer a running page do not search for
+/// such a size, so they have to be given it.
+#[test]
+fn a_new_question_is_answered_with_the_containers_of_the_last_picture() {
+    let page = |text: &str, inside: &str| {
+        format!(
+            "addEventListener('popstate', () => {{}});
+             const sheet = document.createElement('style');
+             sheet.textContent = `.page{{overflow-x:hidden;width:300px}}
+                 .outer{{container-type:inline-size}}
+                 .low{{height:10px;position:relative;top:20px}}
+                 .room{{height:15px;width:100px}}
+                 @container (min-width:290px){{.room{{height:40px;width:200px}}}}`;
+             document.head.append(sheet);
+             const main = document.createElement('main');
+             main.innerHTML = '<div class=\"page\"><div class=\"outer\"><div class=\"low\"></div><div class=\"room\">{inside}</div></div></div><p></p>';
+             const label = main.querySelector('p');
+             label.textContent = '{text} at ' + location.pathname;
+             document.body.replaceChildren(main);
+             new ResizeObserver(([entry]) => {{
+                 label.append(' told ' + entry.contentRect.width);
+             }}).observe(main.querySelector('.room > :last-child'));"
+        )
+    };
+    let routes = [("/admin", "Admin"), ("/login", "Login")];
+    let bars = json!({"default":{"environment":{"scrollbar":{"type":"classic"}}}});
+    let app = App::with(&page("First", "<h2></h2>"), &routes, bars);
+    let (first, expanded) = app.show(None);
+    assert_eq!(containers(&first).1, [300.0], "{first}");
+    assert!(expanded.contains(" told 200"), "{first}");
+    app.save(&page("Second", "<h2></h2><h3></h3>"));
+    let (saved, expanded) = app.show(None);
+    assert!(expanded.contains("Second at /admin"));
+    assert!(expanded.contains(" told 200"), "{saved}");
+    // The first run already, before any layout of a finished page.
+    let told = &saved["evidence"]["layoutBridge"]["rounds"][0]["measurementReads"]["reads"][0];
+    assert_eq!(told["deliveryTime"], true, "{told}");
+    assert_eq!(told["answer"]["width"], 200, "{told}");
+}

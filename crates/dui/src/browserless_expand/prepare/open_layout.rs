@@ -85,10 +85,11 @@ pub(super) struct Work<'a> {
 }
 
 impl<'a> Work<'a> {
-    pub(super) fn new(model_path: &'a Path) -> Self {
+    /// `containers` are the sizes in the last picture of the page, by place.
+    pub(super) fn new(model_path: &'a Path, containers: &BTreeMap<String, f64>) -> Self {
         Self {
             fonts: FontSession::executing(model_path),
-            pages: AnsweredPages::default(),
+            pages: AnsweredPages::with_containers(containers),
             replies: LiveReplies::new(),
             spent: Duration::ZERO,
             layouts: 0,
@@ -190,7 +191,7 @@ mod tests {
 
     #[test]
     fn the_layouts_of_one_message_are_limited_in_number_and_time() {
-        let mut work = Work::new(Path::new("/model"));
+        let mut work = Work::new(Path::new("/model"), &BTreeMap::new());
         assert_eq!(work.limit(false), None);
         assert_eq!(work.limit(true), Some("cancelled"));
         work.spent = TIME;
