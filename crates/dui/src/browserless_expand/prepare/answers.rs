@@ -89,7 +89,15 @@ pub(super) fn refuted_answer(
 /// The reads of an open page that the measurements it began with still answer. A later layout
 /// can contradict neither an answer of the document at the read, nor an older answer to the same
 /// question about the same element, which the page has replaced since.
-pub(super) fn told_at_the_opening(given: Option<&Value>, reads: &Value, lookups: &Value) -> Value {
+///
+/// Once a layout has confirmed all of them, they were right at their time, and `confirmed` leaves
+/// only the reads without an answer. A browser asks for none of the others again either.
+pub(super) fn told_at_the_opening(
+    given: Option<&Value>,
+    reads: &Value,
+    lookups: &Value,
+    confirmed: bool,
+) -> Value {
     let given = given.unwrap_or(&Value::Null);
     let answered = answered_places(&given["lookups"], lookups);
     let question = |read: &Value| {
@@ -102,10 +110,58 @@ pub(super) fn told_at_the_opening(given: Option<&Value>, reads: &Value, lookups:
     };
     let rows = || reads["reads"].as_array().into_iter().flatten();
     let live: BTreeSet<_> = rows().filter(|read| is_live(read)).map(question).collect();
-    let told = rows().filter(|read| !is_live(read) && !live.contains(&question(read)));
+    let told = rows()
+        .filter(|read| !is_live(read) && !live.contains(&question(read)))
+        .filter(|read| !confirmed || read["status"] != "known");
     let mut kept = reads.clone();
+    if confirmed {
+        kept["truncated"] = Value::from(0);
+    }
     kept["reads"] = told.cloned().collect();
     kept
+}
+
+/// An observed element whose size is not the one that its observer was told last.
+#[derive(Clone)]
+pub(super) struct OutdatedSize {
+    pub(super) reason: String,
+    /// The boxes of all observed elements.
+    pub(super) boxes: Value,
+}
+
+/// Compares what observers were told with `now`, the boxes of the layout.
+pub(super) fn outdated_size(watched: &Value, now: &Value) -> Option<OutdatedSize> {
+    let size =
+        |row: &Value, width: &str, height: &str| [width, height].map(|side| row[side].as_f64());
+    let rows = || {
+        let rows = watched.as_array().into_iter().flatten();
+        rows.filter_map(|row| Some((row["xpath"].as_str()?, row)))
+    };
+    let reason = rows().find_map(|(path, row)| {
+        let told = size(row, "width", "height");
+        let found = &now[path]["resize"];
+        let found = match row["border"] == true {
+            true => size(found, "borderWidth", "borderHeight"),
+            false => size(found, "contentWidth", "contentHeight"),
+        };
+        let words = |[width, height]: [Option<f64>; 2]| match (width, height) {
+            (Some(width), Some(height)) => format!("{width}x{height}"),
+            (None, _) | (_, None) => "no proven size".to_owned(),
+        };
+        (told != found).then(|| {
+            let (told, found) = (words(told), words(found));
+            format!("ResizeObserver of {path}: it was told {told}, the layout has {found}")
+        })
+    })?;
+    let boxes = rows().filter(|(path, _)| now[*path]["resize"].is_object());
+    let boxes = boxes.map(|(path, _)| {
+        let size = serde_json::json!({ "resize": now[path]["resize"] });
+        (path.to_owned(), size)
+    });
+    Some(OutdatedSize {
+        reason,
+        boxes: Value::Object(boxes.collect()),
+    })
 }
 
 /// The path of the box that answered a question, and the one where the element ended up.
@@ -251,7 +307,7 @@ mod tests {
         let refuted = |again: Value| {
             let opening = json!({"api": "clientWidth", "xpath": "/old", "status": "known"});
             let reads = json!({"truncated": 0, "reads": [opening, again]});
-            let told = told_at_the_opening(Some(&given), &reads, &lookups);
+            let told = told_at_the_opening(Some(&given), &reads, &lookups, false);
             refuted_answer(Some(&given), &told, &lookups, &boxes(0.0, 41.0))
         };
         let again = |api: &str, xpath: &str, live: bool| {
@@ -264,6 +320,48 @@ mod tests {
         assert!(refuted(again("offsetLeft", PATH, true)).is_some());
         assert!(refuted(again("clientWidth", "/other", true)).is_some());
         assert!(refuted(again("clientWidth", PATH, false)).is_some());
+    }
+
+    #[test]
+    fn an_answer_that_a_layout_confirmed_once_is_not_held_against_a_later_one() {
+        let given = json!({"lookups": lookups(), "boxes": boxes(0.0, 40.0)});
+        let refuted = |status: &str, confirmed: bool| {
+            let mut reads = read("clientWidth");
+            reads["reads"][0]["status"] = json!(status);
+            reads["truncated"] = json!(3);
+            let told = told_at_the_opening(Some(&given), &reads, &lookups(), confirmed);
+            refuted_answer(Some(&given), &told, &lookups(), &boxes(0.0, 41.0)).is_some()
+        };
+        assert!(refuted("known", false));
+        assert!(!refuted("known", true));
+        // Nothing has answered this one yet.
+        assert!(refuted("unknown", true));
+    }
+
+    #[test]
+    fn an_observer_is_told_again_when_the_side_it_watches_has_changed() {
+        let watched = |border: bool, width: f64| json!([{"xpath": PATH, "border": border, "width": width, "height": 20}]);
+        let now = json!({"/other": {"resize": {}}, PATH: {"width": 9, "resize": {
+            "contentWidth": 40.0, "contentHeight": 20.0,
+            "borderWidth": 44.0, "borderHeight": 20.0}}});
+        assert!(outdated_size(&watched(false, 40.0), &now).is_none());
+        assert!(outdated_size(&watched(true, 44.0), &now).is_none());
+        assert!(outdated_size(&json!(null), &now).is_none());
+        let outdated = outdated_size(&watched(true, 40.0), &now).expect("another width");
+        assert!(
+            outdated
+                .reason
+                .ends_with("it was told 40x20, the layout has 44x20"),
+            "{}",
+            outdated.reason
+        );
+        assert_eq!(
+            outdated.boxes,
+            json!({PATH: {"resize": now[PATH]["resize"]}})
+        );
+        let unproven = outdated_size(&watched(false, 40.0), &json!({})).expect("no size");
+        assert!(unproven.reason.ends_with("the layout has no proven size"));
+        assert_eq!(unproven.boxes, json!({}));
     }
 
     fn widths(widths: &[(&str, f64)]) -> Value {

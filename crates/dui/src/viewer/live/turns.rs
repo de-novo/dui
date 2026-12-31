@@ -48,6 +48,10 @@ pub(super) struct Turns {
 }
 
 impl Turns {
+    pub(super) fn are_saves_seen(&self) -> bool {
+        self.sees_saves
+    }
+
     /// From now on each saved file is told as well.
     pub(super) fn see_saves(&mut self) {
         self.sees_saves = true;

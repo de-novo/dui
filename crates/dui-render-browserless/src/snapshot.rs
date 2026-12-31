@@ -46,6 +46,12 @@ pub(crate) fn reply(
     to_worker.flush()
 }
 
+/// Tells an open page which boxes it has by now, without a request.
+pub(crate) fn notice(to_worker: &mut impl std::io::Write, boxes: &Value) -> std::io::Result<()> {
+    to_worker.write_all(&wire::NOTICE.to_be_bytes())?;
+    reply(to_worker, Some(boxes))
+}
+
 /// Why a run got no more layouts, as an open page names it too.
 pub(crate) const LAYOUT_LIMIT: &str = "layout-limit";
 
