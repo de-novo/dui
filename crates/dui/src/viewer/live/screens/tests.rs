@@ -869,6 +869,18 @@ fn a_document_that_changes_without_a_save_draws_its_screen_once_and_then_says_so
     assert_eq!(said(&screens, "a"), "current", "it was a clock");
     screens.draw_unsaved("c", &changed, 5);
     assert_eq!(said(&screens, "a"), "loading");
+    // Another look comes before the screen has its turn, and then its load fails.
+    screens.compare("c", &answers, 5);
+    assert_eq!(said(&screens, "a"), "loading");
+    screens.finish("a", outcome(Err("broken"), &[]), 5);
+    screens.compare("c", &answers, 5);
+    assert_eq!(said(&screens, "a"), "loading");
+    // The text of the picture is back before the turn came.
+    screens.compare("c", &ServedAnswers::default(), 5);
+    assert_eq!(said(&screens, "a"), "current");
+    screens.compare("c", &answers, 5);
+    screens.draw_unsaved("c", &changed, 5);
+    assert_eq!(said(&screens, "a"), "loading", "nothing was drawn yet");
 
     let draw = |screens: &mut Screens| {
         let mut drawn = outcome(Ok(()), &[]);

@@ -161,6 +161,46 @@ fn a_text_that_changes_by_itself_draws_a_screen_once_until_the_next_save() {
     wait_until("the save draws it again", || shows(&viewer, "it is 12:04"));
 }
 
+/// The open page takes in what announces the change and shows nothing new. dui then looks at all
+/// screens again before the other one has its turn.
+#[test]
+fn a_look_before_the_turn_of_a_changed_screen_does_not_take_it_away() {
+    let server = Server::default();
+    let viewer = open_with(&server, "128 orders", "{{number}}");
+    look(&server, &viewer, 1);
+    let loads = server.worker_requests(SCRIPT);
+    server.give(DOCUMENT, document("131 orders", "{{number}}"));
+    server.update("/quiet.js", "export default 1;");
+    wait_until("the screen is drawn again or has the notice", || {
+        shows(&viewer, "131 orders") || other(&viewer).condition == "unbuilt"
+    });
+    assert!(shows(&viewer, "131 orders"), "{:?}", other(&viewer));
+    assert_eq!(server.worker_requests(SCRIPT), loads + 1);
+}
+
+/// The file changes once more while its first change is being drawn.
+#[test]
+fn a_second_change_while_the_first_one_is_drawn_leaves_no_old_text_without_a_word() {
+    let server = Server::default();
+    let viewer = open_with(&server, "128 orders", "{{number}}");
+    look(&server, &viewer, 1);
+    // Only pages wait there, and not what dui asks for itself.
+    server.set_gate(Some(SCRIPT));
+    change_unsaved(&server, "131 orders", 2);
+    wait_until("the screen is being drawn", || server.arrived() > 0);
+    let before = server.questions(DOCUMENT);
+    change_unsaved(&server, "140 orders", 3);
+    wait_until("dui looks at all screens", || {
+        server.questions(DOCUMENT) >= before + 2
+    });
+    server.set_gate(None);
+    wait_until(
+        "the last text shows, or the card says that it is old",
+        || shows(&viewer, "140 orders") || other(&viewer).condition == "unbuilt",
+    );
+    assert!(!viewer.picture(&other(&viewer)).contains("128 orders"));
+}
+
 /// Nobody sees a save of such a file, and no other file that the page loaded tells of it: its text is
 /// in the document alone, as that of a server component is.
 #[test]
