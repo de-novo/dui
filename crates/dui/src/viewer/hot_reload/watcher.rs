@@ -89,6 +89,15 @@ struct Watcher {
     previous: Arc<SourceModel>,
 }
 
+/// What there is to say about the routes of `model`: by the router that ran, or else what its
+/// sources leave out.
+fn routes_note(routes: Option<&ExecutedRoutes>, model: &SourceModel) -> Option<Value> {
+    match routes {
+        Some(routes) => routes.note().cloned(),
+        None => crate::astro_map::settings_note(model),
+    }
+}
+
 /// A settled set of changed files.
 struct Edit {
     changed: Vec<String>,
@@ -120,8 +129,8 @@ impl Watcher {
             may_execute,
         );
         // The routes of the archive are shown before the sources were read for the first time.
-        if let (Some(routes), Ok(mut state)) = (&routes, inner.state.lock()) {
-            state.routes = routes.note().cloned();
+        if let Ok(mut state) = inner.state.lock() {
+            state.routes = routes_note(routes.as_ref(), &archive_model);
         }
         Self {
             inner,
@@ -393,10 +402,7 @@ impl Watcher {
                 self.publish_routes(model);
             }
         }
-        let note = match &self.routes {
-            Some(routes) => routes.note().cloned(),
-            None => crate::astro_map::settings_note(&self.previous),
-        };
+        let note = routes_note(self.routes.as_ref(), &self.previous);
         let note = note.as_ref();
         let known = self.inner.state.lock().map(|state| state.routes.clone());
         if known.is_ok_and(|known| known.as_ref() != note) {
