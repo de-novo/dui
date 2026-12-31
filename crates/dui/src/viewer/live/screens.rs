@@ -702,6 +702,7 @@ impl Screens {
             }
             screen.recall(&self.doubts);
             if name != shown {
+                screen.check_restyle(&self.doubts);
                 screen.keep_turn(&before.0);
             }
             if (screen.condition.clone(), screen.is_unsure, screen.redraw) != before {

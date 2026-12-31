@@ -154,6 +154,31 @@ impl Screen {
         self.redraw.due = self.redraw.due.filter(stays);
     }
 
+    /// A change to the sheet and the document can reach us before the file watcher
+    /// sees the save. A restyle would show the old text as current and skip the
+    /// later check for a clock, which only considers current screens.
+    pub(super) fn check_restyle(&mut self, doubts: &Doubts) {
+        if self.condition == Condition::Loading
+            && !self.waiting.is_empty()
+            && !self.redraw.is_due()
+            && doubts.changed(&self.inputs).next().is_some()
+        {
+            self.draw_unsaved();
+        }
+    }
+
+    fn draw_unsaved(&mut self) {
+        if self.redraw.is_drawn {
+            self.redraw.is_told = true;
+        } else {
+            self.redraw.due = Some(Due {
+                is_saved: false,
+                loads: 0,
+            });
+            self.condition = Condition::Loading;
+        }
+    }
+
     /// Keeps the turn that the screen has until it was drawn: another look can come before that.
     /// When no load came to a picture, it only says that it can be old. After a save it says why the
     /// last one failed, which was its condition `before`.
@@ -225,23 +250,17 @@ impl Screens {
         revision: u64,
     ) {
         for (name, screen) in &mut self.known {
-            let mut documents = self.doubts.changed(&screen.inputs);
             if name == shown
                 || screen.condition != Condition::Current
                 || screen.redraw.is_told
-                || !documents.any(|document| changed.contains(&document))
+                || !self
+                    .doubts
+                    .changed(&screen.inputs)
+                    .any(|document| changed.contains(&document))
             {
                 continue;
             }
-            if screen.redraw.is_drawn {
-                screen.redraw.is_told = true;
-            } else {
-                screen.redraw.due = Some(Due {
-                    is_saved: false,
-                    loads: 0,
-                });
-                screen.condition = Condition::Loading;
-            }
+            screen.draw_unsaved();
             screen.revision = revision;
         }
     }

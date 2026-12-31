@@ -993,3 +993,20 @@ fn a_document_that_changes_while_its_page_gets_a_stylesheet_is_not_called_curren
     screens.finish("b", outcome(Ok(()), &[("/css", Some("2"))]), 9);
     assert_eq!(condition(&screens, "b"), Condition::Current);
 }
+
+#[test]
+fn the_server_can_send_both_changes_before_the_file_watcher_sees_the_save() {
+    let (mut screens, answers) = doubted();
+    screens.wait_for_look("a", 6);
+    screens.compare("a", &answers, 7);
+    assert_eq!(next(&screens, "a", &[]), Some(("b".to_owned(), true)));
+    // Even a restyle already in flight cannot confirm the old document.
+    screens.restyled("b", picture("blue"), 8);
+    assert_eq!(said(&screens, "b"), "loading");
+    screens.compare("a", &answers, 9);
+    assert_eq!(said(&screens, "b"), "loading");
+    save_now(&mut screens, 10);
+    assert_eq!(next(&screens, "a", &[]), Some(("b".to_owned(), true)));
+    screens.finish("b", outcome(Ok(()), &[("/css", Some("2"))]), 11);
+    assert_eq!(said(&screens, "b"), "current");
+}
