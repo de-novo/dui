@@ -258,11 +258,19 @@ impl Marks<'_> {
     }
 }
 
-/// The card, as soon as it shows `count` notes.
+/// Whether the picture lacks a size that the page asked for, and the card says how long.
+fn is_not_final(card: &Card) -> bool {
+    card.condition == "failed"
+        && card.reason.contains("did not agree with its layout")
+        && card.reason.contains("until the next save")
+}
+
+/// The card, as soon as it shows `count` notes. The page logs an error, so it stays open for the
+/// repair although one of its sizes had no answer.
 fn until_notes(viewer: &Viewer, count: u32) -> Card {
     let text = format!("{count} notes");
     viewer.until(&text, |card| {
-        is_current(card) && viewer.picture(card).contains(&text)
+        is_not_final(card) && viewer.picture(card).contains(&text)
     })
 }
 
