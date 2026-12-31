@@ -116,6 +116,10 @@ struct Dom {
     slots: shadow::Slots,
     /// Changes with each write to the tree or to an attribute.
     version: u64,
+    /// How many of these changes only wrote a text.
+    texts: u64,
+    /// What a script found by a name of the window, and when.
+    found: Option<(u64, String, Value)>,
     /// Each text that was the `id` or the `name` of an element. Not all of them still are.
     called: BTreeSet<String>,
     /// The lists that stay the same object, by their node and what they hold.

@@ -2431,3 +2431,22 @@ fn a_style_element_says_that_each_version_of_its_text_loaded() {
     set(style, "textContent", "p{top:2px}".into());
     assert_eq!(queued(), 0);
 }
+
+#[test]
+fn a_name_of_the_window_is_found_again_until_an_element_or_its_name_changes() {
+    start("<style id=look>a{}</style><p></p>");
+    let named = |name: &str| lists::named(WINDOW, name).expect("a name");
+    let look = query("style");
+    assert_eq!(named("look"), Value::Object(look));
+    set(look, "textContent", "b{}".into());
+    let text = id(Ok(get(look, "firstChild")));
+    set(text, "data", "c{}".into());
+    assert_eq!(named("look"), Value::Object(look));
+    assert_eq!(named("other"), Value::Undefined);
+    call(query("p"), "setAttribute", &["id".into(), "other".into()]).expect("a name");
+    assert_eq!(named("other"), Value::Object(query("p")));
+    set(look, "id", "new".into());
+    assert_eq!(named("look"), Value::Undefined);
+    call(look, "remove", &[]).expect("gone");
+    assert_eq!(named("new"), Value::Undefined);
+}

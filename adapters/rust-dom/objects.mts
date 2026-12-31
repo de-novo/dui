@@ -36,6 +36,7 @@ export type Worker = {
 const [UNDEFINED, NULL, BOOLEAN, NUMBER, TEXT, OBJECT, HELD, FAILED, OBJECTS, TEXTS] = [
   0, 1, 2, 3, 4, 5, 6, 7, 8, 9,
 ];
+const ASCII = 11;
 const NOTHING = 0xffffffff;
 const RECORD = [0, 1, 2, 3, 4, 5, 6];
 const SLOTS = 256;
@@ -382,6 +383,8 @@ export function createDocument(compiled: WebAssembly.Module, realm: vm.Context, 
         return numbers[slot];
       case TEXT:
         return textAt(first, second);
+      case ASCII:
+        return Buffer.from(rust.memory.buffer, rust.out() + first * 2, second).toString("latin1");
       case OBJECT:
         return object(first, second);
       case HELD:

@@ -123,6 +123,8 @@ const FAILED: u32 = 7;
 const OBJECTS: u32 = 8;
 /// Texts, each after its length as two units.
 const TEXTS: u32 = 9;
+/// A text of ASCII only, with two characters in each unit.
+const ASCII: u32 = 11;
 
 fn double(units: &[u16]) -> usize {
     usize::from(units[0]) | usize::from(units[1]) << 16
@@ -180,6 +182,16 @@ fn widen(text: &str, out: &mut Vec<u16>) {
         out.extend(text.encode_utf16());
     }
 }
+/// Writes bytes as they are, two in each unit.
+fn pack(bytes: &[u8], out: &mut Vec<u16>) {
+    let start = out.len();
+    let units = bytes.len().div_ceil(2);
+    out.reserve_exact(if units > LARGE { units } else { 0 });
+    out.resize(start + units, 0);
+    // SAFETY: each unit is two bytes, and all values of a byte are allowed.
+    let (_, room, _) = unsafe { out[start..].align_to_mut::<u8>() };
+    room[..bytes.len()].copy_from_slice(bytes);
+}
 /// Gives values to the host. It reads them before it calls again.
 fn write(values: &[Answer]) {
     // An interface needs the document, which is free now.
@@ -189,6 +201,10 @@ fn write(values: &[Answer]) {
         for (slot, value) in values.iter().enumerate() {
             let start = page.out.len() as u32;
             let mut text = |tag, text: &str| {
+                if tag == TEXT && text.is_ascii() {
+                    pack(text.as_bytes(), &mut page.out);
+                    return [ASCII, start, text.len() as u32];
+                }
                 page.out
                     .reserve_exact(if text.len() > LARGE { text.len() } else { 0 });
                 widen(text, &mut page.out);

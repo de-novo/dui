@@ -308,6 +308,9 @@ impl Dom {
             cookies: _,
             version: _,
             called: _,
+            texts: _,
+            // An element in the document, for as long as the document stays the same.
+            found: _,
             checked: _,
             focus_style_changed: _,
             name: _,
