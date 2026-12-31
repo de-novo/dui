@@ -6,6 +6,7 @@ import vm from 'node:vm';
 import {
   assetPrefix, insideRoot, moduleFileError, moduleLoadError, mountedAsset, readArtifact, rootReal,
 } from '../host/artifacts.mjs';
+import { runsAs } from '../host/api-use.mts';
 import { baseUrl, htmlPath, root } from '../host/options.mts';
 import { context } from '../host/sandbox.mjs';
 import { network } from '../network/ledger.mts';
@@ -147,7 +148,7 @@ export function instantiateModule(specifier, referrerFile = null, role = 'depend
     return mod;
   }
   const source = readArtifact(file, 'utf8');
-  const mod = new vm.SourceTextModule(source, {
+  const mod = new vm.SourceTextModule(runsAs(asFileUrl(file), source), {
     context,
     identifier: asFileUrl(file),
     initializeImportMeta(meta) {

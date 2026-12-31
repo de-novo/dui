@@ -9,6 +9,7 @@ export interface Rules {
   dui_animation_started(): number;
   dui_animation_step(phase: number, operation: number, retention: number, end: number): number;
   dui_animation_time(phase: number, now: number, start: number, end: number): number;
+  dui_api_use(length: number): number;
   dui_application_stack(folder_len: number): number;
   dui_blob(op: number, owner: number, id: number, value: number, length: number): number;
   dui_broadcast_step(

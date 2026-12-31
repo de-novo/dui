@@ -283,6 +283,11 @@ pub extern "C" fn dui_dom_content(kind: u32, length: usize, has_text: bool) -> u
 }
 
 #[unsafe(no_mangle)]
+pub extern "C" fn dui_api_use(length: usize) -> bool {
+    TEXT.with_borrow(|bytes| document::api_use::decide(bytes.get(..length)))
+}
+
+#[unsafe(no_mangle)]
 pub extern "C" fn dui_reflect(operation: u32, kind: u32, number: f64, length: usize) -> u32 {
     TEXT.with_borrow(|bytes| reflection::step(operation, kind, number, bytes.get(..length)))
 }

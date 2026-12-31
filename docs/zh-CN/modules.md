@@ -137,7 +137,7 @@ cargo run --locked -p dui-check --example rust-dom -- check target/dom-suites
 cargo run --locked -p dui-check --example rust-dom -- compare fixtures/large-router/dist
 ```
 
-`suites` 命令在两种 DOM 上运行文档工作线程的测试，并按名称列出缺少的 API。最后一条命令比较已构建应用的首屏在两种 DOM 上的结果，除时间和内存外有任何差异即失败。请先构建应用：`npm ci --prefix fixtures/large-router && npm run build --prefix fixtures/large-router`。
+`suites` 命令在两种 DOM 上运行文档工作线程的测试，并按名称列出缺少的 API。最后一条命令比较已构建应用的首屏在两种 DOM 上的结果，除时间和内存外有任何差异，或页面使用了缺少的 API，即失败，并逐一列出其名称。在 v0.0.1 之前，参与比较的页面都不得出现这样的名称。请先构建应用：`npm ci --prefix fixtures/large-router && npm run build --prefix fixtures/large-router`。
 
 `check` 命令只在 Rust DOM 上运行这些测试。只有恰好是 [`rust-dom-failing.txt`](../../crates/dui-render-browserless/tests/rust-dom-failing.txt) 中的测试失败时才通过。工作流 `rust-dom.yml` 运行此命令。有测试新通过时，在同一拉取请求中手动删除对应行，或使用 `check --write target/dom-suites` 删除。新增行只能手动添加，并在拉取请求中说明原因。故意请求会被拒绝的值的测试写在文件的第二部分，并且必须通过。
 

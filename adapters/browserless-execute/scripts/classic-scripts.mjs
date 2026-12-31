@@ -15,6 +15,7 @@ import { context, window } from '../host/sandbox.mjs';
 import { network } from '../network/ledger.mts';
 import { scriptAddresses, servedAt } from '../network/served-origin.mts';
 import { fetchLocal } from '../network/served-resources.mts';
+import { runsAs } from '../host/api-use.mts';
 import { runAsCurrentScript } from './current-script.mts';
 import { isImportMap, takeImportMap } from './document-import-map.mts';
 import { isModuleScript, runInsertedModule } from './document-modules.mts';
@@ -25,7 +26,7 @@ const executedScripts = new WeakSet();
 export const documentScriptFailures = [];
 export const documentScriptCounts = { inline: 0, external: 0, deferred: 0 };
 function runWithCurrentScript(script, source, filename, recorded = false) {
-  return runAsCurrentScript(script, () => vm.runInContext(source, context, {
+  return runAsCurrentScript(script, () => vm.runInContext(runsAs(filename, source), context, {
     filename,
     importModuleDynamically: async (spec, _, attributes) => {
       if (recorded) {

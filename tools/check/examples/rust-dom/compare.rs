@@ -83,12 +83,21 @@ fn differences(place: &str, jsdom: &Value, rust: &Value, found: &mut Vec<String>
     }
 }
 
-/// Fails if anything differs but time and memory.
+/// One line for each API that the page used and that is missing.
+fn marks(document: &str, result: &Value, found: &mut Vec<String>) {
+    for name in result["usedMissingApis"].as_array().into_iter().flatten() {
+        found.push(format!("used and not supported on {document}: {name}\n"));
+    }
+}
+
+/// Fails if anything differs but time and memory, or if the page used a missing API.
 pub fn run(app: &Path) -> Result<String> {
     let app = app.canonicalize()?;
     let (jsdom, rust) = (page(&app, "0")?, page(&app, "1")?);
     let mut found = Vec::new();
     differences("", &jsdom, &rust, &mut found);
+    marks("jsdom", &jsdom, &mut found);
+    marks("the Rust DOM", &rust, &mut found);
     if found.is_empty() {
         return Ok("the results are the same but for time and memory\n".into());
     }

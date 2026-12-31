@@ -187,3 +187,12 @@ fn a_shadow_tree_that_is_not_drawn_is_named_once_for_each_kind_of_element() {
     tree.style_sheets = Some(Vec::new());
     assert!(model.undrawn_content().is_empty());
 }
+
+#[test]
+fn what_a_page_used_and_dui_does_not_have_is_named_as_it_is() {
+    let mut document = reference();
+    let said = |code: &str| json!({"code": code, "message": "Not supported here: Api"});
+    document["diagnostics"] = json!([said("another-note"), said(NOT_SUPPORTED)]);
+    let model = SourceModel::from_json(&document.to_string()).expect("model");
+    assert_eq!(model.undrawn_content(), ["Not supported here: Api"]);
+}

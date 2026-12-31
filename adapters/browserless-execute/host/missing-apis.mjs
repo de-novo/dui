@@ -2,6 +2,7 @@
 import { dom, rules } from '../worker-rules.mts';
 import browserWindowApiCatalog from '../../../rules/browser-window-apis.v1.json' with { type: 'json' };
 import webidlAccessorCatalog from '../../../rules/webidl-accessors.v1.json' with { type: 'json' };
+import { missingApiRead } from './api-use.mts';
 import { missingBrowserApis, recordMissingBrowserApi, window } from './sandbox.mjs';
 
 // A getter on an absent global makes `name in window` true before the first
@@ -23,6 +24,7 @@ export function installMissingBrowserApiProbes() {
       const value = Reflect.get(target, name, receiver);
       if (value === undefined && catalog.has(name) && rules.dui_window_miss(true, Reflect.has(target, name))) {
         recordMissingBrowserApi(name);
+        missingApiRead(name);
       }
       return value;
     },

@@ -165,6 +165,7 @@ pub(super) fn model_with_executed_root(
         layout_gaps.any().then(|| layout_gaps.diagnostic(execution)),
         script_animation_diagnostic(execution),
         unseeded_values_diagnostic(execution),
+        not_supported_diagnostic(execution),
     ];
     converted
         .diagnostics
@@ -311,6 +312,31 @@ fn script_animation_diagnostic(execution: &Value) -> Option<sm::Diagnostic> {
     })
 }
 
+/// What the page used and dui does not have. A page that only asks for it is not listed.
+fn not_supported_diagnostic(execution: &Value) -> Option<sm::Diagnostic> {
+    let texts = |list: &Value| {
+        let items = list.as_array().into_iter().flatten();
+        items.filter_map(Value::as_str).map(str::to_owned).collect()
+    };
+    let mut used: Vec<String> = texts(&execution["usedMissingApis"]);
+    let canvases = execution["canvases"].as_array().into_iter().flatten();
+    for canvas in canvases.filter(|canvas| canvas["connected"] == true) {
+        let kinds = texts(&canvas["unsupportedContextRequests"]);
+        used.extend(
+            kinds
+                .into_iter()
+                .map(|kind| format!("canvas drawing ({kind})")),
+        );
+    }
+    used.sort();
+    used.dedup();
+    (!used.is_empty()).then(|| sm::Diagnostic {
+        code: sm::NOT_SUPPORTED.to_owned(),
+        message: format!("Not supported here: {}", used.join(", ")),
+        location: None,
+    })
+}
+
 fn unseeded_values_diagnostic(execution: &Value) -> Option<sm::Diagnostic> {
     let operations: Vec<&str> = execution
         .pointer("/determinism/unseeded")?
@@ -405,6 +431,27 @@ mod tests {
     };
     use dui_core::source_model::{self as sm, Node};
     use serde_json::json;
+
+    #[test]
+    fn what_a_page_used_and_dui_does_not_have_is_said_once() {
+        let canvas =
+            |connected| json!({"connected": connected, "unsupportedContextRequests": ["webgl"]});
+        let execution = json!({
+            "missingBrowserApis": ["RTCPeerConnection"],
+            "usedMissingApis": ["Notification"],
+            "canvases": [canvas(true), canvas(true), canvas(false)],
+        });
+        let said = super::not_supported_diagnostic(&execution).expect("a note");
+        assert_eq!(said.code, sm::NOT_SUPPORTED);
+        assert_eq!(
+            said.message,
+            "Not supported here: Notification, canvas drawing (webgl)"
+        );
+        // Asking for an API, and a canvas that is not on the page, need no words.
+        let asked =
+            json!({"missingBrowserApis": ["RTCPeerConnection"], "canvases": [canvas(false)]});
+        assert!(super::not_supported_diagnostic(&asked).is_none());
+    }
 
     #[test]
     fn executed_projection_keeps_only_selected_tree_and_preserves_source_facts() {

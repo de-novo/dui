@@ -7,6 +7,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased] — v0.0.1
 
+- When a page uses something that dui does not have, its card says so, such as `Not supported here: Notification`. A page that only asks whether it exists gets no such line. (#3323)
 - A blur over text with a background of its own, such as a tag in a covered memo, is now drawn. Before, the text was readable. When dui cannot draw a blur or mask that hides something, the card says `Incomplete: not all is drawn`. (#3310)
 - The map of an app with many links no longer blocks the browser viewer on a computer without a graphics card. Links that lie on the same line are now drawn as one line, so they look thinner. (#3129)
 - With `--server`, the open screen of a page that dui shows in another state, for example its error state because its backend does not answer, no longer fails with `it came to another page` although its picture is right. (#3265)

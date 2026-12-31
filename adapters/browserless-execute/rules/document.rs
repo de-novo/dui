@@ -7,6 +7,8 @@ use super::protocol::protocol;
 
 #[path = "document/accessors.rs"]
 pub mod accessors;
+#[path = "document/api_use.rs"]
+pub mod api_use;
 #[path = "document/fields.rs"]
 pub mod fields;
 #[path = "document/gesture.rs"]

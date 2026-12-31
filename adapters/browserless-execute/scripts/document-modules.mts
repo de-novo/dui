@@ -1,6 +1,7 @@
 // Module scripts of the document: inline ones, and those that a script inserts.
 import path from "node:path";
 import vm from "node:vm";
+import { runsAs } from "../host/api-use.mts";
 import { errors, serializeError } from "../host/error-handles.mts";
 import { htmlPath, servedMode } from "../host/options.mts";
 import { context } from "../host/sandbox.mjs";
@@ -23,9 +24,10 @@ export const isModuleScript = (script: Element) =>
   script.getAttribute("type")?.trim().toLowerCase() === "module";
 
 export function instantiateInlineDocumentModule(source: string, index: number | string) {
-  return new vm.SourceTextModule(source, {
+  const identifier = `${asFileUrl(documentFile())}#inline-module-${index}`;
+  return new vm.SourceTextModule(runsAs(identifier, source), {
     context,
-    identifier: `${asFileUrl(documentFile())}#inline-module-${index}`,
+    identifier,
     initializeImportMeta(meta) {
       meta.url = documentBaseUrl();
       meta.resolve = (specifier: string) => {

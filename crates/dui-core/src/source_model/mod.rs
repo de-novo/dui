@@ -217,6 +217,7 @@ pub use tree::{
     shows_no_children,
 };
 pub use type_ref::TypeRef;
+pub use undrawn::NOT_SUPPORTED;
 pub use validate::{ModelError, style_keywords, validate, validate_and_find_node};
 pub use value::{
     FractionTrack, GridTrack, GridTrackKeyword, ImageSliceRepeat, ImageSliceRepeatAxes,

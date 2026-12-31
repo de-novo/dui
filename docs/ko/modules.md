@@ -137,7 +137,7 @@ cargo run --locked -p dui-check --example rust-dom -- check target/dom-suites
 cargo run --locked -p dui-check --example rust-dom -- compare fixtures/large-router/dist
 ```
 
-`suites` 명령은 두 DOM에서 문서 워커 테스트를 실행하고 없는 API를 이름별로 나열한다. 마지막 명령은 빌드한 앱의 첫 화면을 두 DOM에서 비교하고 시간과 메모리 외에 다른 값이 있으면 실패한다. 먼저 앱을 빌드한다. `npm ci --prefix fixtures/large-router && npm run build --prefix fixtures/large-router`.
+`suites` 명령은 두 DOM에서 문서 워커 테스트를 실행하고 없는 API를 이름별로 나열한다. 마지막 명령은 빌드한 앱의 첫 화면을 두 DOM에서 비교하고 시간과 메모리 외에 다른 값이 있거나 페이지가 없는 API를 실제로 썼으면 실패하고, 그 이름을 하나씩 밝힌다. v0.0.1 전에는 비교하는 어떤 페이지에도 그런 이름이 없어야 한다. 먼저 앱을 빌드한다. `npm ci --prefix fixtures/large-router && npm run build --prefix fixtures/large-router`.
 
 `check` 명령은 이 테스트를 Rust DOM에서만 실행한다. [`rust-dom-failing.txt`](../../crates/dui-render-browserless/tests/rust-dom-failing.txt)에 적힌 테스트만 정확히 실패해야 통과한다. 워크플로 `rust-dom.yml`이 이 명령을 실행한다. 새로 통과하는 테스트가 생기면 같은 풀 리퀘스트에서 그 줄을 직접 지우거나 `check --write target/dom-suites`로 지운다. 줄은 직접 추가하고 풀 리퀘스트에 이유를 적는다. 거부되는 값을 일부러 요청하는 테스트는 파일의 두 번째 구역에 적으며, 이 테스트는 통과해야 한다.
 

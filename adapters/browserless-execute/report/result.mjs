@@ -23,6 +23,7 @@ import {
   baseUrl, documentScriptsMode, fixedNow, height, htmlPath, out, projectRoot, root, seed,
   servedMode, shellClassicScriptsMode, started, width,
 } from '../host/options.mts';
+import { usedMissingApis } from '../host/api-use.mts';
 import { missingBrowserApis, window } from '../host/sandbox.mjs';
 import { wallClockNow } from '../host/wall-clock.mts';
 import {
@@ -171,6 +172,7 @@ export function executionResult(dialog, progress) {
     errors: currentErrors(errors),
     loggedErrors: currentErrors(loggedErrors),
     missingBrowserApis,
+    usedMissingApis,
     network: snapshot?.network ?? network,
     clipboard,
     modules: [...moduleCache.keys()],

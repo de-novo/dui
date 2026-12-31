@@ -854,3 +854,17 @@ fn a_page_that_read_the_old_text_during_a_long_build_is_drawn_again() {
     assert_eq!(read_at(12, Some(15)), "loading");
     assert_eq!(read_at(26, None), "current", "it differs by itself");
 }
+
+#[test]
+fn a_page_that_used_what_dui_does_not_have_is_not_called_current() {
+    let reference = include_str!("../../../../../../fixtures/source-model/model.json");
+    let mut model: Value = serde_json::from_str(reference).expect("model");
+    let missing = "Not supported here: Notification";
+    model["diagnostics"] = json!([{"code": "not-supported", "message": missing}]);
+    assert_eq!(super::super::undrawn(&model).as_deref(), Some(missing));
+    let sent = super::super::sent_model(model).expect("sent model");
+    assert_eq!(
+        super::super::undrawn::undrawn_in(&sent).as_deref(),
+        Some(missing)
+    );
+}

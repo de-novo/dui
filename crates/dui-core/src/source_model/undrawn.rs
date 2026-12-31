@@ -6,9 +6,13 @@ use super::tree::{Element, Node};
 use super::value::StyleValue;
 use std::collections::BTreeMap;
 
+/// The code of the diagnostic for what a page used and dui does not have.
+pub const NOT_SUPPORTED: &str = "not-supported";
+
 impl SourceModel {
     /// One line for each kind of element whose shadow tree is not drawn. Nothing stands where its
-    /// content belongs, neither what is in the tree nor the children of the element.
+    /// content belongs, neither what is in the tree nor the children of the element. Then what the
+    /// page used and dui does not have.
     pub fn undrawn_content(&self) -> Vec<String> {
         let mut hosts = BTreeMap::new();
         self.count_undrawn(&mut hosts);
@@ -16,7 +20,10 @@ impl SourceModel {
             1 => format!("<{tag}>: its content is missing"),
             count => format!("{count} <{tag}>: their content is missing"),
         };
-        hosts.into_iter().map(line).collect()
+        let missing = self.diagnostics.iter();
+        let missing = missing.filter(|said| said.code == NOT_SUPPORTED);
+        let missing = missing.map(|said| said.message.clone());
+        hosts.into_iter().map(line).chain(missing).collect()
     }
 
     fn count_undrawn<'a>(&'a self, hosts: &mut BTreeMap<&'a str, usize>) {
