@@ -66,7 +66,11 @@ fn a_transform_and_an_opacity_read_with_six_digits() {
 #[test]
 fn a_computed_matrix_multiplies_every_digit() {
     start("<p style='transform:scale(0.123456789) translateX(234.567891px)'></p>");
-    let style = call(WINDOW, "getComputedStyle", &[Value::Object(query("p"))]);
+    let style = call(
+        WINDOW,
+        "getComputedStyle",
+        &[Value::Object(query("p")), Value::Undefined],
+    );
     let style = style.expect("an answer").object().expect("style");
     let matrix = "matrix(0.123457, 0, 0, 0.123457, 28.959, 0)";
     assert_eq!(get(style, "transform"), matrix.into());
