@@ -7,7 +7,8 @@ use actions::{said, slot};
 use basics::*;
 use dates as live_dates;
 pub(crate) use operations::Operation;
-use returned::returned;
+use read::written;
+use readers::callbacks::returned;
 pub(crate) use values::Value;
 use values::*;
 #[path = "plain/actions.rs"]
@@ -24,6 +25,15 @@ mod around_tests;
 mod basics;
 #[path = "plain/builtins.rs"]
 mod builtins;
+#[cfg(test)]
+#[path = "plain/builtins_tests.rs"]
+mod builtins_tests;
+#[path = "surroundings/content/colors.rs"]
+mod colors;
+#[path = "surroundings/constructors/mod.rs"]
+mod constructors;
+#[path = "surroundings/content/convert/mod.rs"]
+mod convert;
 #[path = "plain/date_host.rs"]
 mod date_host;
 #[path = "dates/mod.rs"]
@@ -41,8 +51,14 @@ mod dialogs;
 mod easing;
 #[path = "plain/facts.rs"]
 mod facts;
+#[path = "surroundings/content/geometry/mod.rs"]
+mod geometry;
+#[path = "surroundings/content/groups.rs"]
+mod groups;
 #[path = "plain/language.rs"]
 mod language;
+#[path = "surroundings/content/live_tree/mod.rs"]
+mod live_tree;
 #[path = "plain/motion.rs"]
 mod motion;
 #[path = "surroundings/navigation/mod.rs"]
@@ -52,17 +68,40 @@ mod navigation;
 mod navigation_tests;
 #[path = "plain/operations.rs"]
 mod operations;
+#[path = "surroundings/content/palette.rs"]
+mod palette;
+#[path = "surroundings/content/prepared.rs"]
+mod prepared;
 #[path = "plain/projection.rs"]
 mod projection;
-#[path = "readers/returned.rs"]
-mod returned;
+#[path = "surroundings/content/read.rs"]
+mod read;
+#[path = "readers/mod.rs"]
+mod readers;
+#[path = "surroundings/content/rich/mod.rs"]
+mod rich;
 #[path = "plain/sampler.rs"]
 pub(crate) mod sampler;
+#[path = "plain/schema.rs"]
+mod schema;
+#[cfg(test)]
+#[path = "plain/sdk_tests.rs"]
+mod sdk_tests;
+#[path = "surroundings/content/selected.rs"]
+mod selected;
 #[path = "surroundings/shortcuts/mod.rs"]
 mod shortcuts;
 #[cfg(test)]
 #[path = "plain/shortcuts_tests.rs"]
 mod shortcuts_tests;
+#[path = "surroundings/content/stepper.rs"]
+mod stepper;
+#[path = "plain/steps.rs"]
+pub(crate) mod steps;
+#[path = "surroundings/content/styles/mod.rs"]
+mod styles;
+#[path = "surroundings/content/themes/mod.rs"]
+mod themes;
 #[path = "surroundings/windows/mod.rs"]
 mod windows;
 #[cfg(test)]
@@ -75,6 +114,15 @@ mod words;
 #[cfg(test)]
 #[path = "plain/words_tests.rs"]
 mod words_tests;
+
+/// What the style converter asks of the other areas. The live one gets them from Node.
+fn wanted(name: &str) -> Outcome {
+    match name {
+        "source" | "validate" => Ok(builtins::bound(&format!("schema.{name}"), &[])),
+        "withSurroundings" => around::rule("surroundings", name),
+        _ => around::rule("modifiers", name),
+    }
+}
 
 /// Run an operation on dates by its name.
 pub(crate) fn date(op: &str, args: &[Value]) -> Result<Value, String> {
@@ -103,7 +151,7 @@ pub(crate) fn same(a: &Value, b: &Value) -> bool {
     scope(&[a.clone(), b.clone()], |args| equal(args[0], args[1]))
 }
 /// A list of two values.
-pub(crate) fn pair(a: &Value, b: &Value) -> Value {
+pub(crate) fn both(a: &Value, b: &Value) -> Value {
     scope(&[a.clone(), b.clone()], |args| value(list(args)))
 }
 /// A record of these members.

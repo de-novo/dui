@@ -134,6 +134,9 @@ impl Server {
                 sizes: AtomicUsize::new(0),
                 stylesheets: Arc::default(),
                 asking: Default::default(),
+                news: Default::default(),
+                unsure: Default::default(),
+                repeated: Default::default(),
             }),
             frame: Frame {
                 run: String::new(),
@@ -151,6 +154,35 @@ impl Server {
             quiet: Default::default(),
         }
     }
+}
+
+#[test]
+fn a_cancelled_stop_cannot_claim_the_next_pages_check() {
+    use super::super::super::rest::{Checked, before_stop};
+
+    let inner = Server::start().viewed();
+    let pending = {
+        let mut state = inner.lock().expect("viewer");
+        state.turns.ask();
+        Arc::new(Checked {
+            words: state.turns.asked().expect("pending check"),
+            saves: state.save_count,
+            inputs: Default::default(),
+        })
+    };
+    let cancelled = AtomicBool::new(true);
+    assert!(!before_stop(&inner, &cancelled, Some(&pending)));
+    assert_eq!(Arc::weak_count(&pending), 0);
+
+    // No background reader has been started for this viewer.
+    let active = AtomicBool::new(false);
+    assert!(before_stop(&inner, &active, Some(&pending)));
+    let state = inner.lock().expect("viewer");
+    assert_eq!(
+        state.turns.asked(),
+        Some(pending.words),
+        "other screens still need the check"
+    );
 }
 
 /// How a page goes on after a save of the part that it missed. `check` gives it the next steps.

@@ -5,7 +5,7 @@ fn is(arg: Js, kind: &str) -> Result<bool, Js> {
     Ok(equal(tag(arg.field("value"))?, text(kind)))
 }
 fn prepare(key: &str, value: Js) -> Outcome {
-    content::actions::prepared_value(text(key), value)
+    actions::prepared_value(text(key), value)
 }
 fn symbol(args: Js, context: Js) -> Outcome {
     let mut styled = args.field("font");

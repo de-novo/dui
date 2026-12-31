@@ -10,13 +10,9 @@ One page at 400×600, scrolled down by 300. It has normal, sticky, fixed, absolu
 | `web-boxes.json` | The boxes of the old web renderer in Chrome 159, kept as the record to compare with |
 | `layout-boxes.json` | The boxes of `dui layout-boxes` |
 
-The commands, with `DUI_CHROME` set to a headless Chrome for the first:
+`web-boxes.json` was written by the old web renderer of dui (`render-model.js`, last in the revision before its deletion) and is not written again. The command for the other one:
 
 ```sh
-node adapters/render-web/dist/render-model.js \
-  --model fixtures/scrolled-page/model.json --component page \
-  --width 400 --height 600 --scroll-x 0 --scroll-y 300 --media-color-scheme light \
-  --out render.png --boxes-out fixtures/scrolled-page/web-boxes.json
 dui layout-boxes fixtures/scrolled-page/model.json --component page \
   --width 400 --height 600 --scroll-y 300 \
   --tree-out tree.json --out fixtures/scrolled-page/layout-boxes.json

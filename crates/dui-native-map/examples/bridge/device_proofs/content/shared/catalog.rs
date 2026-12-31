@@ -35,7 +35,7 @@ fn all_published_icons_have_font_families() {
     }
     let icons = run(names
         .iter()
-        .map(|(platform, name)| json!(["iconSymbol", [platform, name]]))
+        .map(|(platform, name)| json!(["@icons.iconSymbol", [platform, name]]))
         .collect());
     for ((platform, name), icon) in names.iter().zip(icons) {
         assert!(
@@ -80,7 +80,7 @@ fn each_non_naming_rule_has_one_action() {
         json!(["adapters/native-map/content-host.mts#ACTIONS", []]),
         json!(["keys",[{"$reply":[0]}]]),
         json!(["@catalog.platforms", []]),
-        json!(["readContent",[{"platform":"plan9","type":"x","arguments":{"a":1}}]]),
+        json!(["@content.readContent",[{"platform":"plan9","type":"x","arguments":{"a":1}}]]),
     ]);
     assert_eq!(tables[3]["rest"], json!({"a":1}));
     let actions: BTreeSet<_> = list(&tables[1])
