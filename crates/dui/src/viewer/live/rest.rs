@@ -90,10 +90,16 @@ fn next_words(inner: &Inner, cancel: &AtomicBool, earliest: Instant) -> Option<u
         // Until the shown page has asked for its update, a look would take that away.
         let takes_it_in = inner.quiet.applies() && state.turns.takes_in(now);
         let is_free = now >= earliest && inner.quiet.is_quiet() && !takes_it_in;
-        let words = state.turns.due(now).filter(|_| is_free)?;
+        let words = due(state, now).filter(|_| is_free)?;
         state.turns.begin_look();
         Some(words)
     })
+}
+
+/// The same at `now`, also before the server may be asked.
+fn due(state: &LiveState, now: Instant) -> Option<u64> {
+    let others_load = !state.taken.is_empty() || state.screens.is_other_loading(&state.shown);
+    state.turns.due(now, others_load)
 }
 
 /// Ends the loading of one screen when somebody waits for a new one and none is free to load it.
@@ -204,13 +210,15 @@ fn take_answers(state: &mut LiveState, shown: &str, answers: ServedAnswers, word
     // What a screen loaded since the last look was asked for the first time now.
     let found_news = differs(&state.answers, &answers.now);
     let news = state.turns.news();
-    state.screens.try_again(shown, news, state.revision);
+    let given = state.turns.answers();
+    state.screens.try_again(shown, news, given, state.revision);
     state.screens.compare(shown, &answers, state.revision);
     state.answers = answers.now;
     found_news
 }
 
-fn differs(before: &ServedInputs, now: &ServedInputs) -> bool {
+/// Whether something that was asked for `before` has another answer `now`.
+pub(super) fn differs(before: &ServedInputs, now: &ServedInputs) -> bool {
     before
         .iter()
         .any(|(input, answer)| now.get(input).is_some_and(|new| new != answer))
@@ -313,7 +321,8 @@ fn take_turn(state: &mut LiveState) -> Option<Turn> {
     let flag = Arc::clone(&mine.0);
     state.taken.insert(screen.clone(), mine);
     let first = state.screens.first_load(&screen);
-    state.screens.tries(&screen, state.turns.news());
+    let (news, answers) = (state.turns.news(), state.turns.answers());
+    state.screens.tries(&screen, news, answers);
     state.turns.begin_load();
     Some(Turn {
         screen,
@@ -465,7 +474,7 @@ mod tests {
         let mut now = Instant::now();
         let file = |screen: &str| inputs(&format!("/{screen}.js"), Some("1"));
         for _ in 0..50 {
-            if let Some(words) = state.turns.due(now) {
+            if let Some(words) = due(state, now) {
                 state.turns.begin_look();
                 let mut answers = ServedInputs::new();
                 for screen in CARDS {
@@ -513,7 +522,7 @@ mod tests {
                 asked.loads.push(turn.screen);
             } else {
                 now += Duration::from_secs(3600);
-                if state.turns.due(now).is_none() {
+                if due(state, now).is_none() {
                     return asked;
                 }
             }
@@ -606,6 +615,273 @@ mod tests {
             save(&mut state);
             let asked = until_rest(&mut state, refused, echo);
             assert!((1..=4).contains(&asked.looks), "{asked:?}");
+        }
+    }
+
+    /// How often the server was asked for a screen until the map of so many was full and at rest. It
+    /// says something new for each load, as `next dev` names each page that it had not made before.
+    /// After `saved_after` loads a file is saved that all screens show, and each has it at the end.
+    fn questions_while_the_map_fills(count: usize, saved_after: Option<usize>) -> usize {
+        let names: Vec<String> = (0..count).map(|at| format!("screen{at}")).collect();
+        let mut state = LiveState::new(names.clone(), 1);
+        state.shown = names[0].clone();
+        state.page = Openness::Listening;
+        state.turns.see_saves();
+        state.turns.ask();
+        state
+            .screens
+            .set_condition(&names[0], Condition::Current, 1);
+        let file = |screen: &str, text: &str| inputs(&format!("/{screen}.js"), Some(text));
+        let (mut text, mut loads, mut questions) = ("old", 0, 0);
+        let mut shown = BTreeMap::<String, &str>::new();
+        let mut now = Instant::now();
+        loop {
+            if let Some(words) = due(&state, now) {
+                state.turns.begin_look();
+                let mut answers = ServedInputs::new();
+                for screen in shown.keys() {
+                    answers.extend(file(screen, text));
+                }
+                questions += shown.len();
+                let started = Instant::now();
+                state.server_heard(Words::Repeated, true);
+                state.server_repeated();
+                take_answers(&mut state, &names[0], ServedAnswers::of(answers), words);
+                state.turns.look(words, started);
+            } else if let Some(turn) = take_turn(&mut state) {
+                loads += 1;
+                questions += 1;
+                let outcome = Outcome {
+                    picture: Ok((Arc::from(text.as_bytes()), json!({}))),
+                    inputs: file(&turn.screen, text),
+                    refused: Vec::new(),
+                    failed: Vec::new(),
+                    document: None,
+                    began: Instant::now(),
+                    kept: None,
+                };
+                state.server_heard(Words::New, true);
+                state.server_spoke();
+                shown.insert(turn.screen.clone(), text);
+                state.taken.remove(&turn.screen);
+                take_load(
+                    &mut state,
+                    &turn.screen,
+                    outcome,
+                    turn.first,
+                    turn.last_news,
+                );
+                if saved_after == Some(loads) {
+                    text = "new";
+                    save(&mut state);
+                }
+            } else {
+                now += Duration::from_secs(3600);
+                if due(&state, now).is_none() {
+                    break;
+                }
+            }
+            assert!(questions < 100 * count, "dui never stops asking");
+        }
+        assert_eq!(shown.len(), count - 1);
+        for (screen, shown) in shown {
+            assert_eq!(shown, text, "{screen}");
+            assert!(!state.screens.is_loading(&screen), "{screen}");
+        }
+        questions
+    }
+
+    #[test]
+    fn a_server_that_names_each_new_page_is_asked_for_each_a_few_times() {
+        for count in [10, 40] {
+            let questions = questions_while_the_map_fills(count, None);
+            assert!(questions <= 3 * count, "{questions} for {count} screens");
+        }
+    }
+
+    #[test]
+    fn a_page_that_draws_by_itself_is_no_news_and_asks_for_one_look() {
+        let mut state = at_rest();
+        state.turns.see_saves();
+        let news = (state.last_news, state.turns.news());
+        for _ in 0..5 {
+            state.page_settled(false);
+        }
+        assert_eq!((state.last_news, state.turns.news()), news);
+        assert_eq!(state.turns.asked(), None);
+        let asked = until_rest(&mut state, Some("broken"), |_| {});
+        assert_eq!((asked.looks, asked.loads.len()), (1, 0), "{asked:?}");
+        // One that loaded something newer than the others tells that they are old.
+        state.page_settled(true);
+        assert!(state.turns.asked().is_some());
+    }
+
+    /// The look that confirms the answers to dui is the last one, unless something comes during it or
+    /// at any time after it: that can be a change that is no saved file.
+    #[test]
+    fn nothing_is_forgotten_that_comes_beside_the_confirming_look() {
+        let hears_new = |state: &mut LiveState| {
+            state.server_heard(Words::New, true);
+            state.server_spoke();
+        };
+        // The page draws what changed, and its word of that got lost.
+        let draws = |state: &mut LiveState| state.page_settled(false);
+        for comes in [hears_new, draws] {
+            for is_during in [true, false] {
+                let mut state = at_rest();
+                state.turns.see_saves();
+                comes(&mut state);
+                let mut now = Instant::now() + Duration::from_secs(5);
+                let words = due(&state, now).expect("the look for the answers");
+                state.turns.begin_look();
+                let started = Instant::now();
+                if is_during {
+                    comes(&mut state);
+                }
+                state.turns.look(words, started);
+                if !is_during {
+                    let day = now + Duration::from_secs(86400);
+                    assert_eq!(due(&state, day), None, "at rest");
+                    comes(&mut state);
+                }
+                now += Duration::from_secs(5);
+                assert!(due(&state, now).is_some(), "during the look: {is_during}");
+            }
+        }
+    }
+
+    /// The page listens since a moment, which is no word about the save.
+    #[test]
+    fn a_save_right_after_the_page_listens_asks_for_a_look_while_others_load() {
+        for is_named in [true, false] {
+            let mut state = at_rest();
+            state.turns.see_saves();
+            let after = Instant::now();
+            state.listen_afresh();
+            if is_named {
+                state.server_heard(Words::New, true);
+                state.server_spoke();
+            }
+            state.screens.set_condition("other", Condition::Loading, 1);
+            let before = Instant::now();
+            state.file_saved(Saved { after, before });
+            let soon = before + Duration::from_secs(5);
+            assert!(due(&state, soon).is_some(), "a word came: {is_named}");
+        }
+    }
+
+    /// A server that makes one page has no time for another, and says so to nobody.
+    #[test]
+    fn a_page_without_an_answer_in_time_loads_again_after_new_answers() {
+        let names = ["shown", "broken"].map(str::to_owned).to_vec();
+        let mut state = LiveState::new(names, 1);
+        state.shown = "shown".to_owned();
+        state.page = Openness::Listening;
+        state.turns.see_saves();
+        state.screens.set_condition("shown", Condition::Current, 1);
+        let loads_again = |state: &mut LiveState, seconds: u64| {
+            state.server_heard(Words::New, true);
+            state.server_spoke();
+            let words = due(state, Instant::now() + Duration::from_secs(3600));
+            let words = words.expect("a look");
+            state.turns.begin_look();
+            take_answers(
+                state,
+                "shown",
+                ServedAnswers::of(ServedInputs::new()),
+                words,
+            );
+            state.turns.look(words, Instant::now());
+            let Some(turn) = take_turn(state) else {
+                return false;
+            };
+            assert_eq!(turn.screen, "broken");
+            state.taken.remove(&turn.screen);
+            let began = Instant::now().checked_sub(Duration::from_secs(seconds));
+            let outcome = Outcome {
+                picture: Err("no answer".to_owned()),
+                inputs: ServedInputs::new(),
+                refused: Vec::new(),
+                failed: Vec::new(),
+                document: None,
+                began: began.expect("a time before"),
+                kept: None,
+            };
+            take_load(state, &turn.screen, outcome, turn.first, turn.last_news);
+            true
+        };
+        // Not a save: each new word shortly after one is news.
+        let news = |state: &mut LiveState| {
+            state.server_heard(Words::New, false);
+            state.server_spoke();
+        };
+        assert!(loads_again(&mut state, 0), "the first time");
+        assert!(!loads_again(&mut state, 0), "it was refused at once");
+        news(&mut state);
+        assert!(loads_again(&mut state, 30));
+        assert!(loads_again(&mut state, 30));
+        assert!(loads_again(&mut state, 30));
+        assert!(!loads_again(&mut state, 30), "not for ever");
+        news(&mut state);
+        assert!(loads_again(&mut state, 0));
+        assert!(!loads_again(&mut state, 0));
+    }
+
+    #[test]
+    fn a_page_with_a_clock_makes_dui_ask_more_and_more_rarely() {
+        let mut state = at_rest();
+        state.turns.see_saves();
+        let start = Instant::now();
+        let looks = (0..3600).filter(|second| {
+            let now = start + Duration::from_secs(*second);
+            state.turns.drew_by_itself(now);
+            let Some(words) = due(&state, now) else {
+                return false;
+            };
+            state.turns.begin_look();
+            state.turns.look(words, now);
+            true
+        });
+        let looks = looks.count();
+        // Nine until the wait has grown to its limit of 640 seconds, and then one for each of these.
+        assert!((5..=14).contains(&looks), "{looks} looks in an hour");
+    }
+
+    #[test]
+    fn viewers_hear_only_of_what_changes_for_them() {
+        let mut state = at_rest();
+        state.update(10, |_| {});
+        assert_eq!(state.revision, 10, "another screen is open");
+        for revision in 11..20 {
+            state.update(revision, |state| state.server_heard(Words::Repeated, true));
+            state.update(revision, LiveState::server_repeated);
+        }
+        assert_eq!(state.revision, 10, "words that change no card");
+        assert!(
+            state
+                .turns
+                .due(Instant::now() + Duration::from_secs(9), false)
+                .is_some()
+        );
+        state.update(20, |state| {
+            let revision = state.revision;
+            let loading = Condition::Loading;
+            state.screens.set_condition("other", loading, revision);
+        });
+        assert_eq!(state.revision, 20);
+        let told = state.screens.report(Some(10));
+        assert_eq!(told.len(), 1);
+        assert_eq!(told[0]["screen"], "other");
+    }
+
+    #[test]
+    fn a_save_while_the_map_fills_reaches_every_screen() {
+        for count in [10, 40] {
+            for saved_after in [1, count / 2, count - 1] {
+                let questions = questions_while_the_map_fills(count, Some(saved_after));
+                // The words of the next seconds can be about the save, and `now` stands still here.
+                println!("{questions} for {count} screens and a save after {saved_after}");
+            }
         }
     }
 
