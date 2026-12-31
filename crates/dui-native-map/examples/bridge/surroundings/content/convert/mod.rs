@@ -1,6 +1,5 @@
 //! Resolve offline style facts per element, keeping original references
 //! through group callbacks, ordered overrides and part selection.
-use super::super::constructors;
 use super::*;
 mod filters;
 mod order;
@@ -171,32 +170,16 @@ pub(super) fn apply(op: &str, a: Js) -> Outcome {
         _ => Err(actions::unknown(op)),
     }
 }
-fn dispatch() -> Outcome {
-    let (action, a, b, options) = (Js(1), Js(2), Js(3), Js(4));
-    if equal(action, text("cli")) {
-        let tree = if is_array(a) {
-            object([("node", single(port("convertElement"), a)?)])
-        } else {
-            actions::call("screen.screen", &[a, port("convertElement")])?
-        };
-        return Ok(if truth(b) { tree } else { tree.field("node") });
-    }
-    let single_element = equal(action, text("one"));
-    let elements = if single_element { list(&[a]) } else { a };
+/// Convert the facts of each element.
+pub(super) fn elements(elements: Js, join: Js, options: Js) -> Outcome {
     let input = mapped(elements, |_, row| place(row, options.field("around")))?;
     let rows = readers::wire::elements(
         input,
         options.field("values"),
         builtins::bound("convert.declared", &[]),
     )?;
-    let result = mapped(rows, |_, row| placed(row, b, options))?;
-    Ok(if single_element {
-        at(result, 0)
-    } else {
-        result
-    })
+    mapped(rows, |_, row| placed(row, join, options))
 }
-#[unsafe(no_mangle)]
-pub extern "C" fn offline_styles() -> u32 {
-    reply(dispatch())
+pub(super) fn element(facts: Js, join: Js, options: Js) -> Outcome {
+    Ok(at(elements(list(&[facts]), join, options)?, 0))
 }

@@ -22,3 +22,21 @@ pub(super) fn main(url: Js, argv: Js, host: Js) -> Outcome {
     single(host.field("print"), output)?;
     Ok(NONE)
 }
+fn dispatch(action: &str, a: Js, b: Js, options: Js) -> Outcome {
+    if action != "cli" {
+        return match action {
+            "one" => convert::element(a, b, options),
+            _ => convert::elements(a, b, options),
+        };
+    }
+    let tree = if is_array(a) {
+        object([("node", single(port("convertElement"), a)?)])
+    } else {
+        actions::call("screen.screen", &[a, port("convertElement")])?
+    };
+    Ok(if truth(b) { tree } else { tree.field("node") })
+}
+#[unsafe(no_mangle)]
+pub extern "C" fn offline_styles() -> u32 {
+    reply(dispatch(&string_value(Js(1)), Js(2), Js(3), Js(4)))
+}

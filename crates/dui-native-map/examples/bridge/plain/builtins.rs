@@ -142,6 +142,57 @@ pub(super) fn reason_of(failed: Js) -> Outcome {
         None => Err(failed),
     }
 }
+/// Whether a set has a value: here a list.
+pub(super) fn holds(set: Js, value: Js) -> Result<bool, Js> {
+    Ok(includes(set, value))
+}
+/// Keep a value in a map under a key: here a list of pairs.
+pub(super) fn note_in(map: Js, key: Js, value: Js) -> Outcome {
+    let pair = list(&[key, value]);
+    match entries(map).position(|known| equal(at(known, 0), key)) {
+        Some(place) => define(map, numeric(place as f64), pair),
+        None => append(map, pair),
+    }
+    Ok(map)
+}
+pub(super) fn listed(source: Js) -> Outcome {
+    Ok(source)
+}
+/// No plain operation has a receiver.
+pub(super) fn called_on(operation: Js, _receiver: Js, args: &[Js]) -> Outcome {
+    callback(operation, args)
+}
+/// Send a request in which an absent part is `null` on the wire, not a missing key.
+pub(super) fn wire_with_nulls(request: Js) -> Outcome {
+    fn filled(v: &Value) -> Value {
+        match v {
+            Value::Missing | Value::Operation(_) => Value::Null,
+            Value::List(_) => value(list_of(&v.items())),
+            Value::Record(_) => {
+                let out = fresh();
+                for (name, item) in v.fields() {
+                    set(out, text(&name), hold(filled(&item)))
+                }
+                value(out)
+            }
+            v => v.clone(),
+        }
+    }
+    fn list_of(items: &[Value]) -> Js {
+        list(&items.iter().map(|v| hold(filled(v))).collect::<Vec<_>>())
+    }
+    wire(hold(filled(&value(request))))
+}
+pub(super) fn new_map() -> Outcome {
+    Ok(array())
+}
+pub(super) fn new_set() -> Outcome {
+    Ok(array())
+}
+pub(super) fn remove(target: Js, name: Js) -> Outcome {
+    leave_out(target, name);
+    Ok(NONE)
+}
 /// What a map holds for a value.
 pub(super) fn found_in(map: Js, key: Js) -> Outcome {
     let pair = entries(map).find(|&pair| equal(at(pair, 0), key));

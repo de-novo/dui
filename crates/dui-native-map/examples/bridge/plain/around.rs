@@ -13,6 +13,10 @@ mod callbacks;
 mod engine;
 #[path = "../around/gtk/mod.rs"]
 mod gtk;
+#[path = "../around/modifiers.rs"]
+mod modifiers;
+#[path = "../around/modules.rs"]
+mod modules;
 #[path = "../around/moving.rs"]
 mod moving;
 #[path = "../around/picked.rs"]
@@ -50,40 +54,32 @@ fn bind(step: &str, held: Js) -> Js {
     let (step, held) = (step.to_owned(), value(held));
     hold(Value::Operation(Rc::new(Operation::Around { step, held })))
 }
-/// The registry with the rules that run here.
-fn world() -> Outcome {
-    builtins::lasting("around", || {
-        let android = android::tables();
-        let apple = views::tables()?;
-        let (modules, choices) = (array(), fresh());
-        for group in [
-            gtk::tables(),
-            apple,
-            visual::tables(),
-            scroll::tables(),
-            android,
-        ] {
-            for name in group.fields() {
-                let table = get(group, name);
-                if string_value(name).ends_with("Choices") {
-                    assign(choices, table)
-                } else {
-                    append(modules, table)
-                }
-            }
+/// The part of a reader of the surroundings that answers nothing instead of an error. A plain
+/// reader has no members, so it is another reader of the same surroundings.
+fn if_given(around: Js) -> Js {
+    let Value::Operation(reader) = value(around) else {
+        return around.field("ifGiven");
+    };
+    match &*reader {
+        Operation::Around { step, held } if step == "surrounded.read" => {
+            bind("surrounded.ifGiven", hold(held.clone()))
         }
-        append(modules, callbacks::tables());
-        let names: Vec<_> = dui_native_map::flutter::names().0.into_iter().collect();
-        append(modules, rules("flutter", NONE, &names));
-        let platforms = builtins::data("rules/input/native-surroundings.v1.json")?;
-        assign(choices, moving::choices());
-        let platforms = platforms.field("platforms");
-        surrounded::world(modules, platforms, choices, bind("gtk.values", NONE))
-    })
+        _ => NONE,
+    }
+}
+fn flutter_rules() -> Outcome {
+    let names: Vec<_> = dui_native_map::flutter::names().0.into_iter().collect();
+    Ok(rules("flutter", NONE, &names))
+}
+/// A rule around an element, by its module and its name.
+pub(super) fn rule(module: &str, name: &str) -> Outcome {
+    let all = builtins::lasting("around", || modules::apply("all", NONE, NONE))?;
+    Ok(all.field(module).field(name))
 }
 /// The facts of an element after the rules around it.
+#[cfg(test)]
 pub(super) fn facts(facts: Js, around: Js) -> Outcome {
-    surrounded::surround(world()?, facts, around)
+    pair(rule("surroundings", "withSurroundings")?, facts, around)
 }
 /// Run a rule. `held` is what the caller bound to it, and `args` are what follows.
 pub(super) fn run(op: &str, held: Js, args: Js) -> Outcome {
@@ -100,6 +96,8 @@ pub(super) fn run(op: &str, held: Js, args: Js) -> Outcome {
         "views" => views::apply(name, held, a),
         "scroll" => scroll::apply(name, held, a),
         "surrounded" => surrounded::apply(name, held, args),
+        "modules" => modules::apply(name, held, args),
+        "plan" => views::plan(a, at(args, 1), at(args, 2), &mut None),
         _ => Err(failure("Error", text("Unknown surrounding operation"))),
     }
 }

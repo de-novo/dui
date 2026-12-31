@@ -83,9 +83,12 @@ fn read(json: &Json) -> Known<Js> {
         return Some(hold(Value::of(json)));
     };
     let has = |name: &str| fields.contains_key(name);
-    if ["$cycle", "$whole", "$unit", "$lookup", "$symbol", "$getter"]
-        .into_iter()
-        .any(has)
+    // A plain record has no `toString` that anybody calls.
+    if [
+        "$cycle", "$whole", "$unit", "$lookup", "$symbol", "$getter", "toString",
+    ]
+    .into_iter()
+    .any(has)
     {
         return None;
     }
@@ -131,6 +134,10 @@ fn exported(name: &str) -> Known<Js> {
         };
     }
     match name.as_str() {
+        "convertElement" | "offline-styles.convertElement" => {
+            Some(builtins::bound("convert.element", &[]))
+        }
+        "offline-styles.convertElements" => Some(builtins::bound("convert.elements", &[])),
         "rust.kept.nothing" => Some(builtins::nothing()),
         "inputs.typeOf" => Some(builtins::bound("steps.type", &[])),
         "inputs.problemOf" => Some(builtins::bound("steps.problem", &[])),
@@ -169,7 +176,9 @@ pub(super) fn host(name: &str, args: &[Js]) -> Outcome {
 }
 /// The operations that give the same answers here as in Node.
 fn runs(name: &str) -> bool {
-    name.starts_with("sdk.") || name.starts_with("readers.")
+    let areas = ["drawings", "geometry", "readers", "sdk", "styles"];
+    name.split_once('.')
+        .is_some_and(|(area, _)| areas.contains(&area))
 }
 /// A value as a reply tells it, with marks for what JSON cannot say.
 fn told(v: Js, above: &mut Vec<Js>) -> Js {
@@ -286,10 +295,10 @@ impl Steps {
     fn step(&mut self, name: &str, args: Js) -> Known<Js> {
         let known = ["$let", "$call", "$set", "$same", "$show", "$text", "$calls"];
         if !known.contains(&name) {
-            let name = name.strip_prefix('@').filter(|name| runs(name))?;
+            let made = exported(name)?;
             let args: Vec<_> = entries(self.linked(args)?).collect();
             // An error ends the whole run in Node.
-            return operation(name, &args).ok();
+            return callback(made, &args).ok();
         }
         let args = self.held(args)?;
         let [a, b, c] = [0, 1, 2].map(|place| at(args, place));

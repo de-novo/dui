@@ -266,11 +266,11 @@ fn combine(items: Js, results: Js, join: Js) -> Outcome {
         let rows = mapped(flat_one(list(&[result])), |_, v| {
             Ok(spread(object([("input", kind)]), v))
         })?;
-        set(results, last.field("index"), rows)
+        define(results, last.field("index"), rows)
     } else {
         for row in entries(items) {
             let fact = row.field("fact");
-            set(
+            define(
                 results,
                 row.field("index"),
                 unresolved_row(fact, fallback(fact.field("problem"), || reason)),
@@ -337,7 +337,7 @@ pub(in super::super) fn many(facts: Js, join: Js, others: Js) -> Outcome {
     }
     let out = array();
     for (i, rows) in populated(results) {
-        if !truth(builtins::method(consumed, "has", &[at(facts, i)])?) {
+        if !builtins::holds(consumed, at(facts, i))? {
             for r in entries(rows) {
                 append(out, write(r, "index", numeric(f64::from(i))))
             }

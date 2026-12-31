@@ -56,13 +56,20 @@ pub(super) fn class_name(platform: Js, class: Js, rules: Js) -> Outcome {
     catalog::ready()?;
     catalog::name_in(platform, class, rules)
 }
-/// The names that the converter gives inputs, and the inputs that it splits.
-pub(super) fn names() -> Outcome {
-    let tables = builtins::lasting("input tables", || {
+/// The tables of the input reader: its names and its conversions.
+pub(super) fn tables() -> Outcome {
+    builtins::lasting("input tables", || {
         let reader = object([("op", text("tables"))]);
         wire(object([("reader", reader)]))
-    })?;
-    Ok(at(tables, 0))
+    })
+}
+/// The names that the converter gives inputs, and the inputs that it splits.
+pub(super) fn names() -> Outcome {
+    Ok(at(tables()?, 0))
+}
+/// Resolve observed values with the plan of this name.
+pub(super) fn resolved(action: Js, value: Js) -> Outcome {
+    builtins::answer(object([("resolution", action), ("value", value)]))
 }
 /// Call an operation of another area by its name.
 fn call(name: &str, args: &[Js]) -> Outcome {
@@ -74,15 +81,26 @@ fn call(name: &str, args: &[Js]) -> Outcome {
         Some(("device", op)) => devices::apply(op, arg(0), arg(1), arg(2)),
         Some(("flutter", op)) => flutter::apply(op, all),
         Some(("readers", op)) => readers::run(op, all),
+        Some(("convert", "element")) => convert::element(arg(0), arg(1), arg(2)),
+        Some(("convert", "elements")) => convert::elements(arg(0), arg(1), arg(2)),
+        Some(("convert", op)) => convert::apply(op, arg(0)),
+        Some(("drawings", op)) => {
+            let given = args
+                .iter()
+                .rposition(|&v| v != NONE)
+                .map_or(0, |last| last + 1);
+            let request = object([("drawing", text(op)), ("value", list(&args[..given]))]);
+            builtins::answer(request)
+        }
+        Some(("geometry", op)) => geometry::apply(op, arg(0), arg(1), arg(2)),
+        Some(("schema", op)) => schema::apply(op, arg(0), arg(1)),
+        Some(("styles", op)) => styles::apply(op, arg(0), arg(1), arg(2)),
         Some(("sdk", op)) => constructors::apply(op, arg(0), arg(1)),
         Some(("tables", op)) => tables::apply(op, all),
         Some(("values", _)) => values::apply(all),
         Some(("plans", "bundle")) => Ok(member(names()?.field("bundles"), arg(0))),
         Some(("plans", "expandBundles")) => transferred(object([("op", text("expand"))]), arg(0)),
-        Some(("plans", "resolve")) => {
-            let request = object([("resolution", arg(0)), ("value", arg(1))]);
-            builtins::answer(request)
-        }
+        Some(("plans", "resolve")) => resolved(arg(0), arg(1)),
         Some(("plans", "control")) => {
             let resolution = object([("control", arg(0))]);
             builtins::answer(object([("resolution", resolution), ("value", arg(1))]))

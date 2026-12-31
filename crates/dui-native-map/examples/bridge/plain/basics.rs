@@ -63,6 +63,12 @@ pub(super) fn has(v: Js, name: Js) -> bool {
 pub(super) fn wrap(v: Js) -> Js {
     object([("value", v)])
 }
+/// A record with this one member.
+pub(super) fn keyed(name: Js, item: Js) -> Js {
+    let out = fresh();
+    define(out, name, item);
+    out
+}
 pub(super) fn copy(v: Js) -> Js {
     spread(v, NONE)
 }

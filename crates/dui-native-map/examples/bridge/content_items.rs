@@ -308,8 +308,6 @@ pub extern "C" fn content_item() -> u32 {
 
 #[path = "device/mod.rs"]
 mod device;
-#[path = "device/modifiers.rs"]
-mod modifiers;
 
 #[path = "surroundings/mod.rs"]
 mod surroundings;

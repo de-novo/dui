@@ -26,6 +26,8 @@ mod basics;
 mod builtins;
 #[path = "surroundings/constructors/mod.rs"]
 mod constructors;
+#[path = "surroundings/content/convert/mod.rs"]
+mod convert;
 #[path = "plain/date_host.rs"]
 mod date_host;
 #[path = "dates/mod.rs"]
@@ -43,6 +45,8 @@ mod dialogs;
 mod easing;
 #[path = "plain/facts.rs"]
 mod facts;
+#[path = "surroundings/content/geometry/mod.rs"]
+mod geometry;
 #[path = "plain/language.rs"]
 mod language;
 #[path = "plain/motion.rs"]
@@ -60,6 +64,8 @@ mod projection;
 mod readers;
 #[path = "plain/sampler.rs"]
 pub(crate) mod sampler;
+#[path = "plain/schema.rs"]
+mod schema;
 #[cfg(test)]
 #[path = "plain/sdk_tests.rs"]
 mod sdk_tests;
@@ -70,6 +76,8 @@ mod shortcuts;
 mod shortcuts_tests;
 #[path = "plain/steps.rs"]
 pub(crate) mod steps;
+#[path = "surroundings/content/styles/mod.rs"]
+mod styles;
 #[path = "surroundings/windows/mod.rs"]
 mod windows;
 #[cfg(test)]
@@ -82,6 +90,16 @@ mod words;
 #[cfg(test)]
 #[path = "plain/words_tests.rs"]
 mod words_tests;
+
+/// What the style converter asks of the other areas. The live one gets them from Node.
+fn port(name: &str) -> Js {
+    let rule = |module| around::rule(module, name).unwrap_or(NONE);
+    match name {
+        "source" | "validate" => builtins::bound(&format!("schema.{name}"), &[]),
+        "withSurroundings" => rule("surroundings"),
+        _ => rule("modifiers"),
+    }
+}
 
 /// Run an operation on dates by its name.
 pub(crate) fn date(op: &str, args: &[Value]) -> Result<Value, String> {

@@ -98,6 +98,26 @@ pub(super) fn found_in(map: Js, key: Js) -> Outcome {
 pub(super) fn add_once(set: Js, value: Js) -> Outcome {
     method(set, "add", &[value])
 }
+/// Whether a set has a value.
+pub(super) fn holds(set: Js, value: Js) -> Result<bool, Js> {
+    Ok(truth(method(set, "has", &[value])?))
+}
+/// Keep a value in a map under a key.
+pub(super) fn note_in(map: Js, key: Js, value: Js) -> Outcome {
+    method(map, "set", &[key, value])
+}
+/// The items of anything that the host can walk through.
+pub(super) fn listed(source: Js) -> Outcome {
+    method(global("Array"), "from", &[source])
+}
+/// Call a function of the application with a receiver.
+pub(super) fn called_on(function: Js, receiver: Js, args: &[Js]) -> Outcome {
+    apply(function, receiver, list(args))
+}
+/// Send a request in which an absent part is `null` on the wire, not a missing key.
+pub(super) fn wire_with_nulls(request: Js) -> Outcome {
+    pair(host("call"), request, bound("styles.shadowField", &[]))
+}
 pub(super) fn new_map() -> Outcome {
     construct(global("Map"), &[])
 }
