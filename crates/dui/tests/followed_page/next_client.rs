@@ -166,3 +166,33 @@ fn a_saved_word_of_the_document_shows() {
     let shown = click_after(|server| server.give("/", Some(saved)));
     assert!(shown.contains("Open tomorrow"), "{shown}");
 }
+
+#[test]
+fn trial_report() {
+    for run in 1..=3 {
+        let (server, viewer, _) = opened(&json!([{"kind": "click", "targetId": "count"}]));
+        until_rest(&server, &viewer);
+        for word in 1..=2 {
+            let before = server.questions("/");
+            server.tell_as_next_dev();
+            let started = Instant::now();
+            let (mut last, mut said) = (viewer.card(), Vec::new());
+            while started.elapsed() < Duration::from_secs(6) {
+                let card = viewer.card();
+                if card != last {
+                    said.push(format!(
+                        "{:.2} s {}",
+                        started.elapsed().as_secs_f32(),
+                        card.condition
+                    ));
+                    last = card;
+                }
+                thread::sleep(Duration::from_millis(10));
+            }
+            println!(
+                "REPORT run {run} word {word}: documents {} cards {said:?}",
+                server.questions("/") - before
+            );
+        }
+    }
+}
