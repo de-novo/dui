@@ -3,7 +3,7 @@
 [English](../en/render-gpui.md) | [简体中文](../zh-CN/render-gpui.md) | [한국어](../ko/render-gpui.md)
 
 <!-- gpui-column:status:start -->
-> Status: Experimental implementation for the cell-proof column (7340 of 8700 cells are proven: dui paints 5571 of their models as Chrome paints their reference pages and 1769 as a platform host's toolkit does; 135 fail the comparison with Chrome; 683 cannot be proven by a picture of Chrome or a host, which says nothing about whether dui draws them; 542 are unresolved values drawn as placeholders) and the shipped GPUI WebAssembly viewer (`dui.sh/demo/`, `dui open`).
+> Status: Experimental implementation for the cell-proof column (7343 of 8719 cells are proven: dui paints 5574 of their models as Chrome paints their reference pages and 1769 as a platform host's toolkit does; 148 fail the comparison with Chrome; 683 cannot be proven by a picture of Chrome or a host, which says nothing about whether dui draws them; 545 are unresolved values drawn as placeholders) and the shipped GPUI WebAssembly viewer (`dui.sh/demo/`, `dui open`).
 <!-- gpui-column:status:end -->
 
 The GPUI renderer adapter is a standalone Rust crate in [`adapters/render-gpui/`](../../adapters/render-gpui/). It reads a schema v1 source model and draws it with GPUI, Zed's official UI framework. Its single-threaded WebAssembly build is the shipped browser viewer for `dui.sh/demo/` and `dui open`. Pictures that prove a cell come from [`gpui-pictures`](../../tools/check/examples/gpui-pictures/main.rs), which draws models without a window and is not part of the default `dui` render path.
@@ -154,18 +154,18 @@ On pull requests and `main` pushes, [`.github/workflows/gpui-viewer.yml`](../../
 ## Current cell result
 
 <!-- gpui-column:results:start -->
-The inventory is the one of the web column: **8700 cells**, which [`adapters/render-web/model-validator`](../../adapters/render-web/model-validator/src/cells.rs) derives from the model into [`rules/render/web.json`](../../rules/render/web.json). [`rules/render/gpui.json`](../../rules/render/gpui.json) gives each cell the verdict of its web cell and the results of the platform hosts' proofs in [`adapters/render-gpui/fixtures/platform-verdicts.json`](../../adapters/render-gpui/fixtures/platform-verdicts.json).
+The inventory is the one of the web column: **8719 cells**, which [`adapters/render-web/model-validator`](../../adapters/render-web/model-validator/src/cells.rs) derives from the model into [`rules/render/web.json`](../../rules/render/web.json). [`rules/render/gpui.json`](../../rules/render/gpui.json) gives each cell the verdict of its web cell and the results of the platform hosts' proofs in [`adapters/render-gpui/fixtures/platform-verdicts.json`](../../adapters/render-gpui/fixtures/platform-verdicts.json).
 
 | Result | Cells |
 |---|---:|
-| Proven: dui paints the model as Chrome paints the reference page | 5571 |
+| Proven: dui paints the model as Chrome paints the reference page | 5574 |
 | Proven: dui paints the value as a platform host does | 1769 |
-| Different from Chrome's drawing of the reference page, or reported as not drawn (`picture-check-failed`) | 135 |
+| Different from Chrome's drawing of the reference page, or reported as not drawn (`picture-check-failed`) | 148 |
 | Not proven: Chrome cannot draw the value (`no-official-renderer-proof`) | 636 |
 | Not proven: the web renderer does not draw the value yet (`no-official-renderer-proof`) | 0 |
 | Not proven: the web renderer's own picture of the value is not proven (`no-official-renderer-proof`) | 47 |
-| Unresolved value, drawn as a placeholder (`placeholder-only`) | 542 |
-| **Total** | **8700** |
+| Unresolved value, drawn as a placeholder (`placeholder-only`) | 545 |
+| **Total** | **8719** |
 
 A cell is proven when dui paints its model as Chrome paints its reference page and the picture changes without the value. `gpui-pictures cells` makes this comparison and decides the web column. [`picture-check.json`](../../adapters/render-web/model-validator/picture-check.json) lists the cells it does not prove. "Not proven" means that no picture proves the cell; it does not mean that dui draws nothing. A value that Chrome cannot draw is proven instead by a picture of a platform host (`gpui-pictures platform --proofs`): dui's picture must equal the host's, the model must declare the value, and drawing it without the value must change the picture. The same value in another unit, as `clamp`, as a token or inherited is proven when the proven picture drawn with it is byte for byte the same. The detail of every other such cell says what the hosts found, or that no host picture uses it.
 
@@ -189,6 +189,9 @@ The properties with the most cells that fail the comparison with Chrome:
 | `style.bidiMode` | 4 |
 | `style.initialLetterSize` | 4 |
 | `style.lineStrutMode` | 4 |
+| `style.mathDepth` | 4 |
+| `style.mathShift` | 4 |
+| `style.mathStyle` | 4 |
 | `style.scrollbarColor` | 4 |
 | `style.scrollbarGutter` | 4 |
 | `style.scrollbarWidth` | 4 |
@@ -198,9 +201,6 @@ The properties with the most cells that fail the comparison with Chrome:
 | `style.textStrokeColor` | 3 |
 | `style.borderBottomColor` | 1 |
 | `style.borderLeftColor` | 1 |
-| `style.borderRightColor` | 1 |
-| `style.borderTopColor` | 1 |
-| `style.columnDividerStyle` | 1 |
 <!-- gpui-column:results:end -->
 
 The [detached Mac Catalyst control](../../.github/pr-evidence/apple-arrows/README.md) sets a signed `arrowOffset` directly on a custom UIKit `Background`. The application draws the white 24×12 pt triangle on black. Both +14 and −18 pt and omission match on all four edges at 390×844 and 1440×920, each at 1× and 2×. The 35 `popoverArrowOffset` forms cover this input alone. The 56 differing direct controls remain in the archive, including color and slope differences and omitted width, height and edge. Margins lack a presentation container. This gives no evidence for automatic placement, stock popovers, iPhone or AppKit.
