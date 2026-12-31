@@ -7,6 +7,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased] — v0.0.1
 
+- With `--server`, the pages of an Astro project are no longer all marked `Incomplete: content missing` because of the toolbar that Astro's development server puts into them. dui leaves that toolbar out. (#3298)
 - The map of an app with many links no longer blocks the browser viewer on a computer without a graphics card. Links that lie on the same line are now drawn as one line, so they look thinner. (#3129)
 - A list that a page scrolls by itself with `scrollTo` while it opens is now drawn where the page left it, when dui knows its size. Before, it was drawn at its start. Other cases still are, such as rows with text in a font of the system. (#3233)
 - With `--server`, a page whose own WebSocket cannot connect, for example because its backend is not running, no longer keeps the other screens of the map waiting. (#3104)

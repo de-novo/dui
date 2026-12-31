@@ -121,6 +121,9 @@ pub(crate) struct StackMetadata {
     pub(crate) adapter: String,
     #[serde(default)]
     pub(crate) packages: Vec<String>,
+    /// The elements that its development server puts into every page and no build has.
+    #[serde(default)]
+    pub(crate) dev_elements: Vec<String>,
     #[serde(default)]
     pub(crate) detection: Option<DetectionSpec>,
     #[serde(default)]
@@ -147,6 +150,12 @@ pub(crate) fn all() -> &'static [StackMetadata] {
 
 pub(crate) fn by_adapter(adapter: &str) -> impl Iterator<Item = &'static StackMetadata> {
     all().iter().filter(move |stack| stack.adapter == adapter)
+}
+
+pub(crate) fn dev_elements() -> impl Iterator<Item = &'static str> {
+    all()
+        .iter()
+        .flat_map(|stack| stack.dev_elements.iter().map(String::as_str))
 }
 
 pub(crate) fn surface_stacks(surface: &str) -> impl Iterator<Item = &'static StackMetadata> {
