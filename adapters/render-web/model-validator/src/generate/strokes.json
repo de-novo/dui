@@ -1,0 +1,17 @@
+{
+  "rows": {
+    "pathTrimStart": {"sample":{"kind":"number","value":0.2},"contrast":{"kind":"number","value":0},"numbers":[0.2,0],"scene":"pathTrimStart"},
+    "pathTrimEnd": {"sample":{"kind":"number","value":0.8},"contrast":{"kind":"number","value":1},"numbers":[0.8,1],"scene":"pathTrimStart"},
+    "pathTrimOffset": {"sample":{"kind":"number","value":0.1},"contrast":{"kind":"number","value":0},"numbers":[0.1,0],"scene":"pathTrimOffset"},
+    "strokeAlignment": {"sample":{"kind":"number","value":1},"contrast":{"kind":"number","value":0},"numbers":[1,0],"scene":"strokeAlignment"},
+    "strokeWaveAmplitude": {"sample":{"kind":"length","value":6,"unit":"px"},"contrast":{"kind":"length","value":12,"unit":"px"},"small":true,"scene":"strokeWaveAmplitude"},
+    "strokeWaveLength": {"sample":{"kind":"length","value":40,"unit":"px"},"contrast":{"kind":"length","value":24,"unit":"px"},"scene":"strokeWaveLength"}
+  },
+  "scenes": {
+    "pathTrimStart": [{"tag":"svg","props":{"viewBox":"0 0 160 100"},"style":{"display":{"kind":"keyword","value":"block"},"width":{"kind":"length","value":160,"unit":"px"},"height":{"kind":"length","value":100,"unit":"px"}},"children":[{"tag":"path","props":{"d":"M20 80 L20 20 L140 20"},"style":{"fillPaint":{"kind":"keyword","value":"none"},"strokePaint":{"kind":"color","value":"#2050c0"},"strokeWidth":{"kind":"length","value":6,"unit":"px"}},"target":true}]}],
+    "pathTrimOffset": [{"tag":"svg","props":{"viewBox":"0 0 160 100"},"style":{"display":{"kind":"keyword","value":"block"},"width":{"kind":"length","value":160,"unit":"px"},"height":{"kind":"length","value":100,"unit":"px"}},"children":[{"tag":"path","props":{"d":"M20 80 L20 20 L140 20"},"style":{"fillPaint":{"kind":"keyword","value":"none"},"strokePaint":{"kind":"color","value":"#2050c0"},"strokeWidth":{"kind":"length","value":6,"unit":"px"},"pathTrimStart":{"kind":"number","value":0.2},"pathTrimEnd":{"kind":"number","value":0.6}},"target":true}]}],
+    "strokeAlignment": [{"tag":"svg","props":{"viewBox":"0 0 160 100"},"style":{"display":{"kind":"keyword","value":"block"},"width":{"kind":"length","value":160,"unit":"px"},"height":{"kind":"length","value":100,"unit":"px"}},"children":[{"tag":"path","props":{"d":"M40 20 H120 V80 H40 Z"},"style":{"fillPaint":{"kind":"keyword","value":"none"},"strokePaint":{"kind":"color","value":"#2050c0"},"strokeWidth":{"kind":"length","value":8,"unit":"px"}},"target":true}]}],
+    "strokeWaveAmplitude": [{"tag":"svg","props":{"viewBox":"0 0 160 100"},"style":{"display":{"kind":"keyword","value":"block"},"width":{"kind":"length","value":160,"unit":"px"},"height":{"kind":"length","value":100,"unit":"px"}},"children":[{"tag":"path","props":{"d":"M-10 50 L170 50"},"style":{"fillPaint":{"kind":"keyword","value":"none"},"strokePaint":{"kind":"color","value":"#2050c0"},"strokeWidth":{"kind":"length","value":3,"unit":"px"},"strokeWaveLength":{"kind":"length","value":40,"unit":"px"}},"target":true}]}],
+    "strokeWaveLength": [{"tag":"svg","props":{"viewBox":"0 0 160 100"},"style":{"display":{"kind":"keyword","value":"block"},"width":{"kind":"length","value":160,"unit":"px"},"height":{"kind":"length","value":100,"unit":"px"}},"children":[{"tag":"path","props":{"d":"M-10 50 L170 50"},"style":{"fillPaint":{"kind":"keyword","value":"none"},"strokePaint":{"kind":"color","value":"#2050c0"},"strokeWidth":{"kind":"length","value":3,"unit":"px"},"strokeWaveAmplitude":{"kind":"length","value":6,"unit":"px"}},"target":true}]}]
+  }
+}

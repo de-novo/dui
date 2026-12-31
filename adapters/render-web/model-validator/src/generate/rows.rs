@@ -34,9 +34,13 @@ static VECTOR: LazyLock<Value> =
 mod edges;
 static EDGES: LazyLock<Value> =
     LazyLock::new(|| serde_json::from_str(include_str!("edges.json")).expect("edge row inputs"));
+#[path = "strokes.rs"]
+mod strokes;
+static STROKES: LazyLock<Value> =
+    LazyLock::new(|| serde_json::from_str(include_str!("strokes.json")).expect("strokes inputs"));
 fn table(p: &str) -> Option<&'static Value> {
     [
-        &*BOXES, &*MOTION, &*DEPTH, &*VECTOR, &*EDGES, &*ANCHOR, &*TEXT,
+        &*STROKES, &*BOXES, &*MOTION, &*DEPTH, &*VECTOR, &*EDGES, &*ANCHOR, &*TEXT,
     ]
     .into_iter()
     .find(|table| table["rows"].get(p).is_some())
@@ -60,6 +64,9 @@ fn word(v: &Value) -> &str {
 }
 
 fn amount(p: &str, row: &Value, u: &str) -> f64 {
+    if p == "strokeWaveLength" {
+        return strokes::wavelength(u);
+    }
     if EDGES["rows"].get(p).is_some() {
         let target = row["sample"]["value"].as_f64().expect("cutout length");
         if p == "edgeCutoutCenter" && (u.contains('v') || u.starts_with("cq")) {
@@ -111,6 +118,8 @@ fn pair(p: &str, row: &Value, input: &Value) -> Result<(Value, Value)> {
                 length(if EDGES["rows"].get(p).is_some() {
                     n * (contrast["value"].as_f64().ok_or("cutout contrast")?
                         / sample["value"].as_f64().ok_or("cutout length")?)
+                } else if p == "strokeWaveLength" {
+                    n * 0.6
                 } else if p == "lineStrutFontSize" {
                     n / 2.
                 } else if p.starts_with("perspectiveOrigin") {
@@ -256,6 +265,10 @@ impl Scene<'_> {
         for (p, v) in pairs {
             if text_scene {
                 typography::write(p, v, &values, has_text, &mut declarations)?;
+            } else if STROKES["rows"].get(p).is_some() {
+                if node["tag"] == "path" {
+                    strokes::write(p, &values, &mut declarations)?;
+                }
             } else if let Some(row) = ANCHOR["rows"].get(p) {
                 declarations.push(format!("{}: {}", word(&row["css"]), css(v)?));
             } else if EDGES["rows"].get(p).is_some() {
@@ -451,6 +464,11 @@ fn depth_css(p: &str, v: &Value, all: &Value) -> Result<String> {
         "transformDepthMode" if v["value"] == "shared" => "transform-style: preserve-3d".to_owned(),
         _ => format!("{}: {}", word(&DEPTH["rows"][p]["css"]), css(v)?),
     })
+}
+
+#[test]
+fn strokes_cells_match_saved_models_and_specs() -> Result<()> {
+    check_table(|p| STROKES["rows"].get(p).is_some(), draw)
 }
 
 #[test]
