@@ -513,6 +513,7 @@ impl Page {
             made_up_address: is_made_up,
             language: expand.values.environment.language.clone(),
             cancellation: Some(Arc::clone(cancel)),
+            served_fonts: Arc::clone(&inner.common.fonts),
             ..ExecuteOptions::default()
         };
         served.select(&mut execute);

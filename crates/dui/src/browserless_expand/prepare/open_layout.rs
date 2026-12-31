@@ -8,7 +8,7 @@ use super::{
     },
     live_replies::{LiveLayout, LiveReplies},
 };
-use crate::archive_text::FontSession;
+use crate::{archive_text::FontSession, served_fonts::FontServer};
 use dui_core::source_model::SourceModel;
 use dui_expand::ExpandOptions;
 use dui_ports::OpenLayout;
@@ -85,9 +85,9 @@ pub(super) struct Work<'a> {
 }
 
 impl<'a> Work<'a> {
-    pub(super) fn new(model_path: &'a Path) -> Self {
+    pub(super) fn new(model_path: &'a Path, server: Option<FontServer>) -> Self {
         Self {
-            fonts: FontSession::executing(model_path),
+            fonts: FontSession::executing(model_path).asking(server),
             pages: AnsweredPages::default(),
             replies: LiveReplies::new(),
             spent: Duration::ZERO,
@@ -144,7 +144,8 @@ impl OpenLayout for OpenDocument<'_> {
             let mut loaded = self.loaded.lock();
             loaded.used = true;
             if std::mem::take(&mut loaded.changed) {
-                work.fonts = FontSession::executing(self.model_path);
+                work.fonts =
+                    FontSession::executing(self.model_path).asking(self.context.font_server());
                 work.fonts.set_runtime_fonts(loaded.files.clone());
             }
         }
@@ -190,7 +191,7 @@ mod tests {
 
     #[test]
     fn the_layouts_of_one_message_are_limited_in_number_and_time() {
-        let mut work = Work::new(Path::new("/model"));
+        let mut work = Work::new(Path::new("/model"), None);
         assert_eq!(work.limit(false), None);
         assert_eq!(work.limit(true), Some("cancelled"));
         work.spent = TIME;

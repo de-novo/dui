@@ -25,6 +25,7 @@ pub(super) use undrawn::undrawn;
 
 use crate::{
     served_changes::SharedTexts,
+    served_fonts::ServedFonts,
     served_inputs::{ServedInput, ServedInputs},
     served_texts::PackedText,
     silent_save::Saved,
@@ -91,6 +92,8 @@ struct Common {
     asking: Asking,
     /// The last complete, self-contained cascade. Each page still runs its own scripts.
     stylesheets: Arc<crate::browserless_expand::KnownStylesheets>,
+    /// The fonts that only the server has.
+    fonts: Arc<ServedFonts>,
 }
 
 /// The screens in one size. All that works for them ends with this.
@@ -139,6 +142,8 @@ struct LiveState {
     unasked_news: Option<Instant>,
     /// How often saved source files were heard of.
     saves: u64,
+    /// How often the server had something new or a file was saved without a word of it.
+    renewals: u64,
     /// Everything that the picture of the shown screen is made of was read after this.
     read_after: Option<Instant>,
     /// The shown screen, and what to say about a saved file that its page did not hear of.
@@ -219,6 +224,7 @@ impl LiveServer {
                 revision: AtomicU64::new(0),
                 sizes: AtomicUsize::new(0),
                 stylesheets: Arc::default(),
+                fonts: Arc::default(),
                 asking: Asking::default(),
             }),
         }
@@ -417,6 +423,7 @@ impl LiveState {
             last_news: None,
             unasked_news: None,
             saves: 0,
+            renewals: 0,
             read_after: None,
             silence: None,
             answers: ServedInputs::default(),
@@ -455,6 +462,7 @@ impl LiveState {
         let is_repeated = words == Words::Repeated;
         let can_be_echo = is_repeated || self.screens.can_echo();
         self.turns.hear(now, can_be_echo, is_repeated, dui_asks);
+        self.renewals += u64::from(!can_be_echo);
         self.take_as_word(now, !can_be_echo, self.turns.hears_only_answers());
     }
 
@@ -498,6 +506,7 @@ impl LiveState {
         let news = self.last_news.filter(|news| *news >= saved.after);
         if news.is_none() {
             self.turns.echo(saved.before);
+            self.renewals += 1;
         }
         self.screens.saved(&self.shown, saved, news, self.revision);
     }
@@ -637,7 +646,11 @@ impl Inner {
     /// The caller holds the viewer lock and has checked cancellation and any worker receipt.
     fn commit(&self, state: &mut LiveState, change: impl FnOnce(&mut LiveState)) {
         state.revision = self.common.next_revision();
+        let renewals = state.renewals;
         change(state);
+        if state.renewals != renewals {
+            self.common.fonts.renew();
+        }
         if state.screens.take_need() {
             self.source.session.need_sources();
         }

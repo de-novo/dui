@@ -189,6 +189,22 @@ impl<'a> FontFiles<'a> {
         source
     }
 
+    /// The first of `places` where the project has a font.
+    pub(super) fn first_of(
+        &mut self,
+        places: &[String],
+        format: Option<&String>,
+    ) -> Option<m::FontSource> {
+        places.iter().find_map(|path| {
+            if let Some(Some(known)) = self.cache.get(path) {
+                return Some(known.clone());
+            }
+            let source = self.read_local(path, format.cloned()).ok()?;
+            self.cache.insert(path.clone(), Some(source.clone()));
+            Some(source)
+        })
+    }
+
     fn read_local(
         &mut self,
         path: &str,

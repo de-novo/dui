@@ -98,7 +98,13 @@ pub(super) fn bind_executed_styles(
     );
     let missing_fonts = if context.served {
         let known = context.known_stylesheets.as_deref();
-        loaded_fonts::bind(converted, output, &context.app_root, known)
+        loaded_fonts::bind(
+            converted,
+            output,
+            &context.app_root,
+            &context.base_url,
+            known,
+        )
     } else {
         Vec::new()
     };

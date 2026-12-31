@@ -12,7 +12,7 @@ use super::{
         probe_context::{ProbeContext, ProbeFailure},
         replay_departure,
         request::{ExecutionPreparation, PrepareModelRequest},
-        runtime_fonts,
+        runtime_fonts, shown_fonts,
         shown_state::{blank_picture, is_empty_page, note_empty_page, note_unmounted_page},
     },
     BridgeStop, ExecutedRun, LayoutBridge, PreparedExpansion,
@@ -357,7 +357,7 @@ impl<'a> ServedDocument<'a> {
             repeated: Cell::new(known.replies.clone()),
             has_heard: false,
             compact: (given.as_ref()).is_some_and(|given| given["compactFeedback"] == true),
-            work: Work::new(model_path),
+            work: Work::new(model_path, active.font_server()),
         })
     }
 
@@ -488,7 +488,10 @@ impl<'a> ServedDocument<'a> {
             ));
             let loaded = times.clone();
             let mut early = early.map(|take| {
-                move |run: &ExecutedRun, expanded: ExpandedModel, layout: Option<&BoxTree>| {
+                move |run: &ExecutedRun, mut expanded: ExpandedModel, layout: Option<&BoxTree>| {
+                    if let Some(server) = self.active.font_server() {
+                        shown_fonts::name_served(&mut expanded.model, &server);
+                    }
                     if !threw(&run.output)
                         && !is_empty_page(&run.output, &expanded.model, options, layout)
                     {
@@ -508,13 +511,18 @@ impl<'a> ServedDocument<'a> {
         times["expandMs"] = json!(milliseconds(started));
         times["layoutAgrees"] = run.output["layoutBridge"]["converged"].clone();
         times["layoutRefutes"] = json!(self.known().refuted.as_ref().map(|it| &it.reason));
-        let expanded = match expanded.transpose() {
+        let mut expanded = match expanded.transpose() {
             Ok(expanded) => expanded.flatten(),
             Err(stop) => {
                 let step = refused(self.model, bridge_reason(stop), None, &run.output);
                 return (step, run.output);
             }
         };
+        if let Some((expanded, server)) = expanded.as_mut().zip(self.active.font_server()) {
+            let loaded = runtime_fonts::blobs(&run.output);
+            let layout = layout.as_ref();
+            shown_fonts::read(&mut expanded.model, self.request, &server, loaded, layout);
+        }
         let blank = self.note_requests(&mut run.output, expanded.as_ref(), layout.as_ref());
         if let Some(reason) = blank {
             let evidence = run.output.get("metrics").cloned();

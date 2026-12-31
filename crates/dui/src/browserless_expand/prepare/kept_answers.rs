@@ -172,7 +172,7 @@ impl StartingAnswers {
             routes: &routes,
             options: &self.options,
             tools: AnswerTools {
-                fonts: &mut FontSession::executing(&self.model_path),
+                fonts: &mut FontSession::executing(&self.model_path).asking(context.font_server()),
                 pages: &mut AnsweredPages::default(),
             },
             replies: &mut replies,

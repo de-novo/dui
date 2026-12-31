@@ -1,6 +1,7 @@
 //! Font faces of a stylesheet and of everything it imports.
 
 use super::document::imported_evidence;
+use super::served::{ServedSheet, address_of};
 use super::sheet::{CssSheet, MAX_CSS_BYTES, import_urls, unquote_css};
 use super::source::{FontFiles, fetch_public, normalize_local_path};
 use super::url::{Url, public_https_url};
@@ -26,6 +27,8 @@ pub(crate) struct FontIntake {
 pub(super) struct FontCollector<'a> {
     project: &'a Path,
     pub(super) files: FontFiles<'a>,
+    /// The sheet that is read now, when a running server gave it.
+    pub(super) served: Option<ServedSheet>,
     faces: Vec<m::FontFace>,
     extra_files: Vec<m::SourceFile>,
     seen_sheets: BTreeSet<String>,
@@ -105,6 +108,7 @@ impl<'a> FontCollector<'a> {
         Self {
             project,
             files,
+            served: None,
             faces: Vec::new(),
             extra_files: Vec::new(),
             seen_sheets: BTreeSet::new(),
@@ -152,6 +156,8 @@ impl<'a> FontCollector<'a> {
                 self.faces.push(face);
             }
         }
+        // An imported sheet has another address.
+        self.served = None;
         for import in import_urls(sheet) {
             let imported = if has_authority(&import) || sheet.base_url.is_some() {
                 self.remote_import(sheet, &import, &location)
@@ -221,7 +227,24 @@ impl<'a> FontCollector<'a> {
                 continue;
             };
             let embedded = url.starts_with("data:");
-            let source = if has_authority(&url)
+            let served = self.served.as_ref();
+            let font = served
+                .filter(|_| !embedded)
+                .and_then(|served| Some((served, served.font(&url)?)));
+            let source = if let Some((served, font)) = font {
+                let known = if served.is_text {
+                    let places = served.places(&font, &self.files.project_root);
+                    self.files.first_of(&places, entry.format.as_ref())
+                } else {
+                    self.files
+                        .local(&sheet.id, &url, entry.format.clone(), location)
+                };
+                Some(known.unwrap_or_else(|| address_of(font, entry.format)))
+                    .filter(|source| !sources.contains(source))
+            } else if served.is_some_and(|served| served.is_text) {
+                // Fonts of other servers have a reader of their own.
+                None
+            } else if has_authority(&url)
                 || base.is_some() && (!embedded || Url::parse(&url).is_ok())
             {
                 Some(self.files.remote(&url, base, entry.format, location))

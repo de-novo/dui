@@ -7,6 +7,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased] — v0.0.1
 
+- With `--server`, a page is drawn and measured in a font that only the development server has, as with the fonts of Astro, and in fonts that a `<style>` element names. A card whose text needs a font that cannot be read is now `incomplete` and names the font and the reason. Before, the text had another font without a word. (#3274)
 - `dui map` now gives a map for an Astro app that was only installed. Its screens come from `src/pages`, and with `--server` their content comes from the development server. Before, it ended with `Astro static build is missing`. Pages whose addresses only `getStaticPaths` knows have one card with that reason until there is a build. (#3274)
 - A card no longer shows a saved preview or a blank page without a word while the first picture of the page is on its way. It says "Saved preview" or "Waiting to be drawn" until that picture is drawn, also when dui already counts the page as `current`. A picture that is drawn at once shows no such words. (#3237)
 - With `--server`, a page is drawn and measured in its own fonts also when the development server built them after `dui map`, as `next dev` does in an app that runs for the first time. Before, the text had another font and the wrong width. (#3266)

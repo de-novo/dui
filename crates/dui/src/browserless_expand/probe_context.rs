@@ -10,6 +10,7 @@ use super::{
     runtime_stylesheets::KnownStylesheets,
     selected_state::merge_objects,
 };
+use crate::served_fonts::{FontServer, ServedFonts};
 use dui_core::source_model::{self as sm};
 use serde_json::{Map, Value, json};
 use std::{
@@ -46,6 +47,7 @@ pub(super) struct ProbeContext {
     pub(super) shell_classic_scripts: bool,
     pub(super) served: bool,
     pub(super) served_address: Option<IpAddr>,
+    pub(super) served_fonts: Arc<ServedFonts>,
     pub(super) time_zone: dui_ports::TimeZone,
     pub(super) timeout: Duration,
     pub(super) memory_cap_bytes: u64,
@@ -84,6 +86,12 @@ impl ProbeContext {
     /// Whether nobody wants the result any more.
     pub(super) fn is_cancelled(&self) -> bool {
         (self.cancellation.as_ref()).is_some_and(|flag| flag.load(Ordering::SeqCst))
+    }
+
+    /// The server that has the fonts of the page, when it is a running one.
+    pub(super) fn font_server(&self) -> Option<FontServer> {
+        let cancellation = self.cancellation.as_ref();
+        FontServer::of(&self.served_fonts, &self.base_url, cancellation).filter(|_| self.served)
     }
 
     pub(super) fn executed_files(&self) -> build_evidence::ExecutedFiles<'_> {

@@ -124,7 +124,8 @@ pub(super) fn execute_first(
         plan.detect_hash_routing,
         |failure| {
             let options = layout_options(request.expand_options?, context, plan.color_scheme);
-            let mut fonts = FontSession::executing(request.model_path);
+            let mut fonts =
+                FontSession::executing(request.model_path).asking(context.font_server());
             if let Some(output) = failure.output.as_ref() {
                 fonts.set_runtime_fonts(runtime_fonts::blobs(output));
             }

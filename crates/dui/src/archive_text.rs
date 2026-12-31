@@ -5,6 +5,7 @@ mod bundled;
 mod face_choice;
 mod font_data;
 mod line_metrics;
+mod needed_faces;
 mod session;
 #[cfg(test)]
 mod test_support;
@@ -21,6 +22,7 @@ use line_metrics::{
     FirstAvailableVertical, NormalLineHeight, PreparedLineMetrics, ScaledVerticalMetrics,
     archived_vertical_error,
 };
+pub(crate) use needed_faces::unread_faces;
 pub(crate) use session::FontSession;
 use session::{Loaded, MAX_FACES};
 use std::collections::BTreeMap;

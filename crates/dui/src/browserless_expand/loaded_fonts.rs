@@ -1,9 +1,9 @@
-//! Owns naming the fonts of the built stylesheets that a live page loaded. A development server
+//! Owns naming the fonts of the stylesheets that a live page loaded. A development server
 //! builds them when it is asked for the page, which can be after the sources were analysed.
 
 use super::{hashing::sha256_hex, runtime_stylesheets::KnownStylesheets};
 use dui_core::source_model::{DocumentStyle, FontSource, SourceModel};
-use dui_lang_typescript::{SheetFonts, fonts_of_loaded_sheets, source_workspace};
+use dui_lang_typescript::{LoadedSheet, SheetFonts, fonts_of_loaded_sheets, source_workspace};
 use serde_json::Value;
 use std::{
     collections::BTreeSet,
@@ -12,6 +12,7 @@ use std::{
     sync::Mutex,
     time::SystemTime,
 };
+use url::Url;
 
 /// The size and the time of the last change of a file.
 type Stamp = Option<(u64, SystemTime)>;
@@ -22,30 +23,30 @@ pub(super) struct KnownFonts(Mutex<Option<Known>>);
 
 struct Known {
     app: PathBuf,
-    digests: BTreeSet<String>,
+    sheets: Vec<LoadedSheet>,
     /// Where the fonts were read or missing. Another font can come to the same place.
     files: Vec<(PathBuf, Stamp)>,
     fonts: SheetFonts,
 }
 
 impl KnownFonts {
-    fn read(&self, root: &Path, app: &Path, digests: BTreeSet<String>) -> SheetFonts {
+    fn read(&self, root: &Path, app: &Path, sheets: Vec<LoadedSheet>) -> SheetFonts {
         if let Ok(known) = self.0.lock()
             && let Some(known) = &*known
             && known.app == app
-            && known.digests == digests
+            && known.sheets == sheets
             && known.files.iter().all(|(path, was)| stamp(path) == *was)
         {
             return known.fonts.clone();
         }
-        let fonts = fonts_of_loaded_sheets(root, app, &digests);
+        let fonts = fonts_of_loaded_sheets(root, app, &sheets);
         // Without a file there is nothing that could show a later change.
         if !fonts.files.is_empty()
             && let Ok(mut known) = self.0.lock()
         {
             *known = Some(Known {
                 app: app.to_owned(),
-                digests,
+                sheets,
                 files: files_of(&fonts, root),
                 fonts: fonts.clone(),
             });
@@ -84,31 +85,50 @@ pub(super) fn bind(
     model: &mut SourceModel,
     execution: &Value,
     app: &Path,
+    page: &str,
     known: Option<&KnownStylesheets>,
 ) -> Vec<PathBuf> {
-    let mut digests = loaded_font_sheets(execution);
-    digests.retain(|digest| !is_known(model, digest));
-    if digests.is_empty() {
+    let mut sheets = loaded_font_sheets(execution, page);
+    sheets.retain(|sheet| !is_known(model, &sheet.digest));
+    if sheets.is_empty() {
         return Vec::new();
     }
     let root = source_workspace(app).unwrap_or_else(|| app.to_owned());
     let fonts = match known {
-        Some(known) => known.fonts.read(&root, app, digests),
-        None => fonts_of_loaded_sheets(&root, app, &digests),
+        Some(known) => known.fonts.read(&root, app, sheets),
+        None => fonts_of_loaded_sheets(&root, app, &sheets),
     };
     let missing = fonts.missing.iter().map(|path| root.join(path)).collect();
     add(model, fonts);
     missing
 }
 
-/// The digests of the linked stylesheets with font rules, as the server gave them.
-fn loaded_font_sheets(execution: &Value) -> BTreeSet<String> {
+/// The stylesheets with font rules as the server gave them, the linked ones and those that stand in
+/// the `page` itself.
+fn loaded_font_sheets(execution: &Value, page: &str) -> Vec<LoadedSheet> {
+    let page = Url::parse(page).ok();
+    let address = |sheet: &Value| {
+        if sheet["kind"] == "style" {
+            return page.clone();
+        }
+        let named = ["finalUrl", "resolvedHref", "href"];
+        let named = named.iter().find_map(|name| sheet[*name].as_str())?;
+        page.as_ref()?.join(named).ok()
+    };
     let sheets = execution["stylesheets"].as_array().into_iter().flatten();
     sheets
-        .filter(|sheet| sheet["kind"] == "link" && sheet["runtimeModified"] != true)
-        .filter_map(|sheet| sheet["cssText"].as_str())
-        .filter(|css| css.to_ascii_lowercase().contains("@font-face"))
-        .map(|css| sha256_hex(css.as_bytes()))
+        .filter(|sheet| sheet["kind"] == "link" || sheet["kind"] == "style")
+        .filter(|sheet| sheet["runtimeModified"] != true)
+        .filter_map(|sheet| {
+            let css = sheet["cssText"].as_str()?;
+            css.to_ascii_lowercase()
+                .contains("@font-face")
+                .then(|| LoadedSheet {
+                    digest: sha256_hex(css.as_bytes()),
+                    css: css.to_owned(),
+                    address: address(sheet).map(String::from).unwrap_or_default(),
+                })
+        })
         .collect()
 }
 
