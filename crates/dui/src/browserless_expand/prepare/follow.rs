@@ -9,7 +9,7 @@ use super::{
         evidence_values::record_evidence,
         page_errors::{has_failed, page_error_first, threw},
         probe::{converted_output, execute_probe_detailed, execution_job},
-        probe_context::{ProbeContext, ProbeFailure},
+        probe_context::{ProbeContext, ProbeFailure, clock_of},
         replay_departure,
         request::{ExecutionPreparation, PrepareModelRequest},
         runtime_fonts,
@@ -32,7 +32,8 @@ use dui_core::source_model::SourceModel;
 use dui_expand::ExpandedModel;
 use dui_layout::BoxTree;
 use dui_ports::{
-    BrowserlessExecutionOutput, FollowEnd, FollowRevision, FollowStep, Renderer as _, Words,
+    BrowserlessExecutionJob, BrowserlessExecutionOutput, FollowEnd, FollowRevision, FollowStep,
+    Renderer as _, Words,
 };
 use serde_json::{Value, json};
 use std::{
@@ -218,6 +219,7 @@ impl<'a> ServedDocument<'a> {
         let mut refuted = false;
         let mut replay_again = false;
         let mut observation = None;
+        let mut clock = None;
         let replaying = self.active.state.get(action_replay::BINDING).is_some();
         // The page that stays open is the screen, so it takes no step that leaves it.
         let earlier = shown_replay
@@ -274,6 +276,7 @@ impl<'a> ServedDocument<'a> {
                     FollowStep::Settled(result, revision) if std::mem::take(&mut is_opening) => {
                         if replaying {
                             observation = replay_observation(&result.output);
+                            clock = clock_of(&result.output);
                         }
                         let is_drawn = drawn.as_ref() == Some(&document_text(&result.output))
                             && action_replay::matches_opening(
@@ -293,6 +296,11 @@ impl<'a> ServedDocument<'a> {
                         // It is told what the opening page was told.
                         let told = self.known().replies.clone();
                         let mut answer = |page: &Value| told.as_ref()?.known(page);
+                        // This only asks whether the picture still holds, at the time that it has.
+                        let job = BrowserlessExecutionJob {
+                            fixed_now: clock,
+                            ..job.clone()
+                        };
                         if replaying
                             && (!confirms_replay(observation.as_ref(), || {
                                 dui_render_browserless::BrowserlessRenderer::new()
@@ -303,7 +311,7 @@ impl<'a> ServedDocument<'a> {
                                     .ok()
                                     .map(|fresh| fresh.output)
                             }, are_as_loaded) || earlier.is_some()
-                                && !self.leaves_again(shown_replay.as_ref()))
+                                && !self.leaves_again(clock, shown_replay.as_ref()))
                         {
                             replay_again = true;
                             return false;
@@ -378,9 +386,13 @@ impl<'a> ServedDocument<'a> {
     }
 
     /// Whether all steps still lead to the same place. The open page stops before the last one.
-    fn leaves_again(&self, shown: Option<&Value>) -> bool {
+    fn leaves_again(&self, clock: Option<i64>, shown: Option<&Value>) -> bool {
+        let active = ProbeContext {
+            fixed_now: clock,
+            ..self.active.clone()
+        };
         execute_probe_detailed(
-            self.active,
+            &active,
             self.model,
             self.request.component,
             None,
