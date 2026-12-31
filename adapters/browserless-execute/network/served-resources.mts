@@ -1,6 +1,5 @@
 // Which file, answer of the state or recorded copy stands at an address: `page/src/network/served.rs`.
 export {
-  absoluteRequestUrl,
   bindWindowForResources,
   crossOriginUrl,
   documentBaseUrl,

@@ -1,13 +1,14 @@
 import type { NetworkFact } from "../network/ledger.mts";
-import type { RequestFacts } from "../network/request-facts.mts";
 
-type Written = { body?: unknown; status?: number };
-type Declared = {
-  failed?: "declared" | "state";
-  waits?: boolean;
-  unknown?: boolean;
-  provenance?: string;
-  response?: Response;
+export type RequestFacts = {
+  method: string;
+  mode: string;
+  credentials: string;
+  hasAuthorHeaders: boolean;
+  hasBody: boolean;
+  explicitCredentials: boolean;
+  graphql?: { query: string; operationName: string | null };
+  graphqlBody?: string;
 };
 
 export declare function initSync(module: { module: BufferSource }): void;
@@ -29,21 +30,11 @@ type Picture = {
 export declare function requestFails(kind: string, url: string): boolean;
 export declare function answerPicture(element: Element, kind: string, url: string): Picture;
 export declare function releasePicture(element: Element): void;
-export declare function answerDeclaredResource(url: string): Declared;
-export declare function elementRequestFacts(
-  element: Element,
-  initiator: string,
-): Omit<RequestFacts, "hasAuthorHeaders"> & { initiator: string; headers: never[] };
 export declare function fetchRequestFacts(
   input: Request,
   init: RequestInit | undefined,
   url: string,
 ): Promise<RequestFacts>;
-export declare function ineligibleRemoteRequestReason(
-  facts: RequestFacts,
-  url: string,
-): string | null;
-export declare function isWrittenAnswer(entry: unknown): entry is Written;
 export declare function localRequestFile(url: string, facts: RequestFacts): string | null;
 export declare function pendingRemoteRequest(
   type: string,
@@ -62,7 +53,6 @@ type SheetDecision = {
   contentType?: string;
   reason?: string;
 };
-export declare function absoluteRequestUrl(url: string): string | null;
 export declare function bindWindowForResources(window: Window): void;
 export declare function crossOriginUrl(url: string): boolean;
 export declare function documentBaseUrl(): string;

@@ -1,45 +1,17 @@
 //! What the files of the host use of the requests.
 use crate::{
-    Output, fetch, field, fixed,
+    Output, fetch, field,
     interface::guarded,
     network::{
-        declared::{self, Declared},
+        declared::Declared,
         facts::{Asked, Facts, Read},
         picture, record,
-        rules::Known,
         served::{self, Server},
         sheets, stored, stylesheet_owner,
     },
-    object,
 };
 use js_sys::{Function, JsString, Object, Promise};
 use wasm_bindgen::prelude::*;
-
-#[wasm_bindgen(js_name = isWrittenAnswer)]
-pub fn is_written_answer(entry: &JsValue) -> bool {
-    declared::is_written(entry)
-}
-
-/// What the state says about the address of an image or a style.
-#[wasm_bindgen(js_name = answerDeclaredResource)]
-pub fn answer_declared_resource(url: &JsString) -> Output<Object> {
-    guarded(|| {
-        let declared = Declared::find(url, None)?;
-        match declared.known {
-            Known::Missing => Ok(Object::new()),
-            Known::Held => object(&[("waits", true.into())]),
-            Known::Failed(source) => object(&[("failed", fixed(source))]),
-            Known::Unknown => object(&[("unknown", true.into())]),
-            Known::Written => object(&[
-                ("provenance", declared.provenance()?),
-                (
-                    "response",
-                    fetch::of_written(&declared.entry, url, None, false)?,
-                ),
-            ]),
-        }
-    })
-}
 
 /// What `file` answers at the address `url`.
 #[wasm_bindgen(js_name = responseFor)]
@@ -73,10 +45,6 @@ pub fn wait_for_answer(entry: &JsValue, signal: &JsValue) -> Output<Promise> {
     guarded(|| record::until_answer(entry, signal))
 }
 
-#[wasm_bindgen(js_name = elementRequestFacts)]
-pub fn element_request_facts(element: &JsValue, initiator: &JsValue) -> Output<Object> {
-    guarded(|| object(&picture::fields_of(initiator, &picture::facts_of(element)?)))
-}
 #[wasm_bindgen(js_name = requestFails)]
 pub fn request_fails(kind: &JsValue, url: &JsString) -> Output<bool> {
     guarded(|| Declared::fails(kind, url))
@@ -89,14 +57,6 @@ pub fn answer_picture(element: &Object, kind: &JsValue, url: &JsString) -> Outpu
 #[wasm_bindgen(js_name = releasePicture)]
 pub fn release_picture(element: &Object) {
     picture::release(element);
-}
-/// Why no recorded answer may be used for the request, or null.
-#[wasm_bindgen(js_name = ineligibleRemoteRequestReason)]
-pub fn ineligible_remote_request_reason(facts: &JsValue, url: &JsString) -> Output {
-    guarded(|| {
-        let refusal = Facts::from_object(facts)?.refusal_at(url)?;
-        Ok(refusal.map_or(JsValue::NULL, fixed))
-    })
 }
 #[wasm_bindgen(js_name = pendingRemoteRequest)]
 pub fn pending_remote_request(
@@ -116,10 +76,6 @@ pub fn bind_window_for_resources(window: JsValue) {
 #[wasm_bindgen(js_name = documentBaseUrl)]
 pub fn document_base_url() -> Output {
     guarded(served::document_base)
-}
-#[wasm_bindgen(js_name = absoluteRequestUrl)]
-pub fn absolute_request_url(url: &JsValue) -> Output {
-    guarded(|| Ok(served::absolute_url(url)?.into()))
 }
 #[wasm_bindgen(js_name = executedOrigin)]
 pub fn executed_origin() -> Output {

@@ -3,6 +3,7 @@
 pub mod declared;
 pub mod facts;
 mod keys;
+mod missing;
 #[path = "../../network/resources/path.rs"]
 mod path;
 pub mod picture;

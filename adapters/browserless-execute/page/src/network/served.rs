@@ -114,6 +114,10 @@ pub fn absolute_url(url: &JsValue) -> Output<JsString> {
     url.set_hash("");
     Ok(url.href())
 }
+/// Whether the build stands below an address prefix.
+pub fn is_mounted() -> bool {
+    MOUNT.with(|mount| !mount.is_undefined())
+}
 pub fn executed_origin() -> JsValue {
     let own = || {
         let location = WINDOW.with_borrow(|window| get(window, "location"))?;

@@ -3,6 +3,7 @@
 use super::{
     declared::Declared,
     facts::{Facts, Graphql, is},
+    missing,
     record::{self, record},
     rules::{Known, element_request},
     served::{self, Server},
@@ -20,13 +21,6 @@ use wasm_bindgen::prelude::*;
 extern "C" {
     #[wasm_bindgen(js_name = imageResponseDecision, catch)]
     fn decide(remote: &JsValue, url: &JsString, asked: &Object) -> Result<JsValue, JsValue>;
-}
-#[wasm_bindgen(raw_module = "../images/missing-files.mts")]
-extern "C" {
-    /// Null when the build does not say whether the file exists.
-    #[wasm_bindgen(js_name = missingFile, catch)]
-    fn missing_file(written: &JsString, url: &JsString, facts: &Object)
-    -> Result<JsValue, JsValue>;
 }
 
 thread_local! {
@@ -67,7 +61,7 @@ pub fn release(element: &Object) {
 }
 
 /// The facts of a request that an element makes.
-pub fn facts_of(element: &JsValue) -> Output<Facts> {
+fn facts_of(element: &JsValue) -> Output<Facts> {
     let attribute = call(element, "getAttribute", &[fixed("crossorigin")])?.as_string();
     let (mode, credentials, explicit) = element_request(attribute.as_deref());
     Ok(Facts {
@@ -80,7 +74,7 @@ pub fn facts_of(element: &JsValue) -> Output<Facts> {
         graphql: Graphql::Absent,
     })
 }
-pub fn fields_of(kind: &JsValue, facts: &Facts) -> Vec<(&'static str, JsValue)> {
+fn fields_of(kind: &JsValue, facts: &Facts) -> Vec<(&'static str, JsValue)> {
     vec![
         ("initiator", kind.clone()),
         ("method", facts.method.clone().into()),
@@ -239,14 +233,10 @@ impl Picture<'_> {
             }
         }
         if !unknown {
-            let missing = missing_file(url, &absolute, &object(&fields)?)?;
-            if !missing.is_null() {
-                let reason = get(&missing, "reason")?;
-                return if get(&missing, "fails")?.is_truthy() {
-                    self.fails(&absolute, source, reason, &fields)
-                } else {
-                    self.waits(&absolute, source, reason, &fields)
-                };
+            match missing::file(url, &absolute)? {
+                Some((true, why)) => return self.fails(&absolute, source, fixed(why), &fields),
+                Some((false, why)) => return self.waits(&absolute, source, fixed(why), &fields),
+                None => {}
             }
         }
         let reason = refusal.unwrap_or(if unknown {

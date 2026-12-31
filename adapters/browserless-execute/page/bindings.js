@@ -4,7 +4,6 @@ import { insideRoot, mountedAsset, readArtifact, servedContentType, assetPrefix,
 import { endRun } from '../host/memory.mts';
 import { documentParsingMode } from '../host/node-type.mts';
 import { baseUrl, root, servedMode } from '../host/options.mts';
-import { missingFile } from '../images/missing-files.mts';
 import { network } from '../network/ledger.mts';
 import { publicFile } from '../network/public-files.mts';
 import { observingReplay } from '../network/replay-requests.mts';
@@ -16,31 +15,6 @@ import { existsSync, realpathSync, statSync } from 'node:fs';
 import { basename, join, sep } from 'node:path';
 import { MIMEType } from 'whatwg-mimetype';
 
-
-/**
- * @param {any} url
- * @returns {any}
- */
-export function absoluteRequestUrl(url) {
-    const ret = wasm.absoluteRequestUrl(url);
-    if (ret[2]) {
-        throw takeFromExternrefTable0(ret[1]);
-    }
-    return takeFromExternrefTable0(ret[0]);
-}
-
-/**
- * What the state says about the address of an image or a style.
- * @param {string} url
- * @returns {object}
- */
-export function answerDeclaredResource(url) {
-    const ret = wasm.answerDeclaredResource(url);
-    if (ret[2]) {
-        throw takeFromExternrefTable0(ret[1]);
-    }
-    return takeFromExternrefTable0(ret[0]);
-}
 
 /**
  * What a picture gets, for an element of the kind that the record names.
@@ -82,19 +56,6 @@ export function crossOriginUrl(url) {
  */
 export function documentBaseUrl() {
     const ret = wasm.documentBaseUrl();
-    if (ret[2]) {
-        throw takeFromExternrefTable0(ret[1]);
-    }
-    return takeFromExternrefTable0(ret[0]);
-}
-
-/**
- * @param {any} element
- * @param {any} initiator
- * @returns {object}
- */
-export function elementRequestFacts(element, initiator) {
-    const ret = wasm.elementRequestFacts(element, initiator);
     if (ret[2]) {
         throw takeFromExternrefTable0(ret[1]);
     }
@@ -149,20 +110,6 @@ export function hasLostCall() {
 }
 
 /**
- * Why no recorded answer may be used for the request, or null.
- * @param {any} facts
- * @param {string} url
- * @returns {any}
- */
-export function ineligibleRemoteRequestReason(facts, url) {
-    const ret = wasm.ineligibleRemoteRequestReason(facts, url);
-    if (ret[2]) {
-        throw takeFromExternrefTable0(ret[1]);
-    }
-    return takeFromExternrefTable0(ret[0]);
-}
-
-/**
  * Installs `fetch` on the window of the document, before the first call of any interface.
  * @param {any} host
  */
@@ -178,15 +125,6 @@ export function installXhr() {
     if (ret[1]) {
         throw takeFromExternrefTable0(ret[0]);
     }
-}
-
-/**
- * @param {any} entry
- * @returns {boolean}
- */
-export function isWrittenAnswer(entry) {
-    const ret = wasm.isWrittenAnswer(entry);
-    return ret !== 0;
 }
 
 /**
@@ -514,6 +452,11 @@ function __wbg_get_imports() {
             const ret = Object.create(arg0);
             return ret;
         },
+        __wbg_decodeURIComponent_ccd4273738eaf684: function() { return handleError(function (arg0, arg1) {
+            var v0 = getCachedStringFromWasm0(arg0, arg1);
+            const ret = decodeURIComponent(v0);
+            return ret;
+        }, arguments); },
         __wbg_decode_a6c51058c35767a1: function() { return handleError(function (arg0, arg1) {
             const ret = arg0.decode(arg1);
             return ret;
@@ -750,10 +693,6 @@ function __wbg_get_imports() {
             const ret = mimeEssence(arg0);
             return ret;
         }, arguments); },
-        __wbg_missingFile_85d5087c46971e8e: function() { return handleError(function (arg0, arg1, arg2) {
-            const ret = missingFile(arg0, arg1, arg2);
-            return ret;
-        }, arguments); },
         __wbg_mountedAsset_5a91b941dd1502f8: function() { return handleError(function (arg0) {
             const ret = mountedAsset(arg0);
             return ret;
@@ -860,6 +799,11 @@ function __wbg_get_imports() {
             const ret = arg0.parameters;
             return ret;
         },
+        __wbg_parse_c3f72b5a24f83c01: function() { return handleError(function (arg0, arg1) {
+            var v0 = getCachedStringFromWasm0(arg0, arg1);
+            const ret = JSON.parse(v0);
+            return ret;
+        }, arguments); },
         __wbg_parse_e21fc34402bb2825: function() { return handleError(function (arg0) {
             const ret = MIMEType.parse(arg0);
             return isLikeNone(ret) ? 0 : addToExternrefTable0(ret);
@@ -1014,6 +958,10 @@ function __wbg_get_imports() {
             const ret = statSync(arg0);
             return ret;
         }, arguments); },
+        __wbg_static_accessor_ANSWERED_e140798a2cf0527d: function() {
+            const ret = network.answered;
+            return ret;
+        },
         __wbg_static_accessor_BASE_8a1568bb8c66cff1: function() {
             const ret = baseUrl;
             return ret;
@@ -1083,6 +1031,10 @@ function __wbg_get_imports() {
         }, arguments); },
         __wbg_username_be70e699ad768691: function(arg0) {
             const ret = arg0.username;
+            return ret;
+        },
+        __wbg_values_01b79ec198898dfb: function(arg0) {
+            const ret = Object.values(arg0);
             return ret;
         },
         __wbg_window_a45c4142cd426ae8: function(arg0) {

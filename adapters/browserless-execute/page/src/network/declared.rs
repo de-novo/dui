@@ -58,6 +58,11 @@ pub fn requests_fail() -> bool {
     MODE.with(|mode| *mode == Mode::Failed)
 }
 
+/// Whether the host has proven that the build needs no server of its own.
+pub fn is_static_build() -> Output<bool> {
+    Ok(STATE.with(|state| get(state, "_duiStaticFiles"))? == true)
+}
+
 /// The answers of the state, by address.
 pub fn resources() -> Output {
     STATE.with(|state| {

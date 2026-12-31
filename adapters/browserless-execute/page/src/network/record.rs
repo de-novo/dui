@@ -16,6 +16,8 @@ extern "C" {
     fn push_pending(record: &Object) -> Result<JsValue, JsValue>;
     #[wasm_bindgen(thread_local_v2, js_namespace = network, js_name = pending)]
     static PENDING: Array;
+    #[wasm_bindgen(thread_local_v2, js_namespace = network, js_name = answered)]
+    static ANSWERED: Array;
 }
 #[wasm_bindgen(raw_module = "../network/replay-requests.mts")]
 extern "C" {
@@ -41,6 +43,7 @@ thread_local! {
 
 pub fn prepare() {
     PENDING.with(|_| ());
+    ANSWERED.with(|_| ());
     OBSERVING.with(|_| ());
 }
 /// Whether a replay watches the requests, and so wants the status of each answer.
@@ -53,6 +56,9 @@ pub fn record(kind: &JsValue, url: &JsValue, fields: &[(&'static str, JsValue)])
     let mut all = vec![("url", url.clone()), ("type", kind.clone())];
     all.extend_from_slice(fields);
     object(&all)
+}
+pub fn all_answered() -> Array {
+    ANSWERED.with(Array::clone)
 }
 pub fn answered(record: &Object) -> Output<()> {
     push_answered(record).map(drop)

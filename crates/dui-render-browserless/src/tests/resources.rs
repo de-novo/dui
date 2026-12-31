@@ -743,7 +743,7 @@ fn a_preload_that_the_state_lets_fail_reports_an_error() {
 }
 
 #[test]
-fn an_svg_picture_gets_the_answer_of_an_image() {
+fn every_picture_gets_the_same_answer() {
     let picture: &[u8] = br#"<svg xmlns="http://www.w3.org/2000/svg" width="2" height="3"></svg>"#;
     let png = b"\x89PNG\r\n\x1a\n\0\0\0\rIHDR\0\0\0\x03\0\0\0\x02\x08\x06\0\0\0";
     let files = [
@@ -757,13 +757,13 @@ fn an_svg_picture_gets_the_answer_of_an_image() {
         ("/broken.png", "error"),
         ("/missing.png", "error"),
         ("/failed.svg", "error"),
-        // An `<img>` waits for this one.
         ("data:text/plain,text", "error"),
+        (
+            "DATA:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22/>",
+            "load",
+        ),
     ] {
         for tag in ["img", "image", "use"] {
-            if tag == "img" && address.starts_with("data:") {
-                continue;
-            }
             let (element, name) = if tag == "img" {
                 ("document.createElement('img')".into(), "src")
             } else {

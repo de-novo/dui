@@ -1,28 +1,19 @@
 // The load state of img elements, from the request to the load event.
 import { hostObserver } from '../host/observers.mts';
 import path from 'node:path';
-import { imageResponseDecision } from '../remote-rules.mjs';
-import { assetPrefix, readArtifact, rootReal, servedContentType } from '../host/artifacts.mjs';
+import { assetPrefix, rootReal } from '../host/artifacts.mjs';
 import { isElement } from '../host/node-type.mts';
+import { answerPicture, releasePicture } from '../host/page-objects.mts';
 import { missingBrowserApis, window } from '../host/sandbox.mjs';
 import { computeIntersection } from '../layout/intersection-options.mts';
-import { network } from '../network/ledger.mts';
-import { elementRequestFacts, ineligibleRemoteRequestReason } from '../network/request-facts.mts';
-import { answerDeclaredResource } from '../network/responses.mts';
-import {
-  absoluteRequestUrl, documentBaseUrl, executedOrigin, remoteResourceEntry, resolveLocal,
-  resourceEntry,
-} from '../network/served-resources.mts';
+import { documentBaseUrl } from '../network/served-resources.mts';
 import { noteStyleInputChange } from '../time/instant-host.mts';
 import { scheduleVirtual } from '../time/timer-arguments.mts';
 import { rules } from '../worker-rules.mts';
 import { inspectImage, selectImageSource } from './image-handles.mts';
-import { missingFile } from './missing-files.mts';
-import { pendingImages } from './pending.mts';
 
 const imageStates = new WeakMap();
 export const trackedImages = new Set();
-const imageNetworkLedger = new Set();
 function imageEvidenceState(element) {
   return imageStates.get(element) ?? { status: 'pending', intersection: 'unknown', reason: 'not-requested' };
 }
@@ -64,30 +55,6 @@ export function serializedImageEvidence(element) {
     naturalHeight: state.status === 'loaded' ? state.height : 0,
     ...(state.status === 'loaded' && state.orientation ? { orientation: state.orientation } : {}),
   };
-}
-function noteImageNetwork(status, url, extra = {}) {
-  const key = `${status}\0${url}\0${extra.source ?? ''}`;
-  if (imageNetworkLedger.has(key)) return;
-  imageNetworkLedger.add(key);
-  network[status].push({ url, type: 'img', ...extra });
-}
-
-const { waitForImage, releaseImage } = pendingImages(imageStates, network.pending);
-
-function imageBytesFromDataUrl(src) {
-  if (!src.startsWith('data:image/')) return null;
-  const comma = src.indexOf(',');
-  if (comma < 0) return null;
-  const metadata = src.slice(5, comma);
-  const body = src.slice(comma + 1);
-  try {
-    return {
-      bytes: metadata.includes(';base64') ? Buffer.from(body, 'base64') : Buffer.from(decodeURIComponent(body), 'utf8'),
-      contentType: metadata.split(';')[0] || 'application/octet-stream',
-    };
-  } catch {
-    return null;
-  }
 }
 function imageEncodingError(view) {
   try {
@@ -150,75 +117,17 @@ function settleImage(element, token, outcome) {
     settleImageDecodeWaiters(state, false);
   }
 }
-function requestImage(element, src, token, density) {
-  if (src.startsWith('blob:')) {
-    waitForImage(element, token, src, { source: 'unavailable', reason: 'blob URL unavailable for images' });
+function requestImage(element, src, state, density) {
+  const answer = answerPicture(element, 'img', src);
+  if (answer.waits) {
+    state.reason = answer.reason;
     return;
   }
-  const declaredExact = resourceEntry(src);
-  const declared = answerDeclaredResource(src);
-  const local = resolveLocal(src, false, 'image');
-  const data = imageBytesFromDataUrl(src);
-  let outcome = null;
-  if (declared.failed) {
-    noteImageNetwork('failed', src, { source: 'declared' });
-    outcome = { failed: true, reason: 'declared-failure' };
-  } else if (data) {
-    noteImageNetwork('answered', src.slice(0, 128), { source: 'data-url' });
-    outcome = inspectImage(data.bytes, data.contentType, density);
-  } else if (declared.response) {
-    noteImageNetwork('answered', src, { source: 'declared' });
-    outcome = { loaded: true, dimensions: null };
-  } else if (local) {
-    try {
-      const bytes = readArtifact(local);
-      noteImageNetwork('answered', src, { source: 'local-file', file: local });
-      const type = servedContentType(local);
-      outcome = inspectImage(bytes, type, density, true);
-      if (outcome.loaded && assetPrefix) outcome.servedPath = '/' + path.relative(rootReal, local).split(path.sep).join('/');
-    } catch {
-      outcome = { failed: true, reason: 'local-file-unreadable' };
-    }
-  } else if (declaredExact === 'loaded') {
-    noteImageNetwork('answered', src, { source: 'declared' });
-    outcome = { loaded: true, dimensions: null };
-  } else {
-    const absolute = absoluteRequestUrl(src);
-    const fact = elementRequestFacts(element, 'img');
-    const ineligible = absolute ? ineligibleRemoteRequestReason(fact, absolute) : 'the request URL is invalid';
-    const remote = absolute && !ineligible ? remoteResourceEntry(absolute) : undefined;
-    const missing = remote || declaredExact === 'unknown' ? null : missingFile(src, absolute, fact);
-    if (remote) {
-      const decision = imageResponseDecision(remote, absolute, {
-        initiator: 'img',
-        mode: fact.mode,
-        credentialsMode: fact.credentials,
-        origin: executedOrigin(),
-      });
-      if (decision.outcome === 'accepted') {
-        noteImageNetwork('answered', absolute, { source: 'remote-resource', sha256: remote.sha256, finalUrl: remote.finalUrl });
-        outcome = inspectImage(decision.bytes, decision.contentType, density);
-      } else if (decision.outcome === 'refused') {
-        noteImageNetwork('failed', absolute, { source: 'remote-resource', reason: decision.reason, sha256: remote.sha256, finalUrl: remote.finalUrl });
-        outcome = { failed: true, reason: decision.reason };
-      } else {
-        waitForImage(element, token, absolute, { source: 'remote-resource', ...fact, reason: decision.reason });
-        return;
-      }
-    } else if (missing?.fails) {
-      noteImageNetwork('failed', absolute, { source: 'unavailable', ...fact, reason: missing.reason });
-      outcome = { failed: true, reason: missing.reason };
-    } else {
-      const reason = missing?.reason ?? ineligible ?? (declaredExact === 'unknown' ? 'declared resource availability is unknown' : 'no recorded remote response');
-      waitForImage(element, token, absolute ?? src, {
-        source: declaredExact === 'unknown' ? 'declared-unknown' : 'unavailable',
-        ...fact,
-        reason,
-      });
-      return;
-    }
+  const outcome = answer.bytes ? inspectImage(answer.bytes, answer.contentType, density, true) : answer;
+  if (outcome.loaded && assetPrefix && answer.file) {
+    outcome.servedPath = '/' + path.relative(rootReal, answer.file).split(path.sep).join('/');
   }
-  scheduleVirtual(() => settleImage(element, token, outcome), 0, [], false);
+  scheduleVirtual(() => settleImage(element, state.token, outcome), 0, [], false);
 }
 function startImageRequest(element, state) {
   if (state.requestStarted) return;
@@ -235,7 +144,7 @@ function startImageRequest(element, state) {
     return;
   }
   state.currentSrc = resolvedImageUrl(element, selection.url) ?? '';
-  requestImage(element, state.view === window ? selection.url : state.currentSrc, state.token, selection.density);
+  requestImage(element, state.view === window ? selection.url : state.currentSrc, state, selection.density);
 }
 function reconsiderLazyImage(element, atRest = false) {
   const state = imageStates.get(element);
@@ -293,7 +202,7 @@ function processImage(element) {
   const prior = imageStates.get(element);
   if (prior && sameImageUpdateInput(prior, input)) return;
   const token = (prior?.token ?? 0) + 1;
-  releaseImage(prior);
+  releasePicture(element);
   rejectImageDecodeWaiters(prior);
   const state = {
     token,
