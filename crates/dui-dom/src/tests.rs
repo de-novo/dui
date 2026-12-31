@@ -2453,7 +2453,7 @@ fn markup_is_read_as_the_element_around_a_range_says() {
     let loose = call(DOCUMENT, "createTextNode", &["x".into()]).expect("a text");
     assert_eq!(made(loose.clone(), "<td>2"), "2");
     // A text is read as its parent.
-    call(query("tbody"), "append", &[loose.clone()]).expect("inserted");
+    call(query("tbody"), "append", std::slice::from_ref(&loose)).expect("inserted");
     assert_eq!(made(loose, "<tr></tr>"), "<tr></tr>");
     let script = "<script>stop()</script><p></p>";
     assert_eq!(made(at("body"), script), script);
