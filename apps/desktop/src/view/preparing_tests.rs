@@ -168,13 +168,13 @@ fn the_first_frame_shows_the_map_before_anything_is_read() {
 fn blurred(border: &str) -> Vec<String> {
     let mut desk = Desk::open();
     let mut page = model("secret");
-    let from = json!({"location": page["components"][0]["location"], "text": "", "syntax": "css"});
+    let from = json!({"location": page["components"][0]["location"], "text": "style", "syntax": "stylesheet"});
     let says =
         |property: &str, value: Value| json!({"property": property, "value": value, "from": from});
     let mut style = vec![says(
         "filter",
         json!({"kind": "filters", "operations": [
-            {"kind": "blur", "radius": {"kind": "length", "value": 7, "unit": "px"}}
+            {"kind": "blur", "radius": {"value": 7, "unit": "px"}}
         ]}),
     )];
     for side in ["Top", "Right", "Bottom", "Left"] {
@@ -190,6 +190,13 @@ fn blurred(border: &str) -> Vec<String> {
     fs::write(file, page.to_string()).expect("model");
     desk.settle();
     desk.frame();
+    desk.change(|view| {
+        for card in view.model_cards.values() {
+            if let CardModel::Unrenderable(reason) = &*card {
+                panic!("{reason}");
+            }
+        }
+    });
     desk.frame()
 }
 

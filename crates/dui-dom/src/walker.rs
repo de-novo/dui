@@ -66,6 +66,7 @@ impl Dom {
     }
     /// An iterator moves off a node that goes away (DOM standard, "pre-remove").
     pub fn leave(&mut self, node: u32) {
+        self.ranges_leave(node);
         for at in self.iterators.clone() {
             let Ok(walker) = self.walker(at) else {
                 continue;

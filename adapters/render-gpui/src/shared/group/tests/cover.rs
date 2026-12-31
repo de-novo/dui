@@ -43,11 +43,11 @@ fn filter(kind: Value) -> Value {
 
 #[test]
 fn a_missing_blur_is_named_by_what_it_covers() {
-    let blur = || filter(json!({"kind":"blur","radius":{"kind":"length","value":7,"unit":"px"}}));
+    let blur = || filter(json!({"kind":"blur","radius":{"value":7,"unit":"px"}}));
     assert_eq!(said("filter", &square(blur(), true)), Some(cover::READABLE));
     assert_eq!(said("filter", &square(blur(), false)), DECORATIVE);
     let shadow = || {
-        let length = |value: i32| json!({"kind":"length","value":value,"unit":"px"});
+        let length = |value: i32| json!({"value":value,"unit":"px"});
         filter(json!({"kind":"dropShadow","x":length(1),"y":length(1),"blur":length(2)}))
     };
     // It hides nothing.

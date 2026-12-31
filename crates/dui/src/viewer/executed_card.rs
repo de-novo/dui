@@ -136,6 +136,7 @@ pub(super) fn executed_card(
     if failure.is_none() {
         // A page inside a frame names its own fonts.
         for page in crate::expanded_json::models_of(&model) {
+            crate::expand_font_assets::copy_project_fonts(page, model_path, asset_root);
             if page.pointer("/executedDocument/remoteResources").is_none() {
                 continue;
             }

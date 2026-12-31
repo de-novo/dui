@@ -136,6 +136,9 @@ struct Dom {
     popovers: popover::Popovers,
     /// Every `NodeIterator`.
     iterators: Vec<u32>,
+    /// Every `Range`. They follow each change of the tree.
+    ranges: Vec<u32>,
+    selected: Option<selection::Selected>,
     /// How many objects there were when a collection began.
     parting: Option<u32>,
     name: String,
