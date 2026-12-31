@@ -3,13 +3,10 @@
 // `src/fixturelib.ts` (CSS). The rows are built on first use, so that the tables may use
 // the scene helpers of `fixturelib.ts`, which imports this module.
 import type { CellRow } from "./kit.js";
-import { anchorRows } from "./anchor.js";
 import { boxRows } from "./boxes.js";
-import { depthRows } from "./depth.js";
 import { layoutRows } from "./layout.js";
 import { lineRows } from "./lines.js";
 import { motionRows } from "./motion.js";
-import { scrollRows } from "./scroll.js";
 import { strokeRows } from "./strokes.js";
 import { strutRows } from "./strut.js";
 import { edgeRows } from "./edges.js";
@@ -34,10 +31,7 @@ function build(): Map<string, CellRow> {
     effectRows(),
     boxRows(),
     layoutRows(),
-    depthRows(),
     motionRows(),
-    scrollRows(),
-    anchorRows(),
     typesettingRows(),
     lineRows(),
     strutRows(),

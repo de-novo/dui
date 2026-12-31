@@ -161,6 +161,28 @@ impl FixtureWriter {
         })
     }
 
+    /// Every stored model and spec must have exactly one producer, including
+    /// entries inside a set whose other cells are still generated.
+    #[cfg(test)]
+    pub fn check_coverage(self, ids: &[&str]) -> Result<()> {
+        let mut sets = self.in_sets;
+        let mut own = HashSet::new();
+        let mut families = HashSet::new();
+        for &id in ids {
+            if sets.remove(id) {
+                families.insert(cell_set_name(id));
+            } else {
+                assert!(own.insert(cell_file_name(id)), "duplicate fixture {id}");
+            }
+        }
+        assert!(sets.is_empty(), "unproduced cell set entries: {sets:?}");
+        for (dir, expected) in DIRS.into_iter().zip([&own, &own, &families]) {
+            let saved: HashSet<_> = json_files(&self.root.join(dir))?.into_iter().collect();
+            assert_eq!(&saved, expected, "{dir} must match the generated rows");
+        }
+        Ok(())
+    }
+
     /// Whether the cell has files of its own. A model without its spec, or the reverse, is an
     /// error.
     fn has_own_files(&self, cell: &str) -> Result<bool> {

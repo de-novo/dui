@@ -40,6 +40,13 @@ const TOKEN: &str = "src/Fixture.tsx#cellToken";
 pub(super) fn handles(cell: &Value) -> bool {
     cell["property"].as_str().and_then(table).is_some()
 }
+#[cfg(test)]
+pub(super) fn rust_only(cell: &Value) -> bool {
+    cell["property"]
+        .as_str()
+        .is_some_and(|p| ANCHOR["rows"].get(p).is_some() || DEPTH["rows"].get(p).is_some())
+}
+
 fn word(v: &Value) -> &str {
     v.as_str().expect("fixture word")
 }
