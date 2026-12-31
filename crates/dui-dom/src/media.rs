@@ -77,7 +77,7 @@ pub fn matches(text: &str, screen: &Screen) -> Answer<(String, bool)> {
         if let Some(Open(name)) = tokens
             .iter()
             .flatten()
-            .find(|token| matches!(token, Open(name) if name == "calc"))
+            .find(|token| matches!(token, Open(name) if UNBUILT.contains(&name.as_str())))
         {
             return missing(&format!("{name}() in a media query"));
         }
@@ -244,6 +244,84 @@ fn written(tokens: &[Token]) -> String {
     out
 }
 
+/// The functions of a calculation that `Sum` does not have.
+const UNBUILT: [&str; 17] = [
+    "round", "mod", "rem", "sin", "cos", "tan", "asin", "acos", "atan", "atan2", "pow", "sqrt",
+    "hypot", "log", "exp", "abs", "sign",
+];
+/// A calculation (CSS Values standard, "mathematical expressions"). Each part is a number and how
+/// often it has a unit: `2 * 3px` has it once.
+struct Sum<'a> {
+    tokens: &'a [Token],
+    unit: &'a dyn Fn(&str) -> Option<f64>,
+}
+impl Sum<'_> {
+    fn next(&mut self) -> Option<&Token> {
+        let (first, rest) = self.tokens.split_first()?;
+        self.tokens = rest;
+        Some(first)
+    }
+    fn sum(&mut self) -> Option<(f64, i32)> {
+        let mut all = self.product()?;
+        loop {
+            // A minus alone is a word for `tokens`.
+            let sign = match self.tokens.first() {
+                Some(Sign('+')) => 1.0,
+                Some(Word(minus)) if minus == "-" => -1.0,
+                _ => return Some(all),
+            };
+            self.next();
+            let (value, units) = self.product()?;
+            if units != all.1 {
+                return None;
+            }
+            all.0 += sign * value;
+        }
+    }
+    fn product(&mut self) -> Option<(f64, i32)> {
+        let mut all = self.part()?;
+        while let Some(Sign(sign @ ('*' | '/'))) = self.tokens.first().cloned() {
+            self.next();
+            let (value, units) = self.part()?;
+            all = if sign == '*' {
+                (all.0 * value, all.1 + units)
+            } else {
+                (all.0 / value, all.1 - units)
+            };
+        }
+        Some(all)
+    }
+    fn part(&mut self) -> Option<(f64, i32)> {
+        let unit = self.unit;
+        let name = match self.next()? {
+            Number(value, own) if own.is_empty() => return Some((*value, 0)),
+            Number(value, own) => return Some((value * unit(own)?, 1)),
+            Open(name) => name.clone(),
+            Word(_) | Sign(_) => return None,
+        };
+        let mut all = vec![self.sum()?];
+        while let Some(Sign(',')) = self.tokens.first() {
+            self.next();
+            all.push(self.sum()?);
+        }
+        // The end of the text closes every bracket.
+        if !matches!(self.next(), None | Some(Sign(')'))) || all.iter().any(|own| own.1 != all[0].1)
+        {
+            return None;
+        }
+        let units = all[0].1;
+        let all: Vec<_> = all.into_iter().map(|own| own.0).collect();
+        let value = match (name.as_str(), &all[..]) {
+            ("" | "calc", [value]) => *value,
+            ("min", all) => all.iter().copied().fold(f64::INFINITY, f64::min),
+            ("max", all) => all.iter().copied().fold(f64::NEG_INFINITY, f64::max),
+            ("clamp", [min, value, max]) => value.min(*max).max(*min),
+            _ => return None,
+        };
+        Some((value, units))
+    }
+}
+
 const RANGES: &[&str] = &[
     "width",
     "height",
@@ -405,34 +483,36 @@ impl Screen<'_> {
     }
     fn value(&self, name: &str, tokens: &[Token]) -> Option<f64> {
         let is_ratio = name.ends_with("aspect-ratio");
-        Some(match tokens {
-            [Number(a, own), Sign('/'), Number(b, other)]
-                if is_ratio && own.is_empty() && other.is_empty() =>
-            {
-                a / b
+        let is_length = name.ends_with("width") || name.ends_with("height");
+        let has_unit = is_length || name == "resolution";
+        let one = |tokens| {
+            let unit = |unit: &str| match unit {
+                _ if is_length => self.length(unit),
+                "dppx" | "x" if has_unit => Some(1.0),
+                "dpi" if has_unit => Some(1.0 / 96.0),
+                "dpcm" if has_unit => Some(2.54 / 96.0),
+                _ => None,
+            };
+            let mut sum = Sum {
+                tokens,
+                unit: &unit,
+            };
+            // Without `calc` there is one number.
+            let (value, units) = sum.part()?;
+            let is_zero = is_length && matches!(tokens, [Number(0.0, _)]);
+            let fits = units == i32::from(has_unit) || is_zero;
+            (fits && sum.tokens.is_empty()).then_some(value)
+        };
+        match tokens {
+            [Word(word)] if name == "resolution" && word == "infinite" => Some(f64::INFINITY),
+            [Open(first), ..] if first.is_empty() => None,
+            _ if is_ratio => {
+                let mut parts = tokens.splitn(2, |token| *token == Sign('/'));
+                let a = one(parts.next()?)?;
+                parts.next().map_or(Some(a), |b| Some(a / one(b)?))
             }
-            [Number(value, unit)] if unit.is_empty() => {
-                let is_length = name.ends_with("width") || name.ends_with("height");
-                if name == "resolution" || is_length && *value != 0.0 {
-                    return None;
-                }
-                *value
-            }
-            [Word(word)] if name == "resolution" && word == "infinite" => f64::INFINITY,
-            [Number(value, unit)] if name == "resolution" => {
-                value
-                    * match unit.as_str() {
-                        "dppx" | "x" => 1.0,
-                        "dpi" => 1.0 / 96.0,
-                        "dpcm" => 2.54 / 96.0,
-                        _ => return None,
-                    }
-            }
-            [Number(value, unit)] if name.ends_with("width") || name.ends_with("height") => {
-                value * self.length(unit)?
-            }
-            _ => return None,
-        })
+            _ => one(tokens),
+        }
     }
     fn length(&self, unit: &str) -> Option<f64> {
         Some(match unit {

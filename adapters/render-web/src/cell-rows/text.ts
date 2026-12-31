@@ -1,20 +1,9 @@
-// Text: spacing, painting of glyphs, line breaking, emphasis and the text box. Values and
+// Text: spacing, painting of glyphs, line breaking and the text box. Values and
 // scenes follow the text pictures of `src/pictures.ts`, cut to the 160x100 cell page and to
 // the fonts every capture machine has.
 import type { Json } from "../cells.js";
 import { scalarCss } from "../fixturelib.js";
-import {
-  div,
-  el,
-  row,
-  SMALL_LENGTHS,
-  simple,
-  span,
-  stage,
-  target,
-  type CellRow,
-  type Style,
-} from "./kit.js";
+import { div, el, row, simple, span, stage, target, type CellRow, type Style } from "./kit.js";
 
 const px = (amount: number): Json => ({ value: amount, unit: "px" });
 
@@ -53,15 +42,6 @@ function textShadowCss(input: Json, view: Parameters<CellRow["css"]>[1]): string
   return [`text-shadow: ${layers.join(", ") || "none"}`];
 }
 
-/** CSS Fonts 5 §font-size-adjust: an optional metric before the number. */
-function fontSizeAdjustCss(adjust: Json | undefined, metric: Json | undefined): string[] {
-  if (!adjust) return [];
-  if (adjust.kind === "keyword" && adjust.value === "none") return ["font-size-adjust: none"];
-  const amount = adjust.kind === "number" ? String(adjust.value) : String(adjust.value);
-  const named = metric?.kind === "keyword" ? `${metric.value} ` : "";
-  return [`font-size-adjust: ${named}${amount}`];
-}
-
 function spacingRows(): Record<string, CellRow> {
   return {
     wordSpacing: simple("word-spacing", {
@@ -98,25 +78,6 @@ function spacingRows(): Record<string, CellRow> {
       contrast: "square",
       scene: words(),
     }),
-    fontSizeAdjust: row(
-      {
-        value: 0.7,
-        contrast: 0.4,
-        numbers: [0.7, 0.4],
-        scene: words(),
-        css: (input, _view, values) => fontSizeAdjustCss(input, values.fontSizeAdjustMetric),
-      },
-      "font-size-adjust",
-    ),
-    fontSizeAdjustMetric: row(
-      {
-        value: "cap-height",
-        contrast: "ex-height",
-        scene: words({ fontSizeAdjust: 0.7 }),
-        css: (input, _view, values) => fontSizeAdjustCss(values.fontSizeAdjust, input),
-      },
-      "font-size-adjust",
-    ),
   };
 }
 
@@ -187,23 +148,6 @@ function breakingRows(): Record<string, CellRow> {
           ),
         ]),
     }),
-    verticalGlyphOrientation: simple("text-orientation", {
-      value: "upright",
-      contrast: "sideways",
-      scene: words({ writingMode: "vertical-rl", height: "90px" }, "Ab 12"),
-    }),
-    combinedUprightText: simple("text-combine-upright", {
-      value: "all",
-      contrast: "none",
-      scene: () =>
-        stage([
-          div({ writingMode: "vertical-rl", height: "90px", background: "#ddddff" }, [
-            span({}, "ab"),
-            target(span({ background: "#ffdddd" }, "12")),
-            span({}, "cd"),
-          ]),
-        ]),
-    }),
     bidiMode: simple("unicode-bidi", {
       value: "bidi-override",
       contrast: "normal",
@@ -220,26 +164,8 @@ function breakingRows(): Record<string, CellRow> {
   };
 }
 
-function emphasisRows(): Record<string, CellRow> {
-  const marked = (style: Style = {}) => words({ lineHeight: "56px", ...style }, "Agj xy");
+function textBoxRows(): Record<string, CellRow> {
   return {
-    textEmphasisMark: simple("text-emphasis-style", {
-      value: "filled dot",
-      contrast: "open triangle",
-      scene: marked(),
-    }),
-    textEmphasisColor: simple("text-emphasis-color", {
-      value: "#ff0000",
-      contrast: "#0000ff",
-      scene: marked({ textEmphasisMark: "filled circle" }),
-    }),
-    textEmphasisPosition: simple("text-emphasis-position", {
-      value: "under right",
-      contrast: "over right",
-      // Left and right place the marks only in vertical text.
-      keywordContrast: { "under left": "over right" },
-      scene: marked({ textEmphasisMark: "filled circle" }),
-    }),
     textBoxTrim: simple("text-box-trim", {
       value: "both",
       contrast: "none",
@@ -252,75 +178,13 @@ function emphasisRows(): Record<string, CellRow> {
       contrast: "text text",
       scene: words({ lineHeight: "60px", background: "#ddddff", textBoxTrim: "both" }, "Agx jy"),
     }),
-    // `first` first: an inline block's `auto` baseline is its last.
-    baselineSource: simple("baseline-source", {
-      value: "first",
-      contrast: "last",
-      scene: () =>
-        stage([
-          div({ background: "#eeeeee" }, [
-            span({}, "A "),
-            target(
-              el(
-                "span",
-                { display: "inline-block", width: "50px", background: "#ddddff" },
-                "one two",
-              ),
-            ),
-            span({}, " B"),
-          ]),
-        ]),
-    }),
   };
-}
-
-// One CSS longhand takes two logical edges. A single CSS length would
-// shorten both ends, so the reference spells out the untouched zero edge.
-function insetRow(): CellRow {
-  return row({
-    ...SMALL_LENGTHS,
-    // At 390px the shared 0.5vw example moves fewer than two pixels.
-    // Keep even the smallest effect distinct under the picture comparison.
-    lengthAmount: (unit) => (/^([sld]?v|cq)/.test(unit) ? 1.5 : SMALL_LENGTHS.lengthAmount(unit)),
-    value: "16px",
-    contrast: "0px",
-    scene: words(
-      {
-        fontSize: "24px",
-        lineHeight: "48px",
-        paddingStart: "16px",
-        paddingEnd: "16px",
-        whiteSpace: "nowrap",
-        textDecorationLine: "underline",
-        textDecorationColor: "#bd1427",
-        textDecorationThickness: "6px",
-        textDecorationSkipInk: "none",
-        textUnderlineOffset: "6px",
-      },
-      "Morning",
-    ),
-    css(_input, view, values) {
-      if (
-        values.textDecorationInsetStart?.value === "auto" &&
-        values.textDecorationInsetEnd?.value === "auto"
-      )
-        return ["text-decoration-inset: auto"];
-      const edge = (v: Json | undefined) => (v ? scalarCss(v, view) : "0px");
-      const start = edge(values.textDecorationInsetStart);
-      const end = edge(values.textDecorationInsetEnd);
-      return start && end ? [`text-decoration-inset: ${start} ${end}`] : [];
-    },
-    mapping:
-      "adapter combines the logical start and end lengths as text-decoration-inset, with auto applying to both edges",
-  });
 }
 
 export function textRows(): Record<string, CellRow> {
   return {
     ...spacingRows(),
     ...breakingRows(),
-    ...emphasisRows(),
-    textDecorationInsetStart: insetRow(),
-    textDecorationInsetEnd: insetRow(),
+    ...textBoxRows(),
   };
 }

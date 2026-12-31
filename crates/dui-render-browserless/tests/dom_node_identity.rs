@@ -216,3 +216,212 @@ Object.defineProperties(offscreen, { nodeType: { value: 1 }, isConnected: { valu
     assert_eq!(canvases[1]["kind"], "offscreen-canvas");
     assert_eq!(canvases[1]["connected"], false);
 }
+
+#[test]
+fn an_element_names_the_nearest_source_marker_up_to_eight_levels_above_it() {
+    let result = execute(
+        &format!(
+            r#"<main data-source="">{}<b data-component="Inner"><i>x</i></b>{}</main>"#,
+            "<div>".repeat(9),
+            "</div>".repeat(9)
+        ),
+        "",
+    );
+    let mut element = &result["tree"]["children"][1]["children"][0];
+    for distance in 0..=8 {
+        assert_eq!(
+            element["provenance"]["marker"],
+            json!({"attribute": "data-source", "value": "", "distance": distance})
+        );
+        element = &element["children"][0];
+    }
+    assert_eq!(element["tag"], "div");
+    assert_eq!(element["provenance"].get("marker"), None);
+    let inner = &element["children"][0];
+    for (element, distance) in [(inner, 0), (&inner["children"][0], 1)] {
+        assert_eq!(
+            element["provenance"]["marker"],
+            json!({"attribute": "data-component", "value": "Inner", "distance": distance})
+        );
+    }
+}
+
+#[test]
+fn a_text_comes_back_as_it_was_written() {
+    let result = execute(
+        "<p></p>",
+        r#"
+const p = document.querySelector("p");
+const long = "가나".repeat(400000);
+const texts = {
+  empty: "",
+  short: "a",
+  mark: "\uFEFFa\u0000b",
+  border: "x".repeat(8191) + "\u{1F600}" + "y".repeat(8191),
+  long: "가나".repeat(9000),
+  plain: "a\u007F".repeat(9000),
+  "plain but for the end": "ab".repeat(9000) + "é",
+  "larger than the memory so far": long + long + long,
+};
+const text = p.appendChild(document.createTextNode("?"));
+const wrong = [];
+for (const [name, written] of Object.entries(texts)) {
+  text.data = written;
+  if (text.data !== written || p.textContent !== written) wrong.push(name);
+}
+p.title = "wrong: " + wrong;
+p.textContent = "";
+"#,
+    );
+    let p = &result["tree"]["children"][1]["children"][0];
+    assert_eq!(p["attributes"]["title"], "wrong: ");
+}
+
+#[test]
+fn a_walk_through_a_list_sees_each_change_of_the_document() {
+    let result = execute(
+        "<ul><li>0</li><li>1</li><li>2</li><li>3</li></ul><p b=1 a=2 c=3></p>",
+        r#"
+const ul = document.querySelector("ul"), p = document.querySelector("p");
+const seen = [];
+const walk = (name, list, step) => {
+  const all = [];
+  for (const one of list) { all.push(one.name ?? one.textContent); step?.(one); }
+  seen.push(name + " " + all);
+};
+walk("all", ul.childNodes);
+walk("again", ul.children);
+walk("removed", ul.childNodes, (one) => one.textContent === "1" && one.remove());
+walk("added", ul.children, (one) => {
+  if (one.textContent === "2") ul.append(document.createElement("li"), "end");
+});
+const children = ul.childNodes;
+for (const one of children) break;
+ul.firstChild.remove();
+seen.push("left " + children.length + " " + children[0].textContent);
+const own = "http://own.example/";
+p.setAttributeNS(own, "x:b", "4");
+p.setAttributeNS("http://other.example/", "x:b", "5");
+walk("attributes", p.attributes, (one) => one.name === "a" && p.removeAttribute("b"));
+seen.push([...p.attributes].map((one) => one.name + "=" + one.value).join());
+seen.push(p.attributes[Symbol.iterator] === Array.prototype[Symbol.iterator]);
+p.title = seen.join("; ");
+"#,
+    );
+    let p = &result["tree"]["children"][1]["children"][1];
+    assert_eq!(
+        p["attributes"]["title"],
+        "all 0,1,2,3; again 0,1,2,3; removed 0,1,3; added 0,2,3,; left 4 2; \
+         attributes b,a,x:b,x:b; a=2,c=3,x:b=4,x:b=5; true"
+    );
+    assert_eq!(p["attributes"]["x:b"], "5");
+}
+
+#[test]
+fn an_observer_reads_its_options_once_and_in_their_order() {
+    let result = execute(
+        "<p></p>",
+        r#"
+const p = document.querySelector("p"), seen = [], heard = [];
+const observer = new MutationObserver(() => {});
+const observe = (values) => {
+  const options = {};
+  for (const name of ["subtree", "childList", "characterDataOldValue", "characterData",
+    "attributes", "attributeOldValue", "attributeFilter"]) {
+    Object.defineProperty(options, name, { get() {
+      seen.push(name);
+      p.hasAttribute("title");
+      if (values[name] === "throw") throw new RangeError(name);
+      return values[name];
+    } });
+  }
+  try { observer.observe(p, options); seen.push("done"); } catch (error) { seen.push(error.name); }
+};
+observe({ attributes: 1, attributeOldValue: "yes", childList: null });
+p.className = "a"; p.className = "b"; p.append("text");
+heard.push(observer.takeRecords().map((one) => one.type + " " + one.oldValue));
+observe({ childList: true, characterData: "throw" });
+observe({ attributes: false, attributeOldValue: true });
+observe({ attributeOldValue: true });
+p.className = "c";
+heard.push(observer.takeRecords().map((one) => one.type + " " + one.oldValue));
+observer.disconnect();
+p.title = seen.join() + "; " + heard.join();
+"#,
+    );
+    let all = "attributeFilter,attributeOldValue,attributes,characterData,characterDataOldValue,\
+               childList,subtree";
+    assert_eq!(
+        result["tree"]["children"][1]["children"][0]["attributes"]["title"],
+        format!(
+            "{all},done,attributeFilter,attributeOldValue,attributes,characterData,RangeError,\
+             {all},TypeError,{all},done; \
+             attributes null,attributes a,attributes b"
+        )
+    );
+}
+
+/// The ids of the elements that carry a mark of the time, in the order of the tree.
+fn timed(node: &Value) -> Vec<&str> {
+    let own = node["timeDependent"] == true;
+    let id = node["attributes"]["id"].as_str().unwrap_or("no id");
+    let children = node["children"].as_array().into_iter().flatten();
+    let own = own.then_some(id).into_iter();
+    own.chain(children.flat_map(timed)).collect()
+}
+
+#[test]
+fn what_changes_in_a_timer_depends_on_the_time_beside_an_observer_of_the_page() {
+    let result = execute(
+        r#"<p id="parent"><i id="moved"><b id="below"></b></i></p><p id="attribute"></p>
+           <p id="text">x</p><p id="before"></p><p id="message"></p><p id="late"></p>
+           <pre id="log"></pre>"#,
+        r#"
+const at = {}, log = [];
+for (const node of document.querySelectorAll("[id]")) at[node.id] = node;
+const page = new MutationObserver((rows) => log.push(rows.map((row) =>
+  (row.target.id || row.target.nodeName) + ":" + (row.attributeName ?? row.type))));
+page.observe(document.body,
+  { subtree: true, childList: true, attributes: true, characterData: true });
+at.before.title = "no timer yet";
+const channel = new MessageChannel();
+channel.port1.onmessage = () => { at.message.title = "between two timers"; };
+setTimeout(() => {
+  at.attribute.title = "inside";
+  at.text.firstChild.data = "y";
+  at.moved.remove();
+  at.below.title = "in a removed tree";
+  channel.port2.postMessage(1);
+}, 600);
+setTimeout(() => {
+  at.below.lang = "removed before";
+  Promise.resolve().then(() => at.late.append(document.createElement("u")));
+}, 700);
+setTimeout(() => {
+  at.parent.append(at.moved);
+  page.disconnect();
+  at.log.textContent = log.join(" | ");
+}, 800);
+"#,
+    );
+    let marked = timed(&result["tree"]);
+    assert_eq!(
+        marked,
+        [
+            "moved",
+            "below",
+            "attribute",
+            "text",
+            "message",
+            "no id",
+            "log"
+        ]
+    );
+    let html = result["html"].as_str().expect("html");
+    let log = "before:title | attribute:title,#text:characterData,parent:childList,below:title | \
+               message:title | late:childList";
+    assert!(
+        html.contains(&format!(r#"<pre id="log">{log}</pre>"#)),
+        "{html}"
+    );
+}

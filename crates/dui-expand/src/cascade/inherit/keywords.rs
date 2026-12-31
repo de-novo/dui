@@ -179,7 +179,7 @@ impl<'a> KeywordInheritance<'a> {
             }
             return;
         };
-        if font_size::computed_by_layout(property, &value) {
+        if font_size::computed_by_layout(&value) {
             return;
         }
         let mut declaration = inherited_declaration(property, value.clone(), from.clone());
@@ -284,7 +284,7 @@ impl<'a> KeywordInheritance<'a> {
             }
             return self.values.forget(property);
         };
-        if font_size::computed_by_layout(property, &value) {
+        if font_size::computed_by_layout(&value) {
             // Layout reads `inherit` from the parent's computed value.
             if property == FontSize {
                 self.values.own_font_size = None;

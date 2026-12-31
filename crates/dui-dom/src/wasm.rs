@@ -21,6 +21,9 @@ unsafe extern "C" {
     fn promise();
     /// Slot 0 has the name.
     fn property(object: u32, kind: u32);
+    /// Slot 0 has the names with a space between them. The answer is a number with two bits for
+    /// each: whether it is given, and whether it says yes.
+    fn flags(object: u32);
     fn report();
     fn microtask(own: bool);
     /// Slot 0 has the address.
@@ -169,6 +172,14 @@ impl Page {
         }
     }
 }
+/// Writes a text as UTF-16. Most texts are plain ASCII, where each byte is one unit.
+fn widen(text: &str, out: &mut Vec<u16>) {
+    if text.is_ascii() {
+        out.extend(text.bytes().map(u16::from));
+    } else {
+        out.extend(text.encode_utf16());
+    }
+}
 /// Gives values to the host. It reads them before it calls again.
 fn write(values: &[Answer]) {
     // An interface needs the document, which is free now.
@@ -180,7 +191,7 @@ fn write(values: &[Answer]) {
             let mut text = |tag, text: &str| {
                 page.out
                     .reserve_exact(if text.len() > LARGE { text.len() } else { 0 });
-                page.out.extend(text.encode_utf16());
+                widen(text, &mut page.out);
                 [tag, start, page.out.len() as u32 - start]
             };
             page.slots[slot] = match value {
@@ -202,9 +213,12 @@ fn write(values: &[Answer]) {
                 }
                 Ok(Value::Texts(texts)) => {
                     for text in texts {
-                        let length = text.encode_utf16().count();
-                        page.out.extend([length as u16, (length >> 16) as u16]);
-                        page.out.extend(text.encode_utf16());
+                        let start = page.out.len();
+                        page.out.extend([0, 0]);
+                        widen(text, &mut page.out);
+                        let length = page.out.len() - start - 2;
+                        page.out[start] = length as u16;
+                        page.out[start + 1] = (length >> 16) as u16;
                     }
                     [TEXTS, start, texts.len() as u32]
                 }
@@ -237,6 +251,15 @@ impl Host for JavaScript {
         give(&[name.into()]);
         unsafe { property(object, u32::from(kind)) }
         read(0)
+    }
+    fn flags(&self, object: u32, names: &[&str]) -> Answer<Vec<Option<bool>>> {
+        give(&[names.join(" ").into()]);
+        unsafe { flags(object) }
+        let all = read(0)?.number() as u32;
+        let bits = (0..names.len()).map(|at| all >> (at * 2));
+        Ok(bits
+            .map(|two| (two & 1 == 1).then_some(two & 2 == 2))
+            .collect())
     }
     fn report(&self) {
         unsafe { report() }
@@ -438,6 +461,25 @@ extern "C" fn length(id: u32) {
 extern "C" fn at(id: u32, index: usize) {
     answer(own(lists::at(id, index)));
 }
+/// All objects of a list, for a walk through it.
+#[unsafe(no_mangle)]
+extern "C" fn items(id: u32) {
+    answer(own(lists::items(id)));
+}
+/// The names and values of all attributes of an element.
+#[unsafe(no_mangle)]
+extern "C" fn attributes(id: u32) {
+    answer(dom(|dom| {
+        let all = dom.element(id)?.attributes.iter();
+        let texts = all.flat_map(|own| [own.name.clone(), own.value.clone()]);
+        Ok(Value::Texts(texts.collect()))
+    }));
+}
+/// Two equal answers say that no list changed in between.
+#[unsafe(no_mangle)]
+extern "C" fn version() -> f64 {
+    crate::dom(|dom| dom.version as f64)
+}
 /// Slot 0 has the name of a property that is no member.
 #[unsafe(no_mangle)]
 extern "C" fn named(id: u32) {
@@ -468,6 +510,11 @@ extern "C" fn notify(own: bool) {
 #[unsafe(no_mangle)]
 extern "C" fn own_observer(id: u32) {
     answer(observers::own(id));
+}
+/// Slot 0 has the names of the attributes, or nothing. See `observers::watch`.
+#[unsafe(no_mangle)]
+extern "C" fn watch(id: u32, target: u32, flags: u32) {
+    answer(read(0).and_then(|names| observers::watch(id, target, flags, &names)));
 }
 thread_local! {
     static HEARD: RefCell<std::vec::IntoIter<[Value; 7]>> = RefCell::default();
@@ -529,6 +576,11 @@ extern "C" fn dispatch(target: u32, event: u32) {
 extern "C" fn tell(target: u32) {
     let tell = || events::fire(target, "Event", &text(0)?, false, false, &[]);
     answer(tell().map(Value::from));
+}
+/// Host-only geometry for the development server's update client.
+#[unsafe(no_mangle)]
+extern "C" fn client_style(element: u32) {
+    answer(dom(|dom| dom.client_style(element)).map(Value::from));
 }
 /// Slot 0 contains the linked sheet. Ask the same resource interceptor for its imports.
 #[unsafe(no_mangle)]

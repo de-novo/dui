@@ -12,12 +12,12 @@ use std::collections::BTreeMap;
 use crate::RValue;
 
 /// How a box got into the top layer.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+#[derive(Clone, Copy, Debug, Eq, Ord, PartialEq, PartialOrd)]
 pub(crate) enum TopLayer {
-    /// It opened there: such boxes lie in the order of the tree.
-    Opened,
     /// It only is painted there, below the boxes that opened: `zIndex` orders these.
     Painted,
+    /// It opened there: such boxes lie in the order of the tree.
+    Opened,
 }
 
 impl TopLayer {

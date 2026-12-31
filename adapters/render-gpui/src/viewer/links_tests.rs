@@ -444,3 +444,115 @@ fn a_link_to_a_screen_with_only_a_template_finds_it_by_that() {
     let links = ModelLinks::default().with_replay(Some(&went), &[]);
     assert_eq!(links.went_to("route:/", &desktop), BTreeSet::from([order]));
 }
+
+/// A box of a page with the given style: numbers are pixels, but for `zIndex`.
+fn styled(id: &str, tag: &str, style: Value, props: Value, children: Value) -> Value {
+    let style = style.as_object().into_iter().flatten();
+    let style = style.map(|(property, value)| {
+        let value = match value {
+            Value::Number(z) if property == "zIndex" => json!({"kind": "number", "value": z}),
+            Value::Number(size) => json!({"kind": "length", "unit": "px", "value": size}),
+            keyword => json!({"kind": "keyword", "value": keyword}),
+        };
+        json!({"property": property, "value": value,
+            "from": {"syntax": "inline", "text": "t", "location": place(1)}})
+    });
+    let mut node = node(id, tag, 1, props, children);
+    node["style"] = style.collect();
+    node
+}
+
+/// A header above a section that is pulled up under it, as on many start pages. The section
+/// comes later in the page, so without `zIndex` it would take every click on the header.
+#[test]
+fn the_box_in_front_takes_the_click_and_not_the_last_one_of_the_page() {
+    let link = |id: &str, style: Value, to: &str| {
+        let mut all = json!({"display": "block", "width": 100, "height": 40});
+        for (name, value) in style.as_object().into_iter().flatten() {
+            all[name] = value.clone();
+        }
+        styled(id, "a", all, json!({"href": to}), json!([]))
+    };
+    let block = |id: &str, style: Value, children: Value| {
+        let mut all = json!({"display": "block"});
+        for (name, value) in style.as_object().into_iter().flatten() {
+            all[name] = value.clone();
+        }
+        styled(id, "div", all, json!({}), children)
+    };
+    let header = block(
+        "header",
+        json!({"position": "sticky", "top": 0, "zIndex": 40, "height": 70}),
+        json!([link("logo", json!({}), "/")]),
+    );
+    let behind = json!({"position": "absolute", "zIndex": -1, "top": 70, "left": 50,
+        "width": 100, "height": 40});
+    let hero = block(
+        "hero",
+        json!({"position": "relative", "marginTop": -70, "height": 230}),
+        json!([
+            block("spacer", json!({"height": 70}), json!([])),
+            link("start", json!({}), "/orders"),
+            block("behind", behind, json!([])),
+            link(
+                "over",
+                json!({"position": "absolute", "top": 110, "left": 0}),
+                "/orders"
+            ),
+            block("plain", json!({"height": 40}), json!([])),
+        ]),
+    );
+    let page = block(
+        "page",
+        json!({"width": 400, "height": 300}),
+        json!([header, hero]),
+    );
+    let card = card(json!([page]));
+    // `document.elementFromPoint` of Chrome 159 on the same page.
+    for (x, y, id) in [
+        (50., 20., "logo"),
+        (300., 20., "header"),
+        (25., 90., "start"),
+        (75., 90., "start"),
+        (125., 90., "hero"),
+        (50., 130., "over"),
+        (200., 130., "plain"),
+        (200., 200., "hero"),
+    ] {
+        let hit = under(&card, point(px(x), px(y)));
+        assert_eq!(hit.as_deref(), Some(id), "at {x}, {y}");
+    }
+    let links = ModelLinks::default();
+    let to = links.leads_to(&card, "logo", &screens(1));
+    assert_eq!(to.map(|link| link.to), Some(screen(0)));
+}
+
+#[test]
+fn a_positioned_link_over_two_lines_leaves_the_words_around_it_alone() {
+    let link = styled(
+        "a",
+        "a",
+        json!({"display": "inline", "position": "relative"}),
+        json!({"href": "/orders"}),
+        json!([text("words", "all of the orders of today")]),
+    );
+    let line = json!([
+        text("before", "Here are "),
+        link,
+        text("after", " and more")
+    ]);
+    let style = json!({"display": "block", "width": 160});
+    let card = card(json!([styled("p", "p", style, json!({}), line)]));
+    let parts = outline(&card, "a");
+    let ((left, top), (right, bottom)) = (parts[0][0], parts[parts.len() - 1][2]);
+    assert!(parts.len() > 1 && left > 20. && right < 120., "{parts:?}");
+    let links = ModelLinks::default();
+    let leads = |x: f64, y: f64| {
+        let id = under(&card, point(px(x as f32), px(y as f32)))?;
+        links.leads_to(&card, &id, &screens(0)).map(|link| link.to)
+    };
+    assert_eq!(leads(left + 4., top + 4.), Some(screen(1)));
+    assert_eq!(leads(left - 4., top + 4.), None);
+    assert_eq!(leads(right - 4., bottom - 4.), Some(screen(1)));
+    assert_eq!(leads(right + 4., bottom - 4.), None);
+}

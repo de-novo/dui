@@ -3,8 +3,12 @@ use super::{
     mistakes::names,
     *,
 };
-use crate::{browserless_expand::StaysOpen, viewer::hot_reload::ScreenMap};
+use crate::{
+    browserless_expand::StaysOpen, served_words::Variation, silent_save::Saved,
+    viewer::hot_reload::ScreenMap,
+};
 use dui_ports::FollowEnd;
+use std::time::Duration;
 
 fn inputs(answers: &[(&str, Option<&str>)]) -> ServedInputs {
     let list: Vec<Value> = answers
@@ -39,6 +43,8 @@ fn outcome(picture: Result<(), &str>, answers: &[(&str, Option<&str>)]) -> Outco
         inputs: inputs(answers),
         refused: Vec::new(),
         failed: Vec::new(),
+        document: None,
+        began: Instant::now(),
         kept: None,
     }
 }
@@ -282,6 +288,10 @@ impl Restylable for Page {
         self.1
     }
 
+    fn renew(&self, _: &std::sync::atomic::AtomicBool) -> Result<(), String> {
+        unreachable!("the tests open")
+    }
+
     fn follow(&self, _: StaysOpen, _: bool, _: TakeStep<'_>) -> Result<FollowEnd, String> {
         unreachable!("the tests open")
     }
@@ -441,6 +451,36 @@ fn a_page_that_computes_for_long_is_not_called_current() {
     screens.set_condition("b", Condition::Current, 8);
     screens.set_computing(None, 9);
     assert_eq!(said(&screens, 8), [(json!("b"), json!("current"))]);
+}
+
+#[test]
+fn a_picture_without_the_content_of_an_element_is_not_called_current() {
+    let reference = include_str!("../../../../../../fixtures/source-model/model.json");
+    let mut model: Value = serde_json::from_str(reference).expect("model");
+    let root = &mut model["components"][0]["root"];
+    root["tag"] = json!("x-card");
+    root["shadowRoot"] = json!({"version": 1, "mode": "open", "slotAssignment": "named",
+        "projection": "omitted", "omittedCause": "unsupported"});
+    model["diagnostics"] = json!([{"code": "shadow-root-unresolved", "message": "a card"}]);
+    let missing = "<x-card>: its content is missing";
+    assert_eq!(super::super::undrawn(&model).as_deref(), Some(missing));
+    // A model that nobody can read does not count as complete either.
+    let unreadable = json!({"diagnostics": model["diagnostics"]});
+    assert!(super::super::undrawn(&unreadable).is_some());
+
+    let mut screens = screens();
+    let mut drawn = outcome(Ok(()), &[("/b", Some("2"))]);
+    // The viewers get the styles of a model in tables.
+    let sent = super::super::sent_model(model).expect("sent model");
+    assert!(String::from_utf8_lossy(&sent).contains("sharedStyles"));
+    drawn.picture = Ok((sent.into(), Value::Null));
+    screens.finish("b", drawn, 5);
+    let said = |screens: &Screens, since| screens.report(Some(since)).swap_remove(0);
+    assert_eq!(said(&screens, 4)["condition"], "incomplete");
+    assert_eq!(said(&screens, 4)["reason"], missing);
+    screens.finish("b", outcome(Ok(()), &[("/b", Some("3"))]), 6);
+    assert_eq!(said(&screens, 5)["condition"], "current");
+    assert_eq!(said(&screens, 5)["reason"], Value::Null);
 }
 
 #[test]
@@ -700,4 +740,117 @@ fn a_late_picture_stays_old_until_the_last_one_is_there() {
     assert_eq!(number(&screens), Some(5), "it is no other picture");
     let picture = screens.known["a"].picture.as_ref().expect("picture");
     assert_eq!(picture.times["updates"]["newer"], 0);
+}
+
+/// A screen `a` and a screen `b` beside the shown `c`, whose documents differ like this from what
+/// the server gives now.
+fn varied(a: Variation, b: Variation) -> (Screens, ServedAnswers) {
+    let mut screens = Screens::new(["a", "b", "c"].map(str::to_owned).to_vec(), 1);
+    let mut answers = ServedAnswers::default();
+    for (name, variation) in [("a", a), ("b", b), ("c", Variation::Source)] {
+        let document = ServedInput {
+            url: format!("/{name}"),
+            destination: "document".to_owned(),
+        };
+        let mut drawn = outcome(Ok(()), &[]);
+        drawn.inputs = [(document.clone(), Some("1".to_owned()))].into();
+        screens.finish(name, drawn, 2);
+        if variation != Variation::Request {
+            answers.varied.insert((document, "1".to_owned()), variation);
+        }
+    }
+    (screens, answers)
+}
+
+fn said(screens: &Screens, name: &str) -> Value {
+    let report = screens.report(None);
+    let of_it = report.iter().find(|it| it["screen"] == name);
+    of_it.expect("the screen")["condition"].clone()
+}
+
+#[test]
+fn a_document_that_varies_is_old_only_since_a_save() {
+    let (mut screens, answers) = varied(Variation::Source, Variation::Unknown);
+    let start = Instant::now();
+    for revision in 3..6 {
+        screens.compare("c", &answers, revision);
+        assert_eq!(said(&screens, "a"), "current");
+        assert_eq!(said(&screens, "b"), "current");
+    }
+    let saved = Saved {
+        after: start,
+        before: start + Duration::from_millis(1),
+    };
+    screens.saved("c", saved, None, 6);
+    assert_eq!(said(&screens, "a"), "loading");
+    assert_eq!(said(&screens, "b"), "unbuilt");
+    assert_eq!(said(&screens, "c"), "current", "its page hears the server");
+    screens.compare("c", &answers, 7);
+    assert_eq!(said(&screens, "a"), "loading");
+    assert_eq!(said(&screens, "b"), "unbuilt");
+}
+
+#[test]
+fn a_page_that_nobody_can_compare_is_drawn_once_after_the_first_word_of_the_server() {
+    let (mut screens, answers) = varied(Variation::Request, Variation::Unknown);
+    let start = Instant::now();
+    let after = |seconds: u64| start + Duration::from_secs(seconds);
+    screens.compare("c", &answers, 3);
+    let saved = Saved {
+        after: after(1),
+        before: after(2),
+    };
+    screens.saved("c", saved, None, 4);
+    screens.server_answered(after(4));
+    screens.server_answered(after(9));
+    let mut read_at = |seconds| {
+        let document = ServedInput {
+            url: "/b".to_owned(),
+            destination: "document".to_owned(),
+        };
+        let mut drawn = outcome(Ok(()), &[]);
+        drawn.inputs = [(document, Some("1".to_owned()))].into();
+        drawn.began = after(seconds);
+        screens.finish("b", drawn, 5);
+        screens.compare("c", &answers, 6);
+        assert_eq!(said(&screens, "a"), "current");
+        said(&screens, "b")
+    };
+    assert_eq!(
+        read_at(3),
+        "unbuilt",
+        "the server can have had the old text"
+    );
+    assert_eq!(read_at(5), "current");
+}
+
+#[test]
+fn a_page_that_read_the_old_text_during_a_long_build_is_drawn_again() {
+    let (mut screens, answers) = varied(Variation::Source, Variation::Request);
+    let start = Instant::now();
+    let after = |seconds: u64| start + Duration::from_secs(seconds);
+    let saved = Saved {
+        after: start,
+        before: after(1),
+    };
+    screens.saved("c", saved, None, 3);
+    let mut read_at = |seconds: u64, word: Option<u64>| {
+        let document = ServedInput {
+            url: "/a".to_owned(),
+            destination: "document".to_owned(),
+        };
+        let mut drawn = outcome(Ok(()), &[]);
+        drawn.inputs = [(document, Some("1".to_owned()))].into();
+        drawn.began = after(seconds);
+        screens.finish("a", drawn, 4);
+        if let Some(word) = word {
+            screens.server_answered(after(word));
+        }
+        screens.compare("c", &answers, 5);
+        said(&screens, "a")
+    };
+    // Nobody has heard of the save yet, and it is long ago.
+    assert_eq!(read_at(12, None), "current");
+    assert_eq!(read_at(12, Some(15)), "loading");
+    assert_eq!(read_at(26, None), "current", "it differs by itself");
 }

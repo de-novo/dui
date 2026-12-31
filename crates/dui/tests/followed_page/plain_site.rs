@@ -65,6 +65,68 @@ fn every_page_of_a_plain_site_is_followed() {
 }
 
 #[test]
+fn a_page_that_the_server_does_not_have_is_drawn_until_it_has_it() {
+    let missing = "<!doctype html><html><head><title>Gone</title></head><body>\
+        <p>nothing here</p><script type=\"module\" src=\"/main.js\"></script></body></html>";
+    let there = missing.replace("nothing here", "the real page");
+    // The first page hears of saves and stays open. The second one ends by itself.
+    let listens = "new EventSource('/events').onmessage = () => location.reload();";
+    for script in [listens, "document.title = 'Notes';"] {
+        let server = Server::default();
+        server.give_missing_page(missing);
+        server.give("/main.js", Some(script.into()));
+        let viewer = Viewer::over(&server, &[("index.html", &there), ("main.js", script)]);
+        let first = viewer.until("the page in its place", is_current);
+        let shown = viewer.picture(&first);
+        assert!(shown.contains("nothing here"), "{shown}");
+        assert!(shown.contains("page-not-found"), "{shown}");
+        if script == listens {
+            server.wait_for_the_open_page();
+        }
+        // The server says nothing of it.
+        server.give("/", Some(there.clone()));
+        let second = next(&viewer, "the real page", &first);
+        let shown = viewer.picture(&second);
+        assert!(shown.contains("the real page"), "{shown}");
+        assert!(!shown.contains("page-not-found"), "{shown}");
+    }
+}
+
+#[test]
+fn a_save_changes_the_page_that_the_server_sends_in_place_of_a_missing_one() {
+    let page = "<!doctype html><html><head><title>Gone</title></head><body><main></main>\
+        <script type=\"module\" src=\"/main.js\"></script></body></html>";
+    let script = "new EventSource('/events').onmessage = () => location.reload();
+document.querySelector('main').textContent = 'nothing here';";
+    let server = Server::default();
+    server.give_missing_page(page);
+    server.give("/main.js", Some(script.into()));
+    let viewer = Viewer::over(&server, &[("index.html", page), ("main.js", script)]);
+    let first = viewer.until("the page in its place", is_current);
+    assert!(viewer.picture(&first).contains("nothing here"));
+    server.wait_for_the_open_page();
+    // More saves than pages that may end before they are open.
+    for words in ["still nothing", "nothing yet", "nothing at all", "no page"] {
+        server.save(Some(script.replace("nothing here", words)));
+        let card = viewer.until(words, |card| {
+            assert_ne!(card.condition, "failed", "{card:?}");
+            is_current(card) && viewer.picture(card).contains(words)
+        });
+        assert!(viewer.picture(&card).contains("page-not-found"));
+        server.wait_for_the_open_page();
+    }
+    server.give(
+        "/",
+        Some(page.replace("<main></main>", "<main></main><p>the real page</p>")),
+    );
+    server.save(Some(script.to_owned()));
+    let third = viewer.until("the real page", |card| {
+        is_current(card) && viewer.picture(card).contains("the real page")
+    });
+    assert!(!viewer.picture(&third).contains("page-not-found"));
+}
+
+#[test]
 fn a_page_without_a_sheet_measures_its_inline_box_on_load_and_reload() {
     let server = Server::default();
     let script = r#"

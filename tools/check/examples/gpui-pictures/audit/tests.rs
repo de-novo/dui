@@ -13,7 +13,14 @@ fn tree(platform: &str, tree: Value) -> Result<Value> {
     let repo = Path::new(ROOT);
     let native = &Native::new(repo);
     let one = read(&json!({ "tree": tree }))?;
-    value(&Styles { repo, native }.fact_tree(platform, &one, "light")?)
+    value(
+        &Styles {
+            repo,
+            native,
+            dimensions: crate::platform::dimensions,
+        }
+        .fact_tree(platform, &one, Some("light"))?,
+    )
 }
 
 fn keywords(node: &Value, property: &str) -> Result<Vec<Value>> {

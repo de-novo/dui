@@ -5,7 +5,7 @@ use super::{
 };
 use crate::{
     i18n,
-    model_card::{self, CardModel},
+    model_card::{CardModel, Waiting},
     options::ViewMode,
     store::{CellItem, RunItem, ScreenItem},
 };
@@ -113,52 +113,51 @@ impl DuiDesktopView {
             .max(1)
     }
 
-    /// The model-painted card for a screen at a viewport, laid out once and cached.
+    /// The model-painted card for a screen at a viewport, drawn once and cached. Until then it
+    /// says what it waits for, and this frame asks for it.
     pub(super) fn model_card(
         &mut self,
         run: &RunItem,
         screen: &ScreenItem,
         width: u32,
         height: u32,
-    ) -> CardModel {
+    ) -> Result<CardModel, Waiting> {
         if let Some(card) = self.live_card(run, screen, (width, height)) {
-            return card;
+            return Ok(card);
         }
         let key = (run.id.clone(), screen.id.clone(), width, height);
         if let Some(card) = self.model_cards.get(&key) {
-            return card.clone();
+            return Ok(card.clone());
         }
-        let run_model = self
-            .run_models
-            .entry(run.id.clone())
-            .or_insert_with(|| model_card::load_run_model(run.run_dir.as_deref()))
-            .clone();
-        let card = model_card::card_for_screen(
-            &run_model,
-            &screen.id,
-            &screen.path,
-            (width, height),
-            self.card_scale,
-            self.card_text.clone(),
-        );
-        self.model_cards.insert(key, card.clone());
-        card
+        self.preparing.want(key, run, screen);
+        Err(if self.run_models.contains_key(&run.id) {
+            Waiting::ForTurn
+        } else {
+            Waiting::ForModel
+        })
     }
 
-    /// Why nobody found the component of a screen, from its card at any height.
-    pub(super) fn no_component(
+    /// What to say about the picture of a screen, from its card at any height.
+    pub(super) fn notice(
         &self,
         run: &RunItem,
         screen: &ScreenItem,
         width: u32,
     ) -> Option<LiveNotice> {
         let from = (run.id.clone(), screen.id.clone(), width, 0);
-        let mut cards = (self.model_cards.range(from..))
-            .take_while(|((of, id, wide, _), _)| (of, id, *wide) == (&run.id, &screen.id, width));
-        cards.find_map(|(_, card)| match card {
-            CardModel::Painted(painted) => LiveNotice::no_component(&painted.card),
+        let saved = (self.model_cards.range(from..))
+            .take_while(|((of, id, wide, _), _)| (of, id, *wide) == (&run.id, &screen.id, width))
+            .map(|(_, card)| card);
+        let words = self.live_notice(run, screen, width);
+        let mut cards = self.live_cards(run, screen, width).chain(saved);
+        let painted = cards.find_map(|card| match card {
+            CardModel::Painted(painted) => Some(painted),
             CardModel::Unrenderable(_) => None,
-        })
+        });
+        match painted {
+            Some(painted) => LiveNotice::over(words, &painted.card),
+            None => words,
+        }
     }
 
     /// Why the picture is not what the developer's running server has, over the top of a card
@@ -257,14 +256,14 @@ impl DuiDesktopView {
         let has_link = in_detail && self.chosen_link().is_some();
         let words = self.live_notice(run, screen, width);
         let model = self.model_card(run, screen, width, height);
-        let words = words.or_else(|| match &model {
-            CardModel::Painted(painted) => LiveNotice::no_component(&painted.card),
-            CardModel::Unrenderable(_) => None,
-        });
+        let words = match &model {
+            Ok(CardModel::Painted(painted)) => LiveNotice::over(words, &painted.card),
+            Ok(CardModel::Unrenderable(_)) | Err(_) => words,
+        };
         let notice = words.and_then(|notice| {
             let lines = 1 + notice.reason_on_card().len();
             let place = match &model {
-                CardModel::Painted(painted) if !has_link => {
+                Ok(CardModel::Painted(painted)) if !has_link => {
                     let card = &painted.card;
                     let page = |length: f32| f64::from(length * card.env.width / w.max(1.0));
                     card.words_place(prefers_low, page(h), lines, |lines| {
@@ -272,7 +271,7 @@ impl DuiDesktopView {
                         (page(room), page(room + STATUS_ROOM))
                     })
                 }
-                CardModel::Painted(_) | CardModel::Unrenderable(_) => WordsPlace {
+                Ok(CardModel::Painted(_) | CardModel::Unrenderable(_)) | Err(_) => WordsPlace {
                     lines,
                     low: prefers_low,
                 },
@@ -280,7 +279,7 @@ impl DuiDesktopView {
             self.notice_band(&notice, w, place)
         });
         match model {
-            CardModel::Painted(painted) => {
+            Ok(CardModel::Painted(painted)) => {
                 let badge = painted.badge(tr);
                 frame
                     .child(self.visible_picture(&painted))
@@ -288,7 +287,18 @@ impl DuiDesktopView {
                     .children(notice)
                     .into_any_element()
             }
-            CardModel::Unrenderable(reason) => {
+            Err(what) => {
+                let words = match what {
+                    Waiting::ForModel => tr.reads_map,
+                    Waiting::ForTurn => tr.waits_for_turn,
+                };
+                // Not the white of a page, which would look like an empty screen.
+                frame
+                    .bg(p.border)
+                    .children(status_badge(words, p.glass, p.foreground, w))
+                    .into_any_element()
+            }
+            Ok(CardModel::Unrenderable(reason)) => {
                 let lines = reason_lines(w, h);
                 let native = screen.native_source.as_ref().filter(|_| lines > 1);
                 let source = native.map(|_| screen.missing_preview(compact));

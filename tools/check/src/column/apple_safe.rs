@@ -177,7 +177,7 @@ pub(super) fn verify(proofs: &Proofs) -> Result {
 
 pub(crate) fn run(record: bool) -> Result {
     controls::execute(record, DIR, |proofs| {
-        controls::history::preserve(proofs, BASE, (43, 2487, 246, 6042))?;
+        controls::history::preserve(proofs, BASE, (43, 2487, 246))?;
         controls::register(proofs, &expected())
     })
 }
