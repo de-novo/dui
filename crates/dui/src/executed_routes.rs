@@ -10,6 +10,7 @@ mod components;
 mod locations;
 mod merge;
 mod probe;
+pub(crate) use probe::bridge as route_bridge;
 pub(crate) use probe::build::{SCAN as SCAN_INPUTS, scan as scan_inputs};
 mod route_paths;
 mod route_table;
