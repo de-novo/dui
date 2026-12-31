@@ -4,11 +4,22 @@ use crate::stacks;
 use dui_core::source_model::{Node, SourceModel};
 use std::collections::BTreeSet;
 
-/// Takes the elements out of a page that its development server put in, by their exact names.
+/// The codes of the notes that the page raised an error that nobody caught, and that the text over
+/// it can be the server's message.
+const TOLD: [&str; 2] = ["page-errors", "server-message-unproven"];
+
+/// Takes the elements out of a page that its development server put in, by their exact names. One
+/// that can hold the server's message about an error stays when there can be one: without it the
+/// page would count as complete.
 pub(super) fn leave_dev_elements_out(model: &mut SourceModel) {
+    let has_failed = (model.diagnostics.iter()).any(|note| TOLD.contains(&note.code.as_str()));
+    leave_out(model, &stacks::dev_elements(has_failed).collect());
+}
+
+fn leave_out(model: &mut SourceModel, names: &BTreeSet<&str>) {
     let mut left_out = BTreeSet::new();
     for component in &mut model.components {
-        leave_out_below(&mut component.root, &mut left_out);
+        leave_out_below(&mut component.root, names, &mut left_out);
     }
     if left_out.is_empty() {
         return;
@@ -21,10 +32,11 @@ pub(super) fn leave_dev_elements_out(model: &mut SourceModel) {
         .retain(|animation| stays(&animation.target));
 }
 
-fn leave_out_below(node: &mut Node, left_out: &mut BTreeSet<String>) {
+fn leave_out_below(node: &mut Node, names: &BTreeSet<&str>, left_out: &mut BTreeSet<String>) {
     if let Node::Element(element) = node {
+        // The errors of a page in a frame are those of the page around it.
         if let Some(page) = &mut element.embedded_document {
-            leave_dev_elements_out(page);
+            leave_out(page, names);
         }
         // The slots of a shadow tree name the children of its element.
         if element.shadow_root.is_none() {
@@ -32,7 +44,7 @@ fn leave_out_below(node: &mut Node, left_out: &mut BTreeSet<String>) {
                 let Node::Element(child) = child else {
                     return true;
                 };
-                let is_app = stacks::dev_elements().all(|name| name != child.tag);
+                let is_app = !names.contains(child.tag.as_str());
                 if !is_app {
                     left_out.insert(child.id.clone());
                 }
@@ -41,13 +53,13 @@ fn leave_out_below(node: &mut Node, left_out: &mut BTreeSet<String>) {
         }
     }
     for child in node.children_mut() {
-        leave_out_below(child, left_out);
+        leave_out_below(child, names, left_out);
     }
 }
 
 #[cfg(test)]
 mod tests {
-    use super::leave_dev_elements_out;
+    use super::{TOLD, leave_dev_elements_out};
     use dui_core::source_model::SourceModel;
     use serde_json::{Value, json};
 
@@ -85,6 +97,28 @@ mod tests {
         let model = without_dev_elements(&page);
         assert!(model.undrawn_content().is_empty());
         assert_eq!(model, read(&self::page(&[])));
+    }
+
+    #[test]
+    fn the_indicator_of_next_js_is_no_missing_content() {
+        let page = page(&["nextjs-portal"]);
+        assert_eq!(read(&page).undrawn_content().len(), 1);
+        assert_eq!(without_dev_elements(&page), read(&self::page(&[])));
+    }
+
+    #[test]
+    fn a_page_that_raised_an_error_keeps_the_place_of_the_message() {
+        let mut page = page(&["nextjs-portal", "astro-dev-toolbar"]);
+        for code in TOLD {
+            page["diagnostics"] = json!([{"code": code, "message": "an error"}]);
+            assert_eq!(
+                without_dev_elements(&page).undrawn_content(),
+                ["<nextjs-portal>: its content is missing"]
+            );
+        }
+        // One that the page dealt with leaves the page whole.
+        page["diagnostics"][0]["code"] = json!("page-logged-errors");
+        assert!(without_dev_elements(&page).undrawn_content().is_empty());
     }
 
     #[test]
