@@ -7,13 +7,13 @@
 //! scrollbars as absent. What it finds is a guess: it counts only when a layout that takes
 //! nothing for granted proves the same sizes.
 
-use super::{ContainerRound, ContainerRounds};
+use super::{ContainerFixedPointExpansion, ContainerRound, ContainerRounds, Expand};
 use crate::{
     archive_text::FontSession,
     browserless_expand::{page_layout::OpenBars, step_times::StepTimes},
 };
 use dui_core::source_model as sm;
-use dui_expand::{ExpandError, ExpandedModel};
+use dui_expand::{ExpandError, ExpandOptions, ExpandedModel};
 use std::collections::{BTreeMap, BTreeSet};
 
 /// Whether sizes that wait for a scrollbar may still be looked for. It takes several layouts, so
@@ -29,6 +29,46 @@ const MOST_STYLE_PASSES: usize = 2;
 
 type Sizes = BTreeMap<String, f64>;
 
+impl BarSearch {
+    /// Whether to search beyond `end`, the end of the rounds for `component`. It says so once.
+    pub(in crate::browserless_expand) fn starts_at(
+        &mut self,
+        end: &ContainerFixedPointExpansion,
+        component: &str,
+    ) -> bool {
+        let starts = *self == Self::Allowed && waits_for_a_bar(end, component);
+        if starts {
+            *self = Self::Over;
+        }
+        starts
+    }
+}
+
+/// `end`, the end of the rounds, or the expansion that proves the sizes that a search beyond it
+/// finds.
+pub(in crate::browserless_expand) fn expand_without_bars(
+    fonts: &mut FontSession<'_>,
+    model: &sm::SourceModel,
+    options: &ExpandOptions,
+    expand: Expand,
+    mut end: ContainerFixedPointExpansion,
+) -> Result<ContainerFixedPointExpansion, ExpandError> {
+    let Some(pages) = ContainerRounds::of(model, options, expand) else {
+        return Ok(end);
+    };
+    let mut times = std::mem::take(&mut end.times);
+    let (found, tried) = pages.without_bars(&end, &mut times, fonts)?;
+    let rounds = end.rounds + tried;
+    Ok(match found {
+        Some(round) => pages.settled(round, rounds, end.layout_error, times),
+        None => ContainerFixedPointExpansion {
+            rounds,
+            times,
+            ..end
+        },
+    })
+}
+
 /// `next` has all sizes of `sizes` and others.
 fn adds_to(sizes: &Sizes, next: &Sizes) -> bool {
     next.len() > sizes.len() && sizes.iter().all(|(id, size)| next.get(id) == Some(size))
@@ -42,18 +82,14 @@ fn has_open_rules(expanded: &ExpandedModel) -> bool {
 impl ContainerRounds<'_> {
     /// The round that proves the sizes that a search beyond `end` finds, if there is one, and how
     /// many passes that took.
-    pub(super) fn without_bars(
+    fn without_bars(
         &self,
-        end: &ContainerRound,
+        end: &ContainerFixedPointExpansion,
         times: &mut StepTimes,
         fonts: &mut FontSession<'_>,
-        search: &mut BarSearch,
     ) -> Result<(Option<ContainerRound>, usize), ExpandError> {
-        if *search == BarSearch::Over || !self.waits_for_a_bar(end) {
-            return Ok((None, 0));
-        }
-        *search = BarSearch::Over;
-        let Some(mut sizes) = self.more_sizes(times, fonts, &end.expanded, &end.proven) else {
+        let known = &end.proven_container_inline_sizes;
+        let Some(mut sizes) = self.more_sizes(times, fonts, &end.expanded, known) else {
             return Ok((None, 0));
         };
         for pass in 1..=MOST_STYLE_PASSES {
@@ -89,33 +125,29 @@ impl ContainerRounds<'_> {
         let (next, _) = found.ok()?;
         adds_to(sizes, &next).then_some(next)
     }
+}
 
-    /// A rule is open that waits for a container, and whether a box around that container has a
-    /// vertical scrollbar is open too.
-    fn waits_for_a_bar(&self, round: &ContainerRound) -> bool {
-        let Some(layout) = &round.layout else {
-            return false;
-        };
-        let rules = &round
-            .expanded
-            .report
-            .built_css_cascade
-            .undecided_container_rules;
-        let ids = rules.values().flatten();
-        let waiting: BTreeSet<_> = ids
-            .flat_map(|rule| rule.waiting_container_ids.iter().map(String::as_str))
-            .collect();
-        let facts = &layout.facts;
-        let mut components = round.expanded.model.components.iter();
-        !waiting.is_empty()
-            && facts.values().any(|facts| facts.vertical_bar_open)
-            && components
-                .find(|component| component.id == self.options.component)
-                .is_some_and(|component| {
-                    let is_open = |id: &str| facts.get(id).is_some_and(|it| it.vertical_bar_open);
-                    has_one_under(&component.root, false, &is_open, &waiting)
-                })
-    }
+/// A rule is open that waits for a container, and whether a box around that container has a
+/// vertical scrollbar is open too.
+fn waits_for_a_bar(end: &ContainerFixedPointExpansion, component: &str) -> bool {
+    let Some(layout) = &end.layout else {
+        return false;
+    };
+    let report = &end.expanded.report.built_css_cascade;
+    let rules = report.undecided_container_rules.values().flatten();
+    let waiting: BTreeSet<_> = rules
+        .flat_map(|rule| rule.waiting_container_ids.iter().map(String::as_str))
+        .collect();
+    let facts = &layout.facts;
+    let mut components = end.expanded.model.components.iter();
+    !waiting.is_empty()
+        && facts.values().any(|facts| facts.vertical_bar_open)
+        && components
+            .find(|candidate| candidate.id == component)
+            .is_some_and(|component| {
+                let is_open = |id: &str| facts.get(id).is_some_and(|it| it.vertical_bar_open);
+                has_one_under(&component.root, false, &is_open, &waiting)
+            })
 }
 
 /// Whether one of `waiting` is a box with an open scrollbar, or in one. `under` says that `node`

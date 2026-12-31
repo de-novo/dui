@@ -10,7 +10,7 @@ use dui_layout::LayoutInput;
 use std::collections::BTreeMap;
 
 mod bar_search;
-pub(super) use bar_search::BarSearch;
+pub(super) use bar_search::{BarSearch, expand_without_bars};
 
 /// What layout answers need from the expansion report, so that they never depend on expansion.
 pub(super) fn cascade_decisions(
@@ -98,32 +98,25 @@ pub(crate) fn expand_container_query_fixed_point(
     model: &sm::SourceModel,
     options: &dui_expand::ExpandOptions,
 ) -> Result<ContainerFixedPointExpansion, ExpandError> {
-    let expand = dui_expand::expand_model;
-    let (known, mut search) = (BTreeMap::new(), BarSearch::Over);
-    expand_container_query_fixed_point_with(fonts, model, options, expand, &known, &mut search)
+    let known = BTreeMap::new();
+    expand_container_query_fixed_point_with(fonts, model, options, dui_expand::expand_model, &known)
 }
 
-type Expand =
+pub(super) type Expand =
     fn(&sm::SourceModel, &dui_expand::ExpandOptions) -> Result<ExpandedModel, ExpandError>;
 
 /// `known` are the sizes in an earlier state of the document, by the place of the container: the
 /// page may have got other elements since. If its layout proves them again,
 /// they are the end that the rounds without them come to: no size in the proof depends on what
 /// its container holds, so from the outermost one on there is only one.
-///
-/// `search` says whether sizes that wait for a scrollbar may be looked for as well.
 pub(super) fn expand_container_query_fixed_point_with(
     fonts: &mut crate::archive_text::FontSession<'_>,
     model: &sm::SourceModel,
     options: &dui_expand::ExpandOptions,
     expand: Expand,
     known: &BTreeMap<String, f64>,
-    search: &mut BarSearch,
 ) -> Result<ContainerFixedPointExpansion, ExpandError> {
-    let layout_viewport = options
-        .viewport
-        .and_then(|viewport| viewport.height.map(|height| (viewport.width, height)));
-    let Some(viewport) = layout_viewport.filter(|_| model_has_container_queries(model)) else {
+    let Some(pages) = ContainerRounds::of(model, options, expand) else {
         let mut times = StepTimes::default();
         return Ok(ContainerFixedPointExpansion {
             expanded: times.time(Step::Style, || expand(model, options))?,
@@ -136,17 +129,11 @@ pub(super) fn expand_container_query_fixed_point_with(
             times,
         });
     };
-    let pages = ContainerRounds {
-        model,
-        options,
-        viewport,
-        expand,
-    };
     let mut times = StepTimes::default();
     if !known.is_empty() {
         let round = pages.round(&mut times, fonts, known)?;
         if pages.by_place(&round) == *known {
-            return pages.end(round, 1, None, times, fonts, search);
+            return Ok(pages.settled(round, 1, None, times));
         }
     }
     let mut proven = BTreeMap::new();
@@ -157,7 +144,7 @@ pub(super) fn expand_container_query_fixed_point_with(
             layout_error.get_or_insert(error);
         }
         if round.proven == proven {
-            return pages.end(round, number, layout_error, times, fonts, search);
+            return Ok(pages.settled(round, number, layout_error, times));
         }
         // A proven container width must be a stable consequence of the structural
         // input proof: inline-size containment keeps the layout of contents from
@@ -214,10 +201,8 @@ impl SeenContainers {
             .map(|component| dui_expand::sizes_of_places_in(&component.root, &self.0))
             .unwrap_or_default();
         let expand = dui_expand::expand_model;
-        // The page is still at work. The layout of what it comes to is the one that searches.
-        let search = &mut BarSearch::Over;
         let expansion =
-            expand_container_query_fixed_point_with(fonts, model, options, expand, &known, search)?;
+            expand_container_query_fixed_point_with(fonts, model, options, expand, &known)?;
         // What this state does not prove any more is not offered to the next one.
         self.0.retain(|place, _| !known.contains_key(place));
         self.note(&expansion.sizes_by_place);
@@ -240,7 +225,23 @@ struct ContainerRound {
     layout_error: Option<String>,
 }
 
-impl ContainerRounds<'_> {
+impl<'a> ContainerRounds<'a> {
+    /// None for a page without container queries, or without a viewport to lay it out in.
+    fn of(
+        model: &'a sm::SourceModel,
+        options: &'a dui_expand::ExpandOptions,
+        expand: Expand,
+    ) -> Option<Self> {
+        let viewport = options.viewport?;
+        let viewport = (viewport.width, viewport.height?);
+        model_has_container_queries(model).then_some(Self {
+            model,
+            options,
+            viewport,
+            expand,
+        })
+    }
+
     fn round(
         &self,
         times: &mut StepTimes,
@@ -312,22 +313,6 @@ impl ContainerRounds<'_> {
             .unwrap_or_default()
     }
 
-    /// The end of the rounds at `round`, which proved the sizes that it was given, or at the one
-    /// that proves the sizes that a search finds.
-    fn end(
-        &self,
-        round: ContainerRound,
-        rounds: usize,
-        layout_error: Option<String>,
-        mut times: StepTimes,
-        fonts: &mut crate::archive_text::FontSession<'_>,
-        search: &mut BarSearch,
-    ) -> Result<ContainerFixedPointExpansion, ExpandError> {
-        let (found, tried) = self.without_bars(&round, &mut times, fonts, search)?;
-        let round = found.unwrap_or(round);
-        Ok(self.settled(round, rounds + tried, layout_error, times))
-    }
-
     /// The end of the rounds, when `round` proved the sizes that it was given.
     fn settled(
         &self,
@@ -350,7 +335,7 @@ impl ContainerRounds<'_> {
 }
 
 #[cfg(test)]
-mod tests {
+pub(super) mod tests {
     use super::{super::runtime_stylesheets::runtime_stylesheet_cascade, *};
     use crate::archive_text::FontSession;
     use serde_json::{Map, Value, json};
@@ -446,16 +431,8 @@ mod tests {
     ) -> ContainerFixedPointExpansion {
         let mut fonts = FontSession::new(std::path::Path::new("model.json"));
         let expand = dui_expand::expand_model;
-        let search = &mut BarSearch::Over;
-        expand_container_query_fixed_point_with(
-            &mut fonts,
-            model,
-            &options(),
-            expand,
-            known,
-            search,
-        )
-        .expect("expansion")
+        expand_container_query_fixed_point_with(&mut fonts, model, &options(), expand, known)
+            .expect("expansion")
     }
 
     /// How often the styles of the page were worked out.
@@ -583,38 +560,55 @@ mod tests {
         }
     }
 
-    /// A page box with a height of its contents and `overflow-x: hidden`, around a container with
-    /// an element that a query of its width moves from `top` to `moved`.
-    fn moved_by_a_query(top: &str, query: &str, moved: &str) -> sm::SourceModel {
+    /// A page box with a height of its contents and `overflow-x: hidden`, around a container. In it
+    /// a box of 10px reaches 20px below its place, above one that is `height` high, or `moved`
+    /// where the `query` holds. The page box needs no scrollbar if that one is at least 20px high.
+    pub(in crate::browserless_expand) fn room_by_a_query(
+        height: &str,
+        query: &str,
+        moved: &str,
+    ) -> sm::SourceModel {
         let css = format!(
             "*{{box-sizing:border-box}}
             .page{{overflow-x:hidden}}
             .outer{{container-type:inline-size}}
-            .inner{{height:40px;position:relative;top:{top}}}
-            @container ({query}){{.inner{{top:{moved}}}}}"
+            .low{{height:10px;position:relative;top:20px}}
+            .room{{height:{height}}}
+            @container ({query}){{.room{{height:{moved}}}}}"
         );
-        let inner = element("inner@0", "div", "inner", "", json!([]));
-        let outer = element("outer@0", "div", "outer", FIRST, json!([inner]));
+        let low = element("low@0", "div", "low", "", json!([]));
+        let room = element("room@0", "div", "room", "", json!([]));
+        let outer = element("outer@0", "div", "outer", FIRST, json!([low, room]));
         let page = element("page@0", "div", "page", "", json!([outer]));
         document(&element("root@0", "main", "", "", json!([page])), &css)
     }
 
-    /// Expands beside scrollbars of 15px.
-    fn expand_beside_bars(
-        model: &sm::SourceModel,
-        known: &BTreeMap<String, f64>,
-        search: &mut BarSearch,
-    ) -> ContainerFixedPointExpansion {
+    /// The options for a page beside scrollbars of 15px.
+    pub(in crate::browserless_expand) fn options_beside_bars() -> dui_expand::ExpandOptions {
         let mut options = options();
         options.values.environment.scrollbar = Some(sm::ScrollbarEnvironment {
             kind: sm::ScrollbarType::Classic,
             auto_thickness: Some(15.0),
             thin_thickness: Some(11.0),
         });
+        options
+    }
+
+    fn expand_beside_bars(
+        model: &sm::SourceModel,
+        known: &BTreeMap<String, f64>,
+        search: &mut BarSearch,
+    ) -> ContainerFixedPointExpansion {
+        let options = options_beside_bars();
         let mut fonts = FontSession::new(std::path::Path::new("model.json"));
         let expand = dui_expand::expand_model;
-        expand_container_query_fixed_point_with(&mut fonts, model, &options, expand, known, search)
-            .expect("expansion")
+        let end =
+            expand_container_query_fixed_point_with(&mut fonts, model, &options, expand, known)
+                .expect("expansion");
+        if !search.starts_at(&end, &options.component) {
+            return end;
+        }
+        expand_without_bars(&mut fonts, model, &options, expand, end).expect("expansion")
     }
 
     fn undecided(expansion: &ContainerFixedPointExpansion) -> usize {
@@ -633,7 +627,9 @@ mod tests {
     #[test]
     fn a_scrollbar_that_the_contents_do_not_need_leaves_the_container_its_width() {
         for query in ["min-width:350px", "min-width:390px"] {
-            let model = moved_by_a_query("20px", query, "0");
+            let model = room_by_a_query("0", query, "40px");
+            let plain = expand_beside_bars(&model, &BTreeMap::new(), &mut BarSearch::Over);
+            assert_eq!(undecided(&plain), 1, "{query}: only a search decides it");
             let page = expand_beside_bars(&model, &BTreeMap::new(), &mut BarSearch::Allowed);
             let sizes = BTreeMap::from([(FIRST.to_owned(), 400.0)]);
             assert_eq!(page.sizes_by_place, sizes, "{query}");
@@ -652,22 +648,20 @@ mod tests {
     /// 400px would be wrong.
     #[test]
     fn a_scrollbar_that_the_contents_need_leaves_everything_as_it_was() {
-        for (top, query, moved, searches) in [
-            ("20px", "min-width:350px", "30px", true),
+        for (height, query, moved) in [
+            ("0", "min-width:350px", "10px"),
             // The scrollbar changes what the query decides.
-            ("20px", "min-width:390px", "30px", true),
-            // The passes before a search contradict each other already.
-            ("0", "min-width:350px", "20px", false),
-            ("0", "min-width:390px", "20px", false),
+            ("0", "min-width:390px", "10px"),
+            // The contents do not need the scrollbar any more once it is there.
+            ("40px", "min-width:390px", "0"),
         ] {
-            let case = format!("{top}, {query}: {moved}");
-            let model = moved_by_a_query(top, query, moved);
+            let case = format!("{height}, {query}: {moved}");
+            let model = room_by_a_query(height, query, moved);
             let plain = expand_beside_bars(&model, &BTreeMap::new(), &mut BarSearch::Over);
             let page = expand_beside_bars(&model, &BTreeMap::new(), &mut BarSearch::Allowed);
-            assert_eq!(layouts(&page) > layouts(&plain), searches, "{case}");
+            assert!(layouts(&page) > layouts(&plain), "{case}: it did search");
             assert_eq!(undecided(&page), 1, "{case}");
-            assert_eq!(page.sizes_by_place, BTreeMap::new(), "{case}");
-            assert_eq!(page.converged, plain.converged, "{case}");
+            assert_eq!(page.sizes_by_place, plain.sizes_by_place, "{case}");
             assert_eq!(page.expanded.model, plain.expanded.model, "{case}");
         }
     }
@@ -683,7 +677,7 @@ mod tests {
         assert_eq!(search, BarSearch::Allowed);
         assert_eq!(style_passes(&other), style_passes(&plain));
         assert_eq!(layouts(&other), layouts(&plain));
-        let waits = moved_by_a_query("20px", "min-width:350px", "30px");
+        let waits = room_by_a_query("0", "min-width:350px", "10px");
         let plain = expand_beside_bars(&waits, &known, &mut BarSearch::Over);
         let first = expand_beside_bars(&waits, &known, &mut search);
         assert_eq!(search, BarSearch::Over);

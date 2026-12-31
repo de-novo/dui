@@ -3,12 +3,14 @@
 use super::super::{
     container_fixed_point::{
         BarSearch, ContainerFixedPointExpansion, expand_container_query_fixed_point_with,
+        expand_without_bars,
     },
     step_times::Step,
 };
 use crate::{archive_text::FontSession, failure};
 use dui_core::source_model::{Component, SourceModel};
 use dui_expand::{ExpandError, ExpandOptions, ExpandedModel};
+use dui_layout::BoxTree;
 use serde_json::Value;
 use std::{collections::BTreeMap, path::Path};
 
@@ -37,27 +39,32 @@ pub(super) struct RoundExpansion {
 }
 
 impl RoundExpansion {
-    /// Expands `input`, starting with the sizes of the query `containers` that are known.
+    /// Expands `input`, starting with the sizes of the query `containers` that are known. When a
+    /// `search` for more of them starts, `before` gets the page as it is without it.
     pub(super) fn of(
         fonts: &mut FontSession<'_>,
         input: &RoundInput<'_>,
         reads: &Value,
         containers: &BTreeMap<String, f64>,
         search: &mut BarSearch,
+        before: impl FnOnce(ExpandedModel, &BoxTree),
     ) -> Result<Self, ExpandError> {
         let pending_observer = has_pending_observer(reads);
-        let mut fixed_point = expand_container_query_fixed_point_with(
-            fonts,
-            input.model,
-            input.options,
-            if pending_observer {
-                dui_expand::expand_for_layout_feedback
-            } else {
-                dui_expand::expand_model
-            },
-            containers,
-            search,
-        )?;
+        let expand = if pending_observer {
+            dui_expand::expand_for_layout_feedback
+        } else {
+            dui_expand::expand_model
+        };
+        let (model, options) = (input.model, input.options);
+        let mut fixed_point =
+            expand_container_query_fixed_point_with(fonts, model, options, expand, containers)?;
+        if search.starts_at(&fixed_point, &options.component) {
+            // The model of a page whose observer waits is made for measuring only.
+            if !pending_observer && let Some(layout) = &fixed_point.layout {
+                before(fixed_point.expanded.clone(), &layout.tree);
+            }
+            fixed_point = expand_without_bars(fonts, model, options, expand, fixed_point)?;
+        }
         // Only component props can change during image measurement. Keep
         // the public tree separate without copying the CSS or other metadata.
         // Pending observers always re-expand before publishing.
@@ -111,9 +118,56 @@ impl RoundExpansion {
             input.options,
             dui_expand::expand_model,
             &self.fixed_point.sizes_by_place,
-            &mut BarSearch::Over,
         )
         .map(|fixed_point| fixed_point.expanded)
         .map_err(|error| failure(3, &error.to_string()))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{
+        super::super::container_fixed_point::tests::{options_beside_bars, room_by_a_query},
+        *,
+    };
+    use serde_json::json;
+
+    fn undecided(expanded: &ExpandedModel) -> usize {
+        let report = &expanded.report.built_css_cascade;
+        report.undecided_container_rules.len()
+    }
+
+    /// A viewer shows the page while a search goes on, so that its first picture does not wait.
+    #[test]
+    fn the_page_without_a_search_is_given_before_the_search() {
+        let model = room_by_a_query("0", "min-width:350px", "40px");
+        let options = options_beside_bars();
+        let input = RoundInput {
+            model: &model,
+            model_path: Path::new("model.json"),
+            options: &options,
+        };
+        let waits = json!({"reads": [{"api": "IntersectionObserver", "status": "unknown"}]});
+        for (reads, mut search, given_before, undecided_after) in [
+            (json!({"reads": []}), BarSearch::Allowed, Some(1), 0),
+            (json!({"reads": []}), BarSearch::Over, None, 1),
+            // Such a page is made for measuring only.
+            (waits, BarSearch::Allowed, None, 0),
+        ] {
+            let mut before = None;
+            let round = RoundExpansion::of(
+                &mut FontSession::new(input.model_path),
+                &input,
+                &reads,
+                &BTreeMap::new(),
+                &mut search,
+                |expanded, _| before = Some(undecided(&expanded)),
+            )
+            .expect("expansion");
+            assert_eq!(before, given_before, "{reads}");
+            let after = undecided(&round.fixed_point.expanded);
+            assert_eq!(after, undecided_after, "{reads}");
+            assert_eq!(search, BarSearch::Over);
+        }
     }
 }

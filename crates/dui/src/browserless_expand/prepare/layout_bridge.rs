@@ -62,8 +62,22 @@ impl From<(u8, Value)> for BridgeStop {
 }
 
 /// Takes the page of the first run, with its layout, when another run has to follow: some of the
-/// sizes that its scripts asked for were not known yet.
+/// sizes that its scripts asked for were not known yet. It takes the page before a search for the
+/// widths of query containers, when there is one.
 pub(super) type TakeEarly<'t> = &'t mut dyn FnMut(&ExecutedRun, ExpandedModel, Option<&BoxTree>);
+
+/// Gives the page to `early`, unless it has one.
+fn give_early(
+    early: &mut Option<TakeEarly<'_>>,
+    run: &ExecutedRun,
+    mut expanded: ExpandedModel,
+    layout: Option<&BoxTree>,
+) {
+    if let Some(early) = early.take() {
+        place_scrolled_elements(&mut expanded.model, layout);
+        early(run, expanded, layout);
+    }
+}
 
 /// The measurements the current execution was given.
 #[derive(Default)]
@@ -318,21 +332,21 @@ impl<'a> LayoutBridge<'a> {
         self.take_fonts(run);
         for round in 1..=MAX_ROUNDS {
             let routes = self.snapshot_routes(run);
-            match self.measure_round(round, run, &routes)? {
+            match self.measure_round(round, run, &routes, &mut early)? {
                 RoundEnd::Finished(result) => return Ok(result.map(|model| *model)),
                 RoundEnd::Replay {
                     feedback,
                     expansion,
                     reply_paths,
                 } => {
-                    if let Some(early) = early.take()
-                        && let Some(mut expanded) = expansion.so_far()
+                    if early.is_some()
+                        && let Some(expanded) = expansion.so_far()
                     {
                         let layout = expansion.fixed_point.layout.as_ref();
                         let tree = layout.map(|layout| &layout.tree);
-                        place_scrolled_elements(&mut expanded.model, tree);
-                        early(run, expanded, tree);
+                        give_early(&mut early, run, expanded, tree);
                     }
+                    early = None;
                     if exploring(&self.context.state) {
                         // The next run measures its targets too. It gets these answers for the
                         // ones that have none of their own moment.
