@@ -72,8 +72,8 @@ pub fn has_lost_call() -> bool {
 /// The classes of the page as they are before its first script.
 struct Classes {
     bind: Function,
-    /// A function that is no constructor.
-    plain: Function,
+    /// Makes a function that passes `this` and its arguments to ours.
+    shell: Function,
     exception: Function,
     type_error: Function,
     range_error: Function,
@@ -89,7 +89,14 @@ pub fn bind_classes() -> Output<()> {
     let functions = get(function(&window, "Function")?.as_ref(), "prototype")?;
     let classes = Classes {
         bind: function(&functions, "bind")?,
-        plain: function(&functions, "toString")?,
+        shell: construct(
+            &function(&window, "Function")?,
+            &[
+                "run".into(),
+                "return { f(...args) { return run(undefined, this, args); } }.f".into(),
+            ],
+        )?
+        .dyn_into()?,
         exception: function(&window, "DOMException")?,
         type_error: function(&window, "TypeError")?,
         range_error: function(&window, "RangeError")?,
@@ -234,16 +241,19 @@ fn shown(source: &Function, name: &str, length: u32, handler: &Object) -> Output
     define(&target, &"length".into(), &length.into(), &["configurable"])?;
     Ok(Proxy::new(&target, handler).unchecked_into())
 }
-/// A function that is no constructor, as methods and accessors are.
+/// A function that is no constructor, as methods and accessors are. The page's realm makes it, and it
+/// hands `this` on. A `Proxy` for that costs about seven times as much per call.
 pub fn method(name: &str, length: u32, run: impl Fn(Call) -> Output + 'static) -> Output<Function> {
-    let apply = trap(move |this, args| {
+    let run = trap(move |this, args| {
         run(Call {
             this,
             args: args.unchecked_into(),
         })
     });
-    let handler = crate::object(&[("apply", apply)])?;
-    shown(&classes(|page| page.plain.clone()), name, length, &handler)
+    let made = classes(|page| page.shell.call1(&JsValue::UNDEFINED, &run))?;
+    define(&made, &"name".into(), &name.into(), &["configurable"])?;
+    define(&made, &"length".into(), &length.into(), &["configurable"])?;
+    Ok(made.unchecked_into())
 }
 
 /// An interface that inherits from another one. `base` is the class that makes the objects: the
