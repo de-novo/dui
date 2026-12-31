@@ -7,9 +7,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased] — v0.0.1
 
+- With `--server`, a page is drawn and measured in its own fonts also when the development server built them after `dui map`, as `next dev` does in an app that runs for the first time. Before, the text had another font and the wrong width. (#3266)
 - The map of an app with many links no longer blocks the browser viewer on a computer without a graphics card. Links that lie on the same line are now drawn as one line, so they look thinner. (#3129)
+- With `--server`, the open screen of a page that dui shows in another state, for example its error state because its backend does not answer, no longer fails with `it came to another page` although its picture is right. (#3265)
 - A list that a page scrolls by itself with `scrollTo` while it opens is now drawn where the page left it, when dui knows its size. Before, it was drawn at its start. Other cases still are, such as rows with text in a font of the system. (#3233)
 - With `--server`, a page whose own WebSocket cannot connect, for example because its backend is not running, no longer keeps the other screens of the map waiting. (#3104)
+- With `--server`, the pages of Astro and Next.js projects are no longer all marked `Incomplete: content missing` because of the toolbar or indicator that the development server puts into them (`astro-dev-toolbar`, `nextjs-portal`). dui leaves these out. A Next.js page that raised an error keeps the mark. (#3298)
 - The browser viewer no longer stops for several seconds at the start of a large map that `dui serve` or `dui open` shows. It now reads the saved model of one screen at a time instead of all screens at once. A static host without the dui server still reads the whole file. (#3129)
 - Static HTML sites are no longer refused when a `dialog` contains another `dialog`, when two dialogs would get the same screen name, or when a stylesheet cannot be read (a missing `@import`, an address that is not HTTP or HTTPS). Such stylesheets are listed as unread with their reason. `rel="STYLESHEET"` is now read like `rel="stylesheet"`.
 - `dui desktop` now draws a screen that has no route, such as an entry component beside the router. If two screens without a route have the same name, neither is drawn, as before.
@@ -39,6 +42,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - A card now says "Page may be incomplete" when dui could not prove a size or a place that decides about a part of the page, for example in a container query or for a chart that sizes itself. The reason is in the inspector of both viewers.
 - With `--server`, a card no longer calls a picture current when the open page asked for a size and got no answer. The last complete picture stays, marked as old, until a fresh page is there.
 - `dui desktop` now opens its window at once, also for a large map. Before, an app with large pages kept it away for up to half a minute, or longer on a busy computer. The cards appear one after the other, the selected one first, and a card without its picture says what it waits for.
+- A split view, such as a chat with a list beside it, now has the widths it has in Chrome. dui no longer gives up on evenly wrapped messages (`text-wrap: pretty`) that may break a long word when no word is too long, and an element's own `min-width` and `min-height` are no longer lost when a script sets both.
 - In an opened map of a React Router app, a save that changes only words between JSX tags, a `className` or the rules of a style sheet no longer runs the project's router again in the background. (#3013)
 
 [Unreleased]: https://github.com/de-novo/dui/commits/main

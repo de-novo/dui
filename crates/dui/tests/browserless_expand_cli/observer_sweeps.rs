@@ -548,6 +548,62 @@ new IntersectionObserver(entries=>{
     });
 }
 
+/// The two panels of the chat page of #3240, as its library builds them. Each scrolls its own
+/// content. They get their share once the library knows how wide they are together, and no width
+/// at all before. `panel` is what the library sets on both; `message` is the text in the second.
+fn panel_widths(panel: &str, message: &str) -> String {
+    let directory = tempfile::tempdir().expect("fixture");
+    let root = directory.path();
+    let script = r#"
+const host=document.body.appendChild(document.createElement('main'));
+host.setAttribute('data-dui-component','src/routes/login.tsx#LoginCard');
+host.innerHTML='<div style="height:400px;width:1000px"><div style="display:flex;width:100%;height:100%;overflow:hidden">'+
+  '<div></div><div></div></div></div>';
+const [list,thread]=host.firstChild.firstChild.children;
+const scroller='<div style="max-height:100%;max-width:100%;flex-grow:1;overflow:auto">';
+list.innerHTML=scroller+'conversation'.repeat(8)+'</div>';
+thread.innerHTML=scroller+'<p style="width:fit-content;max-width:300px;text-wrap:pretty;overflow-wrap:break-word">MESSAGE</p></div>';
+const set=PANEL, panels=[[list,30],[thread,70]];
+for(const [panel] of panels) Object.assign(panel.style,{display:'flex',minWidth:0,minHeight:0,maxWidth:'100%',maxHeight:'100%'},set);
+const divide=()=>{
+  const whole=list.offsetWidth+thread.offsetWidth;
+  // Without a width it waits for one with equal parts, and gives no part when it learns nothing.
+  if('flexGrow' in set) for(const [panel,share] of panels) panel.style.flexGrow=whole>0?share:whole===0?1:'';
+  host.dataset.widths=[list.offsetWidth,thread.offsetWidth].join();
+};
+divide();
+new ResizeObserver(divide).observe(list.parentElement);
+"#;
+    let script = script.replace("MESSAGE", message).replace("PANEL", panel);
+    write_fixture(root, &script);
+    let path = root.join("report.json");
+    let (response, stderr) = run_execute_with_report(root, &root.join("expanded.json"), &path);
+    assert_eq!(response["execution"]["status"], "executed", "{stderr}");
+    let report = report_json(&path);
+    let html = report["html"].as_str().expect("document");
+    let (_, widths) = html.split_once("data-widths=\"").expect("two widths");
+    widths.split('"').next().unwrap_or_default().to_owned()
+}
+
+/// Until the panels have a width, no word of the message fits, and where its lines break is not
+/// known. That says nothing about the panels: Chrome 159.0.8154.112 gives them 300 px and 700 px.
+#[test]
+fn panels_get_their_share_beside_a_pretty_message() {
+    let share = "{flexBasis:0,flexShrink:1,flexGrow:1}";
+    let message = "Could you send me the renewal numbers before the call this afternoon please";
+    assert_eq!(panel_widths(share, message), "300,700");
+    let word = "conversation".repeat(8);
+    assert_eq!(panel_widths(share, &word), "300,700");
+}
+
+/// The width of a panel that is as wide as its content follows the lines of the message.
+#[test]
+fn a_panel_as_wide_as_a_message_of_unknown_lines_stays_open() {
+    let content = "{flexBasis:'auto',flexShrink:0}";
+    let word = "conversation".repeat(8);
+    assert_eq!(panel_widths(content, &word), "NaN,NaN");
+}
+
 #[test]
 fn observer_does_not_borrow_layout_coordinates_from_a_filled_ancestor() {
     // A zero-duration animation can retain a transform. The descendant

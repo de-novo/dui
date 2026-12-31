@@ -57,18 +57,27 @@ fn settle_retired_display(style: &mut ComputedStyle, tag: &str) {
     );
 }
 
+/// The style of an anonymous box: it takes the inherited properties of the box around it, and
+/// every other one has its initial value (CSS 2 §9.2.1.1). So an open value of another property
+/// is open on the box around it only.
 pub(super) fn inherited_only(style: &ComputedStyle) -> ComputedStyle {
+    let comes_along = |property: sm::StyleProperty| {
+        crate::style::inherited(property) || property == sm::StyleProperty::Display
+    };
     ComputedStyle {
         values: style
             .values
             .iter()
-            .filter(|(property, _)| {
-                crate::style::inherited(**property) || **property == sm::StyleProperty::Display
-            })
+            .filter(|(property, _)| comes_along(**property))
             .map(|(property, value)| (*property, value.clone()))
             .collect(),
         font_size_evidence: style.font_size_evidence,
-        unresolved: style.unresolved.clone(),
+        unresolved: style
+            .unresolved
+            .iter()
+            .filter(|entry| crate::unresolved_entry_property(entry).is_none_or(comes_along))
+            .cloned()
+            .collect(),
         unresolved_values: BTreeMap::new(),
         inherited_display: style.inherited_display.clone(),
         font_state: style.font_state,

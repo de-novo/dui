@@ -401,6 +401,9 @@ pub struct NodeLayoutFacts {
     /// rule out unresolved external boxes that participated in the allocation.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub inline_size_input_proven: bool,
+    /// The box scrolls its contents, and neither side of its border box depends on them.
+    #[serde(skip)]
+    pub scroller_holds_contents: bool,
     /// The leaf used the measured pretty wrapping pass without external exclusions.
     #[serde(skip)]
     pub pretty_wrapped: bool,
