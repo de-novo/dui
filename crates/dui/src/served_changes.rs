@@ -145,7 +145,7 @@ impl<'a> ServedChanges<'a> {
         first: impl FnOnce(&ServedInputs),
     ) -> Option<ServedAnswers> {
         self.sheets.note(sheets);
-        let mut now = self.answers(origin, recorded.keys().cloned().collect())?;
+        let now = self.answers(origin, recorded.keys().cloned().collect())?;
         first(&now);
         let changed: BTreeSet<_> = recorded
             .iter()
@@ -230,7 +230,9 @@ impl<'a> ServedChanges<'a> {
         let wanted = loaded.iter().map(|(input, _)| input.clone()).collect();
         let later = self.answers(origin, wanted)?;
         let texts = self.texts.lock();
-        let text = |answers: &ServedInputs, input| texts.text(answers.get(input)?.as_deref()?);
+        let text = |answers: &ServedInputs, input: &ServedInput| {
+            texts.text(answers.get(input)?.as_deref()?)
+        };
         let is_changed = |(input, before): &Loaded| {
             let (first, later) = (text(first, input)?, text(&later, input)?);
             let comparison = compare(&texts.text(before)?, &first, &later);
