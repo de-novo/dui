@@ -628,7 +628,7 @@ dui layout-boxes expanded.json --component COMPONENT --width PX --height PX \
 
 `--scroll-x`나 `--scroll-y`를 주면 `--out`의 상자는 스크롤한 페이지에 보이는 자리에 놓인다. 변형까지 적용한 값이며 `getBoundingClientRect()`의 결과와 같다. 이 옵션이 없으면 레이아웃 좌표를 유지한다. 고정 상자는 제자리에 있고, sticky 상자는 화면 안에 머물며, 위치는 콘텐츠 끝에서 멈춘다. 이 옵션은 이 비교에만 쓴다. 뷰어는 페이지를 직접 움직인다.
 
-이 상자에 없는 정보는 모델에서 읽는다. 불확실한 위치, 적용 여부를 모르는 글꼴, 자리표시자가 여기에 속한다. 배경은 모델에 확정된 단색이 있을 때만 비교한다. 이미지, 그라데이션, 미해결 값, 컨트롤에 브라우저가 주는 배경은 보고서에 비교할 수 없는 항목과 이유로 남는다. 웹 렌더러의 상자와 다른 점은 다음과 같다.
+이 상자에 없는 정보는 모델에서 읽는다. 불확실한 위치, 적용 여부를 모르는 글꼴, 자리표시자가 여기에 속한다. 배경은 모델에 확정된 단색이 있을 때만 비교한다. 이미지, 그라데이션, 미해결 값, 컨트롤에 브라우저가 주는 배경은 보고서에 비교할 수 없는 항목과 이유로 남는다. 남은 제한은 다음과 같다.
 
 - 인라인 수준 상자 안의 스크롤 컨테이너가 가린 콘텐츠도 페이지 길이에 들어간다.
 - 따로 배치되는 인라인 수준 상자 안의 고정 상자나 sticky 상자는 그 상자와 함께 움직인다.
@@ -652,7 +652,7 @@ cargo run --locked -p dui-check --example capture-chrome-reference -- --capture 
 
 `matched`일 때만 이 필드들의 일치가 확인된다. 행의 변화를 회귀로 판단하기 전에 참조 유효성과 기존 검증 제외 항목을 확인한다. `inconsistent` 또는 `insufficient`이면 원본 행은 탐색에만 쓴다. `conflicts`와 `missing`을 확인하고 조건이 맞는 근거를 다시 수집한다. `provenance`가 없는 이전 보고서도 탐색에만 쓴다.
 
-선택적으로 Chrome 위치 측정 자료를 수집할 때는 웹 렌더러를 빌드하고 `adapters/render-web/dist/style-animations.js`에서 `settleStyleAnimations`를 가져온다. 페이지가 안정된 뒤 측정 직전에 `dump.settle.styleAnimations = await page.evaluate(settleStyleAnimations)`로 기록한다. 렌더러도 같은 함수를 쓴다. 실행 중인 유한 CSS 애니메이션과 전환은 끝내고 무한 CSS 애니메이션은 시간 0에 고정한다. 스크롤 타임라인과 스크립트 애니메이션은 그대로 둔다. 참조 모드에서는 소유 요소에 속성을 추가하지 않는다.
+선택적으로 Chrome 위치 측정 자료를 수집할 때는 페이지가 안정된 뒤 측정 직전에 CSS 애니메이션을 멈춘다. 실행 중인 유한 CSS 애니메이션과 전환은 끝내고 무한 CSS 애니메이션은 시간 0에 고정한다. 스크롤 타임라인과 스크립트 애니메이션은 그대로 둔다. `dump.settle.styleAnimations`에 `mode` `finish-finite-hold-infinite-at-zero`와 `finishedTransitions`, `finishedAnimations`, `heldAtStart`, `failed`, `running`의 수를 기록한다. 참조 모드에서는 소유 요소에 속성을 추가하지 않는다.
 
 두 보고서는 `provenance.chrome.styleAnimations`에 모드와 집계를 담는다. `failed`와 `running`이 모두 0인지 확인한다. 고정된 반복 애니메이션에는 안정된 종료 상태가 없다. 배율이 0이면 보이는 상자가 없을 수 있으므로 오차 개수와 비교 대상 수를 함께 확인한다. 이전 자료에는 이 근거가 없다. 애니메이션 시점 정보는 출처 판정, 제외 규칙이나 채점 방식을 바꾸지 않는다.
 
@@ -916,4 +916,4 @@ dui map "$build"
 dui expand "$run/source-model.json" --component 'index.html#document' --execute --execute-route / --width 390 --height 844 --out expanded.json --execution-report execution.json
 ```
 
-매핑 결과의 `output`을 `$run`으로 사용합니다. 관측한 출처는 `--execute-base-url`로, 확인된 리소스 응답은 `--inputs`로 전달합니다. 응답을 모르는 요청은 대기 상태로 남습니다. 선택한 상태에서 실패가 확인된 경우에만 `failed`를 선언합니다. 보고서의 `missingBrowserApis`와 `measurementReads`를 확인합니다. 기존 문서 편집 명령은 실행할 수 없습니다. 요소의 `scroll`, `scrollTo`, `scrollBy`는 측정한 스크롤 영역과 표시 영역의 크기를 사용합니다. 위치가 바뀌면 해당 요소의 스크롤 이벤트를 대기열에 넣습니다. 부드러운 스크롤, 지원하지 않는 조건, 측정값이 부족한 경우에는 완료를 보류합니다. `scrollIntoView`와 마찬가지로 결과를 확정할 수 없는 요청마다 `unresolvedScrolls`를 증가시킵니다. 실제로 이동하면 `elementScrollMoved`를 설정합니다. 웹 렌더러와 비활성 캔버스 카드는 레이아웃 이후 양축의 스크롤 범위가 일치할 때만 측정한 위치를 복원합니다. 범위가 바뀌거나 지원하지 않는 조건이면 위치는 미검증 상태로 남습니다. 두 경우 모두 화면을 `layout-read-unknown`으로 표시합니다. 화면이 마운트되어도 미검증 상태일 수 있습니다.
+매핑 결과의 `output`을 `$run`으로 사용합니다. 관측한 출처는 `--execute-base-url`로, 확인된 리소스 응답은 `--inputs`로 전달합니다. 응답을 모르는 요청은 대기 상태로 남습니다. 선택한 상태에서 실패가 확인된 경우에만 `failed`를 선언합니다. 보고서의 `missingBrowserApis`와 `measurementReads`를 확인합니다. 기존 문서 편집 명령은 실행할 수 없습니다. 요소의 `scroll`, `scrollTo`, `scrollBy`는 측정한 스크롤 영역과 표시 영역의 크기를 사용합니다. 위치가 바뀌면 해당 요소의 스크롤 이벤트를 대기열에 넣습니다. 부드러운 스크롤, 지원하지 않는 조건, 측정값이 부족한 경우에는 완료를 보류합니다. `scrollIntoView`와 마찬가지로 결과를 확정할 수 없는 요청마다 `unresolvedScrolls`를 증가시킵니다. 실제로 이동하면 `elementScrollMoved`를 설정합니다. 두 경우 모두 화면을 `layout-read-unknown`으로 표시합니다. 화면이 마운트되어도 미검증 상태일 수 있습니다.
