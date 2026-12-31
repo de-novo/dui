@@ -685,7 +685,8 @@ impl Dom {
             let value = self.attribute(id, name).ok().flatten();
             range_input::parse(value.map(str::as_bytes), name == "step")
         });
-        if self.input_type(id) == "number" {
+        let number = self.input_type(id) == "number";
+        if number {
             for (limit, none) in attributes
                 .iter_mut()
                 .zip([f64::NEG_INFINITY, f64::INFINITY])
@@ -698,12 +699,12 @@ impl Dom {
             .find(|(name, _)| *name == operation)
             .expect("range operation")
             .1;
-        range_input::select(
-            code,
-            attributes,
-            range_input::parse(Some(text.as_bytes()), false),
-            count,
-        )
+        let value = range_input::parse(Some(text.as_bytes()), false);
+        if number {
+            range_input::select_input(code, attributes, value, count, true)
+        } else {
+            range_input::select(code, attributes, value, count)
+        }
     }
 
     fn eligible(&self, id: u32) -> bool {
