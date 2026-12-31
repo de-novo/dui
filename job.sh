@@ -14,9 +14,9 @@ get(){ git init -q $W/$1 && cd $W/$1 && git fetch -q --depth=1 $2 $3 && git chec
 pn(){ npx -y pnpm@$1 "${@:2}"; }; export -f pn
 app(){ (set -e; get $1 $2 $3; cd ${6:-.}; bash -ec "$4"; export PATH=$PWD/node_modules/.bin:$PATH; bash -ec "$5"); }
 P10="pn 10.33.2 install --frozen-lockfile"
-export W=$C; (app memos https://github.com/usememos/memos.git 953676f08144512d293696ce1828a09d568a6a61 "pn 11.0.1 install --frozen-lockfile" "vite build" web) >app.log 2>&1;cp -r memos/web/dist .
+export W=$C; (app shadcn-admin https://github.com/satnaing/shadcn-admin.git e16c87f213a5ba5e45964e9b67c792105ec74d26 "$P10" "vite build") >app.log 2>&1;cp -r shadcn-admin/dist .
 cat >cases.json <<'END'
-[["/", ["Open navigation"]], ["/explore", ["Open navigation"]], ["/memos/m1", ["Open navigation"]], ["/attachments", ["Open navigation"]], ["/setting", ["Open navigation"]]]
+[["/", ["Shadcn AdminVite"]], ["/", ["^button.* SN"]], ["/", ["Shadcn AdminVite", "Add team"]], ["/tasks", ["Shadcn AdminVite"]], ["/tasks", ["^button.* SN"]], ["/users", ["Shadcn AdminVite"]], ["/users", ["^button.* SN"]], ["/settings", ["Shadcn AdminVite"]], ["/settings", ["^button.* SN"]], ["/settings", ["Shadcn AdminVite", "Add team"]], ["/chats", ["Shadcn AdminVite"]], ["/chats", ["^button.* SN"]], ["/chats", ["Shadcn AdminVite", "Add team"]], ["/apps", ["Shadcn AdminVite"]], ["/apps", ["^button.* SN"]], ["/apps", ["Shadcn AdminVite", "Add team"]], ["/tasks", ["Select all", "Update status"]], ["/settings", ["^label Email$"]]]
 END
 cat >press.js <<'END'
 // Presses one thing that a person can press on this page, then at most one thing that appeared.
@@ -41,7 +41,7 @@ const act=e=>{if(e.type==='file'){const list=[new File([PNG()],'plant.png',{type
   for(const [key,more] of [['ArrowLeft',{}],['ArrowDown',{shiftKey:true}],['b',{ctrlKey:true}]]){fire(e,KeyboardEvent,'keydown',{key,...more});fire(e,KeyboardEvent,'keyup',{key,...more})}return 'text put in, selected and set bold'}
  press(e);return 'pressed'};
 addEventListener('error',e=>out.errors.push(String(e.message).slice(0,200)));addEventListener('unhandledrejection',e=>out.errors.push('rejected '+String(e.reason&&e.reason.message||e.reason).slice(0,200)));
-const real=CSS.registerProperty.bind(CSS),defs=[];CSS.registerProperty=d=>{const result=real(d);if(d.syntax==='<number>')defs.push(d.name);return result};const axes=()=>{const e=document.createElement('div');document.body.appendChild(e);const values=defs.map(n=>{const read=()=>getComputedStyle(e).getPropertyValue(n);const start=read();e.style.setProperty(n,'.5');return [start,read()]});e.remove();return values};const write=()=>document.documentElement.setAttribute('data-presses',JSON.stringify({...out,rest:REST,workers:WORKERS}));
+const axes=()=>{const x=getComputedStyle(document.body);return [x.overflowX,x.overflowY]};const write=()=>document.documentElement.setAttribute('data-presses',JSON.stringify({...out,rest:REST,workers:WORKERS}));
 const step=(e,name)=>{const before=shot(),mark=use(),s={what:say(e),name};try{s.did=act(e)}catch(x){s.threw=String(x).slice(0,200)}out.steps.push(s);write();
  return new Promise(done=>setTimeout(()=>{s.axes=axes();s.changed=shot()!==before;{const now=use(),by=who();s.called={};for(const k in now)if(now[k]>(mark[k]||0))s.called[k]=[now[k]-(mark[k]||0),by[k]]}s.url=location.pathname+location.search+location.hash;write();done()},1500))};
 const go=async()=>{REST=use();if(CHAIN){await chain();return}const all=usable();all.forEach(e=>seen.add(e));out.listed=all.map(say);write();if(FIRST<0||!all[FIRST])return;await step(all[FIRST],FIRST);
@@ -50,11 +50,8 @@ const chain=async()=>{let old=new Set;for(const want of CHAIN){const all=usable(
 const start=()=>setTimeout(go,@WAIT@);document.readyState==='loading'?addEventListener('DOMContentLoaded',start):start()}
 
 END
-cat >data-memos.js <<'END'
-{const R={"AuthService/RefreshToken": "CgthYWEuYmJiLmNjYxIGCICu17sG", "AuthService/GetCurrentUser": "CiwKCnVzZXJzL21pbmESBG1pbmEaBE1pbmFAAkgBUgYIgL33twZaBgiAvfe3Bg==", "InstanceService/GetInstanceProfile": "CgYwLjMwLjAiADosCgp1c2Vycy9taW5hEgRtaW5hGgRNaW5hQAJIAVIGCIC997cGWgYIgL33twY=", "InstanceService/BatchGetInstanceSettings": "Ch0KGWluc3RhbmNlL3NldHRpbmdzL0dFTkVSQUwSAA==", "InstanceService/GetInstanceSetting": "ChlpbnN0YW5jZS9zZXR0aW5ncy9HRU5FUkFMEgA=", "MemoService/ListMemos": "Cs4CCghtZW1vcy9tMRIKdXNlcnMvbWluYSKNAVdhdGNoIHRoaXM6Cgo8aWZyYW1lIHdpZHRoPSI1NjAiIGhlaWdodD0iMzE1IiBzcmM9Imh0dHBzOi8vd3d3LnlvdXR1YmUuY29tL2VtYmVkL2d4QmtnaGxnbFRnIiB0aXRsZT0iVmlkZW8iIGFsbG93ZnVsbHNjcmVlbj48L2lmcmFtZT4KCkxhdGVyLjADOAFyAHqNAVdhdGNoIHRoaXM6Cgo8aWZyYW1lIHdpZHRoPSI1NjAiIGhlaWdodD0iMzE1IiBzcmM9Imh0dHBzOi8vd3d3LnlvdXR1YmUuY29tL2VtYmVkL2d4QmtnaGxnbFRnIiB0aXRsZT0iVmlkZW8iIGFsbG93ZnVsbHNjcmVlbj48L2lmcmFtZT4KCkxhdGVyLoIBBgjg0tG7BooBBgjg0tG7BgpoCghtZW1vcy9tMhIKdXNlcnMvbWluYSIbQm9vayB0aGUgdHJhaW4gdG8gKipCdXNhbioqMAM4AXIAehtCb29rIHRoZSB0cmFpbiB0byAqKkJ1c2FuKiqCAQYIgKLCuwaKAQYIgKLCuwY=", "UserService/BatchGetUsers": "CiwKCnVzZXJzL21pbmESBG1pbmEaBE1pbmFAAkgBUgYIgL33twZaBgiAvfe3Bg==", "UserService/GetUser": "Cgp1c2Vycy9taW5hEgRtaW5hGgRNaW5hQAJIAVIGCIC997cGWgYIgL33twY="};window.__asked=[];window.fetch=async(i,o)=>{const u=String(i&&i.url||i),k=u.split("memos.api.")[1]||u;__asked.push(k);
-if(k in R)return new Response(Uint8Array.from(atob(R[k]),c=>c.charCodeAt(0)),{status:200,headers:{"content-type":"application/proto"}});
-return new Response(new Uint8Array(0),{status:200,headers:{"content-type":"application/proto"}})};
-document.addEventListener("DOMContentLoaded",()=>setTimeout(()=>document.documentElement.setAttribute("data-asked",__asked.join(" ")),3000))}
+cat >data-shadcn-admin.js <<'END'
+
 END
 cat >counter.py <<'END'
 COUNT=''
@@ -86,7 +83,7 @@ def run(app,folder,file,path,first,second,dom,name,chain=None):
         res['blobImages']=len(re.findall(r'<(?:img|video|source)[^>]*src="blob:',h)); res['frames']=len(re.findall(r'<iframe',h))
     if r.returncode: m=re.search(r"the Rust DOM has no [^\n\"]*|[A-Z]\w*Error: [^\n]*",r.stderr); res['stop']=(m[0] if m else r.stderr[-200:] or 'over the time')[:220]
     return res
-app='memos'
+app='shadcn-admin'
 
 for i,(path,chain) in enumerate(json.load(open('cases.json'))):
  r=run(app,here+'/dist','index.html',path,-1,-1,'rust',str(i),chain)
