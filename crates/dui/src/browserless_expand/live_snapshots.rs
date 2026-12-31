@@ -16,7 +16,10 @@ use crate::{
 };
 use dui_core::source_model::{self as sm, SourceModel};
 use serde_json::{Value, json};
-use std::{collections::BTreeSet, time::Instant};
+use std::{
+    collections::{BTreeMap, BTreeSet},
+    time::Instant,
+};
 
 // Report only bounded counts and CSS property names. The
 // underlying trace can contain selectors, node identities and source data.
@@ -219,6 +222,16 @@ pub(super) struct AnsweredPages {
     pub(super) containers: SeenContainers,
     /// How often they did each step, until somebody takes it.
     pub(super) times: StepTimes,
+}
+
+impl AnsweredPages {
+    /// For pages whose query containers are likely to have these sizes, by place. Their own
+    /// layouts search for none that depends on a scrollbar.
+    pub(super) fn with_containers(sizes: &BTreeMap<String, f64>) -> Self {
+        let mut pages = Self::default();
+        pages.containers.note(sizes);
+        pages
+    }
 }
 
 /// What the layout of a page needs beside the page.
