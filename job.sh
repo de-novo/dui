@@ -1,30 +1,14 @@
-export W=$HOME/work R=$PWD A=2828051d30ff258a1917a4ef87605af05df85609 B=04e8b3f7727c51921d65f952116eab50e7069fc5 app=shadcn-vue-admin repo=https://github.com/Whbbit1999/shadcn-vue-admin.git pin=8979c8e0b454b72071dde2d5d304e917ac142234
+export W=$HOME/work R=$PWD A=2828051d30ff258a1917a4ef87605af05df85609 B=04e8b3f7727c51921d65f952116eab50e7069fc5 app=next-shadcn-admin repo=https://github.com/arhamkhnz/next-shadcn-admin-dashboard.git pin=9a84df667f3b8f9e9bc5d150555f2fc83d8a5637
 cat >"$OUT/routes" <<'END'
+/_global-error
+/_not-found
+/auth/v1/login
+/auth/v1/register
+/auth/v2/login
+/auth/v2/register
+/chat
 /
-/dashboard
-/tasks
-/users
-/auth/sign-in
-/apps
-/settings/profile
-/billing
-/ai-talk
-/auth
-/auth/forgot-password
-/auth/otp
-/auth/sign-in-2
-/auth/sign-up
-/errors
-/errors/404
-/help-center
-/marketing
-/marketing/hello
-/settings
-/settings/account
-/settings/appearance
-/settings/display
-/settings/notifications
-/prop-components
+/unauthorized
 END
 set -eu
 export NEXT_TELEMETRY_DISABLED=1 CARGO_PROFILE_DEV_DEBUG=0 CARGO_INCREMENTAL=0 npm_config_fund=false npm_config_audit=false
@@ -52,7 +36,7 @@ next-shadcn-admin|shadcn-store)
 next build
 mkdir -p dist/_next
 cp -a .next/static dist/_next/
-cp -a public/. dist/
+if test -d public;then cp -a public/. dist/;fi
 (cd .next/server/app;find . -name '*.html' -print0 | tar --null -T - -cf -) | tar xf - -C dist;;
 *) vite build;;
 esac
