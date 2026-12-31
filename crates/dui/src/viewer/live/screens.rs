@@ -17,6 +17,7 @@ use self::{
 use super::{
     Condition, Outcome,
     kept::{Job, Restylable},
+    undrawn::undrawn_in,
 };
 use crate::{
     restyle::{Restyle, SheetSwaps},
@@ -31,6 +32,8 @@ pub(super) struct Picture {
     pub(super) number: u64,
     pub(super) model: Arc<[u8]>,
     pub(super) times: Value,
+    /// The elements whose content is missing in it.
+    undrawn: Option<String>,
 }
 
 /// What to say about a saved file that the page of a screen did not hear of.
@@ -225,6 +228,7 @@ impl Screen {
             picture => {
                 *picture = Some(Picture {
                     number: revision,
+                    undrawn: undrawn_in(&model),
                     model,
                     times,
                 });
@@ -309,7 +313,13 @@ impl Screens {
                     (Condition::Current, Some(Note::Silent(note))) => {
                         ("silent", Some(note.as_str()))
                     }
-                    (Condition::Current, None) => ("current", None),
+                    (Condition::Current, None) => {
+                        let picture = screen.picture.as_ref();
+                        match picture.and_then(|picture| picture.undrawn.as_deref()) {
+                            Some(undrawn) => ("incomplete", Some(undrawn)),
+                            None => ("current", None),
+                        }
+                    }
                 };
                 json!({
                     "screen": name,
@@ -471,6 +481,8 @@ impl Screens {
         {
             screen.early = Some(Picture {
                 number: revision,
+                // It never counts as complete.
+                undrawn: None,
                 model,
                 times,
             });

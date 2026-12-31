@@ -365,6 +365,8 @@ impl<'a> Follower<'a> {
             PageStep::Opened(facts, revision) => {
                 self.found.was_open = true;
                 self.has_opened = true;
+                // All that it heard before is in what it came to. A later word is heard after this.
+                self.hears = false;
                 // A later change that computes for long can be repaired again.
                 self.start = None;
                 if self.is_behind {

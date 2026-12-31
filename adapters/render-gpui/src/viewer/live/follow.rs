@@ -538,7 +538,8 @@ fn agrees(query: &LiveQuery, answer: &Value) -> bool {
                 let picture = &screen["picture"];
                 picture.is_null()
                     || (screen["screen"] == query.screen
-                        && screen["condition"] == "current"
+                        && (screen["condition"] == "current"
+                            || screen["condition"] == "incomplete")
                         && picture["modelRevision"].is_u64()
                         && picture["number"].is_u64()
                         && picture["state"].as_str() == query.state.as_deref())
