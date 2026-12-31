@@ -1,7 +1,7 @@
 # Real apps with the program before and after a change: every screen live with the program before and after, its model and its pictures
 # at 1440x920 and 390x844. The program before runs twice, to see what differs between two equal runs.
 R=$PWD; W=$HOME/w; mkdir -p $W $OUT/logs; export npm_config_fund=false npm_config_audit=false NEXT_TELEMETRY_DISABLED=1 ASTRO_TELEMETRY_DISABLED=1 NG_CLI_ANALYTICS=false BROWSER=none HUSKY=0
-APPS="astrowind astro-paper frigate"
+APPS="shadcn-store"
 sudo apt-get install -y -q --no-install-recommends mesa-vulkan-drivers libegl1 libgl1-mesa-dri fonts-liberation psmisc > $OUT/logs/apt.log 2>&1
 b(){ cargo build --release --locked -p dui --bin dui && cargo build --release --locked --manifest-path adapters/render-gpui/tools/draw-models/Cargo.toml --target-dir adapters/render-gpui/target --bin draw-models && cp target/release/dui $W/dui-$1 && cp adapters/render-gpui/target/release/draw-models $W/draw-$1; }
 set +e; checks=0; cd "$R"
@@ -188,5 +188,5 @@ export W R OUT VS MORE
 # Two apps beside each other: two of the heavy ones never wait for one lane.
 set -- $APPS; i=0; : > $W/queue; for a in $APPS; do echo "$a $((5480+i))" >> $W/queue; i=$((i+1)); done
 lane(){ while :; do l=$(flock $W/lock bash -c "head -n 1 $W/queue; sed -i 1d $W/queue"); [ -n "$l" ] || break; bash $W/app.sh $l 2>&1; done; }
-lane & L1=$!; lane & L2=$!; wait $L1 $L2; kill $watch; df -h / | tail -n 1; [ $checks = 0 ] || echo "a check failed"; [ ! -e $W/bad ] || { echo "an app was not compared"; exit 1; }
+lane & L1=$!; wait $L1; kill $watch; df -h / | tail -n 1; [ $checks = 0 ] || echo "a check failed"; [ ! -e $W/bad ] || { echo "an app was not compared"; exit 1; }
 exit $checks
