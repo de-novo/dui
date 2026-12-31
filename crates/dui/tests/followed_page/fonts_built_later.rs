@@ -184,25 +184,38 @@ fn a_font_that_never_comes_opens_no_further_page() {
     assert!(runs <= 1, "the page ran {runs} times more");
 }
 
+/// Each run of the page finds another font than the layout before it, so a measurement never agrees
+/// and takes all the runs that it may. A second one would take as many again.
 #[test]
 fn a_font_that_goes_on_changing_opens_no_page_for_ever() {
+    // `MAX_ROUNDS` in `prepare/bridge_report.rs`.
+    const ROUNDS: usize = 4;
+    // `LayoutBridge::begin_again` gives the page as many once more, as if nothing were known of it.
+    const MEASUREMENT: usize = 2 * ROUNDS;
     let server = Server::default();
     let (viewer, _) = held_before_it_listens(&server, SCRIPT);
     let wide = wide_font();
-    let before = server.worker_requests(GATE);
-    server.set_gate(None);
-    for content in [REGULAR, wide.as_slice()].iter().cycle().take(200) {
-        viewer.save_bytes(FONT_FILE, content);
-        thread::sleep(Duration::from_millis(50));
-    }
+    let mut fonts = [REGULAR, wide.as_slice()].into_iter().cycle();
+    let held = server.arrived();
+    let mut passed = held - 1;
     // A while after the last save, dui looks once whether the server has anything new for it.
-    let silent = viewer.until("the save without a word is told", |card| {
+    viewer.until("the save without a word is told", |card| {
+        if server.arrived() > passed {
+            viewer.save_bytes(FONT_FILE, fonts.next().expect("a font"));
+            server.let_one_through();
+            passed += 1;
+        }
         card.condition == "silent"
     });
+    server.set_gate(None);
     assert_at_rest(&server);
-    let runs = server.worker_requests(GATE) - before;
-    assert_eq!(viewer.card(), silent);
-    assert_eq!(runs, 3, "the page is measured again once");
+    let runs = server.worker_requests(GATE) - held;
+    println!("the page ran {runs} times more");
+    // Two openings to stay open: the held one, which the new font ended, and the one after the
+    // only measurement.
+    assert_eq!(runs, MEASUREMENT + 1);
+    let last = server.openings() - 1;
+    assert_eq!(server.pages(), [last], "one page stays open");
 }
 
 fn drawing(width: u32) -> String {
