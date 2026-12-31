@@ -292,6 +292,11 @@ impl Turns {
         self.is_confirming = self.asked().is_none() && self.echoed.is_some_and(are_answers);
     }
 
+    /// Whether this look is only the later one after what dui did itself.
+    pub(super) fn is_confirming(&self) -> bool {
+        self.is_confirming
+    }
+
     /// Another screen loads, which can make the server speak as well.
     pub(super) fn begin_load(&mut self) {
         self.is_confirming = false;

@@ -614,17 +614,24 @@ impl Screens {
         }
     }
 
-    /// What each address answered when a screen loaded it.
-    pub(super) fn recorded(&self) -> Recorded {
-        let screens = self.known.values();
-        let inputs =
-            screens.flat_map(|screen| screen.inputs.iter().chain(screen.failed.iter().flatten()));
+    /// What each address answered when a screen loaded it. The document of the `stopped` screen is
+    /// only there when another one loaded it too.
+    pub(super) fn recorded(&self, stopped: Option<&str>) -> Recorded {
         let mut recorded = Recorded::new();
-        for (input, answer) in inputs {
-            let answers = recorded.entry(input.clone()).or_default();
-            answers.insert(answer.clone());
+        for (name, screen) in &self.known {
+            let inputs = screen.inputs.iter().chain(screen.failed.iter().flatten());
+            let is_stopped = stopped == Some(name.as_str());
+            for (input, answer) in inputs.filter(|(input, _)| !is_stopped || !input.is_document()) {
+                let answers = recorded.entry(input.clone()).or_default();
+                answers.insert(answer.clone());
+            }
         }
         recorded
+    }
+
+    pub(super) fn has_failed(&self, name: &str) -> bool {
+        let screen = self.known.get(name);
+        screen.is_some_and(|screen| matches!(screen.condition, Condition::Failed(_)))
     }
 
     /// Nobody knows any more whether the pictures are what the source says.

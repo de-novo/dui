@@ -1,6 +1,6 @@
 //! Loads the screens that are not shown: first all of them, later those that a change reaches.
 
-use super::{Cancel, Inner, LiveState, Outcome, ended, kept::Job, page};
+use super::{Cancel, Inner, LiveState, Openness, Outcome, ended, kept::Job, page};
 use crate::{
     served_changes::{ServedAnswers, ServedChanges},
     served_inputs::{ServedInputs, confirmed},
@@ -127,6 +127,14 @@ fn pause_after(last: Duration, found_news: bool) -> Duration {
     }
 }
 
+/// The shown screen when its page failed and is not open. What waits to open that page again asks for
+/// what it needs, and the end of the page is no news about its document. So the later look that it
+/// makes dui take leaves that out. A look for a word of the server or a save asks for it.
+fn stopped(state: &LiveState) -> Option<&str> {
+    let is_stopped = state.page != Openness::Listening && state.screens.has_failed(&state.shown);
+    (is_stopped && state.turns.is_confirming()).then_some(&state.shown)
+}
+
 /// Finds out which screens the server answers differently for by now. False when it answers all as
 /// it did at the last look.
 fn look_at_all(
@@ -136,7 +144,7 @@ fn look_at_all(
     words: u64,
 ) -> bool {
     let Some((shown, recorded, sheets, before)) = inner.lock().map(|state| {
-        let recorded = state.screens.recorded();
+        let recorded = state.screens.recorded(stopped(&state));
         let before = state.answers.clone();
         (state.shown.clone(), recorded, state.sheets.clone(), before)
     }) else {
@@ -452,7 +460,7 @@ mod tests {
                 let started = Instant::now();
                 speaks(state);
                 let mut answers = ServedAnswers::of(answers);
-                for (input, digests) in state.screens.recorded() {
+                for (input, digests) in state.screens.recorded(None) {
                     if is_document(&input) {
                         let digests = digests.into_iter().flatten();
                         let varied = digests.map(|it| ((input.clone(), it), Variation::Unknown));
@@ -682,6 +690,49 @@ mod tests {
         // One that loaded something newer than the others tells that they are old.
         state.page_settled(true);
         assert!(state.turns.asked().is_some());
+    }
+
+    #[test]
+    fn the_later_look_leaves_out_the_document_of_a_page_that_stopped() {
+        let asks_for_it = |page: Openness, condition: Condition, is_news: bool| {
+            let mut state = at_rest();
+            state.turns.see_saves();
+            // The document of the screen `unsure`, and one that no other screen loaded.
+            let shared = unsure(1);
+            let own = json!({"url": "/shown", "destination": "document", "sha256": "1"});
+            let own = ServedFacts::of(&json!({"served": {"inputs": [own]}})).inputs;
+            let outcome = Outcome {
+                picture: Err(BROKEN.to_owned()),
+                inputs: shared
+                    .iter()
+                    .chain(&own)
+                    .map(|(it, answer)| (it.clone(), answer.clone()))
+                    .collect(),
+                refused: Vec::new(),
+                failed: Vec::new(),
+                document: None,
+                began: Instant::now(),
+                kept: None,
+            };
+            state.screens.finish("shown", outcome, 1);
+            state.page = page;
+            state.screens.set_condition("shown", condition, 1);
+            if is_news {
+                state.turns.ask();
+            }
+            state.page_settled(false);
+            let later = Instant::now() + Duration::from_secs(5);
+            assert!(due(&state, later).is_some(), "the others are looked at");
+            state.turns.begin_look();
+            let recorded = state.screens.recorded(stopped(&state));
+            assert!(shared.keys().all(|it| recorded.contains_key(it)));
+            own.keys().all(|it| recorded.contains_key(it))
+        };
+        let failed = || Condition::Failed("over the limit".to_owned());
+        assert!(!asks_for_it(Openness::Open, failed(), false));
+        assert!(asks_for_it(Openness::Open, failed(), true), "after news");
+        assert!(asks_for_it(Openness::Listening, failed(), false));
+        assert!(asks_for_it(Openness::Open, Condition::Current, false));
     }
 
     /// The look that confirms the answers to dui is the last one, unless something comes during it or
