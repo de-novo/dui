@@ -88,8 +88,7 @@ impl SameEnd {
         let heard = Heard::by_now(inner);
         let pending = inner
             .lock()
-            .and_then(|state| state.turns.asked())
-            .map(Arc::new);
+            .and_then(|state| Some((state.turns.asked()?, state.save_count)));
         say(inner, screen, Condition::Loading, cancel);
         let mut loaded = self.loaded.clone();
         loaded.append(&mut before.loaded);
@@ -101,6 +100,13 @@ impl SameEnd {
         let Some(now) = now else {
             return false;
         };
+        let pending = pending.map(|(words, saves)| {
+            Arc::new(super::rest::Checked {
+                words,
+                saves,
+                inputs: now.clone(),
+            })
+        });
         if !super::rest::before_stop(inner, cancel, pending.as_ref()) {
             return false;
         }

@@ -158,13 +158,17 @@ impl Server {
 
 #[test]
 fn a_cancelled_stop_cannot_claim_the_next_pages_check() {
-    use super::super::super::rest::before_stop;
+    use super::super::super::rest::{Checked, before_stop};
 
     let inner = Server::start().viewed();
     let pending = {
         let mut state = inner.lock().expect("viewer");
         state.turns.ask();
-        Arc::new(state.turns.asked().expect("pending check"))
+        Arc::new(Checked {
+            words: state.turns.asked().expect("pending check"),
+            saves: state.save_count,
+            inputs: ServedInputs::new(),
+        })
     };
     let cancelled = AtomicBool::new(true);
     assert!(!before_stop(&inner, &cancelled, Some(&pending)));
@@ -176,7 +180,7 @@ fn a_cancelled_stop_cannot_claim_the_next_pages_check() {
     let state = inner.lock().expect("viewer");
     assert_eq!(
         state.turns.asked(),
-        Some(*pending),
+        Some(pending.words),
         "other screens still need the check"
     );
 }
