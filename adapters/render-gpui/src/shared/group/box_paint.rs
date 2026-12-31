@@ -11,6 +11,7 @@ use super::{
 use crate::{
     effects,
     glyph_tone::Tone,
+    paint_order::Styles as _,
     raster,
     raster::{Pixel, Raster},
     shared::{
