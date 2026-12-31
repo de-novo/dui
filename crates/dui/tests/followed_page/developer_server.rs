@@ -632,19 +632,34 @@ impl Viewer {
 
     /// The text that the viewer answers at `path`.
     fn file_at(&self, path: &str) -> String {
+        String::from_utf8(self.bytes_at(path)).expect("a text")
+    }
+
+    fn bytes_at(&self, path: &str) -> Vec<u8> {
         let mut stream = TcpStream::connect(&self.address).expect("viewer");
         let host = &self.address;
         let request = format!("GET {path} HTTP/1.1\r\nHost: {host}\r\nConnection: close\r\n\r\n");
         stream.write_all(request.as_bytes()).expect("request");
-        let mut answer = String::new();
-        stream.read_to_string(&mut answer).expect("answer");
-        let (_, body) = answer.split_once("\r\n\r\n").expect("body");
-        body.to_owned()
+        let mut answer = Vec::new();
+        stream.read_to_end(&mut answer).expect("answer");
+        let head = answer.windows(4).position(|end| end == b"\r\n\r\n");
+        answer.split_off(head.expect("body") + 4)
     }
 
     /// A file that the viewer keeps for the pictures of the run.
     pub fn asset(&self, name: &str) -> String {
-        self.file_at(&format!("/archive/{}/{name}", self.run))
+        String::from_utf8(self.asset_bytes(name)).expect("a text")
+    }
+
+    pub fn asset_bytes(&self, name: &str) -> Vec<u8> {
+        self.bytes_at(&format!("/archive/{}/{name}", self.run))
+    }
+
+    /// The names of the files in the folder of the saved run.
+    pub fn saved_run(&self) -> BTreeSet<String> {
+        let files = fs::read_dir(&self.folder).expect("the run");
+        let names = files.map(|file| file.expect("a file").file_name());
+        names.filter_map(|name| name.into_string().ok()).collect()
     }
 
     /// Where dui puts its temporary files.
@@ -683,8 +698,13 @@ impl Viewer {
 
     /// Saves a file of the project, which the server does not hear of.
     pub fn save_file(&self, name: &str, text: &str) {
+        self.save_bytes(name, text.as_bytes());
+    }
+
+    pub fn save_bytes(&self, name: &str, content: &[u8]) {
         let file = self.directory.path().join("project").join(name);
-        fs::write(file, text).expect("source");
+        fs::create_dir_all(file.parent().expect("folder")).expect("project");
+        fs::write(file, content).expect("source");
     }
 
     /// A file of the project.
