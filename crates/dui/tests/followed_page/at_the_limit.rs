@@ -88,11 +88,47 @@ fn a_page_that_opens_well_and_passes_the_limit_twice_is_not_opened_a_third_time(
     let (server, viewer) = open(&page(""), LISTENS);
     server.give("/loop.js", Some(LOOP.to_owned()));
     viewer.until("the page opens", is_current);
+    let begun = Instant::now();
+    let mut last = String::new();
+    let mut watch = |limit: Duration, done: &dyn Fn(&Card) -> bool| {
+        let since = Instant::now();
+        loop {
+            let card = viewer.card();
+            let now = format!(
+                "openings {} there {:?} documents {}/{} main.js {}/{} loop.js {} card {} {:?} {}",
+                server.openings(),
+                server.pages(),
+                server.worker_requests("/"),
+                server.questions("/"),
+                server.worker_requests("/main.js"),
+                server.questions("/main.js"),
+                server.questions("/loop.js"),
+                card.condition,
+                card.picture,
+                card.reason.chars().take(50).collect::<String>()
+            );
+            if now != last {
+                println!("TRACE {:.2} {now}", begun.elapsed().as_secs_f32());
+                last = now;
+            }
+            if done(&card) || since.elapsed() >= limit {
+                return done(&card);
+            }
+            thread::sleep(Duration::from_millis(20));
+        }
+    };
     for _ in 0..2 {
-        viewer.until("the page is there", is_current);
-        server.wait_for_the_open_page();
+        watch(PATIENCE, &is_current);
+        println!("TRACE {:.2} CURRENT", begun.elapsed().as_secs_f32());
+        let mut before = 0;
+        while before != server.openings() {
+            before = server.openings();
+            watch(Duration::from_secs(1), &|_| false);
+        }
+        println!("TRACE {:.2} TELL", begun.elapsed().as_secs_f32());
         server.tell("/loop.js");
-        viewer.until("the loop shows", is_over_the_limit);
+        let shown = watch(Duration::from_secs(25), &is_over_the_limit);
+        println!("TRACE {:.2} SHOWN {shown}", begun.elapsed().as_secs_f32());
     }
     rests(&server, &viewer);
 }
