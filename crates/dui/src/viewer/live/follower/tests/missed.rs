@@ -133,6 +133,7 @@ impl Server {
                 revision: AtomicU64::new(0),
                 sizes: AtomicUsize::new(0),
                 stylesheets: Arc::default(),
+                fonts: Arc::default(),
                 asking: Default::default(),
             }),
             frame: Frame {

@@ -1,7 +1,7 @@
 //! Owns the public request and result types of an executed expansion.
 
 use super::build_evidence;
-use crate::served_inputs::ServedFacts;
+use crate::{served_fonts::ServedFonts, served_inputs::ServedFacts};
 use dui_core::source_model::SourceModel;
 use dui_render_browserless::budget::ProcessBudget;
 use serde_json::Value;
@@ -67,6 +67,8 @@ pub struct ExecuteOptions {
     pub served: bool,
     /// The address of that server, which can be named `localhost`.
     pub served_address: Option<IpAddr>,
+    /// The fonts that this server gave already.
+    pub(crate) served_fonts: Arc<ServedFonts>,
     pub time_zone: dui_ports::TimeZone,
     pub module: Option<String>,
     pub virtual_clock: bool,

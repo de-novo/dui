@@ -6,9 +6,13 @@ use super::tree::{Element, Node};
 use super::value::StyleValue;
 use std::collections::BTreeMap;
 
+/// The diagnostic of a font that the shown text needs and that could not be read.
+pub const FONT_MISSING: &str = "page-font-missing";
+
 impl SourceModel {
     /// One line for each kind of element whose shadow tree is not drawn. Nothing stands where its
-    /// content belongs, neither what is in the tree nor the children of the element.
+    /// content belongs, neither what is in the tree nor the children of the element. And one line for
+    /// each font of the page that its text is drawn without.
     pub fn undrawn_content(&self) -> Vec<String> {
         let mut hosts = BTreeMap::new();
         self.count_undrawn(&mut hosts);
@@ -16,7 +20,10 @@ impl SourceModel {
             1 => format!("<{tag}>: its content is missing"),
             count => format!("{count} <{tag}>: their content is missing"),
         };
-        hosts.into_iter().map(line).collect()
+        let fonts = self.diagnostics.iter();
+        let fonts = fonts.filter(|said| said.code == FONT_MISSING);
+        let fonts = fonts.map(|said| said.message.clone());
+        hosts.into_iter().map(line).chain(fonts).collect()
     }
 
     fn count_undrawn<'a>(&'a self, hosts: &mut BTreeMap<&'a str, usize>) {

@@ -80,6 +80,7 @@ mod shadow_conversion;
 mod shadow_evidence;
 mod sheet_media;
 mod shipped_identity;
+mod shown_fonts;
 mod shown_state;
 mod static_document;
 mod static_evidence;

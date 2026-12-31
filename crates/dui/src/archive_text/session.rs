@@ -4,6 +4,7 @@ use super::font_data::{FontData, Plans};
 use crate::expand_font_assets::{
     font_blob_matches, project_folder, read_font_asset, read_project_font, recorded_font,
 };
+use crate::served_fonts::FontServer;
 use dui_built_css::{woff, woff2::Tables};
 use dui_core::source_model as sm;
 use std::{
@@ -23,6 +24,8 @@ pub(crate) struct FontSession<'a> {
     /// Where a font is that the project got after the run was made. Looked for once it is needed.
     project: OnceLock<Option<PathBuf>>,
     is_executing: bool,
+    /// The running server that the page comes from.
+    server: Option<FontServer>,
     runtime_fonts: BTreeMap<String, Vec<u8>>,
     pub(super) advances: BTreeMap<(String, u16, String, String), f64>,
     decoded: BTreeMap<String, Arc<FontData>>,
@@ -35,6 +38,7 @@ impl<'a> FontSession<'a> {
             execution_cache: None,
             project: OnceLock::new(),
             is_executing: false,
+            server: None,
             runtime_fonts: BTreeMap::new(),
             decoded: BTreeMap::new(),
             advances: BTreeMap::new(),
@@ -46,6 +50,11 @@ impl<'a> FontSession<'a> {
             is_executing: true,
             ..Self::new(path)
         }
+    }
+
+    /// Asks `server` for a font that a text needs and that no file of the project is.
+    pub(crate) fn asking(self, server: Option<FontServer>) -> Self {
+        Self { server, ..self }
     }
 
     /// Replace the exact runtime font byte evidence available to this measurement pass.
@@ -61,15 +70,53 @@ impl<'a> FontSession<'a> {
         face: &sm::FontFace,
         records: &[&sm::RemoteResource],
     ) -> Option<(Loaded, bool)> {
-        let source = ArchivedSource::of(face, records)?;
-        let bytes = self.verified_bytes(&source)?;
-        let (data, hit) = self.decode(source.sha256, bytes)?;
+        let (digest, bytes) = self.file_of(face, records)?;
+        let (data, hit) = self.decode(&digest, bytes)?;
         let loaded = Loaded {
             data,
             plans: Plans::default(),
-            digest: source.sha256.to_owned(),
+            digest,
         };
         Some((loaded, hit))
+    }
+
+    /// The same without a place among the few faces that are kept for measuring.
+    pub(super) fn read(
+        &mut self,
+        face: &sm::FontFace,
+        records: &[&sm::RemoteResource],
+    ) -> Option<FontData> {
+        let (_, bytes) = self.file_of(face, records)?;
+        decoded(bytes)
+    }
+
+    /// The digest and the bytes of the file that `face` is loaded from.
+    fn file_of(
+        &self,
+        face: &sm::FontFace,
+        records: &[&sm::RemoteResource],
+    ) -> Option<(String, Vec<u8>)> {
+        let mut tried = face.sources.iter().filter(|source| is_tried(source));
+        // The page of a running server is drawn by a viewer that goes on to the next entry.
+        let mut entries = match self.server {
+            Some(_) => tried.collect::<Vec<_>>(),
+            None => tried.next().into_iter().collect(),
+        }
+        .into_iter();
+        entries.find_map(|source| self.file_at(source, records))
+    }
+
+    fn file_at(
+        &self,
+        source: &sm::FontSource,
+        records: &[&sm::RemoteResource],
+    ) -> Option<(String, Vec<u8>)> {
+        let served = self.server.as_ref().and_then(|server| server.font(source));
+        let served = served.and_then(Result::ok);
+        let served = served.map(|font| font.source(None, Vec::new()));
+        let source = ArchivedSource::of(served.as_ref().unwrap_or(source), records)?;
+        let bytes = self.verified_bytes(&source)?;
+        Some((source.sha256.to_owned(), bytes))
     }
 
     fn verified_bytes(&self, source: &ArchivedSource<'_>) -> Option<Vec<u8>> {
@@ -93,7 +140,8 @@ impl<'a> FontSession<'a> {
             (Some(data), _, _) => data.clone(),
             (None, true, Some(root)) => recorded_font(root, asset, bytes)?,
             _ => read_font_asset(self.path, asset)
-                .or_else(|| read_project_font(self.project()?, path?, asset, bytes))?,
+                .or_else(|| read_project_font(self.project()?, path?, asset, bytes))
+                .or_else(|| recorded_font(self.execution_cache.as_deref()?, asset, bytes))?,
         };
         (data.len() as u64 == bytes).then_some(data)
     }
@@ -109,13 +157,7 @@ impl<'a> FontSession<'a> {
         if let Some(font) = self.decoded.get(sha256) {
             return Some((Arc::clone(font), true));
         }
-        let font = if data.starts_with(b"wOF2") {
-            FontData(Tables::parse(&data)?.into_shaping_data())
-        } else if data.starts_with(b"wOFF") {
-            FontData(woff::decode(&data)?)
-        } else {
-            FontData(data)
-        };
+        let font = decoded(data)?;
         let fits = |cache: &BTreeMap<String, Arc<FontData>>| {
             cache.len() < MAX_FACES
                 && cache.values().map(|item| item.size()).sum::<usize>() + font.size()
@@ -133,6 +175,16 @@ impl<'a> FontSession<'a> {
     }
 }
 
+fn decoded(data: Vec<u8>) -> Option<FontData> {
+    Some(FontData(if data.starts_with(b"wOF2") {
+        Tables::parse(&data)?.into_shaping_data()
+    } else if data.starts_with(b"wOFF") {
+        woff::decode(&data)?
+    } else {
+        data
+    }))
+}
+
 /// Whether a browser tries this entry of `src`. It loads the first one of those
 /// (CSS Fonts 4 §4.3), so a later entry never stands in for one the archive lacks.
 fn is_tried(source: &sm::FontSource) -> bool {
@@ -146,7 +198,7 @@ fn is_tried(source: &sm::FontSource) -> bool {
         && tech.iter().all(|tech| sm::font_tech_supported(tech))
 }
 
-/// The archived file a face is loaded from, consistent with its recorded response.
+/// The archived file of an entry, consistent with its recorded response.
 struct ArchivedSource<'a> {
     asset: &'a str,
     bytes: u64,
@@ -157,8 +209,8 @@ struct ArchivedSource<'a> {
 }
 
 impl<'a> ArchivedSource<'a> {
-    fn of(face: &'a sm::FontFace, records: &[&sm::RemoteResource]) -> Option<Self> {
-        let source = match face.sources.iter().find(|source| is_tried(source))? {
+    fn of(source: &'a sm::FontSource, records: &[&sm::RemoteResource]) -> Option<Self> {
+        let source = match source {
             sm::FontSource::Asset {
                 path,
                 asset,

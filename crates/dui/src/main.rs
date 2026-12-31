@@ -50,6 +50,7 @@ mod screen_map;
 mod script_effects;
 mod served_changes;
 mod served_documents;
+mod served_fonts;
 mod served_inputs;
 mod served_page;
 mod served_texts;

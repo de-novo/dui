@@ -120,13 +120,14 @@ pub(crate) fn read_project_font(
     verified_bytes(&file, digest, extension).filter(|data| data.len() as u64 == size)
 }
 
-/// Copies the fonts of the project that `model` names to `destination`, where the viewers get
-/// them. A file is named by its content, so one that is there or in the run is not read again.
+/// Copies the fonts of the project that `model` names, and those that only its running server has,
+/// to `destination`, where the viewers get them. A file is named by its content, so one that is there or in the run is not read again.
 pub(crate) fn copy_project_fonts(model: &Value, model_path: &Path, destination: &Path) {
     let Some(archive) = parent_directory(model_path) else {
         return;
     };
     let project = LazyCell::new(|| project_folder(model_path));
+    let cache = dui_built_css::remote::cache_root();
     let faces = model.pointer("/documentStyle/fontFaces");
     let faces = faces.and_then(Value::as_array).into_iter().flatten();
     let sources = faces.flat_map(|face| face["sources"].as_array().into_iter().flatten());
@@ -151,7 +152,10 @@ pub(crate) fn copy_project_fonts(model: &Value, model_path: &Path, destination: 
             continue;
         }
         let project = project.as_deref();
-        if let Some(bytes) = project.and_then(|root| read_project_font(root, path, asset, size)) {
+        let bytes = project
+            .and_then(|root| read_project_font(root, path, asset, size))
+            .or_else(|| recorded_font(cache.as_deref()?, asset, size));
+        if let Some(bytes) = bytes {
             write_asset(destination, asset, &bytes);
         }
     }

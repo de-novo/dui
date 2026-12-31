@@ -15,6 +15,8 @@ use std::{
     time::{Duration, Instant},
 };
 
+/// The reason of an answer that has more bytes than its [`Limits`] allow.
+pub const OVER_LIMIT: &str = "local server response exceeds byte limit";
 const ANSWER_TIMEOUT: Duration = Duration::from_secs(30);
 /// How often an idle document read notices the viewer has moved on.
 const CANCELLATION_CHECK: Duration = Duration::from_millis(100);
@@ -241,7 +243,7 @@ fn request_once(
             break;
         }
         if limits.is_some_and(|l| raw.len().saturating_add(length) > l.max_bytes) {
-            return Err(invalid("local server response exceeds byte limit"));
+            return Err(invalid(OVER_LIMIT));
         }
         raw.extend_from_slice(&buffer[..length]);
         if head.is_none() {

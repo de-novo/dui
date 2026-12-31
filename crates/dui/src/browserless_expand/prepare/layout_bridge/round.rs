@@ -119,6 +119,7 @@ impl LayoutBridge<'_> {
             model: &run.model,
             model_path: self.model_path,
             options: &self.options,
+            server: self.context.font_server(),
         };
         let same_page = self.last.take().and_then(|last| {
             last.of_same_page(&run.model, &self.loaded_fonts, has_pending_observer(&reads))
@@ -311,6 +312,7 @@ impl LayoutBridge<'_> {
             model: &run.model,
             model_path: self.model_path,
             options: &self.options,
+            server: self.context.font_server(),
         };
         expansion.publish(&input, late)
     }

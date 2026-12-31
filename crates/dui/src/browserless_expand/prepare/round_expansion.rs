@@ -6,7 +6,7 @@ use super::super::{
     },
     step_times::Step,
 };
-use crate::{archive_text::FontSession, failure};
+use crate::{archive_text::FontSession, failure, served_fonts::FontServer};
 use dui_core::source_model::{Component, SourceModel};
 use dui_expand::{ExpandError, ExpandOptions, ExpandedModel};
 use serde_json::Value;
@@ -17,6 +17,8 @@ pub(super) struct RoundInput<'a> {
     pub(super) model: &'a SourceModel,
     pub(super) model_path: &'a Path,
     pub(super) options: &'a ExpandOptions,
+    /// The running server that the page comes from.
+    pub(super) server: Option<FontServer>,
 }
 
 /// Whether an observer of the page still waits for its first entry.
@@ -102,7 +104,7 @@ impl RoundExpansion {
             return Ok(expanded);
         }
         drop(expanded);
-        let mut fonts = FontSession::executing(input.model_path);
+        let mut fonts = FontSession::executing(input.model_path).asking(input.server.clone());
         expand_container_query_fixed_point_with(
             &mut fonts,
             input.model,

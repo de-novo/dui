@@ -169,7 +169,7 @@ impl<'a> LayoutBridge<'a> {
             height: viewport
                 .and_then(|viewport| viewport.height)
                 .unwrap_or_else(|| request.height.unwrap_or(920.0)),
-            fonts: FontSession::executing(request.model_path),
+            fonts: FontSession::executing(request.model_path).asking(context.font_server()),
             schedule,
             has_live_answers: replies.is_some(),
             replies: replies.unwrap_or_else(LiveReplies::new),

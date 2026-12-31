@@ -7,6 +7,7 @@ mod document;
 mod inclusion;
 mod intake;
 mod license;
+mod served;
 mod sheet;
 mod source;
 mod url;
@@ -21,6 +22,7 @@ use crate::syntax::File;
 use dui_built_css::remote;
 use dui_core::source_model as m;
 use intake::{FontCollector, fetch_sheet};
+use served::ServedSheet;
 use sheet::{CssSheet, MAX_CSS_BYTES};
 use source::FontFiles;
 use std::collections::{BTreeMap, BTreeSet};
@@ -193,24 +195,51 @@ pub struct SheetFonts {
     pub missing: Vec<String>,
 }
 
-/// The font faces of the built stylesheets of `app` with these `digests`, which a page loaded. The
-/// paths start at `root`, the folder of the source model.
-pub fn fonts_of_loaded_sheets(root: &Path, app: &Path, digests: &BTreeSet<String>) -> SheetFonts {
+/// A stylesheet as a page got it from its running server.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct LoadedSheet {
+    /// The SHA-256 of `css`.
+    pub digest: String,
+    pub css: String,
+    /// What its addresses are relative to: its own address, or the one of the page for a `style`
+    /// element.
+    pub address: String,
+}
+
+/// The font faces of the `sheets` that a page loaded, in the order of the page. The paths start at
+/// `root`, the folder of the source model. A sheet that a build of `app` wrote is read as that
+/// file. A font that no file of the project is stays as its address at the server.
+pub fn fonts_of_loaded_sheets(root: &Path, app: &Path, sheets: &[LoadedSheet]) -> SheetFonts {
     let (Ok(root), Ok(app)) = (root.canonicalize(), app.canonicalize()) else {
         return SheetFonts::default();
     };
     let Ok(member) = app.strip_prefix(&root) else {
         return SheetFonts::default();
     };
-    let sheets: BTreeMap<String, String> = dui_built_css::stylesheets_with_digests(&app, digests)
-        .into_iter()
-        .map(|(digest, path)| (project_sheet_path(&member.join(path)), digest))
-        .collect();
+    let digests = sheets.iter().map(|sheet| sheet.digest.clone()).collect();
+    let built = dui_built_css::stylesheets_with_digests(&app, &digests);
     let mut diagnostics = Vec::new();
     let files = FontFiles::new(&root, root.clone(), &mut diagnostics);
     let mut collector = FontCollector::new(&root, files);
-    for path in sheets.keys() {
-        collect_project_sheet(&mut collector, &root, &BTreeMap::new(), path, None);
+    let mut paths = BTreeMap::new();
+    for sheet in sheets {
+        let file = built.get(&sheet.digest);
+        let path = file.map_or_else(
+            || format!("browserless-runtime-stylesheet/served-{}.css", sheet.digest),
+            |file| project_sheet_path(&member.join(file)),
+        );
+        collector.served = ServedSheet::at(&sheet.address, member, file.is_none());
+        if file.is_some() {
+            collect_project_sheet(&mut collector, &root, &BTreeMap::new(), &path, None);
+        } else if collector.served.is_some()
+            && sheet.css.len() as u64 <= MAX_CSS_BYTES
+            && collector.first_visit(&path)
+            && let Ok(parsed) = CssSheet::parse(path.clone(), sheet.css.clone(), None, None)
+        {
+            collector.keep_file(&path, &sheet.css);
+            collector.collect(&parsed, 0, None);
+        }
+        paths.insert(path, &sheet.digest);
     }
     let missing = collector.files.missing();
     let FontIntake {
@@ -218,8 +247,8 @@ pub fn fonts_of_loaded_sheets(root: &Path, app: &Path, digests: &BTreeSet<String
         extra_files: files,
     } = collector.finish();
     for face in &mut faces {
-        let digest = face.stylesheet.as_ref().and_then(|path| sheets.get(path));
-        face.stylesheet_sha256 = digest.cloned();
+        let digest = face.stylesheet.as_ref().and_then(|path| paths.get(path));
+        face.stylesheet_sha256 = digest.map(|digest| (*digest).clone());
     }
     SheetFonts {
         faces,
