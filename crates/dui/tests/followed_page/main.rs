@@ -10,6 +10,7 @@ mod developer_server;
 mod echoes;
 mod ended;
 mod first_picture;
+mod fonts_built_later;
 mod fresh_load;
 mod greeting;
 mod just_selected;
