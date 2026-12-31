@@ -164,6 +164,7 @@ fn contents_beside_the_text_leave_the_scroll_size_unknown() {
     assert_eq!(scroll_size(FONT, missing_line), (None, None));
     let generated = |row: &mut sm::Element, _: &mut BoxNode, _: &mut NodeLayoutFacts| {
         row.generated_text = Some(Default::default());
+        row.generated_boxes = Some(Default::default());
     };
     assert_eq!(scroll_size(FONT, generated), (None, None));
     let clamped = |_: &mut sm::Element, _: &mut BoxNode, fact: &mut NodeLayoutFacts| {
