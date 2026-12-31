@@ -941,10 +941,6 @@ fn a_retired_style_of_a_saved_map_is_reported_unless_it_is_initial() {
                 json!({"kind":"number","value":initial}),
                 json!({"kind":"number","value":initial + 1.0}),
             ),
-            SimpleInitial::Px(initial) => {
-                let px = |value: f64| json!({"kind":"length","value":value,"unit":"px"});
-                (px(initial), px(initial + 1.0))
-            }
             other => panic!("{}: no sample for {other:?}", style.name),
         };
         assert!(
