@@ -3,15 +3,28 @@ export CARGO_PROFILE_DEV_DEBUG=0 CARGO_INCREMENTAL=0 DUI_CHROME=$(which google-c
 sudo apt-get install -y mesa-vulkan-drivers
 cargo build --locked -p dui
 bin=$PWD/target/debug/dui
-git init bullet
-git -C bullet fetch --depth=1 https://github.com/alan2207/bulletproof-react.git 9506629ed003a561c6627735480cce4994244bb4
-git -C bullet checkout FETCH_HEAD
-app=$PWD/bullet/apps/react-vite
-(cd "$app"; npm install --legacy-peer-deps --ignore-scripts --no-audit --no-fund && node_modules/.bin/vite build --base=/) || echo 'build failed'
-args=(--entry src/main.tsx)
-"$bin" model "$app" src/main.tsx >"$OUT/source-only.json" || true
-widths=1440
+(cd site && npm ci --no-audit --no-fund && npm run build)
+app=$PWD/site/dist
+args=()
 i=0
+widths=1280
+npm install --no-save --ignore-scripts playwright-core@1.56.1
+python3 -m http.server 8123 --directory site/dist >/dev/null 2>&1 &
+node <<'JS'
+const {chromium}=require("playwright-core"),fs=require('fs');
+(async()=>{const b=await chromium.launch({executablePath:process.env.DUI_CHROME,args:['--no-sandbox']});console.log(b.version())
+for(let name of ['index','architecture','cli','examples','dialog']){
+const p=await b.newPage({viewport:{width:1280,height:920},reducedMotion:'reduce'});
+await p.route('**/*',r=>r.request().url().startsWith('http://127.0.0.1:8123/')?r.continue():r.abort());
+await p.goto('http://127.0.0.1:8123/'+(name==='dialog'?'examples':name)+'.html');
+if(name==='dialog')await p.evaluate(()=>document.querySelector('dialog').showModal())
+await p.evaluate(()=>document.fonts.ready);await p.waitForTimeout(600);
+const base=process.env.OUT+'/'+name;
+await p.screenshot({path:base+'.png',animations:'disabled'});
+fs.writeFileSync(base+'.json',JSON.stringify(await p.evaluate(()=>Array.from(document.querySelectorAll('*'),e=>[e.localName,e.className?.toString(),e.getBoundingClientRect(),e.naturalWidth,e.textContent?.slice(0,50)]))));
+await p.close()
+}await b.close()})().catch(e=>{console.error(e);process.exit(1)})
+JS
 "$bin" map "$app" "${args[@]}" >"$OUT/map.json" || cat "$OUT/map.json"
 run=$(jq -er .output "$OUT/map.json")
 find "$run" -name '*.json'|sed -n "1,30p"
@@ -26,7 +39,7 @@ while IFS=$'\t' read -r id component;do
 i=$((i+1))
 for mode in static exec;do
 opts=()
-if [ "$mode" = exec ];then opts=(--execute --execute-root "$app/dist" --execute-html "$app/dist/index.html" --execution-report "$OUT/$w-$i.execution");fi
+if [ "$mode" = exec ];then opts=(--execute --execute-root "$app" --execution-report "$OUT/$w-$i.execution");fi
 base="$OUT/$w-$i-$mode"
 echo "$base $id $component"
 "$bin" expand "$model" --screen "$id" --width "$w" --height 920 "${opts[@]}" --out "$base.json" >"$base.report" || continue
