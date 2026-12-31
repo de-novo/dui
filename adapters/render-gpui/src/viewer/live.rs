@@ -324,7 +324,7 @@ impl Viewer {
                 let live = self.live.notice(card.id());
                 match &card.frame {
                     Ok(frame) => LiveNotice::over(live, frame),
-                    Err(_) => live,
+                    Err(_) => LiveNotice::without_picture(live),
                 }
             }
         }

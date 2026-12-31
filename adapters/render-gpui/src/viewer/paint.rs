@@ -35,6 +35,8 @@ pub(super) struct Painted {
     pub(super) unrenderable: usize,
     /// Keep the first report with a missing rendering capability for this paint only.
     pub(super) first_unsupported: Option<std::rc::Rc<crate::RenderReport>>,
+    /// A card shows no picture of the server and will say so soon.
+    has_words_soon: bool,
     /// What the frame has still time for.
     pub(super) pace: crate::Pace,
 }
@@ -458,7 +460,8 @@ impl Viewer {
             }
         });
         let pace = &painted.pace;
-        if (self.next_frame).follows(began, pace.inexact(), pace.needs_frame()) {
+        let goes_on = pace.needs_frame() || painted.has_words_soon;
+        if (self.next_frame).follows(began, pace.inexact(), goes_on) {
             window.request_animation_frame();
         }
         let selected = self.selected.and_then(|i| rects[i]);
@@ -521,6 +524,12 @@ impl Viewer {
             Ok(frame) => {
                 window.with_content_mask(Some(ContentMask { bounds: rect }), |window| {
                     self.paint_frame(i, frame, rect, painted, window, cx);
+                    // First, so that no moment lies between "soon" and "now".
+                    painted.has_words_soon |= self.live.has_words_soon(card.id());
+                    if self.live.waits_to_be_drawn(card.id()) {
+                        window.paint_quad(fill(rect, rgb(colors.muted)));
+                        placeholder_label(WAITING, rect, colors.text, window, cx);
+                    }
                 });
             }
             Err(err) => {
@@ -628,8 +637,12 @@ impl Viewer {
         if shows {
             self.archive.preview_presented(i);
         }
-        let complete = shows.then_some(pace.inexact() == inexact);
-        self.live.painted(self.archive.cards[i].id(), complete);
+        let id = self.archive.cards[i].id();
+        if shows {
+            self.live.painted(id, Some(pace.inexact() == inexact));
+        } else {
+            self.live.stands_blank(id);
+        }
         // Paint the static report cannot know about, such as an effect
         // group the CPU raster refused, counts for the card too.
         painted.unrenderable += failures.len();

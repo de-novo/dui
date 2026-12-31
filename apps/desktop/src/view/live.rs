@@ -329,6 +329,18 @@ impl DuiDesktopView {
     }
 }
 
+/// Draws the window again when a card that shows no picture of the server has to say so.
+fn say_when_it_is_time(cx: &mut Context<DuiDesktopView>) {
+    cx.spawn(async move |view, cx| {
+        let next = |view: &DuiDesktopView| view.live.as_ref()?.screens.next_words();
+        while let Ok(Some(time)) = view.read_with(cx, |view, _| next(view)) {
+            cx.background_executor().timer(time).await;
+        }
+        let _ = view.update(cx, |_, cx| cx.notify());
+    })
+    .detach();
+}
+
 impl LiveView for DuiDesktopView {
     type Picture = RunModel;
 
@@ -364,6 +376,9 @@ impl LiveView for DuiDesktopView {
                 });
             } else {
                 live.screens.hear(news);
+            }
+            if live.screens.next_words().is_some() {
+                say_when_it_is_time(cx);
             }
             cx.notify();
         }
@@ -653,6 +668,36 @@ mod tests {
                 }
             })
             .expect("frame");
+    }
+
+    /// Whether a new frame says `words`.
+    fn says(followed: &mut Followed, words: &str) -> bool {
+        followed
+            .cx
+            .update_window(followed.handle, |_, window, cx| {
+                window.render_frame(cx);
+                let mut elements = window.elements().into_iter();
+                elements.any(|e| e.value().or(e.label()).is_some_and(|said| said == words))
+            })
+            .expect("frame")
+    }
+
+    #[test]
+    fn the_saved_preview_is_named_until_the_first_picture_of_the_server() {
+        for built in [false, true] {
+            let mut followed = follow_with_build([], built);
+            let news = |condition: &str| json!({"screen": "screen-home", "condition": condition});
+            followed.hear(json!({"revision": 1, "screens": [news("loading")]}));
+            // The words come after a while of the real clock.
+            std::thread::sleep(Duration::from_millis(300));
+            assert!(says(&mut followed, "Saved preview"), "built: {built}");
+            assert_eq!(report(&mut followed)[0]["condition"], "loading");
+            followed.hear(json!({"revision": 2, "screens": [screen("screen-home", "current", 1)]}));
+            assert!(has_home_card(&mut followed));
+            // The first frame puts the picture on the window.
+            says(&mut followed, "");
+            assert!(!says(&mut followed, "Saved preview"), "built: {built}");
+        }
     }
 
     #[test]
