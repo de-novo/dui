@@ -1,4 +1,4 @@
-//! The tangent circles of src/cell-rows/edges.ts. Keep lengths in CSS until the
+//! The tangent circles of the edge cutout. Keep lengths in CSS until the
 //! browser resolves the declared units, then round the outline to 1/1024 px.
 use super::{Result, Value, css};
 
