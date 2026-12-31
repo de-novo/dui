@@ -25,8 +25,6 @@ pub(crate) enum ArchiveKind {
 #[derive(Clone, Debug, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub(crate) struct Archive {
-    // The Pages build reads the kind. Parsing it here keeps an unknown one out of the catalog.
-    #[allow(dead_code)]
     pub(crate) kind: ArchiveKind,
     pub(crate) max_routes: usize,
     pub(crate) model_routes: Option<Vec<String>>,

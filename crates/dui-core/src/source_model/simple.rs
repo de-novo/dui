@@ -19,7 +19,8 @@ use super::value::StyleValue;
 pub use layout_pending::{layout_pending, layout_pending_style};
 pub use shapes::{PLACEMENT_AREA, PLACEMENT_TACTICS, SNAP_ALIGNMENTS, WILL_CHANGE};
 use shapes::{SCROLL_MARGIN, SCROLL_PADDING, SCROLL_POSITIONS, SIGNED_LENGTH, UNIT_INTERVAL};
-pub use value::{ShapeKind, SimpleValue, element_reference_id, level_step};
+use value::level_step;
+pub use value::{ShapeKind, SimpleValue, element_reference_id};
 use value::{accepts_counts, accepts_groups, accepts_names, accepts_text};
 
 /// The value a simple style has when no source sets it.

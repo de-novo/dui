@@ -6,6 +6,7 @@ mod custom;
 mod frames;
 mod popover;
 mod shadow;
+mod style_digits;
 
 const PAGE: &str = r#"<!doctype html><html lang="en"><head><title>T</title></head><body><div id="root"></div></body></html>"#;
 const NOTHING: u32 = u32::MAX;
