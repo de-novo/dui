@@ -92,12 +92,11 @@ mod words;
 mod words_tests;
 
 /// What the style converter asks of the other areas. The live one gets them from Node.
-fn port(name: &str) -> Js {
-    let rule = |module| around::rule(module, name).unwrap_or(NONE);
+fn wanted(name: &str) -> Outcome {
     match name {
-        "source" | "validate" => builtins::bound(&format!("schema.{name}"), &[]),
-        "withSurroundings" => rule("surroundings"),
-        _ => rule("modifiers"),
+        "source" | "validate" => Ok(builtins::bound(&format!("schema.{name}"), &[])),
+        "withSurroundings" => around::rule("surroundings", name),
+        _ => around::rule("modifiers", name),
     }
 }
 

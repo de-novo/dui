@@ -74,7 +74,12 @@ fn flutter_rules() -> Outcome {
 /// A rule around an element, by its module and its name.
 pub(super) fn rule(module: &str, name: &str) -> Outcome {
     let all = builtins::lasting("around", || modules::apply("all", NONE, NONE))?;
-    Ok(all.field(module).field(name))
+    let rule = all.field(module).field(name);
+    if rule == NONE {
+        let message = format!("The rules around an element have no {module}.{name}");
+        return Err(failure("Error", text(&message)));
+    }
+    Ok(rule)
 }
 /// The facts of an element after the rules around it.
 #[cfg(test)]

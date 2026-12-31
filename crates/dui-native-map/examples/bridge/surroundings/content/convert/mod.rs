@@ -32,7 +32,7 @@ fn place(facts: Js, around: Js) -> Outcome {
             || string_value(platform).contains('/')
             || !is_string(path)
             || !truth(path)
-            || !truth(single(port("source"), from)?)
+            || !truth(single(wanted("source")?, from)?)
             || as_number(at.field("end")) < as_number(at.field("start"))
             || ["on", "state"].iter().any(|k| {
                 let v = fact.field(k);
@@ -46,7 +46,7 @@ fn place(facts: Js, around: Js) -> Outcome {
         styles::arguments::optional(sdk("checked", f, NONE)?)
     })?;
     pair(
-        port("withSurroundings"),
+        wanted("withSurroundings")?,
         geometry::apply("alignmentDimensions", checked, NONE, NONE)?,
         around,
     )
@@ -106,13 +106,13 @@ fn target(all: Js, row: Js, join: Js, unordered: Js) -> Outcome {
     let styles = styles::groups::many(facts, join, outer)?;
     let mut results = order::overrides(styles, unordered)?;
     if !truth(unordered) {
-        let arranged = pair(port("arrangeModifiers"), results, facts)?;
+        let arranged = pair(wanted("arrangeModifiers")?, results, facts)?;
         results = arranged.field("results");
         facts = arranged.field("facts")
     }
     results = order::sizing(results, facts)?;
     if !truth(unordered) {
-        results = single(port("composeModifiers"), results)?
+        results = single(wanted("composeModifiers")?, results)?
     }
     results = order::order(results, facts, truth(unordered))?;
     let out = fresh();
@@ -127,7 +127,7 @@ fn target(all: Js, row: Js, join: Js, unordered: Js) -> Outcome {
         for key in ["style", "unresolvedStyle"] {
             let value = result.field(key);
             if truth(value) {
-                pair(port("validate"), text(key), value)?;
+                pair(wanted("validate")?, text(key), value)?;
                 append(out.field(key), value)
             }
         }

@@ -17,6 +17,10 @@ unsafe extern "C" {
 fn port(key: &str) -> Js {
     Js(5).field(key)
 }
+/// The same for the style converter, whose plain ports can fail.
+fn wanted(key: &str) -> Outcome {
+    Ok(port(key))
+}
 fn absent(v: Js) -> bool {
     v == NONE || null(v)
 }
