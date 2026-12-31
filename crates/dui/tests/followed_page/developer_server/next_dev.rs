@@ -40,6 +40,13 @@ pub fn greet(stream: &mut TcpStream, key: &str, page: &str, is_first: bool) {
     stream.write_all(&words).unwrap_or_default();
 }
 
+/// A word for all pages that none of them does anything for.
+pub fn say_nothing_new(stream: &mut TcpStream) {
+    let word = frame(TEXT, br#"{"type":"isrManifest","data":{}}"#);
+    // The page may be gone by then.
+    stream.write_all(&word).unwrap_or_default();
+}
+
 /// The kind of the message, the length of the name, the name and the data.
 fn chunk(page: &str, data: &str) -> Vec<u8> {
     let length = u8::try_from(page.len()).expect("a short name");
