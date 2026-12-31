@@ -178,6 +178,14 @@ impl Ended {
         }
     }
 
+    /// The same page without its documents. Nothing when it names nothing else.
+    pub(super) fn without_documents(&self) -> Option<Self> {
+        let mut page = self.clone();
+        page.loaded.retain(|input, _| !input.is_document());
+        page.likely.retain(|input| !input.is_document());
+        (!page.loaded.is_empty()).then_some(page)
+    }
+
     /// How long to leave the server alone after it was asked for what is likely, or for everything
     /// the page loaded, which took it `round`. The longer an error stands, the longer; the next
     /// build of a page that is drawn can come at any time.

@@ -8,6 +8,7 @@ use super::{
     repair::{Ended, is_overtaken},
 };
 use crate::{
+    browserless_expand::Unconfirmed,
     served_changes::ServedChanges,
     served_inputs::{ServedFacts, ServedInput, ServedInputs},
     served_page::MissingPage,
@@ -41,6 +42,8 @@ pub(super) struct Found {
     pub(super) was_open: bool,
     /// Why it could not stay open.
     pub(super) refused: Option<String>,
+    /// The picture, when its sizes are the reason.
+    pub(super) unconfirmed: Option<Unconfirmed>,
     /// The page that the server does not have, with this one in its place.
     pub(super) missing: Option<MissingPage>,
     /// It ended because the server has the real page or something new.
@@ -261,8 +264,12 @@ impl<'a> Follower<'a> {
             self.words = Some(revision.clone());
         }
         match step {
-            PageStep::Refused(reason) => {
+            PageStep::Refused {
+                reason,
+                unconfirmed,
+            } => {
                 self.found.refused = Some(reason);
+                self.found.unconfirmed = unconfirmed;
                 true
             }
             PageStep::Heard(words) => {

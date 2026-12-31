@@ -7,6 +7,9 @@ use std::{
     time::{Duration, Instant},
 };
 
+#[path = "../../src/browserless_expand/prepare/limits.rs"]
+mod limits;
+
 /// How long the page is left alone. No timer of dui that opens pages again is that short.
 const REST: Duration = Duration::from_secs(20);
 
@@ -54,6 +57,15 @@ fn requested(server: &Server, page: &str, script: &str, steps: &str) -> Viewer {
         ("dui.json", &profile),
     ];
     Viewer::over(server, &files)
+}
+
+/// Asks for the card again and again, as a window does. Nothing is opened for one that does not.
+fn look_on(viewer: &Viewer) {
+    let started = Instant::now();
+    while started.elapsed() < REST {
+        viewer.card();
+        thread::sleep(Duration::from_millis(200));
+    }
 }
 
 /// The cards until nobody asked for the document for three seconds.
@@ -154,14 +166,35 @@ new EventSource('/events');";
     assert!(viewer.picture(before).contains("04:05:06"));
 }
 
-/// The text with the seconds has another width in each document, and the page asks for it.
-#[test]
-fn a_page_that_measures_its_seconds_comes_to_an_end() {
-    for text in ["now.toISOString()", "'.'.repeat(1 + now.getSeconds())"] {
-        let server = Server::default();
-        server.ticks.store(true, Ordering::SeqCst);
-        let script = format!(
-            "const note = document.querySelector('p');
+/// The first picture, the page that is to stay open, and the one try after it.
+const OPENINGS: usize = 3;
+/// The rounds begin again without the answers that were kept of an earlier run, when those lead
+/// nowhere.
+const PASSES: usize = 2;
+/// Each opening has a run for each round of each pass, and the one of the page that stays open.
+const MOST: usize = OPENINGS * (PASSES * limits::MAX_ROUNDS as usize + 1);
+
+/// A server whose first answer is at second `DUI_TEST_FIRST_SECOND` of a minute. How many rounds
+/// it takes depends on the second.
+fn ticking() -> Server {
+    let server = Server::default();
+    let first = std::env::var("DUI_TEST_FIRST_SECOND").map_or(0, |it| it.parse().expect("second"));
+    server.first_second.store(first, Ordering::SeqCst);
+    server.ticks.store(true, Ordering::SeqCst);
+    server
+}
+
+/// The pictures of `cards`, in their order.
+fn pictures(cards: &[Card]) -> Vec<u64> {
+    let mut pictures: Vec<_> = cards.iter().filter_map(|card| card.picture).collect();
+    pictures.dedup();
+    pictures
+}
+
+/// Asks for its width, which is that of a `text` with the seconds.
+fn measured(text: &str) -> String {
+    format!(
+        "const note = document.querySelector('p');
 note.style.width = 'fit-content';
 const show = (now) => {{ note.textContent = {text}; }};
 show(new Date());
@@ -169,19 +202,118 @@ const line = document.querySelector('main').appendChild(document.createElement('
 line.style.width = `${{note.offsetWidth}}px`;
 setInterval(() => show(new Date()), 1000);
 new EventSource('/events');"
+    )
+}
+
+/// Such a text has another width in each document. The sizes never agree then, so the second try to
+/// open the page has the time of the picture.
+fn comes_to_an_end(text: &str) {
+    let server = ticking();
+    let viewer = requested(&server, OF_THE_CLIENT, &measured(text), "");
+    let cards = until_rest(&server, &viewer);
+    let documents = server.questions("/");
+    println!("{text}: {documents} of {MOST} documents, {cards:?}");
+    let last = cards.last().expect("a card");
+    assert!(is_current(last), "{cards:?}");
+    assert!(pictures(&cards).len() <= 4, "{cards:?}");
+    assert!(documents <= MOST, "{documents} documents");
+    look_on(&viewer);
+    assert_eq!(server.questions("/"), documents);
+    assert_eq!(viewer.card(), *last);
+}
+
+#[test]
+fn a_page_that_measures_its_seconds_comes_to_an_end() {
+    comes_to_an_end("now.toISOString()");
+}
+
+#[test]
+fn a_page_that_measures_a_longer_text_each_second_comes_to_an_end() {
+    comes_to_an_end("'.'.repeat(1 + now.getSeconds())");
+}
+
+/// The server writes the seconds as well. At the time of the picture the client would find another
+/// text than its server wrote, and that error is no reason to take the picture away.
+#[test]
+fn a_page_whose_server_writes_the_seconds_too_never_shows_an_error() {
+    let page = "<!doctype html><html><head><title>Notes</title></head>
+<body data-request=\"{{number}}\"><main><p>{{date}}</p></main>
+<script type=\"module\" src=\"/main.js\"></script></body></html>";
+    let compare = "const written = document.querySelector('p');
+if (written.textContent !== new Date().toUTCString()) {";
+    let errors = [
+        "throw new Error('Hydration failed');",
+        "document.querySelector('main').append('Hydration failed'); reportError(new Error('Hydration failed'));",
+        "document.querySelector('main').append('Hydration failed'); console.error(new Error('Hydration failed'));",
+    ];
+    for error in errors {
+        let server = ticking();
+        let script = measured("'.'.repeat(1 + now.getSeconds())");
+        let viewer = requested(
+            &server,
+            page,
+            &format!("{compare} {error} }}\n{script}"),
+            "",
         );
-        let viewer = requested(&server, OF_THE_CLIENT, &script, "");
         let cards = until_rest(&server, &viewer);
         let documents = server.questions("/");
-        println!("{text}: {documents} documents, {cards:?}");
-        assert!(
-            is_current(cards.last().expect("a card")),
-            "{text}: {cards:?}"
-        );
-        assert!(documents <= 8, "{text}: {documents} documents");
-        thread::sleep(REST);
-        assert_eq!(server.questions("/"), documents, "{text}");
-        assert_eq!(viewer.card(), *cards.last().expect("a card"), "{text}");
+        println!("{error}: {documents} documents, {cards:?}");
+        assert!(pictures(&cards).len() <= 4, "{error}: {cards:?}");
+        assert!(documents <= MOST, "{error}: {documents} documents");
+        for card in &cards {
+            assert!(!card.reason.contains("Hydration"), "{error}: {card:?}");
+        }
+        let last = cards.last().expect("a card");
+        assert!(!viewer.picture(last).contains("Hydration"), "{error}");
+        assert_eq!(last.condition, "failed", "{error}: {cards:?}");
+        assert!(last.reason.contains("offsetWidth"), "{error}: {last:?}");
+        look_on(&viewer);
+        assert_eq!(server.questions("/"), documents, "{error}");
+        assert_eq!(viewer.card(), *last, "{error}");
+        // The next save has the time of its own document again.
+        server.save(Some(format!(
+            "{compare} {error} }}\nwritten.id = 'saved';\nnew EventSource('/events');"
+        )));
+        let after = next(&viewer, "the save", last);
+        assert!(!viewer.picture(&after).contains("Hydration"), "{error}");
+    }
+}
+
+/// The text of the server is longer in each document. No time makes these sizes agree, and
+/// the window does not limit the width.
+#[test]
+fn a_page_with_other_words_in_each_document_is_not_opened_without_end() {
+    let page = |title: &str| {
+        format!(
+            "<!doctype html><html><head><title>Notes</title></head>
+<body><main><h1>{title}</h1><p>{{{{words}}}}</p></main>
+<script type=\"module\" src=\"/main.js\"></script></body></html>"
+        )
+    };
+    let script = "const note = document.querySelector('p');
+note.style.width = 'max-content';
+const line = document.querySelector('main').appendChild(document.createElement('hr'));
+line.style.width = `${note.offsetWidth}px`;
+new EventSource('/events');";
+    let server = Server::default();
+    let viewer = requested(&server, &page("Old title"), script, "");
+    for title in ["Old title", "New title"] {
+        if title != "Old title" {
+            server.give("/", Some(page(title)));
+            viewer.save_file("index.html", &page(title));
+        }
+        let before = server.questions("/");
+        let card = viewer.until(title, |card| {
+            card.condition == "failed" && viewer.picture(card).contains(title)
+        });
+        assert!(card.reason.contains("offsetWidth"), "{card:?}");
+        let cards = until_rest(&server, &viewer);
+        let documents = server.questions("/");
+        println!("{title}: {} documents, {cards:?}", documents - before);
+        assert!(documents - before <= MOST, "{title}: {cards:?}");
+        look_on(&viewer);
+        assert_eq!(server.questions("/"), documents, "{title}");
+        assert_eq!(viewer.card(), *cards.last().expect("a card"), "{title}");
     }
 }
 
@@ -208,6 +340,8 @@ fn is_left_alone(server: &Server, viewer: &Viewer, words: &str) -> Card {
         if now != last.0 {
             last = (now, Instant::now());
         }
+        // Nothing is opened for a window that asks for no picture.
+        viewer.card();
         assert!(started.elapsed() < PATIENCE, "it never comes to rest");
         thread::sleep(Duration::from_millis(50));
     }
@@ -215,7 +349,7 @@ fn is_left_alone(server: &Server, viewer: &Viewer, words: &str) -> Card {
     let picture = viewer.picture(&card);
     assert!(picture.contains(words), "{picture}");
     let before = asked();
-    thread::sleep(REST);
+    look_on(viewer);
     assert_eq!(asked(), before, "the server is asked again");
     assert_eq!(viewer.card(), card);
     card
