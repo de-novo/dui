@@ -2647,3 +2647,31 @@ fn a_style_element_is_switched_off_and_on() {
     set(loose, "disabled", true.into());
     assert_eq!(get(loose, "disabled"), false.into());
 }
+
+#[test]
+fn overflow_axes_use_the_other_axis_after_substitution() {
+    has_style(
+        "[data-scroll-locked]{overflow:unset!important}",
+        "<div id=a data-scroll-locked style=overflow:hidden>",
+        "overflow-y overflow-x",
+        &["visible", "visible"],
+    );
+    has_style(
+        "#a{--x:hidden;overflow-x:var(--x);overflow-y:clip}",
+        "<div id=a>",
+        "overflow-y overflow-x",
+        &["hidden", "hidden"],
+    );
+    has_style(
+        "#a{overflow:var(--pair,visible scroll)}",
+        "<div id=a>",
+        "overflow-x overflow-y",
+        &["auto", "scroll"],
+    );
+    has_style(
+        "#a{overflow:clip;overflow-y:unset}",
+        "<div id=a>",
+        "overflow-y overflow-x",
+        &["visible", "clip"],
+    );
+}
