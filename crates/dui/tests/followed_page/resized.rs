@@ -169,3 +169,30 @@ fn an_observer_that_goes_on_resizing_ends_its_page_at_the_limit() {
             && viewer.picture(card).contains("Told 160x24 after 0 updates")
     });
 }
+
+/// Only the first picture of a message shows while observers are called. The worker answers every
+/// notice with a result, so the last picture shows also when the notice before it called nobody.
+#[test]
+fn the_last_picture_shows_when_no_observer_can_be_called_for_it() {
+    // dui cannot prove a random width, so nobody can be told of it.
+    let script = SCRIPT.replace(
+        "  write();\n}).observe(box);",
+        "  if (sizes.length === 2) box.style.width = '250px';
+           if (sizes.length === 3) box.style.width = 'random(10px, 20px)';
+           write();\n}).observe(box);",
+    );
+    let (server, viewer) = opened(&script);
+    server.update_once("/update.js?1", "update(240, 'Save 1');");
+    let told = "Told 160x24 240x24 250x24 after 1 updates";
+    viewer.until(told, |card| {
+        is_current(card) && viewer.picture(card).contains(told)
+    });
+    let live = viewer.live();
+    let times = &live["screens"][0]["picture"]["times"];
+    assert_eq!(times["sizeRounds"], 3, "{times}");
+    let reason = times["layoutRefutes"].as_str().unwrap_or_default();
+    assert!(
+        reason.ends_with("it was told 250x24, the layout has no proven size"),
+        "{times}"
+    );
+}
