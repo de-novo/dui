@@ -262,7 +262,7 @@ export function writingBaselinePictures(): void {
       false,
     );
     // Material `BottomAppBar` cradle, Flutter `BottomAppBar.notchMargin`: a round notch with
-    // tangent fillets in one edge of the box (src/edge-cutout.ts).
+    // tangent fillets in one edge of the box.
     const notched = (style: Style, children: SceneNode[] = []) => [
       div(
         {
