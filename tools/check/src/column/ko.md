@@ -8,8 +8,7 @@
 | 증명됨: dui가 값을 플랫폼 호스트와 같게 그립니다 | {host_proven} |
 | 참조 페이지를 그린 Chrome 그림과 다르거나 dui가 그리지 않는다고 보고함 (`picture-check-failed`) | {failed} |
 | 증명 없음: Chrome이 이 값을 그릴 수 없음 (`no-official-renderer-proof`) | {chrome} |
-| 증명 없음: 웹 렌더러가 아직 이 값을 그리지 않음 (`no-official-renderer-proof`) | {web_not_drawn} |
-| 증명 없음: 이 값에 대한 웹 렌더러 자체의 그림이 증명되지 않음 (`no-official-renderer-proof`) | {web_unproven} |
+| 증명 없음: 참조 페이지가 이 값을 그릴 수 없음 (`no-official-renderer-proof`) | {reference_unproven} |
 | 미해결 값, placeholder로 그림 (`placeholder-only`) | {placeholder} |
 | **합계** | **{total}** |
 

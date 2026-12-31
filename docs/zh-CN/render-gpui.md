@@ -158,8 +158,8 @@ WASM SHA-256 `3a82b4702bfdab7991d6c03bfa9c2b8eeffe29176f74548c42cb31226e480a98`�
 | 已证明：dui 的绘制结果与平台宿主相同 | 1769 |
 | 与 Chrome 绘制的参考页面不同，或 dui 报告未绘制（`picture-check-failed`） | 135 |
 | 未证明：Chrome 无法绘制该值（`no-official-renderer-proof`） | 636 |
-| 未证明：Web 渲染器尚未绘制该值（`no-official-renderer-proof`） | 0 |
-| 未证明：Web 渲染器自身对该值的图片尚未证明（`no-official-renderer-proof`） | 47 |
+| 未证明：尚无参考页面绘制该值（`no-official-renderer-proof`） | 0 |
+| 未证明：CSS 无法绘制该值，因此参考页面显示的是其他内容（`no-official-renderer-proof`） | 47 |
 | 未解析的值，绘制为占位符（`placeholder-only`） | 542 |
 | **合计** | **8700** |
 
@@ -222,7 +222,7 @@ WASM SHA-256 `3a82b4702bfdab7991d6c03bfa9c2b8eeffe29176f74548c42cb31226e480a98`�
 | [`npm run generate:column`](../../tools/check/src/column/mod.rs) | 从 Web column 和平台宿主证明重新生成 `rules/render/gpui.json`。 |
 | [`npm run check:column`](../../tools/check/src/column/mod.rs) | 根据 `rules/render/schema.json` 验证 column，检查缺失、重复或多余的单元，并在不绘制的情况下按 Web column 和宿主证明重新计算每一行。 |
 | [`tools/check/src/column/mod.rs`](../../tools/check/src/column/mod.rs) | 生成每个单元的行，并用通俗的话写明原因。 |
-| [`gpui-pictures`](../../tools/check/examples/gpui-pictures/main.rs) | 用 `tools/draw-models` 和经由 Web 渲染器的 Chrome 绘制单元模型并比较图片；`--verdicts` 记录判定。`gpui-pictures cells` 与参考页面比较，并决定 column 的判定。 |
+| [`gpui-pictures`](../../tools/check/examples/gpui-pictures/main.rs) | `gpui-pictures cells` 用 `tools/draw-models` 绘制单元模型，用 Chrome 绘制参考页面，比较图片并决定 column 的判定。 |
 | [`gpui-pictures platform`](../../tools/check/examples/gpui-pictures/platform/proofs.rs) | 判断平台宿主的图片对 Chrome 无法绘制的值证明了什么（`gpui-pictures platform --proofs`）。 |
 | [`adapters/render-gpui/fixtures/platform-verdicts.json`](../../adapters/render-gpui/fixtures/platform-verdicts.json) | 已提交的平台宿主证明，以及每个宿主的版本和选项。 |
 | [`npm run docs:column`](../../tools/check/src/column/docs.rs) | 在 `gpui-column` 标记之间写入这些文档的生成部分；`--check` 在内容过期时失败。 |
@@ -232,9 +232,7 @@ WASM SHA-256 `3a82b4702bfdab7991d6c03bfa9c2b8eeffe29176f74548c42cb31226e480a98`�
 
 先运行 `npm run build:native-map` 以准备文本转换器测试。离线命令 `gpui-pictures stripes RUNS HOST`、`gpui-pictures corners RUNS HOST_DIR` 和 `gpui-pictures text RUNS HOST` 检查已保存的平台比较结果，不启动 Chrome。对于 AppKit 文本，`--draw-omissions` 会单独绘制诊断对照图，不写入证据记录。
 
-运行 `cargo test --locked -p dui-check --example gpui-pictures` 可在无显示器的环境中检查比较逻辑。要实际对比图片，请构建 `draw-models` 并安装 Web 渲染器的依赖。如有需要，可用 `DUI_CHROME` 指定参考浏览器。Rust 负责准备模型、运行两个工具、比较 PNG 和合并单元格判定。`adapters/render-web` 中现有的 Node 入口仍负责请求 Chrome 绘制参考图片。默认的查看器和映射命令不会启动浏览器。
-
-首次运行时请为 `--out` 选择空目录。再次运行时，工具会先核对 `.dui-gpui-pictures.json`，再替换旧图片。如果文件被修改，或旧结果没有清单，请改用其他目录。将 `--json` 和 `--verdicts` 保存在 `models/`、`dui/` 和 `chrome/` 之外，并避开任务清单的路径。可以使用 `--out results --json results/rows.json`。请为 `--json` 和 `--verdicts` 指定不同的文件。如果两个名称指向同一文件或没有匹配的图片，命令会在绘制前停止。
+运行 `cargo test --locked -p dui-check --example gpui-pictures` 可在无显示器的环境中检查比较逻辑。要实际对比图片，请构建 `draw-models`。如有需要，可用 `DUI_CHROME` 指定参考浏览器。Rust 负责运行该工具和 Chrome 并比较图片。默认的查看器和映射命令不会启动浏览器。
 
 <!-- gpui-column:commands:start -->
 ```sh

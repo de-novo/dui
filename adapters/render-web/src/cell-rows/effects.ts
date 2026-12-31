@@ -1,6 +1,6 @@
 // Paint effects and images: blending, filters, masks, foreground layers, image sampling,
 // orientation, cropping and slicing, control accents, and the native compositing rules
-// the adapter writes as plain CSS (CSS Compositing 1, Filter Effects 1, CSS Masking 1,
+// that plain CSS can draw (CSS Compositing 1, Filter Effects 1, CSS Masking 1,
 // CSS Images 3/4, CSS UI 4).
 import type { Json } from "../cells.js";
 import { clipShapeCss, type View } from "../fixturelib.js";
@@ -156,8 +156,6 @@ function paintRows(): Record<string, CellRow> {
         if (!images || images === "none") return "";
         return `<div style="position: absolute; inset: 0; pointer-events: none; background-image: ${images}"></div>`;
       },
-      mapping:
-        "reference page paints the foreground layers as background layers of a box over the content",
     }),
   };
 }
@@ -271,7 +269,6 @@ function imageRows(): Record<string, CellRow> {
           "object-position: 100000px 0",
         ];
       },
-      mapping: "reference page draws the sliced content image as the img's own filled border image",
       input: IMAGE_INPUT,
     }),
     // The element's scheme picks the colors the browser draws its controls in.
@@ -351,8 +348,6 @@ function nativeRows(): Record<string, CellRow> {
           ].flatMap(([css, color]) => (color ? [`${css}: ${faded(color, share)}`] : [])),
         ];
       },
-      mapping:
-        "per-draw fades each color separately. Group opacity fades the whole box. This scene has no overflow or shadow",
     }),
     // Android `Drawable.isAutoMirrored()`: an image in a right-to-left element is mirrored.
     contentMirroring: row({
@@ -379,7 +374,6 @@ function nativeRows(): Record<string, CellRow> {
               values.writingDirection.value === "rtl"
             ? ["scale: -1 1"]
             : ["scale: none"],
-      mapping: "reference page mirrors the image box about its center in a right-to-left element",
       input: IMAGE_INPUT,
     }),
     // Flutter `FittedBox` with `applyBoxFit`: the one child is scaled into the box, centred.
@@ -400,8 +394,6 @@ function nativeRows(): Record<string, CellRow> {
       css: (input) =>
         input.kind === "keyword" && input.value !== "normal" ? ["overflow: visible"] : [],
       childCss: (input, parent, child) => fittedChildCss(input, parent, child),
-      mapping:
-        "reference page scales the one child into the box with a transform from the declared pixel sizes",
     }),
     // `auto` first: every other value here (`opacity`, `contain`, ...) makes a stacking context.
     willChange: simple("will-change", {

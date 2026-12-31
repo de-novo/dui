@@ -31,8 +31,6 @@ export function listImageRows(): Record<string, CellRow> {
           const image = imageShapeCss(value);
           return image ? [`list-style-image: ${image}`] : [];
         },
-        mapping:
-          "reference page draws the model's list marker image as the CSS list-style-image of the same picture",
       },
       "list-style-image",
     ),

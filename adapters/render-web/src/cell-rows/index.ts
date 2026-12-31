@@ -1,5 +1,5 @@
 // The tables of the newer style properties: one row per property with a CSS counterpart,
-// read by `src/generate.ts` (value, contrast, scene, mapping) and by the reference of
+// read by `src/generate.ts` (value, contrast, scene) and by the reference of
 // `src/fixturelib.ts` (CSS). The rows are built on first use, so that the tables may use
 // the scene helpers of `fixturelib.ts`, which imports this module.
 import type { CellRow } from "./kit.js";
