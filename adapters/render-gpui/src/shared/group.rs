@@ -312,11 +312,17 @@ impl Drawer<'_, '_> {
                 }
                 if self.painter.has_content(node) {
                     self.within(out, inside, own, &mut |out: &mut Raster| {
+                        // An inline box is drawn with the block container that holds its text.
+                        if node.inline_fragments.is_empty() {
+                            self.inline_boxes(out, node, (of.opacity, base))?;
+                        }
                         self.lines(out, node, None, base, glyphs)
                     })?;
                 }
             }
             Step::Raised(of, container, _) => {
+                self.inline_box(out, of.node, alpha)?;
+                self.inline_boxes(out, of.node, (of.opacity, base))?;
                 self.lines(out, container, Some(&of.node.id), base, glyphs)?;
             }
             Step::Outline(of, _) => self.outline(out, of.node, alpha),
