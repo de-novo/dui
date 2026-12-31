@@ -201,3 +201,21 @@ fn a_picture_that_lacks_content_waits_for_the_answers_as_well() {
         assert_eq!(condition(page), "incomplete");
     });
 }
+
+/// The connection opens with a word, and the page listens before it has taken that in.
+#[test]
+fn a_page_that_takes_the_place_still_takes_in_what_it_heard_since_it_is_open() {
+    for is_taken_in in [true, false] {
+        opened_beside(|_, queue, page| {
+            assert!(takes(page, PageStep::Heard(Words::New)));
+            if is_taken_in {
+                assert!(takes(page, unchanged(queue, false)));
+            }
+            assert!(takes(page, PageStep::Listens(queue.batch())));
+            assert_eq!(page.hears, !is_taken_in);
+            assert!(takes(page, unchanged(queue, false)));
+            assert!(!page.hears);
+            assert_eq!(condition(page), "current");
+        });
+    }
+}
