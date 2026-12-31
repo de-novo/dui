@@ -2431,3 +2431,41 @@ fn a_style_element_says_that_each_version_of_its_text_loaded() {
     set(style, "textContent", "p{top:2px}".into());
     assert_eq!(queued(), 0);
 }
+#[test]
+fn a_style_element_is_switched_off_and_on() {
+    start("<style>p{color:red}</style><p>x");
+    let style = query("style");
+    let color = || {
+        let own = call(
+            0,
+            "getComputedStyle",
+            &[Value::Object(query("p")), Value::Null],
+        );
+        get(id(own), "color").text().to_owned()
+    };
+    assert_eq!(
+        (get(style, "disabled"), color()),
+        (false.into(), "rgb(255, 0, 0)".into())
+    );
+    set(style, "disabled", true.into());
+    assert_eq!(
+        (get(style, "disabled"), color()),
+        (true.into(), "rgb(0, 0, 0)".into())
+    );
+    // It is the state of the sheet, and no attribute.
+    let sheet = get(style, "sheet").object().expect("a sheet");
+    assert_eq!(get(sheet, "disabled"), true.into());
+    assert_eq!(
+        call(style, "hasAttribute", &["disabled".into()]),
+        Ok(false.into())
+    );
+    set(sheet, "disabled", false.into());
+    assert_eq!(
+        (get(style, "disabled"), color()),
+        (false.into(), "rgb(255, 0, 0)".into())
+    );
+    // Without a sheet the page can write what it wants.
+    let loose = id(call(DOCUMENT, "createElement", &["style".into()]));
+    set(loose, "disabled", true.into());
+    assert_eq!(get(loose, "disabled"), false.into());
+}
