@@ -24,6 +24,9 @@ use std::{
     process::{Command, Stdio},
 };
 
+/// How `gpui-pictures cells` checks every cell that has a fixture.
+const MAPPING: &str = "dui's picture of the cell's model is compared with Chrome's picture of the cell's reference page";
+
 /// The first line a command prints, or why it printed none.
 fn output(command: &str, args: &[&str]) -> Result<String> {
     let done = Command::new(command)
@@ -256,7 +259,7 @@ pub fn run(args: &[String]) -> Result<()> {
         .collect();
 
     let mut fixtures = FixtureWriter::open()?;
-    let mut proofs: HashMap<String, (Value, String)> = HashMap::new();
+    let mut proofs: HashMap<String, String> = HashMap::new();
     // The scenes of `shown.rs` come first. TypeScript draws the rest.
     let mut ours = Vec::new();
     let mut rest = Vec::new();
@@ -272,7 +275,7 @@ pub fn run(args: &[String]) -> Result<()> {
             .ok_or("a drawn cell has no name")?
             .to_owned();
         let reference = fixtures.write(&id, built["model"].take(), built["spec"].take())?;
-        proofs.insert(id, (built["mapping"].take(), reference));
+        proofs.insert(id, reference);
         Ok(())
     };
     for built in ours {
@@ -302,8 +305,8 @@ pub fn run(args: &[String]) -> Result<()> {
             } else if let Some(detail) = pictures.cannot_show(cell) {
                 row["detail"] = json!(detail);
             }
-            if let Some((mapping, fixture)) = proofs.remove(&cell.id) {
-                row["mapping"] = mapping;
+            if let Some(fixture) = proofs.remove(&cell.id) {
+                row["mapping"] = json!(MAPPING);
                 row["fixture"] = json!(fixture);
                 row["check"] = json!(format!(
                     "cargo run --locked --release -q -p dui-check --example gpui-pictures -- \
