@@ -62,6 +62,8 @@ pub trait Host {
     fn activate(&self, element: u32, event: u32) -> Answer<()>;
     /// Test one nonempty value against the HTML pattern in the host engine.
     fn matches_pattern(&self, pattern: &str, text: &str) -> bool;
+    /// The file without a name or content that a form has for an empty file field.
+    fn empty_file(&self) -> Answer;
     /// A measured CSS box dimension, or None after a recorded unresolved read.
     fn used_size(&self, element: u32, name: &str, border_box: bool) -> Answer<Option<f64>>;
     /// Whether the list of keywords in this attribute knows this one.

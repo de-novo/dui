@@ -270,6 +270,12 @@ export function createDocument(compiled: WebAssembly.Module, realm: vm.Context, 
           throw error;
         }
       },
+      // What a form has for a file field that nobody filled (HTML, constructing the entry list).
+      empty_file() {
+        const type = "application/octet-stream";
+        const lastModified = Math.trunc(performance.timeOrigin + performance.now());
+        guarded(() => new File([], "", { type, lastModified }));
+      },
       used_size(element: number, border: number) {
         const name = read() as string;
         guarded(() => worker.usedSize(object(element) as Element, name, !!border));
@@ -859,6 +865,22 @@ export function createDocument(compiled: WebAssembly.Module, realm: vm.Context, 
       },
     }.forEach;
     define(prototype, "forEach", { value: asPage(forEach), writable: true });
+    // The values can be texts and files, so Rust cannot hand them over as one list.
+    const getAll = {
+      getAll(this: object, name: unknown) {
+        const id = owner(this);
+        if (!arguments.length) throw new page.TypeError("1 argument required");
+        const wanted = text(name);
+        const all = new page.Array();
+        for (let index = 0; ; index++) {
+          rust.pair(id, index);
+          const key = read(0) as string | undefined;
+          if (key === undefined) return all;
+          if (key === wanted) all.push(read(1));
+        }
+      },
+    }.getAll;
+    define(prototype, "getAll", { value: asPage(getAll), writable: true });
   }
   /** Window members are on the global itself. */
   const holder = (name: string) => (name === "Window" ? global : prototypes[kinds.get(name)!]);
@@ -871,6 +893,7 @@ export function createDocument(compiled: WebAssembly.Module, realm: vm.Context, 
       ["entries", "forEach", "keys", "values"].includes(own)
     )
       return;
+    if (PAIRS.includes(owner) && own === "getAll") return;
     if (owner === "Window" && own in given) return;
     const full = `${owner}.${own}`;
     const run = {

@@ -681,10 +681,18 @@ impl Validity {
 
 impl Dom {
     fn range(&self, id: u32, operation: &str, text: &str, count: i32) -> f64 {
-        let attributes = ["min", "max", "step", "value"].map(|name| {
+        let mut attributes = ["min", "max", "step", "value"].map(|name| {
             let value = self.attribute(id, name).ok().flatten();
             range_input::parse(value.map(str::as_bytes), name == "step")
         });
+        if self.input_type(id) == "number" {
+            for (limit, none) in attributes
+                .iter_mut()
+                .zip([f64::NEG_INFINITY, f64::INFINITY])
+            {
+                *limit = if limit.is_nan() { none } else { *limit };
+            }
+        }
         let code = range_input::CODES
             .iter()
             .find(|(name, _)| *name == operation)
@@ -832,19 +840,28 @@ pub(crate) fn validate_form(form: u32) -> Answer<bool> {
 
 fn step_input(this: u32, args: &[Value], operation: &str) -> Answer {
     dom(|dom| {
-        if dom.input_type(this) != "range" {
-            return missing("stepping a non-range input");
+        let kind = dom.input_type(this);
+        match kind.as_str() {
+            "range" | "number" => {}
+            "date" | "month" | "week" | "time" | "datetime-local" => {
+                return missing(&format!("stepping of {kind}"));
+            }
+            _ => return Err("InvalidStateError: This input has no steps.".into()),
         }
         let count = if matches!(args[0], Value::Undefined) {
             1
         } else {
             args[0].number() as i32
         };
-        let next = dom.range(this, operation, &dom.value_of(this)?, count);
+        let text = dom.value_of(this)?;
+        let next = dom.range(this, operation, &text, count);
         if next.is_infinite() {
             return Err("InvalidStateError: No allowed value step.".into());
         }
-        if next.is_finite() {
+        // A limit never moves the value against the direction of the step.
+        let now = number(&text).unwrap_or_default();
+        let up = (operation == "STEP_UP") == (count >= 0);
+        if next.is_finite() && (next == now || (next > now) == up) {
             dom.set_value(this, &next.to_string())?;
         }
         Ok(Value::Undefined)

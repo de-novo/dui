@@ -3,15 +3,8 @@ use super::members::{Kind::*, Member};
 use super::value::{Answer, Value};
 use super::{Dom, Object, dom, illegal, missing};
 
-/// None retains the position and name of a file control until its value is read.
-pub(super) type Entries = Vec<(String, Option<String>)>;
-
-fn entry(value: &Option<String>) -> Answer<String> {
-    match value {
-        Some(text) => Ok(text.clone()),
-        None => missing("file entries in FormData"),
-    }
-}
+/// The value is a text, or the file of the host for an empty file field.
+pub(super) type Entries = Vec<(String, Value)>;
 
 impl Dom {
     fn submit_button(&self, id: u32) -> Answer<bool> {
@@ -81,7 +74,7 @@ impl Dom {
                         format!("{name}.")
                     };
                     for axis in ["x", "y"] {
-                        entries.push((format!("{prefix}{axis}"), Some("0".into())));
+                        entries.push((format!("{prefix}{axis}"), "0".into()));
                     }
                     continue;
                 }
@@ -92,13 +85,13 @@ impl Dom {
             if self.is(id, "select") {
                 for option in self.options(id) {
                     if self.is_selected(option) && !self.is_disabled(option) {
-                        entries.push((name.to_owned(), Some(self.value_of(option)?)));
+                        entries.push((name.to_owned(), self.value_of(option)?.into()));
                     }
                 }
             } else if kind == "file" {
-                entries.push((name.to_owned(), None));
+                entries.push((name.to_owned(), super::host()?.empty_file()?));
             } else {
-                entries.push((name.to_owned(), Some(self.value_of(id)?)));
+                entries.push((name.to_owned(), self.value_of(id)?.into()));
             }
         }
         Ok(entries)
@@ -169,18 +162,18 @@ pub fn pair(id: u32, index: usize) -> Answer<Option<[Value; 2]>> {
         let Some((name, value)) = dom.form_data(id)?.get(index) else {
             return Ok(None);
         };
-        Ok(Some([name.clone().into(), entry(value)?.into()]))
+        Ok(Some([name.clone().into(), value.clone()]))
     })
 }
 
-fn text_value(args: &[Value]) -> Answer<String> {
+fn text_value(args: &[Value]) -> Answer {
     if matches!(args[1], Value::Held(_)) {
         return missing("FormData entry with a Blob");
     }
     if args.get(2).is_some_and(|v| !matches!(v, Value::Undefined)) {
         return Err("TypeError: A filename requires a Blob.".into());
     }
-    Ok(args[1].text().to_owned())
+    Ok(args[1].text().into())
 }
 
 fn set(id: u32, args: &[Value]) -> Answer {
@@ -196,11 +189,11 @@ fn set(id: u32, args: &[Value]) -> Answer {
                 return false;
             }
             found = true;
-            *entry = Some(value.clone());
+            *entry = value.clone();
             true
         });
         if !found {
-            list.push((key.to_owned(), Some(value)));
+            list.push((key.to_owned(), value));
         }
         Ok(Value::Undefined)
     })
@@ -210,14 +203,11 @@ fn set(id: u32, args: &[Value]) -> Answer {
 pub const MEMBERS: &[Member] = &[
     Member("FormData", "", "OO", New, construct),
     Member("FormData", "get", "s", Call, |id, a| dom(|dom| {
-        Ok(dom.form_data(id)?.iter().find(|(name, _)| name == a[0].text()).map(|(_, value)| entry(value)).transpose()?.into())
-    })),
-    Member("FormData", "getAll", "s", Call, |id, a| dom(|dom| {
-        Ok(Value::Texts(dom.form_data(id)?.iter().filter(|(name, _)| name == a[0].text()).map(|(_, value)| entry(value)).collect::<Answer<_>>()?))
+        Ok(dom.form_data(id)?.iter().find(|(name, _)| name == a[0].text()).map_or(Value::Null, |(_, value)| value.clone()))
     })),
     Member("FormData", "has", "s", Call, |id, a| dom(|dom| Ok(dom.form_data(id)?.iter().any(|(name, _)| name == a[0].text()).into()))),
     Member("FormData", "append", "sxS", Call, |id, a| dom(|dom| {
-        dom.form_data(id)?.push((a[0].text().to_owned(), Some(text_value(a)?)));
+        dom.form_data(id)?.push((a[0].text().to_owned(), text_value(a)?));
         Ok(Value::Undefined)
     })),
     Member("FormData", "set", "sxS", Call, set),

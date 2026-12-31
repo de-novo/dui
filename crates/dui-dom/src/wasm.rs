@@ -35,6 +35,7 @@ unsafe extern "C" {
     fn scroll(axis: u32) -> f64;
     fn activate(element: u32, event: u32);
     fn matches_pattern() -> bool;
+    fn empty_file();
     fn used_size(element: u32, border_box: bool);
     fn supports(element: u32);
     /// Slot 0 has the address, slot 1 its base and slots 2 and 3 a part and its new text.
@@ -296,6 +297,10 @@ impl Host for JavaScript {
     fn matches_pattern(&self, pattern: &str, text: &str) -> bool {
         give(&[pattern.into(), text.into()]);
         unsafe { matches_pattern() }
+    }
+    fn empty_file(&self) -> Answer {
+        unsafe { empty_file() }
+        read(0)
     }
     fn used_size(&self, element: u32, name: &str, border_box: bool) -> Answer<Option<f64>> {
         give(&[name.into()]);

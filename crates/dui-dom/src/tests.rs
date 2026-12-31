@@ -143,6 +143,9 @@ impl Host for Page {
     fn matches_pattern(&self, _: &str, _: &str) -> bool {
         panic!("pattern requires V8")
     }
+    fn empty_file(&self) -> Answer {
+        Ok(Value::Held(77))
+    }
     fn used_size(&self, element: u32, name: &str, border_box: bool) -> Answer<Option<f64>> {
         // A real measurement can reenter the document.
         let tag = dom(|dom| dom.element(element).expect("element").name.clone());
@@ -1731,6 +1734,56 @@ fn slider_rounds_ties_up_and_steps_from_the_current_grid() {
 }
 
 #[test]
+fn a_number_steps_from_its_grid_without_the_limits_of_a_slider() {
+    // Chrome 159, with the attributes and the value before, and the value after the call.
+    for (attributes, value, call_name, count, after) in [
+        ("", "3", "stepUp", 1, "4"),
+        ("", "", "stepDown", 1, "-1"),
+        ("", "150", "stepUp", 2, "152"),
+        ("step=.1", "0.2", "stepUp", 1, "0.3"),
+        ("min=1 max=5 step=2", "3", "stepUp", 4, "5"),
+        ("min=0", "0", "stepDown", 1, "0"),
+        ("max=5", "9", "stepUp", 1, "9"),
+        ("max=5", "9", "stepDown", 1, "5"),
+        ("step=5 value=3", "4", "stepUp", 1, "8"),
+        ("step=5", "4", "stepDown", 1, "0"),
+        ("min=5 max=1", "3", "stepUp", 1, "3"),
+    ] {
+        start(&format!("<input type=number {attributes}>"));
+        let input = query("input");
+        set(input, "value", value.into());
+        call(input, call_name, &[Value::Number(count.into())]).expect("step");
+        assert_eq!(
+            get(input, "value"),
+            after.into(),
+            "{attributes} {value} {call_name}"
+        );
+    }
+    start("<input type=number step=any value=3><input id=text>");
+    let refused =
+        |name: &str| call(query(name), "stepUp", &[Value::Undefined]).expect_err("no step");
+    assert!(refused("input").starts_with("InvalidStateError"));
+    assert!(refused("#text").starts_with("InvalidStateError"));
+}
+
+#[test]
+fn an_empty_file_field_gives_its_form_an_empty_file() {
+    start("<form><input name=a value=1><input type=file name=b><input name=b value=2></form>");
+    let data = new(
+        "FormData",
+        &[Value::Object(query("form")), Value::Undefined],
+    );
+    let file = forms::pair(data, 1).expect("entry").expect("file")[1].clone();
+    assert!(matches!(file, Value::Held(_)));
+    // It is one file, however often a script asks for it, and it stays as long as the list.
+    assert_eq!(call(data, "get", &["b".into()]), Ok(file.clone()));
+    assert!(dom(|dom| dom.reach(&[data])).held.contains(&77));
+    call(data, "set", &["b".into(), "3".into()]).expect("replace");
+    assert_eq!(forms::pair(data, 1), Ok(Some(["b".into(), "3".into()])));
+    assert_eq!(forms::pair(data, 2), Ok(None));
+}
+
+#[test]
 fn form_entries_preserve_order_and_only_the_chosen_button() {
     start(
         "<form><input name=a value=1><button name=b value=send></button><input name=a value=2><input disabled name=x><input type=checkbox name=y></form>",
@@ -1740,10 +1793,7 @@ fn form_entries_preserve_order_and_only_the_chosen_button() {
     let data = new("FormData", &[Value::Object(form), Value::Object(button)]);
     assert_eq!(forms::pair(data, 1), Ok(Some(["b".into(), "send".into()])));
     assert_eq!(forms::pair(data, 3), Ok(None));
-    assert_eq!(
-        call(data, "getAll", &["a".into()]),
-        Ok(Value::Texts(vec!["1".into(), "2".into()]))
-    );
+    assert_eq!(forms::pair(data, 2), Ok(Some(["a".into(), "2".into()])));
     call(data, "set", &["a".into(), "3".into()]).expect("replace");
     assert_eq!(forms::pair(data, 0), Ok(Some(["a".into(), "3".into()])));
     assert_eq!(forms::pair(data, 2), Ok(None));

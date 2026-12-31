@@ -71,6 +71,38 @@ return [calls, before, result.getAll("a"), result.has("f"), result.has("only-liv
 }
 
 #[test]
+fn an_empty_file_field_stands_in_its_form_as_one_empty_file() {
+    let observed = observe(
+        r#"
+const form = document.createElement("form");
+form.innerHTML = '<input name=title value=Notes><input type=file name=picture><input name=picture value=old>';
+const data = new FormData(form);
+const file = data.get("picture");
+return [[...data.keys()], [...data].map(([name, value]) => name + ":" + typeof value),
+  file instanceof File, file.name, file.size, file.type, file.lastModified === Date.now(),
+  data.get("picture") === file, data.getAll("picture").indexOf(file), data.getAll("picture")[1],
+  Object.fromEntries(data).title, data.getAll("none").length];"#,
+    );
+    assert_eq!(
+        observed,
+        json!([
+            ["title", "picture", "picture"],
+            ["title:string", "picture:object", "picture:string"],
+            true,
+            "",
+            0,
+            "application/octet-stream",
+            true,
+            true,
+            0,
+            "old",
+            "Notes",
+            0
+        ])
+    );
+}
+
+#[test]
 fn fire_a_trusted_bubbling_event_and_respect_shadow_boundaries() {
     let observed = observe(
         r#"
