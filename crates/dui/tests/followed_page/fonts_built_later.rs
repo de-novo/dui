@@ -24,15 +24,22 @@ const REGULAR: &[u8] = include_bytes!(
     "../../../../adapters/render-gpui/fixtures/page-fonts/fonts/DuiTestSans-Regular.ttf"
 );
 
-/// The same font with letters that are twice as wide: its em square has half of the units.
+/// The same font with letters that are twice as wide.
 fn wide_font() -> Vec<u8> {
+    wider_font(8)
+}
+
+/// The same font with letters that are wider by so many eighths: its em square has fewer units.
+fn wider_font(eighths: u16) -> Vec<u8> {
     let mut font = REGULAR.to_vec();
     let entry = font.windows(4).position(|name| name == b"head");
     let entry = entry.expect("a head table") + 8;
     let head = <[u8; 4]>::try_from(&font[entry..entry + 4]).expect("an offset");
     let units = u32::from_be_bytes(head) as usize + 18;
     let em = u16::from_be_bytes([font[units], font[units + 1]]);
-    font[units..units + 2].copy_from_slice(&(em / 2).to_be_bytes());
+    let em = u32::from(em) * 8 / (8 + u32::from(eighths));
+    let em = u16::try_from(em).expect("a smaller em square");
+    font[units..units + 2].copy_from_slice(&em.to_be_bytes());
     font
 }
 
@@ -194,14 +201,13 @@ fn a_font_that_goes_on_changing_opens_no_page_for_ever() {
     const MEASUREMENT: usize = 2 * ROUNDS;
     let server = Server::default();
     let (viewer, _) = held_before_it_listens(&server, SCRIPT);
-    let wide = wide_font();
-    let mut fonts = [REGULAR, wide.as_slice()].into_iter().cycle();
     let held = server.arrived();
     // The held page is opened to stay open, and the new font ends that. After the only measurement
     // comes the second and last opening.
-    for page in held..=held + MEASUREMENT + 1 {
+    // No width may come twice: the size that a run was told would fit by chance and hide a loop.
+    for (page, eighths) in (held..=held + MEASUREMENT + 1).zip(1..) {
         wait_until("the page runs again", || server.arrived() >= page);
-        viewer.save_bytes(FONT_FILE, fonts.next().expect("a font"));
+        viewer.save_bytes(FONT_FILE, &wider_font(eighths));
         server.let_one_through();
     }
     // Another one would come to the gate.
