@@ -156,6 +156,20 @@
       "check": "cargo run --locked --release -q -p dui-check --example gpui-pictures -- cells --cell style.display=list-item"
     },
     {
+      "cell": "style.display=math",
+      "status": "supported",
+      "mapping": "dui's own picture of display is compared with the CSS of the reference page in Chrome by `gpui-pictures cells`",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.display.json#style.display=math",
+      "check": "cargo run --locked --release -q -p dui-check --example gpui-pictures -- cells --cell style.display=math"
+    },
+    {
+      "cell": "style.display=block math",
+      "status": "supported",
+      "mapping": "dui's own picture of display is compared with the CSS of the reference page in Chrome by `gpui-pictures cells`",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.display.json#style.display=block math",
+      "check": "cargo run --locked --release -q -p dui-check --example gpui-pictures -- cells --cell 'style.display=block math'"
+    },
+    {
       "cell": "style.display=inherit",
       "status": "supported",
       "mapping": "dui's own picture of display is compared with the CSS of the reference page in Chrome by `gpui-pictures cells`",
@@ -6791,6 +6805,13 @@
       "check": "cargo run --locked --release -q -p dui-check --example gpui-pictures -- cells --cell style.fontSize=medium"
     },
     {
+      "cell": "style.fontSize=math",
+      "status": "supported",
+      "mapping": "dui's own picture of fontSize is compared with the CSS of the reference page in Chrome by `gpui-pictures cells`",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.font.json#style.fontSize=math",
+      "check": "cargo run --locked --release -q -p dui-check --example gpui-pictures -- cells --cell style.fontSize=math"
+    },
+    {
       "cell": "style.fontSize=xx-small",
       "status": "unsupported",
       "reason": "picture-check-failed",
@@ -8350,6 +8371,15 @@
       "mapping": "dui's own picture of textTransform is compared with the CSS of the reference page in Chrome by `gpui-pictures cells`",
       "fixture": "adapters/render-web/fixtures/cells/style.textTransform--capitalize.json",
       "check": "cargo run --locked --release -q -p dui-check --example gpui-pictures -- cells --cell style.textTransform=capitalize"
+    },
+    {
+      "cell": "style.textTransform=math-auto",
+      "status": "unsupported",
+      "reason": "picture-check-failed",
+      "detail": "The previous MathML comparisons did not establish a match with Chrome. Recheck the script sizes, shifts and italic letters. See #2931.",
+      "mapping": "dui's own picture of textTransform is compared with the CSS of the reference page in Chrome by `gpui-pictures cells`",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textTransform=math-auto",
+      "check": "cargo run --locked --release -q -p dui-check --example gpui-pictures -- cells --cell style.textTransform=math-auto"
     },
     {
       "cell": "style.textTransform=inherit",
@@ -36677,7 +36707,7 @@
       "cell": "style.initialLetterSize=number",
       "status": "unsupported",
       "reason": "picture-check-failed",
-      "detail": "dui's picture of this value is not proven, and the property is being removed from the model. See #2931.",
+      "detail": "The drop cap has no passing picture comparison with the independent Chrome reference. See #2931.",
       "mapping": "adapter writes the model value as the CSS initial-letter of the same meaning",
       "fixture": "adapters/render-web/fixtures/cell-sets/style.initial.json#style.initialLetterSize=number",
       "check": "cargo run --locked --release -q -p dui-check --example gpui-pictures -- cells --cell style.initialLetterSize=number"
@@ -36686,7 +36716,7 @@
       "cell": "style.initialLetterSize=normal",
       "status": "unsupported",
       "reason": "picture-check-failed",
-      "detail": "dui's picture of this value is not proven, and the property is being removed from the model. See #2931.",
+      "detail": "The drop cap has no passing picture comparison with the independent Chrome reference. See #2931.",
       "mapping": "adapter writes the model value as the CSS initial-letter of the same meaning",
       "fixture": "adapters/render-web/fixtures/cell-sets/style.initial.json#style.initialLetterSize=normal",
       "check": "cargo run --locked --release -q -p dui-check --example gpui-pictures -- cells --cell style.initialLetterSize=normal"
@@ -36695,7 +36725,7 @@
       "cell": "style.initialLetterSize=inherit",
       "status": "unsupported",
       "reason": "picture-check-failed",
-      "detail": "dui's picture of this value is not proven, and the property is being removed from the model. See #2931.",
+      "detail": "The drop cap has no passing picture comparison with the independent Chrome reference. See #2931.",
       "mapping": "adapter writes the model value as the CSS initial-letter of the same meaning",
       "fixture": "adapters/render-web/fixtures/cell-sets/style.initial.json#style.initialLetterSize=inherit",
       "check": "cargo run --locked --release -q -p dui-check --example gpui-pictures -- cells --cell style.initialLetterSize=inherit"
@@ -36704,7 +36734,7 @@
       "cell": "style.initialLetterSize=token",
       "status": "unsupported",
       "reason": "picture-check-failed",
-      "detail": "dui's picture of this value is not proven, and the property is being removed from the model. See #2931.",
+      "detail": "The drop cap has no passing picture comparison with the independent Chrome reference. See #2931.",
       "mapping": "adapter writes the model value as the CSS initial-letter of the same meaning",
       "fixture": "adapters/render-web/fixtures/cell-sets/style.initial.json#style.initialLetterSize=token",
       "check": "cargo run --locked --release -q -p dui-check --example gpui-pictures -- cells --cell style.initialLetterSize=token"
@@ -36721,7 +36751,7 @@
       "cell": "style.initialLetterSink=number",
       "status": "unsupported",
       "reason": "picture-check-failed",
-      "detail": "dui's picture of this value is not proven, and the property is being removed from the model. See #2931.",
+      "detail": "The drop cap has no passing picture comparison with the independent Chrome reference. See #2931.",
       "mapping": "adapter writes the model value as the CSS initial-letter of the same meaning",
       "fixture": "adapters/render-web/fixtures/cell-sets/style.initial.json#style.initialLetterSink=number",
       "check": "cargo run --locked --release -q -p dui-check --example gpui-pictures -- cells --cell style.initialLetterSink=number"
@@ -36730,7 +36760,7 @@
       "cell": "style.initialLetterSink=inherit",
       "status": "unsupported",
       "reason": "picture-check-failed",
-      "detail": "dui's picture of this value is not proven, and the property is being removed from the model. See #2931.",
+      "detail": "The drop cap has no passing picture comparison with the independent Chrome reference. See #2931.",
       "mapping": "adapter writes the model value as the CSS initial-letter of the same meaning",
       "fixture": "adapters/render-web/fixtures/cell-sets/style.initial.json#style.initialLetterSink=inherit",
       "check": "cargo run --locked --release -q -p dui-check --example gpui-pictures -- cells --cell style.initialLetterSink=inherit"
@@ -36739,7 +36769,7 @@
       "cell": "style.initialLetterSink=token",
       "status": "unsupported",
       "reason": "picture-check-failed",
-      "detail": "dui's picture of this value is not proven, and the property is being removed from the model. See #2931.",
+      "detail": "The drop cap has no passing picture comparison with the independent Chrome reference. See #2931.",
       "mapping": "adapter writes the model value as the CSS initial-letter of the same meaning",
       "fixture": "adapters/render-web/fixtures/cell-sets/style.initial.json#style.initialLetterSink=token",
       "check": "cargo run --locked --release -q -p dui-check --example gpui-pictures -- cells --cell style.initialLetterSink=token"
@@ -36809,6 +36839,138 @@
       "mapping": "adapter draws an explicit labelled unresolved placeholder",
       "fixture": "adapters/render-web/fixtures/cell-sets/style.minimum.json#style.minimumLinesAfterBreak=unresolved",
       "check": "cargo run --locked --release -q -p dui-check --example gpui-pictures -- cells --cell style.minimumLinesAfterBreak=unresolved"
+    },
+    {
+      "cell": "style.mathStyle=normal",
+      "status": "unsupported",
+      "reason": "picture-check-failed",
+      "detail": "The previous MathML comparisons did not establish a match with Chrome. Recheck the script sizes, shifts and italic letters. See #2931.",
+      "mapping": "adapter writes the model value as the CSS math-style of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.math.json#style.mathStyle=normal",
+      "check": "cargo run --locked --release -q -p dui-check --example gpui-pictures -- cells --cell style.mathStyle=normal"
+    },
+    {
+      "cell": "style.mathStyle=compact",
+      "status": "unsupported",
+      "reason": "picture-check-failed",
+      "detail": "The previous MathML comparisons did not establish a match with Chrome. Recheck the script sizes, shifts and italic letters. See #2931.",
+      "mapping": "adapter writes the model value as the CSS math-style of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.math.json#style.mathStyle=compact",
+      "check": "cargo run --locked --release -q -p dui-check --example gpui-pictures -- cells --cell style.mathStyle=compact"
+    },
+    {
+      "cell": "style.mathStyle=inherit",
+      "status": "unsupported",
+      "reason": "picture-check-failed",
+      "detail": "The previous MathML comparisons did not establish a match with Chrome. Recheck the script sizes, shifts and italic letters. See #2931.",
+      "mapping": "adapter writes the model value as the CSS math-style of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.math.json#style.mathStyle=inherit",
+      "check": "cargo run --locked --release -q -p dui-check --example gpui-pictures -- cells --cell style.mathStyle=inherit"
+    },
+    {
+      "cell": "style.mathStyle=token",
+      "status": "unsupported",
+      "reason": "picture-check-failed",
+      "detail": "The previous MathML comparisons did not establish a match with Chrome. Recheck the script sizes, shifts and italic letters. See #2931.",
+      "mapping": "adapter writes the model value as the CSS math-style of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.math.json#style.mathStyle=token",
+      "check": "cargo run --locked --release -q -p dui-check --example gpui-pictures -- cells --cell style.mathStyle=token"
+    },
+    {
+      "cell": "style.mathStyle=unresolved",
+      "status": "unsupported",
+      "reason": "placeholder-only",
+      "mapping": "adapter draws an explicit labelled unresolved placeholder",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.math.json#style.mathStyle=unresolved",
+      "check": "cargo run --locked --release -q -p dui-check --example gpui-pictures -- cells --cell style.mathStyle=unresolved"
+    },
+    {
+      "cell": "style.mathShift=normal",
+      "status": "unsupported",
+      "reason": "picture-check-failed",
+      "detail": "The previous MathML comparisons did not establish a match with Chrome. Recheck the script sizes, shifts and italic letters. See #2931.",
+      "mapping": "adapter writes the model value as the CSS math-shift of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.math.json#style.mathShift=normal",
+      "check": "cargo run --locked --release -q -p dui-check --example gpui-pictures -- cells --cell style.mathShift=normal"
+    },
+    {
+      "cell": "style.mathShift=compact",
+      "status": "unsupported",
+      "reason": "picture-check-failed",
+      "detail": "The previous MathML comparisons did not establish a match with Chrome. Recheck the script sizes, shifts and italic letters. See #2931.",
+      "mapping": "adapter writes the model value as the CSS math-shift of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.math.json#style.mathShift=compact",
+      "check": "cargo run --locked --release -q -p dui-check --example gpui-pictures -- cells --cell style.mathShift=compact"
+    },
+    {
+      "cell": "style.mathShift=inherit",
+      "status": "unsupported",
+      "reason": "picture-check-failed",
+      "detail": "The previous MathML comparisons did not establish a match with Chrome. Recheck the script sizes, shifts and italic letters. See #2931.",
+      "mapping": "adapter writes the model value as the CSS math-shift of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.math.json#style.mathShift=inherit",
+      "check": "cargo run --locked --release -q -p dui-check --example gpui-pictures -- cells --cell style.mathShift=inherit"
+    },
+    {
+      "cell": "style.mathShift=token",
+      "status": "unsupported",
+      "reason": "picture-check-failed",
+      "detail": "The previous MathML comparisons did not establish a match with Chrome. Recheck the script sizes, shifts and italic letters. See #2931.",
+      "mapping": "adapter writes the model value as the CSS math-shift of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.math.json#style.mathShift=token",
+      "check": "cargo run --locked --release -q -p dui-check --example gpui-pictures -- cells --cell style.mathShift=token"
+    },
+    {
+      "cell": "style.mathShift=unresolved",
+      "status": "unsupported",
+      "reason": "placeholder-only",
+      "mapping": "adapter draws an explicit labelled unresolved placeholder",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.math.json#style.mathShift=unresolved",
+      "check": "cargo run --locked --release -q -p dui-check --example gpui-pictures -- cells --cell style.mathShift=unresolved"
+    },
+    {
+      "cell": "style.mathDepth=number",
+      "status": "unsupported",
+      "reason": "picture-check-failed",
+      "detail": "The previous MathML comparisons did not establish a match with Chrome. Recheck the script sizes, shifts and italic letters. See #2931.",
+      "mapping": "adapter writes the model value as the CSS math-depth of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.math.json#style.mathDepth=number",
+      "check": "cargo run --locked --release -q -p dui-check --example gpui-pictures -- cells --cell style.mathDepth=number"
+    },
+    {
+      "cell": "style.mathDepth=auto-add",
+      "status": "unsupported",
+      "reason": "picture-check-failed",
+      "detail": "The previous MathML comparisons did not establish a match with Chrome. Recheck the script sizes, shifts and italic letters. See #2931.",
+      "mapping": "adapter writes the model value as the CSS math-depth of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.math.json#style.mathDepth=auto-add",
+      "check": "cargo run --locked --release -q -p dui-check --example gpui-pictures -- cells --cell style.mathDepth=auto-add"
+    },
+    {
+      "cell": "style.mathDepth=inherit",
+      "status": "unsupported",
+      "reason": "picture-check-failed",
+      "detail": "The previous MathML comparisons did not establish a match with Chrome. Recheck the script sizes, shifts and italic letters. See #2931.",
+      "mapping": "adapter writes the model value as the CSS math-depth of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.math.json#style.mathDepth=inherit",
+      "check": "cargo run --locked --release -q -p dui-check --example gpui-pictures -- cells --cell style.mathDepth=inherit"
+    },
+    {
+      "cell": "style.mathDepth=token",
+      "status": "unsupported",
+      "reason": "picture-check-failed",
+      "detail": "The previous MathML comparisons did not establish a match with Chrome. Recheck the script sizes, shifts and italic letters. See #2931.",
+      "mapping": "adapter writes the model value as the CSS math-depth of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.math.json#style.mathDepth=token",
+      "check": "cargo run --locked --release -q -p dui-check --example gpui-pictures -- cells --cell style.mathDepth=token"
+    },
+    {
+      "cell": "style.mathDepth=unresolved",
+      "status": "unsupported",
+      "reason": "placeholder-only",
+      "mapping": "adapter draws an explicit labelled unresolved placeholder",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.math.json#style.mathDepth=unresolved",
+      "check": "cargo run --locked --release -q -p dui-check --example gpui-pictures -- cells --cell style.mathDepth=unresolved"
     },
     {
       "cell": "style.elevation=length:px",
