@@ -145,6 +145,7 @@ tests/observer_order.rs: slots::filtered_write_then_reassignment
 tests/observer_order.rs: slots::frame_observers_join_slot_job
 tests/observer_order.rs: slots::reassignment_during_callback
 tests/observer_order.rs: slots::removed_slot_keeps_signal
+tests/range_input.rs: entering_range_preserves_successful_native_writes_until_form_reset
 tests/range_input.rs: frame_errors_use_the_local_intrinsics_and_leave_the_control_unchanged
 tests/range_input.rs: infinite_number_is_rejected_before_type_applicability_in_the_inputs_realm
 tests/range_input.rs: reactions_see_the_selected_value_and_only_authored_attributes_mutate
