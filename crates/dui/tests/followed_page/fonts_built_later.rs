@@ -89,37 +89,29 @@ fn a_font_that_is_built_after_the_map_is_measured_and_given_to_the_viewers() {
 /// tells it of the font.
 #[test]
 fn a_font_that_is_built_while_the_page_opens_to_stay_open_is_shown() {
-    const GATE: &str = "/gate.js";
-    let script = format!("await import('{GATE}');\n{SCRIPT}");
+    let [without, with] = widths_beside_a_new_font(SCRIPT);
+    assert_ne!(with, without, "the text has the width of another font");
+}
+
+#[test]
+fn such_a_font_is_shown_on_a_page_that_measures_nothing() {
+    let script = SCRIPT.replace("Math.round(ruler.getBoundingClientRect().width)", "0");
+    assert_ne!(script, SCRIPT);
+    assert_eq!(widths_beside_a_new_font(&script), [0, 0]);
+}
+
+const FONT_FILE: &str = ".next/dev/static/shop.ttf";
+const GATE: &str = "/gate.js";
+
+/// What the page with `script` measures before and after the font comes.
+fn widths_beside_a_new_font(script: &str) -> [u32; 2] {
     let server = Server::default();
-    server.give("/", Some(PAGE.to_owned()));
-    server.give("/main.js", Some(script.clone()));
-    server.give("/app.css", Some(SHEET.to_owned()));
-    server.give(GATE, Some(String::new()));
-    server.set_gate(Some(GATE));
-    let files = [
-        ("index.html", PAGE),
-        ("main.js", script.as_str()),
-        ("main.ts", ""),
-        (".next/dev/static/app.css", SHEET),
-    ];
-    let viewer = Viewer::over(&server, &files);
-    // The page can be executed more than once before it has a picture.
-    let mut passed = 0;
-    let first = viewer.until("the page without its font", |card| {
-        if !is_current(card) && server.arrived() > passed {
-            server.let_one_through();
-            passed += 1;
-        }
-        is_current(card)
-    });
+    let (viewer, first) = held_before_it_listens(&server, script);
     let (without, font) = drawn(&viewer, &first);
     assert_eq!(font, None);
-    wait_until("the page that stays open waits", || {
-        server.arrived() > passed
-    });
 
-    viewer.save_bytes(".next/dev/static/shop.ttf", REGULAR);
+    viewer.save_bytes(FONT_FILE, REGULAR);
+    let before = server.worker_requests(GATE);
     server.set_gate(None);
     let card = next(&viewer, "the page with its font", &first);
     let (width, font) = drawn(&viewer, &card);
@@ -128,17 +120,114 @@ fn a_font_that_is_built_while_the_page_opens_to_stay_open_is_shown() {
         viewer.asset_bytes(&font) == REGULAR,
         "another file as {font}"
     );
-    assert_ne!(width, without, "the text has the width of another font");
+    assert_at_rest(&server);
+    assert_eq!(viewer.card(), card, "the same picture");
+    let runs = server.worker_requests(GATE) - before;
+    // Executed without the size, with it, and once more to stay open. A page that asks for no size
+    // is only drawn again.
+    assert_eq!(runs, if width == 0 { 0 } else { 3 });
+    [without, width]
+}
 
-    // The files are looked at on the disk, once for each opening.
+/// The page with `script` and its first picture. It is held where it opens once more to stay open.
+fn held_before_it_listens(server: &Server, script: &str) -> (Viewer, Card) {
+    let script = format!("await import('{GATE}');\n{script}");
+    server.give("/", Some(PAGE.to_owned()));
+    server.give("/main.js", Some(script.clone()));
+    server.give("/app.css", Some(SHEET.to_owned()));
+    server.give(GATE, Some(String::new()));
+    server.give("/box.svg", Some(drawing(60)));
+    server.set_gate(Some(GATE));
+    let files = [
+        ("index.html", PAGE),
+        ("main.js", script.as_str()),
+        ("main.ts", ""),
+        ("public/box.svg", &drawing(60)),
+        (".next/dev/static/app.css", SHEET),
+    ];
+    let viewer = Viewer::over(server, &files);
+    // The page can be executed more than once before it has a picture.
+    let mut passed = 0;
+    let first = viewer.until("the first picture", |card| {
+        if !is_current(card) && server.arrived() > passed {
+            server.let_one_through();
+            passed += 1;
+        }
+        is_current(card)
+    });
+    wait_until("the page that stays open waits", || {
+        server.arrived() > passed
+    });
+    (viewer, first)
+}
+
+/// dui asks the server for nothing any more, so it opens no further page either.
+fn assert_at_rest(server: &Server) {
     let rests = || {
-        let before = all_questions(&server);
+        let before = all_questions(server);
         thread::sleep(Duration::from_secs(3));
-        all_questions(&server) == before
+        all_questions(server) == before
     };
     wait_until("dui asks for nothing any more", rests);
     assert!(rests(), "it stays like that");
-    assert_eq!(viewer.card(), card, "the same picture");
+}
+
+#[test]
+fn a_font_that_never_comes_opens_no_further_page() {
+    let server = Server::default();
+    let (viewer, first) = held_before_it_listens(&server, SCRIPT);
+    let before = server.worker_requests(GATE);
+    server.set_gate(None);
+    assert_at_rest(&server);
+    assert_eq!(viewer.card(), first, "the same picture");
+    let runs = server.worker_requests(GATE) - before;
+    assert!(runs <= 1, "the page ran {runs} times more");
+}
+
+#[test]
+fn a_font_that_goes_on_changing_opens_no_page_for_ever() {
+    let server = Server::default();
+    let (viewer, _) = held_before_it_listens(&server, SCRIPT);
+    let wide = wide_font();
+    let before = server.worker_requests(GATE);
+    server.set_gate(None);
+    for content in [REGULAR, wide.as_slice()].iter().cycle().take(200) {
+        viewer.save_bytes(FONT_FILE, content);
+        thread::sleep(Duration::from_millis(50));
+    }
+    // A while after the last save, dui looks once whether the server has anything new for it.
+    let silent = viewer.until("the save without a word is told", |card| {
+        card.condition == "silent"
+    });
+    assert_at_rest(&server);
+    let runs = server.worker_requests(GATE) - before;
+    assert_eq!(viewer.card(), silent);
+    assert_eq!(runs, 3, "the page is measured again once");
+}
+
+fn drawing(width: u32) -> String {
+    format!("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"{width}\" height=\"20\"></svg>")
+}
+
+/// The page itself loads the picture, so the question to the server tells that it changed.
+#[test]
+fn a_picture_that_is_saved_while_the_page_opens_to_stay_open_is_shown() {
+    const PICTURE: &str = "const img = document.createElement('img');
+img.src = '/box.svg';
+await new Promise((done) => { img.onload = done; document.body.prepend(img); });
+const ruler = img;";
+    let (_, rest) = SCRIPT.split_once("const width").expect("the measurement");
+    let server = Server::default();
+    let script = format!("{PICTURE}\nconst width{rest}");
+    let (viewer, first) = held_before_it_listens(&server, &script);
+    assert_eq!(drawn(&viewer, &first).0, 60);
+
+    server.give("/box.svg", Some(drawing(90)));
+    viewer.save_file("public/box.svg", &drawing(90));
+    server.set_gate(None);
+    let card = next(&viewer, "the page with the new picture", &first);
+    assert_eq!(drawn(&viewer, &card).0, 90);
+    assert_at_rest(&server);
 }
 
 /// Next writes what it builds for a page to a folder that dui does not watch, and leaves the files

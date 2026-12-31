@@ -2,7 +2,7 @@
 //! builds them when it is asked for the page, which can be after the sources were analysed.
 
 use super::{hashing::sha256_hex, runtime_stylesheets::KnownStylesheets};
-use dui_core::source_model::{DocumentStyle, FontSource, SourceModel};
+use dui_core::source_model::{DocumentStyle, FontFace, FontSource, SourceModel};
 use dui_lang_typescript::{SheetFonts, fonts_of_loaded_sheets, source_workspace};
 use serde_json::Value;
 use std::{
@@ -69,13 +69,44 @@ fn files_of(fonts: &SheetFonts, root: &Path) -> Vec<(PathBuf, Stamp)> {
     });
     let paths: BTreeSet<&String> = places
         .chain(fonts.files.iter().map(|file| &file.path))
-        .chain(&fonts.missing)
         .collect();
-    paths
-        .into_iter()
-        .map(|path| root.join(path))
-        .map(|path| (path.clone(), stamp(&path)))
+    let read = paths.into_iter().map(|path| root.join(path));
+    let read = read.map(|path| (path.clone(), stamp(&path)));
+    // One of these can have come since the look for it.
+    let missing = fonts.missing.iter().map(|path| (root.join(path), None));
+    read.chain(missing).collect()
+}
+
+/// The font files of the project that `faces` name, with their digests.
+fn font_files(faces: &[FontFace]) -> impl Iterator<Item = (String, String)> {
+    let sources = faces.iter().flat_map(|face| &face.sources);
+    sources.filter_map(|source| match source {
+        FontSource::Asset { path, sha256, .. } => Some((path.clone(), sha256.clone())),
+        FontSource::Local { .. } | FontSource::External { .. } | FontSource::Unavailable { .. } => {
+            None
+        }
+    })
+}
+
+/// The font files that a page with the executed `model` is drawn in.
+pub(super) fn drawn_fonts(model: &SourceModel) -> BTreeSet<(String, String)> {
+    let faces = model.document_style.iter();
+    faces
+        .flat_map(|style| font_files(&style.font_faces))
         .collect()
+}
+
+/// Whether the project has another font by now for a page that was drawn in the fonts `drawn`. The
+/// page itself does not ask the server for the fonts of its stylesheets.
+pub(super) fn has_other_fonts(
+    model: &SourceModel,
+    execution: &Value,
+    app: &Path,
+    known: Option<&KnownStylesheets>,
+    drawn: &BTreeSet<(String, String)>,
+) -> bool {
+    new_fonts(model, execution, app, known)
+        .is_some_and(|(_, fonts)| font_files(&fonts.faces).any(|font| !drawn.contains(&font)))
 }
 
 /// Adds the fonts of the stylesheets that the page loaded and that `model` does not know yet. Gives
@@ -86,19 +117,33 @@ pub(super) fn bind(
     app: &Path,
     known: Option<&KnownStylesheets>,
 ) -> Vec<PathBuf> {
+    let Some((root, fonts)) = new_fonts(model, execution, app, known) else {
+        return Vec::new();
+    };
+    let missing = fonts.missing.iter().map(|path| root.join(path)).collect();
+    add(model, fonts);
+    missing
+}
+
+/// The fonts of the stylesheets that the page loaded and that `model` does not know, and the folder
+/// that their paths start at.
+fn new_fonts(
+    model: &SourceModel,
+    execution: &Value,
+    app: &Path,
+    known: Option<&KnownStylesheets>,
+) -> Option<(PathBuf, SheetFonts)> {
     let mut digests = loaded_font_sheets(execution);
     digests.retain(|digest| !is_known(model, digest));
     if digests.is_empty() {
-        return Vec::new();
+        return None;
     }
     let root = source_workspace(app).unwrap_or_else(|| app.to_owned());
     let fonts = match known {
         Some(known) => known.fonts.read(&root, app, digests),
         None => fonts_of_loaded_sheets(&root, app, &digests),
     };
-    let missing = fonts.missing.iter().map(|path| root.join(path)).collect();
-    add(model, fonts);
-    missing
+    Some((root, fonts))
 }
 
 /// The digests of the linked stylesheets with font rules, as the server gave them.
