@@ -93,17 +93,82 @@ fn result(line: &str) -> Option<(&str, &str)> {
     Some((name.strip_suffix(" - should panic").unwrap_or(name), result))
 }
 
+/// Cargo and the worker share a log. Diagnostics can split a result before its
+/// status. Use only the named lists of a completed --show-output suite, and
+/// only when they agree with the other result lines and the harness counts.
+/// Key by line number so repeated names cannot cross suite boundaries.
+fn split_results(log: &str) -> BTreeMap<usize, bool> {
+    let mut recovered = BTreeMap::new();
+    let mut rows = BTreeMap::new();
+    let mut listed = BTreeMap::new();
+    let mut ignored = 0;
+    let mut section = None;
+    let mut valid = false;
+    for (index, line) in log.lines().enumerate() {
+        if suite(line).is_some() {
+            ignored = 0;
+            rows.clear();
+            listed.clear();
+            section = None;
+            valid = true;
+        } else if let Some(summary) = line.strip_prefix("test result: ") {
+            let passed = listed.values().filter(|&&ok| ok).count();
+            let failed = listed.len() - passed;
+            let outcome = if failed == 0 { "ok" } else { "FAILED" };
+            let counts = format!("{outcome}. {passed} passed; {failed} failed; {ignored} ignored;");
+            if valid
+                && summary.starts_with(&counts)
+                && rows.len() == listed.len()
+                && rows.iter().all(|(name, (_, status))| {
+                    listed.get(name).is_some_and(|&ok| match *status {
+                        "ok" => ok,
+                        "FAILED" => !ok,
+                        _ => true,
+                    })
+                })
+            {
+                for (name, (row, status)) in &rows {
+                    if !matches!(*status, "ok" | "FAILED") {
+                        recovered.insert(*row, listed[name]);
+                    }
+                }
+            }
+            valid = false;
+        } else if let Some((name, status)) = result(line) {
+            if status == "ignored" || status.starts_with("ignored,") {
+                ignored += 1;
+            } else if rows.insert(name, (index, status)).is_some() {
+                valid = false;
+            }
+        } else if matches!(line, "successes:" | "failures:") {
+            section = Some(line == "successes:");
+        } else if let (Some(ok), Some(name)) = (section, line.strip_prefix("    ")) {
+            if listed.insert(name, ok).is_some() {
+                valid = false;
+            }
+        } else {
+            section = None;
+        }
+    }
+    recovered
+}
+
 /// The tests of a log by suite and name. An ignored test is not among them.
 pub fn tests(log: &str) -> BTreeMap<(String, String), Test> {
     let mut all: BTreeMap<_, Test> = BTreeMap::new();
+    let recovered = split_results(log);
     let (mut suite, mut open) = (String::new(), None);
-    for line in log.lines() {
+    for (index, line) in log.lines().enumerate() {
         if let Some(name) = self::suite(line) {
             suite = name;
             open = None;
         } else if let Some((name, result)) = result(line) {
-            let passed = result == "ok";
-            if passed || result == "FAILED" {
+            let status = match result {
+                "ok" => Some(true),
+                "FAILED" => Some(false),
+                _ => recovered.get(&index).copied(),
+            };
+            if let Some(passed) = status {
                 let key = (suite.clone(), name.to_owned());
                 all.entry(key).or_default().passed = passed;
             }
@@ -222,4 +287,38 @@ fn a_test_counts_when_it_starts_a_page_and_misses_no_api() {
         table.ends_with("Only on the Rust DOM:\nsrc/lib.rs: three\n"),
         "{table}"
     );
+}
+
+#[test]
+fn warnings_can_split_a_status_but_cannot_supply_one() {
+    let rows = "     Running tests/served.rs (target/b)\n\
+        test one ... (node:1) ExperimentalWarning: VM Modules\n\
+        (node:2) ExperimentalWarning: VM Modules\nok\n\
+        test two ... TypeError: interrupted\n    at worker\nFAILED\ntest three ... ok\n\
+        successes:\n\n---- one stdout ----\na page runs on the Rust DOM\n\n\
+        successes:\n    one\n    three\n\n\
+        failures:\n\n---- two stdout ----\nTypeError: the Rust DOM has no Window.foo\n\n\
+        failures:\n    two\n\n";
+    let totals = "test result: FAILED. 2 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s\n";
+    let key = |name: &str| ("tests/served.rs".to_owned(), name.to_owned());
+    let complete = format!("{rows}{totals}");
+    let found = tests(&complete);
+    assert_eq!(found.len(), 3);
+    assert!(found[&key("one")].passed && found[&key("one")].output.contains(RUNS));
+    assert!(!found[&key("two")].passed);
+    assert!(missing(&found[&key("two")].output).contains("Window.foo"));
+    for incomplete in [
+        rows.to_owned(),
+        format!("{rows}     Running tests/other.rs (target/c)\nok\n{totals}"),
+        complete.replace("2 passed", "3 passed"),
+        complete.replace("0 ignored", "1 ignored"),
+        complete.replace("    two\n", "    one\n"),
+        complete.replace("three ... ok", "three ... FAILED"),
+        "     Running tests/served.rs (target/b)\ntest one ... warning\nok\n".to_owned(),
+    ] {
+        assert!(
+            !tests(&incomplete).contains_key(&key("one")),
+            "{incomplete}"
+        );
+    }
 }
