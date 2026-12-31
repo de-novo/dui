@@ -124,6 +124,10 @@ struct LiveState {
     foreground: Weak<OpenPage>,
     /// The fresh load that has to confirm what the shown page made of a save.
     check: Option<check::Check>,
+    /// The last one, while it is not certain that no save came during it.
+    uncertain: Option<check::Uncertain>,
+    /// When a saved file of the project was seen last.
+    save_seen: Option<Instant>,
     screens: Screens,
     /// The viewer can switch back to a size and find its pictures again.
     paused: bool,
@@ -436,6 +440,8 @@ impl LiveState {
             told_shown: String::new(),
             foreground: Weak::new(),
             check: None,
+            uncertain: None,
+            save_seen: None,
             screens: Screens::new(screens, revision),
             paused: false,
             checking_routes: false,
@@ -504,10 +510,8 @@ impl LiveState {
             return;
         }
         let is_repeated = words == Words::Repeated;
-        // While the map fills, dui's own loads make a server build and say so all the time. A save
-        // among that ends the fresh load when the page takes it in.
-        if !is_repeated && !dui_asks {
-            self.hold_check();
+        if !is_repeated {
+            self.hear_beside_check(now, dui_asks);
         }
         let can_be_echo = is_repeated || self.screens.can_echo();
         self.turns.hear(now, can_be_echo, is_repeated, dui_asks);
@@ -565,6 +569,7 @@ impl LiveState {
     /// for it. Otherwise they are looked at for the save itself: the server can have repeated
     /// something, or tell nobody. The word of the server can have come before.
     fn file_saved(&mut self, saved: Saved) {
+        self.check_again_after_save(Instant::now());
         let is_word = |news: &Instant| *news >= saved.after && self.listens_since != Some(*news);
         let news = self.last_news.filter(is_word);
         if let Some(answered) = self.turns.save(saved, news.is_some()) {
