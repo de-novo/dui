@@ -3,15 +3,22 @@
 //! strings. Intrinsic sizing, positioned fragments and inline bounds use the
 //! same line builder.
 use super::{
+    content_box::layout_content_width,
     glyph_space,
     inline::{
         items::{InlineItem, InlineLineEntry, InlineToken},
         line_box::{InlineLine, InlineStrut},
+        tokens::{advance_from, unit_end},
     },
+    output::LayoutError,
     style_values::keyword,
+    tree_build::builder::Builder,
 };
 use crate::style::ComputedStyle;
 use dui_core::source_model as sm;
+
+const BROKEN_WORD: &str =
+    "lineBreakStrategy: line-break strategy pretty is not supported beside a break inside a word";
 
 fn simple_inline_content(items: &[InlineItem], tokens: &[InlineToken]) -> bool {
     items.iter().all(|item| {
@@ -38,7 +45,9 @@ fn simple_inline_content(items: &[InlineItem], tokens: &[InlineToken]) -> bool {
             && t.width >= 0.0
             && t.segments.iter().all(|s| {
                 s.style.white_space == "normal"
-                    && s.style.overflow_wrap == "normal"
+                    // `break-word` acts only on a word wider than its line, which
+                    // `report` finds. `anywhere` changes the min-content width too.
+                    && matches!(s.style.overflow_wrap.as_str(), "normal" | "break-word")
                     && match s.style.line_height {
                         Some(height) => height.is_finite() && height > 0.0,
                         // `normal`: every line of plain text takes its height from one font.
@@ -112,4 +121,35 @@ pub(super) fn finish(
     previous.measure(tokens, floor, strut);
     last.measure(tokens, floor, strut);
     last.y = previous.y + previous.line_height;
+}
+
+/// Notes the boxes where `overflow-wrap: break-word` has to break inside a word. Chrome chooses
+/// the lines around such a break together with it, which `finish` does not. A box whose every
+/// word fits its line has the lines of `overflow-wrap: normal` (Chrome 159).
+pub(super) fn report(builder: &mut Builder<'_>) -> Result<(), LayoutError> {
+    for record in &mut builder.records {
+        let tokens = &record.inline_tokens;
+        let breaks_words = |token: &InlineToken| {
+            let mut segments = token.segments.iter();
+            segments.any(|segment| segment.style.overflow_wrap == "break-word")
+        };
+        if !tokens.first().is_some_and(|token| token.pretty) || !tokens.iter().any(breaks_words) {
+            continue;
+        }
+        let layout = builder
+            .tree
+            .layout(record.taffy)
+            .map_err(|error| LayoutError(error.to_string()))?;
+        let width = layout_content_width(layout);
+        let fits = |start: usize| {
+            let word = &tokens[start..unit_end(tokens, start, false)];
+            advance_from(word, 0.0) <= width + 0.01
+        };
+        let words = tokens.iter().enumerate();
+        let mut words = words.filter(|(_, token)| !token.space && !token.hard_break);
+        if !words.all(|(start, _)| fits(start)) {
+            record.unresolved.push(BROKEN_WORD.to_owned());
+        }
+    }
+    Ok(())
 }

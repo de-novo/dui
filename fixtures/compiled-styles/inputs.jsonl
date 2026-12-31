@@ -95,9 +95,6 @@
 {"input":"-webkit-perspective","values":["1px","7px"],"properties":["perspectiveDistance"]}
 {"input":"-webkit-perspective-origin","values":["1%","top"],"properties":["perspectiveOriginX","perspectiveOriginY"]}
 {"input":"-webkit-ruby-position","values":["after","before"],"properties":["rubyPosition"]}
-{"input":"-webkit-shape-image-threshold","values":["1%","37%"],"properties":["wrapShapeImageThreshold"]}
-{"input":"-webkit-shape-margin","values":["1%","1px"],"properties":["wrapShapeMargin"]}
-{"input":"-webkit-shape-outside","values":["none","border-box"],"properties":["wrapShape"]}
 {"input":"-webkit-text-fill-color","values":["red","tan"],"properties":["textFillColor"]}
 {"input":"-webkit-text-security","values":["disc","none"],"properties":["textMask"]}
 {"input":"-webkit-text-size-adjust","values":["1%","37%"],"properties":["textSizeAdjust"]}
@@ -390,9 +387,6 @@
 {"input":"mask-repeat","values":["round","space"],"properties":["maskLayers"],"context":"mask-image:linear-gradient(red,blue);","composite":true}
 {"input":"mask-size","values":["1%","1px"],"properties":["maskLayers"],"context":"mask-image:linear-gradient(red,blue);","composite":true}
 {"input":"mask-type","values":["alpha","luminance"],"properties":["maskChannel"]}
-{"input":"math-depth","values":["1","2"],"properties":["mathDepth"]}
-{"input":"math-shift","values":["normal","compact"],"properties":["mathShift"]}
-{"input":"math-style","values":["normal","compact"],"properties":["mathStyle"]}
 {"input":"max-block-size","values":["1%","1px"],"properties":["maxHeight"]}
 {"input":"max-height","values":["1%","1px"],"properties":["maxHeight"]}
 {"input":"max-inline-size","values":["1%","1px"],"properties":["maxWidth"]}
@@ -525,9 +519,6 @@
 {"input":"scrollbar-color","values":["blue red","red blue"],"properties":["scrollbarColor"]}
 {"input":"scrollbar-gutter","values":["auto","stable"],"properties":["scrollbarGutter"]}
 {"input":"scrollbar-width","values":["auto","none"],"properties":["scrollbarWidth"]}
-{"input":"shape-image-threshold","values":["1%","37%"],"properties":["wrapShapeImageThreshold"]}
-{"input":"shape-margin","values":["1%","1px"],"properties":["wrapShapeMargin"]}
-{"input":"shape-outside","values":["none","border-box"],"properties":["wrapShape"]}
 {"input":"shape-rendering","values":["auto","optimizeSpeed"],"properties":["edgeRendering"],"svg":true}
 {"input":"stop-color","values":["red","tan"],"properties":["gradientStopColor"]}
 {"input":"stop-opacity","values":["1%","37%"],"properties":["gradientStopOpacity"]}
@@ -561,7 +552,7 @@
 {"input":"text-shadow","values":["2px 3px 4px red","6px 5px 4px blue"],"properties":["textShadow"]}
 {"input":"text-size-adjust","values":["1%","37%"],"properties":["textSizeAdjust"]}
 {"input":"text-spacing-trim","values":["normal","space-all"],"properties":["textSpacingTrim"]}
-{"input":"text-transform","values":["lowercase","math-auto"],"properties":["textTransform"]}
+{"input":"text-transform","values":["lowercase","capitalize"],"properties":["textTransform"]}
 {"input":"text-underline-offset","values":["1%","1px"],"properties":["textUnderlineOffset"]}
 {"input":"text-underline-position","values":["auto","left"],"properties":["textUnderlinePosition"]}
 {"input":"text-wrap","values":["auto","pretty"],"properties":["lineBreakStrategy"]}

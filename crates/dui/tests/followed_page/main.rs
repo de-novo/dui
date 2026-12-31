@@ -11,6 +11,7 @@ mod developer_server;
 mod echoes;
 mod ended;
 mod first_picture;
+mod fonts_built_later;
 mod greeting;
 mod just_selected;
 mod map_of_routes;

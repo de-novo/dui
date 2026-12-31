@@ -1,5 +1,5 @@
-// The reference CSS of the image values of a float area (`shape-outside: <image>`), written
-// from the cells' own image values and not by the adapter.
+// The reference CSS of the image values of the cells, written from the cells' own
+// values and not by the adapter.
 import type { Json } from "../cells.js";
 
 /** A stop at a percentage, the only stop position the cells' gradients use. */
