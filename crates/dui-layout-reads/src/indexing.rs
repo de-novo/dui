@@ -298,6 +298,7 @@ pub(super) fn measurement_context<'a>(
         children: index.children,
         ancestry: Default::default(),
         shifts: Default::default(),
+        holders: Default::default(),
         boxes: BTreeMap::new(),
         box_parents: BTreeMap::new(),
         text_fits: Default::default(),
