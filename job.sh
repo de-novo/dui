@@ -1,5 +1,5 @@
 # Real-app table for #2278. Throwaway probe, never merged.
-set +e; set -uo pipefail; W=$HOME/real; mkdir -p $W/apps $W/tools; D=$PWD; APPS='astrowind'; export STEPS='same probe click deskscreens'  PORT=4700 FRAME=1440x920 PATCH=patch.py NOSAVES=1 SLOW=240 FINAL=1
+set +e; set -uo pipefail; W=$HOME/real; mkdir -p $W/apps $W/tools; D=$PWD; APPS='astro-paper'; export STEPS='same probe click deskscreens'  PORT=4700 FRAME=1440x920 PATCH=patch.py NOSAVES=1 SLOW=240 FINAL=1
 base64 -d > $W/kit.tgz <<'KIT'
 H4sIAAAAAAAAA+xbeW/bRtrv3/4UU76ATDY0LflKSkUOnMTdZpELttMtYBgKJQ0t1hTJ5WFFlfTd
 9/c8Mzx05Gg22xeLrVo44hzPPPc11ER6WZHK/Swd7n/3H/q08Xl4fEz/dh4et5v/lp/vOseH+P/w
