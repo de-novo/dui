@@ -295,6 +295,9 @@ jobs:
         run: cargo clippy --locked --workspace -- -D warnings -D clippy::unwrap_used
       - name: Lint tests and examples too
         run: cargo clippy --locked --workspace --all-targets -- -D warnings
+      # `--all-targets` builds an example without its tests. The converters on plain values are there.
+      - name: Lint the tests of the native-map tools
+        run: cargo clippy --locked -p dui-native-map --example native-map-tools --profile test -- -D warnings
   style:
     # A draft has no check of this name, and a missing name is not a pass. GitHub shows the
     # expression itself as the name of a job that is skipped.
