@@ -24,6 +24,7 @@ With Node 26, the repository dependencies, a built dui CLI, Chromium and Trunk 0
 ```sh
 rustup target add wasm32-unknown-unknown
 SHOWCASE_PROJECTS=dui-site npm run build:pages-demo
+cargo run --locked -p dui-check --example showcase -- stage target/pages
 npm run verify:pages-demo
 cargo run --manifest-path adapters/render-gpui/Cargo.toml --locked --bin dui-render-gpui -- --map site/demo/archive/workspace
 ```
