@@ -174,7 +174,7 @@ fn blurred(border: &str) -> Vec<String> {
     let mut style = vec![says(
         "filter",
         json!({"kind": "filters", "operations": [
-            {"kind": "blur", "radius": {"kind": "length", "value": 7, "unit": "px"}}
+            {"kind": "blur", "radius": {"value": 7, "unit": "px"}}
         ]}),
     )];
     for side in ["Top", "Right", "Bottom", "Left"] {
@@ -190,9 +190,14 @@ fn blurred(border: &str) -> Vec<String> {
     fs::write(file, page.to_string()).expect("model");
     desk.settle();
     desk.frame();
-    let words = desk.frame();
-    assert_eq!(count(&words, "Unrenderable"), 0, "{words:?}");
-    words
+    desk.change(|view| {
+        for card in view.model_cards.values() {
+            if let CardModel::Unrenderable(reason) = &*card {
+                panic!("{reason}");
+            }
+        }
+    });
+    desk.frame()
 }
 
 #[test]
