@@ -35,10 +35,15 @@ pub(crate) struct ServedAnswers {
     /// Of a document that the server writes anew for each request, the digests of an older text
     /// that differs in more than that, or for which nobody can tell.
     pub(crate) varied: Varied,
+    /// The first of the two different answers for each document of that kind.
+    pub(crate) first: ServedInputs,
 }
 
+/// A document, and the digest of an older text of it.
+pub(crate) type Loaded = (ServedInput, String);
+
 /// How the documents that `now` leaves out differ from the texts with these digests.
-pub(crate) type Varied = BTreeMap<(ServedInput, String), Variation>;
+pub(crate) type Varied = BTreeMap<Loaded, Variation>;
 
 /// A difference that needs no new execution.
 pub(crate) enum Harmless {
@@ -149,14 +154,20 @@ impl<'a> ServedChanges<'a> {
             .collect();
         let again = self.answers(origin, changed)?;
         let varied = self.varied(recorded, &now, &again);
-        now.retain(|input, answer| again.get(input).is_none_or(|again| again == answer));
+        let is_same = |input: &ServedInput, answer: &mut Option<String>| {
+            again.get(input).is_none_or(|again| again == answer)
+        };
+        let mut first = now;
+        let now: ServedInputs = first.extract_if(.., is_same).collect();
+        first.retain(|input, _| input.is_document());
         self.texts.lock().retain(|digest| {
             let known = |answer: &Option<String>| answer.as_deref() == Some(digest);
-            now.values().any(known) || recorded.values().flatten().any(known)
+            now.values().chain(first.values()).any(known) || recorded.values().flatten().any(known)
         });
         let mut answers = ServedAnswers {
             now,
             varied,
+            first,
             ..ServedAnswers::default()
         };
         self.prove(origin, recorded, &again, &mut answers)?;
@@ -205,6 +216,33 @@ impl<'a> ServedChanges<'a> {
         }
         varied.retain(|_, variation| *variation != Variation::Request);
         varied
+    }
+
+    /// Asks for the `loaded` documents once more, and gives those that still differ in more than what
+    /// changes with each request. The last look got the `first` answers so long ago that a clock in
+    /// a page shows another time by now.
+    pub(crate) fn still_changed(
+        &mut self,
+        origin: &Url,
+        loaded: BTreeSet<Loaded>,
+        first: &ServedInputs,
+    ) -> Option<BTreeSet<Loaded>> {
+        let wanted = loaded.iter().map(|(input, _)| input.clone()).collect();
+        let later = self.answers(origin, wanted)?;
+        let texts = self.texts.lock();
+        let text = |answers: &ServedInputs, input| texts.text(answers.get(input)?.as_deref()?);
+        let is_changed = |(input, before): &Loaded| {
+            let (first, later) = (text(first, input)?, text(&later, input)?);
+            let comparison = compare(&texts.text(before)?, &first, &later);
+            // The look has found already that such a number is no count of the server.
+            let is_changed = comparison.variation == Variation::Source
+                || comparison.variation == Variation::Request && !comparison.counts.is_empty();
+            Some(is_changed)
+        };
+        let changed = loaded
+            .into_iter()
+            .filter(|loaded| is_changed(loaded) == Some(true));
+        Some(changed.collect())
     }
 
     /// Which of the `changed` answers are another program than the one that the page `loaded`. A

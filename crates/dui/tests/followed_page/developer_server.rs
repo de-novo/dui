@@ -15,7 +15,7 @@ use std::{
         atomic::{AtomicBool, AtomicUsize, Ordering},
     },
     thread,
-    time::{Duration, Instant},
+    time::{Duration, Instant, SystemTime},
 };
 
 const PAGE: &str = r#"<!doctype html><html><head><title>Notes</title></head>
@@ -196,6 +196,8 @@ impl Server {
             // What a server writes anew for each request: a word, or as many as nobody can foresee.
             Some(Some(text)) => {
                 let text = text.replace("{{number}}", &number.to_string());
+                let second = SystemTime::UNIX_EPOCH.elapsed().unwrap_or_default();
+                let text = text.replace("{{second}}", &second.as_secs().to_string());
                 ("200 OK", text.replace("{{words}}", &"word ".repeat(number)))
             }
             Some(None) => {
