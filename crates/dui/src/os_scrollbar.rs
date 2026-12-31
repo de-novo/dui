@@ -61,7 +61,11 @@ fn scroller_style(answer: &str) -> Option<ScrollbarEnvironment> {
 /// The thickness of a classic scroll bar with `scrollbar-width: thin`, in CSS pixels. Measured:
 /// 11 in Chrome 161 on macOS, 10 in Chrome 159 on Ubuntu and on Windows Server
 /// (<https://github.com/de-novo/dui/actions/runs/52907125185>). Windows 11 is not measured.
-const THIN: f64 = if cfg!(target_os = "macos") { 11.0 } else { 10.0 };
+const THIN: f64 = if cfg!(target_os = "macos") {
+    11.0
+} else {
+    10.0
+};
 
 /// `overlay`, or `classic` with the thicknesses of Chrome on this system. `auto` is 15 px on
 /// all of them.
