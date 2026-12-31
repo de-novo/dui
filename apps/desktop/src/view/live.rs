@@ -253,6 +253,12 @@ impl DuiDesktopView {
         live.screens.notice(&name)
     }
 
+    /// Whether the pages of `run` come from the developer's own server.
+    pub(super) fn has_server(&self, run: &RunItem) -> bool {
+        let live = self.live.as_ref().filter(|live| live.is_for(run));
+        live.is_some_and(|live| live.entry.has_server())
+    }
+
     pub(super) fn try_again(&mut self) {
         if let Some(live) = &mut self.live {
             live.tries += 1;

@@ -16,7 +16,10 @@ pub(crate) const EXTRACTOR: &str = "dui-astro-source";
 /// A page whose addresses only the code of the project knows.
 const ADDRESSES_UNREAD: &str = "route-addresses-unread";
 const WAITS: &str = "No build and no server";
-const WAITS_REASON: &str = "This page needs a build or a running server. Build the project and run `dui map` again, or open the map with `--server` and the address of the development server.";
+const WAITS_REASON: &str = "This page needs a build or a running server.\nBuild the project and run `dui map` again,\nor open the map with `--server` and the\naddress of the development server.";
+/// The same for a page with addresses that a server does not tell.
+const ADDRESSES_REASON: &str =
+    "Its addresses are not known without a build.\nBuild the project and run `dui map` again.";
 
 /// What a saved map keeps of this kind of extraction for the next one.
 pub(super) fn state() -> Value {
@@ -114,7 +117,8 @@ pub(super) fn extract(root: &Path) -> Result<SourceModel, String> {
                 .push(diagnostic("duplicate-route", message));
             continue;
         }
-        if has_parameter && String::from_utf8_lossy(&bytes).contains("getStaticPaths") {
+        let is_unread = has_parameter && String::from_utf8_lossy(&bytes).contains("getStaticPaths");
+        if is_unread {
             let message = "Addresses not known: getStaticPaths names them, and dui does not run the code of the project. A build has them";
             model
                 .diagnostics
@@ -129,7 +133,12 @@ pub(super) fn extract(root: &Path) -> Result<SourceModel, String> {
             slots: Vec::new(),
             root: Node::Placeholder(Placeholder {
                 id: format!("{component}@0"),
-                reason: WAITS_REASON.to_owned(),
+                reason: if is_unread {
+                    ADDRESSES_REASON
+                } else {
+                    WAITS_REASON
+                }
+                .to_owned(),
                 subject: Some(WAITS.to_owned()),
                 location: location.clone(),
             }),

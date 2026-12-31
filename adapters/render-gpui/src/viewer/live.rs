@@ -339,7 +339,7 @@ impl Viewer {
             None => {
                 let live = self.live.notice(card.id());
                 match &card.frame {
-                    Ok(frame) => LiveNotice::over(live, frame),
+                    Ok(frame) => LiveNotice::over(live, frame, entry.has_server()),
                     Err(_) => live,
                 }
             }

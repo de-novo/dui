@@ -155,7 +155,7 @@ impl DuiDesktopView {
             CardModel::Unrenderable(_) => None,
         });
         match painted {
-            Some(painted) => LiveNotice::over(words, &painted.card),
+            Some(painted) => LiveNotice::over(words, &painted.card, self.has_server(run)),
             None => words,
         }
     }
@@ -257,7 +257,9 @@ impl DuiDesktopView {
         let words = self.live_notice(run, screen, width);
         let model = self.model_card(run, screen, width, height);
         let words = match &model {
-            Ok(CardModel::Painted(painted)) => LiveNotice::over(words, &painted.card),
+            Ok(CardModel::Painted(painted)) => {
+                LiveNotice::over(words, &painted.card, self.has_server(run))
+            }
             Ok(CardModel::Unrenderable(_)) | Err(_) => words,
         };
         let notice = words.and_then(|notice| {
