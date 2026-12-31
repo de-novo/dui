@@ -53,6 +53,9 @@ pub struct Server {
     kept: Arc<Mutex<Kept>>,
     /// The `Date` of its answers, which it writes for `{{date}}` as well.
     pub date: Arc<Mutex<Option<String>>>,
+    /// Whether each answer is two seconds later than the one before it, instead.
+    pub ticks: Arc<AtomicBool>,
+    answers: Arc<AtomicUsize>,
 }
 
 #[derive(Default)]
@@ -194,7 +197,12 @@ impl Server {
                 self.give(&update, Some(String::new()));
             }
         }
-        let date = self.date.lock().expect("date").clone();
+        let mut date = self.date.lock().expect("date").clone();
+        if self.ticks.load(Ordering::SeqCst) {
+            let seconds = 2 * self.answers.fetch_add(1, Ordering::SeqCst);
+            let (minutes, seconds) = (seconds / 60, seconds % 60);
+            date = Some(format!("Thu, 31 Dec 2026 04:{minutes:02}:{seconds:02} GMT"));
+        }
         let head = date.as_ref().map(|date| format!("date: {date}\r\n"));
         let head = head.unwrap_or_default();
         let (status, text) = match file {
