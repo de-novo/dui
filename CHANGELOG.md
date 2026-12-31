@@ -7,7 +7,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased] — v0.0.1
 
-- With `--server`, the pages of an Astro project are no longer all marked `Incomplete: content missing` because of the toolbar that Astro's development server puts into them. dui leaves that toolbar out. (#3298)
+- With `--server`, the pages of Astro and Next.js projects are no longer all marked `Incomplete: content missing` because of the toolbar or indicator that the development server puts into them (`astro-dev-toolbar`, `nextjs-portal`). dui leaves these out. A Next.js page that raised an error keeps the mark. (#3298)
 - The map of an app with many links no longer blocks the browser viewer on a computer without a graphics card. Links that lie on the same line are now drawn as one line, so they look thinner. (#3129)
 - With `--server`, the open screen of a page that dui shows in another state, for example its error state because its backend does not answer, no longer fails with `it came to another page` although its picture is right. (#3265)
 - A list that a page scrolls by itself with `scrollTo` while it opens is now drawn where the page left it, when dui knows its size. Before, it was drawn at its start. Other cases still are, such as rows with text in a font of the system. (#3233)
