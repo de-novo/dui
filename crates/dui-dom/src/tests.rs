@@ -2461,28 +2461,6 @@ fn a_form_names_a_formdata_attribute_that_nobody_compiled() {
 }
 
 #[test]
-fn a_style_element_says_that_each_version_of_its_text_loaded() {
-    start("<div></div>");
-    let style = id(call(DOCUMENT, "createElement", &["style".into()]));
-    set(style, "textContent", "p{top:0}".into());
-    assert!(!calls().contains("queue"), "outside of the document");
-    let queued = || calls().matches("queue:").count();
-    call(query("div"), "append", &[Value::Object(style)]).expect("a style");
-    assert_eq!(queued(), 1);
-    set(style, "textContent", "p{top:1px}".into());
-    assert_eq!(queued(), 1);
-    set(
-        get(style, "firstChild").object().expect("a text"),
-        "data",
-        "".into(),
-    );
-    assert_eq!(queued(), 1);
-    set(style, "type", "text/x-other".into());
-    set(style, "textContent", "p{top:2px}".into());
-    assert_eq!(queued(), 0);
-}
-
-#[test]
 fn a_name_of_the_window_is_found_again_until_an_element_or_its_name_changes() {
     start("<style id=look>a{}</style><p></p>");
     let named = |name: &str| lists::named(WINDOW, name).expect("a name");
@@ -2674,4 +2652,26 @@ fn overflow_axes_use_the_other_axis_after_substitution() {
         "overflow-y overflow-x",
         &["visible", "clip"],
     );
+}
+
+#[test]
+fn a_style_element_says_that_each_version_of_its_text_loaded() {
+    start("<div></div>");
+    let style = id(call(DOCUMENT, "createElement", &["style".into()]));
+    set(style, "textContent", "p{top:0}".into());
+    assert!(!calls().contains("queue"), "outside of the document");
+    let queued = || calls().matches("queue:").count();
+    call(query("div"), "append", &[Value::Object(style)]).expect("a style");
+    assert_eq!(queued(), 1);
+    set(style, "textContent", "p{top:1px}".into());
+    assert_eq!(queued(), 1);
+    set(
+        get(style, "firstChild").object().expect("a text"),
+        "data",
+        "".into(),
+    );
+    assert_eq!(queued(), 1);
+    set(style, "type", "text/x-other".into());
+    set(style, "textContent", "p{top:2px}".into());
+    assert_eq!(queued(), 0);
 }
