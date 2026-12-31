@@ -68,5 +68,5 @@ round(){ local app=$1; shift; local v p i=0 P; cd $W/$app; rm -rf .next
   HOME=$W/home $W/bin/dui-$v serve $R --port $((P+100)) --server http://localhost:$P > $OUT/$app.$i.$v.serve 2>&1 </dev/null & local s=$!
   for k in $(seq 60); do curl -s -o /dev/null http://127.0.0.1:$((P+100))/ && break; sleep 1; done
   python3 $W/watch.py "$app $v" http://127.0.0.1:$((P+100)) $L $p || tail -3 $OUT/$app.$i.$v.serve; kill $s $c; wait $s $c 2>/dev/null; done; kill $dev; wait $dev 2>/dev/null; }
-round store /settings/account /settings/profile
+round nsa /unauthorized /auth/v1/login
 echo done; exit 0
