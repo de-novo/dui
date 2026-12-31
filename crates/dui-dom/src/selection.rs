@@ -1,24 +1,25 @@
 //! Ranges and what is selected (DOM standard, "Ranges", and the Selection API). Nobody selects
 //! anything in a run, so nothing is selected until the page does it: an editor puts its caret
-//! somewhere, and a copy button selects what it copies. Both ends of a range are in one node.
-//! Everything else ends the run.
+//! somewhere, and a copy button selects what it copies. The text between two nodes is not built.
+//! Everything else that is missing ends the run.
 use super::members::{Kind::*, Member};
 use super::tree::Kind;
 use super::value::{Answer, Value};
 use super::window::Task;
 use super::{DOCUMENT, Dom, Object, SELECTION, dom, missing};
+use std::cmp::Ordering;
 
+/// A node and an offset in it.
+type Boundary = (u32, usize);
 /// The host reads the common ancestor for the geometry of a range. No offset is used as geometry.
-#[derive(Default)]
+#[derive(Clone, Copy)]
 pub(super) struct TextRange {
-    pub node: Option<u32>,
-    start: Option<usize>,
-    end: Option<usize>,
+    start: Boundary,
+    end: Boundary,
 }
 impl TextRange {
-    fn each_end(&mut self, change: impl Fn(usize) -> usize) {
-        self.start = self.start.map(&change);
-        self.end = self.end.map(&change);
+    pub fn nodes(&self) -> [u32; 2] {
+        [self.start.0, self.end.0]
     }
 }
 /// The range that the page selected.
@@ -30,36 +31,34 @@ pub(super) struct Selected {
 
 /// How a range follows the tree (DOM standard, "live range").
 impl Dom {
-    fn each_range(&mut self, change: impl Fn(&Self, u32, &mut TextRange)) {
+    fn each_end(&mut self, change: impl Fn(&Self, Boundary) -> Boundary) {
         for at in 0..self.ranges.len() {
             let id = self.ranges[at];
-            let Ok(own) = self.text_range(id) else {
+            let Ok(&mut TextRange { start, end }) = self.text_range(id) else {
                 continue;
             };
-            let mut range = std::mem::take(own);
-            if let Some(node) = range.node {
-                change(self, node, &mut range);
-            }
+            let (start, end) = (change(self, start), change(self, end));
             if let Ok(own) = self.text_range(id) {
-                *own = range;
+                *own = TextRange { start, end };
             }
         }
+    }
+    fn index_of(&self, node: u32) -> usize {
+        std::iter::successors(self.previous(node), |id| self.previous(*id)).count()
     }
     /// Before a node leaves its parent.
     pub fn ranges_leave(&mut self, removed: u32) {
         let Some(parent) = self.parent(removed).filter(|_| !self.ranges.is_empty()) else {
             return;
         };
-        let index = self
-            .children(parent)
-            .take_while(|id| *id != removed)
-            .count();
-        self.each_range(|dom, node, range| {
+        let index = self.index_of(removed);
+        self.each_end(|dom, (node, at)| {
             if node == parent {
-                range.each_end(|at| at - usize::from(at > index));
+                (node, at - usize::from(at > index))
             } else if dom.ancestors(node).any(|id| id == removed) {
-                range.node = Some(parent);
-                range.each_end(|_| index);
+                (parent, index)
+            } else {
+                (node, at)
             }
         });
     }
@@ -69,31 +68,63 @@ impl Dom {
             return;
         }
         let index = self.children(parent).take_while(|id| *id != before).count();
-        self.each_range(|_, node, range| {
-            if node == parent {
-                range.each_end(|at| if at > index { at + count } else { at });
-            }
+        self.each_end(|_, (node, at)| {
+            (
+                node,
+                at + if node == parent && at > index {
+                    count
+                } else {
+                    0
+                },
+            )
         });
     }
     /// The units of a text between `from` and `to` become others.
     pub fn ranges_edit(&mut self, text: u32, from: usize, to: usize, new: &str) {
-        self.each_range(|_, node, range| {
-            if node == text {
-                range.each_end(|at| match at {
-                    _ if at <= from => at,
-                    _ if at <= to => from,
-                    _ => at - (to - from) + new.encode_utf16().count(),
-                });
-            }
+        self.each_end(|_, (node, at)| match at {
+            _ if node != text || at <= from => (node, at),
+            _ if at <= to => (node, from),
+            _ => (node, at - (to - from) + new.encode_utf16().count()),
         });
     }
-    /// After a split or a join the ends can be in two nodes. No page of ours asks for them then.
-    pub fn ranges_forget(&mut self, is_lost: impl Fn(u32) -> bool) {
-        self.each_range(|_, node, range| {
-            if is_lost(node) {
-                *range = TextRange::default();
-            }
+    /// After the rest of a text from `at` on became the text that follows it.
+    pub fn ranges_split(&mut self, text: u32, at: usize, rest: u32) {
+        let after = self
+            .parent(text)
+            .map(|parent| (parent, self.index_of(text) + 1));
+        self.each_end(|_, end| match end {
+            (node, own) if node == text && own > at => (rest, own - at),
+            (node, own) if Some(end) == after => (node, own + 1),
+            _ => end,
         });
+    }
+    /// Before a text leaves because its contents now stand in `first`, from `length` on.
+    pub fn ranges_join(&mut self, first: u32, length: usize, joined: u32) {
+        let place = self
+            .parent(joined)
+            .map(|parent| (parent, self.index_of(joined)));
+        self.each_end(|_, end| match end {
+            (node, own) if node == joined => (first, length + own),
+            _ if Some(end) == place => (first, length),
+            _ => end,
+        });
+    }
+    /// Where the first boundary stands to the second one, in one tree.
+    fn position(&self, a: Boundary, b: Boundary) -> Answer<Ordering> {
+        let found = self.compare(a.0, b.0)?;
+        // An ancestor comes first unless the other one is in a child before its offset.
+        let is_past = |(parent, at): Boundary, inner| {
+            let mut above = self.ancestors(inner);
+            let child = above.find(|id| self.parent(*id) == Some(parent));
+            child.is_some_and(|child| self.index_of(child) < at)
+        };
+        Ok(match found {
+            0 => a.1.cmp(&b.1),
+            _ if found & 16 != 0 && is_past(a, b.0) => Ordering::Greater,
+            _ if found & 8 != 0 && is_past(b, a.0) => Ordering::Less,
+            _ if found & 4 != 0 => Ordering::Less,
+            _ => Ordering::Greater,
+        })
     }
     fn text_range(&mut self, id: u32) -> Answer<&mut TextRange> {
         match self.objects.get_mut(id as usize) {
@@ -101,16 +132,13 @@ impl Dom {
             _ => Err("TypeError: Expected a Range".into()),
         }
     }
-    /// The node of a range and its two ends there.
-    fn ends(&mut self, id: u32) -> Answer<(u32, usize, usize)> {
-        match self.text_range(id)? {
-            TextRange {
-                node: Some(node),
-                start: Some(start),
-                end: Some(end),
-            } => Ok((*node, *start, *end)),
-            _ => missing("Range without two boundaries in one node"),
+    /// The one node of both ends, for what is only built there.
+    fn one_node(&mut self, id: u32, what: &str) -> Answer<(u32, usize, usize)> {
+        let TextRange { start, end } = *self.text_range(id)?;
+        if start.0 != end.0 {
+            return missing(&format!("{what} across different nodes"));
         }
+        Ok((start.0, start.1, end.1))
     }
     /// How far an end can be in a node.
     fn last_offset(&self, node: u32) -> Answer<usize> {
@@ -124,7 +152,7 @@ impl Dom {
             }
         })
     }
-    fn boundary(&self, node: &Value, offset: &Value) -> Answer<(u32, usize)> {
+    fn boundary(&self, node: &Value, offset: &Value) -> Answer<Boundary> {
         let node = node.object().ok_or("TypeError: Expected a node")?;
         let offset = offset.number() as usize;
         if offset > self.last_offset(node)? {
@@ -154,7 +182,7 @@ impl Dom {
         Ok(Value::Undefined)
     }
     fn select(&mut self, range: u32, is_backwards: bool) -> Answer<()> {
-        let (node, ..) = self.ends(range)?;
+        let node = self.text_range(range)?.start.0;
         if self.root(node) == DOCUMENT {
             self.selected = Some(Selected {
                 range,
@@ -166,8 +194,8 @@ impl Dom {
         }
         Ok(())
     }
-    /// The anchor and the focus: a node and two offsets.
-    fn selection(&mut self) -> Answer<Option<(u32, usize, usize)>> {
+    /// The anchor and the focus.
+    fn selection(&mut self) -> Answer<Option<(Boundary, Boundary)>> {
         let Some(Selected {
             range,
             is_backwards,
@@ -175,15 +203,15 @@ impl Dom {
         else {
             return Ok(None);
         };
-        let (node, start, end) = self.ends(range)?;
-        if self.root(node) != DOCUMENT {
+        let TextRange { start, end } = *self.text_range(range)?;
+        if self.root(start.0) != DOCUMENT {
             self.selected = None;
             return Ok(None);
         }
         Ok(Some(if is_backwards {
-            (node, end, start)
+            (end, start)
         } else {
-            (node, start, end)
+            (start, end)
         }))
     }
     fn text_between(&self, node: u32, start: usize, end: usize) -> Answer<String> {
@@ -208,38 +236,71 @@ impl Dom {
     }
 }
 
-fn create(node: Option<u32>, start: Option<usize>, end: Option<usize>) -> u32 {
+fn create(start: Boundary, end: Boundary) -> u32 {
     dom(|d| {
-        let new = d.add(Object::Range(TextRange { node, start, end }));
+        let new = d.add(Object::Range(TextRange { start, end }));
         d.ranges.push(new);
         new
     })
 }
+/// The other end comes along when it is in another tree or on the wrong side.
+fn move_end(d: &mut Dom, this: u32, to: Boundary, is_start: bool) -> Answer {
+    let mut range = *d.text_range(this)?;
+    let other = if is_start { range.end } else { range.start };
+    let wrong = if is_start {
+        Ordering::Greater
+    } else {
+        Ordering::Less
+    };
+    let follows = d.root(other.0) != d.root(to.0) || d.position(to, other)? == wrong;
+    if is_start || follows {
+        range.start = to;
+    }
+    if !is_start || follows {
+        range.end = to;
+    }
+    *d.text_range(this)? = range;
+    d.tell_range(this)
+}
 fn set_boundary(this: u32, args: &[Value], is_start: bool) -> Answer {
     dom(|d| {
-        let (node, at) = d.boundary(&args[0], &args[1])?;
-        let range = d.text_range(this)?;
-        if range.node.is_some_and(|old| old != node) {
-            return missing("Range across different nodes");
+        let to = d.boundary(&args[0], &args[1])?;
+        move_end(d, this, to, is_start)
+    })
+}
+fn set_after(this: u32, args: &[Value]) -> Answer {
+    dom(|d| {
+        let node = args[0].object().ok_or("TypeError: Expected a node")?;
+        let parent = d
+            .parent(node)
+            .ok_or("InvalidNodeTypeError: The node has no parent.")?;
+        let at = d.index_of(node) + 1;
+        move_end(d, this, (parent, at), true)
+    })
+}
+fn compare_ends(this: u32, args: &[Value]) -> Answer {
+    let source = args[1].object().ok_or("TypeError: Expected a Range")?;
+    dom(|d| {
+        let (own, source) = (*d.text_range(this)?, *d.text_range(source)?);
+        let (a, b) = match args[0].number() {
+            0.0 => (own.start, source.start),
+            1.0 => (own.end, source.start),
+            2.0 => (own.end, source.end),
+            3.0 => (own.start, source.end),
+            _ => return Err("NotSupportedError: This comparison does not exist.".into()),
+        };
+        if d.root(a.0) != d.root(b.0) {
+            return Err("WrongDocumentError: The ranges are in different trees.".into());
         }
-        range.node = Some(node);
-        if is_start {
-            range.start = Some(at);
-            range.end = range.end.map(|end| end.max(at));
-        } else {
-            range.end = Some(at);
-            range.start = range.start.map(|start| start.min(at));
-        }
-        d.tell_range(this)
+        Ok(f64::from(d.position(a, b)? as i8).into())
     })
 }
 fn select_contents(this: u32, args: &[Value]) -> Answer {
     dom(|d| {
         let (node, _) = d.boundary(&args[0], &0.0.into())?;
-        let end = Some(d.last_offset(node)?);
+        let end = (node, d.last_offset(node)?);
         *d.text_range(this)? = TextRange {
-            node: Some(node),
-            start: Some(0),
+            start: (node, 0),
             end,
         };
         d.tell_range(this)
@@ -247,27 +308,36 @@ fn select_contents(this: u32, args: &[Value]) -> Answer {
 }
 fn collapse_range(this: u32, args: &[Value]) -> Answer {
     dom(|d| {
-        let (_, start, end) = d.ends(this)?;
-        let at = Some(if args[0].is_true() { start } else { end });
         let range = d.text_range(this)?;
+        let at = if args[0].is_true() {
+            range.start
+        } else {
+            range.end
+        };
         (range.start, range.end) = (at, at);
         d.tell_range(this)
     })
 }
 fn ancestor(this: u32, _: &[Value]) -> Answer {
-    dom(|d| Ok(Value::Object(d.ends(this)?.0)))
+    dom(|d| {
+        let [start, end] = d.text_range(this)?.nodes();
+        let common = d
+            .ancestors(start)
+            .find(|id| d.ancestors(end).any(|other| other == *id));
+        Ok(common.into())
+    })
 }
 fn range_text(this: u32, _: &[Value]) -> Answer {
     dom(|d| {
-        let (node, start, end) = d.ends(this)?;
+        let (node, start, end) = d.one_node(this, "Range.toString")?;
         Ok(d.text_between(node, start, end)?.into())
     })
 }
 
 /// An answer about the selection, or this one while nothing is selected.
-fn selected(none: impl Into<Value>, read: fn(&mut Dom, (u32, usize, usize)) -> Answer) -> Answer {
+fn selected(none: impl Into<Value>, read: fn(Boundary, Boundary) -> Answer) -> Answer {
     dom(|d| match d.selection()? {
-        Some(ends) => read(d, ends),
+        Some((anchor, focus)) => read(anchor, focus),
         None => Ok(none.into()),
     })
 }
@@ -290,16 +360,24 @@ fn deselect(_: u32, _: &[Value]) -> Answer {
     dom(Dom::deselect)
 }
 fn set_ends(_: u32, args: &[Value]) -> Answer {
-    let (node, from, to) = dom(|d| {
-        let (node, from) = d.boundary(&args[0], &args[1])?;
-        let (other, to) = d.boundary(&args[2], &args[3])?;
-        if node != other {
-            return missing("Selection.setBaseAndExtent across different nodes");
+    let (anchor, focus, is_backwards) = dom(|d| {
+        let anchor = d.boundary(&args[0], &args[1])?;
+        let focus = d.boundary(&args[2], &args[3])?;
+        // An end outside of the document selects nothing, and `select` says so for a shadow tree.
+        let outside = [anchor, focus]
+            .into_iter()
+            .find(|end| d.root(end.0) != DOCUMENT);
+        if let Some(end) = outside {
+            return Ok::<_, String>((end, end, false));
         }
-        Ok((node, from, to))
+        Ok((anchor, focus, d.position(focus, anchor)? == Ordering::Less))
     })?;
-    let range = create(Some(node), Some(from.min(to)), Some(from.max(to)));
-    dom(|d| d.select(range, to < from))?;
+    let range = if is_backwards {
+        create(focus, anchor)
+    } else {
+        create(anchor, focus)
+    };
+    dom(|d| d.select(range, is_backwards))?;
     Ok(Value::Undefined)
 }
 fn add_range(_: u32, args: &[Value]) -> Answer {
@@ -367,23 +445,25 @@ pub const MEMBERS: &[Member] = &[
     Member("DOMRectReadOnly", "right", "", Get, |id,_|rect(id, |[x,_,w,_]|if w<0.0{x}else{x+w})),
     Member("DOMRectReadOnly", "top", "", Get, |id,_|rect(id, |[_,y,_,h]|if h<0.0{y+h}else{y})),
     Member("DOMRectReadOnly", "bottom", "", Get, |id,_|rect(id, |[_,y,_,h]|if h<0.0{y}else{y+h})),
-    Member("Document", "createRange", "", Call, |_, _| Ok(Value::Object(create(None, None, None)))),
+    Member("Document", "createRange", "", Call, |_, _| Ok(Value::Object(create((DOCUMENT, 0), (DOCUMENT, 0))))),
     Member("Range", "setStart", "ou", Call, |this,a| set_boundary(this, a,true)),
     Member("Range", "setEnd", "ou", Call, |this,a| set_boundary(this, a,false)),
+    Member("Range", "setStartAfter", "o", Call, set_after),
+    Member("Range", "compareBoundaryPoints", "uo", Call, compare_ends),
     Member("Range", "commonAncestorContainer", "", Get, ancestor),
     Member("Range", "selectNodeContents", "o", Call, select_contents),
     Member("Range", "collapse", "B", Call, collapse_range),
     Member("Range", "toString", "", Call, range_text),
     // Only the document of the window has one.
     Member("Window|Document", "getSelection", "", Call, |this, _| Ok((this <= DOCUMENT).then_some(SELECTION).into())),
-    Member(OWN, "anchorNode", "", Get, |_, _| selected(Value::Null, |_, (node, ..)| Ok(Value::Object(node)))),
-    Member(OWN, "anchorOffset", "", Get, |_, _| selected(0.0, |_, (_, from, _)| Ok(from.into()))),
-    Member(OWN, "focusNode", "", Get, |_, _| selected(Value::Null, |_, (node, ..)| Ok(Value::Object(node)))),
-    Member(OWN, "focusOffset", "", Get, |_, _| selected(0.0, |_, (_, _, to)| Ok(to.into()))),
-    Member(OWN, "isCollapsed", "", Get, |_, _| selected(true, |_, (_, from, to)| Ok((from == to).into()))),
+    Member(OWN, "anchorNode", "", Get, |_, _| selected(Value::Null, |from, _| Ok(Value::Object(from.0)))),
+    Member(OWN, "anchorOffset", "", Get, |_, _| selected(0.0, |from, _| Ok(from.1.into()))),
+    Member(OWN, "focusNode", "", Get, |_, _| selected(Value::Null, |_, to| Ok(Value::Object(to.0)))),
+    Member(OWN, "focusOffset", "", Get, |_, _| selected(0.0, |_, to| Ok(to.1.into()))),
+    Member(OWN, "isCollapsed", "", Get, |_, _| selected(true, |from, to| Ok((from == to).into()))),
     Member(OWN, "rangeCount", "", Get, |_, _| selected(0.0, |_, _| Ok(1.0.into()))),
-    Member(OWN, "type", "", Get, |_, _| selected("None", |_, (_, from, to)| Ok(if from == to { "Caret" } else { "Range" }.into()))),
-    Member(OWN, "toString", "", Call, |_, _| selected("", |_, (_, from, to)| if from == to { Ok("".into()) } else { missing("Selection.toString of a selected range") })),
+    Member(OWN, "type", "", Get, |_, _| selected("None", |from, to| Ok(if from == to { "Caret" } else { "Range" }.into()))),
+    Member(OWN, "toString", "", Call, |_, _| selected("", |from, to| if from == to { Ok("".into()) } else { missing("Selection.toString of a selected range") })),
     Member(OWN, "containsNode", "*", Call, |_, _| unselected("containsNode", Ok(false.into()))),
     Member(OWN, "getRangeAt", "u", Call, range_at),
     Member(OWN, "setBaseAndExtent", "ouou", Call, set_ends),
