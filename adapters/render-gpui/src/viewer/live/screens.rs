@@ -89,6 +89,10 @@ pub enum LiveNotice {
     Opening(Vec<String>),
     /// The page took in a change and is not at rest yet.
     Computing,
+    /// It shows a save as the open page has it. A fresh load can come to something else.
+    Checking(Vec<String>),
+    /// The same, and why the fresh load gave no picture.
+    Unchecked(Vec<String>),
     /// Nobody knows whether a saved file changes the picture.
     Silent(Vec<String>),
     /// The last change does not show.
@@ -189,6 +193,8 @@ impl LiveNotice {
             Self::Partial(reason)
             | Self::Incomplete(reason)
             | Self::Opening(reason)
+            | Self::Checking(reason)
+            | Self::Unchecked(reason)
             | Self::Silent(reason)
             | Self::Old(reason)
             | Self::Preview(reason)
@@ -209,6 +215,8 @@ impl LiveNotice {
             Self::Incomplete(_) => "Incomplete: content missing",
             Self::Opening(_) => "Still opening",
             Self::Computing => "Still computing, maybe old",
+            Self::Checking(_) => "Updated, loading afresh",
+            Self::Unchecked(_) => "Updated in place only",
             Self::Silent(_) => "Maybe old: server silent",
             Self::Old(_) => "Old: last change not shown",
             Self::TimeLimit { .. } => "Over time limit: try again",
@@ -223,8 +231,11 @@ impl LiveNotice {
     /// complete never stands there without a word, and neither does a saved preview.
     pub fn short_title(&self) -> Option<&'static str> {
         match self {
+            // A fresh load can still bring a part that an update in place left out.
             Self::Measuring
             | Self::Partial(_)
+            | Self::Checking(_)
+            | Self::Unchecked(_)
             | Self::TimeLimit {
                 picture: StandIn::Unfinished,
                 ..
@@ -256,6 +267,8 @@ impl LiveNotice {
             Self::Partial(reason)
             | Self::Incomplete(reason)
             | Self::Opening(reason)
+            | Self::Checking(reason)
+            | Self::Unchecked(reason)
             | Self::Silent(reason)
             | Self::Old(reason)
             | Self::TimeLimit { reason, .. }
@@ -422,13 +435,17 @@ impl LiveScreens {
     pub fn settled(&self, screen: &str) -> Option<(u64, bool)> {
         let live = self.0.get(screen)?;
         let current = match live.condition() {
-            LiveCondition::Loading | LiveCondition::Opening(_) | LiveCondition::Computing => {
+            LiveCondition::Loading
+            | LiveCondition::Opening(_)
+            | LiveCondition::Computing
+            | LiveCondition::Checking(_) => {
                 return None;
             }
             LiveCondition::Current | LiveCondition::Incomplete(_) | LiveCondition::Silent(_) => {
                 true
             }
-            LiveCondition::Failed(_)
+            LiveCondition::Unchecked(_)
+            | LiveCondition::Failed(_)
             | LiveCondition::TimeLimit { .. }
             | LiveCondition::Unbuilt(_) => false,
         };
@@ -467,6 +484,8 @@ impl LiveScreen {
             | LiveCondition::Incomplete(_)
             | LiveCondition::Opening(_)
             | LiveCondition::Computing
+            | LiveCondition::Checking(_)
+            | LiveCondition::Unchecked(_)
             | LiveCondition::Silent(_)
                 if self.awaited =>
             {
@@ -476,6 +495,8 @@ impl LiveScreen {
             | LiveCondition::Incomplete(_)
             | LiveCondition::Opening(_)
             | LiveCondition::Computing
+            | LiveCondition::Checking(_)
+            | LiveCondition::Unchecked(_)
             | LiveCondition::Silent(_) => {
                 let refused = self.refused.clone().map(LiveCondition::Failed);
                 refused.unwrap_or_else(|| self.said.clone())
@@ -564,6 +585,8 @@ impl LiveScreen {
             | LiveCondition::Incomplete(reason)
             | LiveCondition::TimeLimit { reason, .. }
             | LiveCondition::Opening(reason)
+            | LiveCondition::Checking(reason)
+            | LiveCondition::Unchecked(reason)
             | LiveCondition::Silent(reason)
             | LiveCondition::Unbuilt(reason) => Some(reason),
             LiveCondition::Loading | LiveCondition::Computing | LiveCondition::Current => None,
@@ -602,6 +625,8 @@ impl LiveScreen {
             }
             LiveCondition::Opening(reason) => Some(LiveNotice::Opening(lines(&reason))),
             LiveCondition::Computing => Some(LiveNotice::Computing),
+            LiveCondition::Checking(reason) => Some(LiveNotice::Checking(lines(&reason))),
+            LiveCondition::Unchecked(reason) => Some(LiveNotice::Unchecked(lines(&reason))),
             LiveCondition::Silent(reason) => Some(LiveNotice::Silent(lines(&reason))),
             LiveCondition::Failed(reason) | LiveCondition::Unbuilt(reason)
                 if self.built && self.number.is_none() =>
@@ -634,6 +659,8 @@ fn not_final(condition: LiveCondition) -> LiveNotice {
             LiveNotice::time_limit(seconds, StandIn::Unfinished)
         }
         LiveCondition::Opening(reason)
+        | LiveCondition::Checking(reason)
+        | LiveCondition::Unchecked(reason)
         | LiveCondition::Silent(reason)
         | LiveCondition::Failed(reason)
         | LiveCondition::Unbuilt(reason) => LiveNotice::Partial(lines(&reason)),
@@ -660,6 +687,8 @@ mod tests {
             LiveNotice::Incomplete(Vec::new()),
             LiveNotice::Opening(Vec::new()),
             LiveNotice::Computing,
+            LiveNotice::Checking(Vec::new()),
+            LiveNotice::Unchecked(Vec::new()),
             LiveNotice::Silent(Vec::new()),
             LiveNotice::Old(Vec::new()),
             LiveNotice::time_limit(10, StandIn::Old),
@@ -722,6 +751,16 @@ mod tests {
             computing.notice(Instant::now()),
             Some(LiveNotice::Computing)
         );
+        let checking = picture(LiveCondition::Checking(saved()), Some(4));
+        assert_eq!(
+            checking.notice(Instant::now()),
+            Some(LiveNotice::Checking(vec![saved()]))
+        );
+        let unchecked = picture(LiveCondition::Unchecked(saved()), Some(4));
+        assert_eq!(
+            unchecked.notice(Instant::now()),
+            Some(LiveNotice::Unchecked(vec![saved()]))
+        );
         let silent = LiveCondition::Silent(saved());
         assert_eq!(
             picture(silent, Some(4)).notice(Instant::now()),
@@ -753,7 +792,22 @@ mod tests {
         assert_eq!(LiveNotice::with_undrawn(None, &[]), None);
         let silent = LiveNotice::Silent(vec!["a.css was saved".to_owned()]);
         let both = vec!["a.css was saved".to_owned(), undrawn[0].clone()];
-        assert_eq!(over(Some(silent)), Some(LiveNotice::Silent(both)));
+        assert_eq!(over(Some(silent)), Some(LiveNotice::Silent(both.clone())));
+        // These two say that the save shows. Not that the page is whole.
+        let saved = || vec!["a.css was saved".to_owned()];
+        let checking = LiveNotice::Checking(saved());
+        assert_eq!(
+            over(Some(checking)),
+            Some(LiveNotice::Checking(both.clone()))
+        );
+        for said in [
+            LiveNotice::Checking(saved()),
+            LiveNotice::Unchecked(saved()),
+        ] {
+            assert_eq!(said.short_title(), Some("Not final"));
+        }
+        let unchecked = LiveNotice::Unchecked(saved());
+        assert_eq!(over(Some(unchecked)), Some(LiveNotice::Unchecked(both)));
         assert_eq!(over(Some(LiveNotice::Loading)), Some(LiveNotice::Loading));
 
         let said = LiveCondition::Incomplete(undrawn[0].clone());
@@ -819,6 +873,8 @@ mod tests {
             (LiveCondition::Current, measuring.clone()),
             (LiveCondition::Computing, measuring.clone()),
             (LiveCondition::Opening(saved()), with_reason()),
+            (LiveCondition::Checking(saved()), with_reason()),
+            (LiveCondition::Unchecked(saved()), with_reason()),
             (LiveCondition::Silent(saved()), with_reason()),
             (LiveCondition::Unbuilt(saved()), with_reason()),
         ] {

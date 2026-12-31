@@ -32,6 +32,24 @@ pub trait OpenLayout: Send {
     fn measure(&mut self, snapshot: &serde_json::Value) -> Option<serde_json::Value>;
     /// What the layouts since `begin` came to. Nothing when the page asked for none.
     fn report(&self) -> Option<serde_json::Value>;
+    /// Where the caller puts the boxes of observed elements that have another size by now.
+    fn outdated(&self) -> OutdatedSizes;
+}
+
+/// The boxes of a page whose observers were told other sizes. The page hears of them after the
+/// step in which they were found, and then comes to one more result.
+#[derive(Clone, Debug, Default)]
+pub struct OutdatedSizes(Arc<Mutex<Option<serde_json::Value>>>);
+
+impl OutdatedSizes {
+    pub fn tell(&self, boxes: serde_json::Value) {
+        *self.0.lock().unwrap_or_else(PoisonError::into_inner) = Some(boxes);
+    }
+
+    #[must_use]
+    pub fn take(&self) -> Option<serde_json::Value> {
+        self.0.lock().unwrap_or_else(PoisonError::into_inner).take()
+    }
 }
 
 /// One writer records each update as it reaches the worker, before the document runs it.

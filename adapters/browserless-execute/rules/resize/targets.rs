@@ -33,6 +33,10 @@ impl Plan {
         self.targets.clear();
     }
 
+    pub(super) fn release(&mut self) {
+        self.saved = None;
+    }
+
     pub(super) fn contains(&self, id: u32) -> bool {
         self.targets.contains_key(&id)
     }

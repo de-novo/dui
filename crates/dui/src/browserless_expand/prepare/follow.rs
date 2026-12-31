@@ -17,6 +17,7 @@ use super::{
     },
     BridgeStop, ExecutedRun, LayoutBridge, PreparedExpansion,
     answers::Refuted,
+    bridge_report::MAX_ROUNDS,
     document_files,
     first_run::{FirstRun, RecoveredReads, layout_options},
     layout_bridge::{KnownGeometry, TakeEarly, snapshot_routes},
@@ -32,7 +33,8 @@ use dui_core::source_model::SourceModel;
 use dui_expand::ExpandedModel;
 use dui_layout::BoxTree;
 use dui_ports::{
-    BrowserlessExecutionOutput, FollowEnd, FollowRevision, FollowStep, Renderer as _, Words,
+    BrowserlessExecutionOutput, FollowEnd, FollowRevision, FollowStep, OutdatedSizes,
+    Renderer as _, Words,
 };
 use serde_json::{Value, json};
 use std::{
@@ -55,7 +57,10 @@ pub enum ServedStep<'a> {
     /// it comes to with them follows.
     Early(Box<ExecutionPreparation<'a>>, Value),
     /// The server said something that changed nothing in the document.
-    Unchanged(FollowRevision),
+    Unchanged {
+        revision: FollowRevision,
+        loaded: bool,
+    },
     /// The page that stays open is open, and what it loaded, when it says so. What it came to is
     /// the last settled document.
     Opened(Option<Box<ServedFacts>>, FollowRevision),
@@ -217,6 +222,9 @@ impl<'a> ServedDocument<'a> {
         let mut is_opening = true;
         let mut refuted = false;
         let mut replay_again = false;
+        // How often observers were called for one message, and whether they are being called.
+        let (mut rounds, mut waits_for_sizes) = (0, false);
+        let outdated = OutdatedSizes::default();
         let mut observation = None;
         let replaying = self.active.state.get(action_replay::BINDING).is_some();
         // The page that stays open is the screen, so it takes no step that leaves it.
@@ -224,7 +232,12 @@ impl<'a> ServedDocument<'a> {
             .as_ref()
             .and_then(|replay| replay_departure::context_of_drawn(self.active, replay));
         let active = earlier.as_ref().unwrap_or(self.active);
-        let mut layout = self.layout(active, shown.as_ref().unwrap_or(&Value::Null), &fonts);
+        let mut layout = self.layout(
+            active,
+            shown.as_ref().unwrap_or(&Value::Null),
+            &fonts,
+            &outdated,
+        );
         // The page stays open for long, and the report is large.
         drop(shown);
         let job = execution_job(active, given);
@@ -236,13 +249,44 @@ impl<'a> ServedDocument<'a> {
                     // draws until then has other sizes.
                     let waits_for_repair = opened_well && has_failed(&result.output);
                     let same_fonts = fonts.take_in(runtime_fonts::blobs(&result.output));
-                    let step = self.changed(active, result).through(revision);
+                    let worker = &result.output["metrics"]["follow"];
+                    let called_nobody = worker["resized"] == 0;
+                    if worker["events"].as_u64() != Some(0) {
+                        rounds = 0;
+                    }
+                    let mut step = self.changed(active, result).through(revision);
+                    waits_for_sizes = false;
                     if !same_fonts {
                         let reason = "the page loaded a font after it measured itself";
                         self.known().refuted.get_or_insert_with(|| Refuted {
                             reason: reason.to_owned(),
                             is_unanswered: false,
                         });
+                    }
+                    let size = self.known().outdated.take().filter(|_| !waits_for_repair);
+                    if let Some(size) = size
+                        && self.known().refuted.is_none()
+                    {
+                        // What the page draws until its observers know the size is shown first: on
+                        // a large page the picture with it comes seconds later.
+                        if !opening && !called_nobody && rounds < MAX_ROUNDS {
+                            rounds += 1;
+                            waits_for_sizes = true;
+                            outdated.tell(size.boxes);
+                            if let ServedStep::Settled(_, times, _) = &mut step {
+                                times["sizeRounds"] = json!(rounds);
+                            }
+                            return rounds > 1 || take(step);
+                        }
+                        let limit = if rounds < MAX_ROUNDS { "" } else { "round-limit: " };
+                        self.known().refuted = Some(Refuted {
+                            reason: format!("{limit}{}", size.reason),
+                            is_unanswered: false,
+                        });
+                    }
+                    if let ServedStep::Settled(_, times, _) = &mut step {
+                        times["layoutRefutes"] = json!(self.known().refuted.as_ref().map(|it| &it.reason));
+                        times["sizeRounds"] = json!(rounds);
                     }
                     let why = self.known().refuted.clone().filter(|_| !waits_for_repair);
                     refuted = why.is_some();
@@ -281,6 +325,10 @@ impl<'a> ServedDocument<'a> {
                                 shown_replay.as_ref(),
                                 &result.output,
                             );
+                        if is_drawn {
+                            let mut known = self.known();
+                            known.confirmed = known.refuted.is_none();
+                        }
                         let facts = ServedFacts::of(&result.output);
                         (is_drawn || settled(result, revision.clone()))
                             && take(ServedStep::Opened(Some(Box::new(facts)), revision))
@@ -289,7 +337,9 @@ impl<'a> ServedDocument<'a> {
                     FollowStep::Heard(words) => take(ServedStep::Heard(words)),
                     FollowStep::Listens(revision) => take(ServedStep::Listens(revision)),
                     FollowStep::Quiet => take(ServedStep::Quiet),
-                    FollowStep::Unchanged(revision) => {
+                    // The picture that waits for the sizes is newer than the one that is shown.
+                    FollowStep::Unchanged { .. } if waits_for_sizes => true,
+                    FollowStep::Unchanged { revision, loaded } => {
                         // It is told what the opening page was told.
                         let told = self.known().replies.clone();
                         let mut answer = |page: &Value| told.as_ref()?.known(page);
@@ -308,7 +358,7 @@ impl<'a> ServedDocument<'a> {
                             replay_again = true;
                             return false;
                         }
-                        take(ServedStep::Unchanged(revision))
+                        take(ServedStep::Unchanged { revision, loaded })
                     }
                     FollowStep::Broken { reason, revision } => {
                         take(
@@ -342,6 +392,7 @@ impl<'a> ServedDocument<'a> {
         active: &'l ProbeContext,
         output: &Value,
         loaded: &'l LoadedFonts,
+        outdated: &OutdatedSizes,
     ) -> Option<OpenDocument<'l>> {
         let options = self.request.expand_options?;
         let (model_path, component) = (self.request.model_path, self.request.component);
@@ -358,6 +409,7 @@ impl<'a> ServedDocument<'a> {
             has_heard: false,
             compact: (given.as_ref()).is_some_and(|given| given["compactFeedback"] == true),
             work: Work::new(model_path),
+            outdated: outdated.clone(),
         })
     }
 

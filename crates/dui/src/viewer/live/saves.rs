@@ -30,9 +30,12 @@ pub(super) fn start(inner: &Arc<Inner>, cancel: &Arc<AtomicBool>) {
             }) else {
                 return;
             };
-            let unheard = watch.look(Instant::now(), page);
+            let looked = Instant::now();
+            let unheard = watch.look(looked, page);
             if let Some(saved) = watch.take_save() {
                 inner.change(&cancel, |state| state.file_saved(saved));
+            } else if inner.lock().is_some_and(|state| state.uncertain.is_some()) {
+                inner.change(&cancel, |state| state.saves_looked(looked));
             }
             let note = unheard.map(|unheard| match unheard {
                 Unheard::Opening(file) => Note::Opening(format!(

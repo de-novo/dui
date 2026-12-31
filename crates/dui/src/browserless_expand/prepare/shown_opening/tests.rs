@@ -70,7 +70,7 @@ fn name(step: &ServedStep<'_>) -> &'static str {
         ServedStep::Refused(_) => "refused",
         ServedStep::Heard(_)
         | ServedStep::Early(..)
-        | ServedStep::Unchanged(_)
+        | ServedStep::Unchanged { .. }
         | ServedStep::Listens(_) => "other",
     }
 }

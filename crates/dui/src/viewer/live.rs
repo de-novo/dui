@@ -2,6 +2,7 @@
 //! in dui's runtime; the other screens that a change reaches are loaded afresh, one after another.
 
 mod asking;
+mod check;
 mod dev_elements;
 mod follower;
 mod kept;
@@ -39,7 +40,7 @@ use selections::Selections;
 use serde_json::{Value, json};
 use std::{
     sync::{
-        Arc, Condvar, Mutex, MutexGuard, Weak,
+        Arc, Condvar, Mutex, MutexGuard, PoisonError, Weak,
         atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering},
     },
     thread,
@@ -98,7 +99,7 @@ struct Drawn {
     inner: Arc<Inner>,
     selections: Selections,
     /// Keeps the page of the shown screen open.
-    page: Cancel,
+    page: Arc<OpenPage>,
     rest: Cancel,
 }
 
@@ -121,7 +122,13 @@ struct LiveState {
     /// The one that the viewers heard of last.
     told_shown: String,
     /// The selected page may still be running while its size is paused.
-    foreground: Weak<AtomicBool>,
+    foreground: Weak<OpenPage>,
+    /// The fresh load that has to confirm what the shown page made of a save.
+    check: Option<check::Check>,
+    /// The last one, while it is not certain that no save came during it.
+    uncertain: Option<check::Uncertain>,
+    /// When a saved file of the project was seen last.
+    save_seen: Option<Instant>,
     screens: Screens,
     /// The viewer can switch back to a size and find its pictures again.
     paused: bool,
@@ -182,6 +189,28 @@ impl Cancel {
 impl Drop for Cancel {
     fn drop(&mut self) {
         self.0.store(true, Ordering::SeqCst);
+    }
+}
+
+/// The page that is open now. Another one takes its place by ending it.
+struct OpenPage(Mutex<Cancel>);
+
+impl OpenPage {
+    fn new() -> Arc<Self> {
+        Arc::new(Self(Mutex::new(Cancel::new())))
+    }
+
+    /// Ends the page and gives the flag of the next one.
+    fn renew(&self) -> Arc<AtomicBool> {
+        let next = Cancel::new();
+        let flag = Arc::clone(&next.0);
+        self.replace(next);
+        flag
+    }
+
+    /// Ends the page for one that is open already.
+    fn replace(&self, next: Cancel) {
+        *self.0.lock().unwrap_or_else(PoisonError::into_inner) = next;
     }
 }
 
@@ -342,7 +371,7 @@ impl Drawn {
         let rest = Cancel::new();
         sources::start(&inner);
         saves::start(&inner, &rest.0);
-        let page = Cancel::new();
+        let page = OpenPage::new();
         Self {
             inner,
             selections: Selections::default(),
@@ -378,6 +407,7 @@ impl Drawn {
         if !state.screens.contains(screen) || state.shown == screen && !(again && ran_out) {
             return;
         }
+        state.drop_check();
         state.shown = screen.to_owned();
         state.stop_hearing();
         state.turns.ask();
@@ -386,9 +416,8 @@ impl Drawn {
         state.page = Openness::Opening;
         state.read_after = None;
         // The old page ends here; its screen is one of the others now.
-        self.page = Cancel::new();
-        let cancel = Arc::clone(&self.page.0);
-        state.foreground = Arc::downgrade(&cancel);
+        let cancel = self.page.renew();
+        state.foreground = Arc::downgrade(&self.page);
         if ran_out {
             self.inner.commit(&mut state, |state| {
                 state.screens.forget_failure(screen, state.revision);
@@ -414,6 +443,9 @@ impl LiveState {
             shown: String::new(),
             told_shown: String::new(),
             foreground: Weak::new(),
+            check: None,
+            uncertain: None,
+            save_seen: None,
             screens: Screens::new(screens, revision),
             paused: false,
             checking_routes: false,
@@ -459,8 +491,9 @@ impl LiveState {
         if self.shown.is_empty() || self.screens.contains(&self.shown) {
             return;
         }
-        if let Some(flag) = std::mem::take(&mut self.foreground).upgrade() {
-            flag.store(true, Ordering::SeqCst);
+        self.drop_check();
+        if let Some(page) = std::mem::take(&mut self.foreground).upgrade() {
+            page.renew();
         }
         self.shown.clear();
         self.turns.rest();
@@ -482,6 +515,9 @@ impl LiveState {
             return;
         }
         let is_repeated = words == Words::Repeated;
+        if !is_repeated {
+            self.hear_beside_check(now, dui_asks);
+        }
         let can_be_echo = is_repeated || self.screens.can_echo();
         self.turns.hear(now, can_be_echo, is_repeated, dui_asks);
         let is_news = !can_be_echo && !self.turns.waits_for_one_look();
@@ -538,6 +574,7 @@ impl LiveState {
     /// for it. Otherwise they are looked at for the save itself: the server can have repeated
     /// something, or tell nobody. The word of the server can have come before.
     fn file_saved(&mut self, saved: Saved) {
+        self.check_again_after_save(Instant::now());
         self.save_count += 1;
         let is_word = |news: &Instant| *news >= saved.after && self.listens_since != Some(*news);
         let news = self.last_news.filter(is_word);

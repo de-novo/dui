@@ -94,7 +94,10 @@ impl Notes {
     }
 
     fn open_beside(files: &[(&str, &str)]) -> Self {
-        let server = Server::default();
+        Self::open_from(Server::default(), files)
+    }
+
+    fn open_from(server: Server, files: &[(&str, &str)]) -> Self {
         server.give("/part.js", Some(part("three notes")));
         server.give(&template(0), Some(String::new()));
         let viewer = open_beside(&server, TEMPLATES, files);
@@ -251,4 +254,32 @@ fn a_page_that_opens_beside_a_save_hears_the_word_while_it_waits() {
 fn the_files_of_the_project_tell_of_such_a_server_before_the_first_page() {
     let notes = Notes::open_beside(&[("angular.json", "{}")]);
     assert_eq!(notes.documents_of_pages(), 0);
+}
+
+/// The load that checks what the open page took in is a question for a document as well. It would
+/// come a moment after the word of the update.
+#[test]
+fn a_fresh_load_after_a_save_leaves_the_template_to_the_browser() {
+    let server = Server::default();
+    server.load_afresh_after(Duration::from_millis(1));
+    let notes = Notes::open_from(server, &[]);
+    for time in 1..=2 {
+        let text = notes.save(time);
+        notes.server.release(&template(time));
+        let shows = |card: &Card| notes.viewer.picture(card).contains(&text);
+        notes
+            .viewer
+            .until("the open page has the template", |card| {
+                card.condition == "checking" && shows(card)
+            });
+        if time == 1 {
+            // The next save comes while that load waits, and it waits for this one as well.
+            continue;
+        }
+        notes.viewer.until("the fresh load decides", |card| {
+            card.condition == "current" && shows(card)
+        });
+        let soonest = notes.server.soonest_document().expect("a fresh load");
+        assert!(soonest >= Duration::from_secs(1), "{soonest:?}");
+    }
 }

@@ -46,7 +46,10 @@ pub(super) enum PageStep {
     Heard(Words),
     /// It cannot stay open, and what it came to is no picture.
     Refused(String),
-    Unchanged(FollowRevision),
+    Unchanged {
+        revision: FollowRevision,
+        loaded: bool,
+    },
     /// The end of an execution and the stylesheets of the document.
     Settled(Outcome, Vec<Arc<str>>, Option<FollowRevision>),
     /// The page before its scripts know all sizes that they ask for. The final one follows.
@@ -63,12 +66,24 @@ pub(super) enum PageStep {
     },
     /// It has said nothing for a while.
     Quiet,
+    /// Nothing keeps it open, so it says nothing more.
+    Closed,
 }
 
 pub(super) type TakeStep<'t> = &'t mut dyn FnMut(PageStep) -> bool;
 
 /// Follows the page of `screen` until `cancel`, over reloads and restarts of the server.
 pub(super) fn follow(inner: &Inner, screen: &str, cancel: &Arc<AtomicBool>) {
+    follow_from(inner, screen, cancel, false);
+}
+
+/// Opens a fresh page of `screen` beside the open one, which it follows from then on. Without a
+/// picture the open one stays.
+pub(super) fn follow_afresh(inner: &Inner, screen: &str, cancel: &Arc<AtomicBool>) {
+    follow_from(inner, screen, cancel, true);
+}
+
+fn follow_from(inner: &Inner, screen: &str, cancel: &Arc<AtomicBool>, mut is_beside: bool) {
     let origin = &inner.common.origin;
     let say = |condition: Condition| say(inner, screen, condition, cancel);
     let folder = tempfile::tempdir().ok();
@@ -85,12 +100,18 @@ pub(super) fn follow(inner: &Inner, screen: &str, cancel: &Arc<AtomicBool>) {
     let mut overtaken: Option<ServedInputs> = None;
     let mut refusals = Refusals::default();
     while !ended(cancel) {
-        inner.change(cancel, |state| state.page = Openness::Opening);
+        if !is_beside {
+            inner.change(cancel, |state| {
+                state.page = Openness::Opening;
+                state.drop_check();
+            });
+        }
         let before = stuck.take();
         let opening = Opening {
             generation: cancel,
             opened_with,
-            is_kept_right,
+            is_kept_right: is_kept_right && !is_beside,
+            is_beside,
             known: &missed,
             refused: &refused,
             overtaken: overtaken.as_ref(),
@@ -100,6 +121,25 @@ pub(super) fn follow(inner: &Inner, screen: &str, cancel: &Arc<AtomicBool>) {
         };
         let end = unless_repaired(inner, screen, before.as_ref(), cancel, run);
         is_kept_right = false;
+        if is_beside && let Some((found, end)) = &end {
+            if !found.was_open
+                && let Some(newly_missed) = &found.missed
+            {
+                // The card waits for the next fresh page, which reads that save.
+                missed.extend(newly_missed.clone());
+                continue;
+            }
+            if !found.was_open {
+                let reason = found
+                    .refused
+                    .clone()
+                    .or_else(|| end.as_ref().err().cloned());
+                let reason = reason.unwrap_or_else(|| "the page ended before it was open".into());
+                inner.change(cancel, |state| state.fail_check(&reason));
+                return;
+            }
+            is_beside = false;
+        }
         // A page that ended takes nothing in any more.
         let mut took_in = false;
         inner.change(cancel, |state| took_in = state.page_ended());
@@ -304,6 +344,8 @@ struct Opening<'a> {
     opened_with: Option<&'a Path>,
     /// The page that was kept for the picture can be opened again.
     is_kept_right: bool,
+    /// Another page is open, and stays until this one is.
+    is_beside: bool,
     /// The answers that pages before it missed.
     known: &'a ServedInputs,
     /// Since when no picture was shown because newer saves came.
@@ -329,6 +371,9 @@ fn open(
         at_rest,
         opening.refused,
     );
+    if opening.is_beside {
+        follower.open_beside();
+    }
     if let Some(before) = opening.overtaken {
         follower.run_to_the_end(before);
     }
@@ -357,6 +402,8 @@ fn open(
     };
     follower.found.missing = missing;
     follower.found.is_answered = is_answered;
+    // A page that says only that it listens is open as well.
+    follower.found.was_open |= opening.is_beside && follower.is_open_page();
     (follower.found, end)
 }
 
@@ -592,7 +639,7 @@ impl Page {
 
     fn run(&self, take: TakeStep<'_>) -> Result<FollowEnd, String> {
         let mut not_given = None;
-        let mut take = |step: ServedStep<'_>| {
+        let mut give = |step: ServedStep<'_>| {
             let step = self.step(step);
             // The first page of all began before that was known. It runs again to stay open, and
             // its process is not to ask the server for the document.
@@ -605,7 +652,10 @@ impl Page {
             }
             take(step)
         };
-        let end = browserless_expand::served_model(self.model(), &self.request(), &mut take);
+        let end = browserless_expand::served_model(self.model(), &self.request(), &mut give);
+        if matches!(end, Ok(FollowEnd::Closed)) && not_given.is_none() && !take(PageStep::Closed) {
+            return Ok(FollowEnd::Stopped);
+        }
         not_given.map_or(end, Err)
     }
 
@@ -634,7 +684,7 @@ impl Page {
             ServedStep::Listens(revision) => PageStep::Listens(revision),
             ServedStep::Quiet => PageStep::Quiet,
             ServedStep::Opened(facts, revision) => PageStep::Opened(facts, revision),
-            ServedStep::Unchanged(revision) => PageStep::Unchanged(revision),
+            ServedStep::Unchanged { revision, loaded } => PageStep::Unchanged { revision, loaded },
             ServedStep::Computing { inputs, over } => PageStep::Computing { inputs, over },
             ServedStep::Early(prepared, mut times) => {
                 times["partial"] = json!(true);

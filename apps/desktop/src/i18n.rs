@@ -140,6 +140,8 @@ impl UiLang {
             (Self::Ko, LiveNotice::Incomplete(_)) => "불완전: 내용이 빠짐",
             (Self::Ko, LiveNotice::Opening(_)) => "아직 여는 중",
             (Self::Ko, LiveNotice::Computing) => "계산 중, 이전 화면일 수도",
+            (Self::Ko, LiveNotice::Checking(_)) => "변경 표시: 새로 여는 중",
+            (Self::Ko, LiveNotice::Unchecked(_)) => "변경 표시: 새로 열지 못함",
             (Self::Ko, LiveNotice::Silent(_)) => "이전일 수도: 서버 무응답",
             (Self::Ko, LiveNotice::Old(_)) => "이전 화면: 변경 반영 안 됨",
             (Self::Ko, LiveNotice::TimeLimit { .. }) => "시간 제한 초과: 다시 시도",
@@ -153,6 +155,8 @@ impl UiLang {
             (Self::ZhCn, LiveNotice::Incomplete(_)) => "不完整：缺少内容",
             (Self::ZhCn, LiveNotice::Opening(_)) => "此界面仍在打开",
             (Self::ZhCn, LiveNotice::Computing) => "仍在计算，可能是旧画面",
+            (Self::ZhCn, LiveNotice::Checking(_)) => "已更新，正在重新加载",
+            (Self::ZhCn, LiveNotice::Unchecked(_)) => "已更新，但重新加载失败",
             (Self::ZhCn, LiveNotice::Silent(_)) => "可能是旧画面：服务器无响应",
             (Self::ZhCn, LiveNotice::Old(_)) => "旧画面：最后更改未显示",
             (Self::ZhCn, LiveNotice::TimeLimit { .. }) => "超过时间限制：请重试",
@@ -637,6 +641,8 @@ mod tests {
             LiveNotice::Incomplete(Vec::new()),
             LiveNotice::Opening(Vec::new()),
             LiveNotice::Computing,
+            LiveNotice::Checking(Vec::new()),
+            LiveNotice::Unchecked(Vec::new()),
             LiveNotice::Silent(Vec::new()),
             LiveNotice::Old(Vec::new()),
             LiveNotice::TimeLimit {
@@ -663,6 +669,9 @@ mod tests {
                 language.short_notice(&LiveNotice::Partial(Vec::new()))
             );
             assert!(short.is_some());
+            for notice in [LiveNotice::Checking, LiveNotice::Unchecked] {
+                assert_eq!(language.short_notice(&notice(Vec::new())), short);
+            }
             assert_eq!(language.short_notice(&LiveNotice::Loading), None);
             let preview = LiveNotice::Preview(Vec::new());
             let short = language.short_notice(&preview).expect("words");
