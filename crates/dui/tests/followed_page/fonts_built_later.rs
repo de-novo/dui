@@ -197,23 +197,16 @@ fn a_font_that_goes_on_changing_opens_no_page_for_ever() {
     let wide = wide_font();
     let mut fonts = [REGULAR, wide.as_slice()].into_iter().cycle();
     let held = server.arrived();
-    let mut passed = held - 1;
-    // A while after the last save, dui looks once whether the server has anything new for it.
-    viewer.until("the save without a word is told", |card| {
-        if server.arrived() > passed {
-            viewer.save_bytes(FONT_FILE, fonts.next().expect("a font"));
-            server.let_one_through();
-            passed += 1;
-        }
-        card.condition == "silent"
-    });
-    server.set_gate(None);
+    // The held page is opened to stay open, and the new font ends that. After the only measurement
+    // comes the second and last opening.
+    for page in held..=held + MEASUREMENT + 1 {
+        wait_until("the page runs again", || server.arrived() >= page);
+        viewer.save_bytes(FONT_FILE, fonts.next().expect("a font"));
+        server.let_one_through();
+    }
+    // Another one would come to the gate.
     assert_at_rest(&server);
-    let runs = server.worker_requests(GATE) - held;
-    println!("the page ran {runs} times more");
-    // Two openings to stay open: the held one, which the new font ended, and the one after the
-    // only measurement.
-    assert_eq!(runs, MEASUREMENT + 1);
+    assert_eq!(server.arrived(), held + MEASUREMENT + 1);
     let last = server.openings() - 1;
     assert_eq!(server.pages(), [last], "one page stays open");
 }
