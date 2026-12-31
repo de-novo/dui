@@ -139,6 +139,21 @@ impl DuiDesktopView {
         Some(card.clone())
     }
 
+    /// The cards of what the server showed for a screen, at any height.
+    pub(super) fn live_cards(
+        &self,
+        run: &RunItem,
+        screen: &ScreenItem,
+        width: u32,
+    ) -> impl Iterator<Item = &CardModel> {
+        let picture = self
+            .live_screen(run, screen, width)
+            .and_then(|(live, name)| live.pictures.get(&name));
+        picture
+            .into_iter()
+            .flat_map(|picture| picture.cards.values())
+    }
+
     /// The card must still belong to this window's selected execution at paint
     /// time. A later run or a rebuilt card can reuse a screen name and number.
     fn selected_picture(
@@ -211,6 +226,16 @@ impl DuiDesktopView {
             if dismissed {
                 cx.notify(view.entity_id());
             }
+        })
+    }
+
+    /// That the followed server has no page at the address of the screen.
+    pub(super) fn not_found(&self, run: &RunItem, screen: &ScreenItem, width: u32) -> Option<&str> {
+        let (live, name) = self.live_screen(run, screen, width)?;
+        let cards = live.pictures.get(&name)?.cards.values();
+        cards.into_iter().find_map(|card| match card {
+            CardModel::Painted(painted) => painted.not_found.as_deref(),
+            CardModel::Unrenderable(_) => None,
         })
     }
 

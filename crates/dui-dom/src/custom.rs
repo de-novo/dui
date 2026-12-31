@@ -406,7 +406,7 @@ fn define(a: &[Value]) -> Answer {
     if let Value::Held(options) = a[2]
         && host.property(options, "extends", 'S')? != Value::Undefined
     {
-        // Left out as in Safari. No app that was read asks for it.
+        // Left out as in Safari, whose error a page may expect. No app that was read asks for it.
         return Err("NotSupportedError: A class for a built-in element is not supported.".into());
     }
     let Value::Held(prototype) = host.property(*class, "prototype", '*')? else {

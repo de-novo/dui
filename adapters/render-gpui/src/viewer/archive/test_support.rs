@@ -162,7 +162,7 @@ fn orders_or_empty(loc: &Value) -> Value {
     })
 }
 
-pub(super) fn interactive_fixture_json() -> String {
+pub(in crate::viewer) fn interactive_fixture_json() -> String {
     let loc = json!({"file":"Orders.tsx","line":1,"column":1,"start":0,"end":1});
     json!({
         "schemaVersion": 1,

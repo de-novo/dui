@@ -20,8 +20,6 @@ use std::{
 
 const PAGE: &str = r#"<!doctype html><html><head><title>Notes</title></head>
 <body><main></main><script type="module" src="/main.js"></script></body></html>"#;
-/// Stands in a text for an id that is new in each answer.
-pub const EACH_LOAD: &str = "{each load}";
 /// How long a slow machine may take for one step.
 pub const PATIENCE: Duration = Duration::from_secs(60);
 
@@ -29,6 +27,10 @@ pub const PATIENCE: Duration = Duration::from_secs(60);
 #[derive(Clone, Default)]
 pub struct Server {
     files: Arc<Mutex<BTreeMap<String, Option<String>>>>,
+    /// What it answers for an address without a file.
+    missing_page: Arc<Mutex<Option<String>>>,
+    /// The files that are no text.
+    bytes: Arc<Mutex<BTreeMap<String, Vec<u8>>>>,
     streams: Arc<Mutex<Vec<TcpStream>>>,
     /// Whether it tells all open pages of a file that it refuses, each time it is asked for.
     pub is_loud: Arc<AtomicBool>,
@@ -44,6 +46,8 @@ pub struct Server {
     /// How long the answers for some paths take.
     delays: Arc<Mutex<BTreeMap<String, Duration>>>,
     gate: Arc<(Mutex<Gate>, Condvar)>,
+    /// What it says to each page as soon as that listens.
+    pub greeting: Arc<Mutex<Vec<String>>>,
     /// The updates that it keeps for the open pages. It drops them when anybody asks for a
     /// document, which has all of them already, and answers for a dropped one with an empty text.
     kept: Arc<Mutex<Kept>>,
@@ -140,9 +144,9 @@ impl Server {
             *loads.entry(path.clone()).or_default() += 1;
         }
         let mut asked = self.asked.lock().expect("asked");
-        let count = asked.entry(path.clone()).or_default();
-        *count += 1;
-        let load = format!("load-{count}");
+        let number = asked.entry(path.clone()).or_default();
+        *number += 1;
+        let number = *number;
         drop(asked);
         self.wait_for_release(&path);
         let delay = self.delays.lock().expect("delays").get(&path).copied();
@@ -160,7 +164,21 @@ impl Server {
                 return;
             }
             stream.write_all(head.as_bytes()).unwrap_or_default();
+            for word in self.greeting.lock().expect("greeting").iter() {
+                let message = format!("data: {word}\n\n");
+                stream.write_all(message.as_bytes()).unwrap_or_default();
+            }
             streams.push(stream);
+            return;
+        }
+        let bytes = self.bytes.lock().expect("files").get(&path).cloned();
+        if let Some(bytes) = bytes {
+            let head = format!(
+                "HTTP/1.1 200 OK\r\ncontent-type: font/ttf\r\ncontent-length: {}\r\nconnection: close\r\n\r\n",
+                bytes.len()
+            );
+            let answer = [head.as_bytes(), &bytes].concat();
+            stream.write_all(&answer).unwrap_or_default();
             return;
         }
         let file = self.files.lock().expect("files").get(&path).cloned();
@@ -175,14 +193,21 @@ impl Server {
             }
         }
         let (status, text) = match file {
-            Some(Some(text)) => ("200 OK", text.replace(EACH_LOAD, &load)),
+            // What a server writes anew for each request: a word, or as many as nobody can foresee.
+            Some(Some(text)) => {
+                let text = text.replace("{{number}}", &number.to_string());
+                ("200 OK", text.replace("{{words}}", &"word ".repeat(number)))
+            }
             Some(None) => {
                 if self.is_loud.load(Ordering::SeqCst) {
                     self.tell(&path);
                 }
                 ("500 Broken", "it does not compile".to_owned())
             }
-            None => ("404 Not Found", String::new()),
+            None => {
+                let page = self.missing_page.lock().expect("missing page");
+                ("404 Not Found", page.clone().unwrap_or_default())
+            }
         };
         let kind = if text.starts_with("<!doctype html>") {
             "text/html"
@@ -306,6 +331,16 @@ impl Server {
     pub fn give(&self, path: &str, text: Option<String>) {
         let mut files = self.files.lock().expect("files");
         files.insert(path.to_owned(), text);
+    }
+
+    /// Answers with `page` for every address without a file.
+    pub fn give_missing_page(&self, page: &str) {
+        *self.missing_page.lock().expect("missing page") = Some(page.to_owned());
+    }
+
+    pub fn give_bytes(&self, path: &str, bytes: Vec<u8>) {
+        let mut files = self.bytes.lock().expect("files");
+        files.insert(path.to_owned(), bytes);
     }
 
     /// Lets everyone who asks for one of `paths` wait for the answer.

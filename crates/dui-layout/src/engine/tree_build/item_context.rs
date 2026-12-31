@@ -14,14 +14,18 @@ use taffy::{
 pub(in crate::engine) enum ItemContext {
     Flow,
     FlexRow,
-    OtherItem,
+    FlexColumn,
+    GridItem,
 }
 
 impl ItemContext {
     pub(in crate::engine) fn children_of(parent: &Style) -> Self {
         match (parent.display, parent.flex_direction) {
             (Display::Flex, FlexDirection::Row | FlexDirection::RowReverse) => Self::FlexRow,
-            (Display::Flex | Display::Grid, _) => Self::OtherItem,
+            (Display::Flex, FlexDirection::Column | FlexDirection::ColumnReverse) => {
+                Self::FlexColumn
+            }
+            (Display::Grid, _) => Self::GridItem,
             (Display::Block | Display::FlowRoot | Display::None, _) => Self::Flow,
         }
     }
@@ -50,7 +54,7 @@ impl ItemContext {
         }
     }
 
-    pub(in crate::engine) fn resolve_row_basis(self, item: &mut Style) {
+    pub(in crate::engine) fn resolve_basis(self, item: &mut Style) {
         // During intrinsic sizing, an indefinite row makes a percentage basis
         // fall back to content. For an explicit zero width the preferred
         // contribution is already zero, as is the basis once the row is sized.
@@ -65,6 +69,7 @@ impl ItemContext {
             item.flex_basis = Dimension::length(0.0);
         }
         self.count_clipped_width(item);
+        self.count_clipped_limits(item);
     }
 
     /// A row asked for the width of its contents counts the width of an item, whatever its
@@ -82,17 +87,54 @@ impl ItemContext {
         {
             return;
         }
-        for axis in [&mut item.overflow.x, &mut item.overflow.y] {
-            if *axis == Overflow::Hidden {
-                *axis = Overflow::Clip;
-            }
-        }
+        clip(item);
         if item.min_size.width.is_auto() {
             item.min_size.width = LengthPercentageAuto::length(0.0);
         }
-        if item.display == Display::Block {
-            item.display = Display::FlowRoot;
+    }
+
+    /// A column asked for the height of its contents counts an item within its least and largest
+    /// height (Flexbox §9.9.1), but the solver counts only the basis of an item whose overflow is
+    /// hidden. A basis that is a length stays: the solver would count the contents of a clipped
+    /// item where they are higher than it.
+    fn count_clipped_limits(self, item: &mut Style) {
+        let axes = [item.overflow.x, item.overflow.y];
+        let least = Dimension::from(item.min_size.height);
+        let unlimited =
+            (least.is_auto() || length(least) == Some(0.0)) && item.max_size.height.is_auto();
+        // The solver holds a clipped item to its largest height with the margins.
+        let cut_with_margins = !item.max_size.height.is_auto()
+            && [item.margin.top, item.margin.bottom]
+                .iter()
+                .any(|margin| *margin != LengthPercentageAuto::length(0.0));
+        if self != Self::FlexColumn
+            || unlimited
+            || cut_with_margins
+            || length(item.flex_basis).is_some()
+            || !axes.contains(&Overflow::Hidden)
+            || axes.contains(&Overflow::Scroll)
+            || item.aspect_ratio.is_some()
+            || matches!(item.position, Position::Absolute | Position::Fixed)
+        {
+            return;
         }
+        clip(item);
+        if item.min_size.height.is_auto() {
+            item.min_size.height = LengthPercentageAuto::length(0.0);
+        }
+    }
+}
+
+/// Clips a box that hides its overflow, with the formatting context of its own that hiding adds.
+/// Hiding also takes the automatic minimum away, which is left to the caller.
+fn clip(item: &mut Style) {
+    for axis in [&mut item.overflow.x, &mut item.overflow.y] {
+        if *axis == Overflow::Hidden {
+            *axis = Overflow::Clip;
+        }
+    }
+    if item.display == Display::Block {
+        item.display = Display::FlowRoot;
     }
 }
 
@@ -271,7 +313,7 @@ mod tests {
         item.min_size.height = LengthPercentageAuto::length(90.0);
         for (context, display, tag) in [
             (ItemContext::FlexRow, "block", "div"),
-            (ItemContext::OtherItem, "flex", "div"),
+            (ItemContext::FlexColumn, "flex", "div"),
             (ItemContext::Flow, "block", "svg"),
             (ItemContext::Flow, "grid", "img"),
             (ItemContext::Flow, "inline-block", "div"),

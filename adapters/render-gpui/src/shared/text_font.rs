@@ -508,51 +508,6 @@ pub(super) fn glyph_extent(
         .map(|(over, under)| (f64::from(over) * size, f64::from(under) * size))
 }
 
-/// How far a text reaches over and under its baseline for what stands beside it: to its em
-/// box, less than a pixel further out. Chrome takes the whole pixels between the em box and
-/// the rounded ascent and descent off the text.
-pub(super) fn em_extent(system: &WindowTextSystem, style: &TextStyle, web: bool) -> (f32, f32) {
-    let font = first_metrics(system, style, web);
-    let size = style.font.size.max(0.0);
-    let content = font.ascent + font.descent;
-    let under = em_box_descent(system, style, web).unwrap_or(if content > 0.0 {
-        size * font.descent / content
-    } else {
-        0.0
-    });
-    let end = |edge: f64, em: f64| (edge.round() - (edge.round() - em).trunc()) as f32;
-    (end(font.ascent, size - under), end(font.descent, under))
-}
-
-/// The em box of a line in one font over and under its baseline, at `size`. A font that the
-/// font system found for the characters is known by its ascent and descent only.
-pub(super) fn mark_extent(
-    system: &WindowTextSystem,
-    line: &gpui::LineLayout,
-    style: &TextStyle,
-    size: f32,
-    web: bool,
-) -> (f32, f32) {
-    let own = styled_runs(system, "x", style, web).into_iter().next();
-    let own = own.filter(|run| {
-        line.runs
-            .iter()
-            .all(|part| part.font_id == system.resolve_font(&run.font))
-    });
-    let under = own.and_then(|run| em_box(&run.font)).unwrap_or_else(|| {
-        // The line of the font system also has the metrics of the font asked for.
-        let (over, under) =
-            line.runs
-                .first()
-                .map_or((line.ascent.into(), line.descent.into()), |run| {
-                    let font = raw_metrics(system, run.font_id, f64::from(size));
-                    (font.ascent as f32, font.descent as f32)
-                });
-        under / (over + under).max(f32::EPSILON)
-    });
-    (size * (1.0 - under), size * under)
-}
-
 /// The part of the em box below the baseline, from the typographic metrics of the font's
 /// `OS/2` table scaled to one em (CSS Inline 3 §A.1).
 pub(super) fn em_box(font: &Font) -> Option<f32> {

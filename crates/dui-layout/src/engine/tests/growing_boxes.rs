@@ -67,10 +67,16 @@ fn proven_absent(content: sm::Node) -> bool {
 /// The page box of an app shell: a growing item with `overflow-x: hidden` under a header, in a
 /// column that a row of at least 900px stretches.
 fn shell(content: f64, sibling: Option<sm::Node>) -> sm::Node {
+    let content = inner("content", &[high(content)], vec![]);
+    shell_around(content, 0.0, sibling)
+}
+
+/// The same around `content`, with a least height of the page box.
+fn shell_around(content: sm::Node, least: f64, sibling: Option<sm::Node>) -> sm::Node {
     let grow = [
         (P::Grow, sm::StyleValue::Number { value: 1.0 }),
         (P::FlexBasis, length(0.0, sm::LengthUnit::Percent)),
-        (P::MinHeight, px(0.0)),
+        (P::MinHeight, px(least)),
     ];
     let fixed = [
         high(48.0),
@@ -78,7 +84,7 @@ fn shell(content: f64, sibling: Option<sm::Node>) -> sm::Node {
     ];
     let mut items = vec![
         inner("header", &fixed, vec![]),
-        scroller(&grow, vec![inner("content", &[high(content)], vec![])]),
+        scroller(&grow, vec![content]),
     ];
     items.extend(sibling);
     let column = [
@@ -95,6 +101,12 @@ fn a_box_that_grows_with_its_contents_has_no_vertical_scrollbar() {
     // Less and more than the 900px of the row.
     assert!(proven_absent(shell(200.0, None)));
     assert!(proven_absent(shell(1200.0, None)));
+    // A box in it whose height is not known, with and without a least height of the page box.
+    for least in [0.0, 100.0] {
+        let open = [(P::Height, unproven_test_length("unknown"))];
+        let block = inner("block", &[], vec![inner("open", &open, vec![])]);
+        assert!(proven_absent(shell_around(block, least, None)), "{least}");
+    }
     // In a block, whatever the height of the text is.
     assert!(proven_absent(scroller(
         &[],

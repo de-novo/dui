@@ -3,7 +3,6 @@
 //! ([`super::turn`]). Paint styles keep their physical values: the painter reads them from
 //! the source model for the physical boxes the layout gives back.
 
-use super::combine::{self, Combine};
 use super::turn::{Flow, Side};
 use super::upright::Glyphs;
 use super::{nested, replaced, scope};
@@ -11,7 +10,7 @@ use crate::engine::{
     atomic_inline::probe::inline_layout_declaration, element_style::default_display,
 };
 use dui_core::source_model as sm;
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
 
 use sm::StyleProperty as P;
 
@@ -139,12 +138,10 @@ pub(super) fn keyword(element: &sm::Element, property: P) -> Option<&str> {
 }
 
 /// What the subtree's turned text needs from the source: how each element's glyphs stand,
-/// which boxes combine their text upright, and what is reported on a box.
+/// and how each box flows.
 #[derive(Default)]
 pub(super) struct Facts {
     pub glyphs: BTreeMap<String, Glyphs>,
-    pub combined: BTreeSet<String>,
-    pub reports: BTreeMap<String, Vec<&'static str>>,
     /// The writing mode around each box, which places it, and the one inside it.
     flows: BTreeMap<String, (Flow, Flow)>,
 }
@@ -157,10 +154,6 @@ impl Facts {
     pub(super) fn flow_inside(&self, id: &str) -> Option<Flow> {
         self.flows.get(id).map(|flows| flows.1)
     }
-
-    fn report(&mut self, id: &str, reason: &'static str) {
-        self.reports.entry(id.to_owned()).or_default().push(reason);
-    }
 }
 
 /// What a box takes from the one around it.
@@ -169,7 +162,6 @@ struct Inherited {
     flow: Flow,
     rtl: bool,
     glyphs: Glyphs,
-    combine: Combine,
     across: Across,
 }
 
@@ -247,22 +239,19 @@ fn resolve_width(element: &mut sm::Element, across: Across) {
     }
 }
 
-/// The vertical root `element` as the root of its logical horizontal layout. `rtl` and
-/// `inherited` glyphs and combination are what it inherits.
+/// The vertical root `element` as the root of its logical horizontal layout.
 pub(super) fn root(
     element: &sm::Element,
     flow: Flow,
     rtl: bool,
-    inherited: (Glyphs, Combine),
+    glyphs: Glyphs,
 ) -> (sm::Element, Facts) {
     let mut facts = Facts::default();
     let mut out = element.clone();
-    let (glyphs, combine) = inherited;
     let around = Inherited {
         flow,
         rtl,
         glyphs,
-        combine,
         across: Across::Other,
     };
     transpose(&mut out, flow, around, &mut facts);
@@ -282,9 +271,7 @@ fn transpose(element: &mut sm::Element, flow: Flow, around: Inherited, facts: &m
     let glyphs = if flow.sideways() {
         Glyphs::Sideways
     } else {
-        keyword(element, P::VerticalGlyphOrientation)
-            .and_then(Glyphs::from_keyword)
-            .unwrap_or(around.glyphs)
+        around.glyphs
     };
     facts.glyphs.insert(element.id.clone(), glyphs);
     facts.flows.insert(element.id.clone(), (around.flow, flow));
@@ -294,13 +281,10 @@ fn transpose(element: &mut sm::Element, flow: Flow, around: Inherited, facts: &m
         replaced::transpose(element);
     }
     transpose_style(element, (around.flow, flow), rtl);
-    let combine = Combine::of(element, around.combine);
-    combine_text(element, combine, facts);
     let inside = Inherited {
         flow,
         rtl,
         glyphs,
-        combine,
         across,
     };
     for child in &mut element.children {
@@ -364,27 +348,6 @@ fn transpose_style(element: &mut sm::Element, (around, own): (Flow, Flow), rtl: 
                 declaration.property = property;
             }
         }
-    }
-}
-
-/// Reserves the cell of an element whose text is combined upright, or reports why it is not.
-fn combine_text(element: &mut sm::Element, combine: Combine, facts: &mut Facts) {
-    let has_text = element
-        .children
-        .iter()
-        .any(|child| matches!(child, sm::Node::Text(_)));
-    let report = match combine {
-        Combine::None => None,
-        Combine::All if combine::combinable(element) => {
-            facts.combined.insert(element.id.clone());
-            combine::reserve_cell(element);
-            None
-        }
-        Combine::All => Some(combine::NOT_TEXT),
-        Combine::Digits => Some(combine::DIGITS),
-    };
-    if let Some(report) = report.filter(|_| has_text) {
-        facts.report(&element.id, report);
     }
 }
 
