@@ -9,7 +9,11 @@
 //!   across the bar it is 8px wide, 4px from the bar's left or top edge on either side of
 //!   the box (6px wide, 3px from it, for `scrollbarWidth: thin`), with fully rounded ends;
 //! - in right-to-left text the horizontal thumb starts at the right end;
-//! - a container that cannot scroll on an axis has a track and no thumb.
+//! - a container that cannot scroll on an axis has a track and no thumb with `overflow: scroll`,
+//!   and nothing with `auto`: the strip that `scrollbar-gutter: stable` keeps free there shows
+//!   the background of the box, also on Linux and Windows (Chrome 159) and with
+//!   `scrollbar-color`;
+//! - with `stable both-edges` the bar is on the same side as without it.
 //!
 //! A bar of a `scrollbarThickness` of its own is an Android one: the thumb fills the bar from
 //! side to side and end to end, and is at least twice as long as the bar is thick
@@ -76,6 +80,8 @@ pub(in crate::engine) enum Across {
 pub(in crate::engine) struct IndicatorStyle {
     /// Whether the vertical, then the horizontal overflow is `scroll` or `auto`.
     pub(in crate::engine) bars: [bool; 2],
+    /// Whether it is `scroll`, which shows a bar also where nothing scrolls.
+    pub(in crate::engine) always: [bool; 2],
     pub(in crate::engine) across: Across,
     pub(in crate::engine) rtl: bool,
     /// `scrollbarInset*`, top, right, bottom and left.
@@ -119,7 +125,7 @@ fn vertical(
     if !style.bars[0] || thickness <= 0.0 {
         return None;
     }
-    let before = gutter.left > 0.0;
+    let before = gutter.left > 0.0 && (gutter.right <= 0.0 || style.rtl);
     let start = border.top + gutter.top + top;
     let track = IndicatorRect {
         x: if before {
@@ -148,6 +154,9 @@ fn vertical(
             height: length,
         }
     });
+    if thumb.is_none() && !style.always[0] {
+        return None;
+    }
     Some(ScrollIndicator {
         track,
         thumb,
@@ -201,6 +210,9 @@ fn horizontal(
             height: tall,
         }
     });
+    if thumb.is_none() && !style.always[1] {
+        return None;
+    }
     Some(ScrollIndicator {
         track,
         thumb,
