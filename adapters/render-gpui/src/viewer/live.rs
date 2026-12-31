@@ -259,6 +259,7 @@ impl LiveView for Viewer {
         } else {
             self.live.hear(news);
         }
+        name_previews_in_time(cx, |viewer| Some(&viewer.live));
         cx.notify();
     }
 
@@ -313,6 +314,26 @@ impl LiveView for Viewer {
             cx.notify();
         }
     }
+}
+
+/// Draws the window again when a card that shows no picture of the server has to say so. A frame
+/// for each moment until then would only take time from the pictures.
+pub fn name_previews_in_time<V: 'static>(
+    cx: &mut Context<V>,
+    screens: fn(&V) -> Option<&LiveScreens>,
+) {
+    cx.spawn(async move |view, cx| {
+        let next = |view: &V| screens(view)?.next_words();
+        let mut waited = false;
+        while let Ok(Some(time)) = view.read_with(cx, |view, _| next(view)) {
+            cx.background_executor().timer(time).await;
+            waited = true;
+        }
+        if waited {
+            let _ = view.update(cx, |_, cx| cx.notify());
+        }
+    })
+    .detach();
 }
 
 impl Viewer {

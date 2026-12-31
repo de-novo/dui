@@ -329,18 +329,6 @@ impl DuiDesktopView {
     }
 }
 
-/// Draws the window again when a card that shows no picture of the server has to say so.
-fn say_when_it_is_time(cx: &mut Context<DuiDesktopView>) {
-    cx.spawn(async move |view, cx| {
-        let next = |view: &DuiDesktopView| view.live.as_ref()?.screens.next_words();
-        while let Ok(Some(time)) = view.read_with(cx, |view, _| next(view)) {
-            cx.background_executor().timer(time).await;
-        }
-        let _ = view.update(cx, |_, cx| cx.notify());
-    })
-    .detach();
-}
-
 impl LiveView for DuiDesktopView {
     type Picture = RunModel;
 
@@ -377,9 +365,7 @@ impl LiveView for DuiDesktopView {
             } else {
                 live.screens.hear(news);
             }
-            if live.screens.next_words().is_some() {
-                say_when_it_is_time(cx);
-            }
+            live::name_previews_in_time(cx, |view: &Self| Some(&view.live.as_ref()?.screens));
             cx.notify();
         }
     }
@@ -692,7 +678,10 @@ mod tests {
             std::thread::sleep(Duration::from_millis(300));
             assert!(says(&mut followed, "Saved preview"), "built: {built}");
             assert_eq!(report(&mut followed)[0]["condition"], "loading");
-            followed.hear(json!({"revision": 2, "screens": [screen("screen-home", "current", 1)]}));
+            followed.hear(json!({"revision": 2, "screens": [{
+                "screen": "screen-home", "condition": "current",
+                "picture": {"number": 1, "modelRevision": 2, "times": {}},
+            }]}));
             assert!(has_home_card(&mut followed));
             // The first frame puts the picture on the window.
             says(&mut followed, "");

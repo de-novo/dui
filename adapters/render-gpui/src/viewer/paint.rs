@@ -35,8 +35,6 @@ pub(super) struct Painted {
     pub(super) unrenderable: usize,
     /// Keep the first report with a missing rendering capability for this paint only.
     pub(super) first_unsupported: Option<std::rc::Rc<crate::RenderReport>>,
-    /// A card shows no picture of the server and will say so soon.
-    has_words_soon: bool,
     /// What the frame has still time for.
     pub(super) pace: crate::Pace,
 }
@@ -460,8 +458,7 @@ impl Viewer {
             }
         });
         let pace = &painted.pace;
-        let goes_on = pace.needs_frame() || painted.has_words_soon;
-        if (self.next_frame).follows(began, pace.inexact(), goes_on) {
+        if (self.next_frame).follows(began, pace.inexact(), pace.needs_frame()) {
             window.request_animation_frame();
         }
         let selected = self.selected.and_then(|i| rects[i]);
@@ -524,8 +521,6 @@ impl Viewer {
             Ok(frame) => {
                 window.with_content_mask(Some(ContentMask { bounds: rect }), |window| {
                     self.paint_frame(i, frame, rect, painted, window, cx);
-                    // First, so that no moment lies between "soon" and "now".
-                    painted.has_words_soon |= self.live.has_words_soon(card.id());
                     if self.live.waits_to_be_drawn(card.id()) {
                         window.paint_quad(fill(rect, rgb(colors.muted)));
                         placeholder_label(WAITING, rect, colors.text, window, cx);

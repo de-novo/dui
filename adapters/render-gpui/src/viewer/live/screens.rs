@@ -377,12 +377,6 @@ impl LiveScreens {
         waits.min()
     }
 
-    /// The same for the card of `screen` only.
-    pub fn has_words_soon(&self, screen: &str) -> bool {
-        let live = self.0.get(screen);
-        live.is_some_and(|live| live.words_in(Instant::now()).is_some())
-    }
-
     /// What to say over the picture of `screen`, when it is not what the source says.
     pub fn notice(&self, screen: &str) -> Option<LiveNotice> {
         self.0.get(screen)?.notice(Instant::now())
@@ -1042,15 +1036,12 @@ mod tests {
     fn a_picture_that_is_drawn_at_once_flashes_no_words() {
         let mut screens = LiveScreens::default();
         lay_out_home(&mut screens);
-        assert!(
-            screens.has_words_soon("home"),
-            "the card is looked at again"
-        );
+        let soon = screens.next_words().expect("the card is looked at again");
+        assert!(soon <= WORDLESS);
         screens.stands_blank("home");
         assert_eq!(said_of_home(&screens)[0], None);
         screens.painted("home", Some(true));
         assert_eq!(said_of_home(&screens), [None, None]);
-        assert!(!screens.has_words_soon("home"));
         assert_eq!(screens.next_words(), None);
     }
 
