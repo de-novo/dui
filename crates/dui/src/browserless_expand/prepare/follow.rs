@@ -46,6 +46,14 @@ use std::{
     time::Instant,
 };
 
+/// A picture whose sizes the page that was to stay open does not have.
+#[derive(Clone, Copy)]
+pub struct Unconfirmed {
+    /// The time at which its clock stood.
+    pub(crate) at: i64,
+    pub(crate) had_errors: bool,
+}
+
 /// What a served document came to.
 pub enum ServedStep<'a> {
     /// The server said something, which the page takes in now.
@@ -62,7 +70,11 @@ pub enum ServedStep<'a> {
     Opened(Option<Box<ServedFacts>>, FollowRevision),
     /// The page that was opened to stay open is no such page, for this reason, or what it came to
     /// later lacks something that it asked for. Another one follows.
-    Refused(String),
+    Refused {
+        reason: String,
+        /// The picture, when its sizes are the reason.
+        unconfirmed: Option<Unconfirmed>,
+    },
     /// The open page hears the server from now on. What the server said before is lost.
     Listens(FollowRevision),
     /// The page has loaded `inputs`, computes for long already and takes in nothing more until
@@ -213,6 +225,12 @@ impl<'a> ServedDocument<'a> {
         let shown_replay = drawn.as_ref().and_then(|o| o.get("replay")).cloned();
         let shown = drawn;
         let drawn = shown.as_ref().map(document_text);
+        let unconfirmed = shown.as_ref().and_then(|output| {
+            Some(Unconfirmed {
+                at: clock_of(output)?,
+                had_errors: has_failed(output),
+            })
+        });
         let folder = tempfile::tempdir().map_err(|error| error.to_string())?;
         let given = self.given(folder.path())?;
         let mut is_opening = true;
@@ -256,7 +274,10 @@ impl<'a> ServedDocument<'a> {
                         && (opening || why.is_unanswered)
                         && matches!(&step, ServedStep::Settled(page, _, _) if page.failure.is_none())
                     {
-                        take(ServedStep::Refused(why.reason));
+                        take(ServedStep::Refused {
+                            reason: why.reason,
+                            unconfirmed,
+                        });
                         return false;
                     }
                     take(step) && !refuted
@@ -268,7 +289,10 @@ impl<'a> ServedDocument<'a> {
                     {
                         if opening {
                             let reason = "the steps that lead to the screen came to something else";
-                            take(ServedStep::Refused(reason.to_owned()));
+                            take(ServedStep::Refused {
+                                reason: reason.to_owned(),
+                                unconfirmed: None,
+                            });
                         }
                         replay_again = true;
                         false

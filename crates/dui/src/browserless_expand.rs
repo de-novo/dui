@@ -99,8 +99,9 @@ pub(crate) use evidence_props::{
     EXECUTED_ASSET_PREFIX_PROP, EXECUTED_IMAGE_DIGEST_PROP, EXECUTED_IMAGE_PATH_PROP,
     EXECUTED_IMAGE_URL_PROP,
 };
+pub(crate) use page_errors::has_failed;
 pub(crate) use page_rects::shown_rects;
-pub use prepare::{KeptDocument, ServedStep, prepare_model, served_model};
+pub use prepare::{KeptDocument, ServedStep, Unconfirmed, prepare_model, served_model};
 pub(crate) use prepare::{StaysOpen, build_changed, load_served_model};
 pub(crate) use request::screen_limits;
 pub use request::{
