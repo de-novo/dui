@@ -1,70 +1,29 @@
-# One new test under load, with a note of each opening of the page and its reason. The notes are only in this run.
-set +e; set -uo pipefail
-export CARGO_PROFILE_DEV_DEBUG=0 CARGO_PROFILE_TEST_DEBUG=0; npm ci --no-audit --no-fund > $OUT/npm.log 2>&1
-cat > $OUT/trace.patch <<'PATCH'
-diff --git i/crates/dui/src/browserless_expand.rs w/crates/dui/src/browserless_expand.rs
-index 64d0a74c1..75365634e 100644
---- i/crates/dui/src/browserless_expand.rs
-+++ w/crates/dui/src/browserless_expand.rs
-@@ -111,3 +111,11 @@ pub(crate) use routes::{normalize_route_path, served_address};
- pub(crate) use runtime_stylesheets::KnownStylesheets;
- pub(crate) use selected_state::{layered_values, selected_state_name};
- pub use verification::{executed_verification, label_fallback, label_success};
-+
-+pub(crate) fn trace(text: String) {
-+    use std::io::Write as _;
-+    if let Ok(mut file) = std::fs::OpenOptions::new().create(true).append(true).open("/tmp/dui-font-trace") {
-+        let at = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|t| t.as_millis() % 1_000_000).unwrap_or_default();
-+        let _ = writeln!(file, "{at} {text}");
-+    }
-+}
-diff --git i/crates/dui/src/browserless_expand/prepare/layout_bridge.rs w/crates/dui/src/browserless_expand/prepare/layout_bridge.rs
-index 95ef0bffa..19890f42c 100644
---- i/crates/dui/src/browserless_expand/prepare/layout_bridge.rs
-+++ w/crates/dui/src/browserless_expand/prepare/layout_bridge.rs
-@@ -342,6 +342,7 @@ impl<'a> LayoutBridge<'a> {
-                         .replay(&routes, feedback_path.to_owned(), &reply_paths)
-                         .map_err(BridgeStop::Probe)?;
-                     self.times.add(Step::Run, since);
-+                    crate::browserless_expand::trace(format!("  ROUND {round} replayed with {}", self.known.given.as_ref().map(|g| g.to_string()).unwrap_or_default().chars().take(400).collect::<String>()));
-                     let before = run.replace(output, model);
-                     let fonts = std::mem::take(&mut self.loaded_fonts);
-                     self.known.given = Some(feedback);
-diff --git i/crates/dui/src/viewer/live/page.rs w/crates/dui/src/viewer/live/page.rs
-index 8cbb67256..134ed5b95 100644
---- i/crates/dui/src/viewer/live/page.rs
-+++ w/crates/dui/src/viewer/live/page.rs
-@@ -97,6 +97,7 @@ pub(super) fn follow(inner: &Inner, screen: &str, cancel: &Arc<AtomicBool>) {
-             overtaken: overtaken.as_ref(),
-             keeps_fonts: std::mem::take(&mut was_refused),
-         };
-+        crate::browserless_expand::trace(format!("OPEN {screen} keeps_fonts {} kept {is_kept_right}", opening.keeps_fonts));
-         let run = |attempt: &Arc<AtomicBool>, at_rest: &AtomicBool| {
-             open(inner, screen, opening, attempt, at_rest)
-         };
-@@ -108,6 +109,7 @@ pub(super) fn follow(inner: &Inner, screen: &str, cancel: &Arc<AtomicBool>) {
-         let Some((mut found, end)) = end else {
-             continue;
-         };
-+        crate::browserless_expand::trace(format!("END {screen} was_open {} refused {:?} missed {} lost {} overtaken {} end {:?}", found.was_open, found.refused, found.missed.is_some(), found.lost.is_some(), found.overtaken.is_some(), end));
-         let is_overtaken = found.overtaken.is_some();
-         if is_overtaken || found.is_whole {
-             overtaken = found.overtaken.take();
-diff --git i/crates/dui/tests/followed_page/fonts_built_later.rs w/crates/dui/tests/followed_page/fonts_built_later.rs
-index b23972ab6..808557c98 100644
---- i/crates/dui/tests/followed_page/fonts_built_later.rs
-+++ w/crates/dui/tests/followed_page/fonts_built_later.rs
-@@ -193,6 +193,7 @@ fn a_font_that_goes_on_changing_opens_no_page_for_ever() {
-     server.set_gate(None);
-     for content in [REGULAR, wide.as_slice()].iter().cycle().take(200) {
-         viewer.save_bytes(FONT_FILE, content);
-+        if let Ok(mut f) = std::fs::OpenOptions::new().append(true).open("/tmp/dui-font-trace") { use std::io::Write as _; let _ = writeln!(f, "W gate {} {:?}", server.worker_requests(GATE) - before, viewer.card().condition); }
-         thread::sleep(Duration::from_millis(50));
-     }
-     // A while after the last save, dui looks once whether the server has anything new for it.
-PATCH
-git apply -p1 $OUT/trace.patch || exit 6
-cargo test --locked -p dui --test followed_page --no-run > $OUT/build.log 2>&1 || { tail -30 $OUT/build.log; exit 5; }
-L=; for i in $(seq 8); do (while :; do :; done) & L="$L $!"; done
-for i in $(seq 8); do : > /tmp/dui-font-trace; echo "=== $i"; timeout 400 cargo test --locked -p dui --test followed_page -- goes_on_changing 2>&1 | grep -E "^test .*(ok|FAILED)$|left:|right:|: Card"; uniq -f1 /tmp/dui-font-trace > $OUT/trace.$i; grep -v ^W $OUT/trace.$i | cut -c1-330; done
-kill $L; exit 0
+# The test of a date beside a server toolbar, and why the script of a small Astro page fails under its development server.
+set +e
+export CARGO_PROFILE_DEV_DEBUG=0 CARGO_TERM_COLOR=never ASTRO_TELEMETRY_DISABLED=1 DUI_SKIP_CANVAS=1 TZ=UTC
+mkdir -p $OUT/logs; W=$HOME/w; mkdir -p $W; code=0; echo "head $(git rev-parse HEAD)"
+cargo build --locked -p dui-render-browserless > $OUT/logs/worker.log 2>&1 || { tail -n 20 $OUT/logs/worker.log; exit 1; }
+cp "$(ls -t target/debug/build/dui-render-browserless*/*/out/browserless-worker.js target/debug/build/dui-render-browserless*/out/browserless-worker.js 2>/dev/null | head -n 1)" $W/w.mjs
+echo > $W/xhr-sync-worker.js; echo '{"environment":{}}' > $W/s.json
+( cargo test --locked -p dui --bin dui -- viewer::live::dev_elements > $OUT/logs/test.txt 2>&1; echo $? > $W/test.code ) & T=$!
+page(){ printf '<html lang="en"><head><title>%s</title></head><body><h1>%s</h1><p>Saved <relative-time datetime="2024-03-01T00:00:00Z">March 1</relative-time></p>%s</body></html>\n' "$1" "$1" "$2"; }
+cd $W && mkdir -p src/pages && echo '{"name":"both","type":"module","private":true,"dependencies":{"astro":"latest","@github/relative-time-element":"^5.5.0"}}' > package.json; echo 'export default {};' > astro.config.mjs
+page Date '<script>import "@github/relative-time-element";</script>' > src/pages/index.astro; page Plain '' > src/pages/plain.astro; page Own '<script>document.body.dataset.own="ran";</script>' > src/pages/own.astro
+npm install --ignore-scripts > $OUT/logs/npm.log 2>&1; grep '"version"' node_modules/astro/package.json node_modules/vite/package.json node_modules/@github/relative-time-element/package.json
+node_modules/.bin/astro dev --port 4555 --host 127.0.0.1 > $OUT/logs/dev.log 2>&1 < /dev/null & S=$!
+curl -s -o /dev/null --retry 60 --retry-connrefused --retry-delay 1 http://127.0.0.1:4555/
+for p in "" plain own; do n=${p:-index}; mkdir -p root-$n; curl -s http://127.0.0.1:4555/$p > root-$n/page.html
+python3 -I - root-$n/page.html <<'P'
+import sys,re
+p=sys.argv[1]; s=open(p).read(); t='<script>{const o=EventTarget.prototype.addEventListener;EventTarget.prototype.addEventListener=function(...a){try{return o.apply(this,a)}catch(e){document.documentElement.setAttribute("data-bad",Object.prototype.toString.call(this)+" "+typeof this+" "+(this&&this.constructor&&this.constructor.name)+" "+a[0]+" "+Error().stack);throw e}}}</script>'
+m=re.search('<head[^>]*>',s); open(p,'w').write(s[:m.end()]+t+s[m.end():])
+P
+for v in marked asis; do [ $v = asis ] && curl -s http://127.0.0.1:4555/$p > root-$n/page.html
+timeout 60 node --experimental-vm-modules --disable-warning=ExperimentalWarning w.mjs --html $W/root-$n/page.html --root $W/root-$n --out $OUT/$n-$v.json --base-url http://127.0.0.1:4555/$p --width 1440 --height 920 --state-json $W/s.json --document-scripts --heap-cap-bytes 1000000000 --served --served-address 127.0.0.1 > $OUT/logs/$n-$v.log 2>&1; echo "== $n $v $?"
+python3 -I - $OUT/$n-$v.json <<'P'
+import json,sys,re,html
+d=json.load(open(sys.argv[1])); print(json.dumps(d['failure'])[:900],json.dumps(d['moduleError'])[:1500]); print('uncaught',json.dumps(d['uncaughtErrors'])[:1200]); m=re.search('data-bad="([^"]*)"',d['html']); print('BAD',html.unescape(m[1])[:1800] if m else None)
+P
+done; done
+kill $S; wait $T; grep -E "^test |panicked|test result" $OUT/logs/test.txt; [ "$(cat $W/test.code)" = 0 ] || code=1
+exit $code
