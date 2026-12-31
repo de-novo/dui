@@ -727,18 +727,18 @@ mod replay_tests {
         updated["served"]["inputs"][0]["sha256"] = json!("two");
         assert!(!confirms_replay(
             before.as_ref(),
-            || Some(updated),
+            || Some(updated.clone()),
             nothing_more
         ));
         let mut different = page.clone();
         different["replayFacts"][0]["result"] = json!("disabled");
         assert!(!confirms_replay(
             before.as_ref(),
-            || Some(different),
+            || Some(different.clone()),
             nothing_more
         ));
         assert!(!confirms_replay(before.as_ref(), || None, nothing_more));
-        assert!(!confirms_replay(None, || Some(page), nothing_more));
+        assert!(!confirms_replay(None, || Some(page.clone()), nothing_more));
     }
 
     #[test]
@@ -809,7 +809,7 @@ mod replay_tests {
         let before = replay_observation(&page);
         assert!(!confirms_replay(
             before.as_ref(),
-            || Some(fresh),
+            || Some(fresh.clone()),
             nothing_more
         ));
     }
