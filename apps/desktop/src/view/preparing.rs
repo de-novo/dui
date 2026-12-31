@@ -15,7 +15,10 @@ use gpui_kit::{
     AsyncWindowContext, Context, Div, WeakEntity, Window, component::TITLE_BAR_HEIGHT, prelude::*,
     px,
 };
-use std::path::PathBuf;
+use std::{path::PathBuf, time::Duration};
+
+/// How soon the saved cards go on after a picture of the server that somebody waited for.
+const LIVE_CHECK: Duration = Duration::from_millis(50);
 
 /// The run, the screen and the viewport of a card.
 pub(super) type CardKey = (String, String, u32, u32);
@@ -185,6 +188,9 @@ pub(super) async fn draw(
     let mut begun = begun.ok()?;
     loop {
         idle(cx).await;
+        while view.update(cx, |view, _| view.awaits_live()).ok()? {
+            cx.background_executor().timer(LIVE_CHECK).await;
+        }
         let ended = view.update(cx, |view, cx| {
             if view.preparing.generation != generation {
                 return true;
