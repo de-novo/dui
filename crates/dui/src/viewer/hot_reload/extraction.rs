@@ -67,7 +67,7 @@ pub(super) fn projected_model(
 }
 
 fn has_html_map(model: &SourceModel, entries: &[PathBuf]) -> bool {
-    html_entry(entries).is_some() && model.extractor.name != "dui-astro-static"
+    html_entry(entries).is_some() && !crate::astro_map::is_astro_model(model)
 }
 
 /// The map of `model`, with what the archive knows beside it.
@@ -83,7 +83,7 @@ pub(super) fn projected_state(
     }
     (projection.nodes, projection.edges) =
         crate::nextjs::merge_projected_graph(&state_nodes(inner), &state_edges(inner), model);
-    if model.extractor.name == "dui-astro-static" {
+    if crate::astro_map::is_astro_model(model) {
         projection.discovery = state_discovery(inner);
     }
     projection
