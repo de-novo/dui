@@ -239,6 +239,11 @@ impl Server {
         self.gate.0.lock().expect("gate").arrived
     }
 
+    /// How many of them were let through one by one.
+    pub fn let_through(&self) -> usize {
+        self.gate.0.lock().expect("gate").let_through
+    }
+
     /// Which pages wait at the gate, and all that pages asked for since it is there.
     pub fn gate_report(&self) -> String {
         let gate = self.gate.0.lock().expect("gate");
@@ -798,7 +803,7 @@ impl Viewer {
     }
 
     /// The card, as soon as it is what `wanted` describes.
-    pub fn until(&self, what: &str, wanted: impl Fn(&Card) -> bool) -> Card {
+    pub fn until(&self, what: &str, mut wanted: impl FnMut(&Card) -> bool) -> Card {
         let started = Instant::now();
         loop {
             let card = self.card();
