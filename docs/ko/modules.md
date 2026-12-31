@@ -32,7 +32,7 @@ Rust 예제 `android-looks`는 기록된 측정값으로 Android 프레임워크
 
 `cargo test --locked -p dui-check --example apple-proofs`로 기록된 심벌 모드와 AppKit 및 Catalyst 측정 단위를 검증한다. 실시간 비교에는 SDK 증거와 기존 Node 모델 변환기가 필요하다.
 
-Rust 예제 `gpui-pictures platform`은 dui가 그린 플랫폼 컨트롤을 각 호스트의 기록된 그림과 비교한다. 텍스트와 그 색, 위치를 판정하고, 그림이 증명하는 내용은 `--proofs`로 기록한다. `--metric-lengths`는 다른 단위로 쓴 길이를 다시 실행한다. `gpui-pictures sizes MODELS`는 AppKit 컨트롤이 스스로 차지하는 크기를 검사하며 macOS에서만 실행된다. 네이티브 입력 변환기는 아직 `adapters/native-map/widget-proofs.mts`를 거쳐 Node에서 실행된다. `adapters/render-gpui/scripts`에 남은 스크립트는 기록된 증거, 다른 플랫폼 스크립트, 선택 실행하는 두 가지 Chrome 비교에 쓰인다.
+Rust 예제 `gpui-pictures platform`은 dui가 그린 플랫폼 컨트롤을 각 호스트의 기록된 그림과 비교한다. 텍스트와 그 색, 위치를 판정하고, 그림이 증명하는 내용은 `--proofs`로 기록한다. `--metric-lengths`는 다른 단위로 쓴 길이를 다시 실행한다. `gpui-pictures sizes MODELS`는 AppKit 컨트롤이 스스로 차지하는 크기를 검사하며 macOS에서만 실행된다. 네이티브 입력 변환기는 아직 `adapters/native-map/widget-proofs.mts`를 거쳐 Node에서 실행된다. 측정한 위젯 정보로 트리를 만드는 일은 Rust가 맡는다. `adapters/render-gpui/scripts`의 스크립트는 Android 레이아웃 검사, 기록된 증거, 다른 플랫폼 스크립트, Pages 검증에 쓰인다.
 
 Rust 예제 `motion-host`는 Apple 프레임워크의 작은 측정값을 기록한다. Xcode가 설치된 macOS에서 `cargo run --locked -p dui-check --example motion-host -- record NAME --write`에 `copy-delay`, `tile-fade`, `glass-joins`, `continuous-corners`, `swiftui-shapes`, `appkit-frames` 중 하나를 주어 실행하면 픽스처 하나를 갱신한다. `appkit-frames`는 플래그 없이도 파일을 쓴다. `uikit-names`는 콘텐츠 표를 UIKit과 비교하며 아무것도 쓰지 않는다.
 

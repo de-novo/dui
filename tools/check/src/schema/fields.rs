@@ -1,8 +1,11 @@
 //! Whether the schema has every field that the Rust model reads.
 use super::{Input, MODEL_SCHEMA, examples};
-use crate::{Result, json_schema::Schema};
+use crate::{
+    Result,
+    json_schema::{Schema, items, target},
+};
 use dui_core::source_model::SourceModel;
-use serde_json::{Value, json};
+use serde_json::{Map, Value, json};
 use std::{collections::BTreeSet, fs};
 
 const UNKNOWN: &str = "?";
@@ -43,6 +46,49 @@ fn read_by_rust(model: &Value, at: &str) -> BTreeSet<String> {
     names.map(str::to_owned).collect()
 }
 
+/// The properties that the schema names for the object at `path` in a value that it accepts.
+fn properties_at(schema: &Schema, value: &Value, path: &[String]) -> BTreeSet<String> {
+    let mut found = BTreeSet::new();
+    names_at(schema, &schema.root, value, path, &mut found);
+    found
+}
+
+fn names_at(
+    schema: &Schema,
+    rule: &Value,
+    value: &Value,
+    path: &[String],
+    found: &mut BTreeSet<String>,
+) {
+    if let Some(rule) = rule.get("$ref").and_then(|to| target(&schema.root, to)) {
+        names_at(schema, rule, value, path, found);
+    }
+    for list in ["allOf", "anyOf", "oneOf"] {
+        for choice in rule.get(list).map_or(&[][..], items) {
+            if schema.accepts(choice, value) {
+                names_at(schema, choice, value, path, found);
+            }
+        }
+    }
+    let named = rule.get("properties").and_then(Value::as_object);
+    let Some((step, rest)) = path.split_first() else {
+        found.extend(named.into_iter().flat_map(Map::keys).cloned());
+        return;
+    };
+    let (next, part) = if let Some(all) = value.as_array() {
+        let index = step.parse::<usize>().unwrap_or(usize::MAX);
+        let own = rule.get("prefixItems").and_then(|all| all.get(index));
+        (own.or_else(|| rule.get("items")), all.get(index))
+    } else {
+        let own = named.and_then(|named| named.get(step));
+        let next = own.or_else(|| rule.get("additionalProperties"));
+        (next, value.get(step))
+    };
+    if let (Some(next), Some(part)) = (next, part) {
+        names_at(schema, next, part, rest, found);
+    }
+}
+
 /// The fields that `schema` lacks in the objects of a valid model.
 fn missing(schema: &Schema, model: &Value, seen: &mut BTreeSet<String>) -> Vec<String> {
     let mut all = Vec::new();
@@ -76,7 +122,7 @@ fn missing(schema: &Schema, model: &Value, seen: &mut BTreeSet<String>) -> Vec<S
         if !seen.insert(format!("{} {}", place.join("/"), shape.join(","))) {
             continue;
         }
-        let named = schema.properties_at(model, &path);
+        let named = properties_at(schema, model, &path);
         let unnamed = read_by_rust(model, &at).into_iter();
         let unnamed = unnamed.filter(|field| !named.contains(field));
         missing.extend(unnamed.map(|field| format!("{at}/{field}")));

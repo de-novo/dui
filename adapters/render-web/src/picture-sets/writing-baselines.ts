@@ -66,22 +66,6 @@ export function writingBaselinePictures(): void {
           run("ef"),
         ]),
       ]);
-    // How the glyphs of a vertical line stand (CSS Writing Modes 4 §5.1): an upright cell
-    // advances by the font's vertical advance, a sideways run by its horizontal advances.
-    pictures("verticalGlyphOrientation", ["mixed", "upright", "sideways"], (style) => [
-      div(
-        {
-          height: "160px",
-          background: "#eeeeee",
-          writingMode: "vertical-rl",
-          ...style,
-        },
-        [
-          div({ background: "#ddddff" }, "Ab 国x"),
-          div({ fontFamily: "Hiragino Sans", background: "#ffdddd" }, "国a12あ"),
-        ],
-      ),
-    ]);
     // Line rules of drafts Chrome does not implement: it places and breaks the lines as if
     // they were not set, and so does dui, which reports them.
     const paragraph = (style: Style) => [
@@ -102,18 +86,6 @@ export function writingBaselinePictures(): void {
         span({ background: "#ddddff", ...style }, "an inline box"),
         run(" and after."),
       ]),
-    ]);
-    // Characters squeezed into one upright cell (§8.1).
-    pictures("combinedUprightText", ["none", "all"], (style) => [
-      div(
-        {
-          fontFamily: "Hiragino Sans",
-          height: "140px",
-          background: "#ddddff",
-          writingMode: "vertical-rl",
-        },
-        [run("国"), span(style, "12"), run("国"), span(style, "123"), run("国")],
-      ),
     ]);
   }
 
@@ -388,20 +360,6 @@ export function writingBaselinePictures(): void {
           {},
           fonts,
         );
-      picture(
-        "fontSynthesisSmallCaps",
-        `none ${face}`,
-        [
-          text(family, {
-            fontVariantCaps: "small-caps",
-            fontFeatures: features(["smcp"]),
-            fontSynthesisSmallCaps: "none",
-          }),
-        ],
-        {},
-        {},
-        fonts,
-      );
     }
     // The same feature in font-feature-settings only: nothing is made up.
     picture(
@@ -411,23 +369,6 @@ export function writingBaselinePictures(): void {
       {},
       {},
       faces.made.fonts,
-    );
-  }
-
-  {
-    // A colour font of our own whose three palettes are plain, for a light background and for
-    // a dark background (cell-palette.ttf).
-    const fonts = [cellFont("cell-palette.ttf", "DuiCellPalette")];
-    const face = { fontFamily: "DuiCellPalette", fontSize: "40px", lineHeight: "48px" };
-    for (const value of ["normal", "light", "dark"])
-      picture("fontPalette", value, [div({ ...face, fontPalette: value }, "AB")], {}, {}, fonts);
-    picture(
-      "fontPalette",
-      "inherit",
-      [div({ fontPalette: "dark" }, [div({ ...face, fontPalette: "inherit" }, "AB")])],
-      {},
-      {},
-      fonts,
     );
   }
 

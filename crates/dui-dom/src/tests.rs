@@ -94,6 +94,13 @@ impl Host for Page {
             Value::Undefined
         })
     }
+    fn flags(&self, object: u32, names: &[&str]) -> Answer<Vec<Option<bool>>> {
+        let read = |name: &&str| match self.property(object, name, 'B')? {
+            Value::Undefined => Ok(None),
+            value => Ok(Some(value.is_true())),
+        };
+        names.iter().map(read).collect()
+    }
     fn report(&self) {
         note("reported".into());
     }
@@ -248,6 +255,57 @@ fn a_prevented_click_leaves_a_box_as_it_was() {
     listen(field, "click", PREVENTS, Value::Undefined);
     call(field, "click", &[]).expect("a click");
     assert_eq!(get(field, "checked"), Value::Bool(true));
+}
+
+#[test]
+fn an_observer_of_the_worker_hears_only_between_its_start_and_its_end() {
+    start("<p><i><b></b></i></p>");
+    let [p, i, b] = ["p", "i", "b"].map(query);
+    let [own, other] = [70, 71].map(|run| new("MutationObserver", &[Value::Held(run)]));
+    observers::own(own).expect("an observer");
+    let all = Value::Undefined;
+    let watch = || observers::watch(own, crate::DOCUMENT, 1 | 2 | 4 | 8, &all).expect("options");
+    let heard = || {
+        let heard = observers::heard(own).expect("an observer of the worker");
+        let end = heard
+            .iter()
+            .map(|record| (record[1].clone(), record[4].clone()));
+        end.collect::<Vec<_>>()
+    };
+    let name = |id: u32, name: &str| (Value::Object(id), Value::from(name));
+    call(other, "observe", &[Value::Object(p), Value::Held(OPTIONS)]).expect("options");
+    set(b, "id", "before".into());
+    watch();
+    set(b, "id", "inside".into());
+    call(i, "remove", &[]).expect("a removal");
+    set(b, "title", "in a removed tree".into());
+    let removal = (Value::Object(p), Value::Null);
+    assert_eq!(heard(), [name(b, "id"), removal, name(b, "title")]);
+    set(b, "lang", "nobody takes it".into());
+    call(own, "disconnect", &[]).expect("an end");
+    set(p, "id", "between".into());
+    assert_eq!(heard(), []);
+    // The tree that was removed the last time is not in the document.
+    watch();
+    set(b, "id", "removed before".into());
+    set(p, "id", "inside".into());
+    assert_eq!(heard(), [name(p, "id")]);
+    // Two starts are one.
+    watch();
+    set(p, "id", "once".into());
+    assert_eq!(heard(), [name(p, "id")]);
+    let page = call(other, "takeRecords", &[]).expect("records");
+    assert!(matches!(page, Value::Objects(all) if all.len() == 1));
+    // Only some attributes, and nothing below.
+    let names = Value::Texts(vec!["id".into()]);
+    observers::watch(own, p, 1 | 16, &names).expect("options");
+    call(own, "disconnect", &[]).expect("an end");
+    observers::watch(own, p, 1 | 16, &names).expect("options");
+    for (node, attribute) in [(p, "title"), (p, "id"), (b, "id")] {
+        set(node, attribute, "some".into());
+    }
+    assert_eq!(heard(), [name(p, "id")]);
+    observers::watch(own, p, 8, &all).expect_err("nothing to observe");
 }
 
 #[test]
@@ -453,6 +511,53 @@ fn a_form_and_a_select_have_the_indexes_and_names_of_their_controls() {
     assert_eq!(lists::at(select, 0), Ok(Value::Object(query("option"))));
 }
 #[test]
+fn the_window_finds_an_element_by_the_name_that_it_has_now() {
+    start(
+        "<p id=parsed></p><form name=f></form><p name=g></p><template><i id=inert></i></template>",
+    );
+    let window = |name: &str| lists::named(super::WINDOW, name).expect("an answer");
+    let (p, none) = (query("p"), Value::Undefined);
+    assert_eq!(window("parsed"), Value::Object(p));
+    assert_eq!(window("f"), Value::Object(query("form")));
+    for name in ["g", "inert", "absent", "", "0"] {
+        assert_eq!(window(name), none, "{name}");
+    }
+    let make = |tag: &str| id(call(DOCUMENT, "createElement", &[tag.into()]));
+    let (outer, image) = (make("div"), make("img"));
+    set(outer, "id", "outer".into());
+    call(image, "setAttribute", &["name".into(), "image".into()]).expect("a name");
+    call(outer, "appendChild", &[Value::Object(image)]).expect("a child");
+    assert_eq!(
+        (window("outer"), window("image")),
+        (none.clone(), none.clone())
+    );
+    call(query("body"), "appendChild", &[Value::Object(outer)]).expect("a child");
+    assert_eq!(window("outer"), Value::Object(outer));
+    assert_eq!(window("image"), Value::Object(image));
+    set(outer, "id", "renamed".into());
+    assert_eq!(
+        (window("outer"), window("renamed")),
+        (none.clone(), Value::Object(outer))
+    );
+    let own = id(call(outer, "getAttributeNode", &["id".into()]));
+    set(own, "value", "again".into());
+    assert_eq!(
+        (window("renamed"), window("again")),
+        (none.clone(), Value::Object(outer))
+    );
+    call(outer, "removeAttribute", &["id".into()]).expect("no id");
+    assert_eq!(window("again"), none);
+    call(outer, "setAttributeNode", &[Value::Object(own)]).expect("an id");
+    assert_eq!(window("again"), Value::Object(outer));
+    call(outer, "remove", &[]).expect("no parent");
+    assert_eq!((window("again"), window("image")), (none.clone(), none));
+    let copy = id(call(outer, "cloneNode", &[true.into()]));
+    call(query("body"), "appendChild", &[Value::Object(copy)]).expect("a child");
+    assert_eq!(window("again"), Value::Object(copy));
+    set(copy, "innerHTML", "<img name=late>".into());
+    assert_eq!(window("late"), Value::Object(query("img[name=late]")));
+}
+#[test]
 fn controls_with_one_name_are_a_live_group() {
     start(
         "<form><input type=radio name=a value=1 checked><input type=radio name=a value=2><input type=radio name=a></form>",
@@ -613,6 +718,42 @@ fn media_queries_follow_the_screen_and_the_reader() {
             false,
         ),
         ("(min-resolution: 96dpi)", "(min-resolution: 96dpi)", true),
+        (
+            "(min-width: calc(300px + 5.625rem))",
+            "(min-width: calc(300px + 5.625rem))",
+            true,
+        ),
+        (
+            "(width < calc(2 * (200px - 5px)))",
+            "(width < calc(2 * (200px - 5px)))",
+            false,
+        ),
+        (
+            "(width = min(1in * 9, 390px))",
+            "(width = min(1in * 9, 390px))",
+            true,
+        ),
+        (
+            "(max-width: clamp(1px, 50vw, 3px))",
+            "(max-width: clamp(1px, 50vw, 3px))",
+            false,
+        ),
+        (
+            "(min-resolution: calc(48dpi * 2))",
+            "(min-resolution: calc(48dpi * 2))",
+            true,
+        ),
+        // Neither a number nor an area is a length.
+        (
+            "not (width > calc(1px * 1px))",
+            "not (width > calc(1px * 1px))",
+            false,
+        ),
+        (
+            "not (width > calc(1px + 1))",
+            "not (width > calc(1px + 1))",
+            false,
+        ),
         // An unknown feature is neither true nor false.
         ("not (made-up)", "not (made-up)", false),
         ("(width: 1px) and", "not all", false),
@@ -620,8 +761,8 @@ fn media_queries_follow_the_screen_and_the_reader() {
     ] {
         assert_eq!(ask(query), (normal.to_owned(), matches), "{query}");
     }
-    let error = media::matches("(width > calc(1px))", &screen).expect_err("calc");
-    assert_eq!(error, "the Rust DOM has no calc() in a media query");
+    let error = media::matches("(width > round(1px, 2px))", &screen).expect_err("round");
+    assert_eq!(error, "the Rust DOM has no round() in a media query");
 }
 
 #[test]
@@ -1176,6 +1317,12 @@ fn a_link_has_a_sheet_once_it_came() {
 #[test]
 fn a_computed_value_without_proof_is_refused() {
     for (css, body, name, why) in [
+        (
+            "#a{position:fixed;bottom:0}",
+            "<p id=a>",
+            "top",
+            "it depends on the layout",
+        ),
         (
             "#a{margin-left:auto}",
             "<p id=a>",
@@ -2050,4 +2197,81 @@ fn a_range_keeps_its_text_only_while_reachable() {
     );
     assert_eq!(left(&[range], &[range, id]), [range, id]);
     assert!(left(&[], &[range, id]).is_empty());
+}
+
+#[test]
+fn update_client_sees_auto_edges_before_layout() {
+    start("<script id=a style='position:absolute;display:block'></script>");
+    let element = query("#a");
+    assert_eq!(
+        dom(|d| d.client_style(element)),
+        Ok([
+            "block", "absolute", "auto", "auto", "auto", "auto", "auto", "auto"
+        ]
+        .join("\0"))
+    );
+}
+
+#[test]
+fn a_new_type_of_an_input_moves_its_value() {
+    start(r#"<input value="7">"#);
+    let input = query("input");
+    let value = || get(input, "value").text().to_owned();
+    let attribute = || call(input, "getAttribute", &["value".into()]).expect("a value");
+    set(input, "value", "own".into());
+    // HTML standard: the value goes into the attribute, because a box has none of its own.
+    set(input, "type", "checkbox".into());
+    assert_eq!((value(), attribute()), ("own".into(), "own".into()));
+    set(input, "value", "3".into());
+    // And back: the attribute counts again until the page writes a value.
+    set(input, "type", "number".into());
+    assert_eq!(value(), "3");
+    set(input, "defaultValue", "4".into());
+    assert_eq!(value(), "4");
+    set(input, "value", "5".into());
+    set(input, "type", "text".into());
+    set(input, "defaultValue", "6".into());
+    assert_eq!(value(), "5");
+}
+
+#[test]
+fn an_image_takes_its_size_as_attributes() {
+    start("<img>");
+    let image = query("img");
+    set(image, "width", Value::Number(20.0));
+    set(image, "height", Value::Number(4294967295.0));
+    let html = get(image, "outerHTML");
+    assert_eq!(html, r#"<img width="20" height="0">"#.into());
+}
+
+#[test]
+fn a_form_names_a_formdata_attribute_that_nobody_compiled() {
+    start(r#"<form onformdata="add()"></form>"#);
+    let form = query("form");
+    let own = "the Rust DOM has no onformdata attribute";
+    assert_eq!(forms::dispatch_entries(form, None).expect_err("a gap"), own);
+    set(form, "onformdata", Value::Held(12));
+    assert!(forms::dispatch_entries(form, None).is_ok());
+}
+
+#[test]
+fn a_style_element_says_that_each_version_of_its_text_loaded() {
+    start("<div></div>");
+    let style = id(call(DOCUMENT, "createElement", &["style".into()]));
+    set(style, "textContent", "p{top:0}".into());
+    assert!(!calls().contains("queue"), "outside of the document");
+    let queued = || calls().matches("queue:").count();
+    call(query("div"), "append", &[Value::Object(style)]).expect("a style");
+    assert_eq!(queued(), 1);
+    set(style, "textContent", "p{top:1px}".into());
+    assert_eq!(queued(), 1);
+    set(
+        get(style, "firstChild").object().expect("a text"),
+        "data",
+        "".into(),
+    );
+    assert_eq!(queued(), 1);
+    set(style, "type", "text/x-other".into());
+    set(style, "textContent", "p{top:2px}".into());
+    assert_eq!(queued(), 0);
 }

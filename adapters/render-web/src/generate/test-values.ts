@@ -264,7 +264,6 @@ function fontTokenValue(cell: Cell, value: NonNullable<Cell["value"]>): Json | u
     if (row?.kind === "keyword" && String(row.value).startsWith('"')) return row;
     if (cell.property === "fontFamily") return keyword("DuiMissingFixtureFont, serif");
     // CSS Text Decoration 3 §3.1: a mark of the first character of a string.
-    if (cell.property === "textEmphasisMark") return keyword('"*"');
     if (cell.property === "listStyleType") return keyword("square");
     return keyword("4px 4px 0 2px #0000ff, -3px -3px 0 #ff0000");
   }
