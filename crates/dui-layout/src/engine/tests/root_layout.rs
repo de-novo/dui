@@ -323,3 +323,46 @@ fn auto_width_root_margins_shrink_its_border_box_inside_the_viewport() {
         );
     }
 }
+
+/// A dialog that is a component of its own. Chrome 159 centers it once: in 1280x833 a box of
+/// 560x386.5 is at (360, 223.25), what is absolute in it counts from it, and what is fixed from
+/// the page.
+#[test]
+fn a_fixed_root_has_its_offset_once() {
+    use sm::StyleProperty as P;
+    let placed = |id: &str, position: &str| {
+        let style = vec![
+            (P::Position, keyword(position)),
+            (P::Left, px(10.0)),
+            (P::Top, px(20.0)),
+            (P::Width, px(5.0)),
+            (P::Height, px(5.0)),
+        ];
+        sm::Node::Element(styled(id, "div", style, vec![]))
+    };
+    for layer in [None, Some((P::TopLayer, keyword("auto")))] {
+        let mut style = vec![
+            (P::Position, keyword("fixed")),
+            (P::Width, px(200.0)),
+            (P::Height, px(100.0)),
+        ];
+        style.extend([P::Left, P::Right, P::Top, P::Bottom].map(|side| (side, px(0.0))));
+        let margins = [P::MarginStart, P::MarginEnd, P::MarginTop, P::MarginBottom];
+        style.extend(margins.map(|side| (side, keyword("auto"))));
+        style.extend(layer);
+        let children = vec![
+            sized_block("inside", "div", 9.0, vec![]),
+            placed("absolute", "absolute"),
+            placed("fixed", "fixed"),
+        ];
+        let tree = layout_test_node(sm::Node::Element(styled("root", "div", style, children)));
+        let at = |id: &str| {
+            let node = box_by_id(&tree, id);
+            (node.x, node.y)
+        };
+        assert_eq!(at("root"), (150.0, 200.0));
+        assert_eq!(at("inside"), (150.0, 200.0));
+        assert_eq!(at("absolute"), (160.0, 220.0));
+        assert_eq!(at("fixed"), (10.0, 20.0));
+    }
+}

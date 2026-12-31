@@ -186,7 +186,12 @@ fn absolute_box(
     let layout = tree.layout(record.taffy).expect("layout recorded node");
     let style = tree.style(record.taffy).expect("style of a recorded node");
     let position = style.position;
-    let origin = origins.of(style);
+    // The place of the root is in the page already, also when it is fixed.
+    let origin = if record.parent.is_none() {
+        origins.parent
+    } else {
+        origins.of(style)
+    };
     // Transforms do not move the layout box; `BoxNode::transform` carries them.
     let x = origin.0 + f64::from(layout.location.x);
     let y = origin.1 + f64::from(layout.location.y);
