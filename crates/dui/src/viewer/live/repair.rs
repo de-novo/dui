@@ -59,7 +59,7 @@ pub(super) fn unless_repaired<T>(
     // its replacement. The update that caused the failure is not a repair.
     let mut baseline = Cow::Borrowed(stuck);
     if stuck.is_at_the_limit() {
-        baseline.to_mut().limit = Some(inner.saves_seen());
+        baseline.to_mut().limit = Some(inner.save_count());
     }
     let aliases = changed_aliases(&stuck.loaded);
     if !aliases.is_empty() {
@@ -232,7 +232,7 @@ pub(super) fn has_changed(
     let Some(saves) = page.limit else {
         return newer_answers(inner, screen, page, is_wanted).is_some();
     };
-    let is_saved = || inner.saves_seen() != saves;
+    let is_saved = || inner.save_count() != saves;
     let waits = || is_wanted() && !is_saved();
     newer_answers(inner, screen, page, &waits).is_some() || is_wanted() && is_saved()
 }

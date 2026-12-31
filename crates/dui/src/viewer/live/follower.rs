@@ -214,7 +214,7 @@ impl<'a> Follower<'a> {
             cancel,
             at_rest,
             started: Instant::now(),
-            saves: inner.saves_seen(),
+            saves: inner.save_count(),
             has_begun: false,
             loaded: ServedInputs::new(),
             pending: None,
