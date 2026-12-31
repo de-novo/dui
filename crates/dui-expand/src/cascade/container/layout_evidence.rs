@@ -249,7 +249,11 @@ pub(super) fn container_unmodeled_animation_layout_uncertain(ctx: ElementCascade
 pub(super) fn container_unmodeled_layout_uncertain(ctx: ElementCascadeCtx<'_>) -> bool {
     unmodeled_layout_properties(ctx.table, ctx.tree.table_identity)
         .iter()
-        .any(|property| !matches!(ctx.decide_simple(property.candidates()), Decision::Absent))
+        .any(|property| match ctx.decide_simple(property.candidates()) {
+            Decision::Absent => false,
+            Decision::Winner { from, .. } => !property.changes_nothing(&from.text),
+            Decision::Unresolved { .. } => true,
+        })
 }
 
 /// The declared properties whose effect on a width no part of the proof covers. The rules alone

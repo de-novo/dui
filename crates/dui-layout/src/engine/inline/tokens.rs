@@ -6,7 +6,7 @@ use super::{
 };
 use crate::{
     engine::{
-        glyph_space, inline_align, leaf_context::FloatRect, ruby, text_rules,
+        glyph_space, inline_align, leaf_context::FloatRect, text_rules,
         text_style::effective_line_height,
     },
     measure::{TextMeasurer, TextStyle},
@@ -464,15 +464,6 @@ fn measured_segment(
     };
     let (drawn, width) = marked_style(first, width, natural.0);
     let leading = run_leading(run, first, natural, measurer);
-    // Emphasis marks over or under the text may need more room than the leading.
-    let marks = first
-        .rules
-        .emphasis
-        .filter(|_| !space && !run.trim().is_empty())
-        .map(|under| {
-            let reach = ruby::em_box(style, measurer);
-            text_rules::Marks::of(under, style.font.size, reach)
-        });
     let break_widths = if !space && item.is_none_or(|item| plain_item(item, style)) {
         break_widths(&text, measure_style, measurer)
     } else {
@@ -483,7 +474,7 @@ fn measured_segment(
         place: inline_align::Placement {
             flat: first.edge.is_some(),
             side: first.side,
-            marks,
+            marks: None,
             leading: leading.leading,
             ..Default::default()
         },

@@ -9,6 +9,8 @@ use std::rc::Rc;
 
 /// What stands in place of a screen that is drawn as soon as it is its turn.
 pub(in crate::viewer) const WAITING: &str = "Waiting to be drawn";
+/// What stands in place of a screen in view whose saved model was not read yet.
+pub(in crate::viewer) const UNREAD: &str = "Waiting for its saved page";
 /// What stands in place of a screen for which there is no memory.
 pub(in crate::viewer) const NO_ROOM: &str =
     "Not drawn: the screens in view fill the viewer's memory. Zoom in to see this one";

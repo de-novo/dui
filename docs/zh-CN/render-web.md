@@ -22,10 +22,10 @@
 
 `rules/render/web.json` 的判定来自另一项检查。`gpui-pictures cells` 在两种尺寸下，将 dui 自身绘制的单元与 Chrome 绘制的同一参考页面比较。最多允许 8 个像素的颜色通道差异超过 24。该值必须可见：去掉它后，参考图片和 dui 绘制的图片都必须与原参考图片相差超过这一限度。dui 也不得报告有未绘制的值。该检查还会绘制六张故意出错的图片，只要有一张未被发现就会失败。[`picture-check.json`](../../adapters/render-web/model-validator/picture-check.json) 列出未通过的单元：
 
-- `failing`：214 个单元不受支持（`picture-check-failed`），每组都有原因和 issue。其中任何一个通过时，检查会失败。
+- `failing`：135 个单元不受支持（`picture-check-failed`），每组都有原因和 issue。其中任何一个通过时，检查会失败。
 - `cannotShow`：`role.list` 和 `role.routeOutlet` 这两个单元按定义不会改变任何像素。它们受支持，原因写在各自的行中。每个单元都指定了一个测试；测试消失或单元确实改变图片时，检查会失败。
 
-因此 8,942 个单元中有 5,719 个受支持。DOM 渲染器的检查会与新检查一起运行，直到该渲染器被移除（[#2903](https://github.com/de-novo/dui/issues/2903)）。它不写入判定。
+因此 8,700 个单元中有 5,580 个受支持。DOM 渲染器的检查会与新检查一起运行，直到该渲染器被移除（[#2903](https://github.com/de-novo/dui/issues/2903)）。它不写入判定。
 
 仅有 PNG 文件不是证明。`gpui-pictures cells` 命令才是证明入口，并逐单元记录在 `rules/render/web.json` 中。
 

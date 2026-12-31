@@ -180,6 +180,21 @@ impl Connections {
                 self.events.push(stream.try_clone().expect("events"));
                 return;
             }
+            // Greets a page at once and has its last word for it 2.5 s later.
+            "/events?later" => {
+                write!(stream,"HTTP/1.1 200 OK\r\nContent-Type: text/event-stream\r\nConnection: close\r\n\r\ndata: greeting\n\n").expect("events");
+                let mut out = stream.try_clone().expect("events");
+                thread::spawn(move || {
+                    for word in ["soon", "soon", "soon", "soon", "later"] {
+                        thread::sleep(Duration::from_millis(500));
+                        // The page may be gone by then.
+                        if write!(out, "data: {word}\n\n").is_err() {
+                            return;
+                        }
+                    }
+                });
+                return;
+            }
             "/?stall" | "/waiting.js" => {
                 self.waiting.push(stream.try_clone().expect("wait"));
                 return;

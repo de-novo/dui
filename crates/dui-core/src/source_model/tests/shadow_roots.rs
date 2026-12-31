@@ -137,3 +137,53 @@ fn shadow_slot_and_stylesheet_references_stay_inside_their_trees() {
         );
     }
 }
+
+#[test]
+fn a_shadow_tree_that_is_not_drawn_is_named_once_for_each_kind_of_element() {
+    fn host(model: &mut SourceModel) -> &mut Element {
+        match &mut model.components[0].root {
+            Node::Element(element) => element,
+            other => panic!("the root is an element: {}", other.id()),
+        }
+    }
+    let plain = SourceModel::from_json(&reference().to_string()).expect("model");
+    assert!(plain.undrawn_content().is_empty());
+
+    let document = shadow_representation_document().to_string();
+    let mut model = SourceModel::from_json(&document).expect("model");
+    host(&mut model).tag = "x-card".to_owned();
+    assert_eq!(
+        model.undrawn_content(),
+        ["<x-card>: its content is missing"]
+    );
+
+    let mut two = model.clone();
+    two.components.push(model.components[0].clone());
+    assert_eq!(
+        two.undrawn_content(),
+        ["2 <x-card>: their content is missing"]
+    );
+
+    // A page inside a frame is part of the page.
+    let mut framed = plain;
+    host(&mut framed).embedded_document = Some(Box::new(model.clone()));
+    assert_eq!(
+        framed.undrawn_content(),
+        ["<x-card>: its content is missing"]
+    );
+
+    // What the page hides is not missing.
+    let mut hidden = model.clone();
+    let style = json!({"property": "display", "value": {"kind": "keyword", "value": "none"},
+        "from": {"syntax": "stylesheet", "text": "display: none",
+            "location": reference()["components"][0]["root"]["location"]}});
+    host(&mut hidden).style = vec![serde_json::from_value(style).expect("style")];
+    assert!(hidden.undrawn_content().is_empty());
+
+    // An empty tree without a sheet is drawn as it is: empty.
+    let tree = host(&mut model).shadow_root.as_mut().expect("tree");
+    tree.children = Some(Vec::new());
+    tree.slots = Some(Vec::new());
+    tree.style_sheets = Some(Vec::new());
+    assert!(model.undrawn_content().is_empty());
+}

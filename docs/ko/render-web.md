@@ -22,10 +22,10 @@
 
 `rules/render/web.json`의 판정은 다른 확인에서 나온다. `gpui-pictures cells`는 dui가 직접 그린 셀을 Chrome이 그린 같은 참조 페이지와 두 크기에서 비교한다. 색상 채널 차이가 24를 넘는 픽셀은 8개까지 허용한다. 값의 효과가 보여야 한다. 값을 빼면 참조 그림과 dui의 그림이 모두 원래 참조 그림과 그보다 많이 달라져야 한다. dui가 그리지 않는 값이 있다고 보고해서도 안 된다. 일부러 틀리게 만든 그림 여섯 장도 그리며, 하나라도 알아채지 못하면 실패한다. 통과하지 못하는 셀은 [`picture-check.json`](../../adapters/render-web/model-validator/picture-check.json)에 적는다.
 
-- `failing`: 214개 셀은 지원하지 않는다(`picture-check-failed`). 묶음마다 이유와 이슈가 있다. 이 가운데 하나가 통과하면 확인이 실패한다.
+- `failing`: 135개 셀은 지원하지 않는다(`picture-check-failed`). 묶음마다 이유와 이슈가 있다. 이 가운데 하나가 통과하면 확인이 실패한다.
 - `cannotShow`: `role.list`와 `role.routeOutlet` 두 셀은 정의상 어떤 픽셀도 바꾸지 않는다. 지원으로 세며, 이유는 각 행에 적혀 있다. 셀마다 테스트가 하나씩 지정되어 있어서, 그 테스트가 사라지거나 셀이 그림을 바꾸면 확인이 실패한다.
 
-이에 따라 8,942개 셀 중 5,719개가 지원으로 남는다. DOM 렌더러의 확인은 그 렌더러를 제거할 때까지 새 확인과 함께 실행한다([#2903](https://github.com/de-novo/dui/issues/2903)). 판정은 쓰지 않는다.
+이에 따라 8,700개 셀 중 5,580개가 지원으로 남는다. DOM 렌더러의 확인은 그 렌더러를 제거할 때까지 새 확인과 함께 실행한다([#2903](https://github.com/de-novo/dui/issues/2903)). 판정은 쓰지 않는다.
 
 PNG 파일만으로는 증명이 아니다. `gpui-pictures cells` 명령이 증명 진입점이며 셀마다 `rules/render/web.json`에 기록된다.
 

@@ -57,8 +57,6 @@ mod font_families;
 mod font_unit_evidence;
 pub(crate) mod font_values;
 mod foreground;
-mod formula_lines;
-mod formula_text;
 mod fragment_parts;
 mod gap_rule;
 mod gap_segments;
@@ -155,6 +153,7 @@ pub(crate) use images::Images;
 pub(crate) use layout::layout_page;
 pub use layout::{
     LayoutEvidenceBox, SharedLayout, flatten_boxes, flatten_layout_evidence, layout_shared,
+    unseen_boxes,
 };
 pub use node_styles::{shared_component_paint_context, shared_paint_context};
 pub use paint_tree::render_shared_tree;

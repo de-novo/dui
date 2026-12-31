@@ -86,6 +86,7 @@ impl DuiDesktopView {
             })
             .children(self.notice_box(run, screen, cx))
             .children(incomplete)
+            .children(self.not_found_box(run, screen))
             .children(self.change_box(screen))
             .children(self.evidence_box(screen))
             .children(self.element_box(screen, cx))
@@ -114,8 +115,7 @@ impl DuiDesktopView {
     fn notice_box(&self, run: &RunItem, screen: &ScreenItem, cx: &Context<Self>) -> Option<Div> {
         let p = self.pal();
         let width = self.card_viewport_width(screen);
-        let notice = (self.live_notice(run, screen, width))
-            .or_else(|| self.no_component(run, screen, width))?;
+        let notice = self.notice(run, screen, width)?;
         let reason = self.lang.live_reason(&notice).into_iter();
         let title = small(self.lang.live_notice(&notice), p.removed);
         let lines = reason.map(|line| small(line, p.foreground));
@@ -147,6 +147,14 @@ impl DuiDesktopView {
         let lines = lines.map(|line| small(line.clone(), p.foreground));
         let title = small(title, p.removed);
         (!painted.incomplete.is_empty()).then(|| column().gap_1().child(title).children(lines))
+    }
+
+    fn not_found_box(&self, run: &RunItem, screen: &ScreenItem) -> Option<Div> {
+        let p = self.pal();
+        let said = self.not_found(run, screen, self.card_viewport_width(screen))?;
+        let title = small(i18n::strings(self.lang).not_found, p.removed);
+        let line = small(said.to_owned(), p.foreground);
+        Some(column().gap_1().child(title).child(line))
     }
 
     fn inspector_header(&self, screen: &ScreenItem, cx: &mut Context<Self>) -> Div {

@@ -4,13 +4,25 @@ use std::{
     env, fs,
     io::{Read, Seek},
     path::PathBuf,
-    process::{Command, Stdio},
+    process::{Command, ExitStatus, Stdio},
     thread,
     time::{Duration, Instant},
 };
 
 /// Runs a command and returns its standard output.
 pub(crate) fn output(command: &mut Command, timeout: Duration, limit: u64) -> Result<String> {
+    let (status, text) = report(command, timeout, limit)?;
+    let name = command.get_program().to_string_lossy();
+    ensure!(status.success(), "{name} failed with {status}\n{text}");
+    Ok(text)
+}
+
+/// Runs a command that also reports its findings by its exit status.
+pub(crate) fn report(
+    command: &mut Command,
+    timeout: Duration,
+    limit: u64,
+) -> Result<(ExitStatus, String)> {
     // The output can exceed a pipe. A private, unlinked file also lets one thread wait.
     let mut stdout = tempfile::tempfile()?;
     let name = command.get_program().to_string_lossy().into_owned();
@@ -44,8 +56,7 @@ pub(crate) fn output(command: &mut Command, timeout: Duration, limit: u64) -> Re
         "{name} printed more than {limit} bytes"
     );
     let text = String::from_utf8_lossy(&bytes).into_owned();
-    ensure!(status.success(), "{name} failed with {status}\n{text}");
-    Ok(text)
+    Ok((status, text))
 }
 
 /// The CLI under test: `DUI_BIN`, or the release build.

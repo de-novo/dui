@@ -22,7 +22,6 @@ mod edge_stretch;
 mod effect_group;
 mod effect_limits;
 mod effects;
-mod emphasis;
 mod fill_layers;
 mod font_files;
 mod font_size;
@@ -157,7 +156,7 @@ pub(crate) use shadow_list::parse_box_shadow;
 pub use shared::{
     GlyphCoverage, LayoutEvidenceBox, PaintedText, SharedLayout, SharedPaintContext, flatten_boxes,
     flatten_layout_evidence, layout_shared, painted_texts, render_shared_tree, report_layout,
-    shared_component_paint_context, shared_paint_context,
+    shared_component_paint_context, shared_paint_context, unseen_boxes,
 };
 #[cfg(test)]
 pub(crate) use svg_files::serialized_inline_svg;
