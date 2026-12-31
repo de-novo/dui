@@ -38,6 +38,8 @@ fn box_establishes_bfc(
         return false;
     };
     float_applies(fact, parent_display)
+        // HTML §15.3.13: a fieldset establishes a block formatting context.
+        || (node.tag.as_deref() == Some("fieldset") && fact.display.as_deref() == Some("block"))
         // CSS Overflow 4 §continue: a line-clamp container is an independent BFC.
         || fact.max_lines.is_some()
         || matches!(fact.position.as_deref(), Some("absolute" | "fixed"))
