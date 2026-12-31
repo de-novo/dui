@@ -1,21 +1,116 @@
-set -euo pipefail
-head=$(git rev-parse HEAD)
-npm ci --prefix adapters/render-web
-manifest=adapters/render-web/model-validator/Cargo.toml
-for rev in 845ae8036d9250473ec5ebad7ea73e745b9b3343 "$head"; do
-  git switch --detach "$rev"
-  npm --prefix adapters/render-web run build:validator
-  npm --prefix adapters/render-web run build
-  cargo test --locked --manifest-path "$manifest" --lib mixed_rows -- --nocapture
-  npm --prefix adapters/render-web run check:fixtures
-  echo "$rev: compared generator rows and all stored files"
-done
-cargo clippy --locked --manifest-path "$manifest" --all-targets -- -D warnings
-file=adapters/render-web/fixtures/cell-sets/style.anchor.json
-sed -i '/^  "cells": {/a\    "style.anchorUnused=none": {},' "$file"
-if cargo test --locked --manifest-path "$manifest" --lib mixed_rows -- --nocapture >"$OUT/orphan.log" 2>&1; then
-  echo "unexpected pass for an orphaned fixture"
-  exit 1
-fi
-grep -F 'unproduced cell set entries:' "$OUT/orphan.log" | grep -F 'style.anchorUnused=none'
-git restore -- "$file"
+export CARGO_PROFILE_RELEASE_LTO=off CARGO_PROFILE_RELEASE_CODEGEN_UNITS=16 RUST_MIN_STACK=67108864 NEXT_TELEMETRY_DISABLED=1 CARGO_PROFILE_DEV_DEBUG=0
+MAIN=08a7ffe10b5be0e2ef5dd13527f2ad9624f1dfaa; S=f9fd412eef62c80b0431c922308baa90c67f5b20; W=$(mktemp -d "$HOME/w.XXXXXX"); trap 'cd "$HOME"; for p in $(cat "$W/servers" 2>/dev/null); do kill -- "-$p" 2>/dev/null || true; done; rm -rf "${W:?}"' EXIT
+( git clone -q https://github.com/arhamkhnz/next-shadcn-admin-dashboard.git "$W/app"; cd "$W/app"; git checkout -q 9a84df667f3b8f9e9bc5d150555f2fc83d8a5637; { if [ -f pnpm-lock.yaml ]; then npx --yes pnpm@10 install --frozen-lockfile --ignore-scripts; else npm ci --ignore-scripts --no-audit --no-fund; fi; } > "$OUT/npm.txt" 2>&1; echo "app ready" ) & A=$!
+cat > "$W/note.py" <<'N'
+# Measuring only: one line for each run of a page with its CPU time.
+p='crates/dui/src/browserless_expand/prepare/layout_bridge/round.rs'; s=open(p).read()
+a='        let mut reads = measurement_read_evidence(&run.output);\n'; assert s.count(a)==1
+open(p,'w').write(s.replace(a,'        eprintln!("TRIAL {} {} {} {}", std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |it| it.as_millis()), self.component, executor_cpu_ms, if self.stays_open { "later-state" } else { "run" });\n'+a))
+N
+for i in 1 2 3 4 5; do git -c http.version=HTTP/1.1 fetch -q --depth 5 https://github.com/de-novo/dui.git $MAIN $S && break; sleep 5; done
+for v in "before $MAIN" "after $S"; do set -- $v; git checkout -q -f "$2"; python3 "$W/note.py"; cargo build --release --locked -p dui 2>&1 | tail -1; cp target/release/dui "$W/dui-$1"; done
+wait $A
+# First the live viewer on one card, main against this commit: next dev, dui serve --server, three saves of two texts.
+mkdir -p "$W/live/app" "$W/live/web"; echo x > "$W/live/web/index.html"; echo x > "$W/live/web/a.wasm"; ( cd "$W/app"; tar cf - --exclude=./node_modules --exclude=./.next . ) | tar xf - -C "$W/live/app"; cp -al "$W/app/node_modules" "$W/live/app/node_modules"
+base64 -d > "$W/live/live.py" <<'LIVE'
+IiIibGl2ZS5weSBMQUJFTCBEVUkgUlVOIEhPTUUgV0VCIEFQUCBTRVJWRVJfUE9SVCBQT1JUIFdJ
+RFRIIEhFSUdIVCBTQ1JFRU46IHdoYXQgZHVpIHNlcnZlIGdpdmVzIGl0cyB2aWV3ZXIgZm9yIG9u
+ZSBjYXJkLgpTZWNvbmRzIGZyb20gdGhlIHN0YXJ0IG9mIGR1aSBzZXJ2ZSwgdGhlbiBmcm9tIGVh
+Y2ggc2F2ZWQgdGV4dC4gQXNrcyBhcyB0aGUgdmlld2VyIGRvZXM6IHRoZSBuZXdlc3Qgc3RhdGUs
+IHRoZW4gaXRzIG1vZGVsLiIiIgppbXBvcnQganNvbixvcyxyZSxzaWduYWwsc3VicHJvY2Vzcyxz
+eXMsdGltZSx1cmxsaWIuZXJyb3IsdXJsbGliLnBhcnNlLHVybGxpYi5yZXF1ZXN0CmxhYmVsLGR1
+aSxydW4saG9tZSx3ZWIsYXBwLG9yaWdpbixwb3J0LHdpZHRoLGhlaWdodCxzY3JlZW49c3lzLmFy
+Z3ZbMTpdCmVudj1kaWN0KG9zLmVudmlyb24sSE9NRT1ob21lLERVSV9HUFVJX1dFQl9ESVI9d2Vi
+KQpDPWFwcCsnL3NyYy9hcHAvKG1haW4pL2Rhc2hib2FyZC8obGVnYWN5KS9kZWZhdWx0LXYxL19j
+b21wb25lbnRzLycKU0FWRVM9WyhDKydjaGFydC1hcmVhLWludGVyYWN0aXZlLnRzeCcsJ1RvdGFs
+IFZpc2l0b3JzJyldCmJhc2U9ZidodHRwOi8vMTI3LjAuMC4xOntwb3J0fScKZGVmIGdldChwYXRo
+KToKICAgIHE9dXJsbGliLnJlcXVlc3QuUmVxdWVzdChiYXNlK3BhdGgsaGVhZGVycz17J09yaWdp
+bic6YmFzZX0pOyByZXR1cm4gdXJsbGliLnJlcXVlc3QudXJsb3BlbihxLHRpbWVvdXQ9NzApLnJl
+YWQoKS5kZWNvZGUoKQp0MD10aW1lLnRpbWUoKTsgbG9nPW9wZW4oZid7aG9tZX0vc2VydmUubG9n
+JywndycpCnA9c3VicHJvY2Vzcy5Qb3BlbihbZHVpLCdzZXJ2ZScscnVuLCctLXBvcnQnLHBvcnQs
+Jy0tc2VydmVyJyxvcmlnaW5dLGVudj1lbnYsY3dkPWFwcCxzdGRvdXQ9bG9nLHN0ZGVycj1zdWJw
+cm9jZXNzLlNURE9VVCxzdGFydF9uZXdfc2Vzc2lvbj1UcnVlKQprZXB0PXt9OyBzZWVuPVtdOyBz
+dGF0ZT17fTsgc2luY2U9JycKZGVmIGhlYXIoKToKICAgICIiIk9uZSBhbnN3ZXIuIEEgY2hhbmdl
+ZCBjYXJkIGlzIG5vdGVkIHdpdGggaXRzIG1vZGVsLiIiIgogICAgZ2xvYmFsIHNpbmNlCiAgICBh
+PWpzb24ubG9hZHMoZ2V0KGYnL2FwaS9saXZlP3J1bj17dXJsbGliLnBhcnNlLnF1b3RlKGtleSxz
+YWZlPSIiKX0md2lkdGg9e3dpZHRofSZoZWlnaHQ9e2hlaWdodH0mc2NyZWVuPXt1cmxsaWIucGFy
+c2UucXVvdGUoc2NyZWVuLHNhZmU9IiIpfXtzaW5jZX0nKSk7IHNpbmNlPWYiJnNpbmNlPXthWydy
+ZXZpc2lvbiddfSIKICAgIG5vdz10aW1lLnRpbWUoKQogICAgZm9yIHMgaW4gYVsnc2NyZWVucydd
+OgogICAgICAgIG9sZD1zdGF0ZS5nZXQoc1snc2NyZWVuJ10pOyBzdGF0ZVtzWydzY3JlZW4nXV09
+cwogICAgICAgIGlmIHNbJ3NjcmVlbiddIT1zY3JlZW46IGNvbnRpbnVlCiAgICAgICAgbj0ocy5n
+ZXQoJ3BpY3R1cmUnKSBvciB7fSkuZ2V0KCdudW1iZXInKTsgbz0oKG9sZCBvciB7fSkuZ2V0KCdw
+aWN0dXJlJykgb3Ige30pLmdldCgnbnVtYmVyJykKICAgICAgICBpZiBvbGQgYW5kIG49PW8gYW5k
+IG9sZFsnY29uZGl0aW9uJ109PXNbJ2NvbmRpdGlvbiddOiBjb250aW51ZQogICAgICAgIGU9ZGlj
+dChhdD1ub3csY29uZGl0aW9uPXNbJ2NvbmRpdGlvbiddLHJlYXNvbj0ocy5nZXQoJ3JlYXNvbicp
+IG9yICcnKVs6MTIwXSxudW1iZXI9bikKICAgICAgICBpZiBuIGlzIG5vdCBOb25lIGFuZCBuIT1v
+OgogICAgICAgICAgICB0cnk6IG09Z2V0KGYnL2FwaS9saXZlL21vZGVsP251bWJlcj17bn0mcnVu
+PXt1cmxsaWIucGFyc2UucXVvdGUoa2V5LHNhZmU9IiIpfSZ3aWR0aD17d2lkdGh9JmhlaWdodD17
+aGVpZ2h0fSZzY3JlZW49e3VybGxpYi5wYXJzZS5xdW90ZShzY3JlZW4sc2FmZT0iIil9JykKICAg
+ICAgICAgICAgZXhjZXB0IHVybGxpYi5lcnJvci5IVFRQRXJyb3IgYXMgZXJyb3I6IG09Jyc7IGVb
+J3JlYXNvbiddKz1mJyBtb2RlbCB7ZXJyb3IuY29kZX0nCiAgICAgICAgICAgIGUudXBkYXRlKG1v
+ZGVsPW0sdW5kZWNpZGVkPW0uY291bnQoJ3F1ZXJ5IGNvbnRhaW5lciBjb250ZW50LWJveCcpLGVs
+ZW1lbnRzPW0uY291bnQoJyJ0YWciOicpLGNoYXJ0PSdyZWNoYXJ0cy1zdXJmYWNlJyBpbiBtLHN0
+ZXBzPShzWydwaWN0dXJlJ10uZ2V0KCd0aW1lcycpIG9yIHt9KS5nZXQoJ3N0ZXBzJykpCiAgICAg
+ICAgZWxpZiBzZWVuOiBlLnVwZGF0ZSh7azpzZWVuWy0xXS5nZXQoaykgZm9yIGsgaW4gKCdtb2Rl
+bCcsJ3VuZGVjaWRlZCcsJ2VsZW1lbnRzJywnY2hhcnQnKX0pCiAgICAgICAgc2Vlbi5hcHBlbmQo
+ZSkKZGVmIGxpbmUoZSxzdGFydCk6IHJldHVybiBmIntlWydhdCddLXN0YXJ0Oi4xZn1zIHtlWydj
+b25kaXRpb24nXX0gcGljdHVyZSB7ZVsnbnVtYmVyJ119IHVuZGVjaWRlZCB7ZS5nZXQoJ3VuZGVj
+aWRlZCcpfSBlbGVtZW50cyB7ZS5nZXQoJ2VsZW1lbnRzJyl9IGNoYXJ0IHtlLmdldCgnY2hhcnQn
+KX0ge2VbJ3JlYXNvbiddfSIucnN0cmlwKCkKZGVmIHVudGlsKHRlc3QsbGltaXQpOgogICAgZW5k
+PXRpbWUudGltZSgpK2xpbWl0CiAgICB3aGlsZSB0aW1lLnRpbWUoKTxlbmQ6CiAgICAgICAgaGVh
+cigpCiAgICAgICAgaWYgc2VlbiBhbmQgdGVzdChzZWVuWy0xXSk6IHJldHVybiBUcnVlCiAgICBy
+ZXR1cm4gRmFsc2UKZGVmIHNob3cod2hhdCxzdGFydCxmcm0pOgogICAgZm9yIGUgaW4gc2Vlbltm
+cm06XTogcHJpbnQoJ1NURVAnLGxhYmVsLHdoYXQsbGluZShlLHN0YXJ0KSxmbHVzaD1UcnVlKQp0
+cnk6CiAgICB3aGlsZSBUcnVlOgogICAgICAgIHRyeToga2V5PWpzb24ubG9hZHMoZ2V0KCcvYXJj
+aGl2ZS9ydW5zLmpzb24nKSlbMF1bJ2tleSddOyBicmVhawogICAgICAgIGV4Y2VwdCBPU0Vycm9y
+OgogICAgICAgICAgICBpZiBwLnBvbGwoKSBpcyBub3QgTm9uZSBvciB0aW1lLnRpbWUoKS10MD42
+MDogc3lzLmV4aXQoJ2R1aSBzZXJ2ZSBlbmRlZDogJytvcGVuKGxvZy5uYW1lKS5yZWFkKClbLTUw
+MDpdKQogICAgICAgICAgICB0aW1lLnNsZWVwKC4wNSkKICAgIG9rPXVudGlsKGxhbWJkYSBlOmVb
+J2NvbmRpdGlvbiddIGluKCdjdXJyZW50JywnZmFpbGVkJykgYW5kIGVbJ251bWJlciddIGlzIG5v
+dCBOb25lLDI0MCkKICAgIHVudGlsKGxhbWJkYSBlOkZhbHNlLDYpOyBzaG93KCdvcGVuJyx0MCww
+KQogICAgZmlyc3Q9bmV4dCgoZSBmb3IgZSBpbiBzZWVuIGlmIGVbJ251bWJlciddIGlzIG5vdCBO
+b25lKSxOb25lKTsgZnVsbD1bZSBmb3IgZSBpbiBzZWVuIGlmIGVbJ2NvbmRpdGlvbiddPT0nY3Vy
+cmVudCddCiAgICBlYXJseT1bZSBmb3IgZSBpbiBzZWVuIGlmIGVbJ2NvbmRpdGlvbiddPT0nY3Vy
+cmVudCcgYW5kIGVbJ251bWJlciddIT1zZWVuWy0xXVsnbnVtYmVyJ11dCiAgICBwcmludCgnT1BF
+TicsbGFiZWwsJ2ZpcnN0IHBpY3R1cmUnLGYie2ZpcnN0WydhdCddLXQwOi4xZn0iIGlmIGZpcnN0
+IGVsc2UgTm9uZSwnY3VycmVudCcsZiJ7ZnVsbFswXVsnYXQnXS10MDouMWZ9IiBpZiBmdWxsIGVs
+c2UgTm9uZSwndW5kZWNpZGVkIGF0IHRoZSBlbmQnLHNlZW5bLTFdLmdldCgndW5kZWNpZGVkJyks
+J2NhbGxlZCBjdXJyZW50IGJlZm9yZSB0aGUgbGFzdCBwaWN0dXJlJyxsZW4oZWFybHkpLGZsdXNo
+PVRydWUpCiAgICBmb3IgcGF0aCx3b3JkcyBpbiBTQVZFUzoKICAgICAgICBrZXB0W3BhdGhdPW9w
+ZW4ocGF0aCkucmVhZCgpOyBhc3NlcnQga2VwdFtwYXRoXS5jb3VudCh3b3Jkcyk9PTEsKHBhdGgs
+d29yZHMpCiAgICAgICAgZm9yIGkgaW4gKDEsKToKICAgICAgICAgICAgbmV3PWYnU2F2ZWQgd29y
+ZHMge2l9JzsgZnJtPWxlbihzZWVuKTsgc3RhcnQ9dGltZS50aW1lKCk7IG9wZW4ocGF0aCwndycp
+LndyaXRlKGtlcHRbcGF0aF0ucmVwbGFjZSh3b3JkcyxuZXcpKQogICAgICAgICAgICB0aGVyZT11
+bnRpbChsYW1iZGEgZTpuZXcgaW4gKGUuZ2V0KCdtb2RlbCcpIG9yICcnKSwxNTApOyBzaG93bj10
+aW1lLnRpbWUoKS1zdGFydAogICAgICAgICAgICBkb25lPXRoZXJlIGFuZCB1bnRpbChsYW1iZGEg
+ZTplWydjb25kaXRpb24nXT09J2N1cnJlbnQnIGFuZCBuZXcgaW4gKGUuZ2V0KCdtb2RlbCcpIG9y
+ICcnKSwxNTApOyBub3c9dGltZS50aW1lKCktc3RhcnQKICAgICAgICAgICAgdW50aWwobGFtYmRh
+IGU6RmFsc2UsNCk7IHNob3coZid7b3MucGF0aC5iYXNlbmFtZShwYXRoKX0ge2l9JyxzdGFydCxm
+cm0pCiAgICAgICAgICAgIGxhc3Q9c2VlblstMV07IHByaW50KCdTQVZFJyxsYWJlbCxvcy5wYXRo
+LmJhc2VuYW1lKHBhdGgpLGksJ25ldyB0ZXh0JyxmJ3tzaG93bjouMWZ9JyBpZiB0aGVyZSBlbHNl
+IE5vbmUsJ2N1cnJlbnQnLGYne25vdzouMWZ9JyBpZiBkb25lIGVsc2UgTm9uZSwndW5kZWNpZGVk
+JyxsYXN0LmdldCgndW5kZWNpZGVkJyksJ2NoYXJ0JyxsYXN0LmdldCgnY2hhcnQnKSxmbHVzaD1U
+cnVlKQogICAgICAgICAgICBsb2cuZmx1c2goKTsgcnVucz1bbC5zcGxpdCgpIGZvciBsIGluIG9w
+ZW4obG9nLm5hbWUpIGlmIGwuc3RhcnRzd2l0aCgnVFJJQUwgJykgYW5kICcvZGVmYXVsdC12MScg
+aW4gbF0KICAgICAgICAgICAgYmV0d2Vlbj1bbCBmb3IgbCBpbiBydW5zIGlmIHN0YXJ0KjEwMDA8
+PWludChsWzFdKTw9KHN0YXJ0K3Nob3duKSoxMDAwXQogICAgICAgICAgICBwcmludCgnUlVOUycs
+bGFiZWwsJ3BhZ2UgcnVucyBiZXR3ZWVuIHRoZSBzYXZlIGFuZCB0aGUgbmV3IHRleHQnLGxlbihi
+ZXR3ZWVuKSwnb3BlbicsW2xbNF0gZm9yIGwgaW4gYmV0d2Vlbl0sJ2NwdU1zJyxbbFszXSBmb3Ig
+bCBpbiBiZXR3ZWVuXSwnaGlnaGVzdCBjcHVNcyBvZiBhIHJ1biBvZiB0aGlzIGNhcmQnLG1heChb
+aW50KGxbM10pIGZvciBsIGluIHJ1bnMgaWYgbFszXS5pc2RpZ2l0KCldLGRlZmF1bHQ9Tm9uZSks
+J3N0ZXBzIG9mIHRoZSBwaWN0dXJlJyxqc29uLmR1bXBzKHtrOlt2Wydjb3VudCddLHJvdW5kKHZb
+J21zJ10pXSBmb3Igayx2IGluIChsYXN0LmdldCgnc3RlcHMnKSBvciB7fSkuaXRlbXMoKX0pLCdh
+bGwgY2FyZHMgb3ZlciB0aGUgbGltaXQnLHN1bSgnZXhjZWVkcyB0aGUnIGluICh4LmdldCgncmVh
+c29uJykgb3IgJycpIGZvciB4IGluIHN0YXRlLnZhbHVlcygpKSxmbHVzaD1UcnVlKQpmaW5hbGx5
+OgogICAgZm9yIGYscyBpbiBrZXB0Lml0ZW1zKCk6IG9wZW4oZiwndycpLndyaXRlKHMpCiAgICBv
+cy5raWxscGcocC5waWQsc2lnbmFsLlNJR1RFUk0pOyBwLndhaXQoMjApCg==
+LIVE
+( cd "$W/live/app"; export BROWSER=none; mkdir -p "$W/live/m"; HOME=$W/live/m "$W/dui-before" map . > "$OUT/live-map.txt" 2>&1 || tail -3 "$OUT/live-map.txt"; R=$(dirname "$(ls -t "$W"/live/m/.dui/projects/*/runs/*/source-model.json | head -1)")
+S1=$(python3 -c "import json;print([s['id'] for s in json.load(open('$R/source-model.json'))['screens'] if s['id'].endswith('/dashboard/default-v1')][0])"); echo "live screen $S1"; nproc; grep -m1 "model name" /proc/cpuinfo
+setsid npx next dev -p 23817 > "$OUT/dev.txt" 2>&1 & N=$!; echo $N >> "$W/servers"; for i in $(seq 90); do curl -s -o /dev/null -m 90 http://localhost:23817/dashboard/default-v1 && break; sleep 1; done; n=0
+for r in 0 1 2 3 4 5; do for s in "1440 920"; do for v in $([ $((r % 2)) = 0 ] && echo after before || echo before after); do
+  [ $r = 0 ] && [ $n = 1 ] && continue # round 0 is one session: it checks the tool and warms the server
+  n=$((n+1)); H=$W/live/h$n; cp -a "$W/live/m" "$H"; Q=${R/"$W/live/m"/"$H"}
+  timeout 900 python3 -I "$W/live/live.py" "$v ${s/ /x} round $r" "$W/dui-$v" "$Q" "$H" "$W/live/web" "$PWD" http://localhost:23817 $((23900+n)) $s "$S1" > "$W/live/last.txt" 2>&1 || echo "live failed $v $s $r"; cat "$W/live/last.txt"; rm -rf "$H"; cp "$W/live/last.txt" "$OUT/n$n.txt"
+  if [ $n = 1 ] && { ! grep -q "^OPEN .*first picture [0-9]" "$W/live/last.txt" || [ "$(grep -c "^SAVE .*new text [0-9]" "$W/live/last.txt")" != 1 ]; }; then echo "THE TOOL IS NOT RIGHT, stop"; kill -TERM -- -$N; exit 1; fi
+done; done; done; kill -TERM -- -$N || true ) 2>&1 | tee "$OUT/live.txt"
