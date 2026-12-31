@@ -1,7 +1,12 @@
 //! A development server builds the fonts of a page when it is asked for the page. That is after
 //! `dui map`, so the saved run has no copy of them.
 
-use super::developer_server::{Card, Server, Viewer, is_current, next};
+use super::{
+    developer_server::{Card, Server, Viewer, is_current, next},
+    echoes::all_questions,
+    routes::wait_until,
+};
+use std::{thread, time::Duration};
 
 const PAGE: &str = "<!doctype html><html><head><title>Fonts</title><link rel=\"stylesheet\" href=\"/app.css\"></head>\
                     <body><main></main><script type=\"module\" src=\"/main.js\"></script></body></html>";
@@ -78,6 +83,62 @@ fn a_font_that_is_built_after_the_map_is_measured_and_given_to_the_viewers() {
         last = (card, width);
     }
     assert_eq!(viewer.saved_run(), saved, "the saved run is another one");
+}
+
+/// The page asks for the stylesheet once more before it listens, and gets the same one. Nobody
+/// tells it of the font.
+#[test]
+fn a_font_that_is_built_while_the_page_opens_to_stay_open_is_shown() {
+    const GATE: &str = "/gate.js";
+    let script = format!("await import('{GATE}');\n{SCRIPT}");
+    let server = Server::default();
+    server.give("/", Some(PAGE.to_owned()));
+    server.give("/main.js", Some(script.clone()));
+    server.give("/app.css", Some(SHEET.to_owned()));
+    server.give(GATE, Some(String::new()));
+    server.set_gate(Some(GATE));
+    let files = [
+        ("index.html", PAGE),
+        ("main.js", script.as_str()),
+        ("main.ts", ""),
+        (".next/dev/static/app.css", SHEET),
+    ];
+    let viewer = Viewer::over(&server, &files);
+    // The page can be executed more than once before it has a picture.
+    let mut passed = 0;
+    let first = viewer.until("the page without its font", |card| {
+        if !is_current(card) && server.arrived() > passed {
+            server.let_one_through();
+            passed += 1;
+        }
+        is_current(card)
+    });
+    let (without, font) = drawn(&viewer, &first);
+    assert_eq!(font, None);
+    wait_until("the page that stays open waits", || {
+        server.arrived() > passed
+    });
+
+    viewer.save_bytes(".next/dev/static/shop.ttf", REGULAR);
+    server.set_gate(None);
+    let card = next(&viewer, "the page with its font", &first);
+    let (width, font) = drawn(&viewer, &card);
+    let font = font.expect("the picture names the font");
+    assert!(
+        viewer.asset_bytes(&font) == REGULAR,
+        "another file as {font}"
+    );
+    assert_ne!(width, without, "the text has the width of another font");
+
+    // The files are looked at on the disk, once for each opening.
+    let rests = || {
+        let before = all_questions(&server);
+        thread::sleep(Duration::from_secs(3));
+        all_questions(&server) == before
+    };
+    wait_until("dui asks for nothing any more", rests);
+    assert!(rests(), "it stays like that");
+    assert_eq!(viewer.card(), card, "the same picture");
 }
 
 /// Next writes what it builds for a page to a folder that dui does not watch, and leaves the files
