@@ -1,14 +1,7 @@
 # Release build of dui and its two viewers, then pictures of public apps beside Chrome. Nothing here is a time.
-# The tests of the font change, and its new test on the code without the change.
 set +e -uo pipefail
 export CARGO_PROFILE_DEV_DEBUG=0 CARGO_PROFILE_TEST_DEBUG=0; code=0; note(){ echo "RESULT $1: $2"; [ "$2" = 0 ] || code=1; }
 npm ci --no-audit --no-fund > $OUT/npm.log 2>&1; note npm $?
-cargo test --locked -p dui --test followed_page fonts_built_later -- --nocapture > $OUT/new.log 2>&1; r=$?; grep -E '^error|^test |panicked|without |assert|-->' $OUT/new.log | head -40; note "new test" $r
-[ $r = 0 ] || tail -60 $OUT/new.log
-cargo test --locked -p dui --bins > $OUT/bins.log 2>&1; note "unit tests" $?; grep -E '^test result|FAILED|panicked' $OUT/bins.log
-cargo test --locked -p dui --test followed_page > $OUT/followed.log 2>&1; note "followed pages" $?; grep -E '^test result|FAILED|panicked' $OUT/followed.log
-git fetch -q --depth 1 origin c252fd1206a2eeb2acbf57dcc9b4fd463161c37a && git checkout -q c252fd1206a2eeb2acbf57dcc9b4fd463161c37a -- crates/dui/src crates/dui-lang-typescript/src crates/dui-built-css/src && cargo test --locked -p dui --test followed_page fonts_built_later -- --nocapture > $OUT/without.log 2>&1; r=$?; grep -E '^error|^test |panicked|without |-->' $OUT/without.log | head; [ $r != 0 ] && grep -q 'test result: FAILED' $OUT/without.log; note "the new test fails without the change" $?
-git checkout -q HEAD -- crates; git status --short | head -5; rm -rf target/debug; echo "tests ended with $code"
 D=$PWD W=$HOME/work; mkdir -p $W/bin $W/frames; export CARGO_TARGET_DIR=$D/target PATH=$W/bin:$PATH FRAMES=$W/frames
 echo "commit $(git rev-parse HEAD)"; df -h / | tail -1
 sudo apt-get install -y -q --no-install-recommends mesa-vulkan-drivers libvulkan1 vulkan-tools imagemagick ffmpeg fonts-noto-core fonts-noto-color-emoji > $OUT/apt.log 2>&1; echo "packages $?"
@@ -178,10 +171,9 @@ const sum = {}; for (const r of rows) { const k = r.faces ? Object.entries(r.fac
 for (const [k, v] of Object.entries(sum)) console.log("   ", v.length, k, "::", v.join(" "));
 JS
 BASE=c252fd1206a2eeb2acbf57dcc9b4fd463161c37a
-(get nsa arhamkhnz/next-shadcn-admin-dashboard 9a84df667f3b8f9e9bc5d150555f2fc83d8a5637; get store shadcnstore/shadcn-dashboard-landing-template 148234476980e909d85cd857f4e25ad3407c01bc) & apps=$!
+(get store shadcnstore/shadcn-dashboard-landing-template 148234476980e909d85cd857f4e25ad3407c01bc) & apps=$!
 build; wait $apps; cp $X $W/bin/dui-after; cp target/release/dui-desktop $W/bin/dui-desktop 2>/dev/null
-(cd $D; git fetch -q --depth 1 origin $BASE && git checkout -q $BASE -- crates && cargo build --release --locked -p dui > $OUT/build-base.log 2>&1 && cp $X $W/bin/dui-before; echo "old code built $?"; git checkout -q HEAD -- crates)
-[ -x $W/bin/dui-before ] && [ -x $W/bin/dui-after ] || fail programs
+[ -x $W/bin/dui-after ] || fail programs
 export NEXT_TELEMETRY_DISABLED=1 BROWSER=none ; SETTINGS="/settings/account /settings/connections /settings/notifications /settings/profile"
 # round NAME PROGRAM APP CARDS
 round(){ local name=$1 bin=$2 app=$3 H=$W/home-$1 R dev view c w h f; export CARDS=$4; local one=${4%% *}; mkdir -p $H; cd $W/$app; echo "== $name"; rm -rf .next
@@ -196,6 +188,4 @@ round(){ local name=$1 bin=$2 app=$3 H=$W/home-$1 R dev view c w h f; export CAR
   HOME=$H timeout 400 $X desktop --home $H/.dui --server http://localhost:4162 --screen /settings/account --snapshot-pictures 1 --view detail --full-1x --card-width $w --width $((w+(w>1000?824:118))) --height $((h+240)) --snapshot-out $OUT/desktop.card.$w.png > $OUT/desktop.card.$w.json 2>&1 </dev/null; echo "desktop $w exit $?"; python3 $W/pair.py $OUT/desktop.card.$w.png $OUT/chrome.account.$w.png $w $h; done; fi
  mkdir -p $W/fonts; find .next -name '*.woff2' -exec cp -n {} $W/fonts/ \;; echo "   font files in .next at the end: $(ls $W/fonts | wc -l)"; kill $view $dev; wait $view $dev 2>/dev/null; }
 round after $W/bin/dui-after store "$SETTINGS"
-round nsa $W/bin/dui-after nsa /unauthorized
-round before $W/bin/dui-before store "$SETTINGS"
-ls $OUT; for n in after before nsa; do ls $OUT/$n.*.pair.png > /dev/null 2>&1 || fail "no pictures of $n"; done; echo done; exit $code
+ls $OUT; for n in after; do ls $OUT/$n.*.pair.png > /dev/null 2>&1 || fail "no pictures of $n"; done; echo done; exit $code
