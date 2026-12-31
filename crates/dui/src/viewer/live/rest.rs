@@ -128,8 +128,8 @@ fn pause_after(last: Duration, found_news: bool) -> Duration {
 }
 
 /// The shown screen when its page failed and is not open. What waits to open that page again asks for
-/// what it needs, and the end of the page is no news about its document. So the later look that it
-/// makes dui take leaves that out. A look for a word of the server or a save asks for it.
+/// what it needs, and the end of the page is no news about its files. So the later look that it
+/// makes dui take leaves them out. A look for a word of the server or a save asks for them.
 fn stopped(state: &LiveState) -> Option<&str> {
     let is_stopped = state.page != Openness::Listening && state.screens.has_failed(&state.shown);
     (is_stopped && state.turns.is_confirming()).then_some(&state.shown)
@@ -693,14 +693,15 @@ mod tests {
     }
 
     #[test]
-    fn the_later_look_leaves_out_the_document_of_a_page_that_stopped() {
+    fn the_later_look_leaves_out_the_files_of_a_page_that_stopped() {
         let asks_for_it = |page: Openness, condition: Condition, is_news: bool| {
             let mut state = at_rest();
             state.turns.see_saves();
-            // The document of the screen `unsure`, and one that no other screen loaded.
+            // The document of the screen `unsure`, and files that no other screen loaded.
             let shared = unsure(1);
             let own = json!({"url": "/shown", "destination": "document", "sha256": "1"});
-            let own = ServedFacts::of(&json!({"served": {"inputs": [own]}})).inputs;
+            let script = json!({"url": "/shown.js", "destination": "script", "sha256": "1"});
+            let own = ServedFacts::of(&json!({"served": {"inputs": [own, script]}})).inputs;
             let outcome = Outcome {
                 picture: Err(BROKEN.to_owned()),
                 inputs: shared
@@ -726,7 +727,9 @@ mod tests {
             state.turns.begin_look();
             let recorded = state.screens.recorded(stopped(&state));
             assert!(shared.keys().all(|it| recorded.contains_key(it)));
-            own.keys().all(|it| recorded.contains_key(it))
+            let asked = own.keys().filter(|it| recorded.contains_key(it)).count();
+            assert!(asked == 0 || asked == own.len());
+            asked > 0
         };
         let failed = || Condition::Failed("over the limit".to_owned());
         assert!(!asks_for_it(Openness::Open, failed(), false));

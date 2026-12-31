@@ -614,17 +614,16 @@ impl Screens {
         }
     }
 
-    /// What each address answered when a screen loaded it. The document of the `stopped` screen is
-    /// only there when another one loaded it too.
+    /// What each address answered when a screen other than the `stopped` one loaded it.
     pub(super) fn recorded(&self, stopped: Option<&str>) -> Recorded {
         let mut recorded = Recorded::new();
-        for (name, screen) in &self.known {
-            let inputs = screen.inputs.iter().chain(screen.failed.iter().flatten());
-            let is_stopped = stopped == Some(name.as_str());
-            for (input, answer) in inputs.filter(|(input, _)| !is_stopped || !input.is_document()) {
-                let answers = recorded.entry(input.clone()).or_default();
-                answers.insert(answer.clone());
-            }
+        let screens = self.known.iter();
+        let inputs = screens
+            .filter(|(name, _)| stopped != Some(name.as_str()))
+            .flat_map(|(_, screen)| screen.inputs.iter().chain(screen.failed.iter().flatten()));
+        for (input, answer) in inputs {
+            let answers = recorded.entry(input.clone()).or_default();
+            answers.insert(answer.clone());
         }
         recorded
     }
