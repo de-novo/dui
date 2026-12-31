@@ -3,6 +3,7 @@
 use super::{PART, SCREEN, Server, condition, condition_in, missed, takes};
 use crate::{
     served_inputs::ServedInputs,
+    silent_save::Saved,
     viewer::live::{
         Cancel, OpenPage,
         follower::{Follower, Refused},
@@ -218,4 +219,31 @@ fn a_page_that_takes_the_place_still_takes_in_what_it_heard_since_it_is_open() {
             assert_eq!(condition(page), "current");
         });
     }
+}
+
+/// The word is taken for an answer to dui, and the open page makes nothing of it. The saved file is
+/// seen a moment later, when the fresh page has taken the place already.
+#[test]
+fn a_word_during_the_fresh_load_keeps_the_card_from_current_until_the_saves_are_looked_at() {
+    opened_beside(|_, queue, page| {
+        let before = Instant::now();
+        let mut state = page.inner.lock().expect("the viewer");
+        page.inner.commit(&mut state, |state| {
+            state.turns.see_saves();
+            state.server_heard(Words::New, true);
+        });
+        drop(state);
+        assert!(takes(page, PageStep::Listens(queue.batch())));
+        assert_eq!(condition(page), "checking");
+        let mut state = page.inner.lock().expect("the viewer");
+        page.inner.commit(&mut state, |state| {
+            state.file_saved(Saved {
+                after: before,
+                before: Instant::now(),
+            });
+        });
+        assert!(state.check.is_some(), "it loads once more");
+        drop(state);
+        assert_eq!(condition(page), "checking");
+    });
 }

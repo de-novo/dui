@@ -128,9 +128,9 @@ impl LiveState {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::viewer::live::OpenPage;
+    use crate::{silent_save::Saved, viewer::live::OpenPage};
     use dui_ports::Words;
-    use std::sync::atomic::Ordering;
+    use std::sync::{Weak, atomic::Ordering};
 
     /// A page that is open and took a save in at `now`.
     fn open_page(now: Instant) -> LiveState {
@@ -182,6 +182,37 @@ mod tests {
         state.server_heard(Words::New, true);
         state.took_in_place(Instant::now());
         assert!(state.taken.is_empty() && !state.is_check_due(now + PAUSE));
+    }
+
+    /// The page has a check that began now, and saves are seen.
+    fn loading(began: Instant) -> LiveState {
+        let mut state = open_page(began);
+        state.turns.see_saves();
+        load(&mut state);
+        state.foreground = Weak::new();
+        state
+    }
+
+    /// The word is taken for an answer to dui, and the open page makes nothing of it.
+    #[test]
+    fn a_save_that_no_page_takes_in_starts_the_fresh_load_again() {
+        let now = Instant::now();
+        let mut state = loading(now);
+        state.server_heard(Words::New, true);
+        state.release_check(Instant::now());
+        assert!(state.taken.contains_key("shown"), "nobody knows of a save");
+        state.file_saved(Saved {
+            after: now,
+            before: Instant::now(),
+        });
+        assert!(state.taken.is_empty() && state.check.is_some());
+        // The build of that save ends later. Each word can be about it, however many come.
+        for _ in 0..3 {
+            load(&mut state);
+            state.server_heard(Words::New, true);
+            state.release_check(Instant::now());
+            assert!(state.taken.is_empty() && state.check.is_some());
+        }
     }
 
     #[test]
