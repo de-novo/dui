@@ -7,6 +7,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased] — v0.0.1
 
+- The map of an app with many links no longer blocks the browser viewer on a computer without a graphics card. Links that lie on the same line are now drawn as one line, so they look thinner. (#3129)
 - A list that a page scrolls by itself with `scrollTo` while it opens is now drawn where the page left it, when dui knows its size. Before, it was drawn at its start. Other cases still are, such as rows with text in a font of the system. (#3233)
 - With `--server`, a page whose own WebSocket cannot connect, for example because its backend is not running, no longer keeps the other screens of the map waiting. (#3104)
 - Static HTML sites are no longer refused when a `dialog` contains another `dialog`, when two dialogs would get the same screen name, or when a stylesheet cannot be read (a missing `@import`, an address that is not HTTP or HTTPS). Such stylesheets are listed as unread with their reason. `rel="STYLESHEET"` is now read like `rel="stylesheet"`.
@@ -33,8 +34,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - With `--server` and `ng serve`, dui no longer makes saves of a template disappear, neither from its own cards nor from the browser beside it. The other cards follow about a second later. A card is not called current when a save was announced and did not arrive.
 - A page with a chart, whose scripts ask for many sizes, now gets its complete picture after less work. dui works out the styles for each such question once instead of twice when the widths of the containers are already known, and runs the page no further once all of its texts are measured.
 - With `--server`, a page that opens while its server speaks, as `next dev` does, keeps the sizes it was told, unless its document, a picture file or a font changed. Before, each message took all of them away, and a large page such as one with a chart had no time to measure again.
+- A page whose element keeps its content in a shadow tree that dui does not draw no longer looks complete. The card says `Incomplete: content missing` and names the element, in both viewers.
 - A page with a `<style>`, `<script>`, `<link>` or `<meta>` between `</head>` and `<body>` is now read as a browser reads it: the element belongs to the head. Before, `dui expand` stopped with "cannot parse HTML document completely", and the static map found no stylesheets in such a page.
 - With `--server`, a card no longer calls a picture current when the open page asked for a size and got no answer. The last complete picture stays, marked as old, until a fresh page is there.
 - `dui desktop` now opens its window at once, also for a large map. Before, an app with large pages kept it away for up to half a minute, or longer on a busy computer. The cards appear one after the other, the selected one first, and a card without its picture says what it waits for.
+- In an opened map of a React Router app, a save that changes only words between JSX tags, a `className` or the rules of a style sheet no longer runs the project's router again in the background. (#3013)
 
 [Unreleased]: https://github.com/de-novo/dui/commits/main
