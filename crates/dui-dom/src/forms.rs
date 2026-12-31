@@ -90,7 +90,9 @@ impl Dom {
                     }
                 }
             } else if kind == "file" {
-                entries.push((name.to_owned(), file.clone()));
+                let name = name.to_owned();
+                let file = self.add(super::blob::empty_file()?);
+                entries.push((name, Value::Object(file)));
             } else {
                 entries.push((name.to_owned(), self.value_of(id)?.into()));
             }

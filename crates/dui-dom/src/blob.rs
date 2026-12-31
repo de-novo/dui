@@ -15,9 +15,9 @@ pub struct Blob {
     file: Option<(String, f64)>,
 }
 
-/// What comes before each part that a constructor gets: what it is, and its size or its handle.
+/// What comes before each part that a constructor gets: 0 for bytes or one of the next two, and
+/// its size or its handle.
 const HEAD: usize = 5;
-const BYTES: u8 = 0;
 const TEXT: u8 = 1;
 const BLOB: u8 = 2;
 
@@ -122,9 +122,15 @@ fn whole(number: f64) -> f64 {
     if !number.is_finite() {
         return 0.0;
     }
-    let rest = number.trunc().rem_euclid(ALL);
+    let rest = number.trunc() % ALL;
     // Without the sign of a zero.
-    (if rest >= ALL / 2.0 { rest - ALL } else { rest }) + 0.0
+    (if rest >= ALL / 2.0 {
+        rest - ALL
+    } else if rest < -ALL / 2.0 {
+        rest + ALL
+    } else {
+        rest
+    }) + 0.0
 }
 /// Reads the options in the order of Web IDL: those of a blob, then the date of a file.
 fn construct(parts: &Value, name: Option<&Value>, options: &Value) -> Answer {
@@ -203,7 +209,6 @@ mod tests {
 
     #[test]
     fn lines_types_and_dates_follow_their_standards() {
-        start("");
         let parts = b"\x01\x06\0\0\0a\r\nb\rc\0\x01\0\0\0\r";
         assert_eq!(join(parts, true), Ok(b"a\nb\nc\r".to_vec()));
         assert_eq!(join(parts, false), Ok(b"a\r\nb\rc\r".to_vec()));
