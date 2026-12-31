@@ -8,7 +8,7 @@ use crate::{
 use std::{
     collections::BTreeMap,
     sync::{
-        Arc, MutexGuard,
+        Arc, MutexGuard, Weak,
         atomic::{AtomicBool, Ordering},
     },
     thread,
@@ -127,10 +127,55 @@ fn pause_after(last: Duration, found_news: bool) -> Duration {
     }
 }
 
+/// The single background reader can already hold a copy of the page's inputs.
+/// Its ticket expires even on an error or if the reader exits.
+#[derive(Default)]
+pub(super) struct Looks {
+    reading: Weak<()>,
+    checked: Weak<u64>,
+}
+
+impl Looks {
+    fn reading(&mut self) -> Arc<()> {
+        let ticket = Arc::new(());
+        self.reading = Arc::downgrade(&ticket);
+        ticket
+    }
+
+    fn checked(&mut self, pending: Option<&Arc<u64>>) -> Weak<()> {
+        self.checked = pending.map(Arc::downgrade).unwrap_or_default();
+        self.reading.clone()
+    }
+}
+
+/// The page has just checked its own files. Leave them to the page for the pending
+/// request, and finish only the read that already copied them. A queued request
+/// need not have a running reader yet. New words still get their own check.
+pub(super) fn before_stop(inner: &Inner, cancel: &AtomicBool, pending: Option<&Arc<u64>>) -> bool {
+    let Some(mut state) = inner.lock() else {
+        return false;
+    };
+    if ended(cancel) {
+        return false;
+    }
+    let reading = state.looks.checked(pending);
+    drop(state);
+    wait_for(inner, cancel, |_| reading.upgrade().is_none().then_some(())).is_some()
+}
+
 /// The shown screen when its page failed and is not open. What waits to open that page again asks for
 /// what it needs, and the end of the page is no news about its files. So the later look that it
 /// makes dui take leaves them out. A look for a word of the server or a save asks for them.
-fn stopped(state: &LiveState) -> Option<&str> {
+fn stopped(state: &LiveState, words: u64) -> Option<&str> {
+    if state.turns.asked() == Some(words)
+        && state
+            .looks
+            .checked
+            .upgrade()
+            .is_some_and(|last| words == *last)
+    {
+        return Some(&state.shown);
+    }
     let is_stopped = state.page != Openness::Listening && state.screens.has_failed(&state.shown);
     (is_stopped && state.turns.is_confirming()).then_some(&state.shown)
 }
@@ -143,10 +188,16 @@ fn look_at_all(
     changes: &mut ServedChanges<'_>,
     words: u64,
 ) -> bool {
-    let Some((shown, recorded, sheets, before)) = inner.lock().map(|state| {
-        let recorded = state.screens.recorded(stopped(&state));
+    let Some((shown, recorded, sheets, before, _reading)) = inner.lock().map(|mut state| {
+        let recorded = state.screens.recorded(stopped(&state, words));
         let before = state.answers.clone();
-        (state.shown.clone(), recorded, state.sheets.clone(), before)
+        (
+            state.shown.clone(),
+            recorded,
+            state.sheets.clone(),
+            before,
+            state.looks.reading(),
+        )
     }) else {
         return false;
     };
@@ -693,6 +744,44 @@ mod tests {
     }
 
     #[test]
+    fn stopping_waits_only_for_the_reader_that_already_has_the_inputs() {
+        let mut state = at_rest();
+        state.page = Openness::Open;
+        state.turns.ask();
+        let words = state.turns.asked().expect("unread word");
+        let pending = Arc::new(words);
+        let reader = state.looks.reading();
+        assert_eq!(stopped(&state, words), None);
+        let outstanding = state.looks.checked(Some(&pending));
+        assert!(outstanding.upgrade().is_some());
+        drop(reader);
+        let _next = state.looks.reading();
+        assert!(outstanding.upgrade().is_none());
+        assert_eq!(stopped(&state, words), Some("shown"));
+        state.turns.ask();
+        let newer = state.turns.asked().expect("later word");
+        assert_eq!(stopped(&state, newer), None);
+        state.turns.look(words, Instant::now());
+        assert_eq!(state.turns.asked(), Some(newer));
+    }
+
+    #[test]
+    fn stopping_before_the_reader_starts_needs_no_acknowledgement() {
+        let mut state = at_rest();
+        state.turns.ask();
+        let pending = Arc::new(state.turns.asked().expect("unread word"));
+        let words = *pending;
+        assert!(state.looks.checked(Some(&pending)).upgrade().is_none());
+        assert_eq!(stopped(&state, words), Some("shown"));
+        drop(pending);
+        assert_eq!(stopped(&state, words), None, "the page restarted");
+        state.turns.look(words, Instant::now());
+        assert_eq!(state.turns.asked(), None);
+        assert!(state.looks.checked(None).upgrade().is_none());
+        assert_eq!(stopped(&state, words), None);
+    }
+
+    #[test]
     fn the_later_look_leaves_out_the_files_of_a_page_that_stopped() {
         let asks_for_it = |page: Openness, condition: Condition, is_news: bool| {
             let mut state = at_rest();
@@ -723,9 +812,9 @@ mod tests {
             }
             state.page_settled(false);
             let later = Instant::now() + Duration::from_secs(5);
-            assert!(due(&state, later).is_some(), "the others are looked at");
+            let words = due(&state, later).expect("the others are looked at");
             state.turns.begin_look();
-            let recorded = state.screens.recorded(stopped(&state));
+            let recorded = state.screens.recorded(stopped(&state, words));
             assert!(shared.keys().all(|it| recorded.contains_key(it)));
             let asked = own.keys().filter(|it| recorded.contains_key(it)).count();
             assert!(asked == 0 || asked == own.len());

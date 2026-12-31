@@ -138,6 +138,7 @@ struct LiveState {
     /// Why the list of the routes may be old.
     routes: Option<Value>,
     turns: Turns,
+    looks: rest::Looks,
     /// How far the page of the shown screen is.
     page: Openness,
     /// When the shown page took in something from the server last, or had everything of it.
@@ -431,6 +432,7 @@ impl LiveState {
             map: Map::default(),
             routes: None,
             turns: Turns::default(),
+            looks: rest::Looks::default(),
             page: Openness::Opening,
             last_word: None,
             last_news: None,
