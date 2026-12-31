@@ -16,7 +16,7 @@ use super::{
         step_times::{Step, StepTimes},
         verification::non_finite_layout_answers,
     },
-    answers::Refuted,
+    answers::{OutdatedSize, Refuted},
     bridge_report::{BridgeReport, MAX_ROUNDS},
     first_run::{ExecutedRun, RecoveredReads, layout_options},
     kept_answers::{self, KeptAnswers, StartingAnswers},
@@ -133,6 +133,10 @@ pub(super) struct KnownGeometry {
     pub(super) replies: Option<Arc<LiveReplies>>,
     /// The font files of the project that the picture is drawn in, with their digests.
     pub(super) fonts: BTreeSet<(String, String)>,
+    /// A layout has confirmed all of them, so they were right when the page got them.
+    pub(super) confirmed: bool,
+    /// An open page has yet to hear of the size of an observed element.
+    pub(super) outdated: Option<OutdatedSize>,
 }
 
 impl<'a> LayoutBridge<'a> {
@@ -188,6 +192,8 @@ impl<'a> LayoutBridge<'a> {
                 refuted: None,
                 replies: None,
                 fonts: BTreeSet::new(),
+                confirmed: false,
+                outdated: None,
             },
             loaded_fonts: BTreeSet::new(),
             fonts_stayed: false,

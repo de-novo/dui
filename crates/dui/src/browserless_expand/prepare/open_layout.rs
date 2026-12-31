@@ -11,7 +11,7 @@ use super::{
 use crate::archive_text::FontSession;
 use dui_core::source_model::SourceModel;
 use dui_expand::ExpandOptions;
-use dui_ports::OpenLayout;
+use dui_ports::{OpenLayout, OutdatedSizes};
 use serde_json::{Value, json};
 use std::{
     cell::Cell,
@@ -72,6 +72,7 @@ pub(super) struct OpenDocument<'a> {
     /// The worker may ask for more, smaller documents.
     pub(super) compact: bool,
     pub(super) work: Work<'a>,
+    pub(super) outdated: OutdatedSizes,
 }
 
 /// What one message of the server set off.
@@ -181,6 +182,10 @@ impl OpenLayout for OpenDocument<'_> {
                 "refused": work.refused,
             })
         })
+    }
+
+    fn outdated(&self) -> OutdatedSizes {
+        self.outdated.clone()
     }
 }
 

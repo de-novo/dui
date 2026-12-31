@@ -21,7 +21,7 @@ import { errors, loggedErrors, moduleError, reportedErrors, runtimeFaults, uncau
 import { memoryCheckpoint, memoryEvidence } from '../host/memory.mts';
 import {
   baseUrl, documentScriptsMode, fixedNow, height, htmlPath, out, projectRoot, root, seed,
-  servedMode, shellClassicScriptsMode, started, width,
+  followMode, servedMode, shellClassicScriptsMode, started, width,
 } from '../host/options.mts';
 import { missingBrowserApis, window } from '../host/sandbox.mjs';
 import { wallClockNow } from '../host/wall-clock.mts';
@@ -50,7 +50,7 @@ import { randomReads, unseededOperations } from '../time/randomness.mts';
 import { scriptAnimationCount, scriptEffects } from '../time/opacity.mts';
 import { SETTLE_QUIET_MS, settleTime } from '../time/time-states.mts';
 import { pendingTasks } from '../time/timer-arguments.mts';
-import { intersectionEvidence } from '../layout/intersection-options.mts';
+import { intersectionEvidence, watchedSizes } from '../layout/intersection-options.mts';
 import { hasElementScroll } from '../document/control-handles.mts';
 import { unresolvedScrolls } from '../run/replay-gesture.mts';
 import { currentErrors, failedScripts } from './page-errors.mts';
@@ -192,6 +192,7 @@ export function executionResult(dialog, progress) {
       intersectionEvidence, dimensionWriteEvidence, hasElementScroll,
       unresolvedScrolls, deliverySnapshot, rectangleMisses,
     }),
+    watchedSizes: followMode ? watchedSizes(snapshot) : undefined,
     timerDrain: progress.timerDrain,
     settle: { quietMs: SETTLE_QUIET_MS, virtualTime: settleTime, pendingTimers: pendingTasks() },
     timeStates: timeStateReport(snapshot, offered, selectionError, incompleteFrom, shown),

@@ -270,6 +270,38 @@ function receive(length: number) {
   return buffer;
 }
 
+// dui can send boxes that nobody asked for, also while the page waits for an answer.
+let notice: { boxes: Reply | null } | undefined;
+export const hasNotice = () => notice !== undefined;
+/** The boxes that dui has found since the last call. */
+export function takeNotice() {
+  const taken = notice;
+  notice = undefined;
+  return taken;
+}
+
+/** Reads one frame whose first bytes may have come already. Undefined after a notice. */
+export function readFrame(begun?: Buffer): Reply | null | undefined {
+  let rest = begun ?? Buffer.alloc(0);
+  const next = (length: number) => {
+    const missing = length - rest.length;
+    if (missing > 0) rest = Buffer.concat([rest, receive(missing)]);
+    const bytes = rest.subarray(0, length);
+    rest = rest.subarray(length);
+    return bytes;
+  };
+  let answer: Reply | null | undefined;
+  do {
+    const word = next(4).readUInt32BE();
+    const isNotice = word === rectangles.notice;
+    const size = isNotice ? next(4).readUInt32BE() : word;
+    const reply = rules.dui_layout_reply(size) ? JSON.parse(next(size).toString()) : null;
+    if (isNotice) notice = { boxes: reply };
+    else answer = reply;
+  } while (rest.length > 0);
+  return answer;
+}
+
 export function requestLayoutSnapshot(
   serialized: string,
   delivery?: { pendingReason?: string },
@@ -301,6 +333,8 @@ export function requestLayoutSnapshot(
   frame.writeUInt32BE(bytes.length);
   bytes.copy(frame, 4);
   if (!transfer(frame, (offset, rest) => writeSync(1, frame, offset, rest))) return null;
-  const size = receive(4).readUInt32BE();
-  return rules.dui_layout_reply(size) ? JSON.parse(receive(size).toString()) : null;
+  for (;;) {
+    const answer = readFrame();
+    if (answer !== undefined) return answer;
+  }
 }

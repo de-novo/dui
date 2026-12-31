@@ -16,6 +16,8 @@ pub mod targets;
 #[cfg(test)]
 #[path = "resize/tests.rs"]
 mod tests;
+#[path = "resize/watched.rs"]
+pub mod watched;
 
 protocol! {
     SKIP=0, BEGIN=1, LOOKUP=2, REJECTED=3, OVER_LIMIT=4,
@@ -39,6 +41,7 @@ struct Checkpoint {
     delivered: bool,
     delivered_live: bool,
     plan: targets::Plan,
+    watched: watched::Watched,
 }
 
 impl Checkpoint {
@@ -124,6 +127,8 @@ pub(super) fn renew() {
         c.rejected_through = 0;
         c.delivered_live = false;
         c.invalidate();
+        // A frame of an earlier message answers nothing in this one.
+        c.plan.release();
     });
 }
 
@@ -148,6 +153,7 @@ pub extern "C" fn dui_resize_enqueue(id: u32) -> bool {
 pub extern "C" fn dui_resize_cancel(id: u32) -> bool {
     DOCUMENT.with_borrow_mut(|c| {
         c.remove(id);
+        c.watched.forget(id);
         c.release_unused()
     })
 }
