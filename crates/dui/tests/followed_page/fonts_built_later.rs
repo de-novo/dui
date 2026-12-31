@@ -347,3 +347,35 @@ fn a_page_has_the_fonts_of_the_stylesheets_that_it_loaded() {
     }
     assert_eq!(viewer.saved_run(), saved, "the saved run is another one");
 }
+
+fn half_written(part: usize, name: &str) {
+    let server = Server::default();
+    let (viewer, first) = held_before_it_listens(&server, SCRIPT);
+    let say = |when: &str| {
+        let card = viewer.card();
+        let (width, font) = drawn(&viewer, &card);
+        let bytes = font.as_ref().map(|f| viewer.asset_bytes(f).len());
+        println!("HALF {name} | {when}: {:?} width {width} font bytes {bytes:?} of {} runs {} same picture {}", card.condition, REGULAR.len(), server.worker_requests(GATE), card.picture == first.picture);
+    };
+    say("before");
+    viewer.save_bytes(FONT_FILE, &REGULAR[..part]);
+    server.set_gate(None);
+    assert_at_rest(&server);
+    say("part of the file is there");
+    viewer.save_bytes(FONT_FILE, REGULAR);
+    thread::sleep(Duration::from_secs(20));
+    assert_at_rest(&server);
+    say("whole file, no word, 20 s later");
+    server.tell("built");
+    thread::sleep(Duration::from_secs(10));
+    assert_at_rest(&server);
+    say("after a word that reloads the page");
+}
+#[test]
+fn half_a_empty() { half_written(0, "empty"); }
+#[test]
+fn half_b_start() { half_written(8, "8 bytes"); }
+#[test]
+fn half_c_half() { half_written(REGULAR.len() / 2, "half"); }
+#[test]
+fn half_d_most() { half_written(REGULAR.len() - 200, "all but 200 bytes"); }
