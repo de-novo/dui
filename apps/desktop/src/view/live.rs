@@ -253,6 +253,11 @@ impl DuiDesktopView {
         live.screens.notice(&name)
     }
 
+    pub(super) fn can_try_again(&self, run: &RunItem, screen: &ScreenItem, width: u32) -> bool {
+        let live = self.live_screen(run, screen, width);
+        live.is_some_and(|(live, name)| live.screens.can_try_again(&name))
+    }
+
     pub(super) fn try_again(&mut self) {
         if let Some(live) = &mut self.live {
             live.tries += 1;

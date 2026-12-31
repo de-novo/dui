@@ -355,8 +355,7 @@ impl Viewer {
     }
 
     pub(super) fn can_try_again(&self, card: &Card) -> bool {
-        matches!(self.notice_on(card), Some(LiveNotice::TimeLimit { .. }))
-            || self.live.is_refused(card.id())
+        self.live.can_try_again(card.id())
     }
 
     /// Where the sources have the page of `card`. Its picture can be older than they are.

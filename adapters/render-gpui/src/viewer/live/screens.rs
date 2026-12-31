@@ -367,10 +367,15 @@ impl LiveScreens {
         live.number.map(|number| (number, current))
     }
 
-    /// Whether the server did not give the page of `screen`.
-    pub fn is_refused(&self, screen: &str) -> bool {
+    /// Whether the page of `screen` can do better at another time although nothing was saved.
+    pub fn can_try_again(&self, screen: &str) -> bool {
         let live = self.0.get(screen);
-        live.is_some_and(|live| matches!(live.said, LiveCondition::Refused(_)))
+        live.is_some_and(|live| {
+            matches!(
+                live.said,
+                LiveCondition::Refused(_) | LiveCondition::TimeLimit { .. }
+            )
+        })
     }
 
     /// The addresses that the page of `screen` asked the running server for while it applied an
@@ -706,6 +711,20 @@ mod tests {
         assert_eq!(said.title(), "Over time limit: try again");
         assert_eq!(said.reason()[0], "Not final: a part is missing.");
         assert_eq!(said.short_title(), Some("Not final"));
+        assert!(screens.can_try_again("home"));
+
+        let refused = json!({"condition": "failed", "refused": true, "reason": "/ answered 500"});
+        let refused = LiveCondition::parse(&refused).expect("a condition");
+        hear(&mut screens, refused, false);
+        let reason = vec!["/ answered 500".to_owned()];
+        assert_eq!(screens.notice("home"), Some(LiveNotice::Partial(reason)));
+        assert!(screens.can_try_again("home"));
+        hear(
+            &mut screens,
+            LiveCondition::Failed("a.js".to_owned()),
+            false,
+        );
+        assert!(!screens.can_try_again("home"), "only a save can repair it");
 
         // Nothing else that the server says about the page hides that, on a card of any width.
         let saved = || "a.css was saved".to_owned();
