@@ -491,7 +491,8 @@ struct Page {
 
 impl Page {
     fn open(inner: &Inner, work: ExecutionWork, cancel: &Arc<AtomicBool>) -> Result<Self, Failure> {
-        let (inputs, expand) = expansion_request(&work).map_err(Failure::Refused)?;
+        let (inputs, expand) =
+            expansion_request(&work).map_err(|reason| Failure::Refused(reason.to_owned()))?;
         let screens = &work.model.source().screens;
         let screen = screens
             .iter()
