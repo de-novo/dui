@@ -1,112 +1,47 @@
-# A page that loops in a real "next dev" while other pages are compiled: how often dui opens it in 120 s without a save,
-# before and after the change, and that a repair brings it back. Counts, no times of work.
-export CARGO_TERM_COLOR=never CARGO_INCREMENTAL=0 CARGO_PROFILE_RELEASE_DEBUG=0 NEXT_TELEMETRY_DISABLED=1 BROWSER=none; mkdir -p $OUT
-MAIN=7adbe6b9f28df5c2c0322c5c121a0b5b4401347c; W=$HOME/work; mkdir -p $W; H=$PWD
-cargo build --release --locked -q -p dui && cp target/release/dui $W/dui-head || { echo "BUILD FAILED"; exit 1; }
-git fetch -q --depth 1 origin $MAIN && git worktree add -q --detach $HOME/main $MAIN && { [ ! -d node_modules ] || cp -r node_modules $HOME/main/; }
-(cd $HOME/main && cargo build --release --locked -q -p dui --target-dir $H/target) && cp target/release/dui $W/dui-main || { echo "BUILD FAILED"; exit 1; }
-cmp -s $W/dui-main $W/dui-head && { echo "the two builds are the same"; exit 1; }
-set +e; A=$W/app; mkdir -p $A/app; cd $A
-echo '{"name":"loops","private":true,"scripts":{"dev":"next dev","build":"next build"}}' > package.json
-printf 'node_modules\n.next\nnext-env.d.ts\n.dui\n' > .gitignore
-npm install --no-audit --no-fund next@latest react@latest react-dom@latest typescript@5 @types/react @types/node > $OUT/install.log 2>&1; echo "install $?"; node -p '"next "+require("next/package.json").version'
-echo 'export default function Layout({ children }: { children: React.ReactNode }) { return <html lang="en"><body>{children}</body></html>; }' > app/layout.tsx
-cat > $W/loop.tsx <<'P'
-"use client";
-import { useEffect, useState } from "react";
-export default function Page() {
-  const [words, say] = useState("Starting");
-  useEffect(() => { for (;;); say("Never"); }, []);
-  return <main><h1>Board</h1><p>{words}</p></main>;
-}
-P
-sed 's/for (;;); say("Never")/say("Repaired")/' $W/loop.tsx > $W/good.tsx; cmp -s $W/loop.tsx $W/good.tsx && exit 1
-for p in one two three four; do mkdir -p app/$p; printf '"use client";\nimport { useState } from "react";\nexport default function Page() { const [n, set] = useState(0); return <main><h1>Page %s</h1><button onClick={() => set(n + 1)}>{n}</button></main>; }\n' $p > app/$p/page.tsx; done
-for p in late1 late2 late3; do mkdir -p app/$p; echo "export function GET() { return new Response('$p'); }" > app/$p/route.ts; done
-cp $W/loop.tsx app/page.tsx; git init -q; git add .; git -c user.name=t -c user.email=t@example.com commit -qm app
-cat > $W/count.py <<'P'
-import hashlib,json,os,shutil,signal,socket,subprocess as sp,sys,threading,time,urllib.parse,urllib.request as rq
-D,O,W=sys.argv[1:4]; server=sys.argv[4:]; DEV,PX,VW=5494,5495,5496
-os.makedirs(O+'/web'); os.makedirs(O+'/home'); open(O+'/web/index.html','w').write('v'); open(O+'/web/v.wasm','w').close()
-env=dict(os.environ,DUI_GPUI_WEB_DIR=O+'/web',HOME=O+'/home'); asked=[]; files=set(); changed=[]; T0=time.time()
-def pump(a,b):
-    try:
-        while (d:=a.recv(65536)): b.sendall(d)
-    except OSError: pass
-    for s in(a,b):
-        try: s.shutdown(socket.SHUT_RDWR)
-        except OSError: pass
-def serve(c):
-    h=b''
-    try:
-        while b'\r\n\r\n' not in h:
-            d=c.recv(65536)
-            if not d: return
-            h+=d
-    except OSError: return
-    head,rest=h.split(b'\r\n\r\n',1); low=head.lower(); path=head.split(b' ')[1].decode('latin1')
-    # What dui asks itself is identity and close; everything else is a page.
-    own=b'accept-encoding: identity' in low and b'connection: close' in low
-    asked.append((time.time(),path,own))
-    if path.startswith('/_next/static/'): files.add(path)
-    if b'upgrade: websocket' not in low: head=b'\r\n'.join(x for x in head.split(b'\r\n') if not x.lower().startswith(b'connection:'))+b'\r\nConnection: close'
-    try: u=socket.create_connection(('localhost',DEV)); u.sendall(head+b'\r\n\r\n'+rest)
-    except OSError: c.close(); return
-    threading.Thread(target=pump,args=(c,u),daemon=True).start(); pump(u,c)
-def proxy():
-    s=socket.socket(); s.setsockopt(socket.SOL_SOCKET,socket.SO_REUSEADDR,1); s.bind(('127.0.0.1',PX)); s.listen(256)
-    while True: c,_=s.accept(); threading.Thread(target=serve,args=(c,),daemon=True).start()
-def watch():
-    # Which script or stylesheet has another text now, looked at beside dui.
-    known={}
-    while True:
-        for f in sorted(files):
-            try: h=hashlib.sha256(rq.urlopen(f'http://localhost:{DEV}'+f,timeout=20).read()).hexdigest()[:10]
-            except OSError as e: h=str(e)
-            if known.setdefault(f,h)!=h: changed.append((time.time(),f)); known[f]=h
-        time.sleep(2)
-def up(u,t=90):
-    for _ in range(240):
-        try: return rq.urlopen(u,timeout=t).read()
-        except OSError: time.sleep(.3)
-    raise SystemExit('no answer '+u)
-ps=[]; bad=0
-try:
-    shutil.copy(W+'/loop.tsx','app/page.tsx'); shutil.rmtree('.next',ignore_errors=True)
-    for f in(proxy,watch): threading.Thread(target=f,daemon=True).start()
-    ps.append(sp.Popen(server,env=env,stdout=open(O+'/dev.log','w'),stderr=sp.STDOUT,start_new_session=True)); up(f'http://localhost:{DEV}/')
-    print('changed in git after the start:',sp.run(['git','status','--short'],stdout=sp.PIPE,text=True).stdout.split('\n')[:5])
-    run=json.loads(sp.run([D,'map','.'],env=env,stdout=sp.PIPE,stderr=open(O+'/map.err','w'),check=True).stdout)['output']
-    ps.append(sp.Popen([D,'serve',run,'--port',str(VW),'--server',f'http://localhost:{PX}'],env=env,stdout=open(O+'/serve.log','w'),stderr=sp.STDOUT,start_new_session=True)); b=f'http://127.0.0.1:{VW}'; up(b+'/'); key=json.loads(up(b+'/archive/runs.json'))[0]['key']; t0=time.time(); at=lambda t:round(t-t0,1)
-    cards={}
-    def look():
-        q=dict(run=key,screen='route:/',width=1440,height=920,viewer='m')
-        d=json.loads(rq.urlopen(b+'/api/live?'+urllib.parse.urlencode(q),timeout=90).read())
-        for s in d.get('screens',[]):
-            k=(s['condition'],(s.get('picture') or {}).get('number'),(s.get('reason') or '')[:200])
-            if cards.get(s['screen'])!=k: cards[s['screen']]=k; print(at(time.time()),s['screen'],*k,flush=True)
-        return cards.get('route:/',('',None,''))
-    while look()[0]!='failed' and time.time()-t0<180: time.sleep(.3)
-    if cards['route:/'][0]!='failed': raise SystemExit('the loop never showed')
-    first=time.time(); late=[(40,'late1'),(65,'late2'),(90,'late3')]
-    while time.time()-first<120:
-        look(); time.sleep(.3)
-        if late and time.time()-first>late[0][0]: p=late.pop(0)[1]; print(at(time.time()),'compiles',p,up(f'http://localhost:{DEV}/{p}')[:9])
-    end=time.time(); docs=[at(t) for t,p,own in asked if p=='/' and not own]; again=[d for d in docs if at(first)<d<at(end)]
-    print(f'OPENINGS of the page: all {docs}; in the 120 s after the first end: {len(again)} {again}')
-    print('dui asked for its document in that time',len([1 for t,p,own in asked if p=='/' and own and first<t<end]),'times; for scripts',len([1 for t,p,own in asked if p.startswith('/_next/') and own and first<t<end]))
-    print('files that changed in that time',[(at(t),f[:110]) for t,f in changed if first<t<end][:20])
-    print('changed in git',sp.run(['git','status','--short'],stdout=sp.PIPE,text=True).stdout.split('\n')[:5])
-    shutil.copy(W+'/good.tsx','app/page.tsx'); saved=time.time(); before=len(asked)
-    while (k:=look())[0]!='current' and time.time()-saved<150: time.sleep(.3)
-    ok=k[0]=='current' and b'Repaired' in up(f"{b}/api/live/model?number={k[1]}"); bad=not ok
-    print('REPAIR shows' if ok else 'REPAIR DOES NOT SHOW',k,'openings after it',len([1 for t,p,own in asked[before:] if p=='/' and not own]))
-finally:
-    for p in ps[::-1]:
-        try: os.killpg(p.pid,signal.SIGTERM); p.wait(20)
-        except Exception as e: print(e)
-sys.exit(bad)
-P
-bad=0
-for b in main head; do for k in turbopack webpack; do echo "== $b, next dev --$k"; timeout 700 python3 $W/count.py $W/dui-$b $OUT/$b-$k $W node_modules/.bin/next dev --$k -p 5494 -H localhost < /dev/null; c=$?; echo "exit $c"; [ $b = main ] || [ $c = 0 ] || bad=1; done; done
-rm -rf $OUT/*/home $OUT/*/web; echo "END bad=$bad"; exit $bad
+# Signed-in screens of two public apps with made-up data: the document worker and dui on both documents, and Chrome, at two sizes.
+export CARGO_PROFILE_RELEASE_DEBUG=0 CARGO_TERM_COLOR=never NG_CLI_ANALYTICS=false npm_config_fund=false npm_config_audit=false COREPACK_ENABLE_STRICT=0 DUI_SKIP_CANVAS=1 TZ=UTC
+export R=$PWD W=$HOME/w; mkdir -p $W/run $W/pages $W/dist $W/web $OUT/pics $OUT/logs; echo v > $W/web/index.html; : > $W/web/v.wasm; git rev-parse HEAD; saved=
+sudo apt-get install -y -q --no-install-recommends mesa-vulkan-drivers libegl1 libgl1-mesa-dri fonts-liberation > $OUT/logs/apt.log 2>&1
+echo aW1wb3J0IGpzb24sc3lzCmQsYXBwPXN5cy5hcmd2WzE6XQpQPXsidXNlcm5hbWUiOiJtaW5hIiwiYmlvIjoiV3JpdGVzIGFib3V0IHBsYW50cyIsImltYWdlIjoiIiwiZm9sbG93aW5nIjpGYWxzZX0KQT1sYW1iZGEgaSxzLHQ6eyJzbHVnIjpzLCJ0aXRsZSI6dCwiZGVzY3JpcHRpb24iOiJBIHNob3J0IG5vdGUiLCJib2R5IjoiIyMgIit0KyJcblxuVGV4dCBvZiB0aGUgbm90ZS4iLCJ0YWdMaXN0IjpbInBsYW50cyIsImhvbWUiXSwiY3JlYXRlZEF0IjoiMjAyNC0xMi0zMFQxMDowMDowMC4wMDBaIiwidXBkYXRlZEF0IjoiMjAyNC0xMi0zMFQxMDowMDowMC4wMDBaIiwiZmF2b3JpdGVkIjppPT0wLCJmYXZvcml0ZXNDb3VudCI6MytpLCJhdXRob3IiOlB9Ckw9W0EoMCwiZmlyc3Qtc3RlcHMiLCJGaXJzdCBzdGVwcyBvbiB0aGUgYmFsY29ueSIpLEEoMSwid2F0ZXJpbmciLCJXYXRlcmluZyBpbiB3aW50ZXIiKV0KUj17Ii91c2VyIjp7InVzZXIiOnsiZW1haWwiOiJtaW5hQGV4YW1wbGUudGVzdCIsInRva2VuIjoidCIsInVzZXJuYW1lIjoibWluYSIsImJpbyI6UFsiYmlvIl0sImltYWdlIjoiIn19LCIvdGFncyI6eyJ0YWdzIjpbInBsYW50cyIsImhvbWUiLCJ3aW50ZXIiXX0sIi9hcnRpY2xlcyI6eyJhcnRpY2xlcyI6TCwiYXJ0aWNsZXNDb3VudCI6Mn0sIi9hcnRpY2xlcy9mZWVkIjp7ImFydGljbGVzIjpMLCJhcnRpY2xlc0NvdW50IjoyfSwiL2FydGljbGVzL2ZpcnN0LXN0ZXBzIjp7ImFydGljbGUiOkxbMF19LCIvYXJ0aWNsZXMvZmlyc3Qtc3RlcHMvY29tbWVudHMiOnsiY29tbWVudHMiOlt7ImlkIjoxLCJib2R5IjoiVGhhbmsgeW91IiwiY3JlYXRlZEF0IjoiMjAyNC0xMi0zMFQxMTowMDowMC4wMDBaIiwiYXV0aG9yIjpQfV19LCIvcHJvZmlsZXMvbWluYSI6eyJwcm9maWxlIjpQfX0KaWYgYXBwPT0ncmVhY3QtYWRtaW4tZGVtbyc6IGpzPSdsb2NhbFN0b3JhZ2Uuc2V0SXRlbSgidXNlcm5hbWUiLCJkZW1vIik7bG9jYWxTdG9yYWdlLnNldEl0ZW0oImxvZ2luIiwiZGVtbyIpOycKZWxzZToganM9cicnJ2xvY2FsU3RvcmFnZS5zZXRJdGVtKCJqd3RUb2tlbiIsInQiKTtjb25zdCBSPUBSQDtjb25zdCBvZj11PT57Y29uc3QgcD1uZXcgVVJMKHUsbG9jYXRpb24uaHJlZikucGF0aG5hbWUucmVwbGFjZSgvXlwvYXBpLywiIik7cmV0dXJuIEpTT04uc3RyaW5naWZ5KFJbcF0/P3tlcnJvcnM6e319KX07CndpbmRvdy5mZXRjaD1hc3luYyBpPT5uZXcgUmVzcG9uc2Uob2YoU3RyaW5nKGkmJmkudXJsfHxpKSkse3N0YXR1czoyMDAsaGVhZGVyczp7ImNvbnRlbnQtdHlwZSI6ImFwcGxpY2F0aW9uL2pzb24ifX0pOwp3aW5kb3cuWE1MSHR0cFJlcXVlc3Q9Y2xhc3MgZXh0ZW5kcyBFdmVudFRhcmdldHtvcGVuKG0sdSl7dGhpcy51PXU7dGhpcy5yZWFkeVN0YXRlPTF9c2V0UmVxdWVzdEhlYWRlcigpe31hYm9ydCgpe31nZXRBbGxSZXNwb25zZUhlYWRlcnMoKXtyZXR1cm4gImNvbnRlbnQtdHlwZTogYXBwbGljYXRpb24vanNvblxyXG4ifWdldFJlc3BvbnNlSGVhZGVyKCl7cmV0dXJuICJhcHBsaWNhdGlvbi9qc29uIn1zZW5kKCl7c2V0VGltZW91dCgoKT0+e3RoaXMucmVhZHlTdGF0ZT00O3RoaXMuc3RhdHVzPTIwMDt0aGlzLnN0YXR1c1RleHQ9Ik9LIjt0aGlzLnJlc3BvbnNlVVJMPW5ldyBVUkwodGhpcy51LGxvY2F0aW9uLmhyZWYpLmhyZWY7dGhpcy5yZXNwb25zZT10aGlzLnJlc3BvbnNlVGV4dD1vZih0aGlzLnUpO2NvbnN0IGU9bmV3IEV2ZW50KCJsb2FkIik7dGhpcy5kaXNwYXRjaEV2ZW50KGUpO3RoaXMub25sb2FkJiZ0aGlzLm9ubG9hZChlKTt0aGlzLmRpc3BhdGNoRXZlbnQobmV3IEV2ZW50KCJsb2FkZW5kIikpfSl9fTsnJycucmVwbGFjZSgnQFJAJyxqc29uLmR1bXBzKFIpKQpzPW9wZW4oZCsnL2luZGV4Lmh0bWwnKS5yZWFkKCk7IGk9cy5sb3dlcigpLmluZGV4KCc8aGVhZCcpOyBpPXMuaW5kZXgoJz4nLGkpKzE7IG9wZW4oZCsnL29uLmh0bWwnLCd3Jykud3JpdGUoc1s6aV0rJzxzY3JpcHQ+eycranMrJ308L3NjcmlwdD4nK3NbaTpdKQo= | base64 -d > $W/on.c.py
+echo IyBvbi5weSBESVNUIEFQUDogd3JpdGVzIERJU1Qvb24uaHRtbCAobWFkZS11cCBzZXNzaW9uIGFuZCBhbnN3ZXJzKSBhbmQgRElTVC9sb2cuaHRtbCAodGhlIHNhbWUsIGFuZCBldmVyeSBmb2N1cyBhbmQgYmx1ciBpcyBub3RlZCkuCmltcG9ydCByZSxzeXMKZCxhcHA9c3lzLmFyZ3ZbMTpdOyBvd249b3BlbihzeXMuYXJndlswXS5yZXBsYWNlKCdvbi5weScsJ29uLmMucHknKSkucmVhZCgpCmltcG9ydCBzdWJwcm9jZXNzOyBzdWJwcm9jZXNzLnJ1bihbc3lzLmV4ZWN1dGFibGUsJy1JJyxzeXMuYXJndlswXS5yZXBsYWNlKCdvbi5weScsJ29uLmMucHknKSxkLGFwcF0sY2hlY2s9VHJ1ZSkKIyBUaGUgc2FtZSBudW1iZXJzIG9mIE1hdGgucmFuZG9tIGV2ZXJ5d2hlcmUsIGFuZCBpbiBDaHJvbWUgdGhlIGNsb2NrIG9mIHRoZSB3b3JrZXIsIGJlY2F1c2UgdGhlIGRlbW8gbWFrZXMgaXRzIGRhdGEgZnJvbSBib3RoLgpzYW1lPScnJ2xldCBxPTc7TWF0aC5yYW5kb209KCk9PntxPXErMHg2RDJCNzlGNXwwO2xldCB0PU1hdGguaW11bChxXnE+Pj4xNSwxfHEpO3Q9dCtNYXRoLmltdWwodF50Pj4+Nyw2MXx0KV50O3JldHVybigodF50Pj4+MTQpPj4+MCkvNDI5NDk2NzI5Nn07CmlmKGxvY2F0aW9uLmhvc3RuYW1lPT09IjEyNy4wLjAuMSIpe2NvbnN0IFQ9RGF0ZS5wYXJzZSgiMjAyNS0wMS0wMVQwMDowMDowMFoiKSxEPURhdGUscD1wZXJmb3JtYW5jZSx6PXAubm93KCk7Z2xvYmFsVGhpcy5EYXRlPWNsYXNzIGV4dGVuZHMgRHtjb25zdHJ1Y3RvciguLi5hKXthLmxlbmd0aD9zdXBlciguLi5hKTpzdXBlcihUK01hdGguZmxvb3IocC5ub3coKS16KSl9c3RhdGljIG5vdygpe3JldHVybiBUK01hdGguZmxvb3IocC5ub3coKS16KX19fQpjb25zdCB0bz0iQFRPQCI7aWYodG8paGlzdG9yeS5yZXBsYWNlU3RhdGUobnVsbCwiIix0byk7JycnCmxvZz0nJydjb25zdCBMPVtdO2Zvcihjb25zdCBrIG9mWyJmb2N1cyIsImJsdXIiXSlhZGRFdmVudExpc3RlbmVyKGssZT0+e2NvbnN0IHQ9ZS50YXJnZXQ7aWYoIXR8fCF0LnRhZ05hbWUpcmV0dXJuO2NvbnN0IGg9W107Zm9yKGxldCBuPXQ7biYmbi5zdHlsZTtuPW4ucGFyZW50Tm9kZSlpZihuLnN0eWxlLmRpc3BsYXk9PT0ibm9uZSJ8fG4uc3R5bGUudmlzaWJpbGl0eT09PSJoaWRkZW4iKWgucHVzaChuLnRhZ05hbWUrIi4iK24uY2xhc3NOYW1lKTsKTC5wdXNoKFtrLHQudGFnTmFtZSx0LmlkfHx0Lm5hbWV8fHQuY2xhc3NOYW1lLHQuaXNDb25uZWN0ZWQsaCwobmV3IEVycm9yKCkuc3RhY2t8fCIiKS5zcGxpdCgiXFxuIikuc2xpY2UoMiw5KS5tYXAocz0+cy50cmltKCkucmVwbGFjZSgvaHR0cHM/Oi4uW14vXSovLCIiKSldKTtkb2N1bWVudC5kb2N1bWVudEVsZW1lbnQuc2V0QXR0cmlidXRlKCJkYXRhLWZvY3VzLWxvZyIsSlNPTi5zdHJpbmdpZnkoTCkpfSx0cnVlKTsnJycKcz1vcGVuKGQrJy9vbi5odG1sJykucmVhZCgpOyBzPXMucmVwbGFjZSgnPHNjcmlwdD57JywnPHNjcmlwdD57JytzYW1lLDEpOyBvcGVuKGQrJy9vbi5odG1sJywndycpLndyaXRlKHMpCm9wZW4oZCsnL2xvZy5odG1sJywndycpLndyaXRlKHMucmVwbGFjZShzYW1lLHNhbWUrbG9nLDEpKQo= | base64 -d > $W/on.py
+echo aW1wb3J0IGZzIGZyb20gIm5vZGU6ZnMiOwppbXBvcnQgeyBsYXVuY2hDaHJvbWUgfSBmcm9tICIuL2Nocm9taXVtLm10cyI7CmNvbnN0IFt1cmwsIHNpemUsIG91dF0gPSBwcm9jZXNzLmFyZ3Yuc2xpY2UoMik7CmNvbnN0IFt3LCBoXSA9IHNpemUuc3BsaXQoIngiKS5tYXAoTnVtYmVyKTsKY29uc3QgeyBjaHJvbWUsIGNhbGwgfSA9IGF3YWl0IGxhdW5jaENocm9tZSh3LCBoKTsKYXdhaXQgY2FsbCgiRW11bGF0aW9uLnNldERldmljZU1ldHJpY3NPdmVycmlkZSIsIHsgd2lkdGg6IHcsIGhlaWdodDogaCwgZGV2aWNlU2NhbGVGYWN0b3I6IDEsIG1vYmlsZTogZmFsc2UgfSk7CmF3YWl0IGNhbGwoIlBhZ2UubmF2aWdhdGUiLCB7IHVybCB9KTsKYXdhaXQgbmV3IFByb21pc2UoKGRvbmUpID0+IHNldFRpbWVvdXQoZG9uZSwgOTAwMCkpOwpjb25zdCByZWFkID0gYEpTT04uc3RyaW5naWZ5KHt1cmw6bG9jYXRpb24uaHJlZixhY3RpdmU6ZG9jdW1lbnQuYWN0aXZlRWxlbWVudD8udGFnTmFtZSsiICIrKGRvY3VtZW50LmFjdGl2ZUVsZW1lbnQ/Lm5hbWV8fGRvY3VtZW50LmFjdGl2ZUVsZW1lbnQ/LmNsYXNzTmFtZXx8IiIpLGZvY3VzZWQ6Wy4uLmRvY3VtZW50LnF1ZXJ5U2VsZWN0b3JBbGwoIi5NdWktZm9jdXNlZCIpXS5tYXAoZT0+ZS50YWdOYW1lKyIuIitlLmNsYXNzTmFtZSksc3R5bGVzOlsuLi5uZXcgU2V0KFsuLi5kb2N1bWVudC5xdWVyeVNlbGVjdG9yQWxsKCJbc3R5bGVdIildLm1hcChlPT5lLmdldEF0dHJpYnV0ZSgic3R5bGUiKSkuZmlsdGVyKHM9Pi9mbGV4fGZvbnQvLnRlc3QocykpKV0sbm9zY3JpcHQ6Wy4uLmRvY3VtZW50LnF1ZXJ5U2VsZWN0b3JBbGwoIm5vc2NyaXB0IildLm1hcChlPT5bLi4uZS5jaGlsZE5vZGVzXS5tYXAobj0+bi5ub2RlTmFtZSkpLGxvZzpkb2N1bWVudC5kb2N1bWVudEVsZW1lbnQuZ2V0QXR0cmlidXRlKCJkYXRhLWZvY3VzLWxvZyIpLHRleHQ6ZG9jdW1lbnQuYm9keS5pbm5lclRleHQucmVwbGFjZSgvXFxzKy9nLCIgIil9KWA7CmNvbnN0IGZvdW5kID0gKGF3YWl0IGNhbGwoIlJ1bnRpbWUuZXZhbHVhdGUiLCB7IGV4cHJlc3Npb246IHJlYWQsIHJldHVybkJ5VmFsdWU6IHRydWUgfSkpIGFzIHsgcmVzdWx0OiB7IHZhbHVlOiBzdHJpbmcgfSB9Owpmcy53cml0ZUZpbGVTeW5jKG91dCArICIuanNvbiIsIGZvdW5kLnJlc3VsdC52YWx1ZSk7CmNvbnN0IHNob3QgPSAoYXdhaXQgY2FsbCgiUGFnZS5jYXB0dXJlU2NyZWVuc2hvdCIsIHsgZm9ybWF0OiAicG5nIiB9KSkgYXMgeyBkYXRhOiBzdHJpbmcgfTsKZnMud3JpdGVGaWxlU3luYyhvdXQgKyAiLnBuZyIsIEJ1ZmZlci5mcm9tKHNob3QuZGF0YSwgImJhc2U2NCIpKTsKY2hyb21lLmtpbGwoKTsKcHJvY2Vzcy5leGl0KDApOwo= | base64 -d > $W/chrome.mts
+echo IyBjbXAucHkgVyBPVVQ6IHRoZSB3b3JrZXIgcmVwb3J0cywgdGhlIG1vZGVscyBvZiBkdWkgYW5kIHRoZSBwaWN0dXJlcyBvZiBib3RoIGRvY3VtZW50cywgYW5kIHdoYXQgQ2hyb21lIGhhcy4KaW1wb3J0IGpzb24sb3MscmUsc3lzLGNvbGxlY3Rpb25zLGhhc2hsaWIKVyxPVVQ9c3lzLmFyZ3ZbMTpdOyBpZHM9W2wuc3BsaXQoJ1x0JykgZm9yIGwgaW4gb3BlbihXKycvcm91dGVzLnRzdicpLnJlYWQoKS5zcGxpdGxpbmVzKCldClNLSVA9eydodG1sJywnbWV0cmljcycsJ21lbW9yeScsJ2FydGlmYWN0UmVhZHMnfQpkZWYgc3R5KHYpOiByZXR1cm4ge3ouc3BsaXQoJzonLDEpWzBdLnN0cmlwKCk6ei5zcGxpdCgnOicsMSlbMV0uc3RyaXAoKSBmb3IgeiBpbiBzdHIodikuc3BsaXQoJzsnKSBpZiAnOicgaW4gen0KZGVmIGQocCx4LHksbyk6CiAgICBpZiB4PT15OiByZXR1cm4KICAgIGlmIGlzaW5zdGFuY2UoeCxkaWN0KSBhbmQgaXNpbnN0YW5jZSh5LGRpY3QpOgogICAgICAgIGZvciBrIGluIHNvcnRlZCh7KngsKnl9KToKICAgICAgICAgICAgaWYgcCBvciBrIG5vdCBpbiBTS0lQOiBkKHArJy8nK2sseC5nZXQoaykseS5nZXQoayksbykKICAgIGVsaWYgaXNpbnN0YW5jZSh4LGxpc3QpIGFuZCBpc2luc3RhbmNlKHksbGlzdCkgYW5kIGxlbih4KT09bGVuKHkpOgogICAgICAgIGZvciBpIGluIHJhbmdlKGxlbih4KSk6IGQoZid7cH0ve2l9Jyx4W2ldLHlbaV0sbykKICAgIGVsc2U6IG8uYXBwZW5kKChwLHgseSkpCmRlZiBub3JtKHQpOgogICAgZm9yIGEsYiBpbiAoKHInXC4oanNkb218cnVzdClcYicsJycpLChyJ1xiMDAwXGR7MTN9LVtBLVphLXowLTlfLV17Nn0nLCdSVU4nKSwocicvdG1wL2R1aS1cd3s2fSgvXC50bXBcd3s2fSk/JywnL3RtcC9UJyksKHInLShqc2RvbXxydXN0KS8nLCcvJyksKHInMFwuMFwuMS1kZXZcK1swLTlhLWZdKycsJ0JVSUxEJykpOiB0PXJlLnN1YihhLGIsdCkKICAgIHJldHVybiB0CmRlZiBwbGFpbihtKToKICAgIGlmICdzaGFyZWRTdHlsZXMnIG5vdCBpbiBtOiByZXR1cm4gbQogICAgRCxMPW1bJ3NoYXJlZFN0eWxlcyddWydkZWNsYXJhdGlvbnMnXSxtWydzaGFyZWRTdHlsZXMnXVsnbGlzdHMnXQogICAgZGVmIHdhbGsodik6CiAgICAgICAgaWYgaXNpbnN0YW5jZSh2LGxpc3QpOiByZXR1cm4gW3dhbGsoeCkgZm9yIHggaW4gdl0KICAgICAgICBpZiBub3QgaXNpbnN0YW5jZSh2LGRpY3QpOiByZXR1cm4gdgogICAgICAgIHY9e2s6d2Fsayh4KSBmb3Igayx4IGluIHYuaXRlbXMoKX0KICAgICAgICBpZiAnc3R5bGVMaXN0JyBpbiB2OiB2WydzdHlsZSddPVtEW2ldIGZvciBpIGluIExbdi5wb3AoJ3N0eWxlTGlzdCcpXV0KICAgICAgICByZXR1cm4gdgogICAgcmV0dXJuIHdhbGsobVsnbW9kZWwnXSkKZGVmIHNob3cod2hhdCxhLGIpOgogICAgbz1bXTsgZCgnJyxhLGIsbyk7IEs9Y29sbGVjdGlvbnMuT3JkZXJlZERpY3QoKQogICAgZm9yIHAseCx5IGluIG86CiAgICAgICAgcT1yZS5zdWIocicvXGQrJywnLyMnLHJlLnN1YihyJygvY2hpbGRyZW4vXGQrKSsnLCcvLi4nLHApKQogICAgICAgIGlmIHAuZW5kc3dpdGgoJy9zdHlsZScpIGFuZCBpc2luc3RhbmNlKHgsc3RyKToKICAgICAgICAgICAgQSxaPXN0eSh4KSxzdHkoeSk7IHErPScgJysnICcuam9pbihrIGZvciBrIGluIHsqQSwqWn0gaWYgQS5nZXQoaykhPVouZ2V0KGspKQogICAgICAgIEsuc2V0ZGVmYXVsdChxLFtdKS5hcHBlbmQoKHgseSkpCiAgICBwcmludCh3aGF0LCdFUVVBTCcgaWYgbm90IG8gZWxzZSBmJ3tsZW4obyl9IGRpZmZlcmVuY2VzJykKICAgIGZvciBxLHYgaW4gbGlzdChLLml0ZW1zKCkpWzoyNV06IHByaW50KCcgICAgJyxsZW4odikscSwnfCcsc3RyKHZbMF1bMF0pWzoxNzBdLCd8JyxzdHIodlswXVsxXSlbOjE3MF0pCiAgICB3aXRoIG9wZW4oT1VUKycvZGlmZnMuanNvbmwnLCdhJykgYXMgZjoKICAgICAgICBmb3IgcCx4LHkgaW4gb1s6NDAwXTogZi53cml0ZShqc29uLmR1bXBzKCh3aGF0LHAsc3RyKHgpWzo1MDBdLHN0cih5KVs6NTAwXSkpKydcbicpCmxvYWQ9bGFtYmRhIHAsZj1qc29uLmxvYWRzOmYobm9ybShvcGVuKHApLnJlYWQoKSkpIGlmIG9zLnBhdGguZXhpc3RzKHApIGVsc2UgTm9uZQpmb3IgaSxhcHAsdG8sXyBpbiBpZHM6CiAgICBmb3IgcyBpbiAoJzE0NDB4OTIwJywnMzkweDg0NCcpOgogICAgICAgIHByaW50KGYnPT0ge2l9IHthcHB9IHt0b30ge3N9JykKICAgICAgICBSPVtsb2FkKGYne1d9L3J1bi97aX0ue3N9Lnt2fS5vbi5qc29uJykgZm9yIHYgaW4gKCdqc2RvbScsJ3J1c3QnKV0KICAgICAgICBpZiBOb25lIGluIFI6IHByaW50KCcgIE5PIFJFUE9SVCBvZicsW3YgZm9yIHYsciBpbiB6aXAoKCdqc2RvbScsJ3J1c3QnKSxSKSBpZiByIGlzIE5vbmVdLG9wZW4oZid7V30vcnVuL3tpfS57c30ucnVzdC5vbi5sb2cnKS5yZWFkKClbLTMwMDpdKQogICAgICAgIGVsc2U6CiAgICAgICAgICAgIGZvciB2LHIgaW4gemlwKCgnanNkb20nLCdydXN0JyksUik6CiAgICAgICAgICAgICAgICBmb3IgayBpbiAoJ2ZhaWx1cmUnLCdtb2R1bGVFcnJvcicsJ3VuY2F1Z2h0RXJyb3JzJywnbWlzc2luZ0Jyb3dzZXJBcGlzJywnbG9nZ2VkRXJyb3JzJyk6CiAgICAgICAgICAgICAgICAgICAgaWYgci5nZXQoayk6IHByaW50KCcgICcsdixrLHN0cihyW2tdKVs6MjUwXSkKICAgICAgICAgICAgc2hvdygnICByZXBvcnQnLCpSKQogICAgICAgIE09W2xvYWQoZid7V30vcGFnZXMve2l9L291dC17dn0ve3N9L21vZGVsLmpzb24nKSBmb3IgdiBpbiAoJ2pzZG9tJywncnVzdCcpXQogICAgICAgIGlmIE5vbmUgaW4gTTogcHJpbnQoJyAgTk8gTU9ERUwgb2YnLFt2IGZvciB2LG0gaW4gemlwKCgnanNkb20nLCdydXN0JyksTSkgaWYgbSBpcyBOb25lXSkKICAgICAgICBlbHNlOiBzaG93KCcgIG1vZGVsJywqbWFwKHBsYWluLE0pKQogICAgICAgIFA9W2Yne09VVH0vcGljcy97aX0te3N9LXt2fS5wbmcnIGZvciB2IGluICgnanNkb20nLCdydXN0JyldCiAgICAgICAgaWYgYWxsKG1hcChvcy5wYXRoLmV4aXN0cyxQKSk6IHByaW50KCcgIHBpY3R1cmVzJywnRVFVQUwnIGlmIGxlbih7aGFzaGxpYi5zaGEyNTYob3BlbihwLCdyYicpLnJlYWQoKSkuaGV4ZGlnZXN0KCkgZm9yIHAgaW4gUH0pPT0xIGVsc2UgJ0RJRkZFUkVOVCcpCiAgICAgICAgZWxzZTogcHJpbnQoJyAgTk8gUElDVFVSRScsW3AucnNwbGl0KCcvJywxKVsxXSBmb3IgcCBpbiBQIGlmIG5vdCBvcy5wYXRoLmV4aXN0cyhwKV0pCiAgICAgICAgQz1sb2FkKGYne09VVH0vcGljcy97aX0te3N9LWNocm9tZS5qc29uJykKICAgICAgICBpZiBDOgogICAgICAgICAgICBwcmludCgnICAgY2hyb21lJyxDWyd1cmwnXSwnfCBhY3RpdmUnLENbJ2FjdGl2ZSddLCd8IGZvY3VzZWQnLENbJ2ZvY3VzZWQnXSwnfCBub3NjcmlwdCcsQ1snbm9zY3JpcHQnXSk7IHByaW50KCcgICBjaHJvbWUgc3R5bGVzJyxDWydzdHlsZXMnXVs6MTJdKTsgcHJpbnQoJyAgIGNocm9tZSB0ZXh0JyxDWyd0ZXh0J11bOjI2MF0pCiAgICAgICAgZm9yIHYgaW4gKCdqc2RvbScsJ3J1c3QnKToKICAgICAgICAgICAgTD1sb2FkKGYne1d9L3J1bi97aX0ue3N9Lnt2fS5sb2cuanNvbicpCiAgICAgICAgICAgIGlmIEw6CiAgICAgICAgICAgICAgICBtPXJlLnNlYXJjaChyJ2RhdGEtZm9jdXMtbG9nPSIoW14iXSopIicsTC5nZXQoJ2h0bWwnKSBvciAnJyk7IHByaW50KCcgICcsdiwnZm9jdXMgbG9nJywobVsxXS5yZXBsYWNlKCcmcXVvdDsnLCciJykucmVwbGFjZSgnJmd0OycsJz4nKS5yZXBsYWNlKCcmYW1wOycsJyYnKSBpZiBtIGVsc2UgJ25vbmUnKVs6MjUwMF0pCiAgICAgICAgQz1sb2FkKGYne09VVH0vcGljcy97aX0te3N9LWNocm9tZS1sb2cuanNvbicpCiAgICAgICAgaWYgQzogcHJpbnQoJyAgIGNocm9tZSBmb2N1cyBsb2cnLHN0cihDWydsb2cnXSlbOjI1MDBdKQo= | base64 -d > $W/cmp.py
+echo Y29uc3QgW3BvcnQsdyxoLG91dCwuLi5vbmx5XT1wcm9jZXNzLmFyZ3Yuc2xpY2UoMiksZnM9cmVxdWlyZSgnZnMnKTtjb25zdCBiPSdodHRwOi8vMTI3LjAuMC4xOicrcG9ydCx0MD1EYXRlLm5vdygpOwpjb25zdCBqcz1hc3luYyh1LG1zPTQ1MDAwKT0+KGF3YWl0IGZldGNoKHUse3NpZ25hbDpBYm9ydFNpZ25hbC50aW1lb3V0KG1zKX0pKS5qc29uKCk7CmNvbnN0IHVybD0oa2V5LHNjcmVlbixzaW5jZSk9Pntjb25zdCB1PW5ldyBVUkwoYisnL2FwaS9saXZlJyk7Zm9yKGNvbnN0IFtrLHZdIG9mIE9iamVjdC5lbnRyaWVzKHtydW46a2V5LHNjcmVlbix3aWR0aDp3LGhlaWdodDpoLHZpZXdlcjonbScsLi4uKHNpbmNlIT09dW5kZWZpbmVkJiZ7c2luY2V9KX0pKXUuc2VhcmNoUGFyYW1zLnNldChrLHYpO3JldHVybiB1fTsKKGFzeW5jKCk9Pntjb25zdCBrZXk9KGF3YWl0IGpzKGIrJy9hcmNoaXZlL3J1bnMuanNvbicpKVswXS5rZXk7bGV0IGxpc3Q9b25seTsKaWYoIWxpc3QubGVuZ3RoKXtjb25zdCBkPWF3YWl0IGpzKHVybChrZXksJ3JvdXRlOi8nKSk7bGlzdD0oZC5zY3JlZW5zfHxbXSkubWFwKHM9PnMuc2NyZWVuKX0KY29uc29sZS5sb2coJ3NjcmVlbnMnLGxpc3QubGVuZ3RoKTtjb25zdCBkb25lPXt9Owpmb3IoY29uc3Qgc2NyZWVuIG9mIGxpc3Qpe2xldCBzaW5jZSxsYXN0LHQ9RGF0ZS5ub3coKTt3aGlsZShEYXRlLm5vdygpLXQ8KCtwcm9jZXNzLmVudi5FQUNIfHw2MDAwMCkpe2xldCBkO3RyeXtkPWF3YWl0IGpzKHVybChrZXksc2NyZWVuLHNpbmNlKSl9Y2F0Y2goZSl7bGFzdD17Y29uZGl0aW9uOidubyBhbnN3ZXIgJytlfTtjb250aW51ZX0KIHNpbmNlPWQucmV2aXNpb247bGFzdD0oZC5zY3JlZW5zfHxbXSkuZmluZChzPT5zLnNjcmVlbj09PXNjcmVlbil8fGxhc3Q7aWYobGFzdCYmWydjdXJyZW50JywnaW5jb21wbGV0ZScsJ2ZhaWxlZCcsJ3VuYnVpbHQnLCdzaWxlbnQnXS5pbmNsdWRlcyhsYXN0LmNvbmRpdGlvbikpYnJlYWt9CiBjb25zdCBmPXNjcmVlbi5yZXBsYWNlKC9bXlx3LV0rL2csJ18nKTtpZihsYXN0Py5waWN0dXJlKWZzLndyaXRlRmlsZVN5bmMoYCR7b3V0fS8ke2Z9Lm1vZGVsLmpzb25gLEJ1ZmZlci5mcm9tKGF3YWl0IChhd2FpdCBmZXRjaChiKycvYXBpL2xpdmUvbW9kZWw/bnVtYmVyPScrbGFzdC5waWN0dXJlLm51bWJlcikpLmFycmF5QnVmZmVyKCkpKTsKIGlmKGxhc3Q/LnBpY3R1cmUpe2NvbnN0IHRleHQ9ZnMucmVhZEZpbGVTeW5jKGAke291dH0vJHtmfS5tb2RlbC5qc29uYCwndXRmOCcpO2Zvcihjb25zdCBuYW1lIG9mIG5ldyBTZXQodGV4dC5tYXRjaCgvYXNzZXQtWzAtOWEtZl17NjR9XC5cdysvZyl8fFtdKSl7aWYoZnMuZXhpc3RzU3luYyhvdXQrJy8nK25hbWUpKWNvbnRpbnVlOwogIGZvcihsZXQgbj0wO248MztuKyspe3RyeXtjb25zdCBhPWF3YWl0IGZldGNoKGIrJy9hcmNoaXZlLycrbmFtZSx7c2lnbmFsOkFib3J0U2lnbmFsLnRpbWVvdXQoMzAwMDApfSk7aWYoYS5vayl7ZnMud3JpdGVGaWxlU3luYyhvdXQrJy8nK25hbWUsQnVmZmVyLmZyb20oYXdhaXQgYS5hcnJheUJ1ZmZlcigpKSk7YnJlYWt9fWNhdGNoe319fX0KIGRvbmVbc2NyZWVuXT17ZmlsZTpmLC4uLmxhc3R9O2NvbnNvbGUubG9nKCgoRGF0ZS5ub3coKS10MCkvMTAwMCkudG9GaXhlZCgwKSxzY3JlZW4sbGFzdD8uY29uZGl0aW9uLChsYXN0Py5yZWFzb258fCcnKS5zbGljZSgwLDE2MCkpO2ZzLndyaXRlRmlsZVN5bmMob3V0Kycvc2NyZWVucy5qc29uJyxKU09OLnN0cmluZ2lmeShkb25lLG51bGwsMSkpfQpwcm9jZXNzLmV4aXQoKX0pKCkuY2F0Y2goZT0+e2NvbnNvbGUubG9nKFN0cmluZyhlKSk7cHJvY2Vzcy5leGl0KDEpfSk7Cg== | base64 -d > $W/ask.cjs
+cp $R/adapters/render-gpui/scripts/chromium.mts $W/
+printf '%s\n' 'n0	react-admin-demo	/#/	x' 'n1	react-admin-demo	/#/orders	x' 'n2	react-admin-demo	/#/products	x' 'n3	react-admin-demo	/#/customers	x' 'n4	angular-realworld	/	x' 'n5	angular-realworld	/settings	x' 'n6	angular-realworld	/editor	x' 'n7	angular-realworld	/article/first-steps	x' 'n8	angular-realworld	/profile/mina	x' > $W/routes.tsv
+# The apps.
+( cd $R; cargo build --release --locked -p dui-check --example showcase && npm install --prefix $W/tools pnpm@10.33.2 && PATH=$W/tools/node_modules/.bin:$PATH timeout 1500 target/release/examples/showcase prepare --root $W --build react-admin-demo ) > $OUT/logs/ra.log 2>&1 || tail -n 20 $OUT/logs/ra.log
+git -C $W/react-admin-demo rev-parse HEAD; cp -a $W/react-admin-demo/examples/demo/dist $W/dist/react-admin-demo || exit 1
+( git init -q $W/ar && cd $W/ar && git fetch -q --depth=1 https://github.com/realworld-apps/angular-realworld-example-app.git a7a19c511b0b25aab1d929a4c0fe6ba55aaeff5c && git checkout -q -f FETCH_HEAD && git submodule update --init --depth 1 && npx -y bun@1.3.5 install --frozen-lockfile --ignore-scripts && node_modules/.bin/ng build ) > $OUT/logs/ar.log 2>&1 || tail -n 20 $OUT/logs/ar.log
+cp -a $W/ar/dist/angular-conduit/browser $W/dist/angular-realworld || exit 1
+for a in react-admin-demo angular-realworld; do python3 $W/on.py $W/dist/$a $a || exit 1; done; echo "apps built $(date +%T)"
+# The programs.
+for v in jsdom rust; do ( cd $R; DUI_RUST_DOM=$([ $v = rust ] && echo 1 || echo 0) cargo build --release --locked -p dui --bin dui ) > $OUT/logs/dui-$v.log 2>&1 || { tail -n 30 $OUT/logs/dui-$v.log; exit 1; }
+ cp $R/target/release/dui $W/dui-$v; cp "$(find $R/target/release/build -name browserless-worker.js -printf '%T@ %p\n' | sort -n | tail -n 1 | cut -d' ' -f2-)" $W/run/$v.mjs; sleep 1; done
+cmp -s $W/run/jsdom.mjs $W/run/rust.mjs && { echo "both workers are the same"; exit 1; }
+( cd $R; cargo build --release --locked --manifest-path adapters/render-gpui/tools/draw-models/Cargo.toml --target-dir adapters/render-gpui/target --bin draw-models ) > $OUT/logs/draw.log 2>&1 || { tail -n 30 $OUT/logs/draw.log; exit 1; }
+cp $R/adapters/render-gpui/target/release/draw-models $W/; echo "programs built $(date +%T)"; echo > $W/run/xhr-sync-worker.js; echo '{"environment":{}}' > $W/run/s.json
+# 1. The worker alone, with and without the notes about the focus.
+for a in react-admin-demo angular-realworld; do for f in on log; do sed 's/const to="@TO@"/const to=""/' $W/dist/$a/$f.html > $W/dist/$a/$f-w.html; done; done
+one(){ IFS='|' read -r i a to s v f <<< "$1"; o=$W/run/$i.$s.$v.$f
+ timeout 240 node --experimental-vm-modules --disable-warning=ExperimentalWarning $W/run/$v.mjs --html $W/dist/$a/$f-w.html --root $W/dist/$a --out $o.json --base-url "https://app.test$to" --width ${s%x*} --height ${s#*x} --state-json $W/run/s.json --document-scripts --heap-cap-bytes 1000000000 > $o.log 2>&1; echo "exit $?" >> $o.log; }
+export -f one
+while IFS=$'\t' read -r i a to _; do for s in 1440x920 390x844; do for v in jsdom rust; do for f in on log; do printf '%s\0' "$i|$a|$to|$s|$v|$f"; done; done; done; done < $W/routes.tsv | xargs -0 -P 3 -I{} bash -c 'one "$1"' _ {}
+echo "workers done $(date +%T)"
+# 2. dui itself on both documents, and Chrome. Each program is stopped by its saved number.
+port=7100
+while IFS=$'\t' read -r i a to _; do T=$W/pages/$i; mkdir -p $T; for f in on log; do mkdir -p $T/$f; cp -a $W/dist/$a/. $T/$f/; sed "s|@TO@|$to|" $W/dist/$a/$f.html > $T/$f/index.html; rm -f $T/$f/on*.html $T/$f/log*.html; done
+ for v in jsdom rust; do H=$T/home-$v; mkdir -p $H; ( cd $T/on; HOME=$H timeout 300 $W/dui-$v map . --html-dir . --direct-only ) > $OUT/logs/$i-map-$v.txt 2>&1 < /dev/null
+  src=$(find $H -name source-model.json | head -n 1); [ -n "$src" ] || { echo "$i $v no map"; continue; }
+  screen=$(python3 -c 'import json,sys;print(json.load(open(sys.argv[1]))["screens"][0]["id"])' $src); port=$((port+1))
+  HOME=$H DUI_GPUI_WEB_DIR=$W/web $W/dui-$v serve "$(dirname $src)" --port $port > $OUT/logs/$i-serve-$v.txt 2>&1 < /dev/null & S=$!
+  curl -s -o /dev/null --retry 60 --retry-connrefused --retry-delay 1 http://127.0.0.1:$port/
+  for s in 1440x920 390x844; do O=$T/out-$v/$s; mkdir -p $O; EACH=90000 timeout 200 node $W/ask.cjs $port ${s%x*} ${s#*x} $O "$screen" > $O.log 2>&1 < /dev/null; echo "$i $v $s $(tail -n 1 $O.log)"; m=$(ls $O/*.model.json 2>/dev/null | head -n 1); [ -n "$m" ] || continue
+   cp $m $O/model.json; printf "$m\t$OUT/pics/$i-$s-$v.png\t${s%x*}\t${s#*x}\n" > $O/draw.txt; timeout 200 $W/draw-models $O/draw.txt >> $O.log 2>&1 || echo "$i $v $s not drawn"; done
+  kill $S; wait $S 2>/dev/null; done
+ for f in on log; do port=$((port+1)); python3 -m http.server $port --bind 127.0.0.1 -d $T/$f > /dev/null 2>&1 < /dev/null & S=$!; sleep 1
+  for s in 1440x920 390x844; do DUI_CHROMIUM=$(command -v google-chrome) timeout 90 node $W/chrome.mts http://127.0.0.1:$port/ $s $OUT/pics/$i-$s-chrome$([ $f = log ] && echo -log) < /dev/null > $OUT/logs/$i-$s-chrome.txt 2>&1 || tail -n 3 $OUT/logs/$i-$s-chrome.txt; done
+  kill $S; wait $S 2>/dev/null; done
+done < $W/routes.tsv
+echo "dui and Chrome done $(date +%T)"
+rm -f $OUT/pics/*-chrome-log.png; python3 $W/cmp.py $W $OUT; code=$?; google-chrome --version; exit $code
