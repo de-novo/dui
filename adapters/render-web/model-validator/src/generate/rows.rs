@@ -505,6 +505,11 @@ fn edges_cells_match_saved_models_and_specs() -> Result<()> {
 }
 
 #[test]
+fn motion_cells_match_saved_models_and_specs() -> Result<()> {
+    check_table(|p| MOTION["rows"].get(p).is_some(), draw)
+}
+
+#[test]
 fn box_cells_match_saved_models_and_specs() -> Result<()> {
     check_table(|p| BOXES["rows"].get(p).is_some(), draw)
 }
