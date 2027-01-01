@@ -2,7 +2,7 @@
 //! pages show comes later: from the running server, or from a build.
 
 use super::{
-    pages::{PAGE_EXTENSIONS, has_extension, pattern},
+    pages::{PAGE_EXTENSIONS, pattern_from_stem, without_extension},
     settings,
     static_build::{digest, empty_model, files_below, read, source_file},
 };
@@ -30,11 +30,14 @@ pub(super) fn is_state(state: &Value) -> bool {
     state["from"] == "pages"
 }
 
+fn page_stem(file: &str) -> Option<&str> {
+    without_extension(file, &PAGE_EXTENSIONS).or_else(|| without_extension(file, &["html"]))
+}
+
 /// Whether the file is a page. Names that begin with an underscore are none, nor are endpoints.
 fn is_page(file: &str) -> bool {
     let below = file.strip_prefix("src/pages/").unwrap_or(file);
-    !below.split('/').any(|part| part.starts_with('_'))
-        && (has_extension(file, &PAGE_EXTENSIONS) || has_extension(file, &["html"]))
+    !below.split('/').any(|part| part.starts_with('_')) && page_stem(file).is_some()
 }
 
 fn page_files(root: &Path) -> Result<Vec<String>, String> {
@@ -45,7 +48,7 @@ fn page_files(root: &Path) -> Result<Vec<String>, String> {
 
 /// The route of a page file, and whether it has a parameter.
 fn route(file: &str) -> (String, bool) {
-    let pattern = pattern(file.strip_suffix(".html").unwrap_or(file));
+    let pattern = pattern_from_stem(page_stem(file).unwrap_or(file));
     let mut has_parameter = false;
     let parts = pattern.split('/').map(|part| {
         has_parameter |= part.contains('[');

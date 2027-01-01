@@ -552,11 +552,7 @@ fn manifest(extraction: &AstroExtraction, capture: bool) -> Value {
         "screenDiscovery": {
             "mode": "astro-static",
             "sources": sources,
-            "limitations": [
-                "Astro route content is materialized from the static build output; client-only behavior is not executed.",
-                "Utility-class styles, framework components with no HTML representation, images and vector artwork remain placeholders or unresolved in the approximate model.",
-                "Dynamic routes are correlated with file-based Astro page sources by pattern score; generated content remains evidenced by the static HTML file."
-            ]
+            "limitations": BUILD_LIMITATIONS
         }
     });
     if let Some(fields) = spec.as_object_mut()
@@ -664,11 +660,7 @@ fn attach_model(
     graph["sourceModel"] = json!("source-model.json");
     graph["sourceEntry"] = json!("dist/index.html");
     graph["screenDiscovery"]["kind"] = json!("astro-static");
-    graph["screenDiscovery"]["limitations"] = json!([
-        "Astro route content is materialized from the static build output; client-only behavior is not executed.",
-        "Utility-class styles, framework components with no HTML representation, images and vector artwork remain placeholders or unresolved in the approximate model.",
-        "Dynamic routes are correlated with file-based Astro page sources by pattern score; generated content remains evidenced by the static HTML file."
-    ]);
+    graph["screenDiscovery"]["limitations"] = json!(BUILD_LIMITATIONS);
     link_routes(&mut graph, &extraction.routes);
     report["sourceModel"] = json!("source-model.json");
     report["sourceEntry"] = json!("dist/index.html");
@@ -692,15 +684,19 @@ fn attach_model(
     Ok(())
 }
 
-/// Publishes the map of a project without a build. Its cards wait for one, or for the server.
-fn publish_pages(project: &Path) -> Reply {
-    let model = source_pages::extract(project).map_err(|error| failure(3, &error))?;
-    validate(&model).map_err(|errors| failure(3, &invalid_model_message(&errors)))?;
-    let crate::tsx_map::SourceProjection {
-        nodes,
-        edges,
-        mut discovery,
-    } = crate::tsx_map::project_model(&model);
+const BUILD_LIMITATIONS: [&str; 3] = [
+    "Astro route content is materialized from the static build output; client-only behavior is not executed.",
+    "Utility-class styles, framework components with no HTML representation, images and vector artwork remain placeholders or unresolved in the approximate model.",
+    "Dynamic routes are correlated with file-based Astro page sources by pattern score; generated content remains evidenced by the static HTML file.",
+];
+
+/// Describe the pages of the current projection, including the first complete build.
+pub(crate) fn describe_pages(model: &SourceModel, discovery: &mut Value) {
+    if model.extractor.name == "dui-astro-static" {
+        discovery["kind"] = json!("astro-static");
+        discovery["limitations"] = json!(BUILD_LIMITATIONS);
+        return;
+    }
     discovery["kind"] = json!("astro-source");
     discovery["limitations"] = json!([
         "The pages come from the files in src/pages. Their content comes from the running server or from a build.",
@@ -710,6 +706,18 @@ fn publish_pages(project: &Path) -> Reply {
     if let Some(note) = settings::note(&model.diagnostics) {
         discovery["settingsUnread"] = note["reason"].clone();
     }
+}
+
+/// Publishes the map of a project without a build. Its cards wait for one, or for the server.
+fn publish_pages(project: &Path) -> Reply {
+    let model = source_pages::extract(project).map_err(|error| failure(3, &error))?;
+    validate(&model).map_err(|errors| failure(3, &invalid_model_message(&errors)))?;
+    let crate::tsx_map::SourceProjection {
+        nodes,
+        edges,
+        mut discovery,
+    } = crate::tsx_map::project_model(&model);
+    describe_pages(&model, &mut discovery);
     let files: Vec<_> = model.files.iter().map(|file| &file.path).collect();
     let mut graph = json!({
         "nodes": nodes,

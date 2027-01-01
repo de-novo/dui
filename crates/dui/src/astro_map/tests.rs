@@ -756,6 +756,35 @@ fn a_project_without_a_build_and_without_pages_says_what_is_missing() {
 }
 
 #[test]
+fn an_html_page_with_a_dotted_name_needs_its_own_build_output() {
+    let project = tempfile::tempdir().expect("project");
+    let root = project.path();
+    write(&root.join("src/pages/about.astro"), "<h1>About</h1>");
+    write(&root.join("src/pages/about.md.html"), "<h1>Markdown</h1>");
+    let first = source_pages::extract(root).expect("pages");
+    let check_routes = |model: &SourceModel| {
+        let routes: Vec<_> = model
+            .screens
+            .iter()
+            .map(|screen| screen.route.as_deref())
+            .collect();
+        assert_eq!(routes, [Some("/about"), Some("/about.md")]);
+    };
+    check_routes(&first);
+
+    build(root, &["about/index.html"]);
+    assert!(!source_pages::is_build_complete(root));
+    let state = source_pages::state();
+    let halfway = extract_hot(root, &state, &first, None).expect("partial build");
+    assert_eq!(halfway.model, first);
+
+    build(root, &["about.md.html"]);
+    let built = extract_hot(root, &halfway.source_state, &halfway.model, None).expect("build");
+    assert_eq!(built.model.extractor.name, "dui-astro-static");
+    check_routes(&built.model);
+}
+
+#[test]
 fn a_build_that_comes_later_brings_all_its_pages() {
     let project = installed();
     let root = project.path();

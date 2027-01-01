@@ -450,7 +450,7 @@ impl Watcher {
         let SourceExtractor {
             entries, discovery, ..
         } = &self.extractor;
-        let projection = projected_state(inner, model, entries, discovery);
+        let projection = projected_state(inner, &self.previous, model, entries, discovery);
         let graph_patch = diff_graph(
             &state_nodes(inner),
             &state_edges(inner),
@@ -477,10 +477,23 @@ impl Watcher {
             state.nodes = projection.nodes;
             state.edges = projection.edges;
             state.discovery = projection.discovery;
-            state.patch = patch.map(|mut patch| {
-                patch["baseRevision"] = json!(state.revision - 1);
-                patch
-            });
+            // Publish a change to the source settings with the map that explains it.
+            // A router that ran owns its own note.
+            if self.routes.is_none() && self.extractor.astro_state.is_some() {
+                let note = routes_note(None, &model);
+                if state.routes != note {
+                    state.routes = note;
+                    state.status_revision += 1;
+                }
+            }
+            // Entity patches cannot replace extractor metadata when a source-only
+            // map becomes a built model. Send a snapshot for that transition.
+            state.patch = patch
+                .filter(|_| self.previous.extractor == model.extractor)
+                .map(|mut patch| {
+                    patch["baseRevision"] = json!(state.revision - 1);
+                    patch
+                });
             state.graph_patch = patch_has_changes(&graph_patch).then_some(graph_patch);
         });
         self.previous = model;
