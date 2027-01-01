@@ -140,6 +140,11 @@ impl DuiDesktopView {
         Some((live, name))
     }
 
+    /// Whether the saved cards wait, so that the picture of a save is there sooner.
+    pub(super) fn awaits_live(&self) -> bool {
+        self.live.as_ref().is_some_and(|live| live.awaited)
+    }
+
     /// The server's card for a screen at a viewport, if it has shown the screen.
     pub(super) fn live_card(
         &mut self,
@@ -270,9 +275,9 @@ impl DuiDesktopView {
         live.screens.notice(&name)
     }
 
-    /// Whether the saved cards wait, so that the picture of a save is there sooner.
-    pub(super) fn awaits_live(&self) -> bool {
-        self.live.as_ref().is_some_and(|live| live.awaited)
+    pub(super) fn can_try_again(&self, run: &RunItem, screen: &ScreenItem, width: u32) -> bool {
+        let live = self.live_screen(run, screen, width);
+        live.is_some_and(|(live, name)| live.screens.can_try_again(&name))
     }
 
     pub(super) fn try_again(&mut self) {
