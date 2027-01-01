@@ -187,3 +187,82 @@ fn a_shadow_tree_that_is_not_drawn_is_named_once_for_each_kind_of_element() {
     tree.style_sheets = Some(Vec::new());
     assert!(model.undrawn_content().is_empty());
 }
+
+/// The reference with `children` as the shadow tree of its root.
+fn sheetless(children: Value) -> SourceModel {
+    let mut document = shadow_representation_document();
+    let root = &mut document["components"][0]["root"];
+    root["tag"] = json!("x-time");
+    root["shadowRoot"]["children"] = children;
+    root["shadowRoot"]["slots"] = json!([]);
+    root["shadowRoot"]["styleSheets"] = json!([]);
+    SourceModel::from_json(&document.to_string()).expect("model")
+}
+
+fn shadow_node(tag: &str, props: Value) -> Value {
+    let location = reference()["components"][0]["root"]["location"].clone();
+    let text = json!({"kind": "text", "id": "shadow/text", "location": location,
+        "parts": [{"kind": "literal", "value": "2 hours ago"}]});
+    json!({"kind": "element", "id": "shadow/span", "tag": tag, "props": props,
+        "children": [text], "location": location})
+}
+
+#[test]
+fn a_tree_of_text_and_plain_spans_takes_the_place_of_the_light_children() {
+    let literal = |value: &str| json!({"kind": "literal", "value": value});
+    let span = |props: Value| shadow_node("span", props);
+    let mut model = sheetless(json!([span(
+        json!({"part": literal("root"), "class": literal("time"), "className": literal("time")})
+    )]));
+    assert!(model.undrawn_content().is_empty());
+    let root = &mut model.components[0].root;
+    assert!(root.has_generated_boxes());
+    root.attach_generated_boxes();
+    assert!(!root.has_generated_boxes());
+    let ids: Vec<_> = root.children().iter().map(|child| child.id()).collect();
+    assert_eq!(ids, ["shadow/span"]);
+
+    // Anything that has a look which nobody computes in the tree keeps it from being drawn.
+    let unread = json!([{"syntax": "stylesheet", "text": "::part()", "reason": "not applied",
+        "location": reference()["components"][0]["root"]["location"]}]);
+    let mut part = span(json!({"part": literal("root")}));
+    part["unresolvedStyle"] = unread;
+    let nested = {
+        let mut outer = span(json!({}));
+        outer["id"] = json!("shadow/outer");
+        outer["children"] = json!([shadow_node("b", json!({}))]);
+        outer
+    };
+    for undrawn in [
+        shadow_node("b", json!({})),
+        span(json!({"hidden": literal("")})),
+        span(json!({"data-dui-execution-inline-style": literal("color: red")})),
+        part,
+        nested,
+    ] {
+        let mut model = sheetless(json!([undrawn.clone()]));
+        assert_eq!(
+            model.undrawn_content(),
+            ["<x-time>: its content is missing"],
+            "{undrawn}"
+        );
+        let before = model.clone();
+        model.components[0].root.attach_generated_boxes();
+        assert_eq!(model, before, "{undrawn}");
+    }
+}
+
+#[test]
+fn a_page_with_one_drawn_and_one_undrawn_tree_names_the_undrawn_one() {
+    let mut model = sheetless(json!([shadow_node("span", json!({}))]));
+    let card = SourceModel::from_json(&shadow_representation_document().to_string());
+    let mut card = card.expect("model").components.remove(0);
+    if let Node::Element(element) = &mut card.root {
+        element.tag = "x-card".to_owned();
+    }
+    model.components.push(card);
+    assert_eq!(
+        model.undrawn_content(),
+        ["<x-card>: its content is missing"]
+    );
+}

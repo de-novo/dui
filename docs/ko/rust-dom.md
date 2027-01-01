@@ -25,7 +25,7 @@
 - **레이아웃 응답.** 위치와 크기는 워커 밖의 `dui-layout`이 계산한다. 문서는 노드 번호로 값을 묻고 읽었다는 사실을 보관한다. 크기를 직접 계산하지 않는다.
 - **리소스.** 어떤 바이트가 주소에 응답하는지와 그 근거는 [#2930](https://github.com/de-novo/dui/issues/2930)의 규칙이다. 문서는 결과만 받는다. 텍스트가 있는 시트, 크기가 있는 이미지, 또는 오류다.
 
-**Node로 넘어가는 것.** 숫자, UTF-16 텍스트, 문서 객체의 번호, 호스트가 보관하는 페이지 값의 위치, 텍스트나 객체의 목록뿐이다. JSON도 트리 사본도 없다. `wasm.rs`와 `objects.mts`가 양쪽을 맡는다. 만들지 않은 멤버를 쓰면 그 이름을 밝히고 실행이 끝난다. 6절에서 빼기로 결정한 멤버는 예외다.
+**Node로 넘어가는 것.** 숫자, UTF-16 텍스트, 문서 객체의 번호, 호스트가 보관하는 페이지 값의 위치, 텍스트나 객체의 목록뿐이다. JSON도 트리 사본도 없다. `wasm.rs`와 `objects.mts`가 양쪽을 맡는다. 만들지 않은 멤버를 쓰면 그 이름을 밝히고 실행이 끝난다.
 
 ## 2. 교체와 삭제
 
@@ -94,17 +94,16 @@
 | 멈춤 | 0 |
 | 두 문서 모두 자체 내용이 없음: 서버가 없는 memos | 4 |
 | 양쪽에서 스크립트가 실행되고 페이지가 자체 내용을 보임 | 85 |
-| 그중 같음 | 51 |
-| 그중 다름, 아래에 모두 나열 | 34 |
+| 그중 같음 | 52 |
+| 그중 다름, 아래에 모두 나열 | 33 |
 
-**34개의 차이는 무엇인가.** 하나를 빼면 모두 텍스트나 `<noscript>`의 내용에 있고, 하나는 타이머 수다. 빠진 요소는 없다. 이 화면 중 31개는 Rust 문서가 맞고 3개는 틀렸다.
+**33개의 차이는 무엇인가.** 모두 텍스트나 `<noscript>`의 내용에 있다. 빠진 요소는 없다. 이 화면 중 32개는 Rust 문서가 맞고 1개는 틀렸다.
 
 | 차이: jsdom, 그다음 Rust 문서 | 화면 | 누가 맞는가 |
 |---|---:|---|
-| Next.js의 라이브 영역에서 `clip: rect(0px 0px 0px 0px)`, 그다음 쉼표가 있는 값. shadcn-store의 채팅에는 jsdom이 지어낸 `min-size`도 있고, jsdom이 `border: 0px`로 합치는 `border: none; border-width: 0px`도 있다. 이 마지막 형식은 아직 Chrome에서 재지 않았다 | 22 | 우리가 맞다. Chrome 159는 쉼표를 쓴다 |
-| 같은 `clip`과 글꼴 이름의 따옴표, 그리고 `margin: 0px 0px 20px`, 그다음 네 번째 값 `0px`가 붙은 값. 두 앱의 `/_global-error` | 2 | **`margin`은 jsdom이 맞다.** 가장 짧은 형식이 옳다. 갈래 B에서 고친다 |
+| Next.js의 라이브 영역에서 `clip: rect(0px 0px 0px 0px)`, 그다음 쉼표가 있는 값. 두 앱의 `/_global-error`에는 글꼴 이름의 따옴표도 있다 | 23 | 우리가 맞다. Chrome 159는 쉼표를 쓴다 |
+| shadcn-store의 채팅에서 같은 `clip`, 그리고 `border: 0px`, 그다음 `border: none; border-width: 0px`. jsdom이 지어낸 `min-size`도 있다 | 1 | **`border`는 jsdom이 맞다.** Chrome 159는 둘을 `border: 0px`로 합친다. 갈래 B에서 고친다 |
 | `<noscript>`를 요소로 읽음, 그다음 텍스트로 읽음 | 5 | [HTML 표준](https://html.spec.whatwg.org/multipage/scripting.html#the-noscript-element)에 따라 우리가 맞다. 스크립트가 실행되는 곳에서는 텍스트다 |
-| frigate `/login`에서 `pendingTimers` 0, 그다음 1. 그림은 같다 | 1 | **jsdom이 맞다.** 포커스를 살피는 프레임이 하나 많다. 갈래 B에서 고친다 |
 | 따옴표 없는 글꼴 이름, 그다음 따옴표가 있는 `"Segoe UI"`. 두 화면에는 다음 행의 차이도 있다 | 2 | 우리가 맞다. Chrome 159는 공백이 있는 이름의 따옴표를 유지한다 |
 | `outline: medium`만, 그다음 `outline: none` | 2 | 우리가 맞다. Chrome 159는 스크립트가 쓴 `none`을 그대로 둔다 |
 
@@ -143,63 +142,42 @@ main만으로는 스크립트가 실행된 화면이 29개, 멈춘 화면이 59�
 
 | 뺀 것 | 누가 필요로 하는가 |
 |---|---|
-| 슬롯 안의 요소에 대한 `::slotted()` | 6절의 패키지 75개 중 6개: Shoelace, Web Awesome, Ionic, Ionicons, Swiper, Framework7. 앱 열 개 중에는 없다 |
+| 슬롯 안의 요소에 대한 `::slotted()` | 검색한 패키지 75개 중 6개: Shoelace, Web Awesome, Ionic, Ionicons, Swiper, Framework7. 앱 열 개 중에는 없다 |
 | 부분 9 | 같은 여섯 개가 섀도 트리에서 쓴다. 문서에서는 테마에 쓰는 Vuetify, PrimeNG, React Aria, 그리고 두 Next.js 앱이 모두 배포하는 react-resizable-panels |
 
 둘 다 웹 코퍼스에서 다시 센다.
 
-### 집계에서 빠지는 테스트
+### 집계에 있는 테스트
 
-페이지 테스트 636개 중 392개가 통과하고 244개가 실패한다. 묶음은 각 테스트의 소스가 무엇을 쓰는지로 셌으므로 근사값이다. **메인테이너의 제거 표를 위한 제안이다.** 테스트는 jsdom이 없어질 때까지 jsdom용으로 남는다. 테스트를 빼는 풀 리퀘스트는 하나하나 이름을 나열한다. 결정 전에는 아무것도 빼지 않는다.
+집계에서 뺀 테스트는 없다. 실패하는 테스트는 [`rust-dom-failing.txt`](../../crates/dui-render-browserless/tests/rust-dom-failing.txt)에 이름으로 나열하며 6절의 항목에 속한다.
 
-| 묶음 | 실패 | 앱 열 개의 화면에 필요한가? | 제안 |
-|---|---:|---|---|
-| 워커 | 78 | 정지 상태에서 시작하는 것이 없다 | 만들지 않음. 모두 집계에서 뺀다 |
-| 프레임의 window | 54 | 프레임의 window를 읽는 것이 없다 | 만들지 않음. 26개는 프레임만 시험하므로 뺀다. 나머지 28개는 모든 window에서 다른 것을 시험한다. 주 window는 남기고 프레임을 뺀다 |
-| Blob, `File`, 객체 URL | 25 | 다운로드와 사용자가 고른 파일에 쓴다. 선택한 상태 중 해당하는 것이 없다 | 만들지 않음. 모두 뺀다 |
-| `FormData` | 14 | 부분 5 | 남긴다. 프레임이나 워커만 읽는 테스트는 예외다 |
-| 이메일, 범위, 월 | 15 | 부분 4. 월: 아니다 | 월의 7개는 6절의 해당 행과 함께 뺀다 |
-| 팝오버 | 12 | 부분 6 | 남긴다. 중첩된 것의 순서는 마지막에 만든다 |
-| 섀도 트리와 슬롯 | 15 | 부분 3 | 남긴다 |
-| 글꼴 | 5 | 정지한 페이지 중 `FontFace`를 호출하는 것이 없다 | 6절의 해당 행과 함께 결정한다 |
-| 기타 | 26 | 하나씩 읽는다: 업데이트 클라이언트, 로그인, 스크롤, 텍스트 | 남긴다 |
+## 6. v0.0.1 전에 할 일
 
-**사용자가 잃는 것**은 6절에 있다.
+**2026-12-31 결정: v0.0.1의 웹에서는 페이지가 보여 주는 것이 하나도 빠지면 안 된다.** 생략 목록은 없다. 아래 항목은 모두 할 일이다. 카드에서 빠진 API의 이름을 밝히는 표시([#3323](https://github.com/de-novo/dui/issues/3323))는 개발 도구이자 출시 기준이며, 앱 열 개와 비교한 경로에서 표시가 하나도 없어야 한다. 빠진 것을 그대로 출시하는 방법이 아니다. 아무 말 없이 내용이 틀리거나 빠지는 것은 표시보다 나쁘다.
 
-### 시간
+보이는 상태가 의존하지 않는 API는 사실에 맞는 작은 답을 주고 표시하지 않는다. 항목을 만들기 전까지 지원하지 않는 호출은 실행을 끝내고 보고서가 이름을 밝힌다.
 
-2026-12-30 18:00 KST의 추정이다. "작업"은 에이전트의 작업 시간이고 "회차"는 10~20분이 걸리는 검사의 횟수다.
+**전환할 때**는 지금 jsdom이나 현재 워커가 답하므로 전환으로 잃으면 안 된다는 뜻이다. 워커 코드와 그 테스트는 대체 구현이 동작할 때까지 남는다. 순서와 상태는 [#2749](https://github.com/de-novo/dui/issues/2749)에 있다.
 
-| 갈래 | 남은 것 | 작업 | 회차 |
-|---|---|---|---:|
-| A | 1, 3, 6은 [#3054](https://github.com/de-novo/dui/pull/3054), [#3060](https://github.com/de-novo/dui/pull/3060), [#3072](https://github.com/de-novo/dui/pull/3072)로 열려 있다. 그다음 7 | 1~3시간 | 4 |
-| B | 2, 4, 5, 9는 [#3053](https://github.com/de-novo/dui/pull/3053), [#3055](https://github.com/de-novo/dui/pull/3055), [#3056](https://github.com/de-novo/dui/pull/3056), [#3071](https://github.com/de-novo/dui/pull/3071), [#3079](https://github.com/de-novo/dui/pull/3079), [#3087](https://github.com/de-novo/dui/pull/3087), [#3098](https://github.com/de-novo/dui/pull/3098)로 열려 있다. 그다음 비교에서 다음으로 드러나는 것 | 2~4시간 | 4 |
-| C | 빼기로 한 멤버, 변경 비용, 열린 채로 있는 페이지의 메모리, 클릭, 부분 8, 한 모듈 | 8~14시간 | 9 |
+| 언제 | 무엇 | 이슈 |
+|---|---|---|
+| 전환할 때 | `blob:` 주소에 대한 `XMLHttpRequest`, `import`와 스크립트. `Blob`, `File`, `FileReader`는 구현됨 | [#2936](https://github.com/de-novo/dui/issues/2936) |
+| 전환할 때 | `onformdata` 속성과 다른 창의 폼. 파일이 든 `FormData`와 요청 본문은 구현됨 | [#2937](https://github.com/de-novo/dui/issues/2937) |
+| 전환할 때 | 파일이나 `Blob`으로 만든 `Worker` | [#2938](https://github.com/de-novo/dui/issues/2938) |
+| 전환할 때 | `input.files` | [#3325](https://github.com/de-novo/dui/issues/3325) |
+| 전환할 때 | 프레임의 window와 문서 | [#3326](https://github.com/de-novo/dui/issues/3326) |
+| 전환할 때 | 여러 노드에 걸친 `Range`와 `Selection`. 양 끝점을 설정하고 비교하고 추적할 수 있다. `createContextualFragment`는 범위 시작점의 문맥에 따라 마크업을 읽는다. 여러 노드의 텍스트 읽기, 섀도 트리 안의 선택, 한 노드로 접기는 사유를 표시하고 중단한다. | [#3329](https://github.com/de-novo/dui/issues/3329) |
+| 전환할 때 | `buffered`, `played`, `seekable` | [#3331](https://github.com/de-novo/dui/issues/3331) |
+| 전환할 때 | 이모지 중간에서 잘린 텍스트 | [#3333](https://github.com/de-novo/dui/issues/3333) |
+| 전환할 때 | 쓰는 페이지를 찾지 못한 작은 호출. 예: 월 입력. `::slotted()`가 실행을 끝내지 않아야 한다 | [#3338](https://github.com/de-novo/dui/issues/3338) |
+| v0.0.1 전 | 페이지 자신의 저장소를 쓰는 `StorageEvent` | [#3143](https://github.com/de-novo/dui/issues/3143) |
+| v0.0.1 전 | `contentEditable` 편집기의 포커스 | [#2728](https://github.com/de-novo/dui/issues/2728) |
+| v0.0.1 전 | `blob:` 그림, 파일을 고른 상태 | [#3086](https://github.com/de-novo/dui/issues/3086), [#3335](https://github.com/de-novo/dui/issues/3335) |
+| v0.0.1 전 | 개발 서버의 프레임, 실행 후의 `srcdoc` | [#1813](https://github.com/de-novo/dui/issues/1813), [#3134](https://github.com/de-novo/dui/issues/3134) |
+| v0.0.1 전 | 컴포넌트 섀도 트리의 텍스트 | [#3144](https://github.com/de-novo/dui/issues/3144), [#3149](https://github.com/de-novo/dui/issues/3149) |
+| v0.0.1 전 | 워커의 `OffscreenCanvas`, WebGL 지도 | [#2161](https://github.com/de-novo/dui/issues/2161), [#3337](https://github.com/de-novo/dui/issues/3337) |
 
-**전환은 빨라야 2027-01-02에 제안할 수 있다.** 갈래 C가 가장 길고 날짜를 정한다. 날짜를 며칠씩 옮길 수 있는 것이 둘 있고 아직 어느 것도 추정할 수 없다. 8절의 프레임워크와 웹 코퍼스에서 더 드러날 것과 6절에 대한 결정이다.
-
-## 6. 결정 전인 생략 제안
-
-**생략이 결정된 기능 때문에 실행이 끝나서는 안 된다.** 해당 멤버가 없거나 표준에 따른 오류를 내야 하며 카드 보고서에 이름을 남긴다. 아래 항목은 아직 결정하지 않았다. 별도 표시가 없으면 지금은 지원하지 않는 호출의 이름을 밝히고 실행을 멈춘다. 화면에 필요하면 5절로 옮긴다.
-
-2026-12-30 기준이다. ‘발견 못 함’은 경로 397개의 보고서, 앱 열 개의 빌드, 앱 여덟 개의 정지 화면 65개에서 센 호출, [#2931](https://github.com/de-novo/dui/issues/2931)의 패키지 75개 검색을 근거로 한다. 패키지에 등장해도 실행됐다고 볼 수 없다. 지도, 편집기, 재생기 표본은 적다. 마지막 열은 2절의 기존 호스트 코드 중 전환 후 줄일 수 있는 줄 수이며 공유 코드는 한 번만 센다. Rust 구현 규모는 추정하지 않았다. 삭제한 코드는 없다.
-
-| 항목 | 현재 jsdom | 근거 | 현재 Rust DOM | 제안과 이유 | 줄 수 |
-|---|---|---|---|---|---|
-| 앱 HTML 또는 `srcdoc`의 활성 프레임 | [포함 문서](source-model.md#embedded-documents)는 따로 그린다. 정적 `srcdoc`은 실행 후 빈 상자가 된다 | 앱이 쓴 `srcdoc`은 발견 못 함. 아래 Astrowind 참조 | 같은 상자, 활성 자식 문서 없음 | 정지 화면 손실이 없어 필요할 때까지 보류 | 181 |
-| `contentWindow`, `contentDocument` | 프레임의 글을 복사할 수 있다 | React 포커스 도구, 영상 및 차트 내보내기 라이브러리. 실제 읽기는 발견 못 함 | 이름을 밝히고 중단, 복사할 글 없음 | 자식 문서를 읽는 화면이 나올 때까지 보류 | 공유 |
-| `Worker` | 번들 스크립트를 실행한다. 워커가 만든 내용이 사라질 수 있다 | frigate 편집기, memos, astro-paper 검색, MathJax와 Quasar 빌드 | 생성 시 중단 | 정지 상태에서 시작한 사례를 찾지 못해 보류 | 1,433 |
-| `Blob` 워커 | 생성한 코드를 실행한다. 지도에는 여전히 WebGL이 없다 | 상호작용이나 데이터 수신 후 maplibre-gl, hls.js | URL 생성 또는 생성자에서 중단 | 선택한 상태에서 시작할 때까지 보류 | 공유 |
-| `blob:` 그림 | 객체 URL은 만들지만 그림은 지금도 표시되지 않는다 | 미리보기 패키지 여덟 개. CoreUI 파일 입력은 비어 있다 | Blob으로 `createObjectURL` 호출 시 중단 | 미리보기에 필요할 때까지 보류 | 162 |
-| `blob:` 데이터 | 생성한 글을 다시 읽는다. 생략하면 그 글이 사라질 수 있다 | 네트워크 응답 후 plyr 자막 | 생성 시 중단. 미등록 URL의 fetch는 `TypeError`로 거부 | 화면이 읽을 때까지 보류 | 공유 |
-| 월 숫자와 증감 | 월 값과 증감을 계산한다 | 발견 못 함 | `valueAsNumber`와 증감 시 중단 | 구현 제안. 다른 입력과 API를 공유하고 임의 값은 오해를 부른다 | 0 |
-| 영상 `buffered` | 재생 전에는 빈 구간 | astro-paper 글 세 편에 영상이 있지만 구간 읽기는 발견 못 함 | 이름을 밝히고 중단 | 재생기가 버퍼 상태를 표시할 때까지 보류 | 122 |
-| 추가 — 나머지 `Range` 연산 | 노드 내용 전체를 선택할 수 있다 | Solid CodeImage `/`는 텍스트 노드 하나만 사용 | 커서는 작동하며 `selectNodeContents`는 중단 | 확인한 커서 동작 외에는 보류 | 0 |
-| 추가 — `::slotted()` | 확인된 화면 효과 없음 | Shoelace, Web Awesome, Ionic, Ionicons, Swiper, Framework7. 해당 경로는 발견 못 함 | 관련 스타일을 읽으면 중단 | 화면이 읽을 때까지 보류 | 0 |
-
-Astrowind `/homes/startup/`과 `/markdown-elements-demo-post/`에서 jsdom과 Chrome 159는 정지 상태에 재생 버튼을 표시한다. 프레임은 `noscript` 안에 있다. 클릭 전에는 둘 다 활성 프레임을 만들지 않아 정지 화면에서 사라지는 내용이 없다. 클릭은 시험하지 않았다.
-
-이 제안은 유지 관리자가 결정한다. 그때까지 기존 코드를 유지한다. 생략하기로 한 항목은 `crates/dui-dom`의 한 목록에 기록한다. 결정으로 인해 jsdom이 보여 주는 화면을 잃어서는 안 된다.
+`Worker`와 프레임은 설계 하나를 함께 쓴다. 둘 다 한 엔진에 문서나 realm이 둘 이상 필요하기 때문이다. 그 설계에 답이 나오기 전에는 코드를 쓰지 않는다.
 
 ## 7. 한도
 
@@ -249,7 +227,7 @@ Astrowind `/homes/startup/`과 `/markdown-elements-demo-post/`에서 jsdom과 Ch
 3. 메인테이너가 집계에서 뺀 것을 제외한 모든 페이지 테스트가 통과한다.
 4. 7절의 한도를 지킨다.
 5. 자신의 쓰레기를 볼 수 있는 페이지를 셌다. 각각 상한 아래에 머물거나 7절처럼 다시 열린다.
-6. jsdom이 보여 주는 화면을 빼기로 한 결정 때문에 잃지 않는다.
+6. jsdom이 보여 주는 화면을 하나도 잃지 않고, 6절에서 "전환할 때"로 표시한 항목을 모두 만들었다.
 7. 워커의 메모리, 프로세서, 시간 한도에 Rust 문서에서 통과하는 테스트가 있다.
 8. 실제 뷰어에서 라이브 화면, 저장, 재생이 Rust 문서로 동작한다.
 

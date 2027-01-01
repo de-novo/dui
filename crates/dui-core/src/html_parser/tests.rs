@@ -830,6 +830,83 @@ fn a_fragment_follows_the_element_that_it_stands_in() {
     assert_eq!(tags("<tr><td>1", "table"), ["tbody"]);
 }
 
+#[test]
+fn end_tags_cannot_close_the_fragment_context() {
+    for (tag, markup, expected) in [
+        ("li", "a</li>b", "<li'ab'>"),
+        ("div", "a</div>b", "<div'ab'>"),
+        ("p", "a</p>b", "<p'a'<p>'b'>"),
+    ] {
+        let (doc, at) = parse_fragment(markup, tag);
+        assert!(doc.parse_errors);
+        assert_eq!(tree(&doc, at), expected);
+    }
+}
+
+#[test]
+fn start_tags_close_real_children_but_never_the_fragment_context() {
+    for (tag, markup, expected) in [
+        ("td", "a<td>x</td>b", "<td'axb'>"),
+        ("th", "a<tr><td>x</td></tr>b", "<th'axb'>"),
+        ("caption", "a<td>x</td>b", "<caption'axb'>"),
+        (
+            "td",
+            "<table><tr><td>x</td></tr></table>",
+            "<td<table<tbody<tr<td'x'>>>>>",
+        ),
+        (
+            "option",
+            "a<option>x<option>y",
+            "<option'a'<option'x'><option'y'>>",
+        ),
+        (
+            "optgroup",
+            "a<optgroup>x</optgroup>b",
+            "<optgroup'a'<optgroup'x'>'b'>",
+        ),
+        ("rp", "a<rt>x</rt>b", "<rp'a'<rt'x'>'b'>"),
+        ("rt", "a<rp>x</rp>b", "<rt'a'<rp'x'>'b'>"),
+        ("h1", "a<h2>x</h2>b", "<h1'a'<h2'x'>'b'>"),
+        ("colgroup", "<div>x</div><col>", "<colgroup<col>>"),
+        (
+            "head",
+            "<frameset></frameset><title>x</title>",
+            "<head<title'x'>>",
+        ),
+    ] {
+        let (doc, at) = parse_fragment(markup, tag);
+        assert_eq!(tree(&doc, at), expected, "{tag}: {markup}");
+    }
+}
+
+#[test]
+fn fragment_rows_and_sections_accept_their_children_without_extra_wrappers() {
+    let children = |context: &str, input: &str| {
+        let (doc, root) = parse_fragment(input, context);
+        doc.nodes[root]
+            .children
+            .iter()
+            .map(|&i| tree(&doc, i))
+            .collect::<String>()
+    };
+    let row = "<tr><td>x</td></tr>";
+    let groups = format!("<thead>{row}</thead><tfoot>{row}</tfoot>");
+    let nested = "<tr><td><table><tbody><tr><td>x</td></tr></tbody></table></td></tr>";
+    assert_eq!(children("tr", row), "<td'x'>");
+    assert_eq!(children("tr", &groups), "<td'x'><td'x'>");
+    assert_eq!(children("tr", nested), "<td<table<tbody<tr<td'x'>>>>>");
+    for group in ["tbody", "thead", "tfoot"] {
+        let wrapped = format!("<{group}>{row}</{group}>");
+        assert_eq!(children(group, &wrapped), "<tr<td'x'>>");
+        assert_eq!(children(group, &groups), "<tr<td'x'>><tr<td'x'>>");
+        assert_eq!(
+            children(group, "<td>x</td><th>y</th>"),
+            "<tr<td'x'><th'y'>>"
+        );
+        assert_eq!(children(group, nested), "<tr<td<table<tbody<tr<td'x'>>>>>>");
+    }
+}
+
 /// The tree in short: each element with its name, and each text in quotes.
 fn tree(doc: &HtmlDocument, at: usize) -> String {
     let node = &doc.nodes[at];

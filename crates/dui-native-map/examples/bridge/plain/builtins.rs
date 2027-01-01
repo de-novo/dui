@@ -20,9 +20,10 @@ pub(super) fn lasting(name: &str, make: impl FnOnce() -> Outcome) -> Outcome {
 pub(super) fn host(name: &str) -> Js {
     LASTING.with_borrow(|all| all.get(name).cloned().map_or(NONE, hold))
 }
-/// The value of an Android attribute that sets nothing. It is always the same.
+/// The value of an Android attribute that sets nothing. It is always the same, and like a function
+/// it is no object and has no JSON.
 pub(super) fn nothing() -> Js {
-    lasting("nothing", || Ok(fresh())).unwrap_or(NONE)
+    lasting("nothing", || Ok(bound("nothing", &[]))).unwrap_or(NONE)
 }
 pub(super) fn nil() -> Js {
     hold(Value::Null)
@@ -141,6 +142,61 @@ pub(super) fn reason_of(failed: Js) -> Outcome {
         None => Err(failed),
     }
 }
+/// Whether a value is the error that [`missing`] made, as a test holds it.
+pub(super) fn is_missing(error: Js) -> bool {
+    error.is("name", "Error")
+}
+/// Whether a set has a value: here a list.
+pub(super) fn holds(set: Js, value: Js) -> Result<bool, Js> {
+    Ok(includes(set, value))
+}
+/// Keep a value in a map under a key: here a list of pairs.
+pub(super) fn note_in(map: Js, key: Js, value: Js) -> Outcome {
+    let pair = list(&[key, value]);
+    match entries(map).position(|known| equal(at(known, 0), key)) {
+        Some(place) => define(map, numeric(place as f64), pair),
+        None => append(map, pair),
+    }
+    Ok(map)
+}
+pub(super) fn listed(source: Js) -> Outcome {
+    Ok(source)
+}
+/// No plain operation has a receiver.
+pub(super) fn called_on(operation: Js, _receiver: Js, args: &[Js]) -> Outcome {
+    callback(operation, args)
+}
+/// Send a request in which an absent part is `null` on the wire, not a missing key.
+pub(super) fn wire_with_nulls(request: Js) -> Outcome {
+    fn filled(v: &Value) -> Value {
+        match v {
+            Value::Missing | Value::Operation(_) => Value::Null,
+            Value::List(_) => value(list_of(&v.items())),
+            Value::Record(_) => {
+                let out = fresh();
+                for (name, item) in v.fields() {
+                    set(out, text(&name), hold(filled(&item)))
+                }
+                value(out)
+            }
+            v => v.clone(),
+        }
+    }
+    fn list_of(items: &[Value]) -> Js {
+        list(&items.iter().map(|v| hold(filled(v))).collect::<Vec<_>>())
+    }
+    wire(hold(filled(&value(request))))
+}
+pub(super) fn new_map() -> Outcome {
+    Ok(array())
+}
+pub(super) fn new_set() -> Outcome {
+    Ok(mark_set(array()))
+}
+pub(super) fn remove(target: Js, name: Js) -> Outcome {
+    leave_out(target, name);
+    Ok(NONE)
+}
 /// What a map holds for a value.
 pub(super) fn found_in(map: Js, key: Js) -> Outcome {
     let pair = entries(map).find(|&pair| equal(at(pair, 0), key));
@@ -178,6 +234,238 @@ pub(super) fn items(source: Js, refusal: &str, most: Option<u32>) -> Outcome {
     };
     let most = most.map_or(f64::INFINITY, f64::from);
     Ok(slice(all, 0., most))
+}
+/// The SDK type of a value.
+pub(super) fn type_of(v: Js) -> Outcome {
+    Ok(super::values::type_of(v))
+}
+/// Why a value could not be read.
+pub(super) fn problem_of(v: Js) -> Outcome {
+    Ok(super::values::problem_of(v))
+}
+pub(super) fn set_type(v: Js, kind: Js) -> Outcome {
+    super::values::set_type(v, kind);
+    Ok(v)
+}
+/// An empty value that keeps the reason why there is no other one.
+pub(super) fn explained(reason: Js) -> Outcome {
+    let v = fresh();
+    set_problem(v, reason);
+    Ok(v)
+}
+pub(super) use super::actions::exchange::{exchange, wire_with_types};
+pub(super) fn raised(class: &str, message: Js) -> Js {
+    super::failure(class, message)
+}
+pub(super) fn number(v: Js) -> Outcome {
+    Ok(numeric(as_number(v)))
+}
+pub(super) fn written(v: Js) -> Outcome {
+    Ok(js_string(v))
+}
+/// A copy that shares nothing with the value.
+pub(super) fn cloned(v: Js) -> Outcome {
+    if is_array(v) {
+        return mapped(v, |_, item| cloned(item));
+    }
+    if !is_object(v) || matches!(value(v), Value::Instant(_)) {
+        return Ok(v);
+    }
+    let out = fresh();
+    for name in v.fields() {
+        set(out, name, cloned(get(v, name))?)
+    }
+    Ok(out)
+}
+/// A record that no name reaches but its own. Here every record is one.
+pub(super) fn bare() -> Outcome {
+    Ok(fresh())
+}
+/// Every text here is UTF-8.
+pub(super) fn well_formed(_text: Js) -> Result<bool, Js> {
+    Ok(true)
+}
+/// Whether a text ends with another one. `source` is what a failure calls the value.
+pub(super) fn ends_with(v: Js, end: &str, source: &str) -> Outcome {
+    if is_string(v) {
+        return Ok(boolean(string_value(v).ends_with(end)));
+    }
+    required(v, "endsWith")?;
+    let message = format!("{source}.endsWith is not a function");
+    Err(failure("TypeError", &message))
+}
+/// A set of these values: here a list that holds each value once.
+pub(super) fn set_of(values: Js) -> Outcome {
+    let set = new_set()?;
+    for item in entries(values) {
+        add_once(set, item)?;
+    }
+    Ok(set)
+}
+/// A function that runs an operation of [`operation`] later, with these values before its own.
+pub(super) fn bound(name: &str, held: &[Js]) -> Js {
+    let (name, held) = (name.to_owned(), held.iter().map(|&v| value(v)).collect());
+    hold(Value::Operation(std::rc::Rc::new(Operation::Bound {
+        name,
+        held,
+    })))
+}
+/// The first `most` items of a value that a list pattern takes apart.
+pub(super) fn parted(source: Js, most: u32) -> Outcome {
+    let what = string_value(kind(source));
+    let what = match what.as_str() {
+        "undefined" => what,
+        "object" if null(source) => "object null".to_owned(),
+        "object" => what,
+        _ => format!("{what} {}", string_value(source)),
+    };
+    let refusal = format!("{what} is not iterable (cannot read property Symbol(Symbol.iterator))");
+    items(source, &refusal, Some(most))
+}
+/// How many signs a text shows.
+pub(super) fn graphemes(v: Js) -> Outcome {
+    use unicode_segmentation::UnicodeSegmentation as _;
+    let count = string_value(v).graphemes(true).count();
+    Ok(numeric(count as f64))
+}
+/// The number at the start of a text, as `parseFloat` reads it.
+pub(super) fn parse_float(v: Js) -> Outcome {
+    let given = string_value(v);
+    let space = |c: char| c == '\u{feff}' || c != '\u{85}' && c.is_whitespace();
+    let given = given.trim_start_matches(space);
+    let digits = given.strip_prefix(['+', '-']).unwrap_or(given);
+    let sign = if given.starts_with('-') { -1. } else { 1. };
+    if digits.starts_with("Infinity") {
+        return Ok(numeric(sign * f64::INFINITY));
+    }
+    let count = |text: &str| text.bytes().take_while(u8::is_ascii_digit).count();
+    let whole = count(digits);
+    let rest = &digits[whole..];
+    let fraction = rest.strip_prefix('.').map_or(0, count);
+    if whole + fraction == 0 {
+        return Ok(numeric(f64::NAN));
+    }
+    let mut end = whole;
+    if rest.starts_with('.') {
+        end += 1 + fraction
+    }
+    if let Some(power) = digits[end..].strip_prefix(['e', 'E']) {
+        let signed = usize::from(power.starts_with(['+', '-']));
+        let places = count(&power[signed..]);
+        if places > 0 {
+            end += 1 + signed + places
+        }
+    }
+    let read: f64 = digits[..end].parse().unwrap_or(f64::NAN);
+    Ok(numeric(sign * read))
+}
+/// A number with this many decimals. A value in the middle of two goes to the larger one, and a
+/// number holds only few of the texts that look like a middle, so all its digits count.
+pub(super) fn fixed(number: Js, digits: Js) -> Outcome {
+    let digits = as_number(digits).trunc();
+    let digits = if digits.is_nan() { 0. } else { digits };
+    if !(0. ..=100.).contains(&digits) {
+        let message = "toFixed() digits argument must be between 0 and 100";
+        return Err(failure("RangeError", message));
+    }
+    let given = as_number(number);
+    if !given.is_finite() || given.abs() >= 1e21 {
+        return Ok(js_string(number));
+    }
+    // No number has more digits than this behind the point.
+    let exact = format!("{:.1074}", given.abs());
+    let (whole, fraction) = exact.split_once('.').unwrap_or((&exact, ""));
+    let (kept, rest) = fraction.split_at(digits as usize);
+    let mut signs: Vec<u8> = [whole, kept].concat().into_bytes();
+    if rest.as_bytes().first().is_some_and(|&next| next >= b'5') {
+        let nines = signs.iter().rev().take_while(|&&sign| sign == b'9').count();
+        let place = signs.len() - nines;
+        signs[place..].fill(b'0');
+        match place.checked_sub(1) {
+            Some(before) => signs[before] += 1,
+            None => signs.insert(0, b'1'),
+        }
+    }
+    let mut out: String = signs.into_iter().map(char::from).collect();
+    if !kept.is_empty() {
+        out.insert(out.len() - kept.len(), '.')
+    }
+    let sign = if given < 0. { "-" } else { "" };
+    Ok(text(&format!("{sign}{out}")))
+}
+/// The host of a link, and an empty text for what is no link.
+pub(super) fn url_host(link: Js) -> Outcome {
+    let Ok(link) = url::Url::parse(&string_value(link)) else {
+        return Ok(text(""));
+    };
+    let host = link.host_str().unwrap_or_default();
+    let port = link.port().map(|port| format!(":{port}"));
+    Ok(text(&format!("{host}{}", port.unwrap_or_default())))
+}
+/// The sign of a code point. Half of a pair has none in UTF-8.
+pub(super) fn sign(code: u32) -> Js {
+    let sign = char::from_u32(code).unwrap_or(char::REPLACEMENT_CHARACTER);
+    text(sign.encode_utf8(&mut [0; 4]))
+}
+/// The UTF-16 units of a text.
+pub(super) fn units(text: Js) -> Result<Vec<u16>, Js> {
+    Ok(string_value(text).encode_utf16().collect())
+}
+/// The texts of a list as one.
+pub(super) fn joined(parts: Js) -> Outcome {
+    Ok(text(&entries(parts).map(string_value).collect::<String>()))
+}
+/// A part of a list or a text. A place below zero counts from the end.
+pub(super) fn cut(source: Js, start: Js, end: Js) -> Outcome {
+    let count = as_number(source.field("length"));
+    let place = |v: Js, usual: f64| {
+        if v == NONE {
+            return usual;
+        }
+        let place = as_number(v).trunc();
+        let place = if place.is_nan() { 0. } else { place };
+        if place < 0. {
+            (count + place).max(0.)
+        } else {
+            place.min(count)
+        }
+    };
+    let (start, end) = (place(start, 0.), place(end, count));
+    Ok(slice(source, start, end.max(start)))
+}
+/// Put these items before those of a list.
+pub(super) fn put_first(target: Js, more: Js) -> Outcome {
+    super::values::put_first(target, more);
+    Ok(NONE)
+}
+/// The length of a list with this number of items.
+pub(super) fn list_length(count: Js) -> Result<u32, Js> {
+    let count = as_number(count).trunc();
+    if count > f64::from(u32::MAX) {
+        return Err(failure("RangeError", "Invalid array length"));
+    }
+    // A number below zero and one that is none count as zero.
+    Ok(count as u32)
+}
+/// Send a request about a layout. An anchor that two parts share is sent once.
+pub(super) fn wire_with_anchors(request: Js) -> Outcome {
+    fn once(v: Js) -> Js {
+        if is_array(v) {
+            return list(&entries(v).map(once).collect::<Vec<_>>());
+        }
+        if !matches!(value(v), Value::Record(_)) {
+            return v;
+        }
+        let shared = equal(v.field("containerAnchor"), v.field("itemAnchor"));
+        let out = fresh();
+        for name in v.fields() {
+            if !(shared && equal(name, text("itemAnchor"))) {
+                set(out, name, once(get(v, name)))
+            }
+        }
+        out
+    }
+    wire(once(request))
 }
 /// The JSON of a fact as the Node tools write it: a whole number has no fraction, because a reader
 /// can tell `1` from `1.0`.

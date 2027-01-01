@@ -279,10 +279,7 @@ fn convert_in_theme(facts: impl Js, platform: &str, theme: &str) -> V {
 
 /// The entries of a table of input names: `aliases`, `bundles` or `gaps`.
 fn input_names(table: &str) -> V {
-    let tables = call(
-        "adapters/native-map/rust.mts#call",
-        json!([{"reader": {"op": "tables"}}]),
-    );
+    let tables = crate::ask(&json!({"reader": {"op": "tables"}}));
     let entries = tables[0][table].as_object().expect("a table").iter();
     entries.map(|(name, entry)| json!([name, entry])).collect()
 }
@@ -325,7 +322,7 @@ fn converted_tree(root: impl Js) -> V {
 }
 
 fn convert_motion(facts: impl Js, options: impl Js) -> V {
-    let name = "scripts/platforms/convert-motion.mts#convertMotion";
+    let name = "adapters/native-map/offline-styles.mts#convertMotion";
     call(name, json!([facts, options]))
 }
 
@@ -462,6 +459,7 @@ mod controls;
 mod convert;
 mod core_image;
 mod direction;
+mod flutter_host;
 mod flying_bars;
 mod glass;
 mod glyphs;

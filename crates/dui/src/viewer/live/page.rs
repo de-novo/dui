@@ -6,7 +6,9 @@ use super::{
     ended,
     follower::{Follower, Found, Refused},
     kept::Restylable,
+    refused::Questions,
     repair::{Ended, has_changed, unless_repaired, wait_for_repair},
+    same_end::{SameEnd, cannot_stay_open},
 };
 use crate::{
     browserless_expand::{
@@ -24,6 +26,7 @@ use crate::{
 };
 use dui_core::source_model::{SourceModel, share_styles};
 use dui_expand::ExpandOptions;
+use dui_loopback::Failure;
 use dui_ports::{FollowEnd, FollowRevision, Words};
 use serde_json::{Value, json};
 use std::{
@@ -53,6 +56,8 @@ pub(super) enum PageStep {
     Early(Arc<[u8]>, Value),
     Opened(Option<Box<ServedFacts>>, FollowRevision),
     Listens(FollowRevision),
+    /// A missing page stopped listening while its address is still being checked.
+    Closed,
     /// Nothing to show or to say yet.
     Pending,
     /// It has loaded `inputs`, computes for long already and takes in nothing more until `over` is
@@ -84,9 +89,14 @@ pub(super) fn follow(inner: &Inner, screen: &str, cancel: &Arc<AtomicBool>) {
     // `run_to_the_end`.
     let mut overtaken: Option<ServedInputs> = None;
     let mut refusals = Refusals::default();
+    // The open page before this one, when it could not stay open.
+    let mut same_end: Option<SameEnd> = None;
+    let mut questions = Questions::default();
     while !ended(cancel) {
         inner.change(cancel, |state| state.page = Openness::Opening);
+        let mut news = inner.news();
         let before = stuck.take();
+        let last_end = same_end.take();
         let opening = Opening {
             generation: cancel,
             opened_with,
@@ -106,11 +116,18 @@ pub(super) fn follow(inner: &Inner, screen: &str, cancel: &Arc<AtomicBool>) {
         let Some((mut found, end)) = end else {
             continue;
         };
+        if end.is_ok() {
+            questions = Questions::default();
+        }
+        if found.was_open {
+            // Its end can have been news itself.
+            news = inner.news();
+        }
         let is_overtaken = found.overtaken.is_some();
         if is_overtaken || found.is_whole {
             overtaken = found.overtaken.take();
         }
-        if let Some(script) = found.lost {
+        if let Some(script) = found.lost.take() {
             wait_for_repair(origin, &script, cancel);
             continue;
         }
@@ -120,7 +137,7 @@ pub(super) fn follow(inner: &Inner, screen: &str, cancel: &Arc<AtomicBool>) {
             inner.change(cancel, |state| state.server_spoke());
             continue;
         }
-        if let Some(newly_missed) = found.missed {
+        if let Some(newly_missed) = found.missed.take() {
             is_kept_right = true;
             missed.extend(newly_missed);
             say(Condition::Loading);
@@ -136,9 +153,7 @@ pub(super) fn follow(inner: &Inner, screen: &str, cancel: &Arc<AtomicBool>) {
                     .refused
                     .as_deref()
                     .unwrap_or_else(|| ended_early(&end));
-                say(Condition::Failed(format!(
-                    "the page cannot be kept open: {reason}; it is opened again after a change"
-                )));
+                say(Condition::Failed(cannot_stay_open(reason)));
                 match &found.missing {
                     Some(missing) => wait_for_page(inner, missing, cancel),
                     None => {
@@ -153,6 +168,13 @@ pub(super) fn follow(inner: &Inner, screen: &str, cancel: &Arc<AtomicBool>) {
                 refusals = Refusals::default();
                 continue;
             }
+        }
+        same_end = SameEnd::of(inner, screen, &found, &end);
+        if let Some(end) = &same_end
+            && end.stops(inner, screen, last_end, cancel)
+        {
+            same_end = None;
+            continue;
         }
         match end {
             Ok(FollowEnd::Stopped) => return,
@@ -178,15 +200,25 @@ pub(super) fn follow(inner: &Inner, screen: &str, cancel: &Arc<AtomicBool>) {
             }
             // A new page may do better, but not twice with the same files.
             Ok(FollowEnd::Stuck) => {
-                let same = |page: &Ended| before.is_some_and(|it| it.loaded == page.loaded);
+                let same = |page: &Ended| {
+                    before.is_some_and(|it| {
+                        it.is_at_the_limit() && page.is_at_the_limit() || it.loaded == page.loaded
+                    })
+                };
                 stuck = found.last.filter(|page| {
                     !same(page) || !has_changed(inner, screen, page, &|| !ended(cancel))
                 });
             }
             Err(_) if ended(cancel) => return,
             Err(reason) => {
-                say(Condition::Failed(reason));
-                thread::sleep(RETRY);
+                let say = |reason: String| {
+                    inner.change(cancel, |state| {
+                        let revision = state.revision;
+                        state.screens.refuse(screen, reason, revision);
+                    });
+                };
+                say(reason.clone());
+                questions.wait(inner, &reason, (news, found.was_closed), say, cancel);
             }
         }
     }
@@ -218,7 +250,7 @@ fn wait_for_page(inner: &Inner, missing: &MissingPage, cancel: &AtomicBool) {
 }
 
 /// When a server is asked again for a page that it did not have.
-struct Retries {
+pub(super) struct Retries {
     /// Since the page was opened, or since the last news.
     since: Instant,
     asked: Instant,
@@ -226,7 +258,7 @@ struct Retries {
 }
 
 impl Retries {
-    fn new(now: Instant, news: News) -> Self {
+    pub(super) fn new(now: Instant, news: News) -> Self {
         Self {
             since: now,
             asked: now,
@@ -235,7 +267,12 @@ impl Retries {
     }
 
     /// Asks when it is time to, and says whether the server has the page now.
-    fn find(&mut self, inner: &Inner, missing: &MissingPage, cancel: &AtomicBool) -> bool {
+    pub(super) fn find(
+        &mut self,
+        inner: &Inner,
+        missing: &MissingPage,
+        cancel: &AtomicBool,
+    ) -> bool {
         let now = Instant::now();
         self.hear(now, inner.news());
         // What the server says to this question is no news, or the questions would never end.
@@ -284,7 +321,7 @@ impl Refusals {
     }
 }
 
-fn say(inner: &Inner, screen: &str, condition: Condition, cancel: &AtomicBool) {
+pub(super) fn say(inner: &Inner, screen: &str, condition: Condition, cancel: &AtomicBool) {
     inner.change(cancel, |state| {
         let revision = state.revision;
         state.screens.set_condition(screen, condition, revision);
@@ -334,7 +371,7 @@ fn open(
     };
     let kept = opening.is_kept_right.then(|| follower.kept()).flatten();
     let mut take = |step: PageStep| follower.take(step, opening.known);
-    let (mut missing, mut is_answered) = (None, false);
+    let (mut missing, mut is_answered, mut was_closed) = (None, false, false);
     let end = match kept {
         Some((page, is_drawn)) => {
             let is_ready = if inner.quiet.applies() {
@@ -346,13 +383,17 @@ fn open(
             is_ready.and_then(|()| page.follow(stays, is_drawn, &mut take))
         }
         None => inner.source.work(screen, &inner.frame).and_then(|work| {
-            let page = Page::open(inner, work, cancel)?;
+            let page = Page::open(inner, work, cancel).map_err(|failure| {
+                was_closed = matches!(failure, Failure::Unreachable(_));
+                failure.to_string()
+            })?;
             missing = page.served.missing();
             page.follow(inner, stays, &mut take, &mut is_answered)
         }),
     };
     follower.found.missing = missing;
     follower.found.is_answered = is_answered;
+    follower.found.was_closed = was_closed;
     (follower.found, end)
 }
 
@@ -383,7 +424,7 @@ pub(super) fn load(inner: &Inner, screen: &str, cancel: &Arc<AtomicBool>) -> Out
     let mut end = None;
     let began = Instant::now();
     let loaded = inner.source.work(screen, &inner.frame).and_then(|work| {
-        let page = Page::open(inner, work, cancel)?;
+        let page = Page::open(inner, work, cancel).map_err(|failure| failure.to_string())?;
         let request = page.request();
         let document = browserless_expand::load_served_model(
             page.model(),
@@ -480,24 +521,26 @@ struct Page {
 }
 
 impl Page {
-    fn open(inner: &Inner, work: ExecutionWork, cancel: &Arc<AtomicBool>) -> Result<Self, String> {
-        let (inputs, expand) = expansion_request(&work)?;
+    fn open(inner: &Inner, work: ExecutionWork, cancel: &Arc<AtomicBool>) -> Result<Self, Failure> {
+        let (inputs, expand) =
+            expansion_request(&work).map_err(|reason| Failure::Refused(reason.to_owned()))?;
         let screens = &work.model.source().screens;
         let screen = screens
             .iter()
             .find(|known| work.screen.as_ref() == Some(&known.id));
         let (address, is_made_up) = browserless_expand::served_address(
-            screen.ok_or("screen-not-found")?,
+            screen.ok_or_else(|| Failure::Refused("screen-not-found".to_owned()))?,
             screens,
             inputs.as_ref(),
             work.state.as_deref(),
-        )?;
+        )
+        .map_err(Failure::Refused)?;
         // Right before the question: a save can come at any time.
         inner.wait_for_quiet(&|| !ended(cancel));
         let began = Instant::now();
         let served = ServedPage::open(&inner.common.origin, &address, cancel)?;
         if inner.quiet.applies() {
-            served.give()?;
+            served.give().map_err(Failure::Refused)?;
         }
         let mut execute = ExecuteOptions {
             archive_navigation: true,
@@ -560,10 +603,7 @@ impl Page {
                 }
             });
             let end = self.run(&mut |step| !ended(&is_old) && take(step));
-            if matches!(end, Ok(FollowEnd::Closed)) {
-                inner.change(&cancel, |state| {
-                    state.page_ended();
-                });
+            if matches!(end, Ok(FollowEnd::Closed)) && take(PageStep::Closed) {
                 closed_with.get_or_init(|| inner.news());
                 while !ended(&attempt) {
                     thread::sleep(CANCEL_CHECK);

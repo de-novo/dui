@@ -7,8 +7,8 @@
 //! - `unparsedByChrome` holds the exact CSS declaration that Chrome does not parse for a
 //!   value. They get no fixture either. `gpui-pictures unparsed` asks Chrome again in
 //!   CI: one that parses a declaration fails, and the cell returns to a table that proves it.
-//! - `assertionFailed` have a fixture that Chrome paints unlike its reference. The check
-//!   confirms that they still fail. A cell leaves the list when the adapter learns to draw it.
+//! - `assertionFailed` have a fixture that CSS cannot draw, so its reference page shows
+//!   something else. The check confirms that they still differ.
 use crate::{Result, cells::Cell};
 use serde_json::Value;
 use std::collections::{BTreeMap, BTreeSet};

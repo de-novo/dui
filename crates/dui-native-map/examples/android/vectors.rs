@@ -16,7 +16,7 @@ fn convert(fact: &V) -> V {
     let base = json!({"from": from, "platform": "Android"});
     let fact = with(base, fact.clone());
     call(
-        "scripts/platforms/convert-motion.mts#convertMotion",
+        "adapters/native-map/offline-styles.mts#convertMotion",
         json!([[fact], {"target": "vector"}]),
     )
 }

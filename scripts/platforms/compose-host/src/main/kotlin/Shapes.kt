@@ -1,6 +1,6 @@
 // The outlines of Material 3's named shapes, and of a few polygons of the foundation library, as the
-// library's own path has them. `java -cp … ShapesKt <file>` writes them; scripts/platforms/compose-shapes.mjs
-// starts it.
+// library's own path has them. `java -cp … ShapesKt <file>` writes them; the Rust example
+// android-looks starts it with the shapes command.
 @file:OptIn(ExperimentalMaterial3ExpressiveApi::class)
 
 import androidx.compose.foundation.shape.AbsoluteCutCornerShape

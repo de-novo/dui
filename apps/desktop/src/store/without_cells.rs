@@ -16,10 +16,16 @@ pub(super) fn add_screens(screens: &mut Vec<ScreenItem>, archived: Vec<ScreenIte
     let stored: BTreeSet<String> = screens.iter().map(|it| it.path.clone()).collect();
     for mut screen in archived {
         if let Some(known) = screens.iter_mut().find(|it| it.path == screen.path) {
-            let links = screen.outgoing.into_iter();
+            // Commenting on a transition also records its pair in SQLite. Keep the
+            // archive's individual triggers for targets without a run_screens row.
+            screen
+                .outgoing
+                .retain(|link| !stored.contains(&link.to_path));
+            let targets: BTreeSet<_> = screen.outgoing.iter().map(|link| &link.to_path).collect();
             known
                 .outgoing
-                .extend(links.filter(|link| !stored.contains(&link.to_path)));
+                .retain(|link| !targets.contains(&link.to_path));
+            known.outgoing.extend(screen.outgoing);
         } else {
             screen.id = Screen::derive_id(&screen.path).as_str().to_owned();
             screens.push(screen);
@@ -36,6 +42,34 @@ mod tests {
     use std::fs;
 
     const REST: &str = "/docs/*rest";
+
+    #[test]
+    fn commenting_on_a_link_to_a_cellless_screen_does_not_duplicate_it() {
+        use crate::store::{NewCommentAnchor, add_comment};
+
+        let store = Store::new();
+        store.run("saved", 1, &[]);
+        let graph = json!({
+            "nodes": [
+                {"kind": "screen", "id": "home", "label": "/"},
+                {"kind": "screen", "id": "rest", "label": REST}
+            ],
+            "edges": [{"kind": "linksTo", "origin": "syntax", "source": "home", "target": "rest"}]
+        });
+        let runs = store.home().join("projects").join(&store.project);
+        let file = runs.join("runs/saved/graph.json");
+        fs::write(file, graph.to_string()).expect("test fixture");
+        let anchor = NewCommentAnchor::Transition {
+            from_path: "/".into(),
+            to_path: REST.into(),
+        };
+        add_comment(store.home(), &store.project, "saved", anchor, "r", "Look").expect("comment");
+        let shown = load_workspace(store.home()).expect("workspace");
+        let links = &shown.runs[0].screens[0].outgoing;
+        assert_eq!(links.len(), 1);
+        assert_eq!(links[0].to_path, REST);
+        assert_eq!(links[0].source, "syntax");
+    }
 
     #[test]
     fn a_dynamic_route_without_cells_is_listed_with_its_links() {

@@ -13,7 +13,7 @@ fn named(kind: &str, name: JsValue) -> Output {
     object(&[("kind", kind.into()), ("name", name)])
 }
 
-fn source(value: &JsValue) -> Output {
+pub(crate) fn source(value: &JsValue) -> Output {
     let prototype = get(&get(&js_sys::global(), "Function")?, "prototype")?;
     call(
         &get(&prototype, "toString")?,
@@ -231,7 +231,7 @@ fn element(value: &JsValue, depth: usize, arrays: &mut Vec<JsValue>) -> Output {
     ])
 }
 
-fn array_length(array: &JsValue) -> Result<u32, JsValue> {
+pub(crate) fn array_length(array: &JsValue) -> Result<u32, JsValue> {
     get(array, "length")?
         .as_f64()
         .map(|n| n as u32)

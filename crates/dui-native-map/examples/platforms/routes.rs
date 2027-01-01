@@ -193,3 +193,42 @@ fn the_recorded_pages_of_flutters_routes_are_converted_as_they_are() {
         );
     }
 }
+
+#[test]
+fn offline_motion_checks_the_recorded_route_and_rejects_an_empty_target() {
+    use std::process::{Command, Stdio};
+    let row = &read("fixtures/native-motion/flutter-routes.json")["rows"][0];
+    let fact = with(
+        json!({"from": from(), "platform": "Flutter"}),
+        row["facts"][0].clone(),
+    );
+    let run = |target: &str| {
+        let mut child = Command::new("node")
+            .current_dir(root())
+            .args(["adapters/native-map/offline-styles.mts", "--motion"])
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped())
+            .spawn()
+            .expect("motion converter");
+        serde_json::to_writer(
+            child.stdin.take().expect("stdin"),
+            &json!({"target":target,"facts":[fact]}),
+        )
+        .expect("write recorded fact");
+        child.wait_with_output().expect("motion result")
+    };
+    let output = run("card");
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let result: V = serde_json::from_slice(&output.stdout).expect("motion JSON");
+    same!(result["animations"], row["animations"]);
+    same!(result["unresolved"], []);
+    let invalid = run("");
+    assert!(!invalid.status.success());
+    let error = String::from_utf8_lossy(&invalid.stderr);
+    assert!(error.contains("data/target"), "{error}");
+}

@@ -11,7 +11,7 @@ fn reader(name: &str) -> Js {
     live(&format!("readers.{name}"))
 }
 /// Rules that change the paint and the mask of an Apple view.
-fn modifiers() -> Outcome {
+fn modifier_rules() -> Outcome {
     let ports = object([
         ("plan", bind("plan", NONE)),
         ("androidValue", reader("androidValue")),
@@ -94,7 +94,7 @@ fn surroundings(found: Js) -> Outcome {
         }
     }
     append(groups, callbacks::tables());
-    append(groups, content::actions::call("flutter.rules", &[])?);
+    append(groups, flutter_rules()?);
     for name in ["gtkDesktopRules", "gtkPlaceRules", "gtkSizeRules"] {
         append(groups, found.field("gtk-context").field(name))
     }
@@ -126,7 +126,7 @@ fn modules() -> Outcome {
         ("scroll-facts", scroll::tables()),
         ("android-context", android::tables()),
         ("gtk-context", gtk::tables()),
-        ("modifiers", modifiers()?),
+        ("modifiers", modifier_rules()?),
     ]);
     set(found, text("surroundings"), surroundings(found)?);
     Ok(found)
@@ -135,14 +135,14 @@ pub(super) fn apply(name: &str, held: Js, args: Js) -> Outcome {
     let (a, b) = (at(args, 0), at(args, 1));
     match name {
         "all" => modules(),
-        "inner" => enter("inner_modifiers", &[a, held]),
-        "outer" => enter("outer_modifiers", &[a, held, b]),
+        "inner" => modifiers::inner(a, held),
+        "outer" => modifiers::outer(a, held, b),
         "painted" => {
-            let facts = enter("painted_facts", &[a, at(held, 0), at(held, 1)])?;
+            let facts = modifiers::painted(a, at(held, 0), truth(at(held, 1)))?;
             single(at(held, 2), facts)
         }
         "mask" => {
-            let facts = enter("mask_facts", &[a, at(held, 0)])?;
+            let facts = modifiers::mask(a, at(held, 0))?;
             single(at(held, 1), facts)
         }
         _ => Err(failure("Error", text("Unknown module step"))),

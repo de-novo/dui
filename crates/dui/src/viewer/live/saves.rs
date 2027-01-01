@@ -30,8 +30,11 @@ pub(super) fn start(inner: &Arc<Inner>, cancel: &Arc<AtomicBool>) {
             }) else {
                 return;
             };
-            let unheard = watch.look(Instant::now(), page);
-            if let Some(saved) = watch.take_save() {
+            let since = Instant::now();
+            let unheard = watch.look(since, page);
+            if let Some(mut saved) = watch.take_save() {
+                // The file may have changed while the watcher visited other files.
+                saved.before = Instant::now();
                 inner.change(&cancel, |state| state.file_saved(saved));
             }
             let note = unheard.map(|unheard| match unheard {
@@ -44,7 +47,7 @@ pub(super) fn start(inner: &Arc<Inner>, cancel: &Arc<AtomicBool>) {
                 }
             });
             let silence = note.map(|note| (shown, note));
-            inner.note(&cancel, silence);
+            inner.note(&cancel, silence, since);
         }
     });
 }

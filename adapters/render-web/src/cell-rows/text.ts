@@ -49,15 +49,12 @@ function spacingRows(): Record<string, CellRow> {
       contrast: "2px",
       scene: lines({ width: "150px" }, "a bc def gh ij k"),
     }),
-    textShadow: row(
-      {
-        value: shadows([3, 3, 0, "#ff0000"]),
-        contrast: shadows([-2, -2, 0, "#00aa00"], [0, 4, 2, "#0000ff"]),
-        scene: words({ color: "#0000aa" }),
-        css: (input, view) => textShadowCss(input, view),
-      },
-      "text-shadow",
-    ),
+    textShadow: row({
+      value: shadows([3, 3, 0, "#ff0000"]),
+      contrast: shadows([-2, -2, 0, "#00aa00"], [0, 4, 2, "#0000ff"]),
+      scene: words({ color: "#0000aa" }),
+      css: (input, view) => textShadowCss(input, view),
+    }),
     textFillColor: simple("-webkit-text-fill-color", {
       value: "#cc0000",
       contrast: "#00aa00",

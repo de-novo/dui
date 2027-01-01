@@ -210,7 +210,7 @@ fn converted(views: &Views, location: &Value, reverse: bool) -> Vec<Value> {
     let raw = run(
         Command::new("node")
             .current_dir(ROOT)
-            .arg("scripts/platforms/convert.mjs"),
+            .arg("adapters/native-map/offline-styles.mts"),
         &batch,
     );
     let mut result: Value = serde_json::from_str(&raw).expect("native conversion");

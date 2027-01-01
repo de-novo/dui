@@ -127,6 +127,29 @@ class InnerSignal extends Inner {
   }
 }
 
+/** A `Blob` or a `File`. */
+class InnerBlob extends Inner {
+  get _bytes(): Uint8Array {
+    return current().call("bytes", [this.handle]);
+  }
+  get type(): string {
+    return read("Blob", "type", this.handle);
+  }
+  get name(): string {
+    return read("File", "name", this.handle);
+  }
+  get lastModified(): number {
+    return read("File", "lastModified", this.handle);
+  }
+}
+
+class InnerFormData extends Inner {
+  get _entries() {
+    const all = current().entries(this.handle);
+    return Array.from(all, ({ name, value }) => ({ name, value: tryImplForWrapper(value) }));
+  }
+}
+
 /** The list of the keywords in one attribute. */
 export class InnerTokens {
   _element?: { _localName: string; _namespaceURI: string };
@@ -147,6 +170,8 @@ function innerFor(wrapper: unknown, handle: number): object {
     ["Location", InnerLocation],
     ["History", InnerHistory],
     ["AbortSignal", InnerSignal],
+    ["Blob", InnerBlob],
+    ["FormData", InnerFormData],
   ];
   if (page.isKind(wrapper, "DOMTokenList")) return new InnerTokens();
   return new (kinds.find(([name]) => page.isKind(wrapper, name))?.[1] ?? Inner)(handle);

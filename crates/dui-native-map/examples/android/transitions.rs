@@ -571,7 +571,7 @@ fn a_popup_without_an_anchor_reveals_itself_from_its_middle_and_one_whose_anchor
     );
     // Leave the key out: an anchor that is not known is not the null of a popup without one.
     let given = call(
-        "scripts/platforms/convert-motion.mts#convertMotion",
+        "adapters/native-map/offline-styles.mts#convertMotion",
         json!([[{
             "from": from(), "platform": "Android", "motion": "popupTransition",
             "attribute": POPUP, "theme": "Theme.Material", "popupStyle": "listPopupWindowStyle",

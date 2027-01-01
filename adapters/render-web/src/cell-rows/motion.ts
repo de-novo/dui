@@ -90,87 +90,63 @@ export function motionRows(): Record<string, CellRow> {
   const anchor = pointCss("offset-anchor", "offsetAnchor", "auto");
   const position = pointCss("offset-position", "offsetPosition", "normal");
   return {
-    offsetPath: row(
-      {
-        value: clipShapeCellValue("circle"),
-        contrast: "none",
-        scene: along({ offsetDistance: "20%", offsetRotateMode: "fixed" }),
-        css: (input, view) => {
-          const path = pathCss(input, view);
-          return path ? [`offset-path: ${path}`] : [];
-        },
+    offsetPath: row({
+      value: clipShapeCellValue("circle"),
+      contrast: "none",
+      scene: along({ offsetDistance: "20%", offsetRotateMode: "fixed" }),
+      css: (input, view) => {
+        const path = pathCss(input, view);
+        return path ? [`offset-path: ${path}`] : [];
       },
-      "offset-path",
-    ),
-    offsetDistance: row(
-      {
-        value: "40px",
-        contrast: "90px",
-        scene: along(level),
-        css: (input, view) => {
-          const distance = cssValue(input, view);
-          return distance ? [`offset-distance: ${distance}`] : [];
-        },
+    }),
+    offsetDistance: row({
+      value: "40px",
+      contrast: "90px",
+      scene: along(level),
+      css: (input, view) => {
+        const distance = cssValue(input, view);
+        return distance ? [`offset-distance: ${distance}`] : [];
       },
-      "offset-distance",
-    ),
-    offsetRotateMode: row(
-      {
-        value: "fixed",
-        contrast: "auto",
-        scene: along({ offsetPath: RISING, offsetDistance: "50%" }),
-        css: (_input, _view, values) => rotateCss(values),
-      },
-      "offset-rotate",
-    ),
-    offsetRotateAngle: row(
-      {
-        value: 30,
-        contrast: 0,
-        numbers: [30, 0],
-        scene: along({ offsetPath: LEVEL, offsetDistance: "50%", offsetRotateMode: "fixed" }),
-        css: (_input, _view, values) => rotateCss(values),
-      },
-      "offset-rotate",
-    ),
-    offsetAnchorX: row(
-      {
-        value: "0%",
-        contrast: "100%",
-        // Small lengths: the shared ones put the box's point past the stage at 1440px wide.
-        ...SMALL_LENGTHS,
-        scene: along({ ...level, offsetDistance: "50%" }),
-        css: anchor,
-      },
-      "offset-anchor",
-    ),
-    offsetAnchorY: row(
-      {
-        value: "0%",
-        contrast: "100%",
-        ...SMALL_LENGTHS,
-        scene: along({ ...level, offsetDistance: "50%" }),
-        css: anchor,
-      },
-      "offset-anchor",
-    ),
-    offsetPositionX: row(
-      {
-        value: "0%",
-        contrast: "100%",
-        scene: along({ offsetPath: AROUND, offsetRotateMode: "fixed" }),
-        css: position,
-      },
-      "offset-position",
-    ),
-    offsetPositionY: row(
-      {
-        value: "0%",
-        contrast: "100%",
-        scene: along({ offsetPath: AROUND, offsetRotateMode: "fixed" }),
-        css: position,
-      },
-      "offset-position",
-    ),
+    }),
+    offsetRotateMode: row({
+      value: "fixed",
+      contrast: "auto",
+      scene: along({ offsetPath: RISING, offsetDistance: "50%" }),
+      css: (_input, _view, values) => rotateCss(values),
+    }),
+    offsetRotateAngle: row({
+      value: 30,
+      contrast: 0,
+      numbers: [30, 0],
+      scene: along({ offsetPath: LEVEL, offsetDistance: "50%", offsetRotateMode: "fixed" }),
+      css: (_input, _view, values) => rotateCss(values),
+    }),
+    offsetAnchorX: row({
+      value: "0%",
+      contrast: "100%",
+      // Small lengths: the shared ones put the box's point past the stage at 1440px wide.
+      ...SMALL_LENGTHS,
+      scene: along({ ...level, offsetDistance: "50%" }),
+      css: anchor,
+    }),
+    offsetAnchorY: row({
+      value: "0%",
+      contrast: "100%",
+      ...SMALL_LENGTHS,
+      scene: along({ ...level, offsetDistance: "50%" }),
+      css: anchor,
+    }),
+    offsetPositionX: row({
+      value: "0%",
+      contrast: "100%",
+      scene: along({ offsetPath: AROUND, offsetRotateMode: "fixed" }),
+      css: position,
+    }),
+    offsetPositionY: row({
+      value: "0%",
+      contrast: "100%",
+      scene: along({ offsetPath: AROUND, offsetRotateMode: "fixed" }),
+      css: position,
+    }),
   };
 }

@@ -279,3 +279,38 @@ fn changed_mark_values_and_duration_getters_keep_their_realm_coercions() {
         ])
     );
 }
+
+/// `Performance` is an event target: <https://www.w3.org/TR/hr-time-3/#sec-performance>. The
+/// toolbar of Astro 7.5 listens for a full resource buffer before anything else runs.
+#[test]
+fn the_clock_of_a_page_takes_event_listeners() {
+    let observed = evaluate(
+        r#"
+        const p = performance, heard = [];
+        const listen = event => heard.push([
+          event.type, event.detail, event.target === p, event.currentTarget === p
+        ]);
+        p.addEventListener('resourcetimingbufferfull', listen);
+        p.addEventListener('stop', event => event.preventDefault());
+        p.dispatchEvent(new CustomEvent('resourcetimingbufferfull', {detail:1}));
+        p.removeEventListener('resourcetimingbufferfull', listen);
+        p.dispatchEvent(new CustomEvent('resourcetimingbufferfull', {detail:2}));
+        const passed = p.dispatchEvent(new Event('stop', {cancelable:true}));
+        return [
+          heard, passed, p === window.performance, p instanceof EventTarget,
+          Object.prototype.toString.call(p), p.now(), p.getEntries().length
+        ];"#,
+    );
+    assert_eq!(
+        observed,
+        json!([
+            [["resourcetimingbufferfull", 1, true, true]],
+            false,
+            true,
+            true,
+            "[object Performance]",
+            0,
+            1
+        ])
+    );
+}
