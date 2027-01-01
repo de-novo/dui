@@ -179,6 +179,8 @@ pub fn push_css_piece(out: &mut String, piece: &str) {
     if let (Some(left), Some(right)) = (out.chars().next_back(), piece.chars().next())
         && ((is_css_ident_char(left) && (is_css_ident_char(right) || matches!(right, '(' | '\\')))
             || (left.is_ascii_digit() && matches!(right, '%' | '.'))
+            // Shorthand parsers split on whitespace even after a complete percentage.
+            || (left == '%' && crate::css_text::scan_number(piece, &mut 0).is_some())
             || (matches!(left, '.' | '+') && right.is_ascii_digit())
             || (matches!(left, '#' | '@') && is_css_ident_char(right))
             || (left == '/' && right == '*'))
@@ -235,6 +237,9 @@ fn adjacent_variable_tokens_remain_separate() {
         ("var(--s)solid red", "10px solid red"),
         ("var(--n)px", "1 px"),
         ("var(--s)40px", "10px 40px"),
+        ("var(--p,10%)var(--q,.5%)", "10% .5%"),
+        ("calc(var(--p,10%)+ 2px)", "calc(10%+ 2px)"),
+        (r#""10%40px"var(--t)"#, r#""10%40px"40px"#),
         ("var(--d,.15s)var(--e,ease)", ".15s ease"),
         ("url(data:var(--s))", "url(data:var(--s))"),
         ("myvar(--s)", "myvar(--s)"),

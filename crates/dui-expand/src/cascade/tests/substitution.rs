@@ -229,3 +229,37 @@ fn adjacent_variable_tokens_in_shorthands() {
         assert_eq!(value("test"), value("plain"), "{prop:?}");
     }
 }
+
+#[test]
+fn adjacent_percentage_padding_matches_spaced_values() {
+    use sm::StyleProperty as P;
+    for second in ["40px", "40%"] {
+        let css = format!(
+            ".test {{ --s:10%; --t:{second}; padding:var(--s)var(--t) }}
+             .plain {{ padding:10% {second} }}"
+        );
+        let root = elem(
+            "root",
+            "div",
+            vec![],
+            vec![class_elem("test", "test"), class_elem("plain", "plain")],
+        );
+        let node = expand_tree_with_css(root, &css);
+        for prop in [
+            P::PaddingTop,
+            P::PaddingEnd,
+            P::PaddingBottom,
+            P::PaddingStart,
+        ] {
+            let value = |id: &str| {
+                find_by_id(&node, id)
+                    .style
+                    .iter()
+                    .find(|d| d.property == prop)
+                    .map(|d| d.value.clone())
+            };
+            assert!(value("plain").is_some(), "{second} {prop:?}");
+            assert_eq!(value("test"), value("plain"), "{second} {prop:?}");
+        }
+    }
+}
