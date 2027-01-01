@@ -67,7 +67,7 @@ fn default_delegates_and_english_words_reach_the_same_places() {
     }
     let results = run(requests);
     let mut places = BTreeSet::new();
-    for ((label, usual), group) in labels.into_iter().zip(results[1..].chunks_exact(8)) {
+    for ((label, usual), group) in labels.into_iter().zip(results[1..].as_chunks::<8>().0) {
         let drawn = |i: usize| group[i * 2 + 1].as_str().expect("serialized tree");
         assert_eq!(drawn(0), drawn(1), "{label}");
         assert_eq!(drawn(2), drawn(3), "{label}");

@@ -53,6 +53,10 @@ impl Session {
         if let Some(error) = layout["error"].as_str() {
             return Err(invalid(error));
         }
+        layout["renderTree"] = crate::chromium::render_tree(&layout).into();
+        if let Some(fields) = layout.as_object_mut() {
+            fields.remove("elements");
+        }
         layout["maxSize"] = json!(MAX_LAYOUT_SIZE);
         Ok(layout)
     }

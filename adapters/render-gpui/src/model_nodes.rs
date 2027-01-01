@@ -2,6 +2,8 @@
 //! options.
 
 use crate::eval_expr;
+use dui_core::source_model::ShadowRoot;
+use serde::Deserialize;
 use serde_json::Value;
 #[cfg(not(target_family = "wasm"))]
 use {crate::RenderEnv, std::path::PathBuf};
@@ -70,6 +72,16 @@ pub(crate) fn proven_image_path(node: &Value, env: &RenderEnv) -> Option<PathBuf
     None
 }
 
+/// The children an element shows: its own, or the content of its shadow tree when that is drawn in
+/// their place, as `Node::attach_generated_boxes` puts it for the layout.
+pub(crate) fn shown_children(node: &Value) -> impl Iterator<Item = &Value> {
+    let shadow = node
+        .get("shadowRoot")
+        .filter(|root| ShadowRoot::deserialize(*root).is_ok_and(|root| root.is_drawn()));
+    let children = shadow.unwrap_or(node).get("children");
+    children.and_then(Value::as_array).into_iter().flatten()
+}
+
 /// The nodes an element draws inside itself, in order: its generated `before` box, its
 /// children and its generated `after` box, then the `firstLetter` and `firstLine` style
 /// boxes. Layout places the first letter inside the first line; the first line generates
@@ -83,8 +95,7 @@ pub(crate) fn drawn_children(node: &Value) -> impl Iterator<Item = &Value> {
     generated("before")
         .into_iter()
         .chain(
-            node.get("children")
-                .and_then(Value::as_array)
+            Some(shown_children(node))
                 .into_iter()
                 .filter(move |_| !fallback)
                 .flatten(),

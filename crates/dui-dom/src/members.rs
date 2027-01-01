@@ -1,9 +1,9 @@
 //! Every API that a page finds, and what of it is built. The host defines them from `describe`.
 use super::value::{Answer, Value};
 use super::{
-    abort, attributes, controls, cookies, css, custom, document, dom, events, focus, illegal,
-    lists, markup, missing, nodes, observers, popover, reflect, rules, selection, shadow, storage,
-    style, walker, window,
+    abort, attributes, blob, controls, cookies, css, custom, document, dom, events, focus, illegal,
+    lists, markup, missing, nodes, observers, popover, reader, reflect, rules, selection, shadow,
+    storage, style, walker, window,
 };
 use std::collections::BTreeMap;
 use std::fmt::Write;
@@ -23,7 +23,7 @@ type Run = fn(u32, &[Value]) -> Answer;
 ///
 /// `s` a text, `z` a text or an empty one for null, `n` a text or null, `b` a boolean, `i` a
 /// signed and `u` an unsigned integer, `d` a finite number, `e` a number that can also be NaN or infinite,
-/// `x` a Blob or otherwise a text, `o` an object of this DOM, `f` a
+/// `x` a Blob or otherwise a text, `p` the parts of a Blob (see `blob::join`), `o` an object of this DOM, `f` a
 /// function or an object that listens, `D` an optional dictionary, `m` an object of this DOM or
 /// else a text, `v` an object of this DOM, a number or null, `l` a list of objects of
 /// this DOM, `*` any value. A capital letter allows `undefined`. After `+` the last letter
@@ -56,6 +56,7 @@ enum Action {
 const TABLES: &[&[Member]] = &[
     abort::MEMBERS,
     attributes::MEMBERS,
+    blob::MEMBERS,
     controls::MEMBERS,
     custom::MEMBERS,
     document::MEMBERS,
@@ -67,6 +68,7 @@ const TABLES: &[&[Member]] = &[
     nodes::MEMBERS,
     observers::MEMBERS,
     popover::MEMBERS,
+    reader::MEMBERS,
     storage::MEMBERS,
     cookies::MEMBERS,
     css::MEMBERS,
@@ -114,8 +116,6 @@ const NEW: &[&str] = &[
 
 /// The page gets these from the host's own platform.
 pub const GIVEN: &[&str] = &[
-    "Blob",
-    "File",
     "Headers",
     "TextDecoder",
     "TextEncoder",

@@ -7,8 +7,18 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased] — v0.0.1
 
+- The text of an element that keeps it in a shadow tree, such as the date in a `<relative-time>`, is now drawn. The tree must contain only text and plain `<span>` elements, without a slot or a style sheet of its own. (#3149)
+- `dui map --html-dir` no longer stops at one HTML file over 1 MiB, such as a bundle report beside the page. It maps the other pages and names the file with its size and the limit. (#3322)
+- With `--server`, a page no longer stays without its font when the font file is written while dui opens the page once more to keep it open. (#3347)
+- With `--server`, the pages of an Astro 7.5 project no longer end with an error. The toolbar of its development server listens for events of `performance`, which dui refused. (#3379)
+- `all: initial`, `all: unset` and the like in a style sheet now also reset an inherited style that only a `style` attribute sets, such as `word-spacing` or `text-shadow`. Before, the outer value was drawn. (#3308)
+- A blur over text with a background of its own, such as a tag in a covered memo, is now drawn. Before, the text was readable. When dui cannot draw a blur or mask that hides something, the card says `Incomplete: not all is drawn`. (#3310)
 - With `--server`, a page is drawn and measured in its own fonts also when the development server built them after `dui map`, as `next dev` does in an app that runs for the first time. Before, the text had another font and the wrong width. (#3266)
+- With `--server`, a page that reaches the limit of processor time or memory is no longer opened again and again while nothing is saved. Before, this happened when the server writes something new into each document, as `next dev` does. (#3303)
+- With `--server`, a page that cannot stay open is no longer opened again and again. After it ended twice for the same reason with the same files, the card keeps the last complete picture, marked as old, and names the reason until something is saved. (#3255)
+- A card no longer shows a saved preview or a blank page without a word while the first picture of the page is on its way. It says "Saved preview" or "Waiting to be drawn" until that picture is drawn, also when dui already counts the page as `current`. A picture that is drawn at once shows no such words. (#3237)
 - The map of an app with many links no longer blocks the browser viewer on a computer without a graphics card. Links that lie on the same line are now drawn as one line, so they look thinner. (#3129)
+- When a style sheet puts two CSS variables next to each other without a space, as in `padding:var(--s)var(--t)`, dui now keeps the values separate. Before, padding, margins or borders could disappear. (#3358)
 - With `--server`, the open screen of a page that dui shows in another state, for example its error state because its backend does not answer, no longer fails with `it came to another page` although its picture is right. (#3265)
 - A list that a page scrolls by itself with `scrollTo` while it opens is now drawn where the page left it, when dui knows its size. Before, it was drawn at its start. Other cases still are, such as rows with text in a font of the system. (#3233)
 - With `--server`, a page whose own WebSocket cannot connect, for example because its backend is not running, no longer keeps the other screens of the map waiting. (#3104)
@@ -34,10 +44,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - With a running server, a screen whose address ends in any number of segments, such as `/dashboard/*not-found`, now opens with a made-up segment and says `mock data`. A page that the server sends with status 404 is drawn too, and its card says `not found`.
 - With `--server`, a page gets the sizes it measured before again when the server only wrote a new id into a script that the page does not display, as `next dev` does for each page it sends. Before, the page that stays open began without them.
 - With `--server`, dui no longer keeps loading a screen that the server refuses. Once all cards are at rest, it asks for nothing until the server reports a change or a file is saved.
+- With `--server`, the map of a `next dev` app asks for each screen a few times while it fills, not again for every other screen that opens. (#3244)
 - With `--server` and `ng serve`, dui no longer makes saves of a template disappear, neither from its own cards nor from the browser beside it. The other cards follow about a second later. A card is not called current when a save was announced and did not arrive.
 - A page with a chart, whose scripts ask for many sizes, now gets its complete picture after less work. dui works out the styles for each such question once instead of twice when the widths of the containers are already known, and runs the page no further once all of its texts are measured.
 - With `--server`, a page that opens while its server speaks, as `next dev` does, keeps the sizes it was told, unless its document, a picture file or a font changed. Before, each message took all of them away, and a large page such as one with a chart had no time to measure again.
-- A page whose element keeps its content in a shadow tree that dui does not draw no longer looks complete. The card says `Incomplete: content missing` and names the element, in both viewers.
+- A page whose element keeps its content in a shadow tree that dui does not draw no longer looks complete. The card says `Incomplete: not all is drawn` and names the element, in both viewers.
 - A page with a `<style>`, `<script>`, `<link>` or `<meta>` between `</head>` and `<body>` is now read as a browser reads it: the element belongs to the head. Before, `dui expand` stopped with "cannot parse HTML document completely", and the static map found no stylesheets in such a page.
 - A card now says "Page may be incomplete" when dui could not prove a size or a place that decides about a part of the page, for example in a container query or for a chart that sizes itself. The reason is in the inspector of both viewers.
 - With `--server`, a card no longer calls a picture current when the open page asked for a size and got no answer. The last complete picture stays, marked as old, until a fresh page is there.

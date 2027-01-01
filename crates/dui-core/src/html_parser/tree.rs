@@ -43,6 +43,8 @@ pub(super) struct Parser {
     comments: Vec<HtmlComment>,
     doctype: Option<[String; 3]>,
     pub(super) stack: Vec<StackEntry>,
+    /// Depth of the synthetic fragment ancestors, excluded from end-tag searches.
+    pub(super) fragment_depth: usize,
     recovery: HtmlRecovery,
     pub(super) pending_ignored_end: Option<usize>,
     pub(super) implicit_paragraph_ends: Vec<usize>,
@@ -80,6 +82,7 @@ impl Parser {
             comments: Vec::new(),
             doctype: None,
             stack: Vec::new(),
+            fragment_depth: 0,
             recovery: HtmlRecovery::None,
             pending_ignored_end: None,
             implicit_paragraph_ends: Vec::new(),
@@ -129,6 +132,11 @@ impl Parser {
         {
             self.first_error_byte = Some(at);
         }
+    }
+
+    pub(super) fn at_fragment_context(&self, tag: &str) -> bool {
+        self.stack.len() == self.fragment_depth
+            && self.stack.last().is_some_and(|top| top.tag == tag)
     }
 
     pub(super) fn current_parent(&self) -> usize {
@@ -274,6 +282,13 @@ impl Parser {
             return;
         }
         let mut text = text;
+        if self.at_fragment_context("colgroup") && !text.chars().all(is_html_whitespace_char) {
+            self.note_recovery(start, HtmlRecovery::IgnoredTag);
+            text.retain(is_html_whitespace_char);
+            if text.is_empty() {
+                return;
+            }
+        }
         let Some(parent) = self.text_parent(&text, start) else {
             return;
         };

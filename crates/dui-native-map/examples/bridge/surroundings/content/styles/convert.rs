@@ -132,24 +132,20 @@ pub(super) fn one(fact: Js, consumed: Js) -> Outcome {
     }
     if rule.yes("writes") {
         let given = spread(object([("value", v), ("unit", unit)]), options);
-        let results = arguments::compound(rule, given)?;
-        if !truth(results) {
+        let Some((results, missing)) = arguments::compound(rule, given)? else {
             let sided = fact.field("direction") == NONE
-                && truth(arguments::compound(
-                    rule,
-                    write(given, "direction", text("ltr")),
-                )?);
+                && arguments::compound(rule, write(given, "direction", text("ltr")))?.is_some();
             let details = if sided {
                 object([("sided", boolean(true))])
             } else {
                 object([("reason", gap(v, fact.field("size"))?)])
             };
             return failed(input, from, details);
-        }
+        };
         if truth(consumed) {
             for r in entries(results) {
                 if r.yes("component") {
-                    builtins::method(consumed, "add", &[r.field("component")])?;
+                    builtins::add_once(consumed, r.field("component"))?;
                 }
             }
         }
@@ -166,7 +162,6 @@ pub(super) fn one(fact: Js, consumed: Js) -> Outcome {
             }
             Ok(row)
         })?;
-        let missing = results.field("missing");
         if length(missing) > 0 {
             extend_array(out, failed(input, from, object([("missing", missing)]))?)
         }

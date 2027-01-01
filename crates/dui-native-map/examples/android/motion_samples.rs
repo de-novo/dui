@@ -3,7 +3,7 @@ use crate::android_proofs::{call, check, list, near, num, read, with, word};
 use crate::plain::sampler;
 use serde_json::{Value as V, json};
 
-const CONVERT: &str = "scripts/platforms/convert-motion.mts#convertMotion";
+const CONVERT: &str = "adapters/native-map/offline-styles.mts#convertMotion";
 
 /// How the card looks at a time.
 fn shown_at(animations: V, time: f64, size: &V) -> V {

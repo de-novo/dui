@@ -5,7 +5,7 @@ fn grid(layout: &str, options: V, count: usize, more: V) -> V {
     for (key, value) in more.as_object().expect("options") {
         args[key] = value.clone()
     }
-    json!(["readContent",[{"platform":"macos","type":"AppKit.NSCollectionView","arguments":args}]])
+    json!(["@content.readContent",[{"platform":"macos","type":"AppKit.NSCollectionView","arguments":args}]])
 }
 fn style<'a>(row: &'a V, key: &str) -> &'a V {
     let pair = row["style"]

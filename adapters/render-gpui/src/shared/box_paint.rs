@@ -326,6 +326,16 @@ impl<'a> SharedPainter<'a> {
         }
     }
 
+    /// The inline boxes in `parent` that are painted with its text.
+    pub(super) fn inline_boxes<'n>(
+        &self,
+        parent: &'n BoxNode,
+    ) -> impl Iterator<Item = &'n BoxNode> {
+        parent.children.iter().filter(|child| {
+            !child.inline_fragments.is_empty() && !self.raised.borrow().contains(&child.id)
+        })
+    }
+
     /// The inline boxes of a block container, outer ones first.
     pub(super) fn paint_inline_boxes(
         &self,
@@ -334,10 +344,7 @@ impl<'a> SharedPainter<'a> {
         window: &mut Window,
         cx: &App,
     ) {
-        for child in &parent.children {
-            if child.inline_fragments.is_empty() || self.raised.borrow().contains(&child.id) {
-                continue;
-            }
+        for child in self.inline_boxes(parent) {
             self.paint_inline_box(child, opacity, window, cx);
             let opacity = self.opacity(child).unwrap_or(opacity);
             self.paint_inline_boxes(child, opacity, window, cx);

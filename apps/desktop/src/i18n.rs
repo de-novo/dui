@@ -112,7 +112,14 @@ impl UiLang {
 
     /// The words for a card that is too narrow for the notice.
     pub fn short_notice(self, notice: &LiveNotice) -> Option<&'static str> {
-        let title = notice.short_title()?;
+        let title = notice.shortest_title()?;
+        if matches!(notice, LiveNotice::Preview(_)) {
+            return Some(match self {
+                Self::En => title,
+                Self::Ko => "미리보기",
+                Self::ZhCn => "预览",
+            });
+        }
         let incomplete = matches!(notice, LiveNotice::Incomplete(_));
         Some(match self {
             Self::En => title,
@@ -130,7 +137,7 @@ impl UiLang {
             (Self::Ko, LiveNotice::Loading) => "이전 화면: 불러오는 중",
             (Self::Ko, LiveNotice::Measuring) => "미완성: 크기 계산 중",
             (Self::Ko, LiveNotice::Partial(_)) => "미완성: 일부가 빠짐",
-            (Self::Ko, LiveNotice::Incomplete(_)) => "불완전: 내용이 빠짐",
+            (Self::Ko, LiveNotice::Incomplete(_)) => "불완전: 일부를 그리지 못함",
             (Self::Ko, LiveNotice::Opening(_)) => "아직 여는 중",
             (Self::Ko, LiveNotice::Computing) => "계산 중, 이전 화면일 수도",
             (Self::Ko, LiveNotice::Silent(_)) => "이전일 수도: 서버 무응답",
@@ -142,7 +149,7 @@ impl UiLang {
             (Self::ZhCn, LiveNotice::Loading) => "旧画面：正在加载更改",
             (Self::ZhCn, LiveNotice::Measuring) => "未完成：仍在计算尺寸",
             (Self::ZhCn, LiveNotice::Partial(_)) => "未完成：缺少一部分",
-            (Self::ZhCn, LiveNotice::Incomplete(_)) => "不完整：缺少内容",
+            (Self::ZhCn, LiveNotice::Incomplete(_)) => "不完整：部分内容未绘制",
             (Self::ZhCn, LiveNotice::Opening(_)) => "此界面仍在打开",
             (Self::ZhCn, LiveNotice::Computing) => "仍在计算，可能是旧画面",
             (Self::ZhCn, LiveNotice::Silent(_)) => "可能是旧画面：服务器无响应",
@@ -639,6 +646,7 @@ mod tests {
                 picture: StandIn::Old,
                 reason: Vec::new(),
             },
+            LiveNotice::Preview(Vec::new()),
             LiveNotice::NotShown(Vec::new()),
             LiveNotice::Unbuilt(Vec::new()),
         ];
@@ -657,6 +665,14 @@ mod tests {
             );
             assert!(short.is_some());
             assert_eq!(language.short_notice(&LiveNotice::Loading), None);
+            let preview = LiveNotice::Preview(Vec::new());
+            let short = language.short_notice(&preview).expect("words");
+            assert!(
+                language
+                    .live_notice(&preview)
+                    .to_lowercase()
+                    .ends_with(&short.to_lowercase())
+            );
         }
     }
 

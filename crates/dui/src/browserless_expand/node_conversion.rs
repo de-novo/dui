@@ -89,6 +89,9 @@ pub(super) struct NodeConverter<'a> {
     around: Option<Value>,
     last_id: u64,
     in_svg: bool,
+    /// Whether a sheet of the page has a `::part()` rule, the one way for its rules into a shadow
+    /// tree (CSS Shadow Parts 1 §3).
+    pub(super) styles_parts: bool,
 }
 
 impl<'a> NodeConverter<'a> {
@@ -101,6 +104,14 @@ impl<'a> NodeConverter<'a> {
             around: None,
             last_id: 0,
             in_svg: false,
+            styles_parts: execution["stylesheets"].as_array().is_some_and(|sheets| {
+                let mut texts = sheets.iter().filter_map(|sheet| sheet["cssText"].as_str());
+                texts.any(|css| {
+                    css.as_bytes()
+                        .windows(b"::part(".len())
+                        .any(|token| token.eq_ignore_ascii_case(b"::part("))
+                })
+            }),
         }
     }
 

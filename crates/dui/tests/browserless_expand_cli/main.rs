@@ -1,6 +1,7 @@
 //! `dui expand` with the browserless runtime, run as a program: one module per subject.
 
 mod action_replay;
+mod all_shorthand;
 mod animation_reads;
 mod blank_pages;
 mod blob_urls;

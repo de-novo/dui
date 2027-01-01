@@ -31,6 +31,25 @@ fn note(css: &str, main: &str, script: &str) -> Option<String> {
 const UNPROVEN: &str = "content-visibility:auto";
 
 #[test]
+fn checking_an_open_query_keeps_the_proven_width_of_its_neighbor() {
+    let page = |least: u32| {
+        let css = format!(
+            ".box{{container-type:inline-size;width:500px}}.open{{{UNPROVEN}}}
+             @container (min-width:300px){{.known{{display:none}}}}
+             @container (min-width:{least}px){{.candidate{{display:none}}}}"
+        );
+        note(
+            &css,
+            r#"<div class="box"><p class="known">Hidden</p></div>
+               <div class="box open"><p class="candidate">Page 1</p></div>"#,
+            "",
+        )
+    };
+    assert_eq!(page(600), None, "the proven rule still hides its paragraph");
+    assert!(page(300).is_some(), "the candidate changes the picture");
+}
+
+#[test]
 fn an_undecided_container_query_is_told_when_it_leaves_a_style_open() {
     let page_from = |least: u32, width: &str, rule: &str| {
         let css = format!(

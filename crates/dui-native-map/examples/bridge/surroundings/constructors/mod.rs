@@ -3,18 +3,18 @@
 use super::*;
 mod fonts;
 mod resolver;
-use content::readers::wire::{problem as issue, typed};
+use readers::wire::{problem as issue, typed};
 /// Ask the constructor tables with a request that holds no live object.
 pub(super) fn request(name: &str, value: Js) -> Outcome {
     builtins::answer(object([("constructor", text(name)), ("value", value)]))
 }
 /// The SDK type of a live object.
 fn tag(v: Js) -> Outcome {
-    single(builtins::host("typeOf"), v)
+    builtins::type_of(v)
 }
 /// Why a live value could not be read.
 fn marked(v: Js) -> Outcome {
-    single(builtins::host("problemOf"), v)
+    builtins::problem_of(v)
 }
 fn absent(v: Js) -> bool {
     v == NONE || null(v)
@@ -84,13 +84,7 @@ fn defaults(fact: Js, declared: Js) -> Outcome {
     for k in entries(names) {
         define(defaults, k, get(declared, k))
     }
-    Ok(spread(
-        fact,
-        wrap(spread(
-            v,
-            single(builtins::global("structuredClone"), defaults)?,
-        )),
-    ))
+    Ok(spread(fact, wrap(spread(v, builtins::cloned(defaults)?))))
 }
 // Use an explicit stack. A shared wrapper in two sibling fields gets two
 // observation IDs, while an ancestor reference cannot be expanded again.
@@ -163,7 +157,7 @@ fn fit(fact: Js, known: Js) -> Outcome {
     let short = if absent(path) {
         NONE
     } else {
-        builtins::checked_method(path, "endsWith", &[text("(_:)")], "fact.path?")?
+        builtins::ends_with(path, "(_:)", "fact.path?")?
     };
     let plan = request(
         "fit",

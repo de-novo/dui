@@ -70,13 +70,9 @@ impl Fields {
     }
 }
 
-fn run(cmd: &mut Command) -> Result<()> {
-    let status = cmd.stdin(Stdio::null()).status()?;
-    if !status.success() {
-        return Err(format!("{:?} exited with {status}", cmd.get_program()).into());
-    }
-    Ok(())
-}
+#[path = "motion/host.rs"]
+mod host;
+use host::run;
 fn main() -> Result<()> {
     let root = env::current_dir()?;
     let mut args = env::args().skip(1);
