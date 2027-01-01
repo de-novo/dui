@@ -371,6 +371,7 @@ impl Screens {
                     (Condition::Loading, _) if screen.is_unsure => ("unbuilt", Some(UNSURE)),
                     (Condition::Loading, _) => ("loading", None),
                     (Condition::Failed(reason), _) => ("failed", Some(reason.as_str())),
+                    (Condition::Current, _) if screen.redraw.checking => ("loading", None),
                     (Condition::Current, _) if screen.redraw.is_told => ("unbuilt", Some(TOLD)),
                     (Condition::Current, _) if screen.computes => ("computing", None),
                     (Condition::Current, Some(Note::Opening(note))) => {
@@ -822,13 +823,21 @@ impl Screens {
             screen.redraw.checking = false;
             if name != shown {
                 screen.keep_turn(&before.0, &answers.now);
+                // The rule can target only the new document. In that case
+                // the old picture needs no restyle, but a card already waiting
+                // for this comparison must not be called current in between.
                 screen.redraw.checking = changed
-                    && screen.condition == Condition::Loading
-                    && screen.kept.is_some()
-                    && !screen.waiting.is_empty()
                     && !screen.redraw.is_due()
                     && !screen.redraw.is_told
-                    && reach(&screen.inputs, &answers.now) == Reach::Same;
+                    && match screen.condition {
+                        Condition::Current => before.0 == Condition::Loading || before.2.checking,
+                        Condition::Loading => {
+                            screen.kept.is_some()
+                                && !screen.waiting.is_empty()
+                                && reach(&screen.inputs, &answers.now) == Reach::Same
+                        }
+                        Condition::Failed(_) => false,
+                    };
             }
             if (screen.condition.clone(), screen.is_unsure, screen.redraw) != before {
                 screen.revision = revision;

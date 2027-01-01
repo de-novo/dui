@@ -31,7 +31,7 @@ pub(super) struct Redraw {
     /// It is to be loaded for that. Neither a look at the server's answers nor another stylesheet for
     /// the old document takes this back.
     due: Option<Due>,
-    /// A retained page waits for the delayed document comparison before taking new styles.
+    /// The delayed comparison must confirm the document before the card can be current.
     pub(super) checking: bool,
     /// It was drawn again without a save. This happens once until the next save.
     is_drawn: bool,
@@ -254,6 +254,10 @@ impl Screens {
     ) {
         for (name, screen) in &mut self.known {
             let checking = std::mem::take(&mut screen.redraw.checking);
+            if checking && screen.condition == Condition::Current {
+                // Even a clock-only change releases the notice in the viewer.
+                screen.revision = revision;
+            }
             if name == shown
                 || (!checking && screen.condition != Condition::Current)
                 || screen.redraw.is_told

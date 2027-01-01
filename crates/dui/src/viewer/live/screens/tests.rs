@@ -1244,6 +1244,56 @@ fn a_shared_stylesheet_changes_before_the_watch_sees_a_save() {
 }
 
 #[test]
+fn a_new_rule_outside_the_old_document_waits_for_the_document_check() {
+    for later in [
+        Some(Variation::Source),
+        Some(Variation::Request),
+        Some(Variation::Unknown),
+        None,
+    ] {
+        let (mut screens, previous) = doubted();
+        // The shown page has already received the new sheet. The report
+        // still has only .x, so the new .y rule gives it no restyle job.
+        assert!(screens.doubt("b", 6));
+        let mut answers = saved("1", "2", ".y{color:red}", ".y{color:blue}");
+        answers.varied = previous.varied;
+        for revision in [7, 8] {
+            screens.compare("a", &answers, revision);
+            assert_eq!(screens.changed_unsaved("a").len(), 1);
+            assert_eq!(said(&screens, "b"), "loading");
+            assert_eq!(next(&screens, "a", &["c"]), None);
+        }
+        if let Some(difference) = later {
+            for value in answers.varied.values_mut() {
+                *value = difference;
+            }
+            screens.draw_unsaved("a", &answers.varied, 9);
+        } else {
+            screens.abandon_checks(9);
+        }
+        let updates = screens.report(Some(8));
+        let report = updates
+            .iter()
+            .find(|card| card["screen"] == "b")
+            .expect("report");
+        match later {
+            Some(Variation::Source) => {
+                assert_eq!(report["condition"], "loading");
+                assert_eq!(next(&screens, "a", &["c"]), Some(("b".into(), true)));
+            }
+            Some(Variation::Request) => {
+                assert_eq!(report["condition"], "current");
+                assert_eq!(next(&screens, "a", &["c"]), None);
+            }
+            Some(Variation::Unknown) | None => {
+                assert_eq!(report["condition"], "unbuilt");
+                assert_eq!(next(&screens, "a", &["c"]), None);
+            }
+        }
+    }
+}
+
+#[test]
 fn request_ids_do_not_delay_a_stylesheet() {
     let (mut screens, mut answers) = doubted();
     for variation in answers.varied.values_mut() {
