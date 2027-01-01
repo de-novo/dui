@@ -101,3 +101,41 @@ fn empty_shadow_tree_suppresses_light_children_but_scoped_sheets_stay_unknown() 
             .any(|reason| reason == SHADOW_ROOT_UNKNOWN)
     );
 }
+
+#[test]
+fn a_shadow_tree_of_text_is_laid_out_in_the_font_of_its_host() {
+    let laid_out = |font: f64, slots: bool| {
+        let span = element(
+            "shadow-span",
+            "span",
+            vec![text("shadow-text", "2 hours ago")],
+        );
+        let slot = sm::ShadowSlot {
+            slot: "shadow-span".to_owned(),
+            name: String::new(),
+            assigned: Vec::new(),
+        };
+        let mut root = shadow_host(shadow_root(
+            sm::ShadowRootProjection::Represented,
+            Some(vec![sm::Node::Element(span)]),
+            Some(if slots { vec![slot] } else { Vec::new() }),
+            Some(Vec::new()),
+        ));
+        root.style
+            .push(declaration(sm::StyleProperty::FontSize, px(font)));
+        layout_test_tree(root)
+    };
+    let height = |tree: &BoxTree| box_by_id(tree, "shadow-host").height;
+    let small = laid_out(10.0, false);
+    assert!(!tree_has_box(&small, "light-child"));
+    assert!(
+        !box_by_id(&small, "shadow-host")
+            .unresolved
+            .iter()
+            .any(|reason| reason == SHADOW_ROOT_UNKNOWN)
+    );
+    assert!(height(&small) > 0.0);
+    assert_eq!(height(&laid_out(20.0, false)), height(&small) * 2.0);
+    // One slot is enough to leave the whole tree out.
+    assert_eq!(height(&laid_out(10.0, true)), 0.0);
+}

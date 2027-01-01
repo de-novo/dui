@@ -1,6 +1,7 @@
 //! Reads the declarations of a `style` attribute into the source model.
 
 use dui_core::source_model as m;
+use dui_css::css_wide::{Meaning, css_wide_keyword, initial_value, meaning, named_weight};
 use dui_css::properties::direct;
 
 type InlineStyle = (
@@ -372,41 +373,31 @@ fn length_unit_text(unit: m::LengthUnit) -> &'static str {
     }
 }
 
-/// The number of the weight names the `font` shorthand writes (CSS Fonts 4 §2.2).
-fn named_weight(property: m::StyleProperty, value: &m::StyleValue) -> Option<m::StyleValue> {
-    let m::StyleValue::Keyword { value } = value else {
-        return None;
-    };
-    let value = match value.as_str() {
-        "normal" => 400.0,
-        "bold" => 700.0,
-        _ => return None,
-    };
-    (property == m::StyleProperty::FontWeight).then_some(m::StyleValue::Number { value })
-}
-
-/// `initial` as the initial value of the property's definition and `unset` as `inherit` or
-/// that initial value (CSS Cascade 5 §7.3), where the model has no keyword for them.
+/// A CSS-wide keyword as the property's definition reads it, where the model has no keyword
+/// for it. A value that the declaration alone does not decide stays unresolved.
 fn css_wide_value(
     css_property: &str,
     property: m::StyleProperty,
     value: &m::StyleValue,
 ) -> Option<m::StyleValue> {
-    let m::StyleValue::Keyword { value } = value else {
+    let m::StyleValue::Keyword { value: text } = value else {
         return None;
     };
-    let facts = dui_css::property_values::facts(css_property)?;
-    let value = match value.as_str() {
-        "unset" if facts.inherited == "yes" => m::StyleValue::Keyword {
-            value: "inherit".into(),
-        },
-        "initial" | "unset" => {
-            let value = dui_css::cascade::typed_value(css_property, &facts.initial);
-            named_weight(property, &value).unwrap_or(value)
+    let keyword = css_wide_keyword(text)?;
+    match meaning(css_property, keyword) {
+        Ok(Meaning::Inherit) => {
+            let value = m::StyleValue::Keyword {
+                value: "inherit".into(),
+            };
+            m::accepts_style_value(property, &value).then_some(value)
         }
-        _ => return None,
-    };
-    dui_core::source_model::accepts_style_value(property, &value).then_some(value)
+        Ok(Meaning::Initial(initial)) => initial_value(property, css_property, initial),
+        Err(reason) => Some(m::StyleValue::Unresolved {
+            text: text.clone(),
+            reason,
+            refinement: None,
+        }),
+    }
 }
 
 pub(super) fn model_properties(css_property: &str, value: &m::StyleValue) -> Vec<m::StyleProperty> {

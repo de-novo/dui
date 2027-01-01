@@ -9,6 +9,7 @@ use crate::fixture::{
     run_expand, run_expand_with_size, run_static_expand, write_fixture, write_static_fixture,
 };
 use crate::runtime_fixture::runtime_style_script;
+use dui_core::source_model::Node;
 use serde_json::Value;
 use std::fs;
 
@@ -632,19 +633,25 @@ fn shadow_projection_is_bound_to_the_selected_virtual_time() {
         const root=host.attachShadow({mode:'open'});
         root.append(document.createElement('slot'));
         setTimeout(()=>root.textContent='Different',3000);
+        setTimeout(()=>root.append(document.createElement('b')),6000);
         window.__duiTarget=host;
     "#,
         ),
     );
-    for (time, expected) in [("500", "executed"), ("3000", "executed")] {
+    for time in ["500", "3000", "6000"] {
         let out = dir.path().join(format!("time-{time}.json"));
         let (response, stderr) =
             run_expand(dir.path(), &out, &["--execute", "--execute-time-ms", time]);
         assert_eq!(
-            response["execution"]["status"], expected,
+            response["execution"]["status"], "executed",
             "{time} {response} {stderr}"
         );
-        if time == "500" {
+        if time == "6000" {
+            assert_eq!(
+                response["execution"]["verification"]["reason"], "shadow-root-unresolved",
+                "{response}"
+            );
+        } else if time == "500" {
             let tree = expanded_root(&out, "src/routes/login.tsx#LoginCard");
             assert_eq!(
                 expanded_text(find_element_by_tag(&tree, "main").expect("main")),
@@ -656,10 +663,75 @@ fn shadow_projection_is_bound_to_the_selected_virtual_time() {
                 "{response}"
             );
         } else {
-            assert_eq!(
+            assert_ne!(
                 response["execution"]["verification"]["reason"], "shadow-root-unresolved",
                 "{response}"
             );
+            let tree = expanded_root(&out, "src/routes/login.tsx#LoginCard");
+            let host = element_with_shadow_root(&tree).expect("host");
+            assert_eq!(
+                expanded_text(&host["shadowRoot"]["children"][0]),
+                "Different"
+            );
+        }
+    }
+}
+
+#[test]
+fn a_shadow_tree_of_text_is_drawn_and_no_rule_of_the_page_reaches_into_it() {
+    let tree = "root.innerHTML='<span part=root class=time>2 hours ago</span>'";
+    let page = "sheet.textContent='span,.time{color:rgb(1,2,3)}section{color:rgb(4,5,6)}'";
+    let parts = "sheet.textContent='::part(root){color:rgb(1,2,3)}'";
+    for (change, is_drawn) in [
+        (format!("{tree};{page}"), true),
+        (format!("{tree};{parts}"), false),
+        (
+            format!("{tree};sheet.textContent='::PART(root){{color:red}}'"),
+            false,
+        ),
+        (
+            format!("{tree};sheet.textContent='section::PaRt(root){{display:none}}'"),
+            false,
+        ),
+        (format!("{tree};root.firstChild.style.color='red'"), false),
+        (
+            format!("{tree};root.append(document.createElement('slot'))"),
+            false,
+        ),
+        (
+            format!("{tree};root.adoptedStyleSheets=[new CSSStyleSheet()]"),
+            false,
+        ),
+        ("root.innerHTML='<b>2 hours ago</b>'".to_owned(), false),
+    ] {
+        let dir = tempfile::tempdir().expect("dir");
+        write_fixture(
+            dir.path(),
+            &runtime_style_script(&format!(
+                "const host=document.createElement('section');const root=host.attachShadow({{mode:'open'}});const sheet=document.createElement('style');document.head.append(sheet);{change};window.__duiTarget=host;"
+            )),
+        );
+        let out = dir.path().join("out.json");
+        let (response, stderr) = run_expand(dir.path(), &out, &["--execute"]);
+        assert_eq!(
+            response["execution"]["status"], "executed",
+            "{change}: {response} {stderr}"
+        );
+        let reason = &response["execution"]["verification"]["reason"];
+        assert_eq!(
+            reason != "shadow-root-unresolved",
+            is_drawn,
+            "{change}: {response}"
+        );
+        let root = expanded_root(&out, "src/routes/login.tsx#LoginCard");
+        let host = element_with_shadow_root(&root).expect("host");
+        // The picture and its notice read the finished model.
+        let node: Node = serde_json::from_value(host.clone()).expect("node");
+        assert_eq!(node.has_generated_boxes(), is_drawn, "{change}: {host}");
+        if is_drawn {
+            let inner = &host["shadowRoot"]["children"][0];
+            assert!(style_entries(inner, "color").is_empty(), "{inner}");
+            assert!(!style_entries(host, "color").is_empty(), "{host}");
         }
     }
 }
