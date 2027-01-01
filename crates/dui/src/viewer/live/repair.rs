@@ -353,7 +353,7 @@ mod tests {
             limit: Some(7),
         };
         let page = page.into_subresources().expect("script is still watched");
-        assert_eq!(page.likely, [script.clone()]);
+        assert_eq!(page.likely, std::slice::from_ref(&script));
         assert_eq!(page.loaded, [(script, Some("broken".into()))].into());
         assert_eq!(page.limit, Some(7));
         assert!(!page.is_drawn);
