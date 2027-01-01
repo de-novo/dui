@@ -685,6 +685,14 @@ fn a_shadow_tree_of_text_is_drawn_and_no_rule_of_the_page_reaches_into_it() {
     for (change, is_drawn) in [
         (format!("{tree};{page}"), true),
         (format!("{tree};{parts}"), false),
+        (
+            format!("{tree};sheet.textContent='::PART(root){{color:red}}'"),
+            false,
+        ),
+        (
+            format!("{tree};sheet.textContent='section::PaRt(root){{display:none}}'"),
+            false,
+        ),
         (format!("{tree};root.firstChild.style.color='red'"), false),
         (
             format!("{tree};root.append(document.createElement('slot'))"),

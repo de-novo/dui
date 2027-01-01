@@ -106,7 +106,11 @@ impl<'a> NodeConverter<'a> {
             in_svg: false,
             styles_parts: execution["stylesheets"].as_array().is_some_and(|sheets| {
                 let mut texts = sheets.iter().filter_map(|sheet| sheet["cssText"].as_str());
-                texts.any(|css| css.contains("::part("))
+                texts.any(|css| {
+                    css.as_bytes()
+                        .windows(b"::part(".len())
+                        .any(|token| token.eq_ignore_ascii_case(b"::part("))
+                })
             }),
         }
     }
