@@ -6,6 +6,7 @@ use super::{
     ended,
     follower::{Follower, Found, Refused},
     kept::Restylable,
+    refused::Questions,
     repair::{Ended, has_changed, unless_repaired, wait_for_repair},
     same_end::{SameEnd, cannot_stay_open},
 };
@@ -25,6 +26,7 @@ use crate::{
 };
 use dui_core::source_model::{SourceModel, share_styles};
 use dui_expand::ExpandOptions;
+use dui_loopback::Failure;
 use dui_ports::{FollowEnd, FollowRevision, Words};
 use serde_json::{Value, json};
 use std::{
@@ -89,8 +91,10 @@ pub(super) fn follow(inner: &Inner, screen: &str, cancel: &Arc<AtomicBool>) {
     let mut refusals = Refusals::default();
     // The open page before this one, when it could not stay open.
     let mut same_end: Option<SameEnd> = None;
+    let mut questions = Questions::default();
     while !ended(cancel) {
         inner.change(cancel, |state| state.page = Openness::Opening);
+        let mut news = inner.news();
         let before = stuck.take();
         let last_end = same_end.take();
         let opening = Opening {
@@ -112,6 +116,13 @@ pub(super) fn follow(inner: &Inner, screen: &str, cancel: &Arc<AtomicBool>) {
         let Some((mut found, end)) = end else {
             continue;
         };
+        if end.is_ok() {
+            questions = Questions::default();
+        }
+        if found.was_open {
+            // Its end can have been news itself.
+            news = inner.news();
+        }
         let is_overtaken = found.overtaken.is_some();
         if is_overtaken || found.is_whole {
             overtaken = found.overtaken.take();
@@ -200,8 +211,14 @@ pub(super) fn follow(inner: &Inner, screen: &str, cancel: &Arc<AtomicBool>) {
             }
             Err(_) if ended(cancel) => return,
             Err(reason) => {
-                say(Condition::Failed(reason));
-                thread::sleep(RETRY);
+                let say = |reason: String| {
+                    inner.change(cancel, |state| {
+                        let revision = state.revision;
+                        state.screens.refuse(screen, reason, revision);
+                    });
+                };
+                say(reason.clone());
+                questions.wait(inner, &reason, (news, found.was_closed), say, cancel);
             }
         }
     }
@@ -354,7 +371,7 @@ fn open(
     };
     let kept = opening.is_kept_right.then(|| follower.kept()).flatten();
     let mut take = |step: PageStep| follower.take(step, opening.known);
-    let (mut missing, mut is_answered) = (None, false);
+    let (mut missing, mut is_answered, mut was_closed) = (None, false, false);
     let end = match kept {
         Some((page, is_drawn)) => {
             let is_ready = if inner.quiet.applies() {
@@ -366,13 +383,17 @@ fn open(
             is_ready.and_then(|()| page.follow(stays, is_drawn, &mut take))
         }
         None => inner.source.work(screen, &inner.frame).and_then(|work| {
-            let page = Page::open(inner, work, cancel)?;
+            let page = Page::open(inner, work, cancel).map_err(|failure| {
+                was_closed = matches!(failure, Failure::Unreachable(_));
+                failure.to_string()
+            })?;
             missing = page.served.missing();
             page.follow(inner, stays, &mut take, &mut is_answered)
         }),
     };
     follower.found.missing = missing;
     follower.found.is_answered = is_answered;
+    follower.found.was_closed = was_closed;
     (follower.found, end)
 }
 
@@ -403,7 +424,7 @@ pub(super) fn load(inner: &Inner, screen: &str, cancel: &Arc<AtomicBool>) -> Out
     let mut end = None;
     let began = Instant::now();
     let loaded = inner.source.work(screen, &inner.frame).and_then(|work| {
-        let page = Page::open(inner, work, cancel)?;
+        let page = Page::open(inner, work, cancel).map_err(|failure| failure.to_string())?;
         let request = page.request();
         let document = browserless_expand::load_served_model(
             page.model(),
@@ -500,24 +521,26 @@ struct Page {
 }
 
 impl Page {
-    fn open(inner: &Inner, work: ExecutionWork, cancel: &Arc<AtomicBool>) -> Result<Self, String> {
-        let (inputs, expand) = expansion_request(&work)?;
+    fn open(inner: &Inner, work: ExecutionWork, cancel: &Arc<AtomicBool>) -> Result<Self, Failure> {
+        let (inputs, expand) =
+            expansion_request(&work).map_err(|reason| Failure::Refused(reason.to_owned()))?;
         let screens = &work.model.source().screens;
         let screen = screens
             .iter()
             .find(|known| work.screen.as_ref() == Some(&known.id));
         let (address, is_made_up) = browserless_expand::served_address(
-            screen.ok_or("screen-not-found")?,
+            screen.ok_or_else(|| Failure::Refused("screen-not-found".to_owned()))?,
             screens,
             inputs.as_ref(),
             work.state.as_deref(),
-        )?;
+        )
+        .map_err(Failure::Refused)?;
         // Right before the question: a save can come at any time.
         inner.wait_for_quiet(&|| !ended(cancel));
         let began = Instant::now();
         let served = ServedPage::open(&inner.common.origin, &address, cancel)?;
         if inner.quiet.applies() {
-            served.give()?;
+            served.give().map_err(Failure::Refused)?;
         }
         let mut execute = ExecuteOptions {
             archive_navigation: true,

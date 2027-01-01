@@ -25,6 +25,7 @@ use crate::{
     served_inputs::{Reach, ServedInput, ServedInputs, lost, reach, refusal, replaced},
 };
 use dui_render_browserless::budget::used_up_budget_of;
+pub(super) use order::Room;
 use serde_json::{Value, json};
 use std::{
     collections::BTreeMap,
@@ -81,6 +82,8 @@ struct Screen {
     condition: Condition,
     /// It is loading because nobody can tell whether the picture is old.
     is_unsure: bool,
+    /// It failed because the server did not give its page.
+    is_refused: bool,
     /// The last execution asked the server for everything after this.
     began: Option<Instant>,
     /// What to say about a file that was saved after the picture, without a word of the server.
@@ -127,6 +130,10 @@ fn discard_replaced(confirmed: &mut ServedInputs, inputs: &mut ServedInputs, now
 }
 
 impl Screen {
+    fn is_refused(&self) -> bool {
+        self.is_refused && matches!(self.condition, Condition::Failed(_))
+    }
+
     /// Something can be newer than the picture. False when it was not called current anyway.
     fn doubt(&mut self, revision: u64) -> bool {
         let is_current = self.condition == Condition::Current;
@@ -142,6 +149,7 @@ impl Screen {
             revision,
             condition: Condition::Loading,
             is_unsure: false,
+            is_refused: false,
             began: None,
             silence: None,
             computes: false,
@@ -257,9 +265,11 @@ impl Screen {
     fn draw(&mut self, model: Arc<[u8]>, times: Value, revision: u64) -> bool {
         self.early = None;
         match &mut self.picture {
-            // The same one can turn out to be final, which a viewer hears with a new number.
+            // A viewer fetches finality and the reason for a disputed size by picture number.
             Some(known)
-                if known.model == model && is_partial(&known.times) == is_partial(&times) =>
+                if known.model == model
+                    && is_partial(&known.times) == is_partial(&times)
+                    && known.times["layoutRefutes"].as_str() == times["layoutRefutes"].as_str() =>
             {
                 // It shows a later save as well.
                 if let Some(updates) = times.get("updates") {
@@ -378,6 +388,7 @@ impl Screens {
                     "condition": condition,
                     "reason": reason,
                     "timeLimitMs": reason.and_then(used_up_budget_of),
+                    "refused": screen.is_refused(),
                     "place": self.places.of(name),
                     "picture": screen.shown().map(|picture| json!({
                         "number": picture.number,
@@ -393,6 +404,13 @@ impl Screens {
         pictures
             .find(|picture| picture.number == number)
             .map(|picture| Arc::clone(&picture.model))
+    }
+
+    /// Only a previous picture can tell that this is a replacement.
+    pub(super) fn replaced_script(&self, name: &str, now: &ServedInputs) -> bool {
+        self.known.get(name).is_some_and(|screen| {
+            screen.picture.is_some() && crate::served_inputs::took_in_script(&screen.inputs, now)
+        })
     }
 
     /// What the picture of `name` was made of.
@@ -466,6 +484,7 @@ impl Screens {
             && screen.condition != condition
         {
             screen.is_unsure = false;
+            screen.is_refused = false;
             screen.condition = condition;
             screen.revision = revision;
         }
@@ -487,9 +506,26 @@ impl Screens {
         screen.is_some_and(|screen| screen.doubt(revision))
     }
 
+    /// The server did not give the page of `name`, for this `reason`.
+    pub(super) fn refuse(&mut self, name: &str, reason: String, revision: u64) {
+        self.set_condition(name, Condition::Failed(reason), revision);
+        if let Some(screen) = self.known.get_mut(name)
+            && !screen.is_refused
+        {
+            screen.is_refused = true;
+            screen.revision = revision;
+        }
+    }
+
+    /// Whether the same page can do better at another time although nothing was saved.
+    pub(super) fn can_try_again(&self, name: &str) -> bool {
+        let is_refused = self.known.get(name).is_some_and(Screen::is_refused);
+        is_refused || self.ran_out_of_time(name)
+    }
+
     /// Whether the page of `name` used up its processor time. When its scripts do end, the same page
     /// can do better while the computer has less to do.
-    pub(super) fn ran_out_of_time(&self, name: &str) -> bool {
+    fn ran_out_of_time(&self, name: &str) -> bool {
         let screen = self.known.get(name);
         screen.is_some_and(|screen| match &screen.condition {
             Condition::Failed(reason) => used_up_budget_of(reason).is_some(),
@@ -553,6 +589,7 @@ impl Screens {
         let screen = self.known.get_mut(name)?;
         screen.loaded = true;
         screen.is_unsure = false;
+        screen.is_refused = outcome.picture.is_err() && outcome.inputs.is_empty();
         screen.began = Some(outcome.began);
         screen.is_too_late = outcome.picture.is_err() && outcome.began.elapsed() >= LATE;
         let lost = lost(&outcome.refused, &screen.inputs).cloned();

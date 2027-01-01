@@ -13,6 +13,8 @@ use std::{
 const V4: IpAddr = IpAddr::V4(Ipv4Addr::LOCALHOST);
 const V6: IpAddr = IpAddr::V6(Ipv6Addr::LOCALHOST);
 
+/// How long an answer to [`Server::listens`] may take on this computer.
+const PROBE: Duration = Duration::from_millis(500);
 /// How long nobody listens at the address of `localhost` before the other one is tried. A server
 /// that is started again mostly comes back to its address, and the other one can belong to another
 /// server.
@@ -88,6 +90,12 @@ impl Server {
             Name::Address(address) => Some(address),
             Name::Localhost => answered().get(&self.port).map(|known| known.address),
         }
+    }
+
+    /// Whether somebody accepts connections there. This sends no request.
+    #[must_use]
+    pub fn listens(self) -> bool {
+        self.connect(Some(Instant::now() + PROBE)).is_ok()
     }
 
     pub(crate) fn connect(self, deadline: Option<Instant>) -> std::io::Result<TcpStream> {

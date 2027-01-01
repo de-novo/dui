@@ -31,7 +31,10 @@ fn taken(names: &[&str]) -> BTreeMap<String, Cancel> {
 
 /// The name of the screen to draw next, and whether it loads.
 fn next(screens: &Screens, shown: &str, names: &[&str]) -> Option<(String, bool)> {
-    let (name, job) = screens.next(shown, &ServedInputs::new(), &taken(names), false)?;
+    let room = Room::All {
+        first_pictures: false,
+    };
+    let (name, job) = screens.next(shown, &ServedInputs::new(), &taken(names), room)?;
     Some((name, matches!(job, Job::Load)))
 }
 
@@ -404,6 +407,36 @@ fn a_save_without_a_word_of_the_server_stands_over_the_shown_screen_only() {
 }
 
 #[test]
+fn the_same_model_gets_a_new_picture_number_when_the_refuted_size_changes() {
+    let mut screens = Screens::new(vec!["a".to_owned()], 1);
+    let first = "told clientWidth 10.0";
+    let next = "told clientWidth 20.0";
+    for (revision, refuted, number) in [
+        (2, Some(first), 2),
+        (3, Some(next), 3),
+        (4, Some(next), 3),
+        (5, None, 5),
+        (6, None, 5),
+    ] {
+        let times = json!({
+            "partial": true, "layoutAgrees": false, "layoutRefutes": refuted, "atMs": revision
+        });
+        let result = Outcome {
+            picture: Ok((Arc::from(&b"{}"[..]), times)),
+            ..outcome(Ok(()), &[("/a", Some("1"))])
+        };
+        screens.finish("a", result, revision);
+        let said = &screens.report(Some(revision - 1))[0];
+        assert_eq!(said["condition"], "failed");
+        assert_eq!(said["picture"]["number"], number);
+        assert_eq!(said["picture"]["times"]["layoutRefutes"], json!(refuted));
+        let reason = said["reason"].as_str().expect("a reason");
+        assert_eq!(reason.contains(first), refuted == Some(first));
+        assert_eq!(reason.contains(next), refuted == Some(next));
+    }
+}
+
+#[test]
 fn a_picture_whose_sizes_did_not_agree_is_shown_and_never_called_current() {
     let picture = |times: Value| Outcome {
         picture: Ok((Arc::from(&b"{}"[..]), times)),
@@ -699,7 +732,7 @@ fn the_screens_follow_the_sources_and_a_new_one_is_drawn_first() {
         "nothing loads beside it"
     );
     let busy = |screens: &Screens| {
-        let next = screens.next("a", &ServedInputs::new(), &BTreeMap::new(), true);
+        let next = screens.next("a", &ServedInputs::new(), &BTreeMap::new(), Room::Added);
         next.map(|(name, _)| name)
     };
     assert_eq!(busy(&screens), Some("new".to_owned()));
