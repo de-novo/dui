@@ -643,14 +643,19 @@ impl Page {
 
     fn run(&self, take: TakeStep<'_>) -> Result<FollowEnd, String> {
         let mut not_given = None;
+        let mut retrying = self.same_time.is_some();
         let mut take = |step: ServedStep<'_>| {
-            if let Some(refused) = self.is_worse(&step) {
-                take(refused);
-                return false;
-            }
-            // The picture that is there is a whole one.
-            if self.same_time.is_some() && matches!(step, ServedStep::Early(..)) {
-                return true;
+            // Only the opening must match the earlier picture. Once open, the page can
+            // draw an error of its own and take in the next save that repairs it.
+            if retrying {
+                if let Some(refused) = self.is_worse(&step) {
+                    take(refused);
+                    return false;
+                }
+                if matches!(step, ServedStep::Early(..)) {
+                    return true;
+                }
+                retrying = !matches!(step, ServedStep::Opened(..));
             }
             let step = self.step(step);
             // The first page of all began before that was known. It runs again to stay open, and
