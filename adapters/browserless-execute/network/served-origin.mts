@@ -231,14 +231,17 @@ function givenDocument(): Reply | null {
  * comes to the same. */
 export function openDocument() {
   const page = servedFile(baseUrl, "document");
-  if (!page) throw new Error(`the local server does not answer ${baseUrl}`);
+  if (!page || !documentOrigin) throw new Error(`the local server does not answer ${baseUrl}`);
   const beside = `${htmlPath}.from`;
   const isKnown = existsSync(beside) && readFileSync(htmlPath!).equals(readFileSync(page.file));
-  if (!isKnown) {
-    copyFileSync(page.file, htmlPath!);
-    writeFileSync(beside, JSON.stringify(documentOrigin));
+  const prior: Origin = isKnown ? JSON.parse(readFileSync(beside, "utf8")) : documentOrigin;
+  const { date, receivedAt } = prior;
+  if (!isKnown) copyFileSync(page.file, htmlPath!);
+  // Keep the clock, including on a change of status for the same HTML.
+  const { status, type, final } = documentOrigin;
+  if (!isKnown || prior.status !== status || prior.type !== type || prior.final !== final) {
+    writeFileSync(beside, JSON.stringify({ status, type, final, date, receivedAt }));
   }
-  const { date, receivedAt }: Origin = JSON.parse(readFileSync(beside, "utf8"));
   clockStandsAt(date, receivedAt);
 }
 function answerOf(url: string, destination: string): Answer {

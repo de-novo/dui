@@ -73,6 +73,33 @@ fn an_answer_without_a_readable_date_has_the_time_at_which_it_came() {
 }
 
 #[test]
+fn another_answer_for_the_same_html_keeps_only_the_clock() {
+    let page = Again::new();
+    let html = page.1.path().join("index.html");
+    let file = html.with_extension("html.from");
+    fs::write(&html, PAGE).expect("document");
+    let old = serde_json::json!({
+        "status": 404, "final": format!("http://{}/earlier", page.0.address),
+        "type": "text/html", "date": NEW_YEARS_EVE, "receivedAt": 1,
+    });
+    fs::write(&file, old.to_string()).expect("first answer");
+    let mut answer = serde_json::json!({
+        "status": 200, "final": format!("http://{}/", page.0.address),
+        "type": "text/html; charset=utf-8", "date": NEW_YEAR, "receivedAt": 2,
+    });
+    fs::write(html.with_extension("html.answer"), answer.to_string()).expect("next answer");
+    assert_eq!(page.run(None).1, NEW_YEARS_EVE_MS);
+    assert!(page.0.asked().is_empty());
+    answer["date"] = old["date"].clone();
+    answer["receivedAt"] = old["receivedAt"].clone();
+    let kept = fs::read(file).expect("origin");
+    assert_eq!(
+        serde_json::from_slice::<serde_json::Value>(&kept).expect("reply"),
+        answer
+    );
+}
+
+#[test]
 fn a_document_that_dui_gives_keeps_the_time_of_its_answer() {
     let page = Again::new();
     page.0.date(Some(NEW_YEAR));

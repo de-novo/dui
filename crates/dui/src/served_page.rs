@@ -117,8 +117,19 @@ impl ServedPage {
 
     /// Gives the document that the server has by now. The same one keeps the time that it has.
     pub(crate) fn renew(&self, cancel: &AtomicBool) -> Result<(), String> {
-        let (body, answer) = ask(&self.url, None, Some(cancel))?;
-        if self.text().as_ref() != Some(&body) {
+        let (body, mut answer) = ask(&self.url, None, Some(cancel))?;
+        if self.text().as_ref() == Some(&body) {
+            // A server can return identical HTML before and after a route becomes available.
+            let file = self.origin();
+            let previous = fs::read(&file).map_err(|error| error.to_string())?;
+            let earlier: Value =
+                serde_json::from_slice(&previous).map_err(|error| error.to_string())?;
+            answer["date"] = earlier["date"].clone();
+            answer["receivedAt"] = earlier["receivedAt"].clone();
+            if answer != earlier {
+                fs::write(file, answer.to_string()).map_err(|error| error.to_string())?;
+            }
+        } else {
             self.keep(&body, &answer)?;
         }
         self.give()
@@ -190,5 +201,60 @@ mod tests {
         let origin = local_origin("http://127.0.0.1:9").expect("local");
         let page = ServedPage::open(&origin, "//example.org/settings", &AtomicBool::new(false));
         assert!(page.is_err_and(|reason| reason.contains("is not a page of")));
+    }
+
+    #[test]
+    fn a_renewed_document_keeps_only_the_time_of_the_same_body() {
+        use std::{
+            io::{Read as _, Write as _},
+            net::TcpListener,
+            thread,
+        };
+
+        const FIRST: &str = "Thu, 31 Dec 2026 04:05:06 GMT";
+        const SECOND: &str = "Fri, 01 Jan 2027 04:05:06 GMT";
+        let listener = TcpListener::bind("127.0.0.1:0").expect("local server");
+        let address = listener.local_addr().expect("address");
+        let origin = local_origin(&format!("http://{address}/")).expect("local");
+        let cancel = AtomicBool::new(false);
+        let reply = |status: &str, date: &str, html: &str| {
+            let (mut stream, _) = listener.accept().expect("connection");
+            let mut bytes = [0; 1024];
+            let _ = stream.read(&mut bytes).expect("request");
+            let length = html.len();
+            write!(
+                stream,
+                "HTTP/1.1 {status}\r\nContent-Type: text/html\r\nDate: {date}\r\nContent-Length: {length}\r\nConnection: close\r\n\r\n{html}"
+            )
+            .expect("response");
+        };
+        let before = "<p>notes</p>";
+        let page = thread::scope(|scope| {
+            scope.spawn(|| reply("200 OK", FIRST, before));
+            ServedPage::open(&origin, "/", &cancel).expect("open")
+        });
+        let refresh = |status: &str, body: &str| {
+            thread::scope(|scope| {
+                scope.spawn(|| reply(status, SECOND, body));
+                page.renew(&cancel).expect("renew");
+            });
+            let answer = fs::read(page.html.with_extension("html.answer")).expect("answer");
+            let written = fs::read(page.origin()).expect("origin");
+            assert_eq!(answer, written);
+            serde_json::from_slice::<Value>(&answer).expect("metadata")
+        };
+        let missing = refresh("404 Not Found", before);
+        assert_eq!(missing["status"], 404);
+        assert_eq!(missing["date"], FIRST);
+        assert_eq!(missing["receivedAt"], page.answer["receivedAt"]);
+        let repeated = refresh("404 Not Found", before);
+        assert_eq!(repeated, missing);
+        let restored = refresh("200 OK", before);
+        assert_eq!(restored["status"], 200);
+        assert_eq!(restored["date"], FIRST);
+        assert_eq!(restored["receivedAt"], page.answer["receivedAt"]);
+        assert_eq!(refresh("200 OK", before), restored);
+        let after = refresh("200 OK", "<p>new notes</p>");
+        assert_eq!(after["date"], SECOND);
     }
 }
