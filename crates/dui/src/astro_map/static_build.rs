@@ -397,6 +397,7 @@ impl<'a> Site<'a> {
                 layout_chain: Vec::new(),
                 ends_at: None,
                 shown_state: None,
+                departures: Vec::new(),
                 origin: Origin::Syntax,
                 location: location.clone(),
             },
@@ -434,6 +435,7 @@ impl<'a> Site<'a> {
                     from: link.node,
                     kind: EdgeKind::Link,
                     to,
+                    address: None,
                     origin: Origin::Syntax,
                     location: link.location,
                 };

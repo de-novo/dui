@@ -180,10 +180,7 @@ pub(super) fn natural(
             let (width, height) = picture(element).unwrap_or((300.0, 150.0));
             known(width * zoom, height * zoom)
         }
-        // CSS Images 3 §4.3.1: the default object size. `embeddedContentSizing` (CSS Sizing 4
-        // frame-sizing) does not change it: Chrome 161 parses frame-sizing but keeps every
-        // frame at this size, also with the responsive-embedded-sizing meta in the embedded
-        // document and with the ResponsiveIframes feature.
+        // CSS Images 3 §4.3.1: the default object size.
         _ => known(300.0 * zoom, 150.0 * zoom),
     }
 }
@@ -618,6 +615,7 @@ mod tests {
         let env = LayoutEnvironment {
             width: 500.0,
             height: 500.0,
+            viewport_gutter: 0.0,
             root_font_size: 16.0,
             font_scale: 1.0,
             zoom: 1.0,
@@ -643,6 +641,7 @@ mod tests {
         let env = LayoutEnvironment {
             width: 500.0,
             height: 500.0,
+            viewport_gutter: 0.0,
             root_font_size: 16.0,
             font_scale: 1.0,
             zoom: 1.0,
@@ -671,6 +670,7 @@ mod tests {
         let env = LayoutEnvironment {
             width: 500.0,
             height: 500.0,
+            viewport_gutter: 0.0,
             root_font_size: 16.0,
             font_scale: 1.0,
             zoom: 1.0,
@@ -707,6 +707,7 @@ mod tests {
         let env = LayoutEnvironment {
             width: 500.0,
             height: 500.0,
+            viewport_gutter: 0.0,
             root_font_size: 16.0,
             font_scale: 1.0,
             zoom: 1.0,
@@ -745,6 +746,7 @@ mod tests {
         let env = LayoutEnvironment {
             width: 500.0,
             height: 500.0,
+            viewport_gutter: 0.0,
             root_font_size: 16.0,
             font_scale: 1.0,
             zoom: 1.0,

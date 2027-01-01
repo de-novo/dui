@@ -1,6 +1,7 @@
 //! Keyboard labels for menus, shortcut rows and Apple key equivalents.
 use super::*;
 mod actions;
+pub(super) use actions::act;
 fn word(c: char) -> bool {
     c.is_ascii_alphanumeric() || c == '_'
 }
@@ -32,6 +33,17 @@ fn gtk_key(key: &str) -> Option<String> {
         .to_owned(),
     )
 }
+/// The labels as one text. A label that is missing leaves its place empty.
+fn joined_by(labels: impl Iterator<Item = Js>, separator: &str) -> Js {
+    let labels = labels.map(|label| {
+        if label == NONE || null(label) {
+            String::new()
+        } else {
+            string_value(js_string(label))
+        }
+    });
+    text(&labels.collect::<Vec<_>>().join(separator))
+}
 fn accelerator(input: Js) -> Js {
     if !is_string(input) {
         return NONE;
@@ -53,8 +65,6 @@ fn accelerator(input: Js) -> Js {
             "super" => text("Super"),
             "meta" => text("Meta"),
             "hyper" => text("Hyper"),
-            // The original lookup also exposed inherited members on its JS object.
-            "constructor" | "__proto__" => get(fresh(), text(&name.to_ascii_lowercase())),
             _ => return NONE,
         };
         append(result, key);
@@ -69,13 +79,13 @@ fn accelerator(input: Js) -> Js {
 fn gdk(key: Js, modifiers: Js) -> Outcome {
     let mut output = String::new();
     for name in entries(flat_one(list(&[modifiers]))) {
-        let s = string_value(single(Js(4).field("string"), name)?);
+        let s = string_value(js_string(name));
         let value = s.strip_prefix("GDK_").unwrap_or(&s);
         output.push('<');
         output.push_str(value.strip_suffix("_MASK").unwrap_or(value));
         output.push('>')
     }
-    let s = string_value(single(Js(4).field("string"), key)?);
+    let s = string_value(js_string(key));
     output.push_str(s.strip_prefix("GDK_KEY_").unwrap_or(&s));
     Ok(text(&output))
 }
@@ -85,7 +95,7 @@ fn signs(key: Js, modifiers: Js) -> Outcome {
     }
     let mut names = Vec::new();
     for name in entries(flat_one(list(&[modifiers]))) {
-        let s = string_value(single(Js(4).field("string"), name)?);
+        let s = string_value(js_string(name));
         names.push(s.rsplit('.').next().unwrap_or_default().to_owned())
     }
     if !is_string(key) {
@@ -196,8 +206,7 @@ fn speaking(speaker: Js) -> Result<(Js, Js), Js> {
         ("undefined", "undefined")
     };
     let message = format!("Cannot destructure property 'say' of '{source}' as it is {name}.");
-    let error = single(Js(4).field("typeError"), text(&message))?;
-    Err(object([("failed", boolean(true)), ("error", error)]))
+    Err(builtins::failure("TypeError", &message))
 }
 fn flutter(value: Js, speaker: Js) -> Outcome {
     let (say, platform) = speaking(speaker)?;
@@ -257,19 +266,16 @@ fn flutter(value: Js, speaker: Js) -> Outcome {
         }
     }
     append(names, last);
-    pair(
-        Js(4).field("join"),
-        names,
-        text(if apple { " " } else { "+" }),
-    )
+    Ok(joined_by(entries(names), if apple { " " } else { "+" }))
 }
-#[unsafe(no_mangle)]
-pub extern "C" fn shortcut_label() -> u32 {
-    reply(match string_value(Js(1)).as_str() {
-        "acceleratorKeys" => Ok(accelerator(Js(2))),
-        "acceleratorOf" => gdk(Js(2), Js(3)),
-        "keySigns" => signs(Js(2), Js(3)),
-        "shortcutText" => flutter(Js(2), Js(3)),
+/// The signs or the words that a platform shows for a key and what is held.
+pub(super) fn label(op: &str, value: Js, options: Js) -> Outcome {
+    let held = |usual: Js| if options == NONE { usual } else { options };
+    match op {
+        "acceleratorKeys" => Ok(accelerator(value)),
+        "acceleratorOf" => gdk(value, held(array())),
+        "keySigns" => signs(value, held(list(&[text("command")]))),
+        "shortcutText" => flutter(value, options),
         _ => Ok(NONE),
-    })
+    }
 }

@@ -363,6 +363,7 @@ pub fn replay(
         let origin = format!("replay/steps/{index}");
         let mut external = Vec::new();
         let outcome = match step.outcome {
+            ActionOutcome::Changed if trace.departs_at(index) => Err(Gap::Departed),
             ActionOutcome::Changed | ActionOutcome::Unchanged => {
                 visit += 1;
                 let key = format!("pages/{visit}");

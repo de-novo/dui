@@ -59,7 +59,7 @@ JSX 展开具名外部输入或有界条件对象时，组件实例通过 `propS
 
 模块级 `const` 可以把状态字符串映射到零参数函数，函数返回的对象字段是表达式。当 `defaults` 是该常量且 `kind` 是属性或字面量时，`const base = defaults[kind]()` 把 `base` 记为按键查找，常量上的 `as` 或 `satisfies` 不影响这一结果。键存在时就保留，即使每个值都未解析。字面量保持字面量。封闭的内置元素是 `nodeValue`。`words["key"]()` 这类调用保持为 opaque，其 `text` 就是该源码访问器。缺少的键是不存在，而不是未知值。字段不会被编造成文案。此提取器不应用目录绑定。该集成在下游完成，访问器保持 opaque。源码关键字 `undefined` 是 `undefined` 表达式，即已知的 undefined。文本恰好是这个词的 opaque 表达式保持未解析。`title ?? base.title` 保留传入的标题，否则使用查到的字段。`action === undefined ? base.action : action` 只在调用方省略 `action` 时使用查到的字段。显式元素优先于该回退。函数值仍是 `template`，不会作为文本绘制。未知键、带参数的函数、async 函数、条件工厂，或不是模块常量的字典仍是外部读取。
 
-生成的路由树可以声明含有命名参数但没有已知参数值的页面。适配器将模式记录为 `routeTemplate` 并关联叶级页面组件。模板没有具体的 `route`。发现结果分别统计模板和具体路由。会话、加载器和参数值在提供输入之前保持未知。
+生成的路由树可以声明含有命名参数但没有已知参数值的页面。适配器将模式记录为 `routeTemplate` 并关联叶级页面组件。模板没有具体的 `route`。发现结果分别统计模板和具体路由。会话、加载器和参数值在提供输入之前保持未知。图和已保存的运行使用模板作为此类页面的路径。以前保存的运行若在路径处记录了组件名，则保持不变；如果该运行中恰好只有一个页面使用这个名称，读取时会用模板代替它。
 
 对于使用 `workspace:` 协议声明的依赖，TSX 提取器会跟踪已安装的包链接，并在所选项目根目录内读取 `package.json` 的显式字符串导出所指向的 `.ts`、`.tsx` 或 `.css` 文件。条件导出、通配符导出和仅含声明的目标仍为未解析。选择工作区根目录以包含同级包。 没有 exports 映射的包可以通过已验证的安装链接导入自己的源码子路径，包括从上级目录指回所选包的链接。
 
@@ -115,6 +115,14 @@ JSX 展开具名外部输入或有界条件对象时，组件实例通过 `propS
 
 每次回放最多尝试 128 次，限 16,384 个元素、524,288 个 HTML 代码单元、每次请求 1 MiB、每次响应 256 KiB。每次展开的 4 轮执行通常合计最多计算 6 个不同的读取时文档布局。如果读取非有限值后又写入非有限尺寸，并且每次矩形请求的未压缩 UTF-8 数据均不超过 512 KiB，后续轮次可以将测量总数增加到最多 12 个不同的文档。每次回答仍需对应的文档和已证实的几何信息。采集写入前文档时最多请求 4 个，为后续分支留出空间。在此小文档模式下，如果指定的读取及其配对读取均已结束且未采集到样本，则释放预留容量。独立脚本重试仍限 6 个布局。证据不足或超出限额时，答案保持未知。
 
+<a id="open-page-measurements"></a>
+**保持打开的页面（2026-12-30 决定）。** 正在运行的本地服务器的页面在保存更新后保留其状态，因此无法带着新布局的盒子重新执行。页面打开之后脚本测量元素时，CLI 会对该次读取时刻的文档进行布局。不使用打开时的盒子，也不使用之后布局的盒子来回答。在同一轮中再次更改后测量会得到自己的布局，文档相同时复用第一次的布局。
+
+- **何时需要布局。** 仅在测量已连接到文档的元素时。保存之后没有测量，就没有布局。
+- **限制。** 服务器的每条消息适用一次 replay 的限制，其全部布局合计 2 秒。超出之后或页面被取消之后，不再开始新的布局。由于脚本停在测量处，同一页面上较新的保存会等到那时；较旧保存的画面仍照常丢弃。其余测量保持 unknown，`metrics.follow.layouts` 在 `count` 和 `ms` 之外用 `refused` 给出原因（`layout-limit`、`time-limit` 或 `cancelled`）。不保持打开的运行在 `measurementReads.refused` 中写明 `layout-limit`。`measurementReads.rectangleMisses` 统计 worker 没有请求或没有得到已证明盒子的次数。
+- **何时重新打开页面。** 打开时得到的答案必须仍与布局一致，除非页面对同一元素再次提出同一问题并得到了答案。布局作答之后页面又加载了字体时，也会重新打开。
+- **保持 unknown 的情况。** 脚本滚动页面或元素之后的测量，以及需要盒子的滚动方法。
+
 `measurementReads.reads` 只展示前 1,024 个测量样本。后续样本仍计入 `count` 和 `truncated`。画布文本测量按画布统计总数。如果首次确定性调用来自已连接的 HTML 画布，则贡献一个样本。文本发现独立于样本限制，按前 4,096 次盒查找进行。之后的临时文本矩形保持未知，不能沿用最终字符串的宽度。
 
 `IntersectionObserver` 检查几何信息时，`measurementReads.intersections` 汇总该次执行截至所选检查点的结果。`checks` 包含重复检查，无论是否触发回调。`targets` 按 DOM 对象跨注册去重。`unknownChecks` 统计未确定的检查次数，`unknownTargets` 统计至少有一次未确定结果的目标数，`mixedTargets` 统计既有已知又有未知结果的目标数。`unknownByReason` 按每次未确定检查中首个缺失的输入（`target`、`root` 或 `margin`）计数。超过样本上限后仍继续统计。延迟加载图片的检查单独处理。统计不影响回调或验证结果。可选的 `liveLayout` 记录实时快照尝试次数（`snapshots`）、共用同一快照判定的检查次数（`shared`），以及达到尝试或不同布局数量上限后未获结果的检查次数（`attemptLimit`、`layoutLimit`）。共用判定的检查也可能达到布局上限。布局次数耗尽后，如果待序列化的属性数量与所有缓存文档都不同，且无法从尺寸变化通知获取布局框，工作线程可跳过完整序列化。可选计数器 `skippedSerialization` 记录这些尝试。属性数量相同仍须校验完整摘要。
@@ -151,7 +159,7 @@ CLI 对该快照应用构建后的样式级联和共享布局引擎。`deliveryT
 
 当矩形读取没有稳定后的布局框时，现有的 4 轮循环可以请求一份较早的文档。默认选择第一次记录的非有限写入。若多次写入仍然存在，同一元素上未解析的几何值直接引用的写入可以优先。这只决定测量顺序。执行器最多采集 16,384 个元素和 1 MiB 的序列化证据。回放检查查找前缀、读取序号、API、XPath、先前的非有限写入以及树、样式表和 URL 的摘要。未知回答的诊断记录不参与文档摘要。没有独立的读取时证据时，所选前缀中较早的未知矩形保持未知，以免后续结果改变自身输入。不同路径上连续两次 `getBoundingClientRect` 需要分别证明布局框并匹配相同的文档摘要。紧接的 `getClientRects` 只有在元素相同、证据匹配时才可共用前一个矩形。报告以 `readTime` 标记这些回答。客户端重新计算样式，保留字面无效的 CSS。
 
-执行后的元素可以带有 `data-dui-scroll-left`、`data-dui-scroll-top`、`data-dui-scroll-max-left` 和 `data-dui-scroll-max-top` 字面量属性。转换器会丢弃应用自行设置的同名保留属性。仅当选定状态下两个轴的范围均已测得且位置非零时，才记录局部滚动位置。恢复后会核对两个轴的实际位置。屏幕仍标记为 `layout-read-unknown`，并排除在比较之外。
+执行后的元素可以带有 `data-dui-scroll-left`、`data-dui-scroll-top`、`data-dui-scroll-max-left` 和 `data-dui-scroll-max-top` 字面量属性。转换器会丢弃应用自行设置的同名保留属性。仅当选定状态下两个轴的范围均已测得且位置非零时，才记录局部滚动位置。展开后的模型把该位置写成 `initialScrollOffsetX` 和 `initialScrollOffsetY`，因此布局和渲染器不需要另外的规则。只有当 dui 布局中该元素的可滚动范围与执行时一致，并且位置是整数像素时才会写入。否则两个轴的位置都保留为未解析并注明原因，元素从起始位置绘制。脚本直接设置 `scrollTop` 或 `scrollLeft` 的情况目前还不会记录（[#3233](https://github.com/de-novo/dui/issues/3233)）。屏幕仍标记为 `layout-read-unknown`，并排除在比较之外。
 
 对于 `height: calc(100% - 1px)` 等常规流中的高度，共享布局使用父元素确定的[内容盒高度](https://www.w3.org/TR/css-sizing-3/#box-sizing)。布局先应用固定的最小和最大高度，再为 `border-box` 减去上下内边距和边框。模型保留层叠胜出的声明。如果父元素高度为自动、所需的边距或约束不确定，或子树被隐藏，计算结果保持未解析。如果布局改变了计算基准，组件会禁用这些计算并重新布局一次。
 
@@ -236,7 +244,7 @@ CLI 对该快照应用构建后的样式级联和共享布局引擎。`deliveryT
 
 独立选项 `--execute-virtual-clock` 让客户端的 `Date.now()`、无参数的 `new Date()` 和 `Date()` 从固定时间起点随虚拟时间推进。性能计时使用同一起点。默认时钟和服务器时钟保持固定。由数字组成的 `Path2D` 作为独立路径重放，省略浏览器忽略的非有限路径坐标。
 
-如果已执行的自定义元素具有已证实的节点路径，查看器卡片可以通过惰性 span 保留记录的light DOM。宿主仍为近似呈现。网页渲染器可选的 `--boxes-out` 报告以 CSS 像素为单位，通过 `controlClipping` 记录正常流中的控件被局部 hidden 或 clip 溢出边界部分裁剪的情况。排除可滚动的轴、完全隐藏的控件和不支持的变换。未记录不能证明可见性。保留原始页面上相同的裁剪。
+如果已执行的自定义元素具有已证实的节点路径，查看器卡片可以通过惰性 span 保留记录的light DOM。宿主仍为近似呈现。
 
 ## 1. 原则
 
@@ -252,13 +260,13 @@ CLI 对该快照应用构建后的样式级联和共享布局引擎。`deliveryT
 
 v1 可选字段 `builtCssCascade.keyframes[].unconditionalEndTranslation` 记录编译后无条件定义中唯一显式 `to` 或 `100%` 端点的完整变换。`x` 和 `y` 均为有限的 `px` 长度。旧模型等缺少该字段时，端点仍未证实。提取器仅接受单个平移，且只允许写入 transform 和 opacity。条件定义、重复端点或不完整定义均省略此字段。 可选字段 `executionTimeState.quietMs` 表示截至该次捕获的已证实静默时长（毫秒），不能证明更早读取时的动画阶段。
 
-v1 可选字段 `builtCssCascade.keyframes[].unconditionalStartTranslation` 记录具有已证实终点的单个显式 `from` 或 `0%` 位移，单位为 `px` 或 `rem`。仅当延迟为零且初始缓动连续时，虚拟文档时间零点的实时相交读取才能使用它。它不提供不透明度或之后的几何信息。
+v1 可选字段 `builtCssCascade.keyframes[].unconditionalStartTranslation` 记录具有已证实终点的单个显式 `from` 或 `0%` 位移，单位为 `px` 或 `rem`。仅当初始缓动从零开始时（`step-start` 以外的关键字或 `cubic-bezier()`），虚拟文档时间零点的实时相交读取才能使用它。它不提供不透明度或之后的几何信息。暂停的动画进度为零，因此同样适用。起始位置会取代元素自身的 `transform`，除非该声明为 important。在没有向后填充的正延迟期间动画不生效，位置由自身的 `transform` 决定。当所有可能的胜出声明给出相同位置时，接受单独的 `animation-delay` 和 `animation-play-state` 声明。没有持续时间且不大于零的 `transition-delay` 不会启动过渡。任何其他过渡声明都会使位置保持未知。未被移动的目标，如果其稳定后的盒子没有视觉矩形，也会在该时刻进行实时读取。`--execute-virtual-clock` 只改变页面从时钟读到的值，因此不影响结果。元素移动期间的检查保持未知。
 
 仅当文档时间轴上运行的单个动画具有唯一定义、方向为 normal、迭代 1 次、合成为 replace、延迟和时长均为 0、填充为 forwards 或 both 时，视觉测量才可将平移与祖先矩阵合成。此时结束后阶段始于时间 0。内联时长 0 可以覆盖已证实为普通优先级的样式表简写。变换冲突、时间或胜出声明不确定时，视觉几何仍未知。平移与原点无关。不透明度、滚动溢出和其他关键帧效果仍未经验证。
 
 如果根目录的 `index.html` 没有其他竞争入口，且 `dui.json` 只包含 `sourceInputs`，dui 仍按 HTML 发现页面。可以使用内联对象或相对于项目的 JSON 路径。`dui map PROJECT` 验证输入，将 `source-inputs.json` 保存在 `source-model.json` 旁边。`graph.json` 和 `report.json` 都指向保存的输入。将 `RUN` 换成映射的输出目录，运行 `dui expand RUN/source-model.json --screen route:/ --width 390 --height 844 --execute --out expanded.json` 即可重放。首次访问只补充缺少的槽位和表达式，保留项目提供的值、来源、环境、响应和重放步骤，包括在 `default` 中声明的内容。显式主机、其他发现设置、URL 或构建目标、`--capture` 和 `--html-dir` 各自沿用原有的发现规则。
 
-对于没有共同入口或可验证链接的本地文档集合，使用 `dui map PROJECT --html-dir DIR`。`DIR` 是项目相对目录或 `.`。此模式选择具有显式 HTML 根元素、标题和正文内容的独立 UTF-8 `.html` 和 `.htm` 文件。跳过隐藏路径、依赖目录、符号链接和带有元刷新指令的文档。路径段可包含字母、数字、点、下划线和连字符。上限为 16,384 个目录项、每个文档 1 MiB、全部 HTML 共 16 MiB。超出任一上限则生成失败。路由和资源路径均以 `PROJECT` 为根。显式链接可连接所选文档，但不会扩大选择范围。归档记录 `sourceEntries` 和 `screenDiscovery.htmlDirectory` 以便重新加载。文件路径不能证明公开 URL 或执行成功。此模式不会获取远程样式表或把任意页面的字体应用到全部文档。样式表序列不同时，共享级联保持未验证状态。使用 `--capture` 时应另选可运行的项目。
+对于没有共同入口或可验证链接的本地文档集合，使用 `dui map PROJECT --html-dir DIR`。`DIR` 是项目相对目录或 `.`。此模式选择独立的 UTF-8 `.html` 和 `.htm` 文件：文件须有 doctype 或 `html` 标签、标题，以及正文内容或浏览器会运行的脚本。跳过隐藏路径、依赖目录和符号链接。不符合条件的文件，以及通过元刷新跳转到其他页面的文件也不会被选入。超过 1 MiB 的文件同样不会被选入，并注明其大小。诊断 `static-html-left-out` 会按原因列出前五个此类文件；如果没有任何页面，生成会以同样的文字失败。路径段可包含字母、数字、点、下划线和连字符。上限为 16,384 个目录项和全部 HTML 共 16 MiB。超出任一上限则生成失败。路由和资源路径均以 `PROJECT` 为根。显式链接可连接所选文档，但不会扩大选择范围。归档记录 `sourceEntries` 和 `screenDiscovery.htmlDirectory` 以便重新加载。文件路径不能证明公开 URL 或执行成功。此模式不会获取远程样式表或把任意页面的字体应用到全部文档。样式表序列不同时，共享级联保持未验证状态。使用 `--capture` 时应另选可运行的项目。
 
 使用 `dui map PROJECT --html-dir DIR --direct-only` 可仅选择该目录直属的独立文档。选择文档时跳过子目录，对所选层级应用相同的限制。链接的资源仍以原项目为基准解析。若未选中任何文档则操作失败，不会扩大搜索范围。归档将 `screenDiscovery.htmlDirectoryScope` 记录为 `direct`，重新加载时会纳入同一目录中新增的文档并排除子目录中的文档。未记录范围的旧目录归档保留递归选择。遇到未知范围时停止重新加载。选择范围外的文件仍未评估。
 
@@ -335,11 +343,31 @@ HTML 中重复的 `data-*` 属性保留首个值和 `html-parse-recovered` 诊�
 
 以下两种情况也保留 `html-parse-recovered` 诊断和原始字节位置。普通 HTML 元素或 HTML 中的 SVG 根元素出现重复的 `class` 属性时，即使首个值为空，也只保留该值，不合并类名。此例外不适用于脚本与样式元素、文档根元素、MathML 或外部命名空间内部的属性。
 
+如果 `<html>` 之前有 `<meta>` 之类的标签，`html` 和 `head` 已被隐式创建。文档中已存在的 `html` 或 `body` 再次出现起始标签时，只补充该元素缺少的属性，属性的首个值保持不变。第二个 `<head>` 会被忽略。此规则遵循 [HTML 标准 §13.2.6.4.7](https://html.spec.whatwg.org/multipage/parsing.html#parsing-main-inbody)。只要没有其他类型的解析错误，文档就保留 `html-parse-recovered` 诊断和结构依据。 执行构建产物的页面时，得到的值相同：jsdom 会保留最后一个值，因此宿主用此解析器读取这些值并传给 worker。运行中服务器的页面只由 worker 读取，目前仍保留最后一个值（[#2797](https://github.com/de-novo/dui/issues/2797)）。
+
+标准会忽略某些标签，此时得到的树与没有该标签时相同。这样的页面保留 `html-parse-recovered` 诊断和结构依据，标签两侧的文本合为一段文本。包括以下情况：
+
+- 没有可关闭的已打开元素的结束标签，例如 `div` 中多余的 `</span>`。查找该元素的范围遵循 [§13.2.6.4.7](https://html.spec.whatwg.org/multipage/parsing.html#parsing-main-inbody)，例如 `</span>` 的查找止于 `div`，`</div>` 的查找止于表格单元格。`</p>` 和 `</br>` 会插入元素，不属于此类。
+- 在没有打开表格的位置出现的 `<tr>`、`<td>` 等表格组成部分（同一节）。
+- `<template>` 内的 `html`、`head` 或 `body` 标签（同一节以及 [§13.2.6.4.16](https://html.spec.whatwg.org/multipage/parsing.html#parsing-main-intemplate)）。
+
+如果结束标签或文档结构标签位于外部命名空间内，标签直接位于 `colgroup` 内或在正文结束之后，或者页面还有其他类型的解析错误，文档仍为不完整。
+
+某些起始标签会结束仍处于打开状态的元素，以及其中所有打开的元素：
+
+- 块元素、`li`、`dd` 或 `dt` 会结束按钮作用域内的 `p`。`button`、表格单元格和 `object` 限制该作用域。在怪异模式的文档中，`table` 不会结束 `p`（[§13.2.6.4.7](https://html.spec.whatwg.org/multipage/parsing.html#parsing-main-inbody)）。
+- `li` 会结束已打开的 `li`，`dd` 或 `dt` 会结束已打开的 `dd` 或 `dt`。查找会越过 `address`、`div` 和 `p`，止于 `ul` 等其他特殊元素（同一节）。
+- 在单元格内开始的表格组成部分会结束该单元格（[§13.2.6.4.15](https://html.spec.whatwg.org/multipage/parsing.html#parsing-main-intd)）。
+
+如果被结束的元素中只有可省略结束标签的元素处于打开状态，则没有错误。否则页面保留 `html-parse-recovered` 诊断和结构依据，即使这些元素的结束标签随后单独出现也是如此。如果被结束的 `p` 或列表项中有 `b` 等格式元素处于打开状态，浏览器会在其后重新打开该元素。此解析器不会重新打开，因此文档仍为不完整。单元格结束后，其中的格式元素不会重新打开。
+
 在普通 HTML 流中，如果空的行内元素之后出现无匹配的普通结束标签，随后直接父块关闭，且中间只有 HTML 空白，则可以忽略该结束标签。父块关闭前的空白仍属于行内元素。解析器不会猜测或改写标签名称。涉及格式元素、表格、模板、外部命名空间、其他插入内容或混合恢复类型时，文档仍被视为不完整。
 
 块元素可以隐式结束段落。当同一正文作用域内的块元素结束后出现无匹配的 `</p>` 时，即使中间有文本或已闭合的格式元素，解析器插入起始标签长度为 0 的空段落，并保留 `html-parse-recovered` 诊断。此规则要求已记录隐式关闭，没有其他解析错误，也没有跨越表格、模板、外来命名空间、格式元素或按钮的作用域。脚本执行和渲染仍需分别验证。
 
 当 `tr` 或 `col` 直接出现在 HTML `table` 下时，解析器在首个子元素前插入省略的 `tbody` 或 `colgroup`。连续的同级元素共享该分组。分组的起始标签长度为 0。分组与首个子元素的字节位置相同，但模型 ID 不同。CSS 选择器和执行路径都会识别该分组。显式分组保持不变。若表格内容需要移位，文档仍被视为不完整。
+
+[`fixtures/document-structure`](../../fixtures/document-structure) 中的小型应用为上述每种文档结构情况提供一个页面，并为 `base`、脚本顺序、没有 body 的页面、被截断的文件和重复的 `src` 各提供一个页面。`cargo run --locked -p dui-check --example document-structure -- --chrome` 在 390×844 和 1440×920 下分别用 dui 和 Chrome 运行每个页面，并比较脚本运行前的元素、每个脚本看到的文档以及加载后的文档。不带 `--chrome` 时，只检查 dui 运行哪些页面以及其余页面的原因。已知差异有一处：dui 的脚本已能看到位于它之后的元素（[#2812](https://github.com/de-novo/dui/issues/2812)）。该差异消失时示例会失败，以便删除对应条目。
 
 ```mermaid
 flowchart LR
@@ -361,7 +389,7 @@ flowchart LR
 | `schemaVersion` | `1` |
 | `extractor` | 写出模型的适配器的 `name` 和 `version` |
 | `files` | 相对项目的 `path`（`/` 分隔）、`language`（`typescript`、`vue`、`swift`、`kotlin`、`dart`、`css`）、所读字节的 `sha256`，以及它 `imports` 的项目文件。热重载使用这些摘要和导入图 |
-| `screens` | `id`、`name`、路由器声明时的 `route`、根 `component`、`origin`、`location` |
+| `screens` | `id`、`name`、路由器声明时的 `route`、根 `component`、可选的 [`departures`](state-machine.md#saved-departures)、`origin`、`location` |
 | `components` | `id`、`name`、`location`、`slots`，以及一个 `root` 节点 |
 | `itemSchemas` | 集合项的形状：`id`、`name`、`fields`（`name`、`type`、`optional`）、`origin`、`location` |
 | `tokens` | 设计 token：`id`、按原样书写的 `name`、`group`、`value`、可选的 `modes`、`syntax`，以及 `location` 或 `package` |
@@ -381,7 +409,9 @@ flowchart LR
 
 当 `kind: gesture` 时，[命令](state-machine.md#pointer-replay)给出 `gesture.kind`。`drag` 指定目标 ID `to` 和 1–8 次 `moves`。`scroll` 指定非零的垂直 `delta`，任一方向最多 4096 CSS 像素。`resize` 以文档元素为目标，`width` 和 `height` 范围均为 1–8192。已派发的步骤用 `motion` 记录 `trusted: false`、`viewport`、`finalViewport`、可选的一对 `scroll` 偏移量，以及最多 32 个有序 `events`。每个事件记录接收者、取消情况和指针输入时测得或插值得到的坐标点。命中失败 `missed` 时停止，未知的盒子记为 `unsupported`。
 
-**[会话历史记录](state-machine.md#history-replay)。** 可选的 `navigation` 列表按顺序记录每个操作最多 16 次移动。每次 `push`、`replace`、`fragment`、`back` 或 `forward` 的 `from` 和 `to` 包含文档编号、条目编号、从 0 开始的索引和长度。条目编号为 1 至 256。`pathChanged`、`queryChanged`、`fragmentChanged` 指出哪些部分发生了变化。轨迹省略地址、查询值和 `history.state`。移动后的 `executedDocument.url` 保留解析资源所需的路径，省略凭据、查询和片段。图中记录每次观测到的 `history` 位置。`blockedNavigation`、`documentUnavailable` 和 `historyUnavailable` 均为终止路径的缺口。
+**[会话历史记录](state-machine.md#history-replay)。** 可选的 `navigation` 列表按顺序记录每个操作最多 16 次移动。每次 `push`、`replace`、`fragment`、`back` 或 `forward` 的 `from` 和 `to` 包含文档编号、条目编号、从 0 开始的索引和长度。条目编号为 1 至 256。`pathChanged`、`queryChanged`、`fragmentChanged` 指出哪些部分发生了变化。移动记录省略地址、查询值和 `history.state`。移动后的 `executedDocument.url` 保留解析资源所需的路径，省略凭据、查询和片段。图中记录每次观测到的 `history` 位置。`blockedNavigation`、`documentUnavailable` 和 `historyUnavailable` 均为终止路径的缺口。
+
+**[离开屏幕](state-machine.md#replay-departure)。** 可选的 `departure` 指明通向地图中另一屏幕或离开地图的步骤。它包含从 0 开始的 `step`、不含查询和片段的 `route`、`to`（`screen` ID，或 `unresolved` 原因 `unmapped`、`ambiguous`、`external`）、途经地址 `via`，以及 `inputs` 中查询键和已存条目的名称。从不记录值。该步骤必须有已记录的移动或被拒绝的地址，之后的步骤全部为 `unvisited`。轨迹中没有该步骤的页面。留在屏幕内的重放没有 `departure`，写出的内容与以前相同。`ReplayDeparture` 是该字段的附加读取器功能。
 
 **[输入样例](state-machine.md#input-variants)。** `execution.variants` 接受 1–16 个声明的样例，总计不超过 256 KiB。会话样例在 `storage`、`sessionStorage` 和 `cookies` 中涉及 1–32 个键。每个相关样例共享搜索预算，最多生成一个新根。图中 `variants` 记录声明索引、种类、范围、`observedIn` 和 `matched`、`unobserved`、`unvisited` 或 `failed` 结果。即使响应仍在等待或被拒绝，匹配也能证明可重复执行。路径 `variant` 传递到后代。`sampleOrigin` 区分 `declared` 和 `generated` 输入操作。样例报告保留请求记录位置和状态，省略提供的地址、键和载荷。应用实际显示的内容仍可出现在模型中。
 
@@ -461,7 +491,7 @@ TypeScript 适配器可以用确定性的示例数据初始化查询槽位。它
 
 ### 显式运行时输入状态
 
-客户端和服务端工作进程在每个内存检查点都保留三轮宿主任务。如果在前两轮中的任意一轮开始前，V8 堆内存与外部内存之和达到或超过上限，则从该轮起，每轮开始前都强制执行垃圾回收。最后一轮开始前始终强制执行垃圾回收。仅根据最后一轮结束后的采样值判断是否超过上限。独立的进程 RSS 限制始终生效。
+客户端和服务端工作进程在每个内存检查点都保留三轮宿主任务。上限针对存活内存，即垃圾回收后仍保留的 V8 堆内存与外部内存之和。已用内存不会低于存活内存，因此客户端工作进程在每轮开始前采样，仅当该值达到上限时才强制执行垃圾回收，并在其余每轮开始前继续执行。如果最后一轮结束后的采样值超过上限，则不再增加轮次，直接再执行两次回收并重新采样。仅根据这个最终值判断是否超过上限。页面可以通过 `WeakRef` 和 `FinalizationRegistry` 观察垃圾回收，也可以通过 `Request` 的信号观察，因为 Node 仅以弱引用将其关联到源信号（[#2760](https://github.com/de-novo/dui/issues/2760)）。页面在任意框架或专用 Worker 中首次构造这两种对象之一或带有信号的 `Request` 之后，后续每个检查点在最后一轮开始前也始终执行回收，并以该轮结束后的采样值判断，因此该轮产生的垃圾仍可能使其超过上限。服务端工作进程和实时会话的每次报告也始终采用这种方式。V8 清除 `FinalizationRegistry` 目标的顺序取决于其线程，在检查点之间也可能清除。因此客户端工作进程自行调用回调：在这类检查点的回收刚结束时，为每个已消失的目标调用。各注册表按构造顺序处理，每个注册表内从最新的注册项开始。检查点之间 `WeakRef.deref()` 的返回值仍取决于 V8（[#2755](https://github.com/de-novo/dui/issues/2755)）。`memory.checkpoints` 中的 `collected` 表示该检查点是否执行过回收。未经回收的采样值是存活内存的上界，各次运行可能不同。在首次构造这些对象之前，`collected` 也可能不同，因为 V8 可能在达到上限之前自行释放垃圾。判定结果不取决于该值。独立的进程 RSS 限制始终生效。
 
 当路由使用已构建的服务器处理程序时，服务器和客户端工作进程会在加载入口模块前设置相同的固定 `Date`。默认时间为 `2025-01-01T00:00:00Z`。显式日期参数保留原有含义。CPU 计量和虚拟任务调度各自使用独立的时钟。
 
@@ -518,6 +548,10 @@ TypeScript 适配器可以用确定性的示例数据初始化查询槽位。它
 
 ## 6. 样式
 
+TypeScript 适配器静态读取构建后的单条 CSS 声明时，使用与展开阶段相同的属性数据解释 `initial` 和 `unset`。如果这些数据不足以确定初始值，或模型无法表示该值，初始值就保持未解析。单条声明无法确定 `revert` 和 `revert-layer` 的值，因此两者都保持未解析并注明原因。对于模型中的每个属性，五个 CSS 全局关键字都必须产生模型接受的值，其中也包括未解析的值。
+
+如果模型验证失败，TypeScript 适配器会将已确定类型但取值不符合对应属性要求的声明移到元素的 `unmodeledStyle` 列表中，然后重新验证。这样就不会仅因一个值被拒绝而将整个组件替换为占位符。
+
 可继承的 `textShadow` 在字形和文本装饰后面绘制阴影，不改变字形前进宽度、换行或盒子几何。`textShadows` 值的 `layers` 按从后到前的顺序存放，最多 32 层。空列表清除阴影。每层包含带符号的长度 `x` 和 `y`、非负长度 `blur`（高斯标准差的两倍）以及可选的 `#rrggbb` 或 `#rrggbbaa` 格式的 `color`。长度不接受百分比。省略颜色时使用绘制时的当前文字颜色。展开阶段在声明元素上解析相对字体的偏移量，然后再继承。任一层无法解析时，整条声明保持未解析。参见[平台转换](platform-inventory.md)。
 
 当无浏览器 HTML 布局只使用估算的字形前进宽度时，编译后唯一胜出的 `font-optical-sizing: auto | none`、`text-spacing-trim: space-all`、`text-autospace: no-autospace`、`font-synthesis: style | weight | none` 或标准 `text-rendering` 关键字不会给估算增加不确定性。使用归档字形前进宽度时，这些声明仍未得到验证。正常词间距不增加额外宽度。对于 `hyphens: none | manual`，还必须确认整个子树的文本已知且不含软连字符 (U+00AD)。后代元素的覆盖声明单独检查。自动断字和可能出现的列表标记仍未得到验证。原始声明会保留。这些测量不能验证浏览器像素。
@@ -548,7 +582,7 @@ v1 架构接受 `backgroundClip` 和最多 512 个字符的可选字符串 `unmo
 
 遇到 `display: contents` 包装元素时，在实际盒树中检查兄弟顺序。如果两条分支通过已证实不生成盒的包装元素到达同一普通水平块容器，后面的块不会移动前面的常规流块。浮动、脱离常规流的兄弟、多栏、flex、grid 以及未完全扁平化的情形仍保留依赖。
 
-共享布局在允许换行的行内文本中，对相邻的 ASCII 字母和数字应用 `word-break: break-all`（CSS Text 3 §5.1）。这些换行机会可以利用当前行的剩余空间，缩小最小内容宽度。后代元素可用 `normal` 恢复默认行为。`white-space: pre` 和 `nowrap` 不会增加此类换行机会。标点遵循原有规则。非 ASCII 字符的 `break-all` 换行和其他 `word-break` 值仍未确定。逐字测量可能影响字距调整和连字。Web 渲染器和画布将模型中的关键字传给 CSS，由渲染引擎使用自身的字体度量和换行规则。这些结果与共享布局的估算分开记录。
+共享布局在允许换行的行内文本中，对相邻的 ASCII 字母和数字应用 `word-break: break-all`（CSS Text 3 §5.1）。这些换行机会可以利用当前行的剩余空间，缩小最小内容宽度。后代元素可用 `normal` 恢复默认行为。`white-space: pre` 和 `nowrap` 不会增加此类换行机会。标点遵循原有规则。非 ASCII 字符的 `break-all` 换行和其他 `word-break` 值仍未确定。逐字测量可能影响字距调整和连字。
 
 验证 `overflow-wrap: break-word` 时，查看器会根据源节点 ID 检查每个非空白文本节点对应的行片段，包括匿名块和合并到父行的行内文本。缺少片段或无法解释的溢出会使测量值保持未知。确定性的 ASCII 字符宽度只需遍历一次即可累计。超过归档字体排版上限的单词会对整词及所有前缀采用相同的估算方式。
 
@@ -617,7 +651,25 @@ token 保留源码使用的名称（`--color-brand`、`--text-2xl`），以便�
 
 ## 8. 边
 
-`kind` 是 `link`（声明式链接，例如 `<Link>` 或 `NavigationLink`）、`navigate`（命令式调用）或 `present`（覆盖在当前界面上的弹层或对话框）。`to` 是 `screen`、不匹配模型中任何界面的 `route` 路径，或 `opaque` 表达式。边从触发它的节点开始。其所属界面由绘制该节点的界面决定，包括经由组件实例的情况（`SourceModel::screen_edges`）。
+`kind` 是 `link`（声明式链接，例如 `<Link>` 或 `NavigationLink`）、`navigate`（命令式调用）或 `present`（覆盖在当前界面上的弹层或对话框）。`to` 是 `screen`、不通向任何已知界面的 `route` 路径，或 `opaque` 表达式。边从触发它的节点开始。其所属界面由绘制该节点的界面决定，包括经由组件实例的情况（`SourceModel::screen_edges`）。
+
+**链接通向哪个界面。** `dui map` 和每次保存都在得知全部路由后解析链接，并使用[与重放相同的规则](state-machine.md#replay-departure)：先是路由完全相同的界面，再是已声明重定向的终点，最后是路由模式匹配的界面。指向 `/orders/ord-1001` 的链接通向 `/orders/:id` 的界面。末尾斜杠、查询和片段不影响结果，`#/` 之后的路由视为路由，编码字符等同于原字符。区分大小写。地址保留在元素的 `href`、`to` 或其处理函数的字面量中。
+
+没有元素保留地址时（例如 SvelteKit 和 Angular 组件），边在可选字段 `address` 中保存它：`{"to": {"kind": "screen", "screen": "route:/orders/:id"}, "address": "/orders/ord-1001"}`。它是源码所写的应用内具体地址，在 Web 上是包含查询和片段的路径或哈希路由，绝不是运行得到的值。其他形式的 Web 链接没有 `address`。它只与 `screen` 目标一起出现。其读取器功能是 `EdgeAddress`，没有该字段的模型写法与之前相同。
+
+多个路由匹配时，只由路由器有文档说明的顺序决定：
+
+| 路由器 | 顺序 | 来源 |
+| --- | --- | --- |
+| React Router | 最接近的路由 | [Ranking routes](https://reactrouter.com/6.30.0/start/concepts#ranking-routes) |
+| Next.js | 最接近的路由 | [Route sorting](https://github.com/vercel/next.js/blob/v16.0.0/packages/next/src/shared/lib/router/utils/sorted-routes.ts) |
+| SvelteKit | 最接近的路由 | [Sorting](https://svelte.dev/docs/kit/advanced-routing#Sorting) |
+| Angular | 最先声明的路由 | [How Angular matches URLs](https://angular.dev/guide/routing/define-routes#how-angular-matches-urls) |
+| 其他 | 未知 | |
+
+最接近的路由对每一段的指定都不比其他路由宽松，并且至少有一段更具体：固定段先于参数，参数先于其余路径。其他情况下各路由器的排序不同，因此 dui 不作选择。路由器中存在但地图不显示的路由（例如通配符）也参与比较。
+
+没有匹配的路由时，链接保持 `route`。顺序未知、路由以未知方式检查参数、重定向终点未知，或靠前的 Angular 路由取走了模型只作为另一界面的路由而知道的地址时，链接也保持 `route`，并带有诊断 `unresolved-link`。诊断给出路由模式和源码位置，不写出地址。基础路径不会被去除，因此包含它的地址不通向任何界面。
 
 ## 9. 校验与版本
 
@@ -632,9 +684,21 @@ JSON Schema 检查形状、枚举、模式和必填字段。Rust 读取器（`So
 
 版本 1 只通过新增来变化。旧读取器可以忽略的新可选字段、新样式属性、新枚举值或新节点种类仍属于版本 1。删除或重命名字段、枚举值或种类，把可选字段改为必填，或改变已有值的含义，都会产生带有新 schema 文件的 `schemaVersion` 2，此后版本 1 的文件和读取器不再改变。`npm run check:source-model-additive` 将版本 1 schema 与拉取请求的基准分支比较，出现删除或重命名即失败。读取器拒绝它不认识的版本。
 
+**已停用的样式。** 没有任何具名画面显示、也没有应用使用的样式可以停用。`dui-core` 的 `RETIRED_STYLES` 列出这些样式，转换器、布局、渲染器、单元格和支持矩阵都不再包含它们。名称保留在版本 1 schema 中，因此以前保存的地图仍能打开，非初始值会报告为未应用。在新页面上，对应的 CSS 属性按模型之外的属性处理。实际取值记录在 `unmodeledStyle` 中并在其元素上报告，该元素的其他样式照常绘制。初始值、`initial`，以及结果为初始值的 `unset`、`revert` 或 `inherit` 不留下记录。`revert-layer` 和含 `var()` 的值会报告，因为该属性已没有取值规则。`RETIRED_KEYWORDS` 列出其他样式中的个别取值，处理方式相同：在新页面上，该值记录为未解析，元素在没有该值的情况下绘制。
+
+装饰线保留完整长度。非默认的 `text-decoration-inset` 会报告为不支持。
+
+竖排保留默认混合方向和侧排模式。不支持着重号、纵中横和显式字形方向。
+
+字体使用默认调色板和大小。不支持 `font-synthesis-small-caps` 开关。保留默认的小型大写字母合成和 `@font-face` 的 `size-adjust` 描述符。
+
 ## 10. 绘制模型
 
+设置 `DUI_GRADLE` 和 `JAVA_HOME`（JDK 21）后，运行 `cargo run --locked -p dui-native-map --example compose-drawing` 比较四张 Compose 位图。加上 `-- --write` 可记录结果，使用 `-- --stored` 可离线输出转换后的调用和已保存的差异像素数。
+
 渲染器读取 `dui-core` 中的 `SourceModel`。`dui-core` 没有 I/O，并且可以构建为 `wasm32-unknown-unknown`，因此桌面查看器和网页画布共用同一个读取器。所有属性都映射到 flexbox 引擎。参考目标 [GPUI](roadmap.md#default-pipeline) 的映射如下。以这种方式绘制的卡片标注为近似。
+
+[Rust 读取器](../../crates/dui-native-map/examples/platforms/swift/mod.rs) 对每棵已记录的 Swift 树逐一与 Mac 验证所用的 JavaScript 读取器比较结果。运行 `npm run build:native-map` 后执行 `cargo test --locked -p dui-native-map --example native-map-tools recorded_calls_match_with_and_without_app_state`，检查着色器和 Core Image 的程序、参数、位置和未确定项。只有通过编译器刷新语法树时才需要 Xcode。
 
 | 模型 | GPUI |
 | --- | --- |
@@ -661,3 +725,5 @@ JSON Schema 检查形状、枚举、模式和必填字段。Rust 读取器（`So
 源码可证明的惰性属性只从模型 props 绘制。预览交付受支持的视觉属性，包括 `aria-busy`，以及名称为小写标记的 `data-*` 状态属性。保留给查看器的名称 `data-model-*` 和 `data-dui-*` 仍由查看器控制。布尔值 `aria-busy` 写成字符串 `true` 或 `false`。数据属性上的布尔值 `true` 写成字符串 `true`；布尔值 `false`、null 和未知值保持缺席。字符串和数字通过 DOM 属性 API 写入，因此序列化后的标记会转义它们。事件处理函数和不受支持的属性留在元素之外。shadow host 保持 inert。
 
 对于在 Lingo i18n.json 中声明单个 JSON 目录路径模板的项目，TypeScript 适配器可预览 i18next 字面量键。推断的 $previewLocale 上下文插槽将 locale.source 用作静态预览的默认语言。可通过 sourceInputs 提供已知的请求语言。缺失键、插值和动态键会显示在卡片诊断中。
+
+运行 `cargo run --locked -p dui-check --example compare-chrome-motion`，将 `adapters/render-gpui/fixtures/motion-cases.json` 中的页面与 Chrome 比较。可用 `--filter` 筛选，或用 `--cases` 指定 包含测试用例数组的 JSON 文件。

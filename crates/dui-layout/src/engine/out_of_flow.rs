@@ -211,6 +211,8 @@ pub(super) fn prepare_inline_out_of_flow(builder: &mut Builder<'_>) -> Result<()
             true,
             RootSizing {
                 outer: Some(units::Outer::of(&job.inherited, job.env)),
+                width_from_contents: true,
+                known: Some(builder.known),
                 ..RootSizing::viewport(&job.input)
             },
         ))?;

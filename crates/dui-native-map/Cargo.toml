@@ -2,6 +2,7 @@
 name = "dui-native-map"
 version.workspace = true
 edition.workspace = true
+rust-version = "1.101"
 license.workspace = true
 publish = false
 
@@ -12,13 +13,17 @@ serde_json = { workspace = true, features = ["float_roundtrip", "unbounded_depth
 
 [dev-dependencies]
 base64.workspace = true
+roxmltree.workspace = true
 sha2.workspace = true
 unicode-properties.workspace = true
 unicode-script.workspace = true
 
-# The GTK recorder reads pictures. The Wasm examples do not.
+# The GTK recorder reads pictures, and the converters on plain values read links and count the signs
+# of a text. The Wasm examples do not.
 [target.'cfg(not(target_arch = "wasm32"))'.dev-dependencies]
 png.workspace = true
+unicode-segmentation.workspace = true
+url.workspace = true
 
 [[example]]
 name = "native-map-tools"

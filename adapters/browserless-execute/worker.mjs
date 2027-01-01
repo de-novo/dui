@@ -10,7 +10,9 @@ import './host/observer-events.mts';
 import { state } from './host/artifacts.mjs';
 import { endWithCaller } from './host/caller.mts';
 import './host/memory.mts';
-import { reportAbsentWindowApi, window } from './host/sandbox.mjs';
+import { define, reportAbsentWindowApi, window } from './host/sandbox.mjs';
+import { scheduledAnswer } from './network/scheduled-connections.mts';
+import { updateAnswer } from './network/update-requests.mts';
 import { installObservers } from './host/observers.mts';
 import { installHostErrorHandlers, installWindowErrorHandlers } from './host/error-handles.mts';
 import { routeWorkerRejection, workerRejectionHandled } from './dedicated/rejections.mts';
@@ -20,15 +22,14 @@ import { installNavigatorState } from './host/navigator.mjs';
 import { installPlatformNames } from './host/platform-names.mjs';
 import { installStandardInterfaces } from './host/standard-interfaces.mts';
 import { installFrames } from './host/frames.mjs';
-import { installTimers, installScheduler, installIdleCallbacks } from './time/timer-arguments.mts';
+import { installTimers, installIdleCallbacks } from './time/timer-arguments.mts';
 import { installFocusFixup } from './time/focus-host.mts';
 import { installBroadcastChannel, installMessaging } from './time/broadcast-channel.mts';
 import { installPerformance } from './time/shown-time.mts';
 import { installLinkResources, installReferenceRelTokens } from './network/links.mts';
 import { installRequestGlobals } from './network/request-globals.mts';
 import { disposeBlobURLs, installBlobURLs } from './network/blob-urls.mts';
-import { installFetch } from './network/fetch.mts';
-import { installXhr } from './network/xhr.mts';
+import { installFetch, installXhr } from './host/page-objects.mts';
 import { installConnections } from './network/connections.mts';
 import { installStorageReads, seedStorage } from './storage/web-storage.mjs';
 import { installIndexedDb } from './storage/indexed-db.mjs';
@@ -83,7 +84,6 @@ installPopovers();
 installMessaging();
 installBroadcastChannel();
 installIdleCallbacks();
-installScheduler();
 installPerformance();
 installTimeObserver();
 installReferenceRelTokens();
@@ -115,7 +115,7 @@ installNavigatorState();
 indexShippedElements();
 installCreationProvenance();
 noteDrawing();
-installFetch();
+installFetch({ define, scheduledAnswer, updateAnswer, window });
 installBlobURLs(window);
 installXhr();
 installConnections();
@@ -137,7 +137,25 @@ installPlatformNames();
 installFrames();
 if (servedMode) installNavigation();
 
-await runDocument(mappedDialog);
+/** Runs the document, or ends the process with the reason. */
+async function runOrEnd() {
+  // Node also ends, and as if all went well, when the page waits for something that never comes.
+  const endless = () => {
+    console.error(new Error('the page waits for something that never comes'));
+    process.exit(1);
+  };
+  process.once('beforeExit', endless);
+  try {
+    await runDocument(mappedDialog);
+    process.off('beforeExit', endless);
+  } catch (error) {
+    // The listeners for errors of the page would keep this one, and the process would end as if
+    // all went well.
+    console.error(error);
+    process.exit(1);
+  }
+}
+await runOrEnd();
 disposeBlobURLs(window);
 // An open connection to the server keeps the process alive.
 if (servedMode) process.exit(0);

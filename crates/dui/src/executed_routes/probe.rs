@@ -4,13 +4,15 @@ use super::candidates::{RouterCandidate, application_root_candidate};
 use crate::browserless_execution::execute_browserless_probe_with_state;
 
 use dui_core::source_model as sm;
-use dui_render_browserless::budget::ProcessBudget;
+use dui_render_browserless::budget::{ProcessBudget, resource_limit_of};
 use serde_json::{Value, json};
 use std::{fs, path::Path, time::Duration};
 
 mod bindings;
+pub(crate) use bindings::bridge;
 pub(crate) mod build;
 mod facades;
+pub(super) mod generated;
 mod inputs;
 mod plan;
 mod registration;
@@ -20,6 +22,7 @@ const PROBE_GLOBAL: &str = "__duiRouteProbe";
 
 fn write_probe_files(
     directory: &Path,
+    project: &Path,
     entry: &Path,
     root_candidate: Option<&Path>,
     candidates: &[RouterCandidate],
@@ -35,7 +38,7 @@ fn write_probe_files(
         "<!doctype html><html><body><div id=\"root\"></div></body></html>",
     )
     .map_err(|e| e.to_string())?;
-    bindings::stage(directory)
+    bindings::stage(directory, project)
 }
 
 fn inventory_execution_state(model: &sm::SourceModel) -> (Value, Value) {
@@ -62,6 +65,7 @@ pub(super) fn execute_probe(
     entry: &Path,
     model: &sm::SourceModel,
     candidates: &[RouterCandidate],
+    generated: &mut Vec<generated::Generated>,
 ) -> Result<Value, String> {
     let directory = tempfile::tempdir().map_err(|e| e.to_string())?;
     let _cleanup = crate::interrupt::remove_on_interrupt(directory.path());
@@ -73,11 +77,14 @@ pub(super) fn execute_probe(
     let root_candidate = application_root_candidate(source_root, &entry, model, candidates);
     write_probe_files(
         directory.path(),
+        project,
         &entry,
         root_candidate.as_deref(),
         candidates,
     )?;
-    let artifact = build::with_registrations(project, source_root, directory.path())?;
+    let built = build::with_registrations(project, source_root, directory.path());
+    *generated = generated::missing(directory.path(), project, source_root, model);
+    let artifact = built?;
     let html = directory.path().join("index.html");
     let (state, session_evidence) = inventory_execution_state(model);
     let execution = execute_browserless_probe_with_state(
@@ -89,7 +96,14 @@ pub(super) fn execute_probe(
         ProcessBudget::cpu(Duration::from_secs(30)),
         state,
     )
-    .map_err(|error| format!("route probe execution failed: {error}"))?;
+    .map_err(|error| {
+        let error = error.to_string();
+        // The code of a limit comes first, as after the build.
+        match resource_limit_of(&error) {
+            Some(_) => format!("{error} (route probe execution)"),
+            None => format!("route probe execution failed: {error}"),
+        }
+    })?;
     let mut probe = execution
         .output
         .get("probe")
@@ -127,8 +141,14 @@ mod tests {
     #[test]
     fn probe_config_carries_router_metadata_from_stacks_toml() {
         let dir = tempfile::tempdir().expect("probe dir");
-        write_probe_files(dir.path(), &dir.path().join("src/main.tsx"), None, &[])
-            .expect("write probe files");
+        write_probe_files(
+            dir.path(),
+            dir.path(),
+            &dir.path().join("src/main.tsx"),
+            None,
+            &[],
+        )
+        .expect("write probe files");
         let config: Value = serde_json::from_str(
             &fs::read_to_string(dir.path().join("probe-config.json")).expect("read probe-config"),
         )

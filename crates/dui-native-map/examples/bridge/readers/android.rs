@@ -26,24 +26,19 @@ fn pick<const N: usize>(value: Js, fields: [&str; N]) -> Js {
     }
     out
 }
-pub(super) fn value(action: Js, value: Js, binding: Js) -> Outcome {
+pub(in super::super) fn value(action: Js, value: Js, binding: Js) -> Outcome {
     if truth(binding) {
         let reply = ask(object([
             ("reader", elements::declaration("write")),
             ("value", write(binding, "android", value)),
         ]))?;
         return Ok(if reply.yes("skip") {
-            port("nothing")
+            builtins::nothing()
         } else {
             fallback(reply, || NONE)
         });
     }
-    let reply = ask(object([("android", action), ("value", value)]))?;
-    Ok(if reply.is("tag", "skip") {
-        port("nothing")
-    } else {
-        reply.field("output")
-    })
+    measures::android(action, value)
 }
 /// The query names an input, or the rule member that holds its name.
 fn path(query: &V, options: Js) -> Js {
@@ -79,7 +74,7 @@ fn sibling(kind: Js, v: Js, unit: Js, options: Js) -> Outcome {
         member
     })
 }
-pub(super) fn convert(kind: Js, v: Js, unit: Js, options: Js, binding: Js) -> Outcome {
+pub(in super::super) fn convert(kind: Js, v: Js, unit: Js, options: Js, binding: Js) -> Outcome {
     let extra = sibling(kind, v, unit, options)?;
     value(
         object([("value", kind)]),
@@ -124,7 +119,7 @@ fn observed(v: Js) -> Js {
 }
 /// The view reader requests siblings in SDK order. An observed missing
 /// sibling is distinct from one that has not been requested yet.
-pub(super) fn view(kind: Js, v: Js, unit: Js, options: Js, binding: Js) -> Outcome {
+pub(in super::super) fn view(kind: Js, v: Js, unit: Js, options: Js, binding: Js) -> Outcome {
     let siblings = options.field("siblings");
     let known = pick(
         options,
@@ -141,12 +136,12 @@ pub(super) fn view(kind: Js, v: Js, unit: Js, options: Js, binding: Js) -> Outco
         ],
     );
     let key = if equal(kind, text("showDividers")) {
-        single(port("string"), v)?
+        builtins::written(v)?
     } else {
         NONE
     };
     let owner = fallback(options.field("owner"), || text(""));
-    set(known, text("owner"), single(port("string"), owner)?);
+    set(known, text("owner"), builtins::written(owner)?);
     let seen = fresh();
     let input = object([
         ("value", observed(v)),
@@ -158,11 +153,11 @@ pub(super) fn view(kind: Js, v: Js, unit: Js, options: Js, binding: Js) -> Outco
     let action = object([("view", kind)]);
     loop {
         let result = value(action, input, binding)?;
-        if equal(result, port("nothing")) {
+        if equal(result, builtins::nothing()) {
             return Ok(result);
         }
         if result.yes("error") {
-            return single(port("typeError"), result.field("error"));
+            return Err(builtins::raised("TypeError", result.field("error")));
         }
         let name = result.field("ask");
         if !truth(name) {
@@ -183,7 +178,7 @@ pub(super) fn view(kind: Js, v: Js, unit: Js, options: Js, binding: Js) -> Outco
                 ("unit", member.field("unit")),
             ])
         } else {
-            port("none")
+            builtins::nil()
         };
         set(seen, name, found)
     }

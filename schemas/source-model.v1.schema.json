@@ -420,7 +420,114 @@
           "items": {
             "$ref": "#/$defs/replayStep"
           }
+        },
+        "departure": {
+          "$ref": "#/$defs/replayDeparture"
         }
+      }
+    },
+    "replayPath": {
+      "type": "string",
+      "pattern": "^/(?!/)[^?#\\\\\\s]*$"
+    },
+    "replayDeparture": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "step",
+        "route",
+        "to",
+        "inputs"
+      ],
+      "properties": {
+        "step": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 15
+        },
+        "route": {
+          "type": "string",
+          "pattern": "^(/(?!/)|[a-z][a-z0-9+.-]*:($|//[^/]))[^?#\\\\\\s]*$"
+        },
+        "to": {
+          "oneOf": [
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "kind",
+                "screen"
+              ],
+              "properties": {
+                "kind": {
+                  "const": "screen"
+                },
+                "screen": {
+                  "$ref": "#/$defs/text"
+                }
+              }
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "kind",
+                "reason"
+              ],
+              "properties": {
+                "kind": {
+                  "const": "unresolved"
+                },
+                "reason": {
+                  "enum": [
+                    "unmapped",
+                    "ambiguous",
+                    "external"
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        "via": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 16,
+          "items": {
+            "$ref": "#/$defs/replayPath"
+          }
+        },
+        "inputs": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "queryKeys",
+            "storage",
+            "sessionStorage",
+            "cookies"
+          ],
+          "properties": {
+            "queryKeys": {
+              "$ref": "#/$defs/replayInputNames"
+            },
+            "storage": {
+              "$ref": "#/$defs/replayInputNames"
+            },
+            "sessionStorage": {
+              "$ref": "#/$defs/replayInputNames"
+            },
+            "cookies": {
+              "$ref": "#/$defs/replayInputNames"
+            }
+          }
+        }
+      }
+    },
+    "replayInputNames": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "string"
       }
     },
     "replayStep": {
@@ -1652,6 +1759,10 @@
         "contentType": {
           "type": "string"
         },
+        "requestOrigin": {
+          "type": "string",
+          "pattern": "^https?://[^/?#]+$"
+        },
         "accessControlAllowOrigin": {
           "type": "string"
         },
@@ -1873,6 +1984,68 @@
         }
       }
     },
+    "screenDeparture": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "state",
+        "replay",
+        "step",
+        "action",
+        "route",
+        "to",
+        "inputs"
+      ],
+      "oneOf": [
+        {
+          "required": [
+            "element"
+          ]
+        },
+        {
+          "required": [
+            "elementReason"
+          ]
+        }
+      ],
+      "properties": {
+        "state": {
+          "$ref": "#/$defs/text"
+        },
+        "replay": {
+          "$ref": "#/$defs/replayLabel"
+        },
+        "action": {
+          "$ref": "#/$defs/replayStep/properties/kind"
+        },
+        "element": {
+          "$ref": "#/$defs/id"
+        },
+        "elementReason": {
+          "enum": [
+            "treeAddress",
+            "history",
+            "missing",
+            "several"
+          ]
+        },
+        "step": {
+          "$ref": "#/$defs/replayDeparture/properties/step"
+        },
+        "route": {
+          "$ref": "#/$defs/replayDeparture/properties/route"
+        },
+        "to": {
+          "$ref": "#/$defs/replayDeparture/properties/to"
+        },
+        "via": {
+          "$ref": "#/$defs/replayDeparture/properties/via"
+        },
+        "inputs": {
+          "$ref": "#/$defs/replayDeparture/properties/inputs"
+        }
+      }
+    },
     "screen": {
       "type": "object",
       "additionalProperties": false,
@@ -1898,6 +2071,29 @@
         },
         "endsAt": {
           "$ref": "#/$defs/route"
+        },
+        "departures": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/screenDeparture"
+          }
+        },
+        "shownState": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "name",
+            "reason"
+          ],
+          "properties": {
+            "name": {
+              "$ref": "#/$defs/text"
+            },
+            "reason": {
+              "$ref": "#/$defs/text"
+            }
+          }
         },
         "component": {
           "$ref": "#/$defs/id"
@@ -6878,6 +7074,10 @@
               }
             }
           ]
+        },
+        "address": {
+          "type": "string",
+          "description": "The concrete address of the link inside the app, as the source writes it. Web: a path or a hash route."
         },
         "origin": {
           "$ref": "#/$defs/origin"

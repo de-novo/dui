@@ -7,7 +7,7 @@ fn styled(found: Js, value: Js, rule: Js, given: Js) -> Outcome {
     let spans = fallback(get(given, rule.field("styled")), array);
     let children = found.field("children");
     if !is_array(spans) {
-        return single(port("invalidSpans"), spans);
+        return builtins::checked_method(spans, "map", &[], "value");
     }
     if length(spans) == 0 {
         append(children, value);
@@ -105,7 +105,7 @@ pub(super) fn act(name: &str, found: Js, value: Js, context: Js) -> Outcome {
                 NONE
             };
             let part = if is_string(value) {
-                triple(port("cut"), value, start, end)?
+                builtins::cut(value, start, end)?
             } else if node(value) && equal(start, numeric(0.)) && end == NONE {
                 value
             } else {
@@ -119,7 +119,7 @@ pub(super) fn act(name: &str, found: Js, value: Js, context: Js) -> Outcome {
             if !entries(values).all(resource) {
                 return Ok(boolean(false));
             }
-            pair(port("push"), children, values)?;
+            builtins::push(children, values)?;
             Ok(NONE)
         }
     }

@@ -31,6 +31,10 @@ node_dirs = [".svelte-kit/generated/build/client/nodes", ".svelte-kit/generated/
 fallback_page_path = "src/routes/+page.svelte"
 server_contract_key = "sveltekit"
 
+[stack.route_matching]
+# https://svelte.dev/docs/kit/advanced-routing#Sorting
+order = "closest"
+
 [[stack]]
 id = "angular-route-inventory"
 status = "experimental"
@@ -43,10 +47,18 @@ check = "cargo test --locked -p dui --test framework_route_inventory"
 
 [stack.route_inventory]
 strategy = "angular"
-source_glob = "src/**/*.ts"
+source_dir = "src"
 provider_calls = ["provideRouter"]
 entry_candidates = ["src/app/app.routes.ts", "src/app/app-routing.module.ts", "src/app/routes.ts"]
 bundler_packages = ["@angular/build", "@angular-devkit/build-angular"]
+# npm packages for Angular are partially compiled. Without the linker of an Angular build, they
+# need this compiler as soon as they are imported.
+# https://angular.dev/tools/libraries/creating-libraries#consuming-partial-ivy-code-outside-the-angular-cli
+compiler_packages = ["@angular/compiler"]
+
+[stack.route_matching]
+# https://angular.dev/guide/routing/define-routes#how-angular-matches-urls
+order = "declared"
 
 [stack.route_records]
 # Which field of an executed route record declares a redirect, with its provenance.
@@ -107,12 +119,18 @@ hash_router_components = ["HashRouter"]
 route_component = "Route"
 redirect_component = "Navigate"
 
+[stack.route_matching]
+# https://reactrouter.com/6.30.0/start/concepts#ranking-routes
+order = "closest"
+
 [[stack]]
 id = "astro"
 status = "experimental"
 language = "astro"
 adapter = "astro"
 packages = ["astro"]
+# https://docs.astro.build/en/guides/dev-toolbar/
+dev_elements = ["astro-dev-toolbar"]
 baseline = "5.0.0"
 fixture = "fixtures/web-frameworks/astro"
 check = "check:astro-hot-reload"
@@ -129,12 +147,19 @@ status = "supported"
 language = "typescript"
 adapter = "nextjs"
 packages = ["next"]
+# https://nextjs.org/docs/app/api-reference/config/next-config-js/devIndicators
+# The message about an error of the page stands in the same element.
+dev_message_elements = ["nextjs-portal"]
 baseline = "16.0.0"
 check = "check:radix-nextjs"
 
 [stack.detection]
 surface = "next"
 config_prefixes = ["next.config"]
+
+[stack.route_matching]
+# https://github.com/vercel/next.js/blob/v16.0.0/packages/next/src/shared/lib/router/utils/sorted-routes.ts
+order = "closest"
 
 [[stack]]
 id = "vue"

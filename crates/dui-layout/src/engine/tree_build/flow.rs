@@ -69,7 +69,8 @@ impl<'a> Builder<'a> {
                 value: "block".to_owned(),
             },
         );
-        let (items, mut inline_tokens) = inline_content_for_parts(parts, self.env, self.measurer);
+        let (items, mut inline_tokens) =
+            inline_content_for_parts(parts, self.env, self.measurer, self.known);
         if let Some(marker) = marker {
             inline_tokens.insert(0, list_marker_token(marker, inherited, self.measurer));
         }
@@ -195,7 +196,8 @@ impl<'a> Builder<'a> {
         let first = !flow.has_inflow_child;
         if let Some(node) = self.build_anonymous_block(&parts, flow.inherited, first, marker) {
             flow.children.push(node);
-            flow.has_inflow_child = true;
+            // A line without content is not the first line of the flow.
+            flow.has_inflow_child |= marker.is_some() || inline_run_has_content(&parts, self.env);
         }
     }
 

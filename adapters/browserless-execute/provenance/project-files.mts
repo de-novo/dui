@@ -4,16 +4,11 @@ import path from "node:path";
 import { projectRoot } from "../host/options.mts";
 import { servedAt } from "../network/served-origin.mts";
 import type { Frame } from "./frames.mts";
-import { lookupOriginal } from "./source-maps.mjs";
-
-/** The folder that Node looks installed packages up in. */
-const PACKAGES = "node_modules";
+import { lookupOriginal, ownFile } from "./source-maps.mjs";
 
 function isWritten(file: string): boolean {
-  if (!projectRoot) return false;
-  const below = path.relative(projectRoot, file).split(path.sep);
-  if (below[0] === ".." || below.includes(PACKAGES)) return false;
-  return statSync(file, { throwIfNoEntry: false })?.isFile() ?? false;
+  const own = ownFile(file);
+  return own !== null && (statSync(own, { throwIfNoEntry: false })?.isFile() ?? false);
 }
 
 /** An address on a server can have more in front than the path in the project, but not less. */

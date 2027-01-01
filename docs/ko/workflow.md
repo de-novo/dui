@@ -139,6 +139,30 @@ flowchart LR
 
 다른 라벨은 쓰지 않는다. `documentation`, `enhancement`, `question`, `duplicate`, `wontfix`, `invalid` 같은 GitHub 기본 라벨도 포함이다. 옛 라벨 삭제는 되돌릴 수 없으므로 메인테이너 승인이 필요하다(§8).
 
+### 4.3 이슈를 최신으로 유지하기
+
+2026-12-30 결정. dui는 오픈소스이며 이슈를 기준으로 일한다.
+
+- 작은 변경과 에이전트 작업을 포함해 이슈 없이 일을 시작하지 않는다. 모든 PR은 `Closes #N` 또는 `Refs #N`으로 이슈를 밝힌다.
+- 이슈가 공개 기록이다. 계획, 결정과 이유, 측정 결과, 남은 과제를 이슈에 남긴다. 채팅과 에이전트 스레드는 기여자가 볼 수 없다.
+- 비공개 경로, 장비 이름, 비용, 계정 정보는 이슈에 적지 않는다.
+
+다른 것을 읽지 않은 사람도 이슈만 보고 일을 이어갈 수 있어야 한다. 아래 일이 생기면 그 일을 한 사람이 바로 이슈를 고친다. 하루가 끝날 때까지 미루지 않는다.
+
+| 언제 | 고칠 것 |
+|---|---|
+| 일을 시작하거나 담당이 바뀔 때 | 보드 상태, 그리고 담당자 지정 또는 작업을 맡았다는 댓글. 기준점과 완료 기준이 현재 `main`에서도 맞는지 확인한다 |
+| 범위, 순서, 방법이 바뀔 때 | 지금 유효한 내용만 남도록 이슈 본문을 고친다. 무엇이 왜 바뀌었는지 날짜와 함께 댓글로 남기고, 메인테이너가 정했으면 그 말을 인용한다 |
+| 어떤 결정이 다른 이슈의 계획을 대체할 때 | 두 이슈를 서로 링크한다. 대체된 이슈는 이유를 적고 보류하거나 닫는다 |
+| PR을 열 때 | 전체를 끝내면 `Closes #N`, 일부면 `Refs #N`. 보드 상태는 `In progress`로 둔다 |
+| PR이 머지될 때 | 그 PR이 증명한 완료 기준에 PR 링크와 함께 체크한다. 모두 충족하면 닫고, 아니면 다음 단계를 적는다 |
+| 맡은 일 밖의 문제를 찾았을 때 | 재현 방법을 담아 별도 이슈를 연다. 지금 이슈의 범위를 넓히지 않는다 |
+| 우선순위가 바뀔 때 | priority 라벨과 마일스톤을 함께 바꾼다 |
+
+- **고정 이슈**: 최대 3개. 현재 계획과 진행 중인 가장 큰 작업을 둔다. 닫히면 lead가 고정을 푼다.
+- **정기 확인**: 예정된 상황 보고 전에 lead가 지난 보고 이후의 열린 PR, 머지된 PR, 메인테이너의 결정을 이슈, 마일스톤, 보드와 비교해 다른 점을 고친다. 고치지 못한 것은 보고에 적는다.
+- **오래 유지할 규칙**은 지금처럼 맡은 문서에 적는다(§1). 이슈에는 링크만 둔다.
+
 ## 5. 마일스톤과 버전
 
 [모듈 경계와 버전](modules.md)
@@ -166,15 +190,13 @@ flowchart LR
 stateDiagram-v2
   [*] --> Todo: issue planned
   Todo --> InProgress: work starts
-  InProgress --> InReview: PR opened
-  InReview --> InProgress: changes requested
-  InReview --> Done: PR merged
+  InProgress --> Done: PR merged, criteria met
   Done --> [*]
 ```
 
 | 규칙 | 내용 |
 |---|---|
-| Status 값 | `Todo`, `In progress`, `In review`, `Done`. 막힘은 상태가 아니라 `blocked` 라벨 |
+| Status 값 | `Todo`, `In progress`, `Done`. PR이 열린 이슈는 `In progress`로 두며, 리뷰 상태는 연결된 PR에서 본다. 막힘은 상태가 아니라 `blocked` 라벨 |
 | 뷰 | 마일스톤별, area별, `needs-decision`. 뷰는 늘려도 되고 보드는 늘리지 않는다 |
 | 추가 필드 | 없음 |
 | 이슈 | 열린 이슈는 모두 보드에 있다. 이슈 본문에 상태를 쓰지 않는다 |
@@ -211,6 +233,8 @@ flowchart LR
 
 **해당하는 검사** — [아키텍처 §6.2](../en/architecture.md#62-automated-checks-ci-fails-on-any-violation)의 CI 검사: 워크스페이스 lint, 코어 순수성, `npm run check:deps`, `npm run check:licenses`, `npm run support:matrix -- --check` 최신 여부, 픽스처. crate 소스, Cargo 매니페스트 또는 Rust 빌드와 테스트가 읽는 다른 입력이 바뀌면 `Rust workspace tests` 워크플로가 `cargo test --locked --workspace`를 실행한다. 이 실행은 건드린 crate의 테스트와 `insta` 스냅샷, 그리고 모든 `dui` 통합 테스트 target을 포함한다. 문서만 바꾼 PR은 CI가 필요 없고, 작성자가 링크가 이어지는지와 세 언어 구조가 같은지 확인한다(아래). 검사가 실패하면 검사를 느슨하게 하지 않고 코드를 고친다.
 
+**draft PR은 검사 일부만 실행한다**. draft에서는 `Source style`이 `style-source`만 실행하고, `Rust workspace tests`는 바뀐 crate만 `browserless_expand_cli` 없이 테스트한다. draft를 해제하면 같은 커밋에서 모든 검사를 실행하므로, 전체 검사를 받을 준비가 되면 바로 해제한다. draft에는 `cargo test --locked --workspace`, `style`, `render-web`, `pictures`라는 이름의 검사가 없다. push와 draft 해제가 몇 초 사이에 겹치면 GitHub가 이벤트를 빠뜨릴 수 있다. 이 이름들이 나타나지 않으면 PR을 draft로 바꿨다가 다시 해제한다.
+
 **로컬에서 PR 캡처 비교하기**. 변경 사항이 없는 기준 체크아웃에서 `dui`를 빌드합니다. 비교할 체크아웃에서 `cargo run --locked -p dui-check --example pr-captures -- DUI BASE_DIR HEAD_DIR BASE_SHA HEAD_SHA`를 실행합니다. 기준 실행 파일, 두 체크아웃 경로와 두 커밋의 전체 ID를 순서대로 전달합니다. 이 검증을 선택해 실행할 때 `DUI_CHROMIUM`을 설정합니다. Rust 도구는 양쪽에 같은 실행 파일을 사용하고 Git 인덱스에 있는 파일로 Workspace를 빌드하며 각 아카이브를 별도의 새 홈 디렉터리에서 확인합니다. 종료 코드 `0`은 새 회귀 없음, `2`는 판정 불가, `5`는 회귀를 뜻합니다. 한쪽에만 있는 프로젝트는 따로 표시합니다. 오프라인 사례는 `cargo test --locked -p dui-check --example pr-captures`로 확인합니다.
 
 **PR 검증 편집(2026-12-12 결정, [#1041](https://github.com/de-novo/dui/issues/1041))** — `.github/workflows/pr-verification.yml`은 트리거 유형에 `pull_request` `edited`를 유지하고, `permissions: contents: read`와 건너뛰지 않는 단일 `Compare base and head captures` 작업을 그대로 둔다. GitHub에는 기준 브랜치 변경 전용 트리거가 없고 작성자가 `title`, `body`, `base`를 한 번에 바꿀 수 있다. `edited`를 빼면 기준 브랜치 변경 커버리지를 잃고, 워크플로 수준 동시성 제어는 작업 조건보다 먼저 적용되며, 조건부 `skipped` 작업은 통과로 집계돼 이전 실패를 가릴 수 있고, `contents: read` 권한만으로는 동시 실행·재시도·기준 브랜치 전진·포크 PR 전반에서 `(PR, base ref, base SHA, head SHA, verifier)`의 권위 있는 판정을 원자적으로 증명하고 재사용할 수 없다.
@@ -246,7 +270,11 @@ flowchart LR
 2. `main`과 충돌이 없다.
 3. 풀리지 않은 리뷰 차단 사항이 없다.
 
+첫째 조건에서는 `cargo test --locked --workspace`, `style`, `render-web`, `pictures`가 정확한 head 커밋에서 각각 초록이어야 한다. 없거나 건너뛰었거나 취소된 검사는 통과가 아니므로 다시 실행한다. `cargo test --locked --workspace`는 PR이 `Rust workspace tests`를 시작하는 파일을 하나도 바꾸지 않았을 때만 없어도 된다.
+
 그러면 리드(메인테이너 또는 레포를 맡은 에이전트)가 추가 승인 없이 머지할 수 있다. PR 하나에 목적 하나.
+
+이 조건에 임시 예외를 두려면 메인테이너의 결정이 필요하다. 범위, 끝나는 때, 대신할 검사를 고정된 계획 이슈에 적는다. DCO, 충돌, 리뷰 차단 사항은 예외로 둘 수 없다.
 
 ## 8. 승인
 

@@ -72,10 +72,6 @@ pub(super) fn text_style(style: &ComputedStyle, env: LayoutEnvironment) -> TextS
     };
     let zoom = zoom * super::text_scale::factor(style);
     let size = computed_size * zoom;
-    let glyph_size = style
-        .font_state
-        .adjusted_size
-        .map_or(size, |adjusted| adjusted * zoom);
     let line_height = match style.values.get(&sm::StyleProperty::LineHeight) {
         Some(sm::StyleValue::Number { value }) => Some(value * size),
         other => other.and_then(|value| value_length_px(value, env, specified_size, size)),
@@ -123,7 +119,7 @@ pub(super) fn text_style(style: &ComputedStyle, env: LayoutEnvironment) -> TextS
         super::optical_size::variation_axes(style, env, (specified_size, size, zoom));
     let mut font = TextFont {
         family,
-        size: glyph_size,
+        size,
         weight,
         italic,
         letter_spacing,
@@ -132,9 +128,7 @@ pub(super) fn text_style(style: &ComputedStyle, env: LayoutEnvironment) -> TextS
         variation_axes,
         variant_numeric: None,
         synthesis: font_synthesis(style, italic),
-        palette: keyword(&style.values, sm::StyleProperty::FontPalette)
-            .filter(|palette| *palette != "normal")
-            .map(str::to_owned),
+        palette: None,
         fit_scale: None,
         glyphs: text_rules::glyph_shape(style, env, size),
     };
@@ -171,6 +165,7 @@ pub fn resolved_text_style(
     let mut env = LayoutEnvironment {
         width: input.width,
         height: input.height,
+        viewport_gutter: 0.0,
         root_font_size: input.root_font_size.unwrap_or(16.0),
         font_scale: input.font_scale.unwrap_or(1.0),
         zoom: input.zoom.unwrap_or(1.0),
@@ -227,19 +222,12 @@ pub(super) fn font_environment(
     parent_env.font.cqb = containers.block;
 
     let parent_specified_size = specified_font_size_of(inherited, env, env.root_font_size);
-    let math_scale = super::math::depth::font_scale(style, inherited, unit_env, measurer);
-    let sizes = (parent_specified_size, math_scale);
-    font_size::resolve_font_size(style, inherited, parent_env, sizes);
+    font_size::resolve_font_size(style, inherited, parent_env, parent_specified_size);
     font_size::freeze_font_lengths(style, parent_env);
     let size_probe = text_style(style, parent_env);
     let mut metrics_style = size_probe.clone();
     metrics_style.line_height = None;
-    let mut own_metrics = measurer.font_metrics(&metrics_style);
-    if font_size::apply_size_adjust(style, own_metrics, size_probe.font.size) {
-        metrics_style = text_style(style, parent_env);
-        metrics_style.line_height = None;
-        own_metrics = measurer.font_metrics(&metrics_style);
-    }
+    let own_metrics = measurer.font_metrics(&metrics_style);
 
     // Resolve line-height against the element's own font, except `lh`, which in
     // `line-height` is the parent's line height (CSS Values 4 §6.1.1).

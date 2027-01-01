@@ -1,9 +1,10 @@
 //! Owns saving the session of a login done by hand.
 
 use super::{
-    Result, api_rules::ApiRules, cdp::CDP_TIMEOUT, connection::Browser, request_policy::ApiMode,
-    startup::BrowserProcess,
+    Result, api_rules::ApiRules, connection::Browser, request_policy::ApiMode,
+    startup::into_browser,
 };
+use dui_chromium::{BrowserProcess, CDP_TIMEOUT};
 use serde_json::{Value, json};
 use std::{
     collections::BTreeMap,
@@ -70,14 +71,14 @@ pub fn capture_login_session(
     }
     // The user's own login may go anywhere and send anything.
     let rules = ApiRules::new(String::new(), ApiMode::Live, true);
-    let mut browser = BrowserProcess::spawn(
+    let process = BrowserProcess::spawn(
         executable,
         "dui-chromium-login",
         &args,
         profile.path(),
-        CDP_TIMEOUT,
-    )?
-    .into_browser(profile.path(), rules);
+        Some(CDP_TIMEOUT),
+    )?;
+    let mut browser = into_browser(process, profile.path(), rules);
 
     let deadline = Instant::now() + timeout;
     let session = browser.open_login_page(start_url)?;

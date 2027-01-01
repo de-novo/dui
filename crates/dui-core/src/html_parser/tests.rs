@@ -223,7 +223,6 @@ fn ignored_flow_end_retains_whitespace_in_the_leaf_until_the_parent_end() {
     );
     for bad in [
         "<div><span></unused>",
-        "<div><span></unused></span></div>",
         "<div><span></unused></other></div>",
         "<div><span></unused>text</div>",
         "<div><span></unused><script></script></div>",
@@ -634,6 +633,94 @@ fn synthesizes_measured_optional_document_structure() {
     assert!(doc.parse_errors);
 }
 
+/// The tree as `tag(children)`, with texts in quotes.
+fn shape(doc: &HtmlDocument, at: usize) -> String {
+    let node = &doc.nodes[at];
+    let children: Vec<_> = node
+        .children
+        .iter()
+        .map(|child| shape(doc, *child))
+        .collect();
+    match &node.kind {
+        HtmlNodeKind::Text { text } => format!("{text:?}"),
+        HtmlNodeKind::Document => children.join(" "),
+        HtmlNodeKind::Element { tag, .. } if children.is_empty() => tag.clone(),
+        HtmlNodeKind::Element { tag, .. } => format!("{tag}({})", children.join(" ")),
+    }
+}
+
+/// HTML Standard §13.2.6.4.2 to §13.2.6.4.22. A browser has the same trees.
+#[test]
+fn keeps_blank_text_where_the_standard_keeps_it() {
+    for (html, expected) in [
+        // Before the head nothing is kept. After it, the root element has the text.
+        (
+            "\n<!doctype html>\n<html>\n<head> <title>T</title>\n</head>\n  <body>x</body></html>",
+            r#"html(head(" " title("T") "\n") "\n  " body("x"))"#,
+        ),
+        ("<html>\n<body>x</body></html>", r#"html(head body("x"))"#),
+        (
+            "<head></head> <!--c--> <p>x</p>",
+            r#"html(head " " " " body(p("x")))"#,
+        ),
+        // After the body the text goes on in the body, also after the root element.
+        (
+            "<body><p>x</p>\n</body>\n</html>\n\n",
+            r#"html(head body(p("x") "\n\n\n\n"))"#,
+        ),
+        (
+            "<body><p>x</p></body> </html> ",
+            r#"html(head body(p("x") "  "))"#,
+        ),
+        ("<body>x</html>\n", r#"html(head body("x\n"))"#),
+        // A comment before the end tag keeps two texts apart.
+        ("<body>x<!--c--></body>\n", r#"html(head body("x" "\n"))"#),
+        // A paragraph without an end tag is still open.
+        ("<body><p>x</body>\n", r#"html(head body(p("x\n")))"#),
+        (
+            "<body>x</body>\n<script></script>\n",
+            r#"html(head body("x\n" script "\n"))"#,
+        ),
+        ("<frameset></frameset>", "html(head frameset)"),
+    ] {
+        let doc = parse(html);
+        assert!(!doc.parse_errors, "{html:?}");
+        assert_eq!(shape(&doc, 0), expected, "{html:?}");
+    }
+}
+
+/// HTML Standard §13.2.6.4.6. A browser has the same trees.
+#[test]
+fn metadata_between_the_head_and_the_body_goes_into_the_head() {
+    for (html, expected) in [
+        (
+            "<head><title>T</title></head>\n<style>a{}</style>\n<body><p>x</p></body>",
+            r#"html(head(title("T") style) "\n\n" body(p("x")))"#,
+        ),
+        (
+            "<head></head><meta><link> <script>1</script><title>T</title><p>x",
+            r#"html(head(meta link script title("T")) " " body(p("x")))"#,
+        ),
+        // What a template holds stays in it, and the body begins after it.
+        (
+            "<head></head><template><p>x</p></template><p>y</p>",
+            r#"html(head(template(p("x"))) body(p("y")))"#,
+        ),
+        // Only what comes before the body.
+        (
+            "<head></head><p>x</p><style>a{}</style>",
+            r#"html(head body(p("x") style))"#,
+        ),
+        // With scripting this one begins the body.
+        (
+            "<head></head><noscript>x</noscript>",
+            "html(head body(noscript))",
+        ),
+    ] {
+        assert_eq!(shape(&parse(html), 0), expected, "{html:?}");
+    }
+}
+
 #[test]
 fn reprocesses_after_body_content_in_the_same_body() {
     let doc = parse(
@@ -699,4 +786,580 @@ fn allows_optional_end_tags_and_unquoted_slash_values() {
             .iter()
             .any(|n| n.tag() == Some("a") && n.attr("href") == Some(Some("/docs/intro")))
     );
+}
+
+#[test]
+fn comments_keep_their_place_without_becoming_nodes() {
+    let doc =
+        parse("<!doctype html><!--a--><div>x<!--b-->y<!--c--></div></body><!--d--></html><!--e-->");
+    let places: Vec<_> = doc
+        .comments
+        .iter()
+        .map(|c| (c.text.as_str(), doc.nodes[c.parent].tag(), c.position))
+        .collect();
+    let expected = [
+        ("a", None, 0),
+        ("b", Some("div"), 1),
+        ("c", Some("div"), 2),
+        ("d", Some("html"), 2),
+        ("e", None, 1),
+    ];
+    assert_eq!(places, expected);
+    assert_eq!(doc.doctype.map(|[name, ..]| name).as_deref(), Some("html"));
+}
+
+#[test]
+fn a_fragment_follows_the_element_that_it_stands_in() {
+    let tags = |src: &str, context: &str| {
+        let (doc, at) = parse_fragment(src, context);
+        assert!(!doc.parse_errors, "{doc:?}");
+        let children = doc.nodes[at].children.iter();
+        children
+            .map(|&child| doc.nodes[child].tag().unwrap_or("#text").to_owned())
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(tags("a<p>b<p>c", "div"), ["#text", "p", "p"]);
+    assert_eq!(tags("<tr><td>1</td></tr>", "tbody"), ["tr"]);
+    assert_eq!(tags("<td>1<td>2", "tr"), ["td", "td"]);
+    assert_eq!(tags("<tr></tr>", "template"), ["tr"]);
+    assert_eq!(tags("a<b>c</b>", "textarea"), ["#text"]);
+    assert_eq!(
+        tags("<style>a</style><div></div>", "body"),
+        ["style", "div"]
+    );
+    assert_eq!(tags("<tr><td>1", "table"), ["tbody"]);
+}
+
+#[test]
+fn end_tags_cannot_close_the_fragment_context() {
+    for (tag, markup, expected) in [
+        ("li", "a</li>b", "<li'ab'>"),
+        ("div", "a</div>b", "<div'ab'>"),
+        ("p", "a</p>b", "<p'a'<p>'b'>"),
+    ] {
+        let (doc, at) = parse_fragment(markup, tag);
+        assert!(doc.parse_errors);
+        assert_eq!(tree(&doc, at), expected);
+    }
+}
+
+#[test]
+fn start_tags_close_real_children_but_never_the_fragment_context() {
+    for (tag, markup, expected) in [
+        ("td", "a<td>x</td>b", "<td'axb'>"),
+        ("th", "a<tr><td>x</td></tr>b", "<th'axb'>"),
+        ("caption", "a<td>x</td>b", "<caption'axb'>"),
+        (
+            "td",
+            "<table><tr><td>x</td></tr></table>",
+            "<td<table<tbody<tr<td'x'>>>>>",
+        ),
+        (
+            "option",
+            "a<option>x<option>y",
+            "<option'a'<option'x'><option'y'>>",
+        ),
+        (
+            "optgroup",
+            "a<optgroup>x</optgroup>b",
+            "<optgroup'a'<optgroup'x'>'b'>",
+        ),
+        ("rp", "a<rt>x</rt>b", "<rp'a'<rt'x'>'b'>"),
+        ("rt", "a<rp>x</rp>b", "<rt'a'<rp'x'>'b'>"),
+        ("h1", "a<h2>x</h2>b", "<h1'a'<h2'x'>'b'>"),
+        ("colgroup", "<div>x</div><col>", "<colgroup<col>>"),
+        (
+            "head",
+            "<frameset></frameset><title>x</title>",
+            "<head<title'x'>>",
+        ),
+    ] {
+        let (doc, at) = parse_fragment(markup, tag);
+        assert_eq!(tree(&doc, at), expected, "{tag}: {markup}");
+    }
+}
+
+#[test]
+fn fragment_rows_and_sections_accept_their_children_without_extra_wrappers() {
+    let children = |context: &str, input: &str| {
+        let (doc, root) = parse_fragment(input, context);
+        doc.nodes[root]
+            .children
+            .iter()
+            .map(|&i| tree(&doc, i))
+            .collect::<String>()
+    };
+    let row = "<tr><td>x</td></tr>";
+    let groups = format!("<thead>{row}</thead><tfoot>{row}</tfoot>");
+    let nested = "<tr><td><table><tbody><tr><td>x</td></tr></tbody></table></td></tr>";
+    assert_eq!(children("tr", row), "<td'x'>");
+    assert_eq!(children("tr", &groups), "<td'x'><td'x'>");
+    assert_eq!(children("tr", nested), "<td<table<tbody<tr<td'x'>>>>>");
+    for group in ["tbody", "thead", "tfoot"] {
+        let wrapped = format!("<{group}>{row}</{group}>");
+        assert_eq!(children(group, &wrapped), "<tr<td'x'>>");
+        assert_eq!(children(group, &groups), "<tr<td'x'>><tr<td'x'>>");
+        assert_eq!(
+            children(group, "<td>x</td><th>y</th>"),
+            "<tr<td'x'><th'y'>>"
+        );
+        assert_eq!(children(group, nested), "<tr<td<table<tbody<tr<td'x'>>>>>>");
+    }
+}
+
+/// The tree in short: each element with its name, and each text in quotes.
+fn tree(doc: &HtmlDocument, at: usize) -> String {
+    let node = &doc.nodes[at];
+    let inner = node.children.iter().map(|&child| tree(doc, child));
+    let inner = inner.collect::<String>();
+    match &node.kind {
+        HtmlNodeKind::Document => inner,
+        HtmlNodeKind::Element { tag, .. } => format!("<{tag}{inner}>"),
+        HtmlNodeKind::Text { text } => format!("'{text}'"),
+    }
+}
+
+/// HTML Standard §13.2.6.4.7 and §13.2.6.4.16. The trees are those of a browser.
+#[test]
+fn a_tag_that_the_standard_ignores_leaves_the_tree_as_without_it() {
+    for (body, expected) in [
+        ("<div>a</span>b</div>", "<div'ab'>"),
+        ("<div>a</b></div>", "<div'a'>"),
+        ("<img></img><div></section></form></div>", "<img><div>"),
+        ("<h1>a</h1></h2>", "<h1'a'>"),
+        // The search for the open element stops at another one.
+        ("<span>a<div>b</span>c</div></span>", "<span'a'<div'bc'>>"),
+        ("<ul><li>a<ol></li></ol></li></ul>", "<ul<li'a'<ol>>>"),
+        (
+            "<div><table><tr><td>a</div>b</td></tr></table></div>",
+            "<div<table<tbody<tr<td'ab'>>>>>",
+        ),
+        // Parts of a table without a table.
+        ("<div>a<tr><td>b</td></tr></div>", "<div'ab'>"),
+        ("<template><br><td>a</td></template>", "<template<br>'a'>"),
+        (
+            "<template><html><head></head><body><p>a</p></body></html></template>",
+            "<template<p'a'>>",
+        ),
+        ("<template><body><tr>a</tr></template>", "<template'a'>"),
+        (
+            "<svg><foreignObject>a<td>b</foreignObject></svg>",
+            "<svg<foreignObject'ab'>>",
+        ),
+    ] {
+        let page = format!("<!doctype html><html><head></head><body>{body}</body></html>");
+        let (doc, recovery) = parse_with_recovery(&page);
+        assert_eq!(recovery, HtmlRecovery::IgnoredTag, "{body}");
+        assert!(doc.parse_errors, "{body}");
+        let expected = format!("<html<head><body{expected}>>");
+        assert_eq!(tree(&doc, 0), expected, "{body}");
+    }
+}
+
+/// The tree in the body of a page, and its recovery.
+fn body_tree(body: &str) -> (String, HtmlRecovery) {
+    let page = format!("<!doctype html><html><head></head><body>{body}</body></html>");
+    let (doc, recovery) = parse_with_recovery(&page);
+    let tree = tree(&doc, 0);
+    let tree = tree.strip_prefix("<html<head><body");
+    let tree = tree.and_then(|tree| tree.strip_suffix(">>"));
+    (tree.expect("a body").to_owned(), recovery)
+}
+
+/// The start tags for which HTML Standard §13.2.6.4.7 closes a `p` element in button scope,
+/// except `hr` and `plaintext`, which have no end tag.
+const ENDS_PARAGRAPH: [&str; 39] = [
+    "address",
+    "article",
+    "aside",
+    "blockquote",
+    "center",
+    "dd",
+    "details",
+    "dialog",
+    "dir",
+    "div",
+    "dl",
+    "dt",
+    "fieldset",
+    "figcaption",
+    "figure",
+    "footer",
+    "form",
+    "h1",
+    "h2",
+    "h3",
+    "h4",
+    "h5",
+    "h6",
+    "header",
+    "hgroup",
+    "li",
+    "listing",
+    "main",
+    "menu",
+    "nav",
+    "ol",
+    "p",
+    "pre",
+    "search",
+    "section",
+    "summary",
+    "table",
+    "ul",
+    "xmp",
+];
+
+#[test]
+fn a_block_ends_the_paragraph_around_it() {
+    use HtmlRecovery::{EndedElement, None};
+    for tag in ENDS_PARAGRAPH {
+        let block = format!("<{tag}></{tag}>");
+        // The paragraph is the innermost open element, or holds another one.
+        let expected = (format!("<p'a'><{tag}>"), None);
+        assert_eq!(body_tree(&format!("<p>a{block}")), expected, "{tag}");
+        let expected = (format!("<p<span'a'>><{tag}>"), EndedElement);
+        assert_eq!(body_tree(&format!("<p><span>a{block}")), expected, "{tag}");
+        // Button scope stops at these elements, so the paragraph outside goes on.
+        for (open, close, around) in [
+            ("<button>", "</button>", ["<button", ">"]),
+            ("<object>", "</object>", ["<object", ">"]),
+        ] {
+            let body = format!("<p>{open}{block}{close}</p>");
+            let expected = (format!("<p{}<{tag}>{}>", around[0], around[1]), None);
+            assert_eq!(body_tree(&body), expected, "{tag} in {open}");
+        }
+        let body = format!("<table><tr><td>{block}</td></tr></table>");
+        let expected = format!("<table<tbody<tr<td<{tag}>>>>>");
+        assert_eq!(body_tree(&body), (expected, None), "{tag} in a cell");
+    }
+    let expected = ("<p'a'><hr>'b'".to_owned(), None);
+    assert_eq!(body_tree("<p>a<hr>b"), expected);
+    // Nothing ends a `plaintext`, so its text goes on to the end of the page.
+    let tree = body_tree("<p><span>a<plaintext>b").0;
+    assert_eq!(tree, "<p<span'a'>><plaintext'b</body></html>'>");
+}
+
+/// §13.2.6.4.7: only a document in quirks mode keeps a table in the paragraph.
+#[test]
+fn a_table_stays_in_a_paragraph_in_quirks_mode() {
+    let page = "<html><head></head><body><p>a<table></table></body></html>";
+    for (doctype, expected) in [
+        ("", "<html<head><body<p'a'<table>>>>"),
+        ("<!doctype html>", "<html<head><body<p'a'><table>>>"),
+    ] {
+        let doc = parse(&format!("{doctype}{page}"));
+        assert_eq!(tree(&doc, 0), expected, "{doctype}");
+    }
+}
+
+/// The trees are those of a browser. `None` says that the parser met no error.
+#[test]
+fn an_element_ends_where_a_start_tag_ends_it() {
+    use HtmlRecovery::{EndedElement, ImpliedParagraph, Incomplete, None};
+    for (body, expected, recovery) in [
+        // The end tag of an ended paragraph stands alone and inserts an empty one.
+        ("<p>x<li>x</li></p>", "<p'x'><li'x'><p>", ImpliedParagraph),
+        (
+            "<p><center>y z</center></p>",
+            "<p><center'y z'><p>",
+            ImpliedParagraph,
+        ),
+        (
+            "<p><summary>x</summary>y</p>",
+            "<p><summary'x'>'y'<p>",
+            ImpliedParagraph,
+        ),
+        (
+            "<p><label><dl>y z</dl></label></p>",
+            "<p<label>><dl'y z'><p>",
+            EndedElement,
+        ),
+        // An item ends through `address`, `div` and `p`, but not through a list.
+        (
+            "<ul><li><span>a<li>b</ul>",
+            "<ul<li<span'a'>><li'b'>>",
+            EndedElement,
+        ),
+        (
+            "<ul><li><div>a<li>b</ul>",
+            "<ul<li<div'a'>><li'b'>>",
+            EndedElement,
+        ),
+        ("<ul><li><p>a<li>b</ul>", "<ul<li<p'a'>><li'b'>>", None),
+        (
+            "<ul><li>a<ul><li>b</li></ul></li></ul>",
+            "<ul<li'a'<ul<li'b'>>>>",
+            None,
+        ),
+        (
+            "<ul><li><section><li>a</li></section></li></ul>",
+            "<ul<li<section<li'a'>>>>",
+            None,
+        ),
+        (
+            "<dl><dt><label>a<dd>b</dl>",
+            "<dl<dt<label'a'>><dd'b'>>",
+            EndedElement,
+        ),
+        // A cell ends with everything open in it.
+        (
+            "<table><tr><td><p>a<td>b</table>",
+            "<table<tbody<tr<td<p'a'>><td'b'>>>>",
+            None,
+        ),
+        (
+            "<table><tr><td><div>a<td>b</table>",
+            "<table<tbody<tr<td<div'a'>><td'b'>>>>",
+            EndedElement,
+        ),
+        (
+            "<table><tr><td><button>a<tr><td>b</table>",
+            "<table<tbody<tr<td<button'a'>>><tr<td'b'>>>>",
+            EndedElement,
+        ),
+        (
+            "<table><tr><td><svg><foreignObject>a<td>b</table>",
+            "<table<tbody<tr<td<svg<foreignObject'a'>>><td'b'>>>>",
+            EndedElement,
+        ),
+        // It forgets the formatting elements in it.
+        (
+            "<table><tr><td><b>a<td>b</table>",
+            "<table<tbody<tr<td<b'a'>><td'b'>>>>",
+            EndedElement,
+        ),
+        // The part of an inner table belongs to that table.
+        (
+            "<table><tr><td><table><tr><td>a</table><td>b</table>",
+            "<table<tbody<tr<td<table<tbody<tr<td'a'>>>>><td'b'>>>>",
+            None,
+        ),
+        // Together with a tag that is ignored.
+        (
+            "<p><span>a<div>b</span></div>",
+            "<p<span'a'>><div'b'>",
+            EndedElement,
+        ),
+    ] {
+        let expected = (expected.to_owned(), recovery);
+        assert_eq!(body_tree(body), expected, "{body}");
+    }
+    for body in [
+        // The formatting element opens again behind the end.
+        "<p><b>a<div>b</div>",
+        "<ul><li><a>a<li>b</ul>",
+        "<table><tr><td><b><object><i>a<td>b</table>",
+        // Another kind of error.
+        "<p><span>a<div>b</div><i class=a class=b></i>",
+    ] {
+        assert_eq!(body_tree(body).1, Incomplete, "{body}");
+    }
+}
+
+/// §13.2.6.4.19: text after the body goes on in the body, and in its last text.
+#[test]
+fn text_after_the_body_continues_its_last_text() {
+    for (end, expected) in [
+        ("a</body>b</html>c", "'abc'"),
+        ("a</body>b&amp;c</html>", "'ab&c'"),
+        ("a</body> b", "'a b'"),
+        ("<p>a</p></body>b&amp;c</body>d", "<p'a'>'b&cd'"),
+        ("a<!--x--></body>b", "'a''b'"),
+        // This comment stands behind the body.
+        ("a</body><!--x-->b", "'ab'"),
+        ("a</body>b<!--x-->c", "'ab''c'"),
+    ] {
+        let doc = parse(&format!("<!doctype html><html><head></head><body>{end}"));
+        let expected = format!("<html<head><body{expected}>>");
+        assert_eq!(tree(&doc, 0), expected, "{end}");
+    }
+}
+
+#[test]
+fn an_error_that_can_change_the_tree_is_not_an_ignored_tag() {
+    for body in [
+        // These two insert an element.
+        "<div></p></div>",
+        "<div></br></div>",
+        // The tag closes another element, or moves one.
+        "<h1>a</h2>",
+        "<b>a<div>b</b>c</div>",
+        "<div><span></div>",
+        // The tag closes the group in which it stands.
+        "<table><colgroup></span><col></colgroup></table>",
+        "<template><colgroup><body><col></colgroup></template>",
+        "<svg></span></svg>",
+        // Not proven: an end tag inside foreign content.
+        "<svg><foreignObject><p></span></p></foreignObject></svg>",
+        // This parser has closed what the standard keeps open.
+        "<div>a</div></body></span><p>b</p>",
+        // Two kinds of errors are not proven together.
+        "<div></span></div><i class=a class=b></i>",
+    ] {
+        let page = format!("<!doctype html><html><head></head><body>{body}</body></html>");
+        let recovery = parse_with_recovery(&page).1;
+        assert_eq!(recovery, HtmlRecovery::Incomplete, "{body}");
+    }
+}
+
+/// HTML Standard §13.2.6.4.16: what a template holds has no structure of a document.
+#[test]
+fn a_template_ignores_the_tags_of_the_document_structure() {
+    let inside = "<template><html lang=ko><head><title>I</title></head><body class=in><p>x</p></body></html></template>";
+    for page in [
+        format!(
+            "<!doctype html><html lang=en><head>{inside}</head><body class=a><i>y</i></body></html>"
+        ),
+        format!(
+            "<!doctype html><html lang=en><head></head><body class=a>{inside}<i>y</i></body></html>"
+        ),
+    ] {
+        let doc = parse(&page);
+        let inner = doc.nodes.iter().find(|node| node.tag() == Some("template"));
+        let inner = inner.expect("a template").children.iter();
+        let inner: Vec<_> = inner.map(|&child| doc.nodes[child].tag()).collect();
+        assert_eq!(inner, [Some("title"), Some("p")], "{page}");
+        let own = structure(&doc);
+        assert_eq!(own.len(), 3, "{own:?}");
+        assert!(own[0].starts_with("html lang=en: head body"), "{own:?}");
+        assert!(
+            own[2].starts_with("body class=a: ") && own[2].ends_with('i'),
+            "{own:?}"
+        );
+    }
+}
+
+/// The structure of the document is outside a fragment, so its tags say nothing there.
+#[test]
+fn a_fragment_ignores_the_tags_of_the_document_structure() {
+    let markup = "<!doctype html><html lang=en><head><title>T</title></head><body class=a><p>x</p>";
+    for context in ["div", "body", "template"] {
+        let (doc, at) = parse_fragment(markup, context);
+        let children = doc.nodes[at].children.iter();
+        let tags: Vec<_> = children.map(|&child| doc.nodes[child].tag()).collect();
+        assert_eq!(tags, [Some("title"), Some("p")], "{context}");
+    }
+}
+
+/// Where each structure element stands, with its attributes, and what the head and body hold.
+fn structure(doc: &HtmlDocument) -> Vec<String> {
+    let named = |tag: &str| {
+        doc.nodes
+            .iter()
+            .filter(move |node| node.tag() == Some(tag))
+            .map(|node| {
+                let attrs = node.attrs().iter().map(|attr| {
+                    let value = attr.value.as_deref().unwrap_or_default();
+                    format!(" {}={value}", attr.name)
+                });
+                let children = node.children.iter();
+                let children = children.filter_map(|&child| doc.nodes[child].tag());
+                let children = children.collect::<Vec<_>>().join(" ");
+                format!(
+                    "{}{}: {children}",
+                    node.tag().unwrap_or_default(),
+                    attrs.collect::<String>()
+                )
+            })
+            .collect::<Vec<_>>()
+    };
+    ["html", "head", "body"]
+        .into_iter()
+        .flat_map(named)
+        .collect()
+}
+
+/// HTML Standard §13.2.6.4.4, §13.2.6.4.6 and §13.2.6.4.7.
+#[test]
+fn a_written_structure_tag_joins_the_element_that_was_implied() {
+    for (html, expected) in [
+        (
+            "<!doctype html><meta charset=utf-8><html lang=en><head id=no><title>T</title></head><body class=a><p>x</p></body></html>",
+            [
+                "html lang=en: head body",
+                "head: meta title",
+                "body class=a: p",
+            ],
+        ),
+        // The first value of an attribute stays.
+        (
+            "<html lang=en><head></head><html lang=ko dir=rtl><p>x</p><body class=a><body class=b id=c>",
+            [
+                "html lang=en dir=rtl: head body",
+                "head: ",
+                "body class=a id=c: p",
+            ],
+        ),
+        (
+            "<p>x</p></body></html><body id=late><html lang=en><i>y</i>",
+            ["html lang=en: head body", "head: ", "body id=late: p i"],
+        ),
+        (
+            "<head></head><head><p>x</p>",
+            ["html: head body", "head: ", "body: p"],
+        ),
+    ] {
+        let (doc, recovery) = parse_with_recovery(html);
+        assert_eq!(recovery, HtmlRecovery::RepeatedStructure, "{html}");
+        assert!(doc.parse_errors, "{html}");
+        assert_eq!(structure(&doc), expected, "{html}");
+    }
+    // Nothing is repeated when each tag stands once.
+    let written = "<!doctype html><html lang=en><head><meta charset=utf-8></head><body><p>x</p></body></html>";
+    let (doc, recovery) = parse_with_recovery(written);
+    assert_eq!(recovery, HtmlRecovery::None);
+    assert_eq!(
+        structure(&doc),
+        ["html lang=en: head body", "head: meta", "body: p"]
+    );
+}
+
+#[test]
+fn only_a_repeated_tag_gives_joined_attributes() {
+    let joined = |html: &str| {
+        let elements = joined_structure_attributes(html).into_iter();
+        let text = |(name, attributes): (String, Vec<(String, String)>)| {
+            let pairs = attributes
+                .iter()
+                .map(|(name, value)| format!(" {name}={value}"));
+            name + &pairs.collect::<String>()
+        };
+        elements.map(text).collect::<Vec<_>>()
+    };
+    let page = "<html lang=en><head></head><body class=a><html lang=ko dir=ltr><body class=b id=c hidden>x";
+    assert_eq!(
+        joined(page),
+        ["html lang=en dir=ltr", "body class=a id=c hidden="]
+    );
+    // Another error on the page does not change what the tags say.
+    let page = "<body title='&lt;'><i><b></i></b><body title=other>";
+    assert_eq!(joined(page), ["html", "body title=<"]);
+    for page in [
+        "<html lang=en><head></head><body class=a>x",
+        "<meta charset=utf-8><p>x</p>",
+        "<head></head><head><p>x</p>",
+        "<body><template><body class=a></template>",
+    ] {
+        assert!(joined(page).is_empty(), "{page}");
+    }
+}
+
+#[test]
+fn a_repeated_structure_tag_does_not_cover_other_errors() {
+    let start = "<!doctype html><meta charset=utf-8><html>";
+    for rest in [
+        "<body><div>",
+        "<body><i id=a id=b></i>",
+        "<body><p class='",
+        "<body><template><body></template>",
+        "<frameset></frameset><body>",
+    ] {
+        let html = format!("{start}{rest}");
+        assert_eq!(
+            parse_with_recovery(&html).1,
+            HtmlRecovery::Incomplete,
+            "{html}"
+        );
+    }
 }

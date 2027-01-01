@@ -4,7 +4,7 @@ use super::properties::is_inherited_property;
 use crate::cascade::alignment::derive_alignment_normal_decision;
 use crate::cascade::css_wide::{css_initial_value, initial_model_value};
 use crate::cascade::declaration_projection::project_shared_css_declaration;
-use crate::cascade::element_tree::ElementTree;
+use crate::cascade::element_tree::{ElementRecord, ElementTree};
 use crate::cascade::evidence::{Decision, Tri};
 use crate::cascade::fill::derive_fill_scalar_decision;
 use crate::cascade::font_weight::absolute_font_weight_number;
@@ -36,24 +36,27 @@ pub(in crate::cascade) fn inherited_initial_source(
     css_property: &str,
     tree: &ElementTree,
 ) -> sm::StyleSource {
-    let location = tree
-        .elements
-        .iter()
-        .filter_map(|element| element.location.as_ref())
-        .find(|location| !location.file.is_empty())
-        .cloned()
-        .unwrap_or(sm::Location {
-            file: dui_css::ua::HTML_USER_AGENT_PATH.into(),
-            line: 1,
-            column: 1,
-            start: 0,
-            end: 0,
-        });
     sm::StyleSource {
         syntax: sm::StyleSyntax::UserAgent,
         text: format!("{css_property}: initial"),
-        location,
+        location: written_place(&tree.elements),
     }
+}
+
+/// The place for a value that no source writes: that of the first written element, which stands
+/// for the document it is in, else the style sheet of the browser.
+pub(in crate::cascade) fn written_place(elements: &[ElementRecord]) -> sm::Location {
+    let mut places = elements
+        .iter()
+        .filter_map(|element| element.location.as_ref());
+    let written = places.find(|location| !location.file.is_empty());
+    written.cloned().unwrap_or(sm::Location {
+        file: dui_css::ua::HTML_USER_AGENT_PATH.into(),
+        line: 1,
+        column: 1,
+        start: 0,
+        end: 0,
+    })
 }
 
 /// Proven inherited values from one document-element style evidence block

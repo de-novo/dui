@@ -5,6 +5,7 @@ import { assetPrefix, html, state } from "../host/artifacts.mjs";
 import { sha256Hex } from "../host/digest.mjs";
 import { content, isElement, isText, localName, nodeValue } from "../host/node-type.mts";
 import { hostObserver } from "../host/observers.mts";
+import type { HostObserver, HostRecord } from "../host/observers.mts";
 import { documentScriptsMode, entryOverride } from "../host/options.mts";
 import { childPaths, xpath } from "../host/paths.mts";
 import { mountedFlags } from "../host/reflection.mts";
@@ -235,7 +236,7 @@ type Layout = {
   revision: number;
   controlRevision: number;
   url: string;
-  observer: MutationObserver;
+  observer: HostObserver;
 };
 export let equivalentLayout: Layout | undefined;
 function clearEquivalentLayout(saved = equivalentLayout) {
@@ -258,7 +259,7 @@ function indexElements(root: Element | null, paths: Set<string>) {
   return elements;
 }
 
-function textNodes(nodes: NodeList) {
+function textNodes(nodes: HostRecord["addedNodes"]) {
   let value = code.EMPTY;
   for (const node of nodes) {
     const text = isText(node);
@@ -271,7 +272,7 @@ function characterData(data: unknown) {
   putUnits(typeof data === "string" ? data : "");
   return rules.dui_equivalence_content(code.EMPTY, true);
 }
-function textChange(saved: Layout, record: MutationRecord) {
+function textChange(saved: Layout, record: HostRecord) {
   const { target } = record;
   const replacement = record.type === "childList";
   const owner = replacement && isElement(target) ? target : target.parentElement;
@@ -289,7 +290,7 @@ function textChange(saved: Layout, record: MutationRecord) {
     current,
   );
 }
-function attributeChange(saved: Layout, record: MutationRecord) {
+function attributeChange(saved: Layout, record: HostRecord) {
   const { target, oldValue } = record;
   const html = target instanceof window.HTMLElement;
   const id = html ? (saved.elements.get(target)?.id ?? 0) : 0;
@@ -317,7 +318,7 @@ function attributeChange(saved: Layout, record: MutationRecord) {
   // A getter can re-enter measurement and replace this document's proof.
   return saved === equivalentLayout && !!rules.dui_equivalence_apply(id, action);
 }
-function processRecords(saved: Layout, records: MutationRecord[]) {
+function processRecords(saved: Layout, records: HostRecord[]) {
   if (
     !rules.dui_equivalence_revision(
       saved.revision === scrollStyleRevision,

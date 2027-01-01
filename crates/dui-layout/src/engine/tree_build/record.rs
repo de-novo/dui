@@ -5,7 +5,7 @@ use crate::{
     engine::{
         anchor,
         container_units::length_evidence::value_has_container_query,
-        decoration_area, float_shape, glyph_space,
+        decoration_area, glyph_space,
         inline::{
             items::{InlineItem, InlineToken},
             line_align::{LineAlign, Overlong},
@@ -103,7 +103,6 @@ pub(in crate::engine) struct Record {
     pub(in crate::engine) display: Option<String>,
     pub(in crate::engine) break_inside: Option<String>,
     pub(in crate::engine) fragmentation: multicol::FragmentStyle,
-    pub(in crate::engine) wrap_shape: Option<float_shape::WrapInput>,
     pub(in crate::engine) column_span: Option<String>,
     pub(in crate::engine) column_count: Option<f64>,
     pub(in crate::engine) column_width: Option<f64>,
@@ -117,6 +116,8 @@ pub(in crate::engine) struct Record {
     pub(in crate::engine) scrollbar_content_shift: (f64, f64),
     pub(in crate::engine) scrollbar_inline_unknowns: Vec<String>,
     pub(in crate::engine) scrollbar_block_unknowns: Vec<String>,
+    /// Whether the box has a vertical scrollbar waits for whether its contents overflow it.
+    pub(in crate::engine) vertical_bar_open: bool,
     pub(in crate::engine) overflow_x: Option<String>,
     pub(in crate::engine) overflow_y: Option<String>,
     pub(in crate::engine) container_type: Option<String>,
@@ -194,7 +195,6 @@ impl Record {
             display: None,
             break_inside: None,
             fragmentation: multicol::FragmentStyle::default(),
-            wrap_shape: None,
             column_span: None,
             column_count: None,
             column_width: None,
@@ -208,6 +208,7 @@ impl Record {
             scrollbar_content_shift: (0.0, 0.0),
             scrollbar_inline_unknowns: Vec::new(),
             scrollbar_block_unknowns: Vec::new(),
+            vertical_bar_open: false,
             overflow_x: None,
             overflow_y: None,
             container_type: None,

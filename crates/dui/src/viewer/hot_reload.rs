@@ -3,9 +3,14 @@
 
 mod build_age;
 mod diff;
+mod executed_routes;
 mod extraction;
 mod pace;
+#[cfg(test)]
+mod router_screen_tests;
 mod screen_map;
+#[cfg(test)]
+mod slow_save_tests;
 mod source_scan;
 #[cfg(test)]
 mod standing_back_tests;
@@ -34,7 +39,14 @@ use std::{
     thread,
     time::{Duration, Instant, SystemTime},
 };
-use watcher::{watch_loop, watch_source_root};
+use watcher::{Sources, watch_loop, watch_source_root};
+
+/// What the archive says of a map, beside its model.
+pub(crate) struct ArchivedMap {
+    pub(crate) nodes: Vec<Value>,
+    pub(crate) edges: Vec<Value>,
+    pub(crate) discovery: Value,
+}
 
 const CLIENT_ACTIVITY_GRACE: Duration = Duration::from_secs(2);
 const LONG_POLL: Duration = Duration::from_secs(8);
@@ -89,10 +101,9 @@ impl HotSession {
         project: PathBuf,
         entries: Vec<PathBuf>,
         archive_model: SourceModel,
-        archive_nodes: Vec<Value>,
-        archive_edges: Vec<Value>,
-        archive_discovery: Value,
+        archive_map: ArchivedMap,
         astro_state: Option<Value>,
+        may_execute: bool,
     ) -> Self {
         let archive_model = Arc::new(archive_model);
         let inner = Arc::new(Inner {
@@ -105,9 +116,10 @@ impl HotSession {
                 saved: BTreeSet::new(),
                 map: None,
                 model: ExecutionModel::new(Arc::clone(&archive_model)),
-                nodes: archive_nodes,
-                edges: archive_edges,
-                discovery: archive_discovery,
+                nodes: archive_map.nodes,
+                edges: archive_map.edges,
+                discovery: archive_map.discovery,
+                routes: None,
                 patch: None,
                 graph_patch: None,
             }),
@@ -120,7 +132,14 @@ impl HotSession {
         let thread_inner = Arc::clone(&inner);
         let root = Arc::from(project.as_path());
         thread::spawn(move || {
-            watch_loop(thread_inner, project, entries, archive_model, astro_state);
+            let sources = Sources {
+                project,
+                entries,
+                archive_model,
+                astro_state,
+                may_execute,
+            };
+            watch_loop(thread_inner, sources);
         });
         Self {
             inner,
@@ -144,6 +163,11 @@ impl HotSession {
             map: state.map.clone(),
             saved: state.saved.clone(),
         })
+    }
+
+    /// Why the list of the routes may be older than the sources.
+    pub(crate) fn routes_note(&self) -> Option<Value> {
+        self.inner.state.lock().ok()?.routes.clone()
     }
 
     /// A screen has no picture from the server and shows what the sources say: a save that was not
@@ -210,6 +234,9 @@ impl HotSession {
             "statusRevision":status_revision,
             "watch":{"status":guard.watch_status,"reason":guard.reason},
         });
+        if let Some(routes) = &guard.routes {
+            body["watch"]["routes"] = routes.clone();
+        }
         let stale_client = since.is_some_and(|since| {
             revision != since
                 && guard

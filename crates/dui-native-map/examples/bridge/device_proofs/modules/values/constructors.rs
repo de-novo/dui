@@ -3,23 +3,18 @@ use super::*;
 
 #[test]
 fn overload_selection_retains_the_original_member_diagnostic_and_source() {
-    let fit = |name: &str, fact: V, slots: V| {
-        call_as(
-            name,
-            "native-values.fitArguments",
-            json!([fact, { "$set": slots }]),
-        )
-    };
+    let fit =
+        |name: &str, fact: V, slots: V| call_as(name, "@sdk.fit", json!([fact, { "$set": slots }]));
     let gap = merged(json!({"path":"gap(_:)"}), dp(0));
     let rows = run(vec![
         hold("from", json!({"syntax":"inline"})),
         hold("member", arg(returns("held", json!("held")))),
         call_as(
             "box",
-            "inputs.typed",
+            "@readers.typed",
             json!(["box",{"nested":reference("member")}]),
         ),
-        call_as("style", "inputs.problem", json!(["unmeasured"])),
+        call_as("style", "@readers.problem", json!(["unmeasured"])),
         fit(
             "fact",
             json!({"from":reference("from"),
@@ -51,7 +46,7 @@ fn a_dotted_argument_suppresses_just_its_own_default_and_a_zero_stays() {
         hold("declared", declared),
         call_as(
             "got",
-            "native-values.withDeclared",
+            "@sdk.defaults",
             json!([{"value":given}, reference("declared")]),
         ),
         same(reference("got.value.flag"), reference("declared.flag")),
@@ -108,7 +103,7 @@ fn a_font_modifier_retains_untouched_members_of_the_current_call() {
             hold("width", arg(returns("width", json!(i)))),
             call_as(
                 "self",
-                "inputs.typed",
+                "@readers.typed",
                 json!(["font",{"size":dp(15),"width":reference("width"),
                     "weight":arg(json!("regular"))}]),
             ),

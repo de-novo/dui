@@ -62,6 +62,12 @@ impl<'a> Check<'a> {
                 format!("unknown node {:?}", edge.from),
             );
         }
+        if let Some(address) = &edge.address {
+            if !matches!(edge.to, EdgeTarget::Screen { .. }) {
+                self.error(format!("{pointer}/address"), "needs a screen target");
+            }
+            self.non_empty(format!("{pointer}/address"), address);
+        }
         match &edge.to {
             EdgeTarget::Screen { screen } => {
                 if !self.screens.contains(screen.as_str()) {

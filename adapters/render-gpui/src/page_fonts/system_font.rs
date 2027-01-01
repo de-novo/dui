@@ -11,7 +11,7 @@ use dui_layout::TextFont;
 use serde_json::{Value, json};
 
 /// The name GPUI has for the font.
-pub(super) const NAME: &str = ".SystemUIFont";
+pub(crate) const NAME: &str = ".SystemUIFont";
 
 /// The `opsz` axis of the font: every size outside is drawn as the nearest end.
 const OPTICAL_SIZES: (f64, f64) = (17.0, 28.0);
@@ -50,7 +50,8 @@ pub(crate) fn varied(font: &TextFont, web: bool) -> Option<&FontVariationAxis> {
             // `auto` of a browser, which leaves the system font to Core Text.
             (Origin::OpticalSizing, _) if web => false,
             (Origin::OpticalSizing | Origin::Explicit, "opsz") => {
-                optical(axis.value) != optical(font.size)
+                // The size may carry the noise of scaling it to a card and back.
+                (optical(axis.value) - optical(font.size)).abs() > 1e-6
             }
             (Origin::Explicit, "wght") => axis.value != font.weight,
             (Origin::Explicit, "wdth") => axis.value != 100.0,

@@ -6,6 +6,20 @@ use super::tree::{Parser, StackEntry};
 use super::{HtmlNode, HtmlNodeKind};
 
 impl Parser {
+    /// Opens the element that the markup of a fragment stands in, and answers its index.
+    pub(super) fn open_fragment(&mut self, context: &str) -> usize {
+        self.close_head_for_body(0);
+        let html = self.ensure_html_element(0);
+        let body = self.insert_synthetic_html_element("body", html, 0, true);
+        self.body_index = Some(body);
+        if context == "body" {
+            return body;
+        }
+        let element = self.insert_synthetic_html_element(context, body, 0, true);
+        self.start_raw_text(context, element, 0);
+        element
+    }
+
     pub(super) fn insert_synthetic_html_element(
         &mut self,
         tag: &str,
@@ -51,12 +65,7 @@ impl Parser {
 
     pub(super) fn ensure_open_head_element(&mut self, at: usize) {
         let html = self.ensure_html_element(at);
-        if let Some(head) = self.head_index {
-            if !self.stack_contains(head) {
-                // Late metadata is reinserted through the standard's head-element pointer.
-                // That relocation outside source order is outside the supported subset.
-                self.note_error(at);
-            }
+        if self.head_index.is_some() {
             return;
         }
         let head = self.insert_synthetic_html_element("head", html, at, true);
@@ -150,7 +159,7 @@ impl Parser {
             return;
         }
 
-        self.ensure_html_element(at);
+        let html = self.ensure_html_element(at);
         if matches!(tag, "body" | "frameset") {
             if self.body_index.is_some() {
                 self.note_error(at);
@@ -167,9 +176,21 @@ impl Parser {
                 self.ensure_open_head_element(at);
                 return;
             }
-            // Metadata after a closed explicit head is inserted through the head-element
-            // pointer in the standard. That is relocation outside the implemented subset.
-            self.note_error(at);
+            // HTML Standard §13.2.6.4.6: the head is open again for this one element. A
+            // `noscript` is not in that list and begins the body.
+            if let Some(head) = self.head_index
+                && self.current_parent() == html
+                && tag != "noscript"
+            {
+                self.stack.push(StackEntry {
+                    index: head,
+                    tag: "head".into(),
+                    namespace: Namespace::Html,
+                    html_integration_point: false,
+                });
+                self.late_head = true;
+                return;
+            }
         }
         self.ensure_open_body_element(at);
     }
@@ -188,24 +209,27 @@ impl Parser {
         }
     }
 
-    pub(super) fn prepare_document_insertion_for_text(&mut self, text: &str, at: usize) -> bool {
-        let whitespace = text.chars().all(is_html_whitespace_char);
-        let head_open = self
-            .head_index
-            .is_some_and(|head| self.stack_contains(head));
-        let body_open = self
-            .body_index
-            .is_some_and(|body| self.stack_contains(body));
-        if whitespace {
-            // Whitespace before html/head/body and after body is ignored by the standard.
-            return head_open || body_open;
+    /// Where a text belongs. None for blank text that the standard ignores.
+    pub(super) fn text_parent(&mut self, text: &str, at: usize) -> Option<usize> {
+        let open = |index: Option<usize>| index.is_some_and(|index| self.stack_contains(index));
+        if text.chars().all(is_html_whitespace_char) {
+            if open(self.head_index) || open(self.body_index) {
+                return Some(self.current_parent());
+            }
+            // HTML Standard §13.2.6.4.19 and §13.2.6.4.22: blank text after the body goes on
+            // in the element that was open at its end.
+            if self.body_index.is_some() {
+                return self.body_end;
+            }
+            // §13.2.6.4.6: after the head it is a child of the root element. Before the head,
+            // §13.2.6.4.2 and §13.2.6.4.3 ignore it.
+            return self.head_index.and(self.html_index);
         }
-        if self.raw_capture.is_some() || self.in_head_template() {
-            return true;
+        if self.raw_capture.is_none() && !self.in_head_template() {
+            // Character content outside raw-text/RCDATA head elements belongs in body. This
+            // synthesizes the measured optional document structure instead of marking it unknown.
+            self.ensure_open_body_element(at);
         }
-        // Character content outside raw-text/RCDATA head elements belongs in body. This
-        // synthesizes the measured optional document structure instead of marking it unknown.
-        self.ensure_open_body_element(at);
-        true
+        Some(self.current_parent())
     }
 }

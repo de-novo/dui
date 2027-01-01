@@ -17,7 +17,7 @@ fn push(found: Js, key: Js, item: Js) {
     append(out, item)
 }
 fn gesture(found: Js, value: Js, rule: Js, given: Js) -> Outcome {
-    let raw = string_value(single(Js(4).field("string"), value)?);
+    let raw = string_value(js_string(value));
     let last = raw.rsplit('.').next().unwrap_or_default();
     let name = last
         .strip_prefix("GTK_SHORTCUT_")
@@ -115,11 +115,11 @@ fn columns(found: Js, value: Js, rule: Js, given: Js) -> Js {
         NONE
     }
 }
-fn apply() -> Outcome {
-    let (found, value, context) = (Js(2), Js(3), Js(5));
+/// Fill the control from the value that a rule of this name reads.
+pub(in super::super) fn act(op: &str, found: Js, value: Js, context: Js) -> Outcome {
     let rule = context.field("rule");
     let given = context.field("given");
-    match string_value(Js(1)).as_str() {
+    match op {
         "installed" => return Ok(apps::installed(found, value, rule, given)),
         "appButtons" => return apps::buttons(found, rule, given),
         "gesture" => return gesture(found, value, rule, given),
@@ -135,10 +135,6 @@ fn apply() -> Outcome {
             }
             let mut words = 0;
             for (i, k) in entries(keys).enumerate() {
-                if !is_string(k) {
-                    single(Js(4).field("characters"), k)?;
-                    continue;
-                }
                 if string_value(k).chars().count() > 1 {
                     words += 1;
                     let key = if words == 1 {
@@ -151,18 +147,12 @@ fn apply() -> Outcome {
             }
         }
         "shortcut" => {
-            let mut modifiers = get(given, rule.field("shortcut"));
-            if modifiers == NONE {
-                modifiers = array()
-            }
-            let keys = accelerator(gdk(value, modifiers)?);
+            let named = label("acceleratorOf", value, get(given, rule.field("shortcut")))?;
+            let keys = accelerator(named);
             if keys == NONE {
                 return Ok(boolean(false));
             }
-            append(
-                found.field("children"),
-                pair(Js(4).field("join"), keys, text("+"))?,
-            )
+            append(found.field("children"), joined_by(entries(keys), "+"))
         }
         "activator" => {
             let label = flutter(
@@ -175,11 +165,7 @@ fn apply() -> Outcome {
             push(found, rule.field("activator"), label)
         }
         "signs" => {
-            let mut modifiers = get(given, rule.field("signs"));
-            if modifiers == NONE {
-                modifiers = list(&[text("command")])
-            }
-            let keys = signs(value, modifiers)?;
+            let keys = label("keySigns", value, get(given, rule.field("signs")))?;
             if keys == NONE {
                 return Ok(boolean(false));
             }
@@ -193,8 +179,4 @@ fn apply() -> Outcome {
         _ => return Ok(boolean(false)),
     }
     Ok(NONE)
-}
-#[unsafe(no_mangle)]
-pub extern "C" fn shortcut_action() -> u32 {
-    reply(apply())
 }

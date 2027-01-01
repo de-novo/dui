@@ -900,14 +900,14 @@ fn the_appearance_of_a_bar_item_holds_in_its_own_state() {
 fn members_of_a_shared_type_mean_the_same_on_both_platforms() {
     same!(
         call(
-            "definingInput",
+            "@readers.defining",
             json!([format!("{A}NSMutableParagraphStyle.lineSpacing")])
         ),
         format!("{U}NSParagraphStyle.lineSpacing")
     );
     same!(
         call(
-            "definingInput",
+            "@readers.defining",
             json!(["macOS/SwiftUICore.Text.kerning(_:)"])
         ),
         format!("{V}kerning(_:)")
@@ -919,7 +919,7 @@ fn members_of_a_shared_type_mean_the_same_on_both_platforms() {
         )["lineSpacing"],
         "4dp"
     );
-    let through = "adapters/native-map/inputs.mts#throughFamilies";
+    let through = "@readers.through";
     for row16 in list(&apple()["families"]) {
         let home = format!("{}.", word(&row16["from"]));
         for type_ in list(&row16["types"]) {
@@ -1052,7 +1052,7 @@ fn companions(rule: &V, all: &BTreeMap<String, Vec<V>>) -> V {
 #[test]
 fn every_alias_converts_like_the_entry_that_defines_it() {
     let mut all: BTreeMap<String, Vec<V>> = BTreeMap::new();
-    for sample in list(&script("native-samples.mjs#samples", json!([]))) {
+    for sample in list(&crate::converted_samples()) {
         let input = word(&sample["input"]).to_owned();
         all.entry(input).or_default().push(sample.clone());
     }
@@ -1062,7 +1062,7 @@ fn every_alias_converts_like_the_entry_that_defines_it() {
         for row23 in list(&row22["aliases"]) {
             let home = or(&row23["from"], &row22["platform"].clone()).clone();
             let rule = call(
-                "adapters/native-map/style-facts.mts#ruleFor",
+                "@styles.ruleFor",
                 json!([format!("{}/{}", word(&home), word(&row23["as"]))]),
             );
             assert!(truthy(&rule), "{}", say(&row23["as"]));
@@ -1075,7 +1075,7 @@ fn every_alias_converts_like_the_entry_that_defines_it() {
             for path in list(&row23["inputs"]) {
                 let input = format!("{}/{}", say(&row22["platform"]), say(path));
                 check(
-                    &call("definingInput", json!([input])),
+                    &call("@readers.defining", json!([input])),
                     &json!(format!("{}/{}", say(&home), say(&row23["as"]))),
                     &input,
                 );
@@ -1189,20 +1189,20 @@ fn every_alias_converts_like_the_entry_that_defines_it() {
         }
     }
     same!(silent, []);
-    let aliases = entries_of("inputs.mts#nativeAliases");
+    let aliases = input_names("aliases");
     let own = list(&aliases).iter().filter(|row| on_apple(&row[0]));
     assert_eq!(compared, own.count());
 }
 
 #[test]
 fn every_bundle_opens_into_inputs_that_are_known() {
-    let names = |export: &str| each_of(&entries_of(export), |row| row[0].clone());
+    let names = |table: &str| each_of(&input_names(table), |row| row[0].clone());
     let members = cat(&[
         each_of(&registry()["entries"], |e| e["input"].clone()),
-        names("inputs.mts#nativeAliases"),
-        names("inputs.mts#nativeGaps"),
+        names("aliases"),
+        names("gaps"),
     ]);
-    for row28 in list(&entries_of("inputs.mts#nativeBundles")) {
+    for row28 in list(&input_names("bundles")) {
         if !on_apple(&row28[0]) {
             continue;
         }
@@ -1228,8 +1228,8 @@ fn every_bundle_opens_into_inputs_that_are_known() {
 
 #[test]
 fn every_constant_and_color_of_the_value_table_resolves() {
-    let table = entries_of("native-values.mts#nativeValues");
-    let resolve = json!({"$export": "adapters/native-map/native-values.mts#resolveValues"});
+    let table = call("@sdk.entries", json!([]));
+    let resolve = json!({"$export": "@sdk.resolve"});
     let problem_of = json!({"$export": "adapters/native-map/inputs.mts#problemOf"});
     let rows = list(&table)
         .iter()
@@ -1264,14 +1264,14 @@ fn every_constant_and_color_of_the_value_table_resolves() {
 #[test]
 fn what_does_not_convert_says_why_and_names_an_input_that_exists() {
     let names = |rows: &V| each_of(rows, |row| row["input"].clone());
-    let own = |export: &str| each_of(&entries_of(export), |row| row[0].clone());
+    let own = |table: &str| each_of(&input_names(table), |row| row[0].clone());
     let every = cat(&[
         names(&registry()["entries"]),
         names(&registry()["unconverted"]),
-        own("inputs.mts#nativeAliases"),
-        own("inputs.mts#nativeBundles"),
-        own("inputs.mts#nativeGaps"),
-        own("native-values.mts#nativeValues"),
+        own("aliases"),
+        own("bundles"),
+        own("gaps"),
+        each_of(&call("@sdk.entries", json!([])), |row| row[0].clone()),
     ]);
     let names: BTreeSet<_> = list(&every).iter().map(word).collect();
     let table: Map<_, _> = names
@@ -1279,7 +1279,7 @@ fn what_does_not_convert_says_why_and_names_an_input_that_exists() {
         .map(|name| ((*name).into(), json!(true)))
         .collect();
     let table = json!({"$log": "asked", "table": table, "returns": false});
-    let through = json!({"$export": "adapters/native-map/inputs.mts#throughFamilies"});
+    let through = json!({"$export": "@readers.through"});
     let groups = list(&apple()["platforms"]).iter();
     let needed: Vec<_> = groups
         .flat_map(|row32| list(&row32["unconverted"]))

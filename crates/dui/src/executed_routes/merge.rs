@@ -32,6 +32,8 @@ pub(super) struct MergedRoutes {
     pub(super) screens: usize,
     pub(super) unresolved: usize,
     pub(super) redirects: usize,
+    /// The patterns that the router also matches and that are no screen.
+    pub(super) others: Vec<String>,
 }
 
 pub(super) fn merge_executed_routes(
@@ -60,6 +62,10 @@ pub(super) fn merge_executed_routes(
         ));
     }
     drop_replaced_static_facts(model, &table);
+    let unsupported = table.unsupported.iter().map(|route| &route.route);
+    let redirects = (table.redirects.iter().map(|redirect| &redirect.from))
+        .filter(|from| !is_concrete_route(from));
+    let others = unsupported.chain(redirects).cloned().collect();
     let (screens, unresolved) = add_screens(model, table.screens);
     add_redirects(model, &table.redirects);
     for unsupported in table.unsupported {
@@ -77,6 +83,7 @@ pub(super) fn merge_executed_routes(
         screens,
         unresolved,
         redirects: table.redirects.len(),
+        others,
     })
 }
 
@@ -173,6 +180,7 @@ fn add_screens(model: &mut sm::SourceModel, screens: Vec<FlatScreen>) -> (usize,
             layout_chain: screen.chain,
             ends_at: None,
             shown_state: None,
+            departures: Vec::new(),
             origin: sm::Origin::Syntax,
             location: screen.location,
         });

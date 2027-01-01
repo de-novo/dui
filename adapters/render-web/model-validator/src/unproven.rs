@@ -1,0 +1,122 @@
+//! The cells that no picture of Chrome proves (`unproven-cells.json`), each group with its
+//! reason:
+//!
+//! - `withoutProofProperties` and `withoutProofCells` have no CSS counterpart or no visible
+//!   drawing. They get no fixture; the `unresolved` cell keeps its placeholder like every
+//!   other property's.
+//! - `unparsedByChrome` holds the exact CSS declaration that Chrome does not parse for a
+//!   value. They get no fixture either. `gpui-pictures unparsed` asks Chrome again in
+//!   CI: one that parses a declaration fails, and the cell returns to a table that proves it.
+//! - `assertionFailed` have a fixture that CSS cannot draw, so its reference page shows
+//!   something else. The check confirms that they still differ.
+use crate::{Result, cells::Cell};
+use serde_json::Value;
+use std::collections::{BTreeMap, BTreeSet};
+
+pub struct Unproven {
+    properties: BTreeSet<String>,
+    cells: BTreeSet<String>,
+    unparsed: BTreeMap<String, Value>,
+    failing: BTreeSet<String>,
+}
+
+/// Cells of a length in percent where the property has no base for a percentage.
+const PERCENT_WITHOUT_BASE: [&str; 11] = [
+    "borderWidth",
+    "borderTopWidth",
+    "borderRightWidth",
+    "borderBottomWidth",
+    "borderLeftWidth",
+    "backdropBlur",
+    "shadowX",
+    "shadowY",
+    "shadowBlur",
+    "shadowSpread",
+    "elevation",
+];
+
+pub fn percent_without_base(cell: &Cell) -> bool {
+    cell.property.as_deref().is_some_and(|property| {
+        PERCENT_WITHOUT_BASE.contains(&property)
+            && cell.id == format!("style.{property}=length:percent")
+    })
+}
+
+fn names(groups: &Value, key: &str) -> Result<BTreeSet<String>> {
+    let mut out = BTreeSet::new();
+    for group in groups.as_array().ok_or("a list of groups is missing")? {
+        for name in group[key].as_array().ok_or("a group has no names")? {
+            out.insert(name.as_str().ok_or("a name is not text")?.to_owned());
+        }
+    }
+    Ok(out)
+}
+
+impl Unproven {
+    pub fn load() -> Result<Self> {
+        let lists: Value = serde_json::from_str(include_str!("../unproven-cells.json"))?;
+        let unparsed = lists["unparsedByChrome"]
+            .as_object()
+            .ok_or("the unparsed declarations are missing")?;
+        Ok(Self {
+            properties: names(&lists["withoutProofProperties"], "properties")?,
+            cells: names(&lists["withoutProofCells"], "cells")?,
+            unparsed: unparsed.clone().into_iter().collect(),
+            failing: names(&lists["assertionFailed"], "cells")?,
+        })
+    }
+
+    /// The `[property, value]` of CSS that Chrome does not parse for a cell.
+    pub fn unparsed(&self, cell: &str) -> Option<&Value> {
+        self.unparsed.get(cell)
+    }
+
+    /// Whether the cell gets no fixture. A property that refuses `inherit` has none for it.
+    pub fn skips_fixture(&self, cell: &Cell, takes_inherit: bool) -> bool {
+        let listed = cell.kind() != "unresolved"
+            && (cell
+                .property
+                .as_ref()
+                .is_some_and(|property| self.properties.contains(property))
+                || self.cells.contains(&cell.id)
+                || self.unparsed.contains_key(&cell.id));
+        listed || (cell.kind() == "inherit" && !takes_inherit)
+    }
+
+    /// Why a cell is unsupported, if it is.
+    pub fn reason(&self, cell: &Cell, takes_inherit: bool) -> Option<&'static str> {
+        if self.skips_fixture(cell, takes_inherit) {
+            Some("no-official-renderer-proof")
+        } else if percent_without_base(cell) || cell.kind() == "unresolved" {
+            Some("placeholder-only")
+        } else if self.failing.contains(&cell.id) {
+            Some("assertion-failed")
+        } else {
+            None
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn each_value_names_the_exact_declaration_chrome_does_not_parse() {
+        let unproven = Unproven::load().expect("the lists load");
+        let declaration = |cell: &str| unproven.unparsed(cell).map(ToString::to_string);
+        assert_eq!(
+            declaration("style.cornerTopLeftShape=continuous").as_deref(),
+            Some(r#"["corner-top-left-shape","continuous"]"#)
+        );
+        assert_eq!(
+            declaration("style.offsetPositionY=auto").as_deref(),
+            Some(r#"["offset-position","normal auto"]"#)
+        );
+        assert_eq!(
+            declaration("style.textFit=per-line").as_deref(),
+            Some(r#"["text-fit","per-line"]"#)
+        );
+        assert_eq!(declaration("style.textBoxEdge=text alphabetic"), None);
+    }
+}

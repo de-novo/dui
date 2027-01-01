@@ -51,6 +51,8 @@ pub struct Page<'a> {
     next: u64,
     handler: Handler<'a>,
     errors: fs::File,
+    /// How long Chrome may take for one answer.
+    pub(crate) answer: Duration,
     // Removed after Chrome has stopped writing to it.
     profile: Option<TempDir>,
 }
@@ -77,6 +79,7 @@ impl<'a> Page<'a> {
                 "--use-mock-keychain",
                 "--password-store=basic",
                 "--no-startup-window",
+                "--disable-extensions",
                 "--disable-dev-shm-usage",
                 "--remote-debugging-pipe",
             ])
@@ -108,6 +111,7 @@ impl<'a> Page<'a> {
             next: 1,
             handler,
             errors,
+            answer: ANSWER,
             profile: Some(profile),
         };
         let target = page.request("Target.createTarget", json!({"url":"about:blank"}), START)?;
@@ -188,7 +192,7 @@ impl<'a> Page<'a> {
     }
 
     pub(crate) fn call(&mut self, method: &str, params: Value) -> Result<Value> {
-        self.request(method, params, ANSWER)
+        self.request(method, params, self.answer)
     }
 
     /// Answers the page's events for a while.

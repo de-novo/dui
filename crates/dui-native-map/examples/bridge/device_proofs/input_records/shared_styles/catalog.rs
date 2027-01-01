@@ -33,7 +33,7 @@ fn registered_writes_and_unconverted_reasons() {
     }
     let mut requests: Vec<_> = entries
         .iter()
-        .map(|e| json!(["inputWrites", [name(e)]]))
+        .map(|e| json!(["@styles.inputWrites", [name(e)]]))
         .collect();
     let gap = &gaps[0];
     requests.push(convert(vec![fact(name(gap), json!(1), None)]));
@@ -61,11 +61,7 @@ fn registered_writes_and_unconverted_reasons() {
 #[test]
 fn recorded_samples_still_cover_every_binding() {
     let data = read("fixtures/native-styles/samples.json");
-    let current = run(vec![json!([
-        "scripts/platforms/native-samples.mjs#samples",
-        []
-    ])]);
-    assert_eq!(data, current[0]);
+    assert_eq!(data, crate::converted_samples());
     let mut samples = BTreeMap::<_, bool>::new();
     for sample in list(&data) {
         *samples.entry(name(sample)).or_default() |= !list(&sample["style"]).is_empty();

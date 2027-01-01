@@ -1,7 +1,7 @@
 use super::prerender::archive_prerender;
 use super::{
     RouteInventory, attach_to_runtime_archive, enrich_web_manifest, extract,
-    package_declares_framework, probe_budget, run_inventory_step,
+    package_declares_framework, probe_budget,
 };
 use crate::{analysis, ports::Renderer};
 use dui_core::source_model::SourceModel;
@@ -58,6 +58,45 @@ export const appConfig = { providers: [provideRouter(routes)] };
     );
 }
 
+/// A route table is live code: reading one entry of it can fail like any other call.
+#[test]
+fn a_route_table_that_breaks_while_it_is_read_says_so() {
+    let fixtures =
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("../../target/framework-route-inventory-tests");
+    fs::create_dir_all(&fixtures).expect("fixture parent");
+    let project = tempfile::Builder::new()
+        .prefix("broken-")
+        .tempdir_in(fixtures)
+        .expect("fixture directory");
+    fs::create_dir_all(project.path().join("src/app")).expect("project src");
+    for (path, text) in [
+        (
+            "package.json",
+            r#"{"private":true,"type":"module","dependencies":{"@angular/router":"0.0.0"}}"#,
+        ),
+        (
+            "src/app/app.config.ts",
+            r#"import { routes } from "./app.routes";
+declare function provideRouter(input: unknown): unknown;
+export const appConfig = { providers: [provideRouter(routes)] };
+"#,
+        ),
+        (
+            "src/app/app.routes.ts",
+            r#"export const routes = [{ path: "first" }];
+Object.defineProperty(routes, 1, { get() { throw new Error("no second route"); } });
+"#,
+        ),
+    ] {
+        fs::write(project.path().join(path), text).expect("project file");
+    }
+    let (code, body) = extract(project.path(), probe_budget()).expect_err("a broken table");
+    assert_eq!(code, 3);
+    let reason = "framework route inventory failed: \
+                  framework route inventory execution failed: no second route";
+    assert_eq!(body["reason"], reason, "{body}");
+}
+
 #[test]
 fn package_declares_framework_matches_stacks_metadata() {
     let cases = [
@@ -111,77 +150,116 @@ fn package_declares_framework_matches_stacks_metadata() {
 
 #[test]
 fn route_inventory_adapter_reads_compiled_stacks_metadata() {
-    let work = tempfile::tempdir().expect("temp work");
-    let script = work.path().join("inventory.mjs");
-    fs::write(
-        &script,
-        include_str!(concat!(env!("OUT_DIR"), "/route-inventory/inventory.mjs")),
-    )
-    .expect("write inventory.mjs");
-    fs::write(
-        work.path().join("server-contracts.json"),
-        include_str!("../../../../rules/server-render.json"),
-    )
-    .expect("write server-contracts.json");
-    fs::write(
-        work.path().join("stacks-metadata.json"),
-        crate::stacks::METADATA_JSON,
-    )
-    .expect("write stacks-metadata.json");
-    fs::write(
-        work.path().join("build-configs.json"),
-        include_str!(concat!(env!("OUT_DIR"), "/stacks-build-configs.json")),
-    )
-    .expect("write build-configs.json");
-    fs::write(
-        work.path().join("route-records.json"),
-        include_str!(concat!(env!("OUT_DIR"), "/stacks-route-records.json")),
-    )
-    .expect("write route-records.json");
+    let map = |package: &str| {
+        let project = tempfile::tempdir().expect("project");
+        fs::write(project.path().join("package.json"), package).expect("write package.json");
+        extract(project.path(), probe_budget())
+    };
+    let message = |package: &str| {
+        let (code, body) = map(package).expect_err("no routes");
+        assert_eq!(code, 3);
+        body["reason"].as_str().expect("reason").to_owned()
+    };
 
     // Unrelated project -> unsupported
-    let plain = tempfile::tempdir().expect("plain project");
-    fs::write(
-        plain.path().join("package.json"),
-        r#"{"name":"plain","dependencies":{"react":"^19.0.0"}}"#,
-    )
-    .expect("write plain package.json");
-    let body = run_inventory_step(&script, plain.path(), work.path(), "prepare")
-        .expect("run prepare on plain project");
-    assert_eq!(body["status"], "unsupported");
+    let plain = map(r#"{"name":"plain","dependencies":{"react":"^19.0.0"}}"#);
+    assert!(plain.expect("no error").is_none());
 
     // SvelteKit project without build artifacts -> SvelteKit strategy selected via stacks.toml
-    let svelte = tempfile::tempdir().expect("svelte project");
-    fs::write(
-        svelte.path().join("package.json"),
-        r#"{"name":"kit","devDependencies":{"@sveltejs/kit":"^2.0.0"}}"#,
-    )
-    .expect("write svelte package.json");
-    let body = run_inventory_step(&script, svelte.path(), work.path(), "prepare")
-        .expect("run prepare on svelte project");
-    assert_eq!(body["status"], "error");
-    let message = body["message"].as_str().unwrap_or("");
+    let message_of_kit = message(r#"{"name":"kit","devDependencies":{"@sveltejs/kit":"^2.0.0"}}"#);
     assert!(
-        message.contains(".svelte-kit/output/server/manifest.js")
-            && message.contains(".svelte-kit/generated/build/client/app.js"),
-        "unexpected sveltekit message: {message}"
+        message_of_kit.contains(".svelte-kit/output/server/manifest.js")
+            && message_of_kit.contains(".svelte-kit/generated/build/client/app.js"),
+        "unexpected sveltekit message: {message_of_kit}"
     );
 
     // Angular project without route config -> Angular strategy selected via stacks.toml
-    let angular = tempfile::tempdir().expect("angular project");
-    fs::write(
-        angular.path().join("package.json"),
-        r#"{"name":"ng","dependencies":{"@angular/router":"^21.0.0"}}"#,
-    )
-    .expect("write angular package.json");
-    let body = run_inventory_step(&script, angular.path(), work.path(), "prepare")
-        .expect("run prepare on angular project");
-    assert_eq!(body["status"], "error");
-    let message = body["message"].as_str().unwrap_or("");
+    let message = message(r#"{"name":"ng","dependencies":{"@angular/router":"^21.0.0"}}"#);
     assert!(
         message.contains("no route configuration entry was found"),
         "unexpected angular message: {message}"
     );
+}
+
+/// A project beside the workspace packages, so that it finds a bundler.
+fn project(files: &[(&str, &str)]) -> tempfile::TempDir {
+    let parent =
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("../../target/framework-route-inventory-tests");
+    fs::create_dir_all(&parent).expect("fixture parent");
+    let project = tempfile::tempdir_in(parent).expect("fixture directory");
+    for (path, text) in files {
+        let path = project.path().join(path);
+        fs::create_dir_all(path.parent().expect("folder")).expect("folder");
+        fs::write(path, text).expect("project file");
+    }
+    project
+}
+
+#[test]
+fn a_long_route_table_keeps_every_route_and_a_default_export() {
+    let project = project(&[
+        (
+            "package.json",
+            r#"{"dependencies":{"@angular/router":"21"}}"#,
+        ),
+        (
+            "src/app/app.routes.ts",
+            r#"export const routes = [
+  { path: "default", loadComponent: () => import("./whole.component") },
+  { path: "named", loadComponent: () => import("./named.component").then((m) => m.Named) },
+  ...Array.from({ length: 600 }, (_, index) => ({ path: "page" + index })),
+];"#,
+        ),
+        (
+            "src/app/whole.component.ts",
+            "export default class Whole {}\n",
+        ),
+        (
+            "src/app/named.component.ts",
+            "// 가\nexport class Named {}\n",
+        ),
+    ]);
+    let (model, _) = extract(project.path(), probe_budget())
+        .expect("a map")
+        .expect("a router");
+    assert_eq!(model.screens.len(), 602);
+    let component = |route: &str| {
+        let mut screens = model.screens.iter();
+        let screen = screens.find(|screen| screen.route.as_deref() == Some(route));
+        let screen = screen.expect("screen");
+        let at = &screen.location;
+        (screen.component.as_str(), at.line, at.column, at.start)
+    };
+    let whole = "src/app/whole.component.ts#whole.component";
+    assert_eq!(component("/default"), (whole, 1, 1, 0));
+    // The Korean letter has three bytes.
+    let named = "src/app/named.component.ts#Named";
+    assert_eq!(component("/named"), (named, 2, 1, 7));
+}
+
+#[test]
+fn only_a_route_with_a_pattern_has_a_matcher() {
+    let project = project(&[
+        (
+            "package.json",
+            r#"{"devDependencies":{"@sveltejs/kit":"3"}}"#,
+        ),
+        ("src/routes/+page.svelte", "<main></main>"),
+        (
+            ".svelte-kit/output/server/manifest.js",
+            r#"export const manifest = { routes: [
+  { id: "/", page: { leaf: 1 } },
+  { id: "/[id]", pattern: /^\/([^/]+?)$/, params: [{ name: "id" }], page: { leaf: 2 } },
+] };"#,
+        ),
+    ]);
+    let (model, discovery) = extract(project.path(), probe_budget())
+        .expect("a map")
+        .expect("a route table");
+    assert_eq!(model.screens.len(), 2);
+    let matcher =
+        json!({"regex":r"^\/([^/]+?)$","flags":"","params":[{"name":"id"}],"page":"/[id]"});
+    assert_eq!(discovery["routeMatchers"], json!({"/[id]":matcher}));
 }
 
 #[test]

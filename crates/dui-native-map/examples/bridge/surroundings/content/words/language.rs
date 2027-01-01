@@ -115,13 +115,8 @@ pub(super) fn slots(slots: Js, control: Js, speaker: Js, rules: Js) -> Outcome {
     )?;
     for key in plan.fields() {
         let label = get(plan, key);
-        let known = truth(triple(
-            port("apply"),
-            speaker.field("isKnown"),
-            speaker,
-            list(&[label]),
-        )?);
-        let word = triple(port("apply"), speaker.field("say"), speaker, list(&[label]))?;
+        let known = truth(single(speaker.field("isKnown"), label)?);
+        let word = single(speaker.field("say"), label)?;
         if known {
             set(out, key, list(&[word]))
         }
@@ -187,7 +182,7 @@ pub(super) fn complete(state: Js, node: Js, library: Js) -> Outcome {
                 args,
                 name,
                 if plan.yes("upper") {
-                    method(word, "toUpperCase", &[])?
+                    text(&string_value(word).to_uppercase())
                 } else {
                     word
                 },

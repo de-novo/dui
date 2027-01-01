@@ -1,6 +1,6 @@
 //! Trilingual UI strings (`en`, `ko`, `zh-CN`) aligned 1:1 with `apps/canvas/src/i18n/messages.ts`.
 use crate::model_card::Unpainted;
-use dui_render_gpui::viewer::live::LiveNotice;
+use dui_render_gpui::viewer::live::{LiveNotice, StandIn};
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum UiLang {
@@ -58,6 +58,15 @@ impl UiLang {
         }
     }
 
+    pub fn cards_wait(self, count: usize) -> String {
+        match self {
+            Self::En if count == 1 => "1 card waits to be drawn".to_owned(),
+            Self::En => format!("{count} cards wait to be drawn"),
+            Self::Ko => format!("카드 {count}개가 그릴 차례를 기다리는 중"),
+            Self::ZhCn => format!("{count} 张卡片等待绘制"),
+        }
+    }
+
     pub fn screens(self, count: usize) -> String {
         match self {
             Self::En => format!("{count} screens"),
@@ -98,27 +107,98 @@ impl UiLang {
         }
     }
 
+    /// The words for a card that is too narrow for the notice.
+    pub fn short_notice(self, notice: &LiveNotice) -> Option<&'static str> {
+        let title = notice.shortest_title()?;
+        if matches!(notice, LiveNotice::Preview(_)) {
+            return Some(match self {
+                Self::En => title,
+                Self::Ko => "미리보기",
+                Self::ZhCn => "预览",
+            });
+        }
+        let incomplete = matches!(notice, LiveNotice::Incomplete(_));
+        Some(match self {
+            Self::En => title,
+            Self::Ko if incomplete => "불완전",
+            Self::Ko => "미완성",
+            Self::ZhCn if incomplete => "不完整",
+            Self::ZhCn => "未完成",
+        })
+    }
+
     /// Why the shown picture is not what the developer's running server has.
     pub fn live_notice(self, notice: &LiveNotice) -> &'static str {
         match (self, notice) {
             (Self::En, _) => notice.title(),
             (Self::Ko, LiveNotice::Loading) => "이전 화면: 불러오는 중",
+            (Self::Ko, LiveNotice::Measuring) => "미완성: 크기 계산 중",
+            (Self::Ko, LiveNotice::Partial(_)) => "미완성: 일부가 빠짐",
+            (Self::Ko, LiveNotice::Incomplete(_)) => "불완전: 일부를 그리지 못함",
             (Self::Ko, LiveNotice::Opening(_)) => "아직 여는 중",
             (Self::Ko, LiveNotice::Computing) => "계산 중, 이전 화면일 수도",
             (Self::Ko, LiveNotice::Silent(_)) => "이전일 수도: 서버 무응답",
             (Self::Ko, LiveNotice::Old(_)) => "이전 화면: 변경 반영 안 됨",
+            (Self::Ko, LiveNotice::TimeLimit { .. }) => "시간 제한 초과: 다시 시도",
             (Self::Ko, LiveNotice::Preview(_)) => "저장된 미리보기",
-            (Self::Ko, LiveNotice::NotShown(_)) => "서버에 없는 화면",
+            (Self::Ko, LiveNotice::NotShown(_)) => "현재 페이지를 그리지 못함",
             (Self::Ko, LiveNotice::Unbuilt(_)) => "이전일 수도: 새 소스 있음",
             (Self::ZhCn, LiveNotice::Loading) => "旧画面：正在加载更改",
+            (Self::ZhCn, LiveNotice::Measuring) => "未完成：仍在计算尺寸",
+            (Self::ZhCn, LiveNotice::Partial(_)) => "未完成：缺少一部分",
+            (Self::ZhCn, LiveNotice::Incomplete(_)) => "不完整：部分内容未绘制",
             (Self::ZhCn, LiveNotice::Opening(_)) => "此界面仍在打开",
             (Self::ZhCn, LiveNotice::Computing) => "仍在计算，可能是旧画面",
             (Self::ZhCn, LiveNotice::Silent(_)) => "可能是旧画面：服务器无响应",
             (Self::ZhCn, LiveNotice::Old(_)) => "旧画面：最后更改未显示",
+            (Self::ZhCn, LiveNotice::TimeLimit { .. }) => "超过时间限制：请重试",
             (Self::ZhCn, LiveNotice::Preview(_)) => "已保存的预览",
-            (Self::ZhCn, LiveNotice::NotShown(_)) => "服务器未显示此界面",
+            (Self::ZhCn, LiveNotice::NotShown(_)) => "未能绘制当前页面",
             (Self::ZhCn, LiveNotice::Unbuilt(_)) => "可能是旧画面：有更新的源码",
         }
+    }
+
+    /// The reason of a notice. dui has words of its own for the time limit only; the others come from
+    /// the server or the page.
+    pub fn live_reason(self, notice: &LiveNotice) -> Vec<String> {
+        let words = match (self, notice) {
+            (
+                Self::Ko,
+                LiveNotice::TimeLimit {
+                    seconds, picture, ..
+                },
+            ) => [
+                match picture {
+                    StandIn::SavedPreview => "저장된 미리보기이며 실행 중인 페이지가 아닙니다.",
+                    StandIn::Old => "이전 실행의 오래된 그림입니다.",
+                    StandIn::Unfinished => "미완성 그림이며 일부가 빠져 있습니다.",
+                }
+                .to_owned(),
+                format!("페이지가 프로세서 시간 {seconds}초를 모두 썼습니다."),
+                "지금 이 컴퓨터가 너무 느리거나,".to_owned(),
+                "페이지의 스크립트가 끝나지 않는 것일 수 있습니다.".to_owned(),
+            ],
+            (
+                Self::ZhCn,
+                LiveNotice::TimeLimit {
+                    seconds, picture, ..
+                },
+            ) => [
+                match picture {
+                    StandIn::SavedPreview => "已保存的预览，不是运行中的页面。",
+                    StandIn::Old => "旧画面，来自之前的运行。",
+                    StandIn::Unfinished => "画面未完成，缺少一部分。",
+                }
+                .to_owned(),
+                format!("页面用完了 {seconds} 秒处理器时间。"),
+                "这台电脑现在可能太慢，".to_owned(),
+                "或者页面的某个脚本不会结束。".to_owned(),
+            ],
+            _ => return notice.reason().to_vec(),
+        };
+        // Behind the words about the limit stand the elements whose content is missing.
+        let missing = notice.reason().iter().skip(words.len());
+        words.iter().chain(missing).cloned().collect()
     }
 
     /// How many elements of a screen changed, as its badge says it.
@@ -145,6 +225,7 @@ pub struct Strings {
     pub diff_title: &'static str,
     pub before_capture: &'static str,
     pub after_capture: &'static str,
+    pub try_again: &'static str,
     pub refresh: &'static str,
     pub workspace_empty: &'static str,
     pub widths: &'static str,
@@ -161,9 +242,33 @@ pub struct Strings {
     pub states_and_widths: &'static str,
     pub links: &'static str,
     pub no_links: &'static str,
+    pub link_back: &'static str,
+    pub link_forward: &'static str,
+    pub link_go: &'static str,
+    pub link_keys: &'static str,
+    pub link_click_goes: &'static str,
+    pub link_click_inspects: &'static str,
+    pub link_discovered: &'static str,
+    pub link_observed: &'static str,
+    pub link_here: &'static str,
+    pub link_external: &'static str,
+    pub link_no_screen: &'static str,
+    pub link_computed: &'static str,
+    pub link_several: &'static str,
+    pub link_ambiguous: &'static str,
+    pub link_conflict: &'static str,
+    pub departure_state: &'static str,
+    pub no_element_tree: &'static str,
+    pub no_element_history: &'static str,
+    pub no_element_missing: &'static str,
+    pub no_element_several: &'static str,
     pub verified: &'static str,
     pub unverified: &'static str,
+    pub mock_data: &'static str,
+    pub not_found: &'static str,
     pub unrenderable: &'static str,
+    pub reads_map: &'static str,
+    pub waits_for_turn: &'static str,
     pub capture_evidence: &'static str,
     pub review_comments: &'static str,
     pub comment_placeholder: &'static str,
@@ -228,6 +333,7 @@ static EN: Strings = Strings {
     diff_title: "Capture diff",
     before_capture: "Before capture",
     after_capture: "After capture",
+    try_again: "Try again",
     refresh: "Refresh",
     workspace_empty: "No captures in ~/.dui/dui.db yet.",
     widths: "Widths",
@@ -244,9 +350,33 @@ static EN: Strings = Strings {
     states_and_widths: "States & widths",
     links: "Links",
     no_links: "No outgoing links recorded.",
+    link_back: "Back",
+    link_forward: "Forward",
+    link_go: "Go",
+    link_keys: "L next, Enter go, Alt+click inspect",
+    link_click_goes: "Click: go",
+    link_click_inspects: "Click: inspect",
+    link_discovered: "Discovered",
+    link_observed: "Observed",
+    link_here: "Stays on this screen",
+    link_external: "External, not opened",
+    link_no_screen: "Unresolved, no screen",
+    link_computed: "Unresolved, address computed at run time",
+    link_several: "Unresolved, leads to several places",
+    link_ambiguous: "Unresolved, several screens match",
+    link_conflict: "its own address says",
+    departure_state: "replay ran in state",
+    no_element_tree: "no element: the step names a place in the tree",
+    no_element_history: "no element: the step went through the history",
+    no_element_missing: "no element has the ID that the step names",
+    no_element_several: "several elements have the ID that the step names",
     verified: "Verified",
     unverified: "Unverified",
+    mock_data: "Mock data",
+    not_found: "Not found",
     unrenderable: "Unrenderable",
+    reads_map: "Reading the saved map",
+    waits_for_turn: "Waiting to be drawn",
     capture_evidence: "Capture evidence",
     review_comments: "Review comments",
     comment_placeholder: "Leave review feedback…",
@@ -303,6 +433,7 @@ static KO: Strings = Strings {
     diff_title: "캡처 변경 비교",
     before_capture: "이전 캡처",
     after_capture: "이후 캡처",
+    try_again: "다시 시도",
     refresh: "새로고침",
     workspace_empty: "~/.dui/dui.db에 저장된 캡처가 없습니다.",
     widths: "폭",
@@ -319,9 +450,33 @@ static KO: Strings = Strings {
     states_and_widths: "상태 및 폭",
     links: "링크",
     no_links: "기록된 링크가 없습니다.",
+    link_back: "뒤로",
+    link_forward: "앞으로",
+    link_go: "이동",
+    link_keys: "L 다음, Enter 이동, Alt+클릭 검사",
+    link_click_goes: "클릭: 이동",
+    link_click_inspects: "클릭: 검사",
+    link_discovered: "발견됨",
+    link_observed: "관측됨",
+    link_here: "이 화면에 머무름",
+    link_external: "외부 주소, 열지 않음",
+    link_no_screen: "미해결, 화면 없음",
+    link_computed: "미해결, 실행 중 계산되는 주소",
+    link_several: "미해결, 여러 곳으로 연결됨",
+    link_ambiguous: "미해결, 여러 화면과 일치",
+    link_conflict: "요소 자체의 주소:",
+    departure_state: "재생이 실행된 상태",
+    no_element_tree: "요소 없음: 단계가 트리의 위치를 가리킴",
+    no_element_history: "요소 없음: 단계가 방문 기록으로 이동함",
+    no_element_missing: "단계가 가리키는 ID를 가진 요소가 없음",
+    no_element_several: "단계가 가리키는 ID를 가진 요소가 여러 개임",
     verified: "검증됨",
     unverified: "미검증",
+    mock_data: "목 데이터",
+    not_found: "찾을 수 없음",
     unrenderable: "렌더 불가",
+    reads_map: "저장된 맵을 읽는 중",
+    waits_for_turn: "그릴 차례를 기다리는 중",
     capture_evidence: "캡처 증거",
     review_comments: "리뷰 코멘트",
     comment_placeholder: "리뷰 의견을 입력하세요…",
@@ -378,6 +533,7 @@ static ZH_CN: Strings = Strings {
     diff_title: "捕获差异",
     before_capture: "变更前捕获",
     after_capture: "变更后捕获",
+    try_again: "重试",
     refresh: "刷新",
     workspace_empty: "~/.dui/dui.db 中暂无捕获记录。",
     widths: "宽度",
@@ -394,9 +550,33 @@ static ZH_CN: Strings = Strings {
     states_and_widths: "状态与宽度",
     links: "链接",
     no_links: "暂无已记录的链接。",
+    link_back: "后退",
+    link_forward: "前进",
+    link_go: "前往",
+    link_keys: "L 下一个，Enter 前往，Alt+点击检查",
+    link_click_goes: "点击：前往",
+    link_click_inspects: "点击：检查",
+    link_discovered: "已发现",
+    link_observed: "已观测",
+    link_here: "停留在此界面",
+    link_external: "外部地址，不打开",
+    link_no_screen: "未解析，无对应界面",
+    link_computed: "未解析，地址在运行时计算",
+    link_several: "未解析，指向多个位置",
+    link_ambiguous: "未解析，匹配多个界面",
+    link_conflict: "元素自身的地址：",
+    departure_state: "回放运行时的状态",
+    no_element_tree: "无元素：步骤指向树中的位置",
+    no_element_history: "无元素：步骤通过历史记录移动",
+    no_element_missing: "没有元素具有步骤所指的 ID",
+    no_element_several: "多个元素具有步骤所指的 ID",
     verified: "已验证",
     unverified: "未验证",
+    mock_data: "模拟数据",
+    not_found: "未找到",
     unrenderable: "无法渲染",
+    reads_map: "正在读取保存的地图",
+    waits_for_turn: "等待绘制",
     capture_evidence: "截图证据",
     review_comments: "评审评论",
     comment_placeholder: "输入评审意见…",
@@ -447,10 +627,19 @@ mod tests {
     fn a_small_card_has_room_for_every_notice_in_every_language() {
         let notices = [
             LiveNotice::Loading,
+            LiveNotice::Measuring,
+            LiveNotice::Partial(Vec::new()),
+            LiveNotice::Incomplete(Vec::new()),
             LiveNotice::Opening(Vec::new()),
             LiveNotice::Computing,
             LiveNotice::Silent(Vec::new()),
             LiveNotice::Old(Vec::new()),
+            LiveNotice::TimeLimit {
+                seconds: 10,
+                picture: StandIn::Old,
+                reason: Vec::new(),
+            },
+            LiveNotice::Preview(Vec::new()),
             LiveNotice::NotShown(Vec::new()),
             LiveNotice::Unbuilt(Vec::new()),
         ];
@@ -461,6 +650,69 @@ mod tests {
                 let letters: usize = words.chars().map(|c| 1 + usize::from(!c.is_ascii())).sum();
                 assert!(letters <= 28, "{words}");
             }
+            // A picture that is not final never stands on a card without a word.
+            let short = language.short_notice(&LiveNotice::Measuring);
+            assert_eq!(
+                short,
+                language.short_notice(&LiveNotice::Partial(Vec::new()))
+            );
+            assert!(short.is_some());
+            assert_eq!(language.short_notice(&LiveNotice::Loading), None);
+            let preview = LiveNotice::Preview(Vec::new());
+            let short = language.short_notice(&preview).expect("words");
+            assert!(
+                language
+                    .live_notice(&preview)
+                    .to_lowercase()
+                    .ends_with(&short.to_lowercase())
+            );
         }
+    }
+
+    #[test]
+    fn a_screen_over_the_time_limit_says_first_what_stands_there() {
+        let first = |language: UiLang, picture| {
+            let notice = LiveNotice::TimeLimit {
+                seconds: 10,
+                picture,
+                reason: vec!["the words of the server".to_owned()],
+            };
+            language.live_reason(&notice).swap_remove(0)
+        };
+        let missing = LiveNotice::TimeLimit {
+            seconds: 10,
+            picture: StandIn::Old,
+            reason: ["1", "2", "3", "4", "<x-card>"].map(str::to_owned).to_vec(),
+        };
+        for language in [UiLang::En, UiLang::Ko, UiLang::ZhCn] {
+            let reason = language.live_reason(&missing);
+            assert_eq!(reason.len(), 5);
+            assert_eq!(reason[4], "<x-card>", "the missing content is named");
+        }
+        assert_eq!(first(UiLang::En, StandIn::Old), "the words of the server");
+        assert_eq!(
+            first(UiLang::Ko, StandIn::Old),
+            "이전 실행의 오래된 그림입니다."
+        );
+        assert_eq!(
+            first(UiLang::Ko, StandIn::SavedPreview),
+            "저장된 미리보기이며 실행 중인 페이지가 아닙니다."
+        );
+        assert_eq!(
+            first(UiLang::Ko, StandIn::Unfinished),
+            "미완성 그림이며 일부가 빠져 있습니다."
+        );
+        assert_eq!(
+            first(UiLang::ZhCn, StandIn::Unfinished),
+            "画面未完成，缺少一部分。"
+        );
+        assert_eq!(
+            first(UiLang::ZhCn, StandIn::Old),
+            "旧画面，来自之前的运行。"
+        );
+        assert_eq!(
+            first(UiLang::ZhCn, StandIn::SavedPreview),
+            "已保存的预览，不是运行中的页面。"
+        );
     }
 }

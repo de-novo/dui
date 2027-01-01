@@ -26,9 +26,10 @@ fn prepare(node: Js) -> Outcome {
     set(result, text("inside"), flat_one(inside));
     Ok(result)
 }
-fn between(control: Js, children: Js) -> Js {
+fn between(control: Js, children: Js) -> Outcome {
+    required(children, text("length"))?;
     if length(children) < 2 || !truth(control) {
-        return children;
+        return Ok(children);
     }
     let out = array();
     for (index, child) in populated(children) {
@@ -37,7 +38,7 @@ fn between(control: Js, children: Js) -> Js {
         }
         append(out, child)
     }
-    out
+    Ok(out)
 }
 fn declarations(pairs: Js, from: Js) -> Outcome {
     if length(pairs) == 0 {
@@ -154,7 +155,7 @@ pub(super) fn apply(op: &str, [a, b, c, d, _]: [Js; 5]) -> Outcome {
             widget("holds", object([("rule", rule), ("given", b)]))
         }
         "mask" => Ok(if null(widget("mask", b)?) { no() } else { NONE }),
-        "between" => Ok(between(a, b)),
+        "between" => between(a, b),
         "declarations" => declarations(a, b),
         "dialog" => dialog(a, b, c),
         "offered" => widget(

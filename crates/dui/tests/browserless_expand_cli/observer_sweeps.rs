@@ -499,6 +499,111 @@ new IntersectionObserver(entries=>{{
     }
 }
 
+/// The page of #2762: the height of a pretty paragraph with `line-height: normal` is known, so
+/// it and the blocks around it are reached.
+#[test]
+fn observer_reaches_a_pretty_paragraph_of_normal_line_height() {
+    std::thread::scope(|scope| {
+        for (width, height) in [("390", "844"), ("1440", "920")] {
+            scope.spawn(move || {
+                let directory = tempfile::tempdir().expect("fixture");
+                let root = directory.path();
+                write_fixture(
+                    root,
+                    r#"
+const host=document.body.appendChild(document.createElement('main'));
+host.setAttribute('data-dui-component','src/routes/login.tsx#LoginCard');
+const words=Array.from({length:60},(_,i)=>['alpha','be','gamma','deltas','of'][i%5]).join(' ');
+host.innerHTML='<div style="height:1200px"></div><p style="width:300px;text-wrap:pretty">'+words+
+  '</p><div style="height:1200px"></div>';
+new IntersectionObserver(entries=>{
+  if(entries.some(entry=>entry.isIntersecting)) host.dataset.paragraph='seen';
+}).observe(host.querySelector('p'));
+"#,
+                );
+                let path = root.join("report.json");
+                let (response, stderr) = run_expand(
+                    root,
+                    &root.join("expanded.json"),
+                    &[
+                        "--execute",
+                        "--execution-report",
+                        path.to_str().expect("path"),
+                        "--width",
+                        width,
+                        "--height",
+                        height,
+                    ],
+                );
+                assert_eq!(response["execution"]["status"], "executed", "{stderr}");
+                let report = report_json(&path);
+                let html = report["html"].as_str().expect("document");
+                assert!(
+                    html.contains("data-paragraph=\"seen\""),
+                    "{width}: {}",
+                    report["measurementReads"]
+                );
+            });
+        }
+    });
+}
+
+/// The two panels of the chat page of #3240, as its library builds them. Each scrolls its own
+/// content. They get their share once the library knows how wide they are together, and no width
+/// at all before. `panel` is what the library sets on both; `message` is the text in the second.
+fn panel_widths(panel: &str, message: &str) -> String {
+    let directory = tempfile::tempdir().expect("fixture");
+    let root = directory.path();
+    let script = r#"
+const host=document.body.appendChild(document.createElement('main'));
+host.setAttribute('data-dui-component','src/routes/login.tsx#LoginCard');
+host.innerHTML='<div style="height:400px;width:1000px"><div style="display:flex;width:100%;height:100%;overflow:hidden">'+
+  '<div></div><div></div></div></div>';
+const [list,thread]=host.firstChild.firstChild.children;
+const scroller='<div style="max-height:100%;max-width:100%;flex-grow:1;overflow:auto">';
+list.innerHTML=scroller+'conversation'.repeat(8)+'</div>';
+thread.innerHTML=scroller+'<p style="width:fit-content;max-width:300px;text-wrap:pretty;overflow-wrap:break-word">MESSAGE</p></div>';
+const set=PANEL, panels=[[list,30],[thread,70]];
+for(const [panel] of panels) Object.assign(panel.style,{display:'flex',minWidth:0,minHeight:0,maxWidth:'100%',maxHeight:'100%'},set);
+const divide=()=>{
+  const whole=list.offsetWidth+thread.offsetWidth;
+  // Without a width it waits for one with equal parts, and gives no part when it learns nothing.
+  if('flexGrow' in set) for(const [panel,share] of panels) panel.style.flexGrow=whole>0?share:whole===0?1:'';
+  host.dataset.widths=[list.offsetWidth,thread.offsetWidth].join();
+};
+divide();
+new ResizeObserver(divide).observe(list.parentElement);
+"#;
+    let script = script.replace("MESSAGE", message).replace("PANEL", panel);
+    write_fixture(root, &script);
+    let path = root.join("report.json");
+    let (response, stderr) = run_execute_with_report(root, &root.join("expanded.json"), &path);
+    assert_eq!(response["execution"]["status"], "executed", "{stderr}");
+    let report = report_json(&path);
+    let html = report["html"].as_str().expect("document");
+    let (_, widths) = html.split_once("data-widths=\"").expect("two widths");
+    widths.split('"').next().unwrap_or_default().to_owned()
+}
+
+/// Until the panels have a width, no word of the message fits, and where its lines break is not
+/// known. That says nothing about the panels: Chrome 159.0.8154.112 gives them 300 px and 700 px.
+#[test]
+fn panels_get_their_share_beside_a_pretty_message() {
+    let share = "{flexBasis:0,flexShrink:1,flexGrow:1}";
+    let message = "Could you send me the renewal numbers before the call this afternoon please";
+    assert_eq!(panel_widths(share, message), "300,700");
+    let word = "conversation".repeat(8);
+    assert_eq!(panel_widths(share, &word), "300,700");
+}
+
+/// The width of a panel that is as wide as its content follows the lines of the message.
+#[test]
+fn a_panel_as_wide_as_a_message_of_unknown_lines_stays_open() {
+    let content = "{flexBasis:'auto',flexShrink:0}";
+    let word = "conversation".repeat(8);
+    assert_eq!(panel_widths(content, &word), "NaN,NaN");
+}
+
 #[test]
 fn observer_does_not_borrow_layout_coordinates_from_a_filled_ancestor() {
     // A zero-duration animation can retain a transform. The descendant
@@ -619,7 +724,8 @@ START_OBSERVER
         (390, "ease", "", false, Some(8)),
         (1440, "ease", "", false, Some(20)),
         (1440, "step-start", "", false, None),
-        (1440, "1s", "", false, None),
+        (1440, "1s", "", false, Some(20)),
+        (1440, "-1s", "", false, None),
     ] {
         let directory = tempfile::tempdir().expect("fixture");
         let root = directory.path();
@@ -670,5 +776,176 @@ START_OBSERVER
             assert_eq!(reads[1]["status"], "unknown", "{reads}");
         }
         assert_eq!(reads[2]["answer"]["top"].as_f64(), Some(48.0), "{reads}");
+    }
+}
+
+/// Two cards that enter with an animation, one at the top and one below the window. What an
+/// observer says about them is all that the script changes.
+const CARDS: &str = r#"
+const host=document.body.appendChild(document.createElement('main'));
+host.setAttribute('data-dui-component','src/routes/login.tsx#LoginCard');
+document.head.appendChild(document.createElement('style')).textContent=`
+  body { margin:0 }
+  @keyframes enter { from { opacity:0; transform:translateY(START) } to { opacity:1; transform:translateY(0) } }
+  .card { height:40px; STYLE }
+  .card.in { animation-play-state:running }
+`;
+host.innerHTML='<div id="top" class="card">A</div><div style="height:1200px"></div>'+
+  '<div id="below" class="card">B</div><div style="height:1200px"></div>';
+const seen=[];
+function watch(){
+  const observer=new IntersectionObserver(entries=>{
+    for(const e of entries) if(e.isIntersecting){
+      observer.unobserve(e.target);
+      e.target.classList.add('in');
+      seen.push(e.target.id);
+    }
+    host.dataset.seen=seen.join(' ');
+  });
+  for(const card of host.querySelectorAll('.card')) observer.observe(card);
+}
+WATCH
+"#;
+
+/// The place of the first card at its first check, `None` for an unknown one. Checks that both
+/// cards are then found, or that nothing is taken for visible.
+#[track_caller]
+fn check_cards(start: &str, style: &str, watch: &str, first: Option<f64>) {
+    for (width, height) in [(390, 844), (1440, 920)] {
+        let directory = tempfile::tempdir().expect("fixture");
+        let root = directory.path();
+        let script = CARDS
+            .replace("START", start)
+            .replace("STYLE", style)
+            .replace("WATCH", watch);
+        write_fixture(root, &script);
+        let path = root.join("report.json");
+        let report_path = path.to_str().expect("path");
+        let (response, stderr) = run_expand_with_size(
+            root,
+            &root.join("expanded.json"),
+            width,
+            height,
+            &["--execute", "--execution-report", report_path],
+        );
+        assert_eq!(response["execution"]["status"], "executed", "{stderr}");
+        let report = report_json(&path);
+        let html = report["html"].as_str().expect("document");
+        let checks = &report["measurementReads"]["intersections"];
+        let read = &report["measurementReads"]["reads"][0];
+        let case = format!("{start} {style} {watch} at {width}: {checks}");
+        assert_eq!(checks["targets"], 2, "{case}");
+        assert_eq!(read["answer"]["top"].as_f64(), first, "{case}: {read}");
+        match first {
+            Some(top) => {
+                assert_eq!(checks["unknownChecks"], 0, "{case}");
+                let both = html.contains(r#"data-seen="top below""#);
+                assert!(both || top > f64::from(height), "{case}: {html}");
+            }
+            None => {
+                assert_eq!(checks["unknownTargets"], 2, "{case}");
+                assert!(!html.contains("data-seen"), "{case}: {html}");
+            }
+        }
+    }
+}
+
+#[test]
+fn an_entrance_animation_is_checked_where_it_starts_on_a_page_that_does_not_change() {
+    // The second page starts far below the window. Its final place would be inside.
+    for (start, timing, first) in [
+        (".75rem", "1s both", Some(12.0)),
+        ("1000px", "1s both", Some(1000.0)),
+        (".75rem", "1s 200ms both", Some(12.0)),
+        // Nothing holds the first keyframe during this delay.
+        (".75rem", "1s 200ms forwards", Some(0.0)),
+        (".75rem", "1s -200ms both", None),
+    ] {
+        check_cards(
+            start,
+            &format!("animation:enter {timing}"),
+            "watch();",
+            first,
+        );
+    }
+    // The elements move by then.
+    let late = "setTimeout(watch,10);";
+    check_cards(".75rem", "animation:enter 1s both", late, None);
+}
+
+#[test]
+fn an_entrance_animation_that_waits_for_its_check_is_checked_where_it_starts() {
+    let own = "transform:translateY(40px)";
+    let curve = "cubic-bezier(.4,0,.2,1)";
+    for (start, style, first) in [
+        (
+            "40px",
+            format!("{own};animation:enter 1s {curve} forwards;animation-play-state:paused"),
+            Some(40.0),
+        ),
+        ("12px", format!("{own};animation:enter 1s both"), Some(12.0)),
+        // Nothing holds the first keyframe during this delay, so its own place counts.
+        (
+            "12px",
+            format!("{own};animation:enter 1s .2s forwards"),
+            Some(40.0),
+        ),
+        (
+            "12px",
+            "transform:scale(.9);animation:enter 1s .2s forwards".into(),
+            None,
+        ),
+        // The delay comes from the shorthand or from its own declaration. Here both give 40px.
+        (
+            "40px",
+            format!("{own};animation:enter 1s forwards;animation-delay:.1s"),
+            Some(40.0),
+        ),
+        // And here they do not.
+        (
+            "12px",
+            format!("{own};animation:enter 1s forwards;animation-delay:.1s"),
+            None,
+        ),
+        (
+            "12px",
+            "animation:enter 1s both;animation-delay:-.1s".into(),
+            None,
+        ),
+        // Without a duration a transition starts only after a delay above zero.
+        (
+            "12px",
+            "animation:enter 1s both;transition-delay:0s".into(),
+            Some(12.0),
+        ),
+        (
+            "12px",
+            "animation:enter 1s both;transition-delay:.1s".into(),
+            None,
+        ),
+        (
+            "12px",
+            "animation:enter 1s both;transition:all .3s 0s".into(),
+            None,
+        ),
+        // An important declaration stands above the animation.
+        (
+            "12px",
+            format!("{own}!important;animation:enter 1s both"),
+            None,
+        ),
+        (
+            "12px",
+            "transform:none!important;animation:enter 1s both".into(),
+            None,
+        ),
+        (
+            "12px",
+            "animation:enter 1s steps(2,jump-start) both".into(),
+            None,
+        ),
+        ("12px", "animation:enter 1s linear(.5,1) both".into(), None),
+    ] {
+        check_cards(start, &style, "watch();", first);
     }
 }

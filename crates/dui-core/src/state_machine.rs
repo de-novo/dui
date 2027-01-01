@@ -36,6 +36,8 @@ pub struct Input {
 pub enum Gap {
     Disabled,
     Unvisited,
+    /// The step led to a page of another screen, which this replay does not show.
+    Departed,
     MissingResponse(String),
     Failed(String),
 }

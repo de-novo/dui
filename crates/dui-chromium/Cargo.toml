@@ -1,0 +1,13 @@
+[package]
+name = "dui-chromium"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+description = "Finds, starts and commands a Chromium that the user explicitly asked for"
+
+[dependencies]
+serde_json.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true

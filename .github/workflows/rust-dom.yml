@@ -1,0 +1,90 @@
+name: Page tests on the Rust DOM
+
+on:
+  pull_request:
+    paths:
+      # The DOM in Rust with its CSS answers, the worker that runs on it, the page tests with the
+      # files they read, and the lock files. The rest of what the build can depend on is checked on
+      # main.
+      - "adapters/rust-dom/**"
+      - "adapters/browserless-execute/**"
+      - "crates/dui-css/**"
+      - "crates/dui-dom/**"
+      - "crates/dui-render-browserless/**"
+      - "crates/dui-core/src/html_parser.rs"
+      - "crates/dui-core/src/html_parser/**"
+      - "rules/browser-chromium-support.v1.json"
+      - "fixtures/page-requests/**"
+      - "fixtures/state-replay/**"
+      - "adapters/render-gpui/fixtures/page-fonts/**"
+      - "tools/check/examples/rust-dom/**"
+      - "Cargo.lock"
+      - "package-lock.json"
+      - ".github/workflows/rust-dom.yml"
+  push:
+    branches: [main]
+    paths:
+      - "adapters/rust-dom/**"
+      - "adapters/browserless-execute/**"
+      - "crates/dui-css/**"
+      - "crates/dui-dom/**"
+      - "crates/dui-render-browserless/**"
+      - "crates/dui-core/**"
+      - "crates/dui-ports/**"
+      - "rules/**"
+      - "fixtures/page-requests/**"
+      - "fixtures/state-replay/**"
+      - "adapters/render-gpui/fixtures/page-fonts/**"
+      - "tools/check/examples/rust-dom/**"
+      - "Cargo.toml"
+      - "Cargo.lock"
+      - "package.json"
+      - "package-lock.json"
+      - ".github/workflows/rust-dom.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  # A new commit on the same pull request cancels the superseded run. On main the running commit
+  # finishes and only the newest waiting push is kept, so main always reaches a result.
+  # Each manual run has its own group.
+  group: ${{ github.workflow }}-${{ github.event_name == 'workflow_dispatch' && github.run_id || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  # As in rust-tests.yml: no check reads debug information.
+  CARGO_PROFILE_DEV_DEBUG: "0"
+
+jobs:
+  rust-dom:
+    name: page tests on the Rust DOM
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 26
+          cache: npm
+      - name: Install Node.js build dependencies
+        run: npm ci
+      - name: Use the latest stable Rust toolchain
+        run: |
+          rustup update stable --no-self-update
+          rustup default stable
+          rustup target add wasm32-unknown-unknown
+          rustc --version
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          # As in rust-tests.yml: only main saves, and only dependencies are worth storing.
+          prefix-key: v1-rust
+          cache-on-failure: true
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - name: Install the generator of the page bindings
+        run: cargo install --locked wasm-bindgen-cli --version 0.2.130
+      - name: Compare the page tests with the list of those that fail
+        # Names bash so that a failure inside the pipe fails the step (pipefail).
+        shell: bash
+        run: cargo run --locked -p dui-check --example rust-dom -- check "$RUNNER_TEMP/rust-dom" | tee -a "$GITHUB_STEP_SUMMARY"

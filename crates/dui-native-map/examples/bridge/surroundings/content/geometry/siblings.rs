@@ -59,12 +59,7 @@ impl Reader {
     }
 }
 pub(super) fn is_rule(key: Js) -> Result<bool, Js> {
-    let cache = port("cache");
-    let mut names = cache.field("siblings");
-    if names == NONE {
-        names = plan("relativeNames", fresh())?;
-        set(cache, text("siblings"), names)
-    }
+    let names = builtins::lasting("sibling rules", || plan("relativeNames", fresh()))?;
     Ok(includes(names, key))
 }
 pub(super) fn margins(reader: Reader, direction: Js) -> Outcome {
@@ -113,7 +108,7 @@ pub(super) fn edges(input: Js) -> Outcome {
 }
 pub(super) fn facts(elements: Js, directions: Js) -> Outcome {
     let facts = mapped(elements, |_, v| Ok(v.field("facts")))?;
-    let constraints = callback(port("map"), &[])?;
+    let constraints = builtins::new_map()?;
     for (parent, node) in populated(elements) {
         if !node.is("tag", "RelativeLayout") {
             continue;
@@ -171,7 +166,7 @@ pub(super) fn facts(elements: Js, directions: Js) -> Outcome {
                 ]);
                 Ok(write(fact, "value", value))
             })?;
-            set(facts, numeric(f64::from(i)), next)
+            define(facts, numeric(f64::from(i)), next)
         }
     }
     Ok(object([("facts", facts), ("constraints", constraints)]))

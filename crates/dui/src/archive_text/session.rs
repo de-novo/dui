@@ -1,10 +1,16 @@
 //! Loads and verifies archived font files and keeps their decoded tables across measurement passes.
 
 use super::font_data::{FontData, Plans};
-use crate::expand_font_assets::{font_blob_matches, read_font_asset, recorded_font};
+use crate::expand_font_assets::{
+    font_blob_matches, project_folder, read_font_asset, read_project_font, recorded_font,
+};
 use dui_built_css::{woff, woff2::Tables};
 use dui_core::source_model as sm;
-use std::{collections::BTreeMap, path::Path, sync::Arc};
+use std::{
+    collections::BTreeMap,
+    path::{Path, PathBuf},
+    sync::{Arc, OnceLock},
+};
 
 pub(super) const MAX_FACES: usize = 8;
 const MAX_DECODED: usize = 16 * 1024 * 1024;
@@ -13,7 +19,10 @@ const MAX_DECODED: usize = 16 * 1024 * 1024;
 /// independently verifies the current asset and resolves the current screen's faces.
 pub(crate) struct FontSession<'a> {
     pub(crate) path: &'a Path,
-    pub(super) execution_cache: Option<std::path::PathBuf>,
+    pub(super) execution_cache: Option<PathBuf>,
+    /// Where a font is that the project got after the run was made. Looked for once it is needed.
+    project: OnceLock<Option<PathBuf>>,
+    is_executing: bool,
     runtime_fonts: BTreeMap<String, Vec<u8>>,
     pub(super) advances: BTreeMap<(String, u16, String, String), f64>,
     decoded: BTreeMap<String, Arc<FontData>>,
@@ -24,6 +33,8 @@ impl<'a> FontSession<'a> {
         Self {
             path,
             execution_cache: None,
+            project: OnceLock::new(),
+            is_executing: false,
             runtime_fonts: BTreeMap::new(),
             decoded: BTreeMap::new(),
             advances: BTreeMap::new(),
@@ -32,6 +43,7 @@ impl<'a> FontSession<'a> {
     pub(crate) fn executing(path: &'a Path) -> Self {
         Self {
             execution_cache: dui_built_css::remote::cache_root(),
+            is_executing: true,
             ..Self::new(path)
         }
     }
@@ -66,6 +78,7 @@ impl<'a> FontSession<'a> {
             bytes,
             sha256,
             external,
+            path,
         } = *source;
         // Live execution carries exact bytes for fonts constructed through the runtime
         // Font Loading API. Verify those bytes by the same asset policy before use; stale
@@ -75,13 +88,19 @@ impl<'a> FontSession<'a> {
             .get(sha256)
             .filter(|data| font_blob_matches(asset, bytes, data));
         // Live execution has not materialized its output yet. A standalone
-        // archive must be self-contained and cannot consult a user's cache.
+        // archive must be self-contained and cannot consult a user's cache or project.
         let data = match (runtime, external, self.execution_cache.as_deref()) {
             (Some(data), _, _) => data.clone(),
             (None, true, Some(root)) => recorded_font(root, asset, bytes)?,
-            _ => read_font_asset(self.path, asset)?,
+            _ => read_font_asset(self.path, asset)
+                .or_else(|| read_project_font(self.project()?, path?, asset, bytes))?,
         };
         (data.len() as u64 == bytes).then_some(data)
+    }
+
+    fn project(&self) -> Option<&Path> {
+        let find = || project_folder(self.path).filter(|_| self.is_executing);
+        self.project.get_or_init(find).as_deref()
     }
 
     /// Verification precedes every cache lookup. Drop inactive faces under
@@ -133,12 +152,15 @@ struct ArchivedSource<'a> {
     bytes: u64,
     sha256: &'a str,
     external: bool,
+    /// Where the project has it.
+    path: Option<&'a str>,
 }
 
 impl<'a> ArchivedSource<'a> {
     fn of(face: &'a sm::FontFace, records: &[&sm::RemoteResource]) -> Option<Self> {
         let source = match face.sources.iter().find(|source| is_tried(source))? {
             sm::FontSource::Asset {
+                path,
                 asset,
                 bytes,
                 sha256,
@@ -148,6 +170,7 @@ impl<'a> ArchivedSource<'a> {
                 bytes: *bytes,
                 sha256,
                 external: false,
+                path: Some(path),
             },
             sm::FontSource::External {
                 url,
@@ -182,6 +205,7 @@ impl<'a> ArchivedSource<'a> {
                     bytes: *bytes,
                     sha256,
                     external: true,
+                    path: None,
                 }
             }
             _ => return None,

@@ -193,7 +193,7 @@ fn registry_precedence_direction_and_the_last_assignment_are_preserved() {
     let input = "ReactNative/ViewStyle.paddingLeft";
     let mut steps = Steps::default();
     steps.add(hold("left", fact(input, json!(8), Some("dp"), 1)));
-    let writes = steps.add(call("style-facts.inputWrites", json!([input])));
+    let writes = steps.add(call("@styles.inputWrites", json!([input])));
     steps.add(spread("open", "left", json!({"swapSides":false})));
     let open = steps.add(styles("row", refs(&["open"])));
     let sides = [false, true].map(|swap| {
@@ -299,26 +299,20 @@ fn registered_values_and_declaration_writes_agree_on_real_sdk_inputs() {
         ["roundedClip", "macOS/SwiftUICore.View.cornerRadius(_:antialiased:)", 0, 3, unit("dp")],
         ["translate", "iOS/SwiftUICore.View.offset(x:y:)", 0, {"x":dp(0),"y":dp(-3)}, none()],
     ]);
-    let mut steps = Steps::default();
+    let names = crate::ask(&json!({"kind":"$names"}));
     for case in list(&cases) {
-        steps.add(call("rust.registeredValue", json!([case[0]])));
-        for arg in [case[3].clone(), undefined(), V::Null, json!(false)] {
-            steps.add(call("rust.rustValue", json!([case[0], arg, case[4]])));
+        assert!(list(&names).contains(&case[0]), "{case}");
+        let both = |arg: V| {
+            let value = json!({"kind":case[0],"value":arg,"unit":case[4]});
             let write = json!({"input":case[1],"index":case[2],"value":arg,"unit":case[4]});
             let reader = json!({"op":"declaration","action":"write"});
-            steps.add(call("rust.call", json!([{"reader":reader,"value":write}])));
-        }
-    }
-    let rows = steps.run();
-    assert_eq!(rows.len(), list(&cases).len() * 9);
-    for (case, rows) in list(&cases).iter().zip(rows.chunks(9)) {
-        assert_eq!(value(&rows[0]), &json!(true), "{case}");
-        let style = &value(&rows[2])["style"];
-        assert!(style.is_object(), "{case}");
-        assert_eq!(value(&rows[1]), &style["value"], "{case}");
-        for pair in rows[3..].chunks(2) {
-            assert_eq!(value(&pair[0]), &undefined(), "{case}");
-            assert_eq!(value(&pair[1]), &V::Null, "{case}");
+            [value, json!({"reader":reader,"value":write})].map(|request| crate::ask(&request))
+        };
+        let [converted, written] = both(case[3].clone());
+        assert!(written["style"].is_object(), "{case}");
+        assert_eq!(converted, written["style"]["value"], "{case}");
+        for arg in [undefined(), V::Null, json!(false)] {
+            assert_eq!(both(arg), [V::Null, V::Null], "{case}");
         }
     }
 }
@@ -328,7 +322,6 @@ fn tint_mode_uses_only_the_owning_class_and_keeps_the_tint() {
     let mut steps = Steps::default();
     steps.add(hold("tint", fact("Android/R.attr.tint", ink(), None, 1)));
     steps.add(close("tint.from"));
-    let registered = steps.add(call("rust.registeredValue", json!(["owner"])));
     let from = |steps: &mut Steps, i: usize| {
         let path = format!("rows.{i}.style.from");
         steps.add(same(reference(&path), reference("tint.from")))
@@ -364,7 +357,7 @@ fn tint_mode_uses_only_the_owning_class_and_keeps_the_tint() {
     ));
     let wrong = steps.add(styles("rows", refs(&["wrong"])));
     let rows = steps.run();
-    assert_eq!(value(&rows[registered]), &json!(false));
+    assert!(!list(&crate::ask(&json!({"kind":"$names"}))).contains(&json!("owner")));
     for (mode, at, origins) in known {
         let written: V = list(value(&rows[at]))
             .iter()

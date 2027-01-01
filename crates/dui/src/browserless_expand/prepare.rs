@@ -2,7 +2,7 @@
 
 use super::{
     backend_requests::{MOCKED_ANSWERS, REQUEST_STATES, mocked_answers, offered_states},
-    build_evidence::Hashes,
+    build_evidence::{Evidence, Hashes},
     evidence_values::record_evidence,
     execution_dependencies::hash_execution_dependencies,
     expansion_cache::ExecutedExpansionCacheEntry,
@@ -14,7 +14,7 @@ use super::{
     request::{ExecutionPreparation, PrepareModelRequest, PreparedExpansion, reown_preparation},
     routes::{normalize_route_path, route_from_url},
     runtime_fonts,
-    shown_state::{first_that_draws, note_empty_page, note_unmounted_page},
+    shown_state::{blank_picture, first_that_draws, note_empty_page, note_unmounted_page},
     time_diagnostics::{forget_late_changes, timing_evidence},
 };
 use dui_core::source_model::SourceModel;
@@ -22,13 +22,14 @@ use first_run::{ExecutedRun, FirstRun, document_files, execute_first};
 use layout_bridge::{BridgeStop, LayoutBridge};
 use plan::{ExecutionPlan, plan_execution};
 use report::write_execution_report_augmented;
+pub(crate) use reuse::build_changed;
 use reuse::{
     BuildSnapshot, CacheSlot, check_after_discovery, check_before_execution, verify_and_cache,
 };
 use serde_json::{Map, Value, json};
 use session_search::{choose_run, record_session_states};
 use sha2::{Digest, Sha256};
-use std::borrow::Cow;
+use std::{borrow::Cow, sync::Arc};
 use stop::Stop;
 
 mod answers;
@@ -47,6 +48,7 @@ mod layout_bridge;
 mod live_replies;
 mod measurement_schedule;
 mod more_questions;
+mod open_layout;
 mod opened_before;
 mod opening;
 mod own_sign_in;
@@ -111,9 +113,16 @@ fn prepare<'a>(
     if !request.options.enabled {
         return Ok(unexecuted(None, None));
     }
-    match prepare_executed(model, request, observed_redirect) {
+    let mut build = None;
+    match prepare_executed(model, request, observed_redirect, &mut build) {
         Ok(preparation) => Ok(preparation),
-        Err(Stop::Fallback { reason, evidence }) => Ok(unexecuted(Some(reason), evidence)),
+        Err(Stop::Fallback { reason, evidence }) => {
+            let asked = build.map(|build| build.asked()).unwrap_or_default();
+            let mut preparation = unexecuted(Some(reason), evidence);
+            preparation.served.inputs = asked.inputs;
+            preparation.served.changed = asked.changed;
+            Ok(preparation)
+        }
         Err(Stop::Failure(failure)) => Err(failure),
     }
 }
@@ -122,8 +131,10 @@ fn prepare_executed<'a>(
     model: &'a SourceModel,
     request: &PrepareModelRequest<'_>,
     observed_redirect: Option<&Value>,
+    build: &mut Option<Arc<Evidence>>,
 ) -> Result<ExecutionPreparation<'a>, Stop> {
     let plan = plan_execution(model, request)?;
+    *build = Some(Arc::clone(&plan.context.build));
     let request = &PrepareModelRequest {
         options: &plan.options,
         ..*request
@@ -135,13 +146,7 @@ fn prepare_executed<'a>(
         CacheSlot::of(&plan.context, &plan, request).and_then(|slot| slot.read_for(request))
     {
         check_before_execution(&entry, &plan)?;
-        return Ok(cached_preparation(
-            model,
-            request,
-            &plan,
-            entry,
-            observed_redirect,
-        )?);
+        return cached_preparation(model, request, &plan, entry, observed_redirect);
     }
     let files = document_files(&plan.context);
     let build = BuildSnapshot {
@@ -176,13 +181,7 @@ fn prepare_executed<'a>(
     let slot = CacheSlot::of(&active, &plan, request);
     if let Some(entry) = slot.as_ref().and_then(|slot| slot.read_for(request)) {
         check_after_discovery(&entry, &plan)?;
-        return Ok(cached_preparation(
-            model,
-            request,
-            &plan,
-            entry,
-            observed_redirect,
-        )?);
+        return cached_preparation(model, request, &plan, entry, observed_redirect);
     }
     let mut files = files;
     files.extend(chosen.files);
@@ -191,10 +190,16 @@ fn prepare_executed<'a>(
         .output
         .pointer("/metrics/runtimeResourceRounds")
         .cloned();
+    let mut layout = None;
     let expanded = match request.expand_options {
-        Some(options) => LayoutBridge::new(model, request, &plan, &active, options, &recovered)
-            .settle(&mut run, &recovered)
-            .map_err(|stop| stopped_bridge(request, stop, &run.output, observed_redirect))?,
+        Some(options) => {
+            let mut bridge = LayoutBridge::new(model, request, &plan, &active, options, &recovered);
+            let expanded = bridge
+                .settle(&mut run, &recovered, None)
+                .map_err(|stop| stopped_bridge(request, stop, &run.output, observed_redirect))?;
+            layout = bridge.take_layout();
+            expanded
+        }
         None => None,
     };
     forget_late_changes(&run.output, &mut run.model);
@@ -205,11 +210,12 @@ fn prepare_executed<'a>(
     if let Some(states) = offered_states(shown_state.as_deref(), &plan.context.state, &run.output) {
         record_evidence(&mut run.output, REQUEST_STATES, states);
     }
-    if let (Some(expanded), Some(options)) = (&expanded, request.expand_options) {
-        note_empty_page(&mut run.output, &expanded.model, options);
+    if let Some((expanded, options)) = expanded.as_ref().zip(request.expand_options) {
+        note_empty_page(&mut run.output, &expanded.model, options, layout.as_ref());
     }
     record_session_states(&mut run.output, chosen.offered.as_deref());
-    let answers = mocked_answers(&active.state, &run.output);
+    let mut answers = mocked_answers(&active.state, &run.output);
+    answers.extend(plan.made_up_address());
     if !answers.is_empty() {
         record_evidence(&mut run.output, MOCKED_ANSWERS, json!(answers));
     }
@@ -237,6 +243,7 @@ fn prepare_executed<'a>(
         &run.output,
         observed_redirect,
     )?;
+    refuse_blank_picture(&run.output, request)?;
     forget_server_document(&mut dependencies, &plan.context);
     dependencies.extend(plan.context.build.pinned.clone());
     let mut served = crate::served_inputs::ServedFacts::default();
@@ -257,13 +264,24 @@ fn prepare_executed<'a>(
     })
 }
 
+/// Stops with the reason when `request` is for a picture and the page has none.
+fn refuse_blank_picture(output: &Value, request: &PrepareModelRequest<'_>) -> Result<(), Stop> {
+    match blank_picture(output, request) {
+        Some(reason) => Err(Stop::Fallback {
+            reason,
+            evidence: output.get("metrics").cloned(),
+        }),
+        None => Ok(()),
+    }
+}
+
 fn cached_preparation<'a>(
     model: &'a SourceModel,
     request: &PrepareModelRequest<'_>,
     plan: &ExecutionPlan,
     entry: ExecutedExpansionCacheEntry,
     observed_redirect: Option<&Value>,
-) -> Result<ExecutionPreparation<'a>, (u8, Value)> {
+) -> Result<ExecutionPreparation<'a>, Stop> {
     let mut dependencies = entry.dependencies;
     dependencies.extend(plan.context.build.pinned.clone());
     write_execution_report_augmented(
@@ -271,6 +289,7 @@ fn cached_preparation<'a>(
         &entry.execution_output,
         observed_redirect,
     )?;
+    refuse_blank_picture(&entry.execution_output, request)?;
     Ok(ExecutionPreparation {
         dependencies,
         cache_reads: plan.cache_reads.clone(),

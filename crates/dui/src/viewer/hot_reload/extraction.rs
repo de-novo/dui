@@ -1,6 +1,7 @@
 //! Extracts the current source model and its map the way the archive was made.
 
 use super::{
+    executed_routes::routes_come_later,
     state::{Inner, state_discovery, state_edges, state_nodes},
     type_overlay::semantic_changed_paths,
 };
@@ -58,6 +59,9 @@ pub(super) fn projected_model(
     }
     if has_html_map(model, entries) {
         return crate::html_map::project_model(model);
+    }
+    if discovery["kind"] == crate::route_inventory::DISCOVERY {
+        return crate::route_inventory::project_model(model, discovery);
     }
     tsx_map::project_model(model)
 }
@@ -140,7 +144,7 @@ impl SourceExtractor {
         self.extract_changed(changed, oracle)
     }
 
-    /// HTML and Vue sources, which have no incremental extraction.
+    /// HTML, Vue and the frameworks with a route inventory, which have no incremental extraction.
     fn extract_whole(&self, previous: &SourceModel) -> Result<Option<SourceModel>, String> {
         if let Some(directory) = html_directory(previous, &self.discovery)? {
             return dui_lang_html::extract_directory_with_scope(
@@ -153,18 +157,22 @@ impl SourceExtractor {
         if let Some(entry) = html_entry(&self.entries) {
             return dui_lang_html::extract(&self.project, entry).map(Some);
         }
-        if !crate::vue::is_vue_project(&self.project) {
+        let failed = |(_, error): (u8, Value)| {
+            let reason = error["reason"].as_str();
+            let reason = reason.or_else(|| error["message"].as_str());
+            reason.unwrap_or("source extraction failed").to_owned()
+        };
+        if crate::vue::is_vue_project(&self.project) {
+            return crate::vue::extract_source_model(&self.project)
+                .map(Some)
+                .map_err(failed);
+        }
+        if self.discovery["kind"] != crate::route_inventory::DISCOVERY {
             return Ok(None);
         }
-        crate::vue::extract_source_model(&self.project)
-            .map(Some)
-            .map_err(|(_, error)| {
-                error["reason"]
-                    .as_str()
-                    .or_else(|| error["message"].as_str())
-                    .unwrap_or("Vue source extraction failed")
-                    .to_owned()
-            })
+        let inventory =
+            crate::route_inventory::extract_for_project(&self.project).map_err(failed)?;
+        Ok(inventory.map(|inventory| inventory.model))
     }
 
     fn extract_changed<'o>(
@@ -173,7 +181,7 @@ impl SourceExtractor {
         oracle: Option<&mut (dyn TypeOracleSession + 'o)>,
     ) -> Result<(SourceModel, LoadStats), String> {
         let changed_paths = semantic_changed_paths(&self.source_root, changed.paths);
-        let (extracted, stats, default_exports) = if let [entry] = self.entries.as_slice() {
+        let (mut extracted, stats, default_exports) = if let [entry] = self.entries.as_slice() {
             extract_incremental_watched_with_oracle_and_defaults(
                 &self.source_root,
                 entry,
@@ -197,6 +205,9 @@ impl SourceExtractor {
             )?
         };
         if self.discovery["sourceModel"]["kind"] != "next-app-router" {
+            if !routes_come_later(&self.discovery, &self.entries) {
+                crate::map_links::resolve(&self.project, &mut extracted, &[]);
+            }
             return Ok((extracted, stats));
         }
         let routes = crate::nextjs::model_routes(&self.project)?;
@@ -349,6 +360,108 @@ mod tests {
             assert_eq!(model.screens.len(), 1);
             assert_eq!(model.screens[0].id, "Panel.tsx#Panel");
         }
+    }
+
+    /// Where the link to `address` leads after each version of the sources: a screen, or nothing.
+    fn leads(
+        extractor: &mut SourceExtractor,
+        address: &str,
+        saves: &[(&str, Option<&str>)],
+    ) -> Vec<Option<String>> {
+        use dui_core::source_model::EdgeTarget;
+        let baseline = model(vec![], vec![]);
+        saves
+            .iter()
+            .map(|(file, text)| {
+                let path = extractor.project.join(file);
+                match text {
+                    Some(text) => {
+                        std::fs::create_dir_all(path.parent().expect("folder")).expect("folder");
+                        std::fs::write(path, text).expect("save");
+                    }
+                    None => std::fs::remove_file(path).expect("delete"),
+                }
+                let (model, _) = extractor
+                    .extract(&baseline, restructured(&[(*file).into()]), None)
+                    .expect("extract");
+                dui_core::source_model::validate(&model).expect("a valid model");
+                let [edge] = model.edges.as_slice() else {
+                    panic!("one link: {:?}", model.edges)
+                };
+                match &edge.to {
+                    EdgeTarget::Screen { screen } => Some(screen.clone()),
+                    EdgeTarget::Route { route } => {
+                        assert_eq!(route, address);
+                        None
+                    }
+                    EdgeTarget::Opaque { expr } => panic!("{expr:?}"),
+                }
+            })
+            .collect()
+    }
+
+    #[test]
+    fn a_save_that_adds_or_removes_a_route_leads_its_links_again() {
+        let dir = tempfile::tempdir().expect("fixture");
+        let project = dir.path();
+        std::fs::write(
+            project.join("package.json"),
+            r#"{"dependencies":{"react-router-dom":"8"}}"#,
+        )
+        .expect("package");
+        let app = |routes: &str| {
+            format!(
+                r#"import {{ BrowserRouter, Routes, Route, Link }} from "react-router-dom";
+import {{ createRoot }} from "react-dom/client";
+function Home() {{ return <Link to="/orders/new?x=1">New</Link>; }}
+function Order() {{ return <h1>Order</h1>; }}
+function NewOrder() {{ return <h1>New</h1>; }}
+function App() {{ return <BrowserRouter><Routes><Route path="/" element={{<Home />}} />{routes}</Routes></BrowserRouter>; }}
+createRoot(document.getElementById("root")!).render(<App />);
+"#
+            )
+        };
+        let order = r#"<Route path="/orders/:id" element={<Order />} />"#;
+        let new = r#"<Route path="/orders/new" element={<NewOrder />} />"#;
+        let (none, one, both) = (app(""), app(order), app(&format!("{order}{new}")));
+        let saves = [&none, &one, &both, &one, &none].map(|text| ("main.tsx", Some(text.as_str())));
+        let mut extractor = extractor(project, "main.tsx", &Value::Null);
+        assert_eq!(
+            leads(&mut extractor, "/orders/new?x=1", &saves),
+            [
+                None,
+                Some("route:/orders/:id"),
+                Some("route:/orders/new"),
+                Some("route:/orders/:id"),
+                None
+            ]
+            .map(|screen| screen.map(str::to_owned))
+        );
+    }
+
+    #[test]
+    fn a_page_file_that_comes_or_goes_leads_its_links_again() {
+        let dir = tempfile::tempdir().expect("fixture");
+        let project = dir.path();
+        let home = r#"import Link from "next/link";
+export default function Home() { return <Link href="/orders/new/">New</Link>; }"#;
+        let page = "export default function Page() { return <main />; }";
+        std::fs::create_dir_all(project.join("app/orders/[id]")).expect("folder");
+        std::fs::write(project.join("app/orders/[id]/page.tsx"), page).expect("page");
+        let discovery = json!({"sourceModel": {"kind": "next-app-router"}});
+        let mut extractor = extractor(project, "app/page.tsx", &discovery);
+        extractor.entries.push("app/orders/[id]/page.tsx".into());
+        let saves = [
+            ("app/page.tsx", Some(home)),
+            // This session does not draw the new page, but Next.js already serves it.
+            ("app/orders/new/page.tsx", Some(page)),
+            ("app/orders/new/page.tsx", None),
+        ];
+        assert_eq!(
+            leads(&mut extractor, "/orders/new/", &saves),
+            [Some("route:/orders/:id"), None, Some("route:/orders/:id")]
+                .map(|screen| screen.map(str::to_owned))
+        );
     }
 
     #[test]

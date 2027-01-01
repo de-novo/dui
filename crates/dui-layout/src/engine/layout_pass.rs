@@ -2,9 +2,12 @@
 
 use super::{
     after_layout, anchor, atomic_baseline,
-    atomic_inline::replay::{
-        replay_inline_atomic_contexts, replay_inside_tables,
-        resolve_inline_atomic_percentage_heights,
+    atomic_inline::{
+        known::KnownLayouts,
+        replay::{
+            replay_inline_atomic_contexts, replay_inside_tables,
+            resolve_inline_atomic_percentage_heights,
+        },
     },
     baseline_group,
     box_tree::absolute_root_box,
@@ -19,15 +22,14 @@ use super::{
     facts::layout_facts,
     fitting_alternative, flex_shares, flexible_rows,
     float_lines::{float_line_constraints, floats_on_lines, update_float_line_contexts},
-    float_shape,
     inline::{items::TransformStyles, truncation_line::prepare_inline_truncations},
-    intrinsic_limits, lane_grid, leaf_baselines, line_clamp, margin_trim, math, max_items_per_line,
-    multicol, optical_insets, orthogonal,
+    intrinsic_limits, lane_grid, leaf_baselines, line_clamp, max_items_per_line, multicol,
+    optical_insets, orthogonal,
     out_of_flow::prepare_inline_out_of_flow,
     output::{BoxNode, BoxTree, LayoutError, LayoutFacts, LayoutInput, Size2},
-    percentage_tracks,
+    percentage_tracks, percentage_widths,
     percentages::resolution::{resolve_flow_heights, resolve_percentage_length_expressions},
-    placement, quarter_turns, ratio_items,
+    placement, pretty, quarter_turns, ratio_items,
     reflow::{fit_static_position_boxes, reflow_column_blocks, reflow_percentage_caps},
     root_sizing::{RootSizing, RootWidthSpace, root_stretch_fit_width},
     ruby, scroll, size_steps, slot_placement, split_inline,
@@ -36,7 +38,7 @@ use super::{
     table,
     transforms::transform_styles,
     tree_build::builder::{Builder, WritingModes},
-    tree_shift::apply_scrollbar_content_shifts,
+    tree_shift::{apply_scrollbar_content_shifts, translate_tree},
     units,
 };
 use crate::{measure::TextMeasurer, turns::turn};
@@ -51,6 +53,7 @@ use taffy::{
 };
 
 /// Laid-out boxes before their transforms are applied.
+#[derive(Clone)]
 pub(super) struct Layout {
     pub(super) tree: BoxTree,
     pub(super) facts: LayoutFacts,
@@ -97,6 +100,7 @@ struct PassInput<'a> {
     input: &'a LayoutInput,
     ids: &'a BTreeSet<String>,
     root_sizing: RootSizing<'a>,
+    known: &'a KnownLayouts,
 }
 
 impl PassInput<'_> {
@@ -137,11 +141,13 @@ pub(super) async fn layout_impl(
     resolve_flow: bool,
     root_sizing: RootSizing<'_>,
 ) -> Result<Layout, LayoutError> {
+    let own = KnownLayouts::default();
     let pass = PassInput {
         model,
         input,
         ids,
         root_sizing,
+        known: root_sizing.known.unwrap_or(&own),
     };
     let wanted = units::wants_containers(model, &input.component);
     let mut containers = units::Containers::new();
@@ -203,14 +209,6 @@ async fn layout_pass(
     let whole_root = whole_root.as_ref();
     turn().await;
     let scope = document_scope(model, whole_root, input, root_sizing.outer, measurer);
-    // The parts are already in the model of an independent layout inside this one.
-    let formulas = pass
-        .outermost()
-        .then(|| math::prepare(whole_root, &scope, measurer))
-        .flatten();
-    let whole_root = formulas
-        .as_ref()
-        .map_or(whole_root, |formulas| &formulas.root);
     let broken = pass
         .outermost()
         .then(|| split_inline::split(whole_root, &scope.inherited, scope.env))
@@ -222,7 +220,16 @@ async fn layout_pass(
         .and_then(|environment| environment.scrollbar);
     let writing_modes = WritingModes::of(component_root);
     turn().await;
-    let mut builder = Builder::new(&scope, containers, writing_modes, scrollbars, measurer);
+    let mut builder = Builder::new(
+        &scope,
+        containers,
+        writing_modes,
+        scrollbars,
+        (measurer, pass.known),
+    );
+    if pass.outermost() {
+        builder.note_viewport_gutter(component_root, &scope.inherited);
+    }
     let Some(root) = builder.build_root(component_root, &scope.inherited).await? else {
         return Err(LayoutError(
             "component expands to no layout nodes".to_owned(),
@@ -230,6 +237,13 @@ async fn layout_pass(
     };
     turn().await;
     builder.rehome_fixed_boxes()?;
+    let gutter = builder.viewport_gutter.clone().unwrap_or_default();
+    let whole_viewport = pass;
+    let mut pass = pass;
+    if gutter.left + gutter.right > 0.0 {
+        let width = (pass.root_width() - gutter.left - gutter.right).max(0.0);
+        pass.root_sizing = pass.root_sizing.in_width(width);
+    }
     size_root(&mut builder, root, pass)?;
     turn().await;
     ruby::prepare_room(&mut builder)?;
@@ -248,7 +262,7 @@ async fn layout_pass(
     // The retry leaves all in-flow percentage calculations unresolved.
     if !heights_hold(&builder, bases)? {
         drop(builder);
-        return Box::pin(layout_pass(pass, measurer, false, containers)).await;
+        return Box::pin(layout_pass(whole_viewport, measurer, false, containers)).await;
     }
     settle_placement(&mut builder, root, available).await?;
     turn().await;
@@ -268,7 +282,13 @@ async fn layout_pass(
         let page_rtl = placement::page_rtl(component_root, &builder.tree, root, direction);
         placement::place_root(&mut root_box, record, &builder.tree, page_rtl, input.width);
     }
+    if gutter.left > 0.0 {
+        translate_tree(&mut root_box, gutter.left, 0.0);
+    }
     turn().await;
+    if pass.outermost() {
+        scroll::growing_boxes::settle_absent_bars(&mut builder, &root_box);
+    }
     let mut facts = layout_facts(&builder);
     if broken.is_some() {
         split_inline::join(&mut root_box, whole_root);
@@ -277,9 +297,6 @@ async fn layout_pass(
     turn().await;
     apply_to_boxes(&builder, &mut root_box, pass)?;
     let transforms = transform_styles(&builder, !pass.outermost());
-    if let Some(formulas) = formulas {
-        math::join(&mut root_box, &mut facts, formulas);
-    }
     Ok(Layout {
         tree: BoxTree {
             component: input.component.clone(),
@@ -330,12 +347,15 @@ async fn solve_sizes(
     turn().await;
     content_rows::apply(builder)?;
     turn().await;
+    percentage_widths::settle(
+        builder,
+        root,
+        available,
+        pass.root_sizing.width_from_contents,
+    )?;
+    turn().await;
     builder.compute_layout(root, available)?;
     turn().await;
-    if margin_trim::apply(builder)? {
-        builder.compute_layout(root, available)?;
-        turn().await;
-    }
     if pass.outermost() && placement::join_root_margins(builder, root)? {
         builder.compute_layout(root, available)?;
         turn().await;
@@ -375,21 +395,10 @@ async fn settle_float_lines(
         return Ok(());
     }
     let mut unconverged_float_lines = Vec::new();
-    let wrap_inputs: BTreeMap<String, float_shape::WrapInput> = builder
-        .records
-        .iter()
-        .filter(|record| record.float.is_some())
-        .filter_map(|record| Some((record.model_id.clone(), record.wrap_shape.clone()?)))
-        .collect();
-    let mut wrap_problems = BTreeMap::new();
     for pass in 0..8 {
         let preliminary = absolute_root_box(builder, root)?;
         let preliminary_facts = layout_facts(builder);
-        let (shapes, problems) = float_shape::resolve_all(&preliminary, &wrap_inputs, &|id| {
-            preliminary_facts.get(id).map(|fact| fact.margin)
-        });
-        wrap_problems = problems;
-        let constraints = float_line_constraints(&preliminary, &preliminary_facts, &shapes);
+        let constraints = float_line_constraints(&preliminary, &preliminary_facts);
         let mut widths = BTreeMap::new();
         floats_on_lines(&preliminary, &preliminary_facts, &mut widths);
         let updated = update_float_line_contexts(builder, &constraints, &widths)?;
@@ -400,14 +409,6 @@ async fn settle_float_lines(
         builder.compute_layout(root, available)?;
         turn().await;
         unconverged_float_lines = if pass == 7 { updated } else { Vec::new() };
-    }
-    for record in &mut builder.records {
-        if let Some(problem) = wrap_problems.get(&record.model_id) {
-            let reason = format!("{problem}; the lines wrap around the margin box");
-            if !record.unresolved.contains(&reason) {
-                record.unresolved.push(reason);
-            }
-        }
     }
     if !unconverged_float_lines.is_empty() {
         for record in &mut builder.records {
@@ -503,6 +504,7 @@ async fn settle_placement(
     anchor::apply(builder, root, available)?;
     turn().await;
     prepare_inline_out_of_flow(builder)?;
+    pretty::report(builder)?;
     turn().await;
     prepare_inline_truncations(builder)
 }
@@ -528,7 +530,8 @@ fn apply_to_boxes(
     root_box: &mut BoxNode,
     pass: PassInput<'_>,
 ) -> Result<(), LayoutError> {
-    scroll::apply(builder, root_box, pass.viewport(), !pass.outermost())?;
+    let page = pass.outermost().then_some(pass.root_sizing.page_scroll);
+    scroll::apply(builder, root_box, pass.viewport(), page)?;
     after_layout::apply(
         builder,
         root_box,

@@ -50,6 +50,11 @@ impl Pace {
         }
     }
 
+    /// A frame that may take `time`, but never less than any frame.
+    pub fn with_least(time: Duration) -> Self {
+        Self::with_time(time.max(TIME))
+    }
+
     /// How many cards showed something else than they will when the map rests.
     pub fn inexact(&self) -> usize {
         self.inexact
@@ -85,6 +90,7 @@ impl Pace {
 /// What a card drew from its boxes, and what the picture depends on besides its place.
 struct Picture {
     recording: Recording,
+    deferred_image: bool,
     device: f32,
     /// The part of the window that showed.
     shown: Bounds<Pixels>,
@@ -141,6 +147,7 @@ enum Way {
 impl Picture {
     fn new(look: &Look, area: Bounds<Pixels>) -> Self {
         Self {
+            deferred_image: false,
             recording: Recording::new(look.place, area),
             device: look.device,
             shown: look.shown,
@@ -263,7 +270,13 @@ impl Card {
         let moves = kept.last.replace(look.place) != Some(look.place);
         let way = |picture: &Option<Picture>| {
             let picture = picture.as_ref();
-            picture.map_or(Way::Anew, |picture| picture.way(&look, moves))
+            picture.map_or(Way::Anew, |picture| {
+                if !moves && picture.deferred_image {
+                    Way::Anew
+                } else {
+                    picture.way(&look, moves)
+                }
+            })
         };
         let next = kept.take_next(&look, moves);
         if way(&kept.picture) == Way::Anew {
@@ -282,7 +295,9 @@ impl Card {
             self.paint_canvas(origin, zoom, window);
         }
         let picture = kept.picture.as_ref();
-        picture.map_or_else(Vec::new, |picture| picture.refused.clone())
+        let refused = picture.map_or_else(Vec::new, |picture| picture.refused.clone());
+        self.note_covers(&refused);
+        refused
     }
 
     /// Takes over what `older`, the same screen before a change, drew last. It shows until this
@@ -354,6 +369,7 @@ impl Card {
                 })
             })
         });
+        picture.deferred_image |= crate::shared::downsample::take_deferred();
         for failure in refused {
             if !picture.refused.contains(&failure) {
                 picture.refused.push(failure);

@@ -137,6 +137,30 @@ Size and difficulty are not priority.
 
 Other labels are not used, including GitHub's defaults such as `documentation`, `enhancement`, `question`, `duplicate`, `wontfix`, and `invalid`. Deleting old labels is irreversible and needs maintainer approval (§8).
 
+### 4.3 Keep issues current
+
+Decided 2026-12-30. dui is open source, and work is driven by issues.
+
+- No work starts without an issue, small changes and agent tasks included. Every PR names its issue with `Closes #N` or `Refs #N`.
+- The issue is the public record. The plan, decisions with their reasons, measured results and remaining gaps go there. Chats and agent threads are not visible to contributors.
+- Never write private paths, machine names, costs or account data into an issue.
+
+An issue must let someone who has read nothing else continue the work. Whoever causes one of these events updates the issue at that time, not at the end of the day.
+
+| When | Update |
+|---|---|
+| Work starts or changes owner | Board status, and the assignee or a comment that says the work is taken. Check that the baseline and the done criteria still hold on current `main` |
+| The scope, order or approach changes | Edit the issue body so that it states only what is valid now. Add a dated comment with what changed, why, and the maintainer's words if they decided it |
+| A decision replaces another issue's plan | Link both issues. Park or close the replaced one with the reason |
+| A PR opens | `Closes #N` for the full task, `Refs #N` for a part. The board status stays `In progress` |
+| A PR merges | Tick the done criteria that it proved, with the PR link. Close the issue when all are met. Otherwise name the next step |
+| A problem is found outside the task | Open its own issue with a reproducer. Do not widen the current one |
+| A priority changes | Priority label and milestone together |
+
+- **Pinned issues**: at most 3. They hold the current plan and the largest running work. The lead unpins them when they close.
+- **Regular check**: before each scheduled status report, the lead compares open PRs, merged PRs and the maintainer's decisions since the last report with the issues, milestones and board, and corrects the differences. The report names what could not be corrected.
+- **Lasting rules** still go into the owning doc (§1). The issue links to them.
+
 ## 5. Milestones and versions
 
 [Module boundaries and versions](modules.md)
@@ -164,15 +188,13 @@ One board for the repo. Progress state lives only in its `Status` field.
 stateDiagram-v2
   [*] --> Todo: issue planned
   Todo --> InProgress: work starts
-  InProgress --> InReview: PR opened
-  InReview --> InProgress: changes requested
-  InReview --> Done: PR merged
+  InProgress --> Done: PR merged, criteria met
   Done --> [*]
 ```
 
 | Rule | Detail |
 |---|---|
-| Status values | `Todo`, `In progress`, `In review`, `Done`. Being blocked is the `blocked` label, not a status |
+| Status values | `Todo`, `In progress`, `Done`. An issue with an open PR stays `In progress`; the linked PR shows the review. Being blocked is the `blocked` label, not a status |
 | Views | By milestone, by area, `needs-decision`. More views are fine; more boards are not |
 | Extra fields | None |
 | Issues | Every open issue is on the board. Issue bodies do not carry status |
@@ -209,6 +231,8 @@ flowchart LR
 
 **Checks that apply** — the CI checks in [Architecture §6.2](architecture.md#62-automated-checks-ci-fails-on-any-violation): workspace lints, core purity, `npm run check:deps`, `npm run check:licenses`, `npm run support:matrix -- --check` freshness, and fixtures. When crate sources, Cargo manifests or other inputs that Rust builds and tests read change, the `Rust workspace tests` workflow runs `cargo test --locked --workspace`; this covers the touched crates' tests and `insta` snapshots, including every `dui` integration test target. Docs-only PRs need no CI; the author checks that links resolve and that the three languages keep the same structure (below). A failing check is fixed in the code, never by loosening the check.
 
+**Draft PRs run a part of the checks**. On a draft, `Source style` runs only `style-source`, and `Rust workspace tests` tests only the changed crates, without `browserless_expand_cli`. Leaving draft runs all checks on the same commit, so leave draft as soon as the work is ready for a full check. A draft has no check named `cargo test --locked --workspace`, `style`, `render-web` or `pictures`. GitHub can drop the event when a push and leaving draft come within seconds of each other. If these names do not appear, turn the PR into a draft and back.
+
 **Compare PR captures locally**. Build `dui` in the clean base checkout. From the head checkout run `cargo run --locked -p dui-check --example pr-captures -- DUI BASE_DIR HEAD_DIR BASE_SHA HEAD_SHA`. Pass the base executable, both checkout paths and both full commit IDs. Set `DUI_CHROMIUM` for this opt-in verification. The Rust driver runs the same executable on both sides, prepares the Workspace build from indexed files and checks each archive in a fresh home. Exit `0` means no new regressions, `2` means inconclusive and `5` means a regression. A project present on only one side is listed separately. Run `cargo test --locked -p dui-check --example pr-captures` for the offline cases.
 
 **PR verification edits (decided 2026-12-12, [#1041](https://github.com/de-novo/dui/issues/1041))** — `.github/workflows/pr-verification.yml` keeps `pull_request` `edited` in its trigger types, `permissions: contents: read`, and its single non-skipping `Compare base and head captures` job. GitHub has no separate base-retarget trigger and lets authors change `title`, `body`, and `base` together; omitting `edited` drops retarget coverage, workflow-level concurrency applies before job guards, conditional `skipped` jobs count as passing and can mask prior failures, and there is no atomic, unprivileged way under `contents: read` to prove and reuse an authoritative verdict for a `(PR, base ref, base SHA, head SHA, verifier)` tuple across concurrent runs, re-runs, base advances, and fork PRs.
@@ -244,7 +268,11 @@ Any future change that reuses results across metadata-only edits must preserve r
 2. No merge conflicts with `main`.
 3. No unresolved review blockers.
 
+For the first condition, `cargo test --locked --workspace`, `style`, `render-web` and `pictures` must each be green on the exact head commit. A missing, skipped or cancelled check is not a pass: run it again. `cargo test --locked --workspace` may be missing only when the PR changes no file that starts `Rust workspace tests`.
+
 Then the lead (the maintainer, or an agent assigned to the repo) may merge without further approval. One PR, one purpose.
+
+A temporary exception to these conditions needs the maintainer's decision. Record its scope, its end and the checks that replace it in the pinned plan issue. It never covers DCO, conflicts or review blockers.
 
 ## 8. Approvals
 

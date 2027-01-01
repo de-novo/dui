@@ -42,6 +42,26 @@ fn navigation_keeps_setup_and_click_driven_pages() {
 }
 
 #[test]
+fn screens_have_the_same_order_in_every_locale() {
+    let temp = tempfile::tempdir().expect("project");
+    let root = temp.path();
+    fs::write(root.join("package.json"), "{}").expect("package");
+    fs::create_dir_all(root.join("src/pages")).expect("pages");
+    // Czech sorts `ch` after `h`, and most languages sort `Z` after `a`.
+    for file in ["hotel", "chat", "about", "Zoo"] {
+        fs::write(
+            root.join(format!("src/pages/{file}.vue")),
+            "<template>x</template>",
+        )
+        .expect("page");
+    }
+    let found = discover(root).expect("discovery");
+    let model = found["screenDiscovery"]["routeModel"].as_array();
+    let paths: Vec<_> = model.expect("model").iter().map(|r| &r["path"]).collect();
+    assert_eq!(paths, ["/Zoo", "/about", "/chat", "/hotel"]);
+}
+
+#[test]
 fn leaf_wins_only_for_parent_and_index() {
     let temp = tempfile::tempdir().expect("project");
     let root = temp.path();
@@ -145,6 +165,25 @@ fn nested_event_expression_preserves_script_setup() {
     assert_eq!(model["diagnostics"], json!([]));
     assert!(contains(&model["components"], |n| n["name"] == "label"
         && n["initial"]["value"] == "setup"));
+}
+
+#[test]
+fn a_model_names_the_compilers_that_the_project_lacks() {
+    let temp = tempfile::tempdir().expect("project");
+    let model = model::extract(temp.path()).expect("model");
+    let codes: Vec<_> = model["diagnostics"]
+        .as_array()
+        .expect("diagnostics")
+        .iter()
+        .map(|d| d["code"].as_str())
+        .collect();
+    assert_eq!(
+        codes,
+        [
+            Some("vue-compiler-unavailable"),
+            Some("vue-typescript-unavailable")
+        ]
+    );
 }
 
 #[test]

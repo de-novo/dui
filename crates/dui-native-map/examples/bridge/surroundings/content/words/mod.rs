@@ -1,5 +1,7 @@
 //! Platform control labels, translation fallback and screen provenance.
-use super::live_dates::{construct, failure, intl, method, prepared, read, week_start};
+use super::date_host::{failure, unknown};
+use super::live_dates::{joined, prepared, read, week_start};
+use super::word_host::*;
 use super::*;
 use dui_native_map::{FactValue, preparation::Action as Text};
 use std::{cell::RefCell, collections::HashMap};
@@ -54,30 +56,28 @@ fn locale_names(locale: Js) -> Result<Names, Js> {
 }
 fn names(locale: Js) -> Result<Vec<Js>, Js> {
     let all = locale_names(locale)?.all;
+    let languages = languages()?;
     Ok(all
         .iter()
         .map(|name| text(name))
-        .filter(|&name| truth(member(port("languages"), name)))
+        .filter(|&name| truth(member(languages, name)))
         .collect())
 }
-/// A host function that runs `op` later, with these arguments before its own.
-fn bound(op: &str, held: &[Js]) -> Outcome {
-    pair(port("bound"), text(op), list(held))
-}
-fn lookup(locale: Js, label: Js) -> Js {
+fn lookup(languages: Js, locale: Js, label: Js) -> Js {
     let key = string_value(label);
     let mut parts = key.split('.');
     let library = text(parts.next().unwrap_or_default());
     let word = parts.next().map_or(NONE, text);
-    member(get(get(port("languages"), locale), library), word)
+    member(get(get(languages, locale), library), word)
 }
 fn word(locale: Js, label: Js) -> Outcome {
-    let usual = lookup(text("en"), label);
+    let languages = languages()?;
+    let usual = lookup(languages, text("en"), label);
     if !truth(usual) {
         return Ok(NONE);
     }
     for name in names(locale)? {
-        let found = lookup(name, label);
+        let found = lookup(languages, name, label);
         if is_string(found) {
             return Ok(found);
         }
@@ -115,50 +115,35 @@ fn say(state: Js, label: Js, values: Js) -> Outcome {
         return Ok(text(""));
     }
     if !is_string(value) {
-        return without_placeholders(value);
+        return Err(failure("TypeError", "text.replaceAll is not a function"));
     }
     if !truth(values) || !string_value(value).contains('$') {
         return Ok(value);
     }
-    let pieces = array();
-    let mut start = 0;
-    let mut i = 0;
-    while i < length(value) {
-        if !equal(at(value, i), text("$")) {
-            i += 1;
-            continue;
-        }
-        let dollar = i;
-        i += 1;
-        while i < length(value) {
-            let is_name = |c: char| c.is_ascii_alphanumeric() || c == '_';
-            if !string_value(at(value, i)).chars().all(is_name) {
-                break;
-            }
-            i += 1
-        }
-        if i == dollar + 1 {
-            continue;
-        }
-        let key = slice(value, f64::from(dollar + 1), f64::from(i));
-        let item = member(values, key);
-        if absent(item) {
-            continue;
-        }
-        append(pieces, slice(value, f64::from(start), f64::from(dollar)));
-        append(pieces, item);
-        start = i;
-    }
-    append(pieces, slice(value, f64::from(start), f64::INFINITY));
-    method(pieces, "join", &[text("")])
+    Ok(text(&filled(&string_value(value), values)))
 }
-// Only an object with a method of that name can stand in for a text here.
-fn without_placeholders(value: Js) -> Outcome {
-    if absent(value.field("replaceAll")) {
-        return Err(failure("TypeError", "text.replaceAll is not a function"));
+/// The text with the values that its `$names` stand for. A name without a value stays.
+fn filled(words: &str, values: Js) -> String {
+    let mut pieces = words.split('$');
+    let mut out = pieces.next().unwrap_or_default().to_owned();
+    for piece in pieces {
+        let is_name = |c: char| c.is_ascii_alphanumeric() || c == '_';
+        let end = piece.find(|c| !is_name(c)).unwrap_or(piece.len());
+        let (name, rest) = piece.split_at(end);
+        let item = if name.is_empty() {
+            NONE
+        } else {
+            member(values, text(name))
+        };
+        if absent(item) {
+            out.push('$');
+            out.push_str(name)
+        } else {
+            out.push_str(&string_value(js_string(item)))
+        }
+        out.push_str(rest)
     }
-    let names = construct(port("RegExp"), &[text(r"\$(\w+)"), text("g")])?;
-    method(value, "replaceAll", &[names, text("")])
+    out
 }
 fn create(env: Js, screen: Js, rules: Js) -> Outcome {
     let locale = env.field("locale");
@@ -173,17 +158,59 @@ fn create(env: Js, screen: Js, rules: Js) -> Outcome {
         ("rules", rules),
     ]);
     // The speaker crosses other host modules, so its members are functions.
-    let act = |op| bound(op, &[state]);
+    let act = |speech| bound(speech, &[state]);
     Ok(object([
-        ("say", act("say")?),
-        ("isKnown", act("known")?),
+        ("say", act(Speech::Say)),
+        ("isKnown", act(Speech::Known)),
         ("targetPlatform", target),
-        ("dates", act("dates")?),
-        ("complete", act("complete")?),
+        ("dates", act(Speech::Dates)),
+        ("complete", act(Speech::Complete)),
     ]))
 }
 fn or_empty(v: Js) -> Js {
     if v == NONE { fresh() } else { v }
+}
+/// What a speaker, a label or a count does later, when a screen asks for the word.
+#[derive(Clone, Copy)]
+pub(crate) enum Speech {
+    Say,
+    Known,
+    Dates,
+    Complete,
+    Count,
+    Error,
+}
+impl Speech {
+    const ALL: [Self; 6] = [
+        Self::Say,
+        Self::Known,
+        Self::Dates,
+        Self::Complete,
+        Self::Count,
+        Self::Error,
+    ];
+    pub(super) fn name(self) -> &'static str {
+        match self {
+            Self::Say => "say",
+            Self::Known => "known",
+            Self::Dates => "dates",
+            Self::Complete => "complete",
+            Self::Count => "count",
+            Self::Error => "error",
+        }
+    }
+    /// Run it on the values that it holds, followed by those of the call.
+    pub(super) fn run(self, args: Js) -> Outcome {
+        let (a, b, c) = (at(args, 0), at(args, 1), at(args, 2));
+        match self {
+            Self::Say => say(a, b, or_empty(c)),
+            Self::Known => Ok(boolean(known(a, b))),
+            Self::Dates => dates::read(a, b),
+            Self::Complete => language::complete(a, b, c),
+            Self::Count => dates::count(a, b, c, at(args, 3)),
+            Self::Error => say(a, b, fresh()),
+        }
+    }
 }
 pub(super) fn run(op: &str, args: Js) -> Outcome {
     let (a, b, c) = (at(args, 0), at(args, 1), at(args, 2));
@@ -191,12 +218,9 @@ pub(super) fn run(op: &str, args: Js) -> Outcome {
         "withLanguage" => language::apply(a, or_empty(b), or_empty(c)),
         "withWords" => language::slots(a, b, c, or_empty(at(args, 3))),
         "speakerAt" => create(or_empty(a), or_empty(b), or_empty(c)),
-        "complete" => language::complete(a, b, c),
-        "say" => say(a, b, or_empty(c)),
-        "error" => say(a, b, fresh()),
-        "known" => Ok(boolean(known(a, b))),
-        "count" => dates::count(a, b, c, at(args, 3)),
-        "dates" => dates::read(a, b),
-        _ => Ok(NONE),
+        _ => {
+            let speech = Speech::ALL.into_iter().find(|speech| speech.name() == op);
+            speech.ok_or_else(|| unknown(op))?.run(args)
+        }
     }
 }

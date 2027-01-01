@@ -1,10 +1,7 @@
 //! Values that the element itself owns. A rule names its siblings, and the
 //! caller resolves them in table order before the declaration is read.
 use super::*;
-use dui_native_map::{
-    drawing::groups::GROUPS,
-    inputs::{self, AREA, placement},
-};
+use dui_native_map::inputs::{self, AREA, placement};
 use serde_json::Value as V;
 use std::sync::LazyLock;
 static FRAMES: LazyLock<Option<V>> = LazyLock::new(inputs::frame_inputs);
@@ -17,7 +14,7 @@ fn placeholder(options: Js, platform: Js, key: &str) -> Outcome {
     } else {
         options.field(key)
     };
-    single(port("string"), fallback(value, || text("")))
+    builtins::written(fallback(value, || text("")))
 }
 /// Replace each `{word}` with a member of the rule.
 fn template(names: &str, options: Js, platform: Js) -> Outcome {
@@ -84,7 +81,7 @@ fn element(kind: &str, options: Js, context: Js) -> Outcome {
 }
 /// Resolve SDK identity and source handles before the declaration reader
 /// selects the shape conversion and the model property together.
-pub(super) fn shape(kind: Js, value: Js, unit: Js, options: Js, binding: Js) -> Outcome {
+pub(in super::super) fn shape(kind: Js, value: Js, unit: Js, options: Js, binding: Js) -> Outcome {
     let name = string_value(kind);
     // A graphics context call carries the typed filter alongside its options.
     let subject = if name == "contextFilter" {
@@ -93,7 +90,7 @@ pub(super) fn shape(kind: Js, value: Js, unit: Js, options: Js, binding: Js) -> 
         value
     };
     let context = element(&name, options, options)?;
-    set(context, text("sdkType"), single(port("typeOf"), subject)?);
+    set(context, text("sdkType"), builtins::type_of(subject)?);
     let request = object([
         ("reader", declaration("write")),
         (
@@ -112,13 +109,13 @@ pub(super) fn shape(kind: Js, value: Js, unit: Js, options: Js, binding: Js) -> 
             ),
         ),
     ]);
-    let encode = match name.as_str() {
-        "shapePath" | "outlineClip" | "outlineBox" => port("withTypes"),
-        _ => NONE,
+    let reply = match name.as_str() {
+        "shapePath" | "outlineClip" | "outlineBox" => builtins::wire_with_types(request)?,
+        _ => ask(request)?,
     };
-    Ok(fallback(pair(port("call"), request, encode)?, || NONE))
+    Ok(fallback(reply, || NONE))
 }
-pub(super) fn declaration(action: &str) -> Js {
+pub(in super::super) fn declaration(action: &str) -> Js {
     object([("op", text("declaration")), ("action", text(action))])
 }
 pub(super) fn combine(kind: Js, items: Js) -> Outcome {
@@ -138,46 +135,18 @@ pub(super) fn combine(kind: Js, items: Js) -> Outcome {
     ]))
 }
 /// A group is its combining callback and the reason when it has no result.
-fn add_group(out: Js, name: &str, combine: Js, unresolved: &str) {
+pub(in super::super) fn add_group(out: Js, name: &str, combine: Js, unresolved: &str) {
     define(out, text(name), list(&[combine, text(unresolved)]))
 }
-pub(super) fn input_groups() -> Outcome {
+pub(in super::super) fn input_groups() -> Outcome {
     let out = fresh();
     for group in AREA.groups {
-        let combine = pair(port("bind"), text("inputGroup"), text(group.name))?;
+        let combine = builtins::bound("readers.inputGroup", &[text(group.name)]);
         add_group(out, group.name, combine, group.unresolved)
     }
     Ok(out)
 }
-pub(super) fn style_groups(relative: Js, registry: Js) -> Outcome {
-    let bind = |op: &str, value: Js| pair(port("bind"), text(op), value);
-    let out = input_groups()?;
-    // Use the same projections for a resolved drawable and its separate fields.
-    let background = text("Android/R.attr.background");
-    let writes = entries(registry)
-        .find(|rule| equal(rule.field("input"), background))
-        .unwrap_or(NONE)
-        .field("writes");
-    add_group(
-        out,
-        "androidDrawable",
-        bind("androidDrawable", writes)?,
-        "The drawable needs its owning shape, resolved fields and compatible geometry",
-    );
-    add_group(
-        out,
-        "layerTransform",
-        single(port("bind"), text("layerTransform"))?,
-        "Native transform parts are invalid or compose in an undocumented order",
-    );
-    assign(out, relative);
-    for group in GROUPS {
-        let combine = bind("drawingGroup", text(group.name))?;
-        add_group(out, group.name, combine, group.unresolved)
-    }
-    Ok(out)
-}
-pub(super) fn outline_gap(record: Js, size: Js) -> Outcome {
+pub(in super::super) fn outline_gap(record: Js, size: Js) -> Outcome {
     let types = array();
     if !absent(record) {
         for key in record.fields() {
@@ -185,7 +154,7 @@ pub(super) fn outline_gap(record: Js, size: Js) -> Outcome {
             append(
                 types,
                 if truth(value) {
-                    single(port("typeOf"), value)?
+                    builtins::type_of(value)?
                 } else {
                     value
                 },

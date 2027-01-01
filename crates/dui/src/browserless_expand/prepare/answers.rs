@@ -20,32 +20,53 @@ const RECTANGLE: [&str; 13] = [
     "rectSize",
 ];
 
-/// The first answer to a size question of the page that `now`, the boxes of its layout, does
-/// not confirm. `given` are the measurements that the execution started with.
+/// Why the layout of a page does not confirm what the page was told.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub(super) struct Refuted {
+    pub(super) reason: String,
+    /// The page got no answer at all to a question that the layout can answer, so what it drew
+    /// lacks what it asked for.
+    pub(super) is_unanswered: bool,
+}
+
+/// An answer to a size question of the page that `now`, the boxes of its layout, does not
+/// confirm: the first one that was missing, else the first one. `given` are the measurements that
+/// the execution started with.
 pub(super) fn refuted_answer(
     given: Option<&Value>,
     reads: &Value,
     lookups: &Value,
     now: &Value,
-) -> Option<String> {
+) -> Option<Refuted> {
     let given = given.unwrap_or(&Value::Null);
     let told = &given["boxes"];
     let answered = answered_places(&given["lookups"], lookups);
     let rows = reads["reads"].as_array().into_iter().flatten();
-    let refuted = rows
+    let mut all = rows
         .filter(|read| read["status"] != "deterministic")
-        .find_map(|read| {
-            let api = read["api"].as_str()?;
-            places(read, &answered).into_iter().find_map(|place| {
+        .filter_map(|read| Some((read, read["api"].as_str()?)))
+        .flat_map(|(read, api)| {
+            let places = places(read, &answered).into_iter();
+            places.filter_map(move |place| {
                 let (told, now) = (&told[place.told], &now[place.now]);
                 let part = parts(api).iter().find(|part| told[**part] != now[**part])?;
+                let is_unanswered = told[*part].is_null() && *part == parts(api)[0];
                 let (told, now) = (words(&told[*part]), words(&now[*part]));
                 let path = place.now;
-                Some(format!(
-                    "{api} of {path}: the page was told {part} {told}, the layout has {now}"
-                ))
+                Some(Refuted {
+                    reason: format!(
+                        "{api} of {path}: the page was told {part} {told}, the layout has {now}"
+                    ),
+                    is_unanswered,
+                })
             })
         });
+    let first = all.next();
+    let is_unanswered = first.as_ref().is_some_and(|first| first.is_unanswered);
+    let refuted = match is_unanswered {
+        true => first,
+        false => all.find(|other| other.is_unanswered).or(first),
+    };
     if refuted.is_some() || reads["truncated"].as_u64().unwrap_or(0) == 0 {
         return refuted;
     }
@@ -58,8 +79,33 @@ pub(super) fn refuted_answer(
         .find(|place| told[place.told] != now[place.now])
         .map(|place| {
             let path = place.now;
-            format!("the box of {path} is not the one that the page was told")
+            Refuted {
+                reason: format!("the box of {path} is not the one that the page was told"),
+                is_unanswered: told[place.told].is_null(),
+            }
         })
+}
+
+/// The reads of an open page that the measurements it began with still answer. A later layout
+/// can contradict neither an answer of the document at the read, nor an older answer to the same
+/// question about the same element, which the page has replaced since.
+pub(super) fn told_at_the_opening(given: Option<&Value>, reads: &Value, lookups: &Value) -> Value {
+    let given = given.unwrap_or(&Value::Null);
+    let answered = answered_places(&given["lookups"], lookups);
+    let question = |read: &Value| {
+        let places = places(read, &answered).into_iter();
+        let places = places.map(|place| place.now.to_owned());
+        (read["api"].to_string(), places.collect::<BTreeSet<_>>())
+    };
+    let is_live = |read: &Value| {
+        read["status"] == "known" && (read["readTime"] == true || read["deliveryTime"] == true)
+    };
+    let rows = || reads["reads"].as_array().into_iter().flatten();
+    let live: BTreeSet<_> = rows().filter(|read| is_live(read)).map(question).collect();
+    let told = rows().filter(|read| !is_live(read) && !live.contains(&question(read)));
+    let mut kept = reads.clone();
+    kept["reads"] = told.cloned().collect();
+    kept
 }
 
 /// The path of the box that answered a question, and the one where the element ended up.
@@ -184,12 +230,40 @@ mod tests {
         assert_eq!(refuted("getBoundingClientRect", &boxes(0.0, 40.0)), None);
         assert_eq!(
             refuted("clientWidth", &boxes(9.0, 41.0)),
-            Some(format!(
-                "clientWidth of {PATH}: the page was told clientWidth 40.0, the layout has 41.0"
-            ))
+            Some(Refuted {
+                reason: format!(
+                    "clientWidth of {PATH}: the page was told clientWidth 40.0, the layout has 41.0"
+                ),
+                is_unanswered: false,
+            })
         );
         let moved = refuted("getBoundingClientRect", &boxes(9.0, 40.0));
-        assert!(moved.is_some_and(|reason| reason.contains("told x 0.0")));
+        assert!(moved.is_some_and(|it| it.reason.contains("told x 0.0")));
+    }
+
+    #[test]
+    fn an_open_page_that_measures_again_is_not_held_to_what_it_was_told_before() {
+        let given = json!({"lookups": lookups(), "boxes": boxes(0.0, 40.0)});
+        let lookups = json!([
+            {"xpath": "/old", "settledXpath": PATH},
+            {"xpath": PATH, "settledXpath": PATH, "measuredAtRead": true},
+        ]);
+        let refuted = |again: Value| {
+            let opening = json!({"api": "clientWidth", "xpath": "/old", "status": "known"});
+            let reads = json!({"truncated": 0, "reads": [opening, again]});
+            let told = told_at_the_opening(Some(&given), &reads, &lookups);
+            refuted_answer(Some(&given), &told, &lookups, &boxes(0.0, 41.0))
+        };
+        let again = |api: &str, xpath: &str, live: bool| {
+            let status = if live { "known" } else { "unknown" };
+            json!({"api": api, "xpath": xpath, "settledXpath": xpath, "status": status,
+                "readTime": live.then_some(true)})
+        };
+        assert_eq!(refuted(again("clientWidth", PATH, true)), None);
+        // Another question, another element or no answer leaves the first one as it was.
+        assert!(refuted(again("offsetLeft", PATH, true)).is_some());
+        assert!(refuted(again("clientWidth", "/other", true)).is_some());
+        assert!(refuted(again("clientWidth", PATH, false)).is_some());
     }
 
     fn widths(widths: &[(&str, f64)]) -> Value {
@@ -210,7 +284,7 @@ mod tests {
         // Another element is at its old place.
         assert_eq!(refuted(&[("/old", 11.0), (PATH, 40.0)]), None);
         let wider = refuted(&[("/old", 10.0), (PATH, 41.0)]);
-        assert!(wider.is_some_and(|reason| reason.contains("told clientWidth 40.0")));
+        assert!(wider.is_some_and(|it| it.reason.contains("told clientWidth 40.0")));
     }
 
     #[test]
@@ -222,7 +296,7 @@ mod tests {
             refuted_answer(Some(&given), &reads, &lookups(), &now)
         };
         assert_eq!(refuted(10.0), None);
-        assert!(refuted(40.0).is_some_and(|reason| reason.contains("told clientWidth 10.0")));
+        assert!(refuted(40.0).is_some_and(|it| it.reason.contains("told clientWidth 10.0")));
     }
 
     #[test]
@@ -241,7 +315,9 @@ mod tests {
         let refuted = |now: &Value| refuted_answer(None, &read("clientWidth"), &lookups(), now);
         assert_eq!(refuted(&json!({})), None);
         let known = refuted(&boxes(0.0, 40.0));
-        assert!(known.is_some_and(|reason| reason.contains("told clientWidth nothing")));
+        assert!(known.is_some_and(|it| {
+            it.is_unanswered && it.reason.contains("told clientWidth nothing")
+        }));
         let none = json!({"truncated": 0, "reads": []});
         assert_eq!(
             refuted_answer(None, &none, &json!([]), &boxes(0.0, 40.0)),
@@ -255,6 +331,22 @@ mod tests {
         reads["truncated"] = json!(3);
         let given = json!({"lookups": lookups(), "boxes": boxes(0.0, 40.0)});
         let refuted = refuted_answer(Some(&given), &reads, &lookups(), &boxes(9.0, 40.0));
-        assert!(refuted.is_some_and(|reason| reason.contains(PATH)));
+        assert!(refuted.is_some_and(|it| it.reason.contains(PATH)));
+    }
+
+    #[test]
+    fn a_missing_answer_counts_before_another_one() {
+        let row = |xpath: &str| json!({"api": "clientWidth", "xpath": xpath, "settledXpath": xpath, "status": "unknown"});
+        let reads = json!({"truncated": 0, "reads": [row("/a"), row("/b")]});
+        let refuted = |told: &[(&str, f64)]| {
+            let given = json!({"lookups": [], "boxes": widths(told)});
+            let now = widths(&[("/a", 11.0), ("/b", 20.0)]);
+            refuted_answer(Some(&given), &reads, &json!([]), &now)
+        };
+        let missing = refuted(&[("/a", 10.0)]);
+        assert!(missing.is_some_and(|it| it.is_unanswered && it.reason.contains("/b")));
+        let changed = refuted(&[("/a", 10.0), ("/b", 20.0)]);
+        assert!(changed.is_some_and(|it| !it.is_unanswered && it.reason.contains("/a")));
+        assert_eq!(refuted(&[("/a", 11.0), ("/b", 20.0)]), None);
     }
 }

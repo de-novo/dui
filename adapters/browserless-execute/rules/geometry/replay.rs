@@ -89,7 +89,7 @@ pub extern "C" fn dui_geometry_metric(
 
 #[unsafe(no_mangle)]
 pub extern "C" fn dui_geometry_client(live: bool, aligned: bool, recorded: bool) -> bool {
-    live && aligned && recorded
+    live && (aligned || super::super::readback::retention::is_open()) && recorded
 }
 
 #[unsafe(no_mangle)]
@@ -258,9 +258,16 @@ pub extern "C" fn dui_geometry_write_matches(
     property && read == previous_read && preceded_by == previous_error
 }
 
-/// Only the replay's host probe may consult confirmed target geometry.
+/// Only the replay's host probe measures a target in the current document.
 /// A disconnected target always keeps its current empty answer.
 #[unsafe(no_mangle)]
-pub extern "C" fn dui_geometry_hint(disconnected: bool, supplied: bool) -> bool {
-    !disconnected && supplied
+pub extern "C" fn dui_geometry_target(measures: bool, disconnected: bool) -> bool {
+    measures && !disconnected
+}
+
+/// The report reads the last visit once more, after every read of the run before. That
+/// document is the settled one, so the settled box at the path of the target is its own.
+#[unsafe(no_mangle)]
+pub extern "C" fn dui_geometry_settled(measures: bool, prior: u32, recorded: u32) -> bool {
+    measures && recorded > 0 && prior >= recorded
 }

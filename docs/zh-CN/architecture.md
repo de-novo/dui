@@ -6,7 +6,7 @@
 
 <a id="rust-policy"></a>
 
-**DUI 内部凡是能用 Rust 实现的部分，一律使用 Rust。** 这包括产品代码、运行时行为、适配器、开发工具、生成器、验证、测试和测试夹具。可行时将 Rust 编译为 WebAssembly。优先使用自动生成的绑定。如果宿主或官方工具链要求其他语言，仅用该语言实现入口与数据传递，在 PR 中说明原因。现有非 Rust 代码仍是迁移目标。移除旧路径前验证结果等价，并对照真实平台检查已知差异。开发者的应用仍执行自己的构建产物。
+**DUI 内部凡是能用 Rust 实现的部分，一律使用 Rust。** 这包括产品代码、运行时行为、适配器、开发工具、生成器、验证、测试和测试夹具。可行时将 Rust 编译为 WebAssembly。优先使用自动生成的绑定。如果宿主或官方工具链要求其他语言，仅用该语言实现入口与数据传递，在 PR 中说明原因。现有非 Rust 代码仍是迁移目标。任何平台所需的代码即使变长也全部迁移，未使用的代码直接删除而不迁移（2026-12-30 决定）。移除旧路径前验证结果等价，并对照真实平台检查已知差异。开发者的应用仍执行自己的构建产物。
 
 运行 `cargo run --locked -p dui-check -- rust-policy origin/main` 比较当前提交和基准分支。PR 检查会拒绝新增的 `.mjs` 路径，包括重命名产生的路径。删除 `.mjs` 文件时，必须将逻辑直接迁移到 Rust，禁止新增可执行的 `.mts` 文件。允许类型声明（`.d.mts`）。将逻辑转移到现有 TypeScript 文件不算完成迁移。审查者仍须确认宿主绑定是否必要，以及是否有应由 Rust 实现的逻辑。
 
@@ -56,12 +56,22 @@ cargo run --locked -p dui-check --example text-data -- hyphenation --from DIR --
 
 [决策](../en/architecture.md#4-finalized-decisions-2026-11-20) · [依赖与检查](../en/architecture.md#6-dependency-direction-and-enforcement) · [工作流程](workflow.md)
 
+<a id="62-automated-checks-ci-fails-on-any-violation"></a>
+### 6.2 自动检查中的 lint 与核心纯度
+
+完整的检查列表见[英文原文](../en/architecture.md#62-automated-checks-ci-fails-on-any-violation)。
+
+- **Lint**（`Source style` 的 `style-lints` 作业）：Clippy 检查工作区的所有 crate，包括测试和示例，任何警告都会失败。所有产品代码禁止 `unwrap_used`，`dui-core` 禁止 `iter_over_hash_type`。`wildcard_enum_match_arm` 只在根文件写明的 crate 中禁止。目前尚未强制的有：[#2996](https://github.com/de-novo/dui/issues/2996) 所列 crate 中的这一 lint，以及 `apps/desktop`、`adapters/render-gpui` 等独立 Cargo 工作区的所有 lint。Rust 版本固定，只通过 PR 升级。本地运行 `cargo clippy --locked --workspace -- -D warnings -D clippy::unwrap_used` 和 `cargo clippy --locked --workspace --all-targets -- -D warnings`。
+- **核心纯度**（`npm run check:deps`）：`dui-core` 的源码（包括单元测试）不得使用 `std::fs`、`std::io`、`std::net`、`std::process`、`std::env`、`SystemTime`、`Instant::now`、`thread_rng` 或 `rand::`。该检查只读取文本，无法发现经由其他 crate 的调用。
+
 <a id="63-project-owned-design-audit"></a>
 ### 6.3 项目提供的设计检查
 
 Rust 示例 `cli-cases` 在各自的临时项目中检查真实 CLI 输出。运行 `npm run check:design-audit` 对照项目规范检查捕获的节点并验证检查器失败的情况。`npm run check:box-model`、`npm run check:settle`、`npm run check:query-params` 和 `npm run check:audit` 共用此工具。运行最后两条命令前，用 `npm ci --prefix fixtures/toggle` 安装示例。审计还需要在 `DUI_GPUI_WEB_DIR` 指定已构建的查看器，并在 `DUI_CHROMIUM` 指定 Chrome。
 
-npm 脚本 `check:android`、`check:ios`、`check:tui`、`check:p2-rules`、`check:tsx-model`、`check:large-router` 和 `check:html-model` 运行 `cli-cases` 的其他检查，不需要浏览器。`check:electron`、`check:universal-web`、`check:branch-diff`、`check:reliability`、`check:vite7`、`check:map-mocks`、`check:real-api`、`check:ui-sdk-primitives`、`check:radix-nextjs`、`check:auth-pr-diff`、`check:m1`、`check:i18n`、`check:transitions`、`check:fact-overlays` 还需要 Chrome。`check:comments`、`check:diff`、`check:viewer-renders` 和 `check:map-thumbnails` 需要 Chrome，以及在 `DUI_GPUI_WEB_DIR` 指定的已构建查看器。`check:browserless-map`、`check:hot-reload` 和 `check:source-inputs` 不需要浏览器，只需在 `DUI_GPUI_WEB_DIR` 指定已构建的查看器。`check:jsx-locals`、`check:field-shape`、`check:state-attributes`、`check:factory-defaults`、`check:svg-card-geometry`、`check:shadow-host-boundaries` 和 `check:astro-hot-reload` 在 Chrome 中打开该查看器。`check:desktop-search` 需要 Chrome，并会构建 `apps/desktop`。`check:swift-map` 需要装有 Xcode 的 macOS。另有六项检查没有 npm 脚本：`cargo run --locked -p dui-check --example cli-cases -- web-frameworks ASTRO_DIR` 构建四个框架应用并用 Chrome 捕获；`-- compose` 在 `ANDROID_SERIAL` 指定的一次性 Android 模拟器上点击开关；`-- map-url` 用 Chrome 绘制运行中服务器的页面；`-- project-hot-reload --binary DUI --project DIR --entry FILE --edit-file FILE --token TEXT` 测量任意项目的源码修改生效所需的时间。`-- responsive-preview` 在 `npm ci --prefix fixtures/replay` 之后更改 Chrome 中运行的渲染器的断点；`-- native-map-viewer ARCHIVE` 在查看器中打开原生源码地图的归档。
+npm 脚本 `check:android`、`check:ios`、`check:tui`、`check:p2-rules`、`check:tsx-model`、`check:large-router` 和 `check:html-model` 运行 `cli-cases` 的其他检查，不需要浏览器。`check:electron`、`check:universal-web`、`check:branch-diff`、`check:reliability`、`check:vite7`、`check:map-mocks`、`check:real-api`、`check:ui-sdk-primitives`、`check:radix-nextjs`、`check:auth-pr-diff`、`check:m1`、`check:i18n`、`check:transitions`、`check:fact-overlays` 还需要 Chrome。`check:comments`、`check:diff`、`check:example`、`check:viewer`、`check:viewer-renders` 和 `check:map-thumbnails` 需要 Chrome，以及在 `DUI_GPUI_WEB_DIR` 指定的已构建查看器。`check:browserless-map`、`check:hot-reload` 和 `check:source-inputs` 不需要浏览器，只需在 `DUI_GPUI_WEB_DIR` 指定已构建的查看器。`check:jsx-locals`、`check:field-shape`、`check:state-attributes`、`check:factory-defaults`、`check:svg-card-geometry`、`check:shadow-host-boundaries` 和 `check:astro-hot-reload` 在 Chrome 中打开该查看器。`check:desktop-search` 需要 Chrome，并会构建 `apps/desktop`。`check:swift-map` 需要装有 Xcode 的 macOS。另有十一项检查没有 npm 脚本：`cargo run --locked -p dui-check --example cli-cases -- web-frameworks ASTRO_DIR` 构建四个框架应用并用 Chrome 捕获；`-- compose` 在 `ANDROID_SERIAL` 指定的一次性 Android 模拟器上点击开关；`-- map-url` 用 Chrome 绘制运行中服务器的页面；`-- project-hot-reload --binary DUI --project DIR --entry FILE --edit-file FILE --token TEXT` 测量任意项目的源码修改生效所需的时间。`-- responsive-preview` 在 `npm ci --prefix fixtures/replay` 之后更改 Chrome 中运行的渲染器的断点；`-- native-map-viewer ARCHIVE` 在查看器中打开原生源码地图的归档。`-- viewer-links` 用按键、点击和轻触跟随大型路由器的链接。`-- viewer-at-rest` 检查无人操作的地图能否画完所有卡片并停止绘制。`-- quickstart INSTALLED DEVELOPMENT` 用两个 `dui` 程序执行 README 中的步骤。`-- source-preview-map` 需要 Swift 6 和 Kotlin 2，并在查看器中打开组件预览。`-- native-map T3CODE ORCA COMPASS` 根据源码绘制三个固定版本应用的地图。
+
+`npm run check:component-preview` 需要 Swift 6、Kotlin 2 和 JDK，不需要浏览器。它为预览夹具生成地图，并在保存的状态中按下开关。在 `npm run capture:component` 后加上 `-- DIR`，即可在 `ANDROID_SERIAL` 指定的一次性 Android 模拟器上捕获用 Jetpack Compose 构建的 Kotlin 夹具，并将图片及其来源写入新文件夹。
 
 只有通过 `dui audit RUN_DIR --design MANIFEST` 明确指定可信清单时，CLI 才会运行项目代码。请将以下字段加入采集清单。
 

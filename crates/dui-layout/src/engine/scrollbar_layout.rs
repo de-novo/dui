@@ -46,10 +46,24 @@ pub(super) struct ScrollbarLayoutPlan {
     horizontal: ScrollbarPresence,
     overflow_axes: Option<[String; 2]>,
     force_vertical_scroll: bool,
+    /// Only whether the contents overflow decides if there is a vertical scrollbar.
+    pub(super) vertical_by_overflow: bool,
     pub(super) inline_unknown: bool,
     pub(super) block_unknown: bool,
     pub(super) inline_reasons: Vec<String>,
     pub(super) block_reasons: Vec<String>,
+}
+
+impl ScrollbarWidthValue {
+    /// The keyword, where it is proven.
+    fn keyword(self) -> Option<&'static str> {
+        match self {
+            Self::Auto => Some("auto"),
+            Self::Thin => Some("thin"),
+            Self::None => Some("none"),
+            Self::Unknown => None,
+        }
+    }
 }
 
 fn scrollbar_width_value(style: &ComputedStyle) -> ScrollbarWidthValue {
@@ -290,41 +304,14 @@ impl Thickness {
         if !indicators.potential() {
             return Self::Zero;
         }
-        if width == ScrollbarWidthValue::Unknown {
-            unproven.potential(
-                indicators,
-                "scrollbarWidth: used width keyword is not proven",
-            );
-            return Self::Unknown;
+        match sm::scrollbar_space(environment, width.keyword(), own) {
+            Ok(0.0) => Self::Zero,
+            Ok(space) => Self::Proven(space),
+            Err(reason) => {
+                unproven.potential(indicators, reason);
+                Self::Unknown
+            }
         }
-        let Some(environment) = environment else {
-            unproven.potential(
-                indicators,
-                "scrollbarWidth: scrollbar type is not proven by the environment",
-            );
-            return Self::Unknown;
-        };
-        if environment.kind == sm::ScrollbarType::Overlay {
-            return Self::Zero;
-        }
-        if let Some(own) = own {
-            return Self::Proven(own);
-        }
-        let (name, thickness) = if width == ScrollbarWidthValue::Thin {
-            ("thin", environment.thin_thickness)
-        } else {
-            ("auto", environment.auto_thickness)
-        };
-        if let Some(value) = thickness.filter(|value| value.is_finite() && *value > 0.0) {
-            return Self::Proven(value);
-        }
-        unproven.potential(
-            indicators,
-            &format!(
-                "scrollbarWidth: classic {name} scrollbar thickness is not proven by the environment"
-            ),
-        );
-        Self::Unknown
     }
 
     fn px(&self) -> f64 {
@@ -407,6 +394,25 @@ fn reserved_space(
     }
 }
 
+/// The gutter that the style of a root element asks of the viewport.
+pub(super) fn viewport_gutter(
+    (style, env, font_size): (&ComputedStyle, LayoutEnvironment, f64),
+    environment: Option<sm::ScrollbarEnvironment>,
+    orientation: WritingModeOrientation,
+) -> Option<sm::ViewportGutter> {
+    let proven = |property| {
+        (!style.unresolved_values.contains_key(&property))
+            .then(|| keyword(&style.values, property).unwrap_or("auto"))
+    };
+    let asked = sm::AskedGutter {
+        gutter: proven(sm::StyleProperty::ScrollbarGutter),
+        width: proven(sm::StyleProperty::ScrollbarWidth),
+        own_thickness: own_thickness(&style.values, env, font_size),
+        horizontal: orientation == WritingModeOrientation::Horizontal,
+    };
+    sm::ViewportGutter::of(asked, environment)
+}
+
 /// Compute the reserved classic-scrollbar space from specification inputs. No value is
 /// guessed: overlay and `scrollbar-width:none` prove zero, a proven classic thickness
 /// proves the nonzero reservation, and every other potentially space-consuming case
@@ -452,6 +458,10 @@ pub(super) fn scrollbar_layout_plan(
         && overflow_axes
             .as_ref()
             .is_some_and(|axes| axes[1] == "hidden");
+    let vertical_by_overflow = orientation == WritingModeOrientation::Horizontal
+        && gutter == ScrollbarGutterValue::Auto
+        && indicators.vertical == ScrollbarPresence::Unknown
+        && overflow_axes.as_ref().is_some_and(|axes| axes[1] == "auto");
     ScrollbarLayoutPlan {
         taffy_thickness: reserved.taffy_thickness,
         edges: reserved.edges,
@@ -460,10 +470,50 @@ pub(super) fn scrollbar_layout_plan(
         horizontal: indicators.horizontal,
         overflow_axes,
         force_vertical_scroll,
+        vertical_by_overflow,
         inline_unknown: unproven.inline,
         block_unknown: unproven.block,
         inline_reasons: unproven.inline_reasons,
         block_reasons: unproven.block_reasons,
+    }
+}
+
+impl ScrollbarLayoutPlan {
+    /// The plan of the box whose overflow is that of the viewport. There `visible` is `auto`
+    /// (CSS Overflow 3 §3.3), so an axis that is `auto` says no more than a page that sets no
+    /// overflow at all: its scrollbar is the one of the viewport and takes nothing from this box.
+    pub(super) fn of_viewport(mut self) -> Self {
+        let Some([inline, block]) = &self.overflow_axes else {
+            return self;
+        };
+        self.vertical_by_overflow = false;
+        if block == "auto" && self.vertical == ScrollbarPresence::Unknown {
+            self.vertical = ScrollbarPresence::Absent;
+            self.inline_unknown = false;
+            self.inline_reasons.clear();
+        }
+        if inline == "auto" && self.horizontal == ScrollbarPresence::Unknown {
+            self.horizontal = ScrollbarPresence::Absent;
+            self.block_unknown = false;
+            self.block_reasons.clear();
+        }
+        self
+    }
+
+    /// The plan of a box whose vertical scrollbar is that of the viewport, which has its space
+    /// in the [`sm::ViewportGutter`] already.
+    pub(super) fn without_vertical(mut self) -> Self {
+        let horizontal = self.edges.top.max(self.edges.bottom);
+        self.taffy_thickness = horizontal;
+        self.edges.left = 0.0;
+        self.edges.right = 0.0;
+        self.content_shift.0 = 0.0;
+        self.vertical_by_overflow = false;
+        self.vertical = ScrollbarPresence::Absent;
+        self.force_vertical_scroll = false;
+        self.inline_unknown = false;
+        self.inline_reasons.clear();
+        self
     }
 }
 
@@ -474,12 +524,14 @@ pub(super) fn apply_scrollbar_layout(plan: &ScrollbarLayoutPlan, out: &mut Style
         // sometimes has a scrollbar; while that presence is unproven, clip the axis like
         // hidden in the solver instead of letting the other axis's proven gutter force a
         // guessed gutter here. Measurements remain blocked by the unresolved evidence.
-        let inline = if plan.horizontal == ScrollbarPresence::Unknown && inline == "auto" {
+        let inline = if plan.horizontal != ScrollbarPresence::Present && inline == "auto" {
             "hidden"
         } else {
             inline.as_str()
         };
-        let block = if plan.vertical == ScrollbarPresence::Unknown && block == "auto" {
+        let block = if plan.vertical != ScrollbarPresence::Present
+            && matches!(block.as_str(), "auto" | "scroll")
+        {
             "hidden"
         } else {
             block.as_str()

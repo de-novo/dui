@@ -2,18 +2,21 @@
 
 use super::{
     super::{
+        action_replay::{exploring, measures_targets},
         canvas_sizes::attach_canvas_layout_evidence,
         grid_preview::preview_grid_slots,
-        live_snapshots::SnapshotRoutes,
+        live_snapshots::{AnswerTools, AnsweredPages, SnapshotRoutes},
         measurement_feedback::feedback_boxes,
         navigation::navigation_destination,
         probe::execute_probe_detailed,
         probe_context::{ProbeContext, ProbeFailure},
         request::PrepareModelRequest,
         runtime_fonts,
+        scroll_places::place_scrolled_elements,
         step_times::{Step, StepTimes},
         verification::non_finite_layout_answers,
     },
+    answers::Refuted,
     bridge_report::{BridgeReport, MAX_ROUNDS},
     first_run::{ExecutedRun, RecoveredReads, layout_options},
     kept_answers::{self, KeptAnswers, StartingAnswers},
@@ -26,6 +29,7 @@ use super::{
 use crate::{archive_text::FontSession, failure};
 use dui_core::source_model::SourceModel;
 use dui_expand::{ExpandOptions, ExpandedModel};
+use dui_layout::BoxTree;
 use serde_json::Value;
 use std::{
     collections::{BTreeMap, BTreeSet},
@@ -55,6 +59,10 @@ impl From<(u8, Value)> for BridgeStop {
         Self::Failure(failure)
     }
 }
+
+/// Takes the page of the first run, with its layout, when another run has to follow: some of the
+/// sizes that its scripts asked for were not known yet.
+pub(super) type TakeEarly<'t> = &'t mut dyn FnMut(&ExecutedRun, ExpandedModel, Option<&BoxTree>);
 
 /// The measurements the current execution was given.
 #[derive(Default)]
@@ -86,6 +94,8 @@ pub(super) struct LayoutBridge<'a> {
     fonts: FontSession<'a>,
     schedule: MeasurementSchedule,
     replies: LiveReplies,
+    /// Whether the last execution could ask for layouts.
+    has_live_answers: bool,
     given: GivenMeasurements,
     /// The paths that the live replies of the current execution could answer.
     given_paths: BTreeSet<String>,
@@ -103,20 +113,26 @@ pub(super) struct LayoutBridge<'a> {
     start: Option<Arc<StartingAnswers>>,
     kept: Option<KeptAnswers>,
     kept_place: Option<PathBuf>,
-    seed: Option<Arc<std::sync::OnceLock<Value>>>,
     kept_containers: KeptContainers,
+    answered: AnsweredPages,
+    /// The layout of the expansion that was published.
+    finished: Option<BoxTree>,
     times: StepTimes,
 }
 
 /// What the last layout of a document found, for its next state.
 #[derive(Clone, Default)]
 pub(super) struct KnownGeometry {
-    /// The sizes of the query containers.
+    /// The sizes of the query containers, by their place.
     containers: BTreeMap<String, f64>,
     /// The measurements that the execution was given, unless it needed none.
     pub(super) given: Option<Value>,
     /// The first of them that the layout does not confirm.
-    pub(super) refuted: Option<String>,
+    pub(super) refuted: Option<Refuted>,
+    /// What live layouts answered while the document ran; none when it could not ask for any.
+    pub(super) replies: Option<Arc<LiveReplies>>,
+    /// The font files of the project that the picture is drawn in, with their digests.
+    pub(super) fonts: BTreeSet<(String, String)>,
 }
 
 impl<'a> LayoutBridge<'a> {
@@ -133,7 +149,14 @@ impl<'a> LayoutBridge<'a> {
         let start = context.starting_answers.clone();
         let start = start.filter(|_| recovered.rectangles.is_empty());
         let told = start.as_ref().map(|start| start.measurements());
+        let replies = start.as_ref().and_then(|start| start.take_replies());
         let kept_containers = KeptContainers::read(request, plan);
+        let mut schedule = told.map_or_else(
+            || MeasurementSchedule::new(recovered),
+            MeasurementSchedule::resuming,
+        );
+        // Each visit has a document of its own.
+        schedule.compact_retry |= measures_targets(&context.state);
         Self {
             source,
             component: request.component,
@@ -149,11 +172,9 @@ impl<'a> LayoutBridge<'a> {
                 .and_then(|viewport| viewport.height)
                 .unwrap_or_else(|| request.height.unwrap_or(920.0)),
             fonts: FontSession::executing(request.model_path),
-            schedule: told.map_or_else(
-                || MeasurementSchedule::new(recovered),
-                MeasurementSchedule::resuming,
-            ),
-            replies: LiveReplies::new(),
+            schedule,
+            has_live_answers: replies.is_some(),
+            replies: replies.unwrap_or_else(LiveReplies::new),
             given: told.map(GivenMeasurements::of).unwrap_or_default(),
             given_paths: start
                 .as_ref()
@@ -165,6 +186,8 @@ impl<'a> LayoutBridge<'a> {
                 containers: kept_containers.sizes().clone(),
                 given: told.cloned(),
                 refuted: None,
+                replies: None,
+                fonts: BTreeSet::new(),
             },
             loaded_fonts: BTreeSet::new(),
             fonts_stayed: false,
@@ -172,16 +195,10 @@ impl<'a> LayoutBridge<'a> {
             stays_open: false,
             kept: None,
             kept_place: kept_answers::place(request, plan),
-            seed: request.options.exploration_boxes.clone().filter(|_| {
-                context.redirect.is_none()
-                    && request
-                        .options
-                        .exploration
-                        .as_ref()
-                        .is_some_and(Vec::is_empty)
-            }),
             kept_containers,
+            answered: AnsweredPages::default(),
             start,
+            finished: None,
             times: StepTimes::default(),
         }
     }
@@ -195,23 +212,34 @@ impl<'a> LayoutBridge<'a> {
         self
     }
 
-    pub(super) fn into_known(self) -> (KnownGeometry, StepTimes) {
+    pub(super) fn into_known(mut self) -> (KnownGeometry, StepTimes) {
+        // A document that stays open keeps those of the execution before it.
+        if !self.stays_open {
+            self.known.replies = self.has_live_answers.then(|| Arc::new(self.replies));
+        }
         (self.known, self.times)
     }
 
+    /// The layout of the expansion that [`settle`](Self::settle) returned.
+    pub(super) fn take_layout(&mut self) -> Option<BoxTree> {
+        self.finished.take()
+    }
+
     /// Repeats `run` until its reads agree with layout, and returns the expansion to publish.
+    /// `early` gets the page as it is before the first repetition.
     pub(super) fn settle(
         &mut self,
         run: &mut ExecutedRun,
         recovered: &RecoveredReads,
+        early: Option<TakeEarly<'_>>,
     ) -> Result<Option<ExpandedModel>, BridgeStop> {
         let directory = tempfile::tempdir().map_err(internal)?;
         let feedback_path = directory.path().join("measurements.json");
-        let (mut settled, second) = self.rounds_and_second_run(run, &feedback_path);
+        let (mut settled, second) = self.rounds_and_second_run(run, &feedback_path, early);
         // Answers that lead nowhere may not decide what the page comes to.
         if self.start.is_some() && !(settled.is_ok() && self.report.converged) {
             self.begin_again(run, recovered)?;
-            settled = self.rounds(run, &feedback_path);
+            settled = self.rounds(run, &feedback_path, None);
         }
         let mut expanded = settled?;
         if !self.stays_open
@@ -223,21 +251,17 @@ impl<'a> LayoutBridge<'a> {
             kept_answers::keep(place, kept.filter(|_| !has_fonts));
         }
         self.kept_containers.keep(&self.known.containers);
-        check_result(&run.output, recovered)?;
+        check_result(&run.output, recovered, self.stays_open)?;
         if let Some(difference) = self.check_repetition(run, second, &feedback_path)? {
             if let Some(expanded) = &mut expanded {
                 expanded.model.diagnostics.push(difference.clone());
             }
             run.model.diagnostics.push(difference);
-        } else if let Some(seed) = &self.seed
-            && run.output.pointer("/secondRun/same") == Some(&Value::Bool(true))
-            && kept_answers::only_targets(&run.output)
-            && runtime_fonts::blobs(&run.output).is_empty()
-            && let Some(targets) = self.kept.as_ref().and_then(KeptAnswers::targets)
-        {
-            let _ = seed.set(targets);
         }
         attach_canvas_layout_evidence(&mut run.output, expanded.as_mut(), &self.canvas_sizes);
+        if let Some(expanded) = expanded.as_mut() {
+            place_scrolled_elements(&mut expanded.model, self.finished.as_ref());
+        }
         if non_finite_layout_answers(&run.output).is_some()
             && let Some(expanded) = expanded.as_mut()
         {
@@ -257,7 +281,9 @@ impl<'a> LayoutBridge<'a> {
     ) -> Result<(), BridgeStop> {
         self.start = None;
         self.schedule = MeasurementSchedule::new(recovered);
+        self.answered = AnsweredPages::default();
         self.replies = LiveReplies::new();
+        self.has_live_answers = false;
         self.given = GivenMeasurements::default();
         self.given_paths.clear();
         self.report = BridgeReport::default();
@@ -284,6 +310,7 @@ impl<'a> LayoutBridge<'a> {
         &mut self,
         run: &mut ExecutedRun,
         feedback_path: &Path,
+        mut early: Option<TakeEarly<'_>>,
     ) -> Result<Option<ExpandedModel>, BridgeStop> {
         self.take_fonts(run);
         for round in 1..=MAX_ROUNDS {
@@ -295,12 +322,18 @@ impl<'a> LayoutBridge<'a> {
                     expansion,
                     reply_paths,
                 } => {
-                    // Never feed a different path's disputed answers into a second
-                    // round. Let settle restart this candidate without the hint.
-                    if self.start.is_some()
-                        && super::super::action_replay::exploring(&self.context.state)
+                    if let Some(early) = early.take()
+                        && let Some(mut expanded) = expansion.so_far()
                     {
-                        return Ok(None);
+                        let layout = expansion.fixed_point.layout.as_ref();
+                        let tree = layout.map(|layout| &layout.tree);
+                        place_scrolled_elements(&mut expanded.model, tree);
+                        early(run, expanded, tree);
+                    }
+                    if exploring(&self.context.state) {
+                        // The next run measures its targets too. It gets these answers for the
+                        // ones that have none of their own moment.
+                        self.start = None;
                     }
                     let bytes = serde_json::to_vec(&feedback).map_err(internal)?;
                     fs::write(feedback_path, bytes).map_err(internal)?;
@@ -330,25 +363,7 @@ impl<'a> LayoutBridge<'a> {
     }
 
     fn snapshot_routes(&self, run: &ExecutedRun) -> SnapshotRoutes<'a> {
-        SnapshotRoutes {
-            request: &self.context.base_url,
-            source: (self.component, self.context.proof_url()),
-            destination: navigation_destination(
-                self.source,
-                self.component,
-                self.context,
-                &run.output,
-            )
-            .and_then(|destination| {
-                Some((
-                    run.output["settledUrl"].as_str()?.to_owned(),
-                    destination
-                        .screen
-                        .map_or(self.component, |screen| screen.component.as_str()),
-                    destination.url,
-                ))
-            }),
-        }
+        snapshot_routes(self.source, self.component, self.context, &run.output)
     }
 
     fn replay(
@@ -360,31 +375,67 @@ impl<'a> LayoutBridge<'a> {
         // A sampling pass needs the pipe only if independent live
         // rectangles can also change the execution sequence.
         let live = !self.schedule.wants_read_time_sample() || self.schedule.has_rectangles();
+        self.has_live_answers = live;
+        self.answered.containers.note(&self.known.containers);
         let mut layout = LiveLayout {
             context: self.context,
             source: self.source,
             routes,
             options: &self.options,
-            fonts: &mut self.fonts,
+            tools: AnswerTools {
+                fonts: &mut self.fonts,
+                pages: &mut self.answered,
+            },
             replies: &mut self.replies,
             compact_retry: self.schedule.compact_retry,
             reply_paths,
         };
         let times = &mut self.times;
         let mut measure = |snapshot: &Value| times.time(Step::Answers, || layout.answer(snapshot));
-        execute_probe_detailed(
+        let result = execute_probe_detailed(
             self.context,
             self.source,
             self.component,
             Some(feedback_path),
             self.input_provenance,
             if live { Some(&mut measure) } else { None },
-        )
+        );
+        self.times.take_in(std::mem::take(&mut self.answered.times));
+        result
+    }
+}
+
+/// The addresses that a live layout may answer for: the requested one, and the one that the
+/// execution with `output` proved.
+pub(super) fn snapshot_routes<'a>(
+    source: &'a SourceModel,
+    component: &'a str,
+    context: &'a ProbeContext,
+    output: &Value,
+) -> SnapshotRoutes<'a> {
+    SnapshotRoutes {
+        request: &context.base_url,
+        source: (component, context.proof_url()),
+        destination: navigation_destination(source, component, context, output).and_then(
+            |destination| {
+                Some((
+                    output["settledUrl"].as_str()?.to_owned(),
+                    destination
+                        .screen
+                        .map_or(component, |screen| screen.component.as_str()),
+                    destination.url,
+                ))
+            },
+        ),
     }
 }
 
 /// Rejects a run whose selected time state failed or whose boot geometry stayed unconfirmed.
-fn check_result(output: &Value, recovered: &RecoveredReads) -> Result<(), BridgeStop> {
+fn check_result(
+    output: &Value,
+    recovered: &RecoveredReads,
+    stays_open: bool,
+) -> Result<(), BridgeStop> {
     if let Some(selection_error) = output
         .pointer("/timeStates/selectionError")
         .and_then(Value::as_str)
@@ -394,7 +445,7 @@ fn check_result(output: &Value, recovered: &RecoveredReads) -> Result<(), Bridge
             evidence: output.get("timeStates").cloned(),
         });
     }
-    if !recovered.confirmed_by(output) {
+    if !recovered.confirmed_by(output, stays_open) {
         return Err(BridgeStop::Unproven {
             reason: "execution-proof-missing: live rectangle retry could not be confirmed".into(),
             evidence: None,

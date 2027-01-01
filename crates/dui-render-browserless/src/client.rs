@@ -4,8 +4,8 @@ use crate::budget::ProcessBudget;
 use crate::process::{
     old_space_mebibytes, resolve_program, rss_safety_cap_bytes, run_bounded_process, worker_output,
 };
-use crate::{running, stuck};
-use dui_ports::{BrowserlessExecutionJob, BrowserlessExecutionOutput, ResizeMeasurement};
+use crate::{last_words, running, stuck};
+use dui_ports::{BrowserlessExecutionJob, BrowserlessExecutionOutput, ResizeMeasurement, TimeZone};
 use serde_json::Value;
 use std::{
     error::Error,
@@ -17,6 +17,13 @@ use std::{
 
 const WORKER: &str = include_str!(concat!(env!("OUT_DIR"), "/browserless-worker.js"));
 const XHR_SYNC_WORKER_STUB: &str = "\"use strict\";\n// Network-capable sync XHR is disabled in dui's sandbox.\nprocess.exit(0);\n";
+
+#[cfg(not(rust_dom))]
+#[test]
+fn the_shipped_worker_has_no_rust_dom() {
+    assert!(!WORKER.contains("the Rust DOM"), "DUI_RUST_DOM is off");
+    assert!(WORKER.contains("jsdom"));
+}
 
 pub(crate) fn posix_locale(language: &str) -> String {
     let mut locale = language.replace('-', "_");
@@ -42,6 +49,9 @@ pub(crate) fn worker_command(
     job: &BrowserlessExecutionJob,
     directory: &Path,
 ) -> Command {
+    // `rust-dom suites` counts the tests whose output has this line.
+    #[cfg(rust_dom)]
+    eprintln!("a page runs on the Rust DOM");
     let mut command = Command::new(resolve_program(node));
     command
         .arg("--experimental-vm-modules")
@@ -101,10 +111,15 @@ pub(crate) fn worker_command(
         .current_dir(&job.artifact_root)
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
-        .stderr(Stdio::piped())
+        .stderr(last_words::errors_of(directory))
         .env_clear()
-        .env("TZ", "UTC")
         .env("HOME", directory);
+    match &job.time_zone {
+        TimeZone::Utc => command.env("TZ", "UTC"),
+        TimeZone::Recorded(zone) => command.env("TZ", zone),
+        // Without the variable the worker asks the system.
+        TimeZone::Computer => command.envs(std::env::var_os("TZ").map(|zone| ("TZ", zone))),
+    };
     if let Some(language) = job
         .state
         .get("environment")
@@ -167,7 +182,7 @@ pub(crate) fn execute(
     if let Some(mut work) = work {
         work.end();
     }
-    let (output, cpu) = match ended {
+    let ended = match ended {
         Ok(ended) => ended,
         Err(error) => {
             let reason = error.to_string();
@@ -181,12 +196,17 @@ pub(crate) fn execute(
         }
     };
     let (mut value, stderr) = worker_output(
-        &output,
+        &ended.output,
         &directory.path().join("execution.json"),
         job.output_size_cap_bytes,
         ("worker", "output tree"),
     )?;
-    record_cpu(&mut value, cpu);
+    record_cpu(&mut value, ended.cpu);
+    if let Some(refused) = ended.refused
+        && let Some(metrics) = value.get_mut("metrics").and_then(Value::as_object_mut)
+    {
+        metrics.insert("layouts".into(), serde_json::json!({"refused": refused}));
+    }
     Ok(BrowserlessExecutionOutput {
         output: value,
         stderr,
@@ -208,7 +228,28 @@ pub(crate) fn worker_directory(
     )?;
     fs::write(
         directory.path().join("state.json"),
-        serde_json::to_vec(&job.state)?,
+        serde_json::to_vec(&worker_state(job))?,
     )?;
     Ok(directory)
+}
+
+/// The state of the job, with what dui's own HTML parser says about a page that repeats its
+/// `html` or `body` tag. jsdom lets such a tag replace the values that are already there. The
+/// worker reads a page of a running server itself.
+fn worker_state(job: &BrowserlessExecutionJob) -> Value {
+    const JOINED: &str = "_duiJoinedAttributes";
+    let mut state = job.state.clone();
+    let joined = match fs::read(&job.html) {
+        Ok(html) if !job.served => {
+            dui_core::html_parser::joined_structure_attributes(&String::from_utf8_lossy(&html))
+        }
+        _ => Vec::new(),
+    };
+    if let Some(fields) = state.as_object_mut() {
+        fields.remove(JOINED);
+        if !joined.is_empty() {
+            fields.insert(JOINED.into(), serde_json::json!(joined));
+        }
+    }
+    state
 }

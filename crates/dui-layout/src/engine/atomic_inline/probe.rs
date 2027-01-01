@@ -1,6 +1,9 @@
 //! Lays an atomic inline box out on its own.
 
-use super::height_basis::AtomicOuterHeightBasis;
+use super::{
+    height_basis::AtomicOuterHeightBasis,
+    known::{KnownLayouts, Request, follows_basis},
+};
 use crate::{
     engine::{
         container_units::length_evidence::container_property_name,
@@ -9,11 +12,13 @@ use crate::{
             items::{InlineItem, InlineToken, TransformStyles},
         },
         inline_align,
+        intrinsic_limits::Intrinsic,
         layout_pass::{Layout, layout_impl},
         output::{BoxNode, LayoutError, LayoutFacts, LayoutInput, NodeLayoutFacts},
         percentages::length_evidence::pending_percentage_length_expression,
         reasons::push_unresolved_once,
         root_sizing::{RootPercentageBases, RootSizing, RootWidthSpace},
+        scroll::ScrollPosition,
         style_values::{keyword, length_contains_percentage},
         text_style::specified_font_size_of,
         units,
@@ -239,6 +244,10 @@ struct Probe<'a> {
     vertical_sizes: Overrides,
     /// The horizontal space of the padding and borders.
     extras: f64,
+    /// The layouts of the boxes inside this one.
+    known: &'a KnownLayouts,
+    /// Whether no other atomic inline box is around this one.
+    outermost: bool,
 }
 
 impl VerticalSizes {
@@ -348,24 +357,51 @@ impl Probe<'_> {
         let zoom = positive_zoom(env.zoom);
         let local_zoom = local_zoom_factor(&style.values).0;
         let inherited_zoom = positive_zoom(zoom / positive_zoom(local_zoom));
-        crate::turns::finish(layout_impl(
-            &inline_subtree_model(element.clone(), overrides),
-            &inline_subtree_input(env, inherited_zoom),
-            measurer,
-            &BTreeSet::new(),
-            true,
-            RootSizing {
-                outer: Some(units::Outer::of(inherited, env)),
-                width_space,
-                width_basis: self.width_basis,
-                percentage_bases: RootPercentageBases {
-                    width: self.width_basis,
-                    height: None,
-                    atomic_probe: true,
+        let mut lay_out = |overrides| {
+            crate::turns::finish(layout_impl(
+                &inline_subtree_model(element.clone(), overrides),
+                &inline_subtree_input(env, inherited_zoom),
+                measurer,
+                &BTreeSet::new(),
+                true,
+                RootSizing {
+                    outer: Some(units::Outer::of(inherited, env)),
+                    width_space,
+                    width_basis: self.width_basis,
+                    percentage_bases: RootPercentageBases {
+                        width: self.width_basis,
+                        height: None,
+                        atomic_probe: true,
+                    },
+                    line_marks: true,
+                    // Whether a percentage basis follows the contents is not known here.
+                    width_from_contents: self.auto_width() || self.percentage_width(),
+                    page_scroll: ScrollPosition::default(),
+                    known: Some(self.known),
                 },
-                line_marks: true,
-            },
-        ))
+            ))
+        };
+        if self.outermost {
+            return lay_out(overrides);
+        }
+        // A width of the contents, or one in pixels, is all this layout needs to know.
+        let own_width = width_space != RootWidthSpace::Definite
+            || (overrides.iter())
+                .find(|(property, _)| *property == sm::StyleProperty::Width)
+                .map(|(_, width)| width)
+                .or_else(|| style.values.get(&sm::StyleProperty::Width))
+                .is_some_and(|width| matches!(width, sm::StyleValue::Length { .. }));
+        let request = Request {
+            element: element.clone(),
+            inherited: inherited.clone(),
+            env,
+            overrides: overrides.clone(),
+            width_space,
+            width_basis: self
+                .width_basis
+                .filter(|_| !own_width || follows_basis(style)),
+        };
+        self.known.get(request, || lay_out(overrides))
     }
 
     fn auto_width(&self) -> bool {
@@ -380,6 +416,12 @@ impl Probe<'_> {
             }
     }
 
+    /// The content size that the width names (CSS Sizing 3 §3.2). The contents are laid out for
+    /// it here, because the root of the independent layout would take the whole line.
+    fn width_word(&self) -> Option<Intrinsic> {
+        Intrinsic::of(&self.input.style.values, sm::StyleProperty::Width)
+    }
+
     fn percentage_width(&self) -> bool {
         let style = self.input.style;
         (style.values.get(&sm::StyleProperty::Width)).is_some_and(length_contains_percentage)
@@ -392,8 +434,10 @@ impl Probe<'_> {
     /// excludes the atomic box's margins, border and padding.
     fn intrinsic_widths(&self, measurer: &mut dyn TextMeasurer) -> Option<(f64, f64)> {
         let auto = || {
-            self.percentage_width().then(|| sm::StyleValue::Keyword {
-                value: "auto".to_owned(),
+            (self.percentage_width() || self.width_word().is_some()).then(|| {
+                sm::StyleValue::Keyword {
+                    value: "auto".to_owned(),
+                }
             })
         };
         let max = (self.layout(auto(), RootWidthSpace::MaxContent, measurer)).ok();
@@ -445,6 +489,7 @@ pub(in crate::engine) fn inline_atomic_subtree_probe(
     fallback_width: Option<f64>,
     outer_height_basis: AtomicOuterHeightBasis,
     measurer: &mut dyn TextMeasurer,
+    known: &KnownLayouts,
 ) -> Result<AtomicLayout, LayoutError> {
     let AtomicInlineProbeInput {
         element,
@@ -458,23 +503,33 @@ pub(in crate::engine) fn inline_atomic_subtree_probe(
     let (start, end, _, _) =
         inline_box_extras_with_percent_basis(style, env, font_size, percent_base);
     let vertical_sizes = VerticalSizes::of(&input, font_size, outer_height_basis);
+    let outermost = !known.is_inside_a_box();
+    let inside = KnownLayouts::inside_a_box();
     let probe = Probe {
         input,
         font_size,
         width_basis,
         vertical_sizes: vertical_sizes.overrides,
         extras: start + end,
+        known: if outermost { &inside } else { known },
+        outermost,
     };
     let mut intrinsic_width_unproven = false;
     let auto_width = probe.auto_width();
     // The widths of a box with a percentage width do not follow the basis of a later pass.
-    let widths = (auto_width || (width_basis.is_none() && probe.percentage_width()))
-        .then(|| probe.intrinsic_widths(measurer))
-        .flatten();
-    let width = if !auto_width {
+    let word = probe.width_word();
+    let widths =
+        (auto_width || word.is_some() || (width_basis.is_none() && probe.percentage_width()))
+            .then(|| probe.intrinsic_widths(measurer))
+            .flatten();
+    let width = if !auto_width && word.is_none() {
         None
     } else if let Some(widths) = widths {
-        Some(probe.shrink_to_fit(widths))
+        Some(match word {
+            Some(Intrinsic::MinContent) => probe.content_width(widths.0),
+            Some(Intrinsic::MaxContent) => probe.content_width(widths.1),
+            Some(Intrinsic::Fit) | None => probe.shrink_to_fit(widths),
+        })
     } else {
         intrinsic_width_unproven = true;
         Some(match (display, fallback_width) {

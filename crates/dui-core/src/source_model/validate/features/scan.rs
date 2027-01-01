@@ -135,6 +135,17 @@ impl FeatureScan {
             self.mark(ReaderFeature::BuiltCssCascade, "/builtCssCascade");
             self.added_keywords(cascade);
         }
+        if model
+            .executed_document
+            .as_ref()
+            .and_then(|document| document.replay.as_ref())
+            .is_some_and(|replay| replay.departure.is_some())
+        {
+            self.mark(
+                ReaderFeature::ReplayDeparture,
+                "/executedDocument/replay/departure",
+            );
+        }
         for (index, screen) in model.screens.iter().enumerate() {
             if !screen.layout_chain.is_empty() {
                 self.mark(
@@ -152,6 +163,12 @@ impl FeatureScan {
                 self.mark(
                     ReaderFeature::ScreenShownState,
                     &format!("/screens/{index}/shownState"),
+                );
+            }
+            if !screen.departures.is_empty() {
+                self.mark(
+                    ReaderFeature::ScreenDepartures,
+                    &format!("/screens/{index}/departures"),
                 );
             }
         }
@@ -180,6 +197,12 @@ impl FeatureScan {
             }
         }
         for (index, edge) in model.edges.iter().enumerate() {
+            if edge.address.is_some() {
+                self.mark(
+                    ReaderFeature::EdgeAddress,
+                    &format!("/edges/{index}/address"),
+                );
+            }
             if let EdgeTarget::Opaque { expr } = &edge.to {
                 self.expr(&format!("/edges/{index}/to/expr"), expr);
             }

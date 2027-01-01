@@ -3,7 +3,8 @@
 use super::{
     super::{
         super::{
-            live_snapshots::{SnapshotRoutes, measure_read_time},
+            action_replay::exploring,
+            live_snapshots::{AnswerTools, SnapshotRoutes, measure_read_time},
             measurement_feedback::{
                 MeasurementViewport, feedback_boxes, measurement_feedback, rectangle_request,
             },
@@ -15,10 +16,10 @@ use super::{
             step_times::Step,
             time_diagnostics::forget_late_changes,
         },
-        answers::refuted_answer,
+        answers::{Refuted, refuted_answer, told_at_the_opening},
         bridge_report::{MAX_ROUNDS, round_evidence},
         first_run::ExecutedRun,
-        kept_answers::{KeptAnswers, confirms},
+        kept_answers::{KeptAnswers, confirms, targets_are_measured},
         measurement_schedule::MeasuredRound,
         round_expansion::{RoundExpansion, RoundInput, has_pending_observer},
     },
@@ -50,7 +51,7 @@ struct LaidOut {
     feedback: Value,
     boxes: Value,
     /// The first given answer that this layout does not confirm.
-    refuted: Option<String>,
+    refuted: Option<Refuted>,
 }
 
 enum Layout {
@@ -139,7 +140,7 @@ impl LayoutBridge<'_> {
             .take_in(std::mem::take(&mut expansion.fixed_point.times));
         self.known
             .containers
-            .clone_from(&expansion.fixed_point.proven_container_inline_sizes);
+            .clone_from(&expansion.fixed_point.sizes_by_place);
         let known = expansion.fixed_point.layout.take();
         let step = match known {
             Some(_) => Step::Reads,
@@ -175,8 +176,15 @@ impl LayoutBridge<'_> {
         let feedback = measured.answers;
         let boxes = feedback_boxes(&feedback);
         let lookups = measurement_box_lookups(&run.output);
+        let given = self.known.given.as_ref();
+        let refuted = if self.stays_open {
+            let told = told_at_the_opening(given, &reads, &lookups);
+            refuted_answer(given, &told, &lookups, &boxes)
+        } else {
+            refuted_answer(given, &reads, &lookups, &boxes)
+        };
         Ok(Layout::Made(Box::new(LaidOut {
-            refuted: refuted_answer(self.known.given.as_ref(), &reads, &lookups, &boxes),
+            refuted,
             executor_cpu_ms,
             expansion,
             taken_from,
@@ -195,7 +203,7 @@ impl LayoutBridge<'_> {
         run: &mut ExecutedRun,
     ) -> Result<RoundEnd, (u8, Value)> {
         self.report.converged = laid_out.refuted.is_none();
-        self.report.stop_reason = laid_out.refuted;
+        self.report.stop_reason = laid_out.refuted.map(|it| it.reason);
         self.report.rounds.push(round_evidence(
             json!({
                 "round": round,
@@ -243,7 +251,7 @@ impl LayoutBridge<'_> {
         if round == 1 && self.start.is_some() {
             self.report.start = Some(match &refuted {
                 _ if fixed_point => "confirmed".to_owned(),
-                Some(refuted) => refuted.clone(),
+                Some(refuted) => refuted.reason.clone(),
                 None => "the page asked for something else".to_owned(),
             });
         }
@@ -263,7 +271,7 @@ impl LayoutBridge<'_> {
                 &self.given.lookups,
                 &lookups,
             );
-            evidence["refutedAnswer"] = json!(refuted);
+            evidence["refutedAnswer"] = json!(refuted.map(|it| it.reason));
             self.report.limit_evidence = Some(evidence);
             return self.finish(expansion, run);
         }
@@ -281,10 +289,12 @@ impl LayoutBridge<'_> {
 
     fn finish(
         &mut self,
-        expansion: RoundExpansion,
+        mut expansion: RoundExpansion,
         run: &mut ExecutedRun,
     ) -> Result<RoundEnd, (u8, Value)> {
         let since = Instant::now();
+        let layout = expansion.fixed_point.layout.take();
+        self.finished = layout.map(|layout| layout.tree);
         let expanded = self.publish(expansion, run)?;
         self.times.add(Step::Publish, since);
         Ok(RoundEnd::Finished(Some(Box::new(expanded))))
@@ -329,7 +339,10 @@ impl LayoutBridge<'_> {
                     self.context,
                     self.source,
                     routes,
-                    &mut self.fonts,
+                    &mut AnswerTools {
+                        fonts: &mut self.fonts,
+                        pages: &mut self.answered,
+                    },
                     &self.options,
                 )
             });
@@ -353,10 +366,13 @@ impl LayoutBridge<'_> {
     fn start_is_confirmed(&self, round: &MeasuredRound<'_>, run: &ExecutedRun) -> bool {
         // Its live layouts did not have the fonts that it loads itself.
         runtime_fonts::blobs(&run.output).is_empty()
-            && self
-                .start
-                .as_ref()
-                .is_some_and(|start| start.are_confirmed(round.reads, round.lookups, round.boxes))
+            && self.start.as_ref().is_some_and(|start| {
+                if exploring(&self.context.state) {
+                    targets_are_measured(round.reads, round.boxes)
+                } else {
+                    start.are_confirmed(round.reads, round.lookups, round.boxes)
+                }
+            })
     }
 
     /// Whether another run would be told to do the same, and would read the same.

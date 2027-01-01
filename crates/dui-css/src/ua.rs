@@ -6,17 +6,15 @@
 
 use crate::cascade::{CascadeTable, parse_file};
 use crate::source::StylesheetFile;
+pub use crate::ua_text::{HTML_USER_AGENT_CSS, MATHML_USER_AGENT_CSS, SVG_USER_AGENT_CSS};
 use dui_core::source_model as m;
 use sha2::{Digest, Sha256};
 use std::sync::OnceLock;
 
 pub const HTML_USER_AGENT_VERSION: u32 = 1;
 pub const HTML_USER_AGENT_PATH: &str = "dui-css/rules/html-user-agent.v1.css";
-pub const HTML_USER_AGENT_CSS: &str = include_str!("../rules/html-user-agent.v1.css");
 pub const SVG_USER_AGENT_PATH: &str = "dui-css/rules/svg-user-agent.v1.css";
-pub const SVG_USER_AGENT_CSS: &str = include_str!("../rules/svg-user-agent.v1.css");
 pub const MATHML_USER_AGENT_PATH: &str = "dui-css/rules/mathml-user-agent.v1.css";
-pub const MATHML_USER_AGENT_CSS: &str = include_str!("../rules/mathml-user-agent.v1.css");
 pub const CHROMIUM_UA_BASELINE_PATH: &str = "dui-css/rules/browser-chromium-ua-baseline.v1.json";
 pub const CHROMIUM_UA_BASELINE: &str =
     include_str!("../rules/browser-chromium-ua-baseline.v1.json");
@@ -150,9 +148,7 @@ mod tests {
     fn embedded_user_agent_table_is_versioned_supported_and_attributed() {
         let table = html_user_agent_cascade();
         assert!(!table.model.rules.is_empty());
-        // Expansion decides sibling combinators from the element tree; the MathML sheet has
-        // some for prescripts.
-        assert_eq!(table.model.match_limits, ["general-sibling-combinator"]);
+        assert!(table.model.match_limits.is_empty());
         assert!(table.model.rules.iter().all(|rule| {
             ["ua-r", "ua-svg-r", "ua-math-r"]
                 .iter()

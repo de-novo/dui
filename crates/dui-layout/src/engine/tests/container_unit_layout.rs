@@ -500,6 +500,226 @@ fn column_stretch_requires_a_definite_single_line_cross_size() {
     }
 }
 
+/// The settings page of shadcn-store: a query container in a column, with a label for screen
+/// readers in it. The label is out of the flow, as wide as its text and counts from outside the
+/// container, so the contents are not laid out apart from it. A stretched item is as wide as
+/// the column all the same: 358 px at 390x844 and 896 px at 1440x920 in Chrome 159.
+#[test]
+fn a_label_that_leaves_a_container_does_not_hide_the_stretched_width() {
+    use sm::StyleProperty as P;
+    let case = |width: f64, item_rules: Vec<_>| {
+        let mut label = element("label", "label", vec![text("t", "Bio")]);
+        label.style.extend([
+            declaration(P::Position, keyword("absolute")),
+            declaration(P::Height, px(1.)),
+        ]);
+        let mut item = element("item", "div", vec![sm::Node::Element(label)]);
+        item.style.extend([
+            declaration(P::Display, keyword("flex")),
+            declaration(P::Direction, keyword("column")),
+            declaration(P::ContainerType, keyword("inline-size")),
+        ]);
+        item.style.extend(item_rules);
+        let mut column = element("column", "div", vec![sm::Node::Element(item)]);
+        column.style.extend([
+            declaration(P::Display, keyword("flex")),
+            declaration(P::Direction, keyword("column")),
+            declaration(P::Width, px(width)),
+        ]);
+        let root = element("root", "div", vec![sm::Node::Element(column)]);
+        let (tree, facts) = layout_test_tree_facts(root);
+        let item = box_by_id(&tree, "item");
+        assert!(
+            item.unresolved
+                .iter()
+                .any(|entry| entry == crate::engine::containment::INLINE_SIZE_UNSUPPORTED[1]),
+            "{:?}",
+            item.unresolved
+        );
+        (facts["item"].inline_size_input_proven, item.width)
+    };
+    for width in [358., 896.] {
+        assert_eq!(case(width, vec![]), (true, width));
+    }
+    for (property, value) in [
+        (P::AlignSelf, "start"),
+        (P::MarginStart, "auto"),
+        (P::MarginEnd, "auto"),
+    ] {
+        let rules = vec![declaration(property, keyword(value))];
+        assert!(!case(358., rules).0, "{property:?}");
+    }
+}
+
+/// The theme list of the same page and `/dashboard/default-v1` of next-shadcn-admin: the label
+/// leaves the outer container, and the boxes in question are in it. In Chrome 159 the theme
+/// list is 856 px wide at 1440x920, 896 px less a padding of 20 px on both sides.
+#[test]
+fn a_label_that_leaves_a_container_does_not_hide_the_widths_in_it() {
+    use sm::StyleProperty as P;
+    let column = || {
+        [
+            declaration(P::Display, keyword("flex")),
+            declaration(P::Direction, keyword("column")),
+        ]
+    };
+    let contained = || declaration(P::ContainerType, keyword("inline-size"));
+    let case = |outer_width: Option<sm::StyleValue>, outer_rules: Vec<_>, in_grid: bool| {
+        let mut label = element("label", "label", vec![text("t", "Theme")]);
+        label.style.extend([
+            declaration(P::Position, keyword("absolute")),
+            declaration(P::Height, px(1.)),
+        ]);
+        let mut list = element("list", "div", vec![]);
+        list.style.extend(column());
+        list.style.push(contained());
+        let list = if in_grid {
+            let mut grid = displayed(
+                element("grid", "div", vec![sm::Node::Element(list)]),
+                "grid",
+            );
+            grid.style.push(declaration(
+                P::GridTemplateColumns,
+                fixed_grid_tracks(&[856.]),
+            ));
+            grid
+        } else {
+            list
+        };
+        let children = vec![sm::Node::Element(label), sm::Node::Element(list)];
+        let mut outer = element("outer", "div", children);
+        outer.style.extend(column());
+        outer.style.push(contained());
+        outer
+            .style
+            .extend(outer_width.map(|width| declaration(P::Width, width)));
+        outer.style.extend(outer_rules);
+        let mut page = element("page", "div", vec![sm::Node::Element(outer)]);
+        page.style.extend(column());
+        page.style.push(declaration(P::Width, px(900.)));
+        let root = element("root", "div", vec![sm::Node::Element(page)]);
+        let (tree, facts) = layout_test_tree_facts(root);
+        let note = crate::engine::containment::INLINE_SIZE_UNSUPPORTED[1];
+        let outer = box_by_id(&tree, "outer");
+        assert!(outer.unresolved.iter().any(|entry| entry == note));
+        (
+            facts["list"].inline_size_input_proven,
+            box_by_id(&tree, "list").width,
+        )
+    };
+    for in_grid in [false, true] {
+        assert_eq!(case(Some(px(856.)), vec![], in_grid), (true, 856.));
+        let unknown = || unproven_test_length("unknown");
+        assert!(!case(Some(unknown()), vec![], in_grid).0);
+        let direction = vec![declaration(P::Direction, unknown())];
+        assert!(!case(Some(px(856.)), direction, in_grid).0);
+        // Without a stretched width the outer container is as wide as what is in it. The note
+        // on it is a real doubt then, and the width in it stays open.
+        for (property, value) in [
+            (P::AlignSelf, keyword("start")),
+            (P::MarginStart, keyword("auto")),
+            (P::Position, keyword("absolute")),
+        ] {
+            let rules = vec![declaration(property, value)];
+            assert!(!case(None, rules, in_grid).0, "{property:?}");
+        }
+        assert!(case(None, vec![], in_grid).0);
+    }
+}
+
+/// The cards of `/dashboard/default-v1` of next-shadcn-admin at 390x844: items of a grid, each with
+/// a label that leaves it. Chrome 159 gives both items 400 px in every case with one column and
+/// 200 px in every case with two, whatever is in them, because an item that is contained asks the
+/// columns for nothing. Layout leaves the word of 60 letters in the width that the item asks for.
+#[test]
+fn a_label_that_leaves_a_grid_item_hides_only_a_width_that_counts_contents() {
+    use sm::StyleProperty as P;
+    let item = |id: &str, word: &str, rules: Vec<sm::StyleDeclaration>| {
+        let label = format!("{id}-label");
+        let mut label = element(&label, "label", vec![text(&format!("{id}-t"), "Card")]);
+        label.style.extend([
+            declaration(P::Position, keyword("absolute")),
+            declaration(P::Height, px(1.)),
+        ]);
+        let mut contents = element(&format!("{id}-word"), "div", vec![]);
+        contents.children.push(text(&format!("{id}-w"), word));
+        let children = vec![sm::Node::Element(label), sm::Node::Element(contents)];
+        let mut item = element(id, "div", children);
+        item.style.push(declaration(P::Display, keyword("flex")));
+        item.style
+            .push(declaration(P::Direction, keyword("column")));
+        item.style.extend(rules);
+        sm::Node::Element(item)
+    };
+    let contained = || declaration(P::ContainerType, keyword("inline-size"));
+    let word = "w".repeat(60);
+    let case = |tracks: &[sm::GridTrack], first: (&str, Vec<_>), second: (&str, Vec<_>)| {
+        let items = vec![
+            item("first", first.0, first.1),
+            item("second", second.0, second.1),
+        ];
+        let mut grid = displayed(element("grid", "div", items), "grid");
+        grid.style.push(declaration(P::Width, px(400.)));
+        if !tracks.is_empty() {
+            let tracks = tracks.to_vec();
+            grid.style.push(declaration(
+                P::GridTemplateColumns,
+                sm::StyleValue::Tracks { tracks },
+            ));
+        }
+        let root = element("root", "div", vec![sm::Node::Element(grid)]);
+        let (tree, facts) = layout_test_tree_facts(root);
+        let note = crate::engine::containment::INLINE_SIZE_UNSUPPORTED[1];
+        assert!(["first", "second"].iter().any(|id| {
+            let unresolved = &box_by_id(&tree, id).unresolved;
+            unresolved.iter().any(|entry| entry == note)
+        }));
+        ["first", "second"].map(|id| {
+            facts[id]
+                .inline_size_input_proven
+                .then(|| box_by_id(&tree, id).width)
+        })
+    };
+    let fraction = || sm::GridTrack::Fraction(sm::FractionTrack { fr: 1. });
+    let from_zero = || {
+        sm::GridTrack::MinMax(sm::MinMaxTrack {
+            min: Box::new(sm::GridTrack::Length(
+                sm::Length {
+                    value: 0.,
+                    unit: sm::LengthUnit::Px,
+                }
+                .into(),
+            )),
+            max: Box::new(fraction()),
+        })
+    };
+    let least_of_zero = || declaration(P::MinWidth, px(0.));
+    for count in [1, 2] {
+        let width = Some(400. / f64::from(count));
+        let columns = |track: &dyn Fn() -> sm::GridTrack| {
+            std::iter::repeat_with(track)
+                .take(count as usize)
+                .collect::<Vec<_>>()
+        };
+        let widths = |tracks: &[sm::GridTrack]| {
+            let wide = || (word.as_str(), vec![contained()]);
+            [
+                case(tracks, wide(), ("Day", vec![contained()])),
+                // The first card alone would be as wide as its column.
+                case(tracks, ("Day", vec![contained(), least_of_zero()]), wide()),
+                case(tracks, ("Day", vec![]), wide()),
+            ]
+        };
+        assert_eq!(
+            widths(&columns(&from_zero)),
+            [[width, width], [width, width], [None, width]]
+        );
+        // An `auto` minimum counts the word, so no width is proven.
+        assert_eq!(widths(&columns(&fraction)), [[None, None]; 3]);
+    }
+    assert!(case(&[], (&word, vec![contained()]), ("Day", vec![contained()])) == [None, None]);
+}
+
 /// Flexbox §4.5: only along the line does the automatic minimum of an item count its contents.
 #[test]
 fn a_width_across_the_line_does_not_count_the_contents() {
@@ -1550,4 +1770,88 @@ fn container_calc_with_clamp_and_min_max_resolves() {
     // min(160, 150) is 150 plus 4px.
     assert!((child.width - 154.0).abs() < 0.001, "{child:?}");
     assert!(child.unresolved.is_empty(), "{child:?}");
+}
+
+/// The chat page of shadcn-store: a group of the size of its page, a panel that gets its share of
+/// it, and in the panel a box that scrolls the messages. Neither side of that box counts them.
+#[test]
+fn a_scroll_container_that_fills_a_panel_does_not_count_its_contents() {
+    use sm::StyleProperty as P;
+    let percent = |property| declaration(property, length(100., sm::LengthUnit::Percent));
+    let number = |property, value| declaration(property, sm::StyleValue::Number { value });
+    let set = |style: &mut Vec<sm::StyleDeclaration>, changed: Vec<sm::StyleDeclaration>| {
+        for rule in changed {
+            style.retain(|old| old.property != rule.property);
+            style.push(rule);
+        }
+    };
+    let case = |changed: &str, rules: Vec<sm::StyleDeclaration>| {
+        let rules_of = |id: &str| if id == changed { rules.clone() } else { vec![] };
+        let mut scroller = element("scroller", "div", vec![text("t", "A message")]);
+        scroller.style.extend([
+            percent(P::MaxHeight),
+            percent(P::MaxWidth),
+            number(P::Grow, 1.),
+            declaration(P::OverflowX, keyword("auto")),
+            declaration(P::OverflowY, keyword("auto")),
+        ]);
+        set(&mut scroller.style, rules_of("scroller"));
+        let mut inside = vec![sm::Node::Element(scroller)];
+        if changed == "beside" {
+            inside.push(sm::Node::Element(element("beside", "div", vec![])));
+        }
+        let mut panel = element("panel", "div", inside);
+        panel.style.extend([
+            declaration(P::Display, keyword("flex")),
+            declaration(P::FlexBasis, px(0.)),
+            declaration(P::MinWidth, px(0.)),
+            declaration(P::MinHeight, px(0.)),
+            percent(P::MaxWidth),
+            percent(P::MaxHeight),
+        ]);
+        set(&mut panel.style, rules_of("panel"));
+        let mut group = element("group", "div", vec![sm::Node::Element(panel)]);
+        group.style.extend([
+            declaration(P::Display, keyword("flex")),
+            percent(P::Width),
+            percent(P::Height),
+        ]);
+        set(&mut group.style, rules_of("group"));
+        let mut page = element("page", "div", vec![sm::Node::Element(group)]);
+        page.style.push(declaration(P::Height, px(400.)));
+        set(&mut page.style, rules_of("page"));
+        let root = element("root", "div", vec![sm::Node::Element(page)]);
+        layout_test_tree_facts(root).1["scroller"].scroller_holds_contents
+    };
+    assert!(case("", vec![]));
+    assert!(case("panel", vec![number(P::Grow, 70.)]));
+    // Lengths need no line to fill. An automatic minimum is zero for a scroll container.
+    let sized = vec![
+        declaration(P::Width, px(90.)),
+        declaration(P::Height, px(40.)),
+    ];
+    assert!(case("scroller", sized));
+    for (changed, rule) in [
+        ("scroller", declaration(P::OverflowX, keyword("visible"))),
+        ("scroller", number(P::Grow, 0.)),
+        ("scroller", number(P::Shrink, 0.)),
+        ("scroller", declaration(P::AlignSelf, keyword("start"))),
+        ("scroller", declaration(P::MarginTop, keyword("auto"))),
+        ("scroller", declaration(P::MarginStart, keyword("auto"))),
+        ("panel", declaration(P::FlexBasis, keyword("auto"))),
+        ("panel", declaration(P::MinWidth, keyword("auto"))),
+        ("panel", declaration(P::AlignSelf, keyword("center"))),
+        ("panel", declaration(P::Wrap, keyword("wrap"))),
+        // Its own bar would take room from the scroller, and only the contents ask for one.
+        ("panel", declaration(P::OverflowY, keyword("auto"))),
+        // An auto track counts the contents, and a share of it does so as well.
+        ("panel", declaration(P::Display, keyword("grid"))),
+        ("group", declaration(P::Height, keyword("auto"))),
+        ("group", declaration(P::Wrap, keyword("wrap"))),
+        ("page", declaration(P::Height, keyword("auto"))),
+        ("beside", declaration(P::Height, px(1.))),
+    ] {
+        let name = format!("{changed} {:?}", rule.property);
+        assert!(!case(changed, vec![rule]), "{name}");
+    }
 }

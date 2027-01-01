@@ -3,11 +3,12 @@
 //! The data is deliberately sparse: only exact normalized facts listed in the clean-room
 //! data file are proven. Everything else stays unknown rather than being approximated.
 
+use crate::grammar::{GrammarVerdict, validate_value};
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::OnceLock;
 
 pub const SUPPORT_ENGINE: &str = "chromium";
-pub const SUPPORT_DATA_VERSION: &str = "chromium-support-v1.2026-12-25";
+pub const SUPPORT_DATA_VERSION: &str = "chromium-support-v1.2026-12-30";
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum SupportFact {
@@ -398,12 +399,21 @@ fn general_fact(property: &str, value: &str) -> SupportFact {
             "inherit" | "initial" | "unset" | "revert" | "revert-layer"
         )
         || (data.keywords.get(&property)).is_some_and(|words| words.contains(&value))
-        || takes_number(data, &property, &value);
+        || takes_number(data, &property, &value)
+        || takes_gestures(&property, &value);
     if holds {
         SupportFact::Yes
     } else {
         SupportFact::Unknown
     }
+}
+
+/// `touch-action` with more than one gesture. For this property Chrome 159 takes just the
+/// combinations of its grammar. For others, such as `vertical-align`, it takes fewer.
+fn takes_gestures(property: &str, value: &str) -> bool {
+    property == "touch-action"
+        && value.contains(' ')
+        && validate_value(property, value) == GrammarVerdict::Valid
 }
 
 /// Whether the property takes the value, which is one length or percentage of zero or more.
@@ -511,6 +521,29 @@ pub fn evaluate_supports(query: &str) -> SupportFact {
     evaluate(&strip_comments(query), 0)
 }
 
+/// Whether the fixed Chromium support baseline takes a declaration that a script asks for
+/// (CSS Conditional 3 §6, the form of `CSS.supports` with two arguments). The name is taken as it
+/// is, without escapes and white space. A value outside the grammar of its property is no value.
+pub fn declaration_support(property: &str, value: &str) -> SupportFact {
+    let value = strip_comments(value);
+    let count = |mark| value.matches(mark).count();
+    if property.contains(|c: char| c == '\\' || c.is_whitespace()) && !property.starts_with("--") {
+        return SupportFact::No;
+    }
+    if value.contains(['!', ';', '{', '}']) || count('(') != count(')') {
+        return SupportFact::Unknown;
+    }
+    let fact = declaration_fact(property, &value);
+    // The grammar comes from the standards, which do not have what one engine adds.
+    if fact == SupportFact::Unknown
+        && !value.contains("-webkit-")
+        && validate_value(property, &value) == GrammarVerdict::Invalid
+    {
+        return SupportFact::No;
+    }
+    fact
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -533,6 +566,43 @@ mod tests {
                 "(not ((-webkit-appearance:-apple-pay-button))) or (contain-intrinsic-size:1px)"
             ),
             SupportFact::Yes,
+        );
+    }
+
+    #[test]
+    fn a_measured_selector_is_decided_and_another_stays_unknown() {
+        for (query, fact) in [
+            ("selector(:has(a))", SupportFact::Yes),
+            (
+                "selector(:active-view-transition-type(a))",
+                SupportFact::Yes,
+            ),
+            ("selector(:focus-visible)", SupportFact::Yes),
+            ("not selector(::-moz-placeholder)", SupportFact::Yes),
+            ("selector(a || b)", SupportFact::No),
+            ("selector(:has(section > a))", SupportFact::Unknown),
+        ] {
+            assert_eq!(evaluate_supports(query), fact, "{query}");
+        }
+    }
+
+    #[test]
+    fn the_measured_scroll_timeline_is_decided_in_both_forms() {
+        assert_eq!(
+            evaluate_supports("(animation-timeline: scroll())"),
+            SupportFact::Yes
+        );
+        assert_eq!(
+            declaration_support("animation-timeline", "scroll()"),
+            SupportFact::Yes
+        );
+        assert_eq!(
+            evaluate_supports("not (animation-timeline:scroll())"),
+            SupportFact::No
+        );
+        assert_eq!(
+            evaluate_supports("(animation-timeline: scroll(self inline))"),
+            SupportFact::Unknown
         );
     }
 
@@ -570,6 +640,64 @@ mod tests {
             ("(height: -1px)", SupportFact::Unknown),
         ] {
             assert_eq!(evaluate_supports(query), fact, "{query}");
+        }
+    }
+
+    #[test]
+    fn touch_gestures_combine_as_in_the_grammar() {
+        // Chrome 159, all pairs and triples of the ten words.
+        let words = [
+            "auto",
+            "none",
+            "pan-x",
+            "pan-left",
+            "pan-right",
+            "pan-y",
+            "pan-up",
+            "pan-down",
+            "pinch-zoom",
+            "manipulation",
+        ];
+        let answer = |value: &str| declaration_support("touch-action", value);
+        let mut taken = 0;
+        for a in words {
+            for b in words {
+                let pair = format!("{a} {b}");
+                let triples = words.map(|c| format!("{pair} {c}"));
+                taken += (std::iter::once(&pair).chain(&triples))
+                    .filter(|value| answer(value) == SupportFact::Yes)
+                    .count();
+            }
+        }
+        assert_eq!(taken, 84);
+        assert_eq!(answer("pan-x pan-y"), SupportFact::Yes);
+        assert_eq!(answer("pan-x pan-left"), SupportFact::No);
+        // Both are words of the property, and Chrome does not take them together.
+        let other = declaration_support("vertical-align", "top super");
+        assert_ne!(other, SupportFact::Yes);
+    }
+
+    #[test]
+    fn a_script_learns_what_a_declaration_does() {
+        for (property, value, fact) in [
+            ("display", "grid", SupportFact::Yes),
+            ("DISPLAY", "Grid", SupportFact::Yes),
+            ("--x", "anything", SupportFact::Yes),
+            ("color", "var(--x)", SupportFact::Yes),
+            ("display", "nonsense", SupportFact::No),
+            ("-webkit-backdrop-filter", "none", SupportFact::No),
+            (" display", "grid", SupportFact::No),
+            ("\\64 isplay", "grid", SupportFact::No),
+            ("color", "lab(50% 0 0)", SupportFact::Unknown),
+            ("color", "var(--x) !important", SupportFact::Unknown),
+            (
+                "background-image",
+                "-webkit-unlisted(red)",
+                SupportFact::Unknown,
+            ),
+        ] {
+            let found = declaration_support(property, value);
+            assert_eq!(found, fact, "{property}: {value}");
         }
     }
 

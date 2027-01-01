@@ -6,7 +6,7 @@ fn count(v: Js) -> bool {
 fn label(value: f64) -> Js {
     js_string(numeric(value))
 }
-fn footer(size: f64, total: f64, given: Js, speaker: Js) -> Outcome {
+fn footer(found: Js, size: f64, total: f64, given: Js, speaker: Js) -> Outcome {
     let mut sizes = given.field("availableRowsPerPage");
     if absent(sizes) {
         sizes = list(&[numeric(10.), numeric(20.), numeric(50.), numeric(100.)])
@@ -14,10 +14,11 @@ fn footer(size: f64, total: f64, given: Js, speaker: Js) -> Outcome {
     if !is_array(sizes) {
         return Ok(boolean(false));
     }
+    let slots = found.field("slots");
     let current = label(size);
     let mut widest = current;
     for index in 0..length(sizes) {
-        if !has(sizes, numeric(f64::from(index))) {
+        if !own(sizes, numeric(f64::from(index))) {
             continue;
         }
         let n = at(sizes, index);
@@ -26,36 +27,23 @@ fn footer(size: f64, total: f64, given: Js, speaker: Js) -> Outcome {
         }
         if as_number(n) <= total || as_number(n) == size {
             let shown = js_string(n);
-            if length(shown) > length(widest) {
+            if string_value(shown).len() > string_value(widest).len() {
                 widest = shown
             }
         }
     }
-    set(slots(), text("page-size"), list(&[current]));
-    if length(widest) > length(current) {
-        set(slots(), text("page-size-widest"), list(&[widest]))
+    set(slots, text("page-size"), list(&[current]));
+    if !equal(widest, current) {
+        set(slots, text("page-size-widest"), list(&[widest]))
     }
     let key = text("material.rowsPerPageTitle");
-    if truth(triple(
-        port("apply"),
-        speaker.field("isKnown"),
-        speaker,
-        list(&[key]),
-    )?) {
-        set(
-            slots(),
-            text("page-size-label"),
-            list(&[triple(
-                port("apply"),
-                speaker.field("say"),
-                speaker,
-                list(&[key]),
-            )?]),
-        )
+    let ask = |name: &str| builtins::checked_method(speaker, name, &[key], "speaker");
+    if truth(ask("isKnown")?) {
+        set(slots, text("page-size-label"), list(&[ask("say")?]))
     }
     Ok(NONE)
 }
-pub(super) fn apply(value: Js, rule: Js, given: Js, context: Js) -> Outcome {
+pub(super) fn apply(found: Js, value: Js, rule: Js, given: Js, context: Js) -> Outcome {
     let mut source = value.field("arguments");
     if absent(source) {
         source = value
@@ -89,7 +77,7 @@ pub(super) fn apply(value: Js, rule: Js, given: Js, context: Js) -> Outcome {
     } else {
         "material.pageRowsInfoTitle"
     };
-    let words = pair(speaker.field("say"), text(key), range)?;
+    let words = builtins::checked_method(speaker, "say", &[text(key), range], "speaker")?;
     let mut shown = source.field("rows");
     if shown == NONE {
         shown = array()
@@ -103,13 +91,17 @@ pub(super) fn apply(value: Js, rule: Js, given: Js, context: Js) -> Outcome {
         ("rule", rule.field("pagedRows")),
         ("given", fresh()),
     ]);
-    if equal(triple(port("rows"), Js(2), shown, details)?, boolean(false)) {
+    if equal(
+        operation("tables.rows", &[found, shown, details])?,
+        boolean(false),
+    ) {
         return Ok(boolean(false));
     }
-    let mut content = slots().field("content");
+    let slots = found.field("slots");
+    let mut content = slots.field("content");
     if absent(content) {
         content = array();
-        set(slots(), text("content"), content)
+        set(slots, text("content"), content)
     }
     let empty = if equal(given.field("showEmptyRows"), boolean(false)) {
         0.
@@ -121,14 +113,14 @@ pub(super) fn apply(value: Js, rule: Js, given: Js, context: Js) -> Outcome {
         ("content", array()),
         ("platform", platform),
     ]);
-    triple(port("fill"), content, numeric(empty), template)?;
-    set(slots(), text("page-range"), list(&[words]));
+    operation("tables.fill", &[content, numeric(empty), template])?;
+    set(slots, text("page-range"), list(&[words]));
     if !absent(given.field("onRowsPerPageChanged"))
-        && equal(footer(size, total, given, speaker)?, boolean(false))
+        && equal(footer(found, size, total, given, speaker)?, boolean(false))
     {
         return Ok(boolean(false));
     }
-    let numbers = Js(2).field("numbers");
+    let numbers = found.field("numbers");
     for (k, active) in [
         ("lines-below", true),
         ("at-start", first == 0.),

@@ -3,12 +3,14 @@
 use super::build_evidence;
 use crate::served_inputs::ServedFacts;
 use dui_core::source_model::SourceModel;
+use dui_render_browserless::budget::ProcessBudget;
 use serde_json::Value;
 use std::{
     borrow::Cow,
     net::IpAddr,
     path::{Path, PathBuf},
     sync::{Arc, atomic::AtomicBool},
+    time::Duration,
 };
 
 /// Which moment of its virtual time an executed page is shown at. The command line, the viewer
@@ -42,10 +44,14 @@ pub struct ExecuteOptions {
     pub exploration: Option<Vec<dui_core::state_machine::recorded::Action>>,
     /// The caller expands the executed model itself, so a stored expansion does not do.
     pub keep_model: bool,
-    /// The seed's confirmed target geometry, scoped to a single search.
-    pub exploration_boxes: Option<Arc<std::sync::OnceLock<Value>>>,
+    /// The first run of an explored path measures its targets in the document of each visit.
+    /// One search shares this. It turns false once that did not do for a path.
+    pub measure_targets: Option<Arc<AtomicBool>>,
     /// Preserve a default navigation as the result of its requested archive card.
     pub archive_navigation: bool,
+    /// The caller shows the picture, so a page that draws nothing fails with that reason. Without
+    /// this the caller gets its model, whose evidence says that it draws nothing.
+    pub needs_picture: bool,
     /// Media selections also apply to script when no static width was supplied.
     pub media: dui_expand::MediaEnvironment,
     pub enabled: bool,
@@ -61,10 +67,13 @@ pub struct ExecuteOptions {
     pub served: bool,
     /// The address of that server, which can be named `localhost`.
     pub served_address: Option<IpAddr>,
+    pub time_zone: dui_ports::TimeZone,
     pub module: Option<String>,
     pub virtual_clock: bool,
     pub bootstrap_js: Option<PathBuf>,
     pub base_url: Option<String>,
+    /// dui made up a part of the address in `base_url`.
+    pub made_up_address: bool,
     /// The route whose screen to execute when the component is the screen of several routes.
     pub route: Option<String>,
     pub timeout_ms: Option<u64>,
@@ -75,6 +84,18 @@ pub struct ExecuteOptions {
     /// Where a page that stays open leaves the errors that it opened with, for the one after it.
     pub opened_with: Option<PathBuf>,
     pub cancellation: Option<Arc<AtomicBool>>,
+}
+
+impl ExecuteOptions {
+    /// The CPU time that one run of the screen may take.
+    pub(crate) fn cpu_limit(&self) -> Duration {
+        Duration::from_millis(self.timeout_ms.unwrap_or(10_000).max(1))
+    }
+}
+
+/// The limits of one run of a screen. The build that finds the routes has limits of its own.
+pub(crate) fn screen_limits(cpu: Duration) -> ProcessBudget {
+    ProcessBudget::cpu(cpu)
 }
 
 pub enum PreparedExpansion {

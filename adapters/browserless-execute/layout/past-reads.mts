@@ -4,7 +4,8 @@
 import { readFileSync } from "node:fs";
 import { isElement } from "../host/node-type.mts";
 import { hostObserver } from "../host/observers.mts";
-import { liveResizeEnabled, measurementsPath } from "../host/options.mts";
+import type { HostObserver } from "../host/observers.mts";
+import { askForLayouts, liveResizeEnabled, measurementsPath } from "../host/options.mts";
 import { xpath } from "../host/paths.mts";
 import { window } from "../host/sandbox.mjs";
 import {
@@ -41,6 +42,8 @@ function feedback(): Feedback {
       // A missing or unreadable feedback file supplies no prior observations.
     }
   }
+  // The execution that this page repeats could ask too, and the caller knows its answers.
+  if (input?.asksForLayouts === true) askForLayouts();
   return {
     round: rules.dui_lookup_round(numeric(input?.round)),
     boxes: input?.boxes && typeof input.boxes === "object" ? input.boxes : {},
@@ -178,7 +181,7 @@ export function rectMeasurementAnswer(rect?: object) {
 type Repeat = { key: string; box: Box; api: string; read: number; revision: number; url: string };
 let repeatedRects = new WeakMap<Element, Repeat>();
 let pendingRepeat: Repeat | undefined;
-let rectObserver: MutationObserver | undefined;
+let rectObserver: HostObserver | undefined;
 let live: LiveGeometry;
 export function bindReadbackGeometry(handles: LiveGeometry) {
   live = handles;
@@ -235,6 +238,19 @@ export function measurementBoxFor(
   const lookupIndex = rules.dui_lookup_next();
   const sampled = !!rules.dui_lookup_keep(lookupIndex);
   if (sampled) boxLookups[lookupIndex] = { element, xpath: key, registration, disconnected };
+  const source = rules.dui_lookup_live(!!readApi, allowSizeOnly, !!resizeCallbackBox);
+  if (source !== op.STORED) {
+    boxLookupsAligned = false;
+    if (disconnected) return { key, box: { hidden: true }, disconnected, lookupIndex };
+    if (source === op.LIVE_LATER) return { key, box: null, lookupIndex };
+    const box = live.currentRectangle(
+      element,
+      key,
+      source === op.LIVE_SIZE ? "clientSize" : "rectangle",
+    );
+    if (sampled) boxLookups[lookupIndex]!.measuredAtRead = true;
+    return { key, box, lookupIndex, flowRead: true, readTime: box ? true : undefined };
+  }
   const prior = layoutMeasurements.lookups[priorLookupIndex];
   if (rectObserver?.takeRecords().length) invalidate();
   const current = !!pendingRepeat && fresh(pendingRepeat);
@@ -292,7 +308,7 @@ export function measurementBoxFor(
     liveResizeEnabled,
   );
   if (flow === op.LIVE_FLOW) box = live.currentRectangle(element, key, "flow");
-  const source = rules.dui_lookup_answer(
+  const answer = rules.dui_lookup_answer(
     flow,
     !!box?.scrollFlow,
     !!delivery,
@@ -302,12 +318,12 @@ export function measurementBoxFor(
     allowSizeOnly,
     bounds,
   );
-  const found = { key, lookupIndex, box: source & op.USE_BOX ? box : null };
+  const found = { key, lookupIndex, box: answer & op.USE_BOX ? box : null };
   if (flow !== op.NO_FLOW) return { ...found, flowRead: true };
   if (delivery) return { ...found, deliveryTime: true };
   return {
     ...found,
-    rectSize: source & op.USE_SIZE ? box?.rectSize : undefined,
+    rectSize: answer & op.USE_SIZE ? box?.rectSize : undefined,
     repeatable: !!(route & op.REMEMBER),
   };
 }
@@ -433,7 +449,7 @@ export function settledBoxLookups() {
 }
 
 export function endOpening() {
-  rules.dui_read_opened(measurementReads.length, boxLookups.length);
+  rules.dui_read_opened(measurementReads.length, boxLookups.length, askForLayouts());
 }
 
 export function forgetPastReads() {

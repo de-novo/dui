@@ -54,6 +54,9 @@ pub trait LiveView: Sized + 'static {
         }
     }
 
+    /// Why the list of the screens may be older than the sources. Null when it is not.
+    fn hear_routes_note(&mut self, _note: &Value, _cx: &mut Context<Self>) {}
+
     /// Shows what the server said. Whoever saves a file waits for it, so this takes no time.
     fn hear_live(&mut self, news: Vec<LiveNews>, cx: &mut Context<Self>);
 
@@ -366,7 +369,10 @@ impl<V: LiveView, S: LiveSource<Picture = V::Picture>> Run<V, S> {
                 }
             }
             let news = self.heard.borrow_mut().take(&answer, built_screen);
-            let _ = self.view.update(cx, |view, cx| view.hear_live(news, cx));
+            let _ = self.view.update(cx, |view, cx| {
+                view.hear_routes_note(&answer["routes"], cx);
+                view.hear_live(news, cx);
+            });
             self.load_next(cx);
         }
     }
@@ -532,7 +538,8 @@ fn agrees(query: &LiveQuery, answer: &Value) -> bool {
                 let picture = &screen["picture"];
                 picture.is_null()
                     || (screen["screen"] == query.screen
-                        && screen["condition"] == "current"
+                        && (screen["condition"] == "current"
+                            || screen["condition"] == "incomplete")
                         && picture["modelRevision"].is_u64()
                         && picture["number"].is_u64()
                         && picture["state"].as_str() == query.state.as_deref())
@@ -545,7 +552,9 @@ fn address(query: &LiveQuery, viewer: &str, since: Option<u64>) -> String {
     let viewer = if query.entry.built_execution {
         String::new()
     } else {
-        format!("&viewer={}", encoded(viewer))
+        let tries = Some(query.selection).filter(|tries| *tries > 0);
+        let tries = tries.map(|tries| format!("&tries={tries}"));
+        format!("&viewer={}{}", encoded(viewer), tries.unwrap_or_default())
     };
     let since = since.map(|since| format!("&since={since}"));
     let state = query
@@ -617,9 +626,12 @@ mod tests {
         query.entry.built_execution = false;
         next.entry.built_execution = false;
         assert!(query.same_run(&next));
+        query.selection = 0;
         let url = address(&query, "view & 1", None);
         assert!(!url.contains("&state="));
         assert!(url.ends_with("&viewer=view%20%26%201"));
+        query.selection = 1;
+        assert_eq!(address(&query, "view & 1", None), format!("{url}&tries=1"));
     }
 
     fn answer(revision: u64, screens: &[(&str, &str, u64)]) -> Value {

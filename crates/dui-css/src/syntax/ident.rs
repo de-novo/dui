@@ -176,6 +176,7 @@ pub(crate) fn consume_ident_token(src: &str, start: usize) -> Option<usize> {
     Some(pos)
 }
 
+#[cfg(feature = "sheets")]
 pub(super) fn is_container_name(s: &str) -> bool {
     is_css_ident(s)
         && !s.eq_ignore_ascii_case("none")

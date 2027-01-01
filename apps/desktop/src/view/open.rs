@@ -103,6 +103,7 @@ impl DuiDesktopView {
             canvas_diff_enabled: opts.canvas_diff,
             run_models: BTreeMap::new(),
             model_cards: BTreeMap::new(),
+            preparing: Default::default(),
             live: None,
             card_text: window.text_system().clone(),
             card_scale: window.scale_factor(),
@@ -113,6 +114,7 @@ impl DuiDesktopView {
             render_trees_run: None,
             render_trees: RunRenderTrees::default(),
             selected_element_id: None,
+            travel: Default::default(),
         };
         this.ensure_render_trees();
         this.sync_cell_to_width();

@@ -4,6 +4,7 @@
 use crate::android_proofs::{
     batch, call, check, equal, known, list, num, ordered, root, same, says, undef, word,
 };
+use crate::plain::sampler;
 use serde::Serialize;
 use serde_json::{Map, Value as V, json};
 use sha2::{Digest as _, Sha256};
@@ -246,8 +247,9 @@ fn android_layout(file: impl Js, xml: impl Js, options: impl Js) -> V {
 
 /// The point that a list of transforms moves another one to.
 fn point_at(operations: impl Js, point: impl Js, area: impl Js) -> V {
-    let name = "scripts/platforms/play-motion.mts#pointAt";
-    call(name, json!([operations, point, area]))
+    let point = json!(point);
+    let point = [num(&point[0]), num(&point[1])];
+    sampler::point_at(&json!(operations), point, &json!(area)).expect("a point")
 }
 
 fn convert_case(input: V) -> V {
@@ -264,7 +266,7 @@ fn convert_with(facts: impl Js, options: impl Js) -> V {
 }
 
 fn convert_in_theme(facts: impl Js, platform: &str, theme: &str) -> V {
-    let make = json!({"$export": "adapters/native-map/inputs.mts#sdkTheme"});
+    let make = json!({"$export": "@readers.theme"});
     let convert = json!({"$export": "adapters/native-map/offline-styles.mts#convertElement"});
     let options = json!({"values": {"$ref": "theme"}});
     let replies = batch(vec![
@@ -275,25 +277,26 @@ fn convert_in_theme(facts: impl Js, platform: &str, theme: &str) -> V {
     replies[1]["value"].clone()
 }
 
-/// A table that the host exports as a map, as its entries.
-fn entries_of(export: &str) -> V {
-    let table = json!({"$export": format!("adapters/native-map/{export}")});
-    batch(vec![json!(["$show", [table]])]).remove(0)
+/// The entries of a table of input names: `aliases`, `bundles` or `gaps`.
+fn input_names(table: &str) -> V {
+    let tables = crate::ask(&json!({"reader": {"op": "tables"}}));
+    let entries = tables[0][table].as_object().expect("a table").iter();
+    entries.map(|(name, entry)| json!([name, entry])).collect()
 }
 
 fn convert_native_styles(facts: impl Js) -> V {
-    let name = "adapters/native-map/style-facts.mts#convertNativeStyles";
+    let name = "@styles.convertNativeStyles";
     call(name, json!([facts]))
 }
 
 /// The closed parts of an outline, each with its start.
 fn subpaths(segments: impl Js) -> V {
-    let name = "adapters/native-map/drawing.mts#subpaths";
+    let name = "@drawings.subpaths";
     call(name, json!([segments]))
 }
 
 fn flatten_segments(segments: impl Js, tolerance: impl Js) -> V {
-    let name = "adapters/native-map/drawing.mts#flattenSegments";
+    let name = "@drawings.flattenSegments";
     call(name, json!([segments, tolerance]))
 }
 
@@ -314,21 +317,6 @@ fn script(export: &str, args: V) -> V {
     call(&format!("scripts/platforms/{export}"), args)
 }
 
-/// A script function in the same steps as the ones that its arguments refer to. A file goes
-/// as its text, since a generator may write its rows in the order of the keys.
-fn steps_of(steps: &[(&str, &str, V)]) -> V {
-    let steps = steps.iter().map(|(held, export, args)| {
-        let export = json!({"$export": format!("scripts/platforms/{export}")});
-        json!(["$call", [held, export, args]])
-    });
-    let mut last = batch(steps.collect()).pop().expect("a step");
-    assert!(!known(&last["error"]), "{last}");
-    last["value"].take()
-}
-fn file_of(path: &str) -> V {
-    json!({"$json": crate::android_proofs::text(path)})
-}
-
 fn converted_tree(root: impl Js) -> V {
     call("convertedTree", json!([root]))
 }
@@ -339,58 +327,32 @@ fn convert_motion(facts: impl Js, options: impl Js) -> V {
 }
 
 fn native_motion(facts: impl Js, options: impl Js) -> V {
-    motion_fact("nativeMotion", json!([facts, options]))
+    motion_fact("native", json!([facts, options]))
 }
 
 fn motion_fact(name: &str, args: V) -> V {
-    call(
-        &format!("adapters/native-map/motion-facts.mts#{name}"),
-        args,
-    )
+    call(&format!("@motion.{name}"), args)
 }
 
 fn between(track: impl Js, timing: impl Js, time: impl Js) -> V {
-    let name = "scripts/platforms/play-motion.mts#between";
-    call(name, json!([track, timing, time]))
+    let time = num(&json!(time));
+    sampler::between(&json!(track), &json!(timing), time).expect("two keyframes")
 }
 
 fn progress_at(animation: impl Js, time: impl Js) -> f64 {
-    let name = "scripts/platforms/play-motion.mts#progressAt";
-    num(&call(name, json!([animation, time])))
+    sampler::progress_at(&json!(animation), num(&json!(time))).expect("a share of the way")
 }
 
 fn shown_at(animations: impl Js, time: impl Js, area: impl Js) -> V {
-    let name = "scripts/platforms/play-motion.mts#shownAt";
-    call(name, json!([animations, time, area]))
+    let time = num(&json!(time));
+    sampler::shown_at(&json!(animations), time, &json!(area)).expect("a look")
 }
 
-/// One batch of a script function, with the values its calls share held in the host.
-fn replayed(export: &str, held: &[&V], calls: impl IntoIterator<Item = V>) -> Vec<V> {
-    let play = json!({"$export": format!("platforms/{export}")});
-    let held = held.iter().enumerate();
-    let mut steps: Vec<_> = held
-        .map(|(index, value)| json!(["$let", [format!("held{index}"), value]]))
-        .collect();
-    let skipped = steps.len();
-    steps.extend(
-        calls
-            .into_iter()
-            .map(|args| json!(["$call", [null, play, args]])),
-    );
-    let replies = batch(steps).into_iter().skip(skipped);
-    let values = replies.map(|mut reply| {
-        assert!(!known(&reply["error"]), "{export}: {reply}");
-        reply["value"].take()
-    });
-    values.collect()
-}
-
-/// What a function gives for one animation at several times.
-fn played(export: &str, animation: &V, times: impl IntoIterator<Item = f64>) -> Vec<V> {
-    let calls = times
-        .into_iter()
-        .map(|time| json!([{"$ref": "held0"}, time]));
-    replayed(export, &[animation], calls)
+/// How far an animation is on its way at several times.
+fn shares(animation: &V, times: impl IntoIterator<Item = f64>) -> Vec<f64> {
+    let times = times.into_iter();
+    let shares = times.map(|time| sampler::progress_at(animation, time).expect("a share"));
+    shares.collect()
 }
 
 /// The farthest that an animation is from the recorded shares of its way, where
@@ -403,12 +365,12 @@ fn farthest_at_best(animation: &V, at: &V, last: u32, least: f64) -> f64 {
         .collect();
     let lates = (0..=last * 4).map(|step| f64::from(step) / 4.);
     let times = lates.flat_map(|late| at.iter().map(move |(time, _)| (time - late).max(least)));
-    let shown = played("play-motion.progressAt", animation, times);
+    let shown = shares(animation, times);
     let farthest = shown.chunks(at.len()).map(|shown| {
         let gaps = shown
             .iter()
             .zip(&at)
-            .map(|(shown, at)| (num(shown) - at.1).abs());
+            .map(|(shown, at)| (shown - at.1).abs());
         gaps.fold(0., f64::max)
     });
     farthest.fold(f64::INFINITY, f64::min)
@@ -416,10 +378,9 @@ fn farthest_at_best(animation: &V, at: &V, last: u32, least: f64) -> f64 {
 
 /// How a node looks at several times.
 fn looks(animations: &V, area: &V, times: impl IntoIterator<Item = f64>) -> Vec<V> {
-    let calls = times
-        .into_iter()
-        .map(|time| json!([{"$ref": "held0"}, time, {"$ref": "held1"}]));
-    replayed("play-motion.shownAt", &[animations, area], calls)
+    let times = times.into_iter();
+    let looks = times.map(|time| sampler::shown_at(animations, time, area).expect("a look"));
+    looks.collect()
 }
 
 /// The smallest miss of a movement that begins up to `most` milliseconds late, by quarters of
@@ -498,6 +459,7 @@ mod controls;
 mod convert;
 mod core_image;
 mod direction;
+mod flutter_host;
 mod flying_bars;
 mod glass;
 mod glyphs;
@@ -521,6 +483,7 @@ mod shader_run;
 mod sheets;
 mod simulator;
 mod started;
+mod swift;
 mod symbol_configurations;
 mod symbol_looks;
 mod symbols;

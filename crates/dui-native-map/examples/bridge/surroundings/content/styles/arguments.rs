@@ -1,7 +1,7 @@
 //! Bind SDK arguments one write at a time. Sibling callbacks run only
 //! after earlier writes have accepted their values.
 use super::*;
-pub(super) fn optional(fact: Js) -> Outcome {
+pub(in super::super) fn optional(fact: Js) -> Outcome {
     let value = fact.field("value");
     if fact.yes("problem")
         || fact.field("unit") != NONE
@@ -14,15 +14,14 @@ pub(super) fn optional(fact: Js) -> Outcome {
     if !rule.yes("emptyIsAbsent") {
         return Ok(fact);
     }
-    let valid = truth(pair(port("hasArguments"), rule.field("input"), value)?);
+    let valid = truth(readers::names::fits(rule.field("input"), value)?);
     let args = array();
     let mut undefined = false;
     for key in fallback(value, fresh).fields() {
         let arg = get(value, key);
         undefined |= arg == NONE;
         let empty = null(arg)
-            || truth(pair(port("hasOnly"), arg, list(&[text("value")]))?)
-                && null(arg.field("value"));
+            || readers::names::only(arg, list(&[text("value")]))? && null(arg.field("value"));
         append(args, boolean(empty))
     }
     let observation = object([
@@ -31,7 +30,7 @@ pub(super) fn optional(fact: Js) -> Outcome {
         ("valid", boolean(valid)),
         ("args", args),
     ]);
-    let action = pair(port("resolve"), text("optional"), observation)?;
+    let action = actions::resolved(text("optional"), observation)?;
     Ok(if equal(action, text("drop")) {
         write(fact, "dropped", boolean(true))
     } else if equal(action, text("invalid")) {
@@ -60,6 +59,14 @@ fn values(args: Js) -> Outcome {
     }
     Ok(out)
 }
+/// Ask for another input of the element, when the fact can name one.
+fn other_input(fact: Js, args: &[Js]) -> Outcome {
+    let ask = fact.field("siblings");
+    if absent(ask) {
+        return Ok(NONE);
+    }
+    builtins::called_on(ask, fact, args)
+}
 fn bind(rule: Js, fact: Js) -> Outcome {
     let value = fact.field("value");
     let unit = fact.field("unit");
@@ -68,12 +75,12 @@ fn bind(rule: Js, fact: Js) -> Outcome {
     } else {
         fresh()
     };
-    let mut valid = truth(pair(port("hasArguments"), rule.field("input"), value)?);
+    let mut valid = truth(readers::names::fits(rule.field("input"), value)?);
     if valid {
         let keys = list(&[text("value"), text("unit")]);
         for name in named.fields() {
             let arg = get(named, name);
-            if !truth(pair(port("hasOnly"), arg, keys)?) || !own(arg, text("value")) {
+            if !readers::names::only(arg, keys)? || !own(arg, text("value")) {
                 valid = false;
                 break;
             }
@@ -87,7 +94,7 @@ fn bind(rule: Js, fact: Js) -> Outcome {
         ("undefined", boolean(value == NONE)),
         ("valid", boolean(valid)),
     ]);
-    let plan = pair(port("resolve"), text("arguments"), request)?;
+    let plan = actions::resolved(text("arguments"), request)?;
     if !truth(plan) {
         return Ok(NONE);
     }
@@ -104,7 +111,7 @@ fn observe(write: Js, args: Js, fact: Js) -> Result<(Js, Js), Js> {
         let parent = fact.field("parent");
         if truth(parent) { wrap(parent) } else { parent }
     } else if truth(key) {
-        pair(port("sibling"), fact, list(&[key]))?
+        other_input(fact, &[key])?
     } else {
         key
     };
@@ -112,7 +119,7 @@ fn observe(write: Js, args: Js, fact: Js) -> Result<(Js, Js), Js> {
         let value = source.field("value");
         object([
             ("missing", boolean(source == NONE)),
-            ("key", single(port("string"), value)?),
+            ("key", builtins::written(value)?),
             ("exact", if is_string(value) { value } else { NONE }),
             (
                 "plain",
@@ -135,11 +142,8 @@ fn observe(write: Js, args: Js, fact: Js) -> Result<(Js, Js), Js> {
         && truth(arg)
         && !write.yes("fields")
     {
-        pair(
-            port("sibling"),
-            fact,
-            list(&[write.field("equalInput"), object([("own", boolean(true))])]),
-        )?
+        let own = object([("own", boolean(true))]);
+        other_input(fact, &[write.field("equalInput"), own])?
     } else {
         NONE
     };
@@ -172,7 +176,9 @@ fn argument(plan: Js, args: Js) -> Js {
     }
     wrap(values)
 }
-pub(super) fn compound(rule: Js, fact: Js) -> Outcome {
+/// The writes of a rule and the names of those that have no value. Nothing when one of them
+/// cannot be read.
+pub(super) fn compound(rule: Js, fact: Js) -> Result<Option<(Js, Js)>, Js> {
     let input = rule.field("input");
     if rule.yes("list") && is_array(fact.field("value")) {
         let options = rule.field("list");
@@ -184,16 +190,11 @@ pub(super) fn compound(rule: Js, fact: Js) -> Outcome {
             object([("input", input), ("list", boolean(true))]),
             NONE,
         )?;
-        if !truth(result) {
-            return Ok(result);
-        }
-        let out = list(&[result]);
-        set(out, text("missing"), array());
-        return Ok(out);
+        return Ok(truth(result).then(|| (list(&[result]), array())));
     }
     let args = bind(rule, fact)?;
     if args == NONE {
-        return Ok(NONE);
+        return Ok(None);
     }
     let observed = values(args)?;
     let results = array();
@@ -212,7 +213,7 @@ pub(super) fn compound(rule: Js, fact: Js) -> Outcome {
         );
         let plan = declare("bind", request, false)?;
         if !truth(plan) {
-            return Ok(NONE);
+            return Ok(None);
         }
         if plan.yes("step") {
             append(steps, plan.field("step"));
@@ -246,7 +247,7 @@ pub(super) fn compound(rule: Js, fact: Js) -> Outcome {
             append(results, result)
         } else {
             let key = if !truth(result) && plan.yes("checkKey") {
-                single(port("string"), v)?
+                builtins::written(v)?
             } else {
                 NONE
             };
@@ -254,13 +255,13 @@ pub(super) fn compound(rule: Js, fact: Js) -> Outcome {
                 "missed",
                 object([
                     ("selection", selection),
-                    ("inert", boolean(equal(result, port("nothing")))),
+                    ("inert", boolean(equal(result, builtins::nothing()))),
                     ("key", key),
                 ]),
                 false,
             )?;
             if !truth(missed) {
-                return Ok(NONE);
+                return Ok(None);
             }
             append(steps, missed)
         }
@@ -271,7 +272,7 @@ pub(super) fn compound(rule: Js, fact: Js) -> Outcome {
         false,
     )?;
     if !truth(plan) {
-        return Ok(NONE);
+        return Ok(None);
     }
     let kept = mapped(plan.field("kept"), |_, item| {
         let result = get(results, item.field("index"));
@@ -287,6 +288,5 @@ pub(super) fn compound(rule: Js, fact: Js) -> Outcome {
         }
         Ok(result)
     })?;
-    set(kept, text("missing"), plan.field("missing"));
-    Ok(kept)
+    Ok(Some((kept, plan.field("missing"))))
 }

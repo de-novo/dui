@@ -4,11 +4,13 @@
 use crate::{
     restyle::{Restyle, SheetHistory},
     served_documents,
-    served_inputs::{ServedInput, ServedInputs, ask, digest},
-    served_texts::{PackedText, ServedTexts},
+    served_inputs::{MayAsk, ServedInput, ServedInputs, ask, digest},
+    served_texts::{PackedText, ServedTexts, as_before, imported},
+    served_words::{Variation, compare},
 };
 use std::{
     collections::{BTreeMap, BTreeSet},
+    ops::Range,
     sync::{Arc, Mutex, MutexGuard, PoisonError},
 };
 use url::Url;
@@ -30,7 +32,13 @@ pub(crate) struct ServedAnswers {
     naming_refused: BTreeSet<(ServedInput, String)>,
     /// Digests of an older text that differs in one stylesheet only.
     restyled: BTreeMap<(ServedInput, String), Arc<Restyle>>,
+    /// Of a document that the server writes anew for each request, the digests of an older text
+    /// that differs in more than that, or for which nobody can tell.
+    pub(crate) varied: Varied,
 }
+
+/// How the documents that `now` leaves out differ from the texts with these digests.
+pub(crate) type Varied = BTreeMap<(ServedInput, String), Variation>;
 
 /// A difference that needs no new execution.
 pub(crate) enum Harmless {
@@ -80,10 +88,17 @@ impl ServedAnswers {
 }
 
 /// Remembers what the server served, to tell what a new answer changes.
-#[derive(Default)]
-pub(crate) struct ServedChanges {
+pub(crate) struct ServedChanges<'a> {
     texts: SharedTexts,
     sheets: SheetHistory,
+    may_ask: MayAsk<'a>,
+}
+
+#[cfg(test)]
+impl Default for ServedChanges<'_> {
+    fn default() -> Self {
+        Self::with(&SharedTexts::default(), &crate::served_inputs::at_once)
+    }
 }
 
 /// The texts that several who ask one server know together. Nobody holds them while it asks: a
@@ -92,23 +107,31 @@ pub(crate) struct ServedChanges {
 pub(crate) struct SharedTexts(Arc<Mutex<ServedTexts>>);
 
 impl SharedTexts {
+    /// Keeps the document that a screen loaded. Its digest never comes back when the server writes
+    /// it anew for each request.
+    pub(crate) fn keep_loaded(&self, (digest, text): (String, PackedText)) {
+        self.lock().keep_loaded(digest, text);
+    }
+
     fn lock(&self) -> MutexGuard<'_, ServedTexts> {
         self.0.lock().unwrap_or_else(PoisonError::into_inner)
     }
 }
 
-impl ServedChanges {
-    pub(crate) fn with(texts: &SharedTexts) -> Self {
+impl<'a> ServedChanges<'a> {
+    pub(crate) fn with(texts: &SharedTexts, may_ask: MayAsk<'a>) -> Self {
         Self {
             texts: texts.clone(),
-            ..Self::default()
+            sheets: SheetHistory::default(),
+            may_ask,
         }
     }
 
     /// Asks the server for everything in `recorded` again; nothing when it does not answer. The
     /// shown page has the stylesheets `sheets` by now. An address that gets two different answers
-    /// in a row is left out: its text belongs to the request and not to the source. `first` gets
-    /// the answers as soon as they are there.
+    /// in a row is left out: its text belongs to the request and not to the source. What else a
+    /// document of that kind says is compared word for word. `first` gets the answers as soon as
+    /// they are there.
     pub(crate) fn look(
         &mut self,
         origin: &Url,
@@ -125,6 +148,7 @@ impl ServedChanges {
             .map(|(input, _)| input.clone())
             .collect();
         let again = self.answers(origin, changed)?;
+        let varied = self.varied(recorded, &now, &again);
         now.retain(|input, answer| again.get(input).is_none_or(|again| again == answer));
         self.texts.lock().retain(|digest| {
             let known = |answer: &Option<String>| answer.as_deref() == Some(digest);
@@ -132,10 +156,55 @@ impl ServedChanges {
         });
         let mut answers = ServedAnswers {
             now,
+            varied,
             ..ServedAnswers::default()
         };
         self.prove(origin, recorded, &again, &mut answers)?;
         Some(answers)
+    }
+
+    /// Compares the documents that got two different answers with those that the screens loaded.
+    fn varied(&self, recorded: &Recorded, now: &ServedInputs, again: &ServedInputs) -> Varied {
+        let text = |digest: &str| self.texts.lock().text(digest);
+        let mut varied = Varied::new();
+        let mut counting = Vec::new();
+        let mut documents = Vec::new();
+        for (input, again) in again.iter().filter(|(input, _)| input.is_document()) {
+            let (Some(Some(now)), Some(again)) = (now.get(input), again) else {
+                continue;
+            };
+            if now == again {
+                continue;
+            }
+            let answers = text(now).zip(text(again));
+            for before in recorded[input].iter().flatten() {
+                let comparison = match (text(before), &answers) {
+                    (Some(loaded), Some((now, again))) => compare(&loaded, now, again),
+                    (None, _) | (_, None) => Variation::Unknown.into(),
+                };
+                let key = (input.clone(), before.clone());
+                varied.insert(key.clone(), comparison.variation);
+                if !comparison.counts.is_empty() {
+                    counting.push((key, comparison.counts));
+                }
+            }
+            documents.extend(answers);
+        }
+        // One document alone does not tell whose count it is. A count that grows while dui asks is
+        // the same again in all answers to one of the two questions.
+        let is_the_servers = |count: &String| {
+            let has = |text: &String| text.contains(count.as_str());
+            let (mut now, mut again) = (documents.iter(), documents.iter());
+            documents.len() > 1
+                && (now.all(|(now, _)| has(now)) || again.all(|(_, again)| has(again)))
+        };
+        for (key, counts) in counting {
+            if !counts.iter().all(is_the_servers) {
+                varied.insert(key, Variation::Source);
+            }
+        }
+        varied.retain(|_, variation| *variation != Variation::Request);
+        varied
     }
 
     /// Which of the `changed` answers are another program than the one that the page `loaded`. A
@@ -152,6 +221,7 @@ impl ServedChanges {
         });
         let recorded = recorded.collect();
         let again = self.answers(origin, changed.keys().cloned().collect())?;
+        self.keep_as_loaded(loaded, &again);
         let mut answers = ServedAnswers {
             now: changed,
             ..ServedAnswers::default()
@@ -166,10 +236,77 @@ impl ServedChanges {
         Some(changed)
     }
 
+    /// Finds the texts that a page `loaded` before anybody else looked at them. When such a file
+    /// differs from its answer in `now` only in the addresses that it names, those of the page
+    /// give the text with the digest that the page had.
+    fn keep_as_loaded(&self, loaded: &ServedInputs, now: &ServedInputs) {
+        for (input, now) in now {
+            let (Some(Some(before)), Some(now)) = (loaded.get(input), now) else {
+                continue;
+            };
+            let now = {
+                let texts = self.texts.lock();
+                texts.text(now).filter(|_| !texts.knows(before))
+            };
+            let text = now.and_then(|now| {
+                let addresses = addresses(input, &now, loaded)?;
+                as_before(&now, addresses, |text| digest(text.as_bytes()) == *before)
+            });
+            if let Some(text) = text.and_then(|text| PackedText::new(text.as_bytes())) {
+                self.texts.lock().keep(before.clone(), text);
+            }
+        }
+    }
+
+    /// What the server answers by now for all that was `loaded`; nothing when it does not for one.
+    pub(crate) fn now(&mut self, origin: &Url, loaded: &ServedInputs) -> Option<ServedInputs> {
+        self.answers(origin, loaded.keys().cloned().collect())
+    }
+
+    /// Whether a page can only have `loaded` files as they were at one time since `start`, which is
+    /// what each file was at some time before the page began. When it has the new version of one
+    /// file and the old one of another, it can be a page that never was. Nothing when the server
+    /// does not answer.
+    pub(crate) fn is_of_one_save(
+        &mut self,
+        origin: &Url,
+        start: &ServedInputs,
+        loaded: &ServedInputs,
+        now: &ServedInputs,
+    ) -> Option<bool> {
+        let others = |known: &ServedInputs, than: &ServedInputs| -> ServedInputs {
+            let known = known
+                .iter()
+                .filter(|(input, before)| than.get(*input).is_some_and(|answer| answer != *before));
+            let answer = |input| Some((ServedInput::clone(input), now.get(input)?.clone()));
+            known.filter_map(|(input, _)| answer(input)).collect()
+        };
+        // A new version can have an address of its own.
+        let mut start = start.clone();
+        for (input, answer) in loaded {
+            if !start.contains_key(input) {
+                let versions = start.iter().filter(|(file, _)| input.is_version_of(file));
+                let before = versions
+                    .map(|(_, before)| before)
+                    .max_by_key(|it| *it == answer);
+                if let Some(before) = before.cloned() {
+                    start.insert(input.clone(), before);
+                }
+            }
+        }
+        let newer = self.new_programs(origin, &start, others(&start, loaded))?;
+        let older = self.new_programs(origin, loaded, others(loaded, now))?;
+        Some(
+            newer
+                .keys()
+                .all(|new| older.keys().all(|old| old.is_version_of(new))),
+        )
+    }
+
     /// The digests of the answers now. Every new text gets kept.
     fn answers(&mut self, origin: &Url, wanted: BTreeSet<ServedInput>) -> Option<ServedInputs> {
         let texts = &self.texts;
-        let answers = ask(origin, wanted, |input, body| {
+        let answers = ask(origin, wanted, self.may_ask, |input, body| {
             let digest = digest(&body);
             let new = input.is_text() && !texts.lock().knows(&digest);
             let text = new.then(|| PackedText::new(&body)).flatten();
@@ -256,6 +393,46 @@ impl ServedChanges {
             _ => None,
         }
     }
+}
+
+/// Where the `text` of `input` names other files, and how it would name what was `loaded` of each
+/// by another address.
+fn addresses(
+    input: &ServedInput,
+    text: &str,
+    loaded: &ServedInputs,
+) -> Option<Vec<(Range<usize>, Vec<String>)>> {
+    let named: Vec<_> = match input.destination.as_str() {
+        "script" => {
+            let places = imported(text)?.into_iter();
+            places
+                .map(|at| (at.clone(), input.import(&text[at])))
+                .collect()
+        }
+        "document" => {
+            let links = served_documents::addresses(text)?.into_iter();
+            links.map(|(at, link)| (at, input.linked(&link))).collect()
+        }
+        _ => return None,
+    };
+    let file = |url: &str| url.split('?').next().map_or(0, str::len);
+    let others = |at: &Range<usize>, named: ServedInput| -> Vec<String> {
+        let written = &text[at.clone()];
+        let path = &written[..file(written)];
+        let versions = loaded.keys().filter(|it| {
+            it.destination == named.destination
+                && it.url != named.url
+                && it.url[..file(&it.url)] == named.url[..file(&named.url)]
+        });
+        versions
+            .map(|it| format!("{path}{}", &it.url[file(&it.url)..]))
+            .collect()
+    };
+    let named = named.into_iter().map(|(at, named)| {
+        let others = named.map_or_else(Vec::new, |named| others(&at, named));
+        (at, others)
+    });
+    Some(named.collect())
 }
 
 #[cfg(test)]

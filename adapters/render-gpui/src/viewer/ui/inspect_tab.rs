@@ -125,6 +125,14 @@ impl Viewer {
                 Err(message) => body.child(message.clone()),
             };
         }
+        if let Some((title, reason)) = self.live_reason(card) {
+            let reason: Vec<&str> = reason.iter().map(String::as_str).collect();
+            body = body.children(notes_section(title, &reason, &p));
+        }
+        if self.can_try_again(card) {
+            body = body.child(self.pill("try-again", "Try again", false, Action::TryAgain, cx));
+        }
+        body = body.children(notes_section("Not found", &card.not_found(), &p));
         body = body.children(notes_section("Unverified", &card.unverified(), &p));
         body = body.children(notes_section("Page errors", &card.page_errors(), &p));
         body = body.children(mocked_section(&card.mocked_data(), &p));
@@ -416,6 +424,19 @@ impl Viewer {
                 node.x, node.y, node.width, node.height
             ))
             .children(source.map(|source| div().text_color(rgb(p.secondary)).child(source)));
+        if let Some(link) = self.travel.link.as_ref().and_then(|id| self.leads_to(id)) {
+            body = body
+                .child(heading("Link", p.secondary))
+                .child(p.notice(12., self.destination_label(&link)))
+                .children(link.address_note().map(|text| p.notice(12., text)));
+        }
+        let departures = self.departure_lines();
+        if !departures.is_empty() {
+            let lines = departures.into_iter().map(|line| p.notice(12., line));
+            body = body
+                .child(heading("Where replays left this screen", p.secondary))
+                .children(lines);
+        }
         for Line { text, tone } in self.node_issues(card, frame, &node.unresolved) {
             let line = div().child(text);
             body = body.child(match tone {

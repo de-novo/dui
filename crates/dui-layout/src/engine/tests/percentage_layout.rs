@@ -9,6 +9,7 @@ fn mixed_percentage_calc_evaluates_against_a_definite_basis() {
     let env = LayoutEnvironment {
         width: 500.0,
         height: 500.0,
+        viewport_gutter: 0.0,
         root_font_size: 16.0,
         font_scale: 1.0,
         zoom: 1.0,
@@ -660,4 +661,100 @@ fn a_share_of_a_flex_item_does_not_change_the_item() {
             }
         }
     }
+}
+
+/// `height: 100%` from the page through a growing flex item and a row of a grid down to a box
+/// that fills its container: each step has a definite height, so the last one has it too.
+#[test]
+fn a_full_height_goes_from_the_page_through_flex_and_grid() {
+    use sm::StyleProperty as P;
+    let full = || declaration(P::Height, length(100.0, sm::LengthUnit::Percent));
+    let zero = |property| declaration(property, px(0.0));
+    let word = |property, value| declaration(property, keyword(value));
+    let fill = [P::Top, P::Right, P::Bottom, P::Left].map(zero);
+    let fill = [vec![word(P::Position, "absolute")], fill.to_vec()].concat();
+    let cell = block(
+        "cell",
+        vec![full(), word(P::Position, "relative")],
+        vec![block("fill", fill, vec![])],
+    );
+    let rows = sm::StyleValue::Tracks {
+        tracks: vec![
+            sm::GridTrack::Fraction(sm::FractionTrack { fr: 1.0 }),
+            sm::GridTrack::Keyword(sm::GridTrackKeyword::Auto),
+        ],
+    };
+    let grid = vec![
+        word(P::Display, "grid"),
+        full(),
+        declaration(P::GridTemplateRows, rows),
+    ];
+    let foot = block("foot", vec![declaration(P::Height, px(10.0))], vec![]);
+    let grow = vec![
+        declaration(P::Grow, sm::StyleValue::Number { value: 1.0 }),
+        zero(P::FlexBasis),
+        zero(P::MinHeight),
+    ];
+    let inner = block(
+        "inner",
+        vec![full()],
+        vec![block("grid", grid, vec![cell, foot])],
+    );
+    let page = vec![
+        word(P::Display, "flex"),
+        word(P::Direction, "column"),
+        full(),
+    ];
+    let tree = laid_out(block("page", page, vec![block("item", grow, vec![inner])]));
+    let heights = ["page", "item", "inner", "grid", "cell", "fill"];
+    let heights = heights.map(|id| box_by_id(&tree, id).height);
+    assert_eq!(heights, [500.0, 500.0, 500.0, 500.0, 490.0, 490.0]);
+}
+
+/// A tab of `/dashboard/default-v1` of next-shadcn-admin at 1440x920: a list 32 px high with a
+/// padding of 3 px, and in it a button with `height: calc(100% - 1px)`, a text and a positioned
+/// box. In Chrome 159 the button is 25 px high at 3.5 px with `box-sizing: border-box`. Its text is
+/// an anonymous item, which has no height of the button to wait for (CSS 2 §9.2.1.1).
+#[test]
+fn the_text_of_a_button_does_not_wait_for_the_height_of_the_button() {
+    use sm::StyleProperty as P;
+    let case = |list_height: sm::StyleValue, font_size: sm::StyleValue| {
+        let mut line = element("line", "i", vec![]);
+        line.style
+            .push(declaration(P::Position, keyword("absolute")));
+        let children = vec![text("text", "Tab"), sm::Node::Element(line)];
+        let mut button = element("button", "button", children);
+        button.style.extend([
+            declaration(P::Display, keyword("inline-flex")),
+            declaration(P::AlignItems, keyword("center")),
+            declaration(P::Position, keyword("relative")),
+            declaration(P::BoxSizing, keyword("border-box")),
+            declaration(P::FontSize, font_size),
+            declaration(P::Height, flow_calc("calc(100% - 1px)")),
+        ]);
+        let mut list = element("list", "div", vec![sm::Node::Element(button)]);
+        list.style.extend([
+            declaration(P::Display, keyword("flex")),
+            declaration(P::AlignItems, keyword("center")),
+            declaration(P::BoxSizing, keyword("border-box")),
+            declaration(P::Height, list_height),
+            declaration(P::PaddingTop, px(3.)),
+            declaration(P::PaddingBottom, px(3.)),
+        ]);
+        let (tree, _) =
+            layout_test_tree_facts(element("root", "div", vec![sm::Node::Element(list)]));
+        let button = box_by_id(&tree, "button");
+        let open = ["button", "text"].map(|id| box_by_id(&tree, id).unresolved.clone());
+        (button.y, button.height, open)
+    };
+    assert_eq!(case(px(32.), px(14.)), (3.5, 25., [vec![], vec![]]));
+    // The button keeps what is not known of its height, and the text what it inherits.
+    let unknown = || unproven_test_length("unknown");
+    let (_, _, [button, text]) = case(unknown(), px(14.));
+    assert!(!button.is_empty() && text.is_empty(), "{button:?} {text:?}");
+    let (_, _, [_, text]) = case(px(32.), unknown());
+    assert!(
+        text.iter().any(|entry| entry.starts_with("fontSize:")),
+        "{text:?}"
+    );
 }

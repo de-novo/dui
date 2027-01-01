@@ -39,7 +39,7 @@ fn a_callback_without_a_result_keeps_its_argument_name_through_the() {
         json!(["widgets.prepare", widget]),
     );
     let content = call(
-        "readContent",
+        "@content.readContent",
         json!([
             with(widget.clone(), json!({"arguments": prepared["arguments"]})),
             "class",
@@ -216,7 +216,7 @@ fn the_selected_item_of_a_control_is_marked() {
 
 #[test]
 fn macos_image_rules_name_the_system_symbol_set() {
-    let rule = "adapters/native-map/content.mts#contentRule";
+    let rule = "@catalog.argument";
     same!(
         call(rule, json!(["macos", "Image", "systemName"]))["rule"]["symbol"],
         "sf-symbols"

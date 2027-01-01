@@ -20,6 +20,8 @@ pub(super) struct Live {
     entry: ProjectEntry,
     width: u32,
     screens: LiveScreens,
+    /// How often somebody wanted another try of a screen that used up its processor time.
+    tries: u64,
     /// By the name of the screen in the model.
     pictures: BTreeMap<String, Picture>,
     /// Only the selected card can report a completed paint in this window.
@@ -46,6 +48,7 @@ impl Live {
             entry,
             width: 0,
             screens: LiveScreens::default(),
+            tries: 0,
             pictures: BTreeMap::new(),
             visible: Default::default(),
         }
@@ -68,15 +71,17 @@ impl Live {
 
 /// The name that the archived models give a screen.
 fn model_name(models: &RunModel, screen: &ScreenItem) -> Option<String> {
-    [&models.expanded, &models.source]
-        .into_iter()
-        .find_map(|load| match load {
-            ModelLoad::Loaded(model) => {
-                model_card::find_model_screen(model, &screen.id, &screen.path)
-            }
-            ModelLoad::Missing | ModelLoad::Invalid(_) => None,
-        })
-        .map(|screen| screen.id.clone())
+    let name = |load: &ModelLoad| match load {
+        ModelLoad::Loaded(model) => {
+            let screen = model_card::find_model_screen(model, &screen.id, &screen.path)?;
+            Some(screen.id.clone())
+        }
+        ModelLoad::Missing | ModelLoad::Invalid(_) => None,
+    };
+    name(&models.expanded).or_else(|| {
+        let known = !models.source.lacks(&screen.id, &screen.path);
+        known.then(|| name(models.source.load())).flatten()
+    })
 }
 
 impl DuiDesktopView {
@@ -132,6 +137,21 @@ impl DuiDesktopView {
             model_card::card_for_screen(model, &name, "", (width, height), scale, text)
         });
         Some(card.clone())
+    }
+
+    /// The cards of what the server showed for a screen, at any height.
+    pub(super) fn live_cards(
+        &self,
+        run: &RunItem,
+        screen: &ScreenItem,
+        width: u32,
+    ) -> impl Iterator<Item = &CardModel> {
+        let picture = self
+            .live_screen(run, screen, width)
+            .and_then(|(live, name)| live.pictures.get(&name));
+        picture
+            .into_iter()
+            .flat_map(|picture| picture.cards.values())
     }
 
     /// The card must still belong to this window's selected execution at paint
@@ -194,10 +214,11 @@ impl DuiDesktopView {
             let Some((live, _, name)) = view.read(cx).selected_picture(&drawn) else {
                 return;
             };
-            let loading = live.screens.notice(&name) == Some(LiveNotice::Loading);
+            let notice = live.screens.notice(&name);
             live.screens.painted(&name, Some(true));
-            // Only a paint that dismissed the old-picture notice needs another frame.
-            let dismissed = loading && live.screens.notice(&name).is_none();
+            // Only a paint that ended or changed what is said of the picture before needs another
+            // frame.
+            let dismissed = live.screens.notice(&name) != notice;
             live.visible.replace(Some(VisibleCard {
                 screen: name,
                 card: std::rc::Rc::downgrade(&drawn),
@@ -208,14 +229,34 @@ impl DuiDesktopView {
         })
     }
 
+    /// That the followed server has no page at the address of the screen.
+    pub(super) fn not_found(&self, run: &RunItem, screen: &ScreenItem, width: u32) -> Option<&str> {
+        let (live, name) = self.live_screen(run, screen, width)?;
+        let cards = live.pictures.get(&name)?.cards.values();
+        cards.into_iter().find_map(|card| match card {
+            CardModel::Painted(painted) => painted.not_found.as_deref(),
+            CardModel::Unrenderable(_) => None,
+        })
+    }
+
     pub(super) fn live_notice(
         &self,
         run: &RunItem,
         screen: &ScreenItem,
         width: u32,
     ) -> Option<LiveNotice> {
+        let live = self.live.as_ref().filter(|live| live.is_for(run))?;
+        if let Some(reason) = &live.entry.cannot_follow {
+            return Some(LiveNotice::cannot_follow(reason));
+        }
         let (live, name) = self.live_screen(run, screen, width)?;
         live.screens.notice(&name)
+    }
+
+    pub(super) fn try_again(&mut self) {
+        if let Some(live) = &mut self.live {
+            live.tries += 1;
+        }
     }
 
     /// What the server showed at the size of the shown screen, which it forgets at another width.
@@ -272,11 +313,15 @@ impl DuiDesktopView {
     }
 
     /// A local build can finish at a labelled static preview without ever
-    /// publishing a numbered picture.
-    pub fn built_preview_only(&self) -> bool {
+    /// publishing a numbered picture. A server that cannot be followed gives none.
+    pub fn preview_only(&self) -> bool {
         let (Some(run), Some(screen)) = (self.active_run(), self.active_screen()) else {
             return false;
         };
+        let live = self.live.as_ref().filter(|live| live.is_for(run));
+        if live.is_some_and(|live| live.entry.cannot_follow.is_some()) {
+            return true;
+        }
         self.live_screen(run, screen, self.card_viewport_width(screen))
             .is_some_and(|(live, name)| {
                 live.entry.built_execution && live.screens.preview_only(&name)
@@ -290,13 +335,16 @@ impl LiveView for DuiDesktopView {
     /// The selected screen of the followed run.
     fn live_query(&self) -> Option<LiveQuery> {
         let live = self.live.as_ref()?;
+        if live.entry.cannot_follow.is_some() {
+            return None;
+        }
         let run = self.active_run().filter(|run| live.is_for(run))?;
         let screen = self.active_screen()?;
         let width = self.card_viewport_width(screen);
         Some(LiveQuery {
             entry: live.entry.clone(),
             state: None,
-            selection: 0,
+            selection: live.tries,
             viewport: (width, viewport_height(width)),
             screen: model_name(self.run_models.get(&run.id)?, screen)?,
         })
@@ -317,6 +365,7 @@ impl LiveView for DuiDesktopView {
             } else {
                 live.screens.hear(news);
             }
+            live::name_previews_in_time(cx, |view: &Self| Some(&view.live.as_ref()?.screens));
             cx.notify();
         }
     }
@@ -492,6 +541,14 @@ mod tests {
     }
 
     fn follow_with_build(answers: impl Into<VecDeque<Value>>, built_execution: bool) -> Followed {
+        follow_run(
+            answers,
+            &json!([{"key": "k", "version": "run-1", "followsServer": true,
+                "builtExecution": built_execution}]),
+        )
+    }
+
+    fn follow_run(answers: impl Into<VecDeque<Value>>, runs: &Value) -> Followed {
         let home = tempfile::tempdir().expect("home");
         let mut cx = snapshot::undrawn_app();
         let opts = LaunchOptions {
@@ -505,9 +562,7 @@ mod tests {
             asked: Rc::default(),
             loaded: Rc::default(),
         };
-        let runs = json!([{"key": "k", "version": "run-1", "followsServer": true,
-            "builtExecution": built_execution}]);
-        let mut runs = ProjectManifest::from_value(&runs).expect("runs").projects;
+        let mut runs = ProjectManifest::from_value(runs).expect("runs").projects;
         let source = script.clone();
         cx.update_window(handle, |_, window, cx| {
             view.update(cx, |view, cx| {
@@ -515,10 +570,10 @@ mod tests {
                 view.live = Some(Live::new(runs.remove(0)));
                 live::follow(source, window, cx);
             });
-            // The first frame reads the archived models, which name the screen.
-            window.render_frame(cx);
         })
-        .expect("frame");
+        .expect("window");
+        // The archived models name the screen.
+        snapshot::settle(&mut cx, handle, &view).expect("cards");
         cx.advance_clock(Duration::from_millis(200));
         cx.run_until_parked();
         Followed {
@@ -578,6 +633,63 @@ mod tests {
     }
 
     #[test]
+    fn a_server_that_cannot_be_followed_is_not_asked_and_the_card_says_why() {
+        let runs = json!([{"key": "k", "version": "run-1", "liveAvailable": false,
+            "cannotFollow": "The server cannot be followed:\nno entry file found"}]);
+        let mut followed = follow_run([Value::Null], &runs);
+        assert_eq!(*followed.script.asked.borrow(), Vec::<String>::new());
+        followed.cx.read_entity(&followed.view, |view, _| {
+            assert!(view.preview_only());
+        });
+        followed
+            .cx
+            .update_window(followed.handle, |_, window, cx| {
+                window.render_frame(cx);
+                for words in ["Current page not drawn", "no entry file found"] {
+                    let mut elements = window.elements().into_iter();
+                    assert!(
+                        elements.any(|e| e.value().or(e.label()).is_some_and(|s| s == words)),
+                        "{words}"
+                    );
+                }
+            })
+            .expect("frame");
+    }
+
+    /// Whether a new frame says `words`.
+    fn says(followed: &mut Followed, words: &str) -> bool {
+        followed
+            .cx
+            .update_window(followed.handle, |_, window, cx| {
+                window.render_frame(cx);
+                let mut elements = window.elements().into_iter();
+                elements.any(|e| e.value().or(e.label()).is_some_and(|said| said == words))
+            })
+            .expect("frame")
+    }
+
+    #[test]
+    fn the_saved_preview_is_named_until_the_first_picture_of_the_server() {
+        for built in [false, true] {
+            let mut followed = follow_with_build([], built);
+            let news = |condition: &str| json!({"screen": "screen-home", "condition": condition});
+            followed.hear(json!({"revision": 1, "screens": [news("loading")]}));
+            // The words come after a while of the real clock.
+            std::thread::sleep(Duration::from_millis(300));
+            assert!(says(&mut followed, "Saved preview"), "built: {built}");
+            assert_eq!(report(&mut followed)[0]["condition"], "loading");
+            followed.hear(json!({"revision": 2, "screens": [{
+                "screen": "screen-home", "condition": "current",
+                "picture": {"number": 1, "modelRevision": 2, "times": {}},
+            }]}));
+            assert!(has_home_card(&mut followed));
+            // The first frame puts the picture on the window.
+            says(&mut followed, "");
+            assert!(!says(&mut followed, "Saved preview"), "built: {built}");
+        }
+    }
+
+    #[test]
     fn a_detached_build_loses_the_last_number_even_if_the_archive_is_current() {
         let mut followed = follow_with_build(
             [json!({"revision": 1, "screens": [{
@@ -621,7 +733,7 @@ mod tests {
             assert!(followed.shown_card().is_null());
             followed.cx.read_entity(&followed.view, |view, _| {
                 assert_eq!(view.settled_picture(), None);
-                assert!(view.built_preview_only());
+                assert!(view.preview_only());
             });
             followed
                 .cx
@@ -901,7 +1013,7 @@ mod tests {
         assert!(
             !followed
                 .cx
-                .read_entity(&followed.view, |view, _| view.built_preview_only())
+                .read_entity(&followed.view, |view, _| view.preview_only())
         );
         let seen = followed
             .cx

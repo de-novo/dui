@@ -247,7 +247,7 @@ impl Trace {
             self.steps()
                 .iter()
                 .enumerate()
-                .filter(|(_, step)| step.effects.is_some())
+                .filter(|(index, _)| self.has_page(*index))
                 .nth(visit - 1)
                 .map(|(index, _)| index + 1)
                 .ok_or("no recorded visit")?
@@ -258,6 +258,7 @@ impl Trace {
             part.replay = None;
         } else if let Some(replay) = &mut part.replay {
             replay.steps.truncate(count);
+            replay.departure = replay.departure.take().filter(|one| one.step < count);
         }
         part.validate()?;
         Ok(part)
@@ -267,23 +268,29 @@ impl Trace {
         self.replay.as_ref().map_or(&[], |r| r.steps.as_slice())
     }
 
+    /// Whether the step at `index` led to a page of this trace. A dispatched one did, unless it
+    /// left the screen: what it led to is a page of another one.
+    pub(in crate::state_machine) fn has_page(&self, index: usize) -> bool {
+        self.steps()
+            .get(index)
+            .is_some_and(|step| step.effects.is_some())
+            && !self.departs_at(index)
+    }
+
+    pub(super) fn departs_at(&self, index: usize) -> bool {
+        self.replay.as_ref().is_some_and(|r| r.departs_at(index))
+    }
+
     pub fn validate(&self) -> Result<(), &'static str> {
         if let Some(replay) = &self.replay {
             replay.validate()?;
         }
-        let dispatched = self
-            .steps()
-            .iter()
-            .filter(|step| step.effects.is_some())
-            .count();
-        if self.pages.len() != dispatched + 1 {
+        let steps = self.steps().iter().enumerate();
+        let shown = || steps.clone().filter(|(index, _)| self.has_page(*index));
+        if self.pages.len() != shown().count() + 1 {
             return Err("expected one initial page and one page per dispatched action");
         }
-        for (pair, step) in self
-            .pages
-            .windows(2)
-            .zip(self.steps().iter().filter(|s| s.effects.is_some()))
-        {
+        for (pair, (_, step)) in self.pages.windows(2).zip(shown()) {
             let mut position = pair[0].history;
             for event in &step.navigation {
                 if position.is_some_and(|prior| prior != event.from)
@@ -375,7 +382,8 @@ impl Trace {
     }
 
     pub fn can_continue(&self) -> bool {
-        self.steps().last().is_none_or(|s| !s.outcome.stops())
+        self.replay.as_ref().is_none_or(|r| r.departure.is_none())
+            && self.steps().last().is_none_or(|s| !s.outcome.stops())
     }
 
     /// A fresh sibling run must reproduce the complete prefix, even when

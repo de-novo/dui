@@ -33,16 +33,16 @@ fn nothing() -> V {
 
 #[test]
 fn argument_names_reject_lists_and_unknown_fields() {
-    let only = |record: V| call("inputs.hasOnly", json!([record, ["value", "unit"]]));
+    let only = |record: V| call("@readers.only", json!([record, ["value", "unit"]]));
     let rows = run(vec![
         only(json!({"value":1})),
         only(json!({})),
         only(json!({"value":1,"other":nothing()})),
         only(json!([])),
         only(json!(null)),
-        call("inputs.definingInput", json!([nothing()])),
-        call("inputs.hasArguments", json!(["nope/none", {}])),
-        call("inputs.sdkTheme", json!(["iOS", "none"])),
+        call("@readers.defining", json!([nothing()])),
+        call("@readers.hasArguments", json!(["nope/none", {}])),
+        call("@readers.theme", json!(["iOS", "none"])),
     ]);
     let want = [true, true, false, false, false];
     for (row, want) in rows.iter().zip(want) {
@@ -56,9 +56,9 @@ fn argument_names_reject_lists_and_unknown_fields() {
 #[test]
 fn a_callback_result_covers_each_item_or_names_what_is_missing() {
     let read = |value: V| json!([{"path":"first","value":0},{"path":"size(_:)","value":value}]);
-    let context = |rule: V, value: V, axis: V| json!([{"rule":rule,"read":read(value),"near":returns("near",axis),"like":returns("like",json!("fact"))}]);
+    let context = |rule: V, value: V, axis: V| json!([["callback"],{"rule":rule,"read":read(value),"near":returns("near",axis),"like":returns("like",json!("fact"))}]);
     let each = json!({"each":"cell","gives":{"vertical":"height"}});
-    let callback = "observations.callbackRules.callback";
+    let callback = "@around.callbacks";
     let rows = run(vec![
         call(callback, context(each.clone(), json!("source"), V::Null)),
         call(
@@ -102,14 +102,14 @@ fn a_callback_result_covers_each_item_or_names_what_is_missing() {
 fn an_unchanged_result_list_and_a_retained_source_keep_their_identity() {
     let rows = run(vec![
         hold("items", json!([{"index":0,"input":"nope/none"}])),
-        json!(["$call", ["layers", {"$export":"drawing.withLayers"}, [{"$ref":"items"}]]]),
+        json!(["$call", ["layers", {"$export":"@readers.layers"}, [{"$ref":"items"}]]]),
         same(json!({"$ref":"items"}), json!({"$ref":"layers"})),
         hold("source", json!({"kept":{"$log":"unused","returns":1}})),
-        json!(["$call", ["result", {"$export":"observations.returned"}, [{"result":{"$ref":"source"}}]]]),
+        json!(["$call", ["result", {"$export":"@readers.returned"}, [{"result":{"$ref":"source"}}]]]),
         same(json!({"$ref":"source"}), json!({"$ref":"result"})),
-        call("observations.returned", json!(["written()"])),
-        call("observations.measurement", json!([{"$number":"-0"}])),
-        call("observations.measurement", json!([2.5])),
+        call("@readers.returned", json!(["written()"])),
+        call("@readers.measurement", json!([{"$number":"-0"}])),
+        call("@readers.measurement", json!([2.5])),
     ]);
     assert_eq!((&rows[2], &rows[5]), (&json!(true), &json!(true)));
     assert_eq!(value(&rows[6]), &nothing());
@@ -121,7 +121,7 @@ fn an_unchanged_result_list_and_a_retained_source_keep_their_identity() {
 fn a_view_asks_for_each_sibling_once_and_keeps_a_missing_one() {
     let view = |log: &str, sibling: V| {
         call(
-            "android-host.convertView",
+            "@readers.convertView",
             json!(["showDividers","middle",nothing(),{"siblings":returns(log,sibling)}]),
         )
     };

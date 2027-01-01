@@ -1,7 +1,9 @@
 //! What one execution of a document or a server entry reports, from the bundled workers.
 mod address_reads;
+mod attribute_order;
 #[cfg(unix)]
 mod caller;
+mod creation_places;
 mod interface_names;
 mod page_errors;
 mod seeded_keys;

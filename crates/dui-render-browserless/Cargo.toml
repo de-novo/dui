@@ -6,6 +6,7 @@ license.workspace = true
 publish = false
 
 [dependencies]
+dui-core.workspace = true
 dui-ports.workspace = true
 miniz_oxide.workspace = true
 serde_json.workspace = true
@@ -13,3 +14,6 @@ tempfile.workspace = true
 
 [target.'cfg(unix)'.dependencies]
 libc.workspace = true
+
+[target.'cfg(unix)'.dev-dependencies]
+rustix = { workspace = true, features = ["net"] }

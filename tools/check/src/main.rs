@@ -10,7 +10,9 @@ mod gpui_style;
 mod gpui_web_build;
 mod icon_tables;
 mod independence;
+mod inheritance;
 mod inventory;
+mod json_schema;
 mod licenses;
 mod matrix;
 mod pages;
@@ -114,13 +116,21 @@ fn run() -> Result {
 struct Package {
     name: String,
     version: String,
+    #[serde(default)]
+    manifest_path: PathBuf,
     dependencies: Vec<Dependency>,
 }
 
 #[derive(Deserialize)]
 struct Dependency {
     name: String,
+    rename: Option<String>,
     kind: Option<String>,
+    target: Option<String>,
+    #[serde(default)]
+    uses_default_features: bool,
+    #[serde(default)]
+    features: Vec<String>,
 }
 
 fn output(command: &mut Command) -> Result<String> {

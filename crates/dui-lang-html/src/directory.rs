@@ -2,8 +2,9 @@
 //! links while selecting documents or infer a common stylesheet from a first file.
 use super::{
     declared,
-    dom::{Dom, parse_html_in_site},
+    dom::{Dom, DomNode, parse_html_in_site},
     paths::route_for_file,
+    scripts::script_type,
 };
 use std::{
     collections::{BTreeMap, BTreeSet},
@@ -54,46 +55,83 @@ fn select_folder(root: &Path, directory: &Path) -> Result<String, String> {
     Ok(prefix)
 }
 
-fn standalone(dom: &Dom) -> bool {
+/// Why a file of the folder is not a page of the map.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub(super) enum LeftOut {
+    Fragment,
+    Untitled,
+    Redirect,
+    Empty,
+    TooLarge,
+}
+
+impl LeftOut {
+    fn reason(self) -> String {
+        match self {
+            Self::Fragment => "it has neither a doctype nor an html tag".into(),
+            Self::Untitled => "it has no title".into(),
+            Self::Redirect => "it leads to another page at once".into(),
+            Self::Empty => "it has neither content nor a script".into(),
+            Self::TooLarge => format!(
+                "it is over the limit of {} bytes for one file",
+                declared::DOCUMENT_LIMIT
+            ),
+        }
+    }
+}
+
+/// The pages of a folder, and the files that are none.
+pub(super) struct Selection {
+    pub(super) documents: BTreeMap<String, Dom>,
+    pub(super) left_out: BTreeMap<LeftOut, Vec<String>>,
+}
+
+const NAMED_FILES: usize = 5;
+
+/// One sentence for each reason. It names the first files.
+pub(super) fn describe(left_out: &BTreeMap<LeftOut, Vec<String>>) -> Vec<String> {
+    let sentences = left_out.iter().map(|(why, paths)| {
+        let named = &paths[..paths.len().min(NAMED_FILES)];
+        let more = match paths.len() - named.len() {
+            0 => String::new(),
+            count => format!(" and {count} more"),
+        };
+        let names = named.join(", ");
+        format!("left out of the map: {names}{more} ({})", why.reason())
+    });
+    sentences.collect()
+}
+
+fn left_out(dom: &Dom) -> Option<LeftOut> {
     // The parser inserts missing html/body wrappers. Require a real document
-    // root in the source, so a fragment cannot promote itself via that recovery.
-    let Some(html) = dom
+    // in the source, so a fragment cannot promote itself via that recovery.
+    let html = dom
         .nodes
         .iter()
-        .find(|node| node.tag.as_deref() == Some("html"))
-    else {
-        return false;
+        .find(|node| node.tag.as_deref() == Some("html"));
+    let Some(html) = html else {
+        return Some(LeftOut::Fragment);
     };
-    let Some(start) = dom.src.get(html.location.start as usize..) else {
-        return false;
-    };
-    if !start
+    let start = dom.src.get(html.location.start as usize..);
+    let start = start.unwrap_or_default().as_bytes();
+    let has_html_tag = start
         .get(..5)
-        .is_some_and(|s| s.eq_ignore_ascii_case("<html"))
-        || !start
-            .as_bytes()
+        .is_some_and(|tag| tag.eq_ignore_ascii_case(b"<html"))
+        && start
             .get(5)
-            .is_some_and(|b| b.is_ascii_whitespace() || *b == b'>')
-    {
-        return false;
+            .is_some_and(|b| b.is_ascii_whitespace() || *b == b'>');
+    if !has_html_tag && !dom.has_doctype {
+        return Some(LeftOut::Fragment);
     }
-    let Some(head) = dom
-        .nodes_at(html)
-        .find(|n| n.tag.as_deref() == Some("head"))
-    else {
-        return false;
+    let child = |parent, tag| dom.nodes_at(parent).find(|n| n.tag.as_deref() == Some(tag));
+    let is_text = |node: &DomNode| {
+        node.text
+            .as_deref()
+            .is_some_and(|text| !text.trim().is_empty())
     };
-    let Some(title) = dom
-        .nodes_at(head)
-        .find(|n| n.tag.as_deref() == Some("title"))
-    else {
-        return false;
-    };
-    if !dom
-        .nodes_at(title)
-        .any(|n| n.text.as_deref().is_some_and(|s| !s.trim().is_empty()))
-    {
-        return false;
+    let title = child(html, "head").and_then(|head| child(head, "title"));
+    if !title.is_some_and(|title| dom.nodes_at(title).any(is_text)) {
+        return Some(LeftOut::Untitled);
     }
     if dom.nodes.iter().any(|n| {
         n.tag.as_deref() == Some("meta")
@@ -102,23 +140,70 @@ fn standalone(dom: &Dom) -> bool {
                 .and_then(|v| v.as_str())
                 .is_some_and(|s| s.trim().eq_ignore_ascii_case("refresh"))
     }) {
-        return false;
+        return Some(LeftOut::Redirect);
     }
-    dom.nodes_at(html).any(|n| {
-        n.tag.as_deref() == Some("body")
-            && dom.nodes_at(n).any(|x| {
-                x.tag.as_deref().is_some_and(|t| {
-                    !matches!(t, "script" | "style" | "template" | "link" | "meta")
-                }) || x.text.as_deref().is_some_and(|s| !s.trim().is_empty())
-            })
-    })
+    let has_content = child(html, "body").is_some_and(|body| {
+        dom.nodes_at(body).any(|x| {
+            x.tag
+                .as_deref()
+                .is_some_and(|t| !matches!(t, "script" | "style" | "template" | "link" | "meta"))
+                || is_text(x)
+        })
+    });
+    (!has_content && !has_script(dom, html)).then_some(LeftOut::Empty)
+}
+
+/// Whether the page has a script that a browser runs. It can write the whole page.
+fn has_script(dom: &Dom, html: &DomNode) -> bool {
+    let mut open = vec![html];
+    while let Some(node) = open.pop() {
+        match node.tag.as_deref() {
+            Some("script") if script_type(&node.attrs) => {
+                let code = node.raw_text_range.map(|(start, end)| &dom.src[start..end]);
+                if node.attrs.contains_key("src") || code.is_some_and(|c| !c.trim().is_empty()) {
+                    return true;
+                }
+            }
+            // The content of these does not run.
+            Some("template" | "noscript") => {}
+            _ => open.extend(dom.nodes_at(node)),
+        }
+    }
+    false
+}
+
+enum Document {
+    Bytes(Vec<u8>),
+    TooLarge(u64),
+}
+
+fn read_document(file: &fs::File, remaining: &mut u64) -> Result<Document, String> {
+    let size = file.metadata().map_err(|e| e.to_string())?.len();
+    if size > declared::DOCUMENT_LIMIT {
+        return Ok(Document::TooLarge(size));
+    }
+    // The file can grow after the size check. Read at most one byte beyond
+    // the tighter limit and charge every byte we actually read.
+    let mut bytes = Vec::new();
+    file.take(declared::DOCUMENT_LIMIT.min(*remaining) + 1)
+        .read_to_end(&mut bytes)
+        .map_err(|e| e.to_string())?;
+    let read = bytes.len() as u64;
+    *remaining = remaining
+        .checked_sub(read)
+        .ok_or("static site document byte limit exceeded")?;
+    if read > declared::DOCUMENT_LIMIT {
+        let size = file.metadata().map_err(|e| e.to_string())?.len();
+        return Ok(Document::TooLarge(size.max(read)));
+    }
+    Ok(Document::Bytes(bytes))
 }
 
 pub(super) fn documents(
     root: &Path,
     directory: &Path,
     scope: DirectoryScope,
-) -> Result<BTreeMap<String, Dom>, String> {
+) -> Result<Selection, String> {
     let mut folders = vec![select_folder(root, directory)?];
     let mut remaining = declared::TOTAL_LIMIT;
     let mut entries = declared::ENTRY_LIMIT;
@@ -144,23 +229,22 @@ pub(super) fn documents(
         }
     }
     let mut docs = BTreeMap::new();
+    let mut skipped = BTreeMap::<LeftOut, Vec<String>>::new();
     let mut routes = BTreeSet::new();
     for path in paths {
-        let mut bytes = Vec::new();
-        fs::File::open(root.join(&path))
-            .map_err(|e| e.to_string())?
-            .take(declared::DOCUMENT_LIMIT + 1)
-            .read_to_end(&mut bytes)
-            .map_err(|e| e.to_string())?;
-        if bytes.len() as u64 > declared::DOCUMENT_LIMIT {
-            return Err(format!("HTML document byte limit exceeded for {path}"));
-        }
-        remaining = remaining
-            .checked_sub(bytes.len() as u64)
-            .ok_or("static site document byte limit exceeded")?;
+        let file = fs::File::open(root.join(&path)).map_err(|e| e.to_string())?;
+        let bytes = match read_document(&file, &mut remaining)? {
+            Document::Bytes(bytes) => bytes,
+            Document::TooLarge(size) => {
+                let named = format!("{path} with {size} bytes");
+                skipped.entry(LeftOut::TooLarge).or_default().push(named);
+                continue;
+            }
+        };
         let src = String::from_utf8(bytes).map_err(|_| format!("expected UTF-8 HTML in {path}"))?;
         let dom = parse_html_in_site(&path, &path, src)?;
-        if !standalone(&dom) {
+        if let Some(reason) = left_out(&dom) {
+            skipped.entry(reason).or_default().push(path);
             continue;
         }
         if !routes.insert(route_for_file(&path)) {
@@ -169,9 +253,14 @@ pub(super) fn documents(
         docs.insert(path, dom);
     }
     if docs.is_empty() {
-        return Err("no standalone HTML documents in the selected directory".into());
+        let mut reasons = vec!["no standalone HTML documents in the selected directory".to_owned()];
+        reasons.extend(describe(&skipped));
+        return Err(reasons.join("; "));
     }
-    Ok(docs)
+    Ok(Selection {
+        documents: docs,
+        left_out: skipped,
+    })
 }
 
 #[cfg(test)]
@@ -316,16 +405,105 @@ mod tests {
             vec![b'x'; declared::DOCUMENT_LIMIT as usize + 1],
         )
         .expect("large");
-        assert!(extract_directory(root, Path::new("pages")).is_err());
         assert_eq!(select(), original);
         fs::rename(
             root.join("pages/nested/oversize.html"),
             root.join("pages/oversize.html"),
         )
         .expect("move");
+        assert_eq!(select().screens, original.screens);
+    }
+
+    #[test]
+    fn a_page_that_is_too_large_is_left_out_with_its_size_and_the_limit() {
+        let dir = tempfile::tempdir().expect("fixture");
+        let root = dir.path();
+        let large = |name: &str| {
+            let bytes = vec![b'x'; declared::DOCUMENT_LIMIT as usize + 1];
+            fs::write(root.join(name), bytes).expect("a large file");
+        };
+        page(root, "index.html", "", "Home");
+        large("stats.html");
+        let reason = "left out of the map: stats.html with 1048577 bytes \
+                      (it is over the limit of 1048576 bytes for one file)";
+        for scope in [DirectoryScope::Direct, DirectoryScope::Recursive] {
+            let map = extract_directory_with_scope(root, Path::new("."), scope).expect("a map");
+            let screens = map.model.screens.iter();
+            let files: Vec<_> = screens
+                .map(|screen| screen.location.file.as_str())
+                .collect();
+            assert_eq!(files, ["index.html"]);
+            let notes = map.model.diagnostics.iter();
+            let mut notes = notes.filter(|note| note.code == "static-html-left-out");
+            assert_eq!(notes.next().map(|note| note.message.as_str()), Some(reason));
+            assert_eq!(notes.next(), None);
+        }
+
+        fs::remove_file(root.join("stats.html")).expect("removed");
+        large("index.html");
+        let nothing = extract_directory(root, Path::new(".")).expect_err("no page is left");
         assert!(
-            extract_directory_with_scope(root, Path::new("pages"), DirectoryScope::Direct).is_err()
+            nothing.contains("no standalone HTML documents"),
+            "{nothing}"
         );
+        assert!(
+            nothing.contains(&reason.replace("stats", "index")),
+            "{nothing}"
+        );
+    }
+
+    #[test]
+    fn oversized_reports_do_not_read_past_the_folder_budget() {
+        use std::io::Seek;
+
+        let mut file = tempfile::tempfile().expect("report");
+        let size = declared::DOCUMENT_LIMIT + 1;
+        file.set_len(size).expect("large report");
+        let mut remaining = 0;
+        assert!(matches!(
+            read_document(&file, &mut remaining),
+            Ok(Document::TooLarge(n)) if n == size
+        ));
+        assert_eq!(file.stream_position().expect("report offset"), 0);
+        assert_eq!(remaining, 0);
+
+        file.set_len(declared::DOCUMENT_LIMIT).expect("exact limit");
+        remaining = 3;
+        assert_eq!(
+            read_document(&file, &mut remaining).err().as_deref(),
+            Some("static site document byte limit exceeded")
+        );
+        assert!(file.stream_position().expect("page offset") <= 4);
+    }
+
+    #[test]
+    fn skipped_reports_leave_the_full_budget_for_pages_in_both_scopes() {
+        let dir = tempfile::tempdir().expect("fixture");
+        let root = dir.path();
+        let mut html = b"<!doctype html><title>Page</title><p>Body</p>".to_vec();
+        html.resize(declared::DOCUMENT_LIMIT as usize, b' ');
+        let count = declared::TOTAL_LIMIT / declared::DOCUMENT_LIMIT;
+        for index in 0..count {
+            fs::write(root.join(format!("page{index}.html")), &html).expect("page at limit");
+        }
+        for name in ["a.html", "z.htm"] {
+            fs::File::create(root.join(name))
+                .expect("report")
+                .set_len(declared::DOCUMENT_LIMIT + 1)
+                .expect("report size");
+        }
+        for scope in [DirectoryScope::Direct, DirectoryScope::Recursive] {
+            let selected = documents(root, Path::new("."), scope).expect("exact total");
+            assert_eq!(selected.documents.len() as u64, count);
+            assert_eq!(selected.left_out[&LeftOut::TooLarge].len(), 2);
+        }
+        fs::write(root.join("extra.html"), b"x").expect("one extra byte");
+        for scope in [DirectoryScope::Direct, DirectoryScope::Recursive] {
+            assert_eq!(
+                documents(root, Path::new("."), scope).err().as_deref(),
+                Some("static site document byte limit exceeded")
+            );
+        }
     }
 
     #[test]
@@ -356,12 +534,6 @@ mod tests {
             assert!(extract_directory(root, Path::new(path)).is_err());
         }
         assert!(extract_directory(root, root).is_err());
-        fs::write(
-            root.join("b.html"),
-            vec![b'x'; declared::DOCUMENT_LIMIT as usize + 1],
-        )
-        .expect("large");
-        assert!(extract_directory(root, Path::new(".")).is_err());
     }
 
     #[cfg(unix)]

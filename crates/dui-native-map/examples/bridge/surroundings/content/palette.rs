@@ -2,42 +2,42 @@
 //! from the base back to the requested look, then cache live sets by variant.
 use super::*;
 fn load(look: Js) -> Outcome {
-    let loaded = port("loaded");
+    let loaded = builtins::lasting("palettes", || Ok(fresh()))?;
     let mut current = look;
     let mut pending = vec![];
     loop {
-        if truth(pair(port("has"), loaded, current)?) {
+        if own(loaded, current) {
             break;
         }
-        let path = text(&format!(
-            "../../rules/controls/{}.v1.json",
-            string_value(current)
-        ));
-        let value = single(port("parse"), single(port("read"), path)?)?;
+        let path = format!(
+            "rules/controls/{}.v1.json",
+            string_value(js_string(current))
+        );
+        let value = builtins::data(&path)?;
         let query = object([("op", text("register")), ("look", current)]);
-        let parent = single(port("call"), object([("palette", query), ("value", value)]))?;
+        let parent = builtins::wire(object([("palette", query), ("value", value)]))?;
         pending.push(current);
         if !truth(parent) {
             break;
         }
         if pending.iter().any(|v| equal(*v, parent)) {
-            return single(port("overflow"), text("Maximum call stack size exceeded"));
+            return Err(builtins::cycle());
         }
         current = parent;
     }
     for item in pending.into_iter().rev() {
-        pair(port("add"), loaded, item)?;
+        define(loaded, item, boolean(true));
     }
     Ok(NONE)
 }
-fn run() -> Outcome {
-    let (op, look, input, extra) = (Js(1), Js(2), Js(3), Js(4));
+/// The color of one token, the tokens that a look has, or the schemes of names.
+pub(super) fn run(op: Js, look: Js, input: Js, extra: Js) -> Outcome {
+    let sets = builtins::lasting("palette tokens", || Ok(fresh()))?;
     let tokens = equal(op, text("tokens"));
     let key = if tokens {
         let key = field_name(field_name(look, "/", input), "/", extra);
-        let cached = pair(port("get"), port("sets"), key)?;
-        if truth(cached) {
-            return Ok(cached);
+        if own(sets, key) {
+            return Ok(get(sets, key));
         }
         key
     } else {
@@ -73,16 +73,12 @@ fn run() -> Outcome {
             ("constants", extra),
         ])
     };
-    let result = single(port("call"), object([("palette", query)]))?;
+    let result = builtins::wire(object([("palette", query)]))?;
     if tokens {
-        let live = single(port("set"), result)?;
-        triple(port("store"), port("sets"), key, live)?;
+        let live = builtins::set_of(result)?;
+        define(sets, key, live);
         Ok(live)
     } else {
         Ok(fallback(result, || NONE))
     }
-}
-#[unsafe(no_mangle)]
-pub extern "C" fn look_palette_query() -> u32 {
-    reply(run())
 }

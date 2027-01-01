@@ -47,10 +47,24 @@ fn sveltekit_navigation_extracts_provable_links_and_keeps_dynamic_and_script_unr
         model.edges.iter().any(|edge| {
             edge.kind == m::EdgeKind::Link
                 && edge.location.file == "src/routes/(app)/+page.svelte"
-                && matches!(&edge.to, m::EdgeTarget::Route { route } if route == "/users/42")
+                && edge.address.as_deref() == Some("/users/42")
+                && matches!(&edge.to, m::EdgeTarget::Screen { screen } if screen == "route:/users/[id]")
         }),
-        "undeclared concrete route stays unresolved EdgeTarget::Route: {:?}",
+        "no element keeps this address, so the edge does: {:?}",
         model.edges
+    );
+    assert_eq!(
+        (model.edges.iter())
+            .filter(|edge| edge.address.is_some())
+            .count(),
+        1,
+        "only that link needs it: {:?}",
+        model.edges
+    );
+    assert!(
+        !(model.diagnostics.iter()).any(|one| one.code == "unresolved-link"),
+        "{:?}",
+        model.diagnostics
     );
     assert!(
         model.edges.iter().any(|edge| {
@@ -99,8 +113,8 @@ fn sveltekit_navigation_extracts_provable_links_and_keeps_dynamic_and_script_unr
         .expect("unresolvedRelations");
     assert_eq!(
         unresolved.len(),
-        3,
-        "concrete undeclared route + dynamic href + goto remain unresolved: {unresolved:?}"
+        2,
+        "dynamic href + goto remain unresolved: {unresolved:?}"
     );
 }
 
@@ -225,5 +239,66 @@ fn angular_navigation_extracts_router_links_redirects_and_keeps_dynamic_and_impe
             .expect("unresolvedRelations")
             .len(),
         2
+    );
+}
+
+#[test]
+fn angular_takes_the_first_declared_route_that_fits() {
+    let (_dir, project) = temp_fixture_copy("angular", "angular-order-");
+    fs::write(
+        project.join("src/app/dashboard.component.ts"),
+        concat!(
+            "function Component(_meta: Record<string, unknown>) {\n",
+            "  return (target: unknown) => target;\n",
+            "}\n",
+            "@Component({ selector: 'app-dashboard', template: `<a routerLink=\"/library/list\">All</a><a routerLink=\"/library/42\">One</a>` })\n",
+            "export class DashboardComponent {}\n",
+        ),
+    )
+    .expect("write dashboard ts");
+    let routes = project.join("src/app/library/routes.ts");
+    let declared = fs::read_to_string(&routes).expect("routes");
+    let to = |model: &m::SourceModel| {
+        let edge = model
+            .edges
+            .iter()
+            .find(|edge| edge.location.file == "src/app/dashboard.component.ts");
+        edge.expect("link").to.clone()
+    };
+    let (_, model, _) = successful_model(&project);
+    assert_eq!(
+        to(&model),
+        m::EdgeTarget::Screen {
+            screen: "route:/library/list".into()
+        }
+    );
+    assert!(
+        model.edges.iter().any(|edge| {
+            edge.address.as_deref() == Some("/library/42")
+                && matches!(&edge.to, m::EdgeTarget::Screen { screen } if screen == "route:/library/:id")
+        }),
+        "{:?}",
+        model.edges
+    );
+
+    let (first, second) = ("path: \"list\"", "path: \":id\"");
+    let swapped = declared
+        .replace(first, "path: \"swap\"")
+        .replace(second, first)
+        .replace("path: \"swap\"", second);
+    fs::write(&routes, swapped).expect("write routes");
+    let (_, model, _) = successful_model(&project);
+    assert_eq!(
+        to(&model),
+        m::EdgeTarget::Route {
+            route: "/library/list".into()
+        },
+        "/library/:id takes the address, and the source may write it otherwise"
+    );
+    assert!(
+        model
+            .diagnostics
+            .iter()
+            .any(|one| one.code == "unresolved-link")
     );
 }

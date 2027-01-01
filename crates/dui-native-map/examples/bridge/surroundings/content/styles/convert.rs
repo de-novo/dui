@@ -32,9 +32,8 @@ pub(super) fn value(
             ("yAxis", options.field("yAxis")),
         ]),
     );
-    let args = [kind, v, unit, options, binding];
     if has_in("shapes", kind)? {
-        return callback(port("shapeDeclaration"), &args);
+        return readers::elements::shape(kind, v, unit, options, binding);
     }
     if truth(observation) {
         return Ok(fallback(
@@ -62,20 +61,23 @@ pub(super) fn value(
         }
         let result = declare("write", request, false)?;
         if result.yes("skip") {
-            return Ok(port("nothing"));
+            return Ok(builtins::nothing());
         }
         if !result.yes("delegate") {
             return Ok(fallback(result, || NONE));
         }
     }
     if android {
-        return callback(port("convertAndroid"), &args);
+        return readers::android::convert(kind, v, unit, options, binding);
     }
     if view {
-        return callback(port("convertView"), &args);
+        return readers::android::view(kind, v, unit, options, binding);
     }
     if finite(v) {
-        return single(port("fail"), add(text("Unknown conversion "), kind));
+        return Err(builtins::raised(
+            "Error",
+            add(text("Unknown conversion "), kind),
+        ));
     }
     Ok(NONE)
 }
@@ -98,7 +100,7 @@ pub(super) fn failed(input: Js, from: Js, details: Js) -> Outcome {
             if row.yes("default") {
                 set(row, text("precedence"), numeric(f64::NEG_INFINITY))
             }
-            pair(port("remove"), row, text("default"))?;
+            builtins::remove(row, text("default"))?;
         } else {
             set(
                 row,
@@ -110,9 +112,10 @@ pub(super) fn failed(input: Js, from: Js, details: Js) -> Outcome {
     Ok(rows)
 }
 fn gap(v: Js, size: Js) -> Outcome {
-    let result = pair(port("modelGap"), v, size)?;
+    let result =
+        readers::android::value(text("gap"), object([("value", v), ("size", size)]), NONE)?;
     if absent(result) {
-        pair(port("outlineGap"), v, size)
+        readers::elements::outline_gap(v, size)
     } else {
         Ok(result)
     }
@@ -129,24 +132,20 @@ pub(super) fn one(fact: Js, consumed: Js) -> Outcome {
     }
     if rule.yes("writes") {
         let given = spread(object([("value", v), ("unit", unit)]), options);
-        let results = arguments::compound(rule, given)?;
-        if !truth(results) {
+        let Some((results, missing)) = arguments::compound(rule, given)? else {
             let sided = fact.field("direction") == NONE
-                && truth(arguments::compound(
-                    rule,
-                    write(given, "direction", text("ltr")),
-                )?);
+                && arguments::compound(rule, write(given, "direction", text("ltr")))?.is_some();
             let details = if sided {
                 object([("sided", boolean(true))])
             } else {
                 object([("reason", gap(v, fact.field("size"))?)])
             };
             return failed(input, from, details);
-        }
+        };
         if truth(consumed) {
             for r in entries(results) {
                 if r.yes("component") {
-                    pair(port("add"), consumed, r.field("component"))?;
+                    builtins::add_once(consumed, r.field("component"))?;
                 }
             }
         }
@@ -163,7 +162,6 @@ pub(super) fn one(fact: Js, consumed: Js) -> Outcome {
             }
             Ok(row)
         })?;
-        let missing = results.field("missing");
         if length(missing) > 0 {
             extend_array(out, failed(input, from, object([("missing", missing)]))?)
         }
@@ -181,7 +179,7 @@ pub(super) fn one(fact: Js, consumed: Js) -> Outcome {
     } else {
         NONE
     };
-    if equal(result, port("nothing")) {
+    if equal(result, builtins::nothing()) {
         return Ok(array());
     }
     if !truth(result) {

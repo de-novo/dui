@@ -76,7 +76,7 @@ pub(super) fn may_have_layer(input: Js) -> bool {
     let key = string_value(input);
     NAMES.with_borrow(|names| names.get(&key).is_none_or(|found| found.layer))
 }
-pub(super) fn defining(input: Js) -> Outcome {
+pub(in super::super) fn defining(input: Js) -> Outcome {
     if input == NONE {
         return Ok(NONE);
     }
@@ -104,31 +104,32 @@ fn has_only(record: Js, allowed: &[&str]) -> Result<bool, Js> {
     }
     Ok(shapes::only(&V::Object(fields), allowed).is_some())
 }
-pub(super) fn only(record: Js, keys: Js) -> Result<bool, Js> {
+pub(in super::super::super) fn only(record: Js, keys: Js) -> Result<bool, Js> {
     let keys = entries(keys).map(name).collect::<Result<Vec<_>, _>>()?;
     has_only(record, &keys.iter().map(String::as_str).collect::<Vec<_>>())
 }
-pub(super) fn arguments(input: Js) -> Outcome {
+pub(in super::super) fn arguments(input: Js) -> Outcome {
     let found = find(name(input)?)?;
     match found.fields.as_ref().and_then(|v| v.fit.as_ref()) {
-        Some(fit) => single(port("set"), strings(fit)),
+        Some(fit) => builtins::set_of(strings(fit)),
         None => Ok(NONE),
     }
 }
 /// `null` says that the input declares no arguments.
-pub(super) fn fits(input: Js, record: Js) -> Outcome {
+pub(in super::super) fn fits(input: Js, record: Js) -> Outcome {
     let found = find(name(input)?)?;
     let Some(fields) = &found.fields else {
-        return Ok(port("none"));
+        return Ok(builtins::nil());
     };
     let allowed = fields.allowed.iter().map(String::as_str);
     Ok(boolean(has_only(record, &allowed.collect::<Vec<_>>())?))
 }
-pub(super) fn theme(themes: Js, platform: Js, name: Js) -> Outcome {
+pub(super) fn theme(platform: Js, name: Js) -> Outcome {
+    let themes = actions::names()?.field("themes");
     let key = field_name(platform, "/", name);
     if own(themes, key) {
         Ok(get(themes, key))
     } else {
-        single(port("fail"), add(text("Unknown theme "), key))
+        Err(builtins::raised("Error", add(text("Unknown theme "), key)))
     }
 }

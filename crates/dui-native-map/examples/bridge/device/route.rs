@@ -1,15 +1,15 @@
 //! Flutter route facts and bar assembly. Preserve explicit argument order,
 // title identity and callback receiver across nested Rust control requests.
 use super::*;
-fn named(rules: Js, kind: Js, name_of: Js) -> Js {
-    lookup(rules, apply_pair(name_of, kind, rules))
+fn named(rules: Js, kind: Js, name_of: Js) -> Outcome {
+    Ok(lookup(rules, callback(name_of, &[kind, rules])?))
 }
-fn top(pages: Js, rules: Js, name_of: Js) -> Js {
+fn top(pages: Js, rules: Js, name_of: Js) -> Outcome {
     let count = length(pages);
-    let mut previous = Js(5).field("none");
+    let mut previous = builtins::nil();
     if count > 1 {
         let below = at(pages, count - 2);
-        if named(rules.field("routes"), below.field("type"), name_of).yes("isTitled") {
+        if named(rules.field("routes"), below.field("type"), name_of)?.yes("isTitled") {
             let title = below.field("arguments").field("title");
             if truth(title) {
                 previous = title
@@ -18,34 +18,34 @@ fn top(pages: Js, rules: Js, name_of: Js) -> Js {
     }
     let page = at(pages, count - 1);
     let known = object([("canPop", boolean(count > 1)), ("previousTitle", previous)]);
-    spread(
+    Ok(spread(
         page,
         object([("arguments", spread(known, page.field("arguments")))]),
-    )
+    ))
 }
-pub(in super::super) fn route(rules: Js, node: Js, name_of: Js) -> Js {
+pub(in super::super) fn route(rules: Js, node: Js, name_of: Js) -> Outcome {
     if !truth(rules) {
-        return node;
+        return Ok(node);
     }
     let kind = node.field("type");
     let args = node.field("arguments");
-    let key = named(rules.field("stacks"), kind, name_of);
+    let key = named(rules.field("stacks"), kind, name_of)?;
     let pages = lookup(args, key);
     if is_array(pages) && length(pages) > 0 && items(pages).all(valid_node) {
-        let children = list(&[top(pages, rules, name_of)]);
-        collection::extend(children, or(node.field("children"), array()));
-        return spread(
+        let children = list(&[top(pages, rules, name_of)?]);
+        extend(children, or(node.field("children"), array()));
+        return Ok(spread(
             node,
             object([("arguments", omit(args, &[key])), ("children", children)]),
-        );
+        ));
     }
-    let route = named(rules.field("routes"), kind, name_of);
+    let route = named(rules.field("routes"), kind, name_of)?;
     let env = copy(node.field("environment"));
     if truth(route) {
         let facts =
             object(["canPop", "isFirst", "fullscreenDialog"].map(|key| (key, args.field(key))));
         put(facts, "route", route);
-        let flags = plan("route", facts);
+        let flags = plan("route", facts)?;
         let data = object(
             [
                 "isPage",
@@ -81,18 +81,26 @@ pub(in super::super) fn route(rules: Js, node: Js, name_of: Js) -> Js {
             ]
             .map(text),
         );
-        return spread(node, object([("arguments", rest), ("environment", env)]));
+        return Ok(spread(
+            node,
+            object([("arguments", rest), ("environment", env)]),
+        ));
     }
-    if items(rules.field("resting")).any(|name| {
+    let mut resting = false;
+    for name in items(rules.field("resting")) {
         let names = fresh();
         set(names, name, boolean(true));
-        equal(apply_pair(name_of, kind, names), name)
-    }) {
+        if equal(callback(name_of, &[kind, names])?, name) {
+            resting = true;
+            break;
+        }
+    }
+    if resting {
         put(env, "isResting", boolean(true))
     } else {
-        let drawers = named(rules.field("scaffolds"), kind, name_of);
+        let drawers = named(rules.field("scaffolds"), kind, name_of)?;
         if !truth(drawers) {
-            return node;
+            return Ok(node);
         }
         let has = fresh();
         for key in drawers.fields() {
@@ -100,7 +108,7 @@ pub(in super::super) fn route(rules: Js, node: Js, name_of: Js) -> Js {
         }
         put(env, "drawers", has)
     }
-    spread(node, object([("environment", env)]))
+    Ok(spread(node, object([("environment", env)])))
 }
 fn keep(values: Js, v: Js) -> Js {
     if absent(v) || equal(v, boolean(true)) || equal(v, boolean(false)) {
@@ -110,31 +118,27 @@ fn keep(values: Js, v: Js) -> Js {
     append(values, v);
     object([("ref", index)])
 }
-fn read(values: Js, v: Js, bar: Js, node: Js) -> Js {
+fn read(values: Js, v: Js, bar: Js, node: Js) -> Outcome {
     if v.yes("cancel") {
         let cancel = bar.field("cancel");
-        let child = apply_pair(
-            Js(5).field("say"),
-            node.field("speaker"),
-            cancel.field("word"),
-        );
-        return object([
+        let child = said(node.field("speaker"), cancel.field("word"))?;
+        return Ok(object([
             ("type", cancel.field("type")),
             ("gives", object([("variant", cancel.field("variant"))])),
             ("arguments", object([("child", child)])),
-        ]);
+        ]));
     }
-    if v.field("ref") == NONE {
+    Ok(if v.field("ref") == NONE {
         v
     } else {
         get(values, v.field("ref"))
-    }
+    })
 }
-pub(in super::super) fn bar(rules: Js, node: Js, name_of: Js) -> Js {
+pub(in super::super) fn bar(rules: Js, node: Js, name_of: Js) -> Outcome {
     let kind = node.field("type");
-    let bar = named(rules.field("bars"), kind, name_of);
+    let bar = named(rules.field("bars"), kind, name_of)?;
     if !truth(bar) {
-        return node;
+        return Ok(node);
     }
     let env = node.field("environment");
     let args = or(node.field("arguments"), fresh());
@@ -163,11 +167,7 @@ pub(in super::super) fn bar(rules: Js, node: Js, name_of: Js) -> Js {
     };
     let input = fresh();
     for key in args.fields() {
-        set(
-            input,
-            key,
-            or(keep(refs, get(args, key)), Js(5).field("none")),
-        )
+        set(input, key, or(keep(refs, get(args, key)), builtins::nil()))
     }
     let reply = plan(
         "bar",
@@ -187,7 +187,7 @@ pub(in super::super) fn bar(rules: Js, node: Js, name_of: Js) -> Js {
             ("route", route),
             ("args", input),
         ]),
-    );
+    )?;
     let numbers = spread(node.field("gives").field("numbers"), reply.field("numbers"));
     let unknown = if node.yes("unknown") {
         node.field("unknown")
@@ -199,7 +199,7 @@ pub(in super::super) fn bar(rules: Js, node: Js, name_of: Js) -> Js {
     for key in proposed.fields() {
         let v = get(proposed, key);
         if !null(v) || get(args, key) != NONE {
-            set(given, key, read(refs, v, bar, node))
+            set(given, key, read(refs, v, bar, node)?)
         }
     }
     let out = copy(node);
@@ -217,5 +217,5 @@ pub(in super::super) fn bar(rules: Js, node: Js, name_of: Js) -> Js {
         )
     }
     put(out, "arguments", given);
-    out
+    Ok(out)
 }

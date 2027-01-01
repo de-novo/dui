@@ -1,6 +1,9 @@
 //! One confined worker process: its limits, its pipes and the reason it failed.
 
-use crate::{budget, snapshot::snapshot_exchange};
+use crate::{
+    budget, last_words,
+    snapshot::{Exchanged, answer_worker},
+};
 use serde_json::Value;
 use std::{
     error::Error,
@@ -63,16 +66,24 @@ pub(crate) fn rss_safety_cap_bytes(heap_cap_bytes: u64) -> u64 {
     heap_cap_bytes.saturating_mul(2).max(512 * 1024 * 1024)
 }
 
+/// A worker that ended by itself.
+pub(crate) struct Ended {
+    pub(crate) output: Output,
+    pub(crate) cpu: Duration,
+    /// Why it got no more layouts.
+    pub(crate) refused: Option<&'static str>,
+}
+
 /// Wait for `child` inside its work budget and RSS safety cap, draining its pipes while
-/// it runs so a chatty worker never blocks on a full pipe. Returns the output and the CPU
-/// time the process tree used.
+/// it runs so a chatty worker never blocks on a full pipe. Returns the output, the CPU
+/// time the process tree used and whether it was refused a layout.
 pub(crate) fn run_bounded_process(
     mut child: Child,
     budget: budget::ProcessBudget,
     cancellation: Option<&Arc<std::sync::atomic::AtomicBool>>,
     measure: Option<&mut dui_ports::ResizeMeasurement<'_>>,
     sample: &mut (dyn FnMut(budget::Usage) + Send),
-) -> Result<(Output, Duration), Box<dyn Error>> {
+) -> Result<Ended, Box<dyn Error>> {
     let drain = |pipe: Option<Box<dyn std::io::Read + Send>>| {
         thread::spawn(move || {
             let mut bytes = Vec::new();
@@ -84,37 +95,44 @@ pub(crate) fn run_bounded_process(
     };
     let mut stdout = child.stdout.take();
     let stdin = child.stdin.take();
-    let stderr = drain(
-        child
-            .stderr
-            .take()
-            .map(|pipe| Box::new(pipe) as Box<dyn std::io::Read + Send>),
-    );
     // The watchdog stays active even when the child is awaiting a response.
     // Layout runs on the caller's stack, just like ordinary feedback.
-    let (waited, stdout) =
+    let (waited, exchanged) =
         if let (Some(measure), Some(input), Some(output)) = (measure, stdin, stdout.as_mut()) {
             thread::scope(|scope| {
                 let watch = scope
                     .spawn(|| budget::wait_for_worker(&mut child, budget, cancellation, sample));
-                let bytes = snapshot_exchange(output, input, measure).unwrap_or_default();
-                (watch.join().expect("worker watchdog"), bytes)
+                let exchanged = answer_worker(output, input, measure);
+                (watch.join().expect("worker watchdog"), exchanged)
             })
         } else {
             let reader = drain(stdout.map(|pipe| Box::new(pipe) as Box<dyn std::io::Read + Send>));
             let waited = budget::wait_for_worker(&mut child, budget, cancellation, sample);
-            (waited, reader.join().unwrap_or_default())
+            let exchanged = Exchanged {
+                output: reader.join().unwrap_or_default(),
+                refused: None,
+            };
+            (waited, exchanged)
         };
     let waited = waited?;
     let status = child.wait()?;
     let output = Output {
         status,
-        stdout,
-        stderr: stderr.join().unwrap_or_default(),
+        stdout: exchanged.output,
+        // It is in the folder of the worker.
+        stderr: Vec::new(),
     };
     match waited {
-        Ok(usage) => Ok((output, usage.cpu)),
-        Err(hit) => Err(execution_error(hit.to_string())),
+        Ok(usage) => Ok(Ended {
+            output,
+            cpu: usage.cpu,
+            refused: exchanged.refused,
+        }),
+        // The limit alone would hide why the worker got no further.
+        Err(hit) => Err(execution_error(match exchanged.refused {
+            Some(refused) => format!("{hit}, after {refused}"),
+            None => hit.to_string(),
+        })),
     }
 }
 
@@ -129,7 +147,7 @@ pub(crate) fn permission_path(path: &Path) -> PathBuf {
     })
 }
 
-/// The JSON a worker wrote and its stderr, once it exited cleanly and stayed inside its size cap.
+/// The JSON a worker wrote to `path` in its folder and what it said on stderr, once it exited cleanly and stayed inside its size cap.
 /// `worker` and `artifact` name the process and its output in a failure reason.
 pub(crate) fn worker_output(
     process: &Output,
@@ -137,13 +155,18 @@ pub(crate) fn worker_output(
     size_cap_bytes: u64,
     (worker, artifact): (&str, &str),
 ) -> Result<(Value, String), Box<dyn Error>> {
-    let stderr = String::from_utf8_lossy(&process.stderr).into_owned();
+    let stderr = path.parent().map(last_words::read).unwrap_or_default();
     if !process.status.success() {
-        return Err(execution_error(format!(
-            "execution-crashed: {worker} exited with {}: {}",
-            process.status,
-            stderr.trim()
-        )));
+        // A test that expects some error would pass without the missing API.
+        #[cfg(rust_dom)]
+        eprintln!("{}", last_words::without_source(&stderr).trim());
+        let mut reason = format!("execution-crashed: {worker} exited with {}", process.status);
+        let said = last_words::reason(&stderr);
+        if !said.is_empty() {
+            reason.push_str(": ");
+            reason.push_str(&said);
+        }
+        return Err(execution_error(reason));
     }
     let metadata = fs::metadata(path).map_err(|error| {
         std::io::Error::new(

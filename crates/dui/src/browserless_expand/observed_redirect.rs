@@ -4,6 +4,7 @@ use super::{
     evidence_values::record_evidence,
     probe::{execute_probe, structured_runtime_failure},
     probe_context::{ProbeContext, context_with_execution},
+    replay_page::opened_address,
     routes::{
         concrete_route_path, normalize_route_path, route_from_url, settled_route_from_execution,
     },
@@ -94,10 +95,11 @@ fn observed_navigation_entry(
         entry["reason"] = json!("no execution output");
         return entry;
     };
-    if let Some(url) = output
+    let opened = opened_address(output);
+    if let Some(url) = opened
         .get("settledUrl")
         .and_then(Value::as_str)
-        .or_else(|| output.pointer("/location/href").and_then(Value::as_str))
+        .or_else(|| opened.pointer("/location/href").and_then(Value::as_str))
     {
         entry["settledUrl"] = json!(url);
     }
@@ -128,7 +130,7 @@ fn observed_navigation_entry(
         entry["reason"] = json!("navigation left the executed origin");
         return entry;
     }
-    let Some(route) = settled_route_from_execution(output) else {
+    let Some(route) = settled_route_from_execution(opened) else {
         entry["outcome"] = json!("unknown");
         entry["reason"] = json!("settled execution has no route");
         return entry;
@@ -157,6 +159,7 @@ fn observed_state_context(
             "_duiDeferredScripts",
             "_duiMappedDocument",
             "_duiAssetPrefix",
+            "_duiPublicFolder",
             "archivedRoute",
             "virtualClock",
             "canvasFrame",
@@ -371,6 +374,14 @@ fn observed_state_unproven_inputs(
     unproven_material_keys(model, material)
 }
 
+/// The link leads to the address it holds, or to the route of the screen that is gone.
+fn lead_to_route(edge: &mut sm::Edge, route: &str) {
+    let address = edge.address.take();
+    let route =
+        (address.filter(|address| address.starts_with('/'))).unwrap_or_else(|| route.to_owned());
+    edge.to = sm::EdgeTarget::Route { route };
+}
+
 fn revise_model_for_observed_redirect(
     model: &SourceModel,
     component: &str,
@@ -407,9 +418,7 @@ fn revise_model_for_observed_redirect(
         if let sm::EdgeTarget::Screen { screen } = &edge.to
             && removed.contains(screen)
         {
-            edge.to = sm::EdgeTarget::Route {
-                route: source_route.clone(),
-            };
+            lead_to_route(edge, &source_route);
         }
     }
     revised.redirect_edges.push(sm::RedirectEdge {
@@ -740,4 +749,29 @@ pub(super) fn report_observed_gate_states(
         context,
     );
     attach_observed_redirect_report(execution_output, &report);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{lead_to_route, sm};
+    use serde_json::json;
+
+    #[test]
+    fn a_link_to_a_screen_that_is_gone_keeps_its_address() {
+        for (address, route) in [
+            (Some("/orders?tab=a"), "/orders?tab=a"),
+            (Some("#/orders"), "/orders"),
+            (None, "/orders"),
+        ] {
+            let mut edge: sm::Edge = serde_json::from_value(json!({
+                "id": "link", "from": "node", "kind": "link", "origin": "syntax",
+                "to": {"kind": "screen", "screen": "route:/orders"}, "address": address,
+                "location": {"file": "app.tsx", "line": 1, "column": 1, "start": 0, "end": 0}
+            }))
+            .expect("an edge");
+            lead_to_route(&mut edge, "/orders");
+            assert_eq!(json!(edge.to), json!({"kind": "route", "route": route}));
+            assert_eq!(edge.address, None);
+        }
+    }
 }

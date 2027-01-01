@@ -48,10 +48,7 @@ fn absent(value: &V, key: &str) -> bool {
 }
 /// Whether the error held under `name` is a `Missing` fact.
 fn is_missing(name: &str) -> V {
-    same(
-        reference(&format!("{name}.constructor")),
-        export("missing-fact.Missing"),
-    )
+    call("actions.moments.isMissing", json!([reference(name)]))
 }
 fn list(value: &V) -> &Vec<V> {
     value

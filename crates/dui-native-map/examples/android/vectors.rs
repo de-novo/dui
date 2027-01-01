@@ -157,10 +157,7 @@ fn a_selector_runs_the_transition_between_its_two_items_backwards_on_the_way_bac
         {"fromId": "c", "toId": "a", "drawable": "ca"}
     ]);
     let chosen = |transitions: &V, from: &str, to: &str| {
-        call(
-            "adapters/native-map/motion-facts.mts#chosen",
-            json!([transitions, from, to]),
-        )
+        call("@motion.chosen", json!([transitions, from, to]))
     };
     for (from, to, reversed) in [("a", "b", false), ("b", "a", true)] {
         same!(

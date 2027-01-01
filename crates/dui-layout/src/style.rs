@@ -6,6 +6,9 @@ use std::{borrow::Cow, collections::BTreeMap};
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct LayoutEnvironment {
     pub width: f64,
+    /// The part of the width that a gutter of the viewport always takes. Viewport units leave
+    /// it out, media conditions do not (CSS Values 4 §6.1.2.1).
+    pub viewport_gutter: f64,
     pub height: f64,
     pub root_font_size: f64,
     pub font_scale: f64,
@@ -18,6 +21,11 @@ pub struct LayoutEnvironment {
 }
 
 impl LayoutEnvironment {
+    /// The width that `100vw` stands for.
+    pub fn unit_width(self) -> f64 {
+        (self.width - self.viewport_gutter).max(0.0)
+    }
+
     /// The same environment at the computed-value stage. Zoom is a used-value
     /// multiplier, so font computation, inheritance and media/container conditions
     /// evaluate lengths without it.
@@ -43,6 +51,8 @@ pub struct FontUnitMetrics {
     /// of the small viewport without one (CSS Conditional 5 §container-lengths).
     pub cqi: Option<f64>,
     pub cqb: Option<f64>,
+    /// What `100vw` stands for is not proven. It is resolved to the whole width.
+    pub viewport_width_unproven: bool,
 }
 
 /// The font units of the root element, for the root-relative units.
@@ -118,7 +128,7 @@ impl ContainerUnitBases {
     }
 }
 
-#[derive(Clone, Debug, Default)]
+#[derive(Clone, Debug, Default, PartialEq)]
 pub struct ComputedStyle {
     pub values: BTreeMap<sm::StyleProperty, sm::StyleValue>,
     /// Expansion-recorded dual font-size state for the winning font-size declaration.
@@ -176,10 +186,6 @@ pub struct FontState {
     pub keyword: Option<usize>,
     /// The element has its own winning `fontSize` declaration.
     pub declared: bool,
-    /// The size the element's glyphs are drawn at under `fontSizeAdjust`. Only the glyphs
-    /// and the metrics of the font use it: `em`, percentages, number line heights and
-    /// children count from the computed size (measured in Chrome 159).
-    pub adjusted_size: Option<f64>,
     /// Query containers among this element's ancestors.
     pub containers: QueryContainers,
     /// Query containers among the ancestors of this element's children.
@@ -286,7 +292,6 @@ impl FontState {
         Self {
             keyword: parent.font_state.keyword,
             declared: false,
-            adjusted_size: None,
             containers,
             containers_below: containers,
             block_rtl: parent.font_state.block_rtl_below,
@@ -417,13 +422,13 @@ pub(crate) fn length_px(
         sm::LengthUnit::Pt => length.value * 96.0 / 72.0,
         sm::LengthUnit::Percent => length.value * percent_base / 100.0,
         sm::LengthUnit::Vw | sm::LengthUnit::Svw | sm::LengthUnit::Lvw | sm::LengthUnit::Dvw => {
-            length.value * env.width / 100.0
+            length.value * env.unit_width() / 100.0
         }
         sm::LengthUnit::Vh | sm::LengthUnit::Svh | sm::LengthUnit::Lvh | sm::LengthUnit::Dvh => {
             length.value * env.height / 100.0
         }
-        sm::LengthUnit::Vmin => length.value * env.width.min(env.height) / 100.0,
-        sm::LengthUnit::Vmax => length.value * env.width.max(env.height) / 100.0,
+        sm::LengthUnit::Vmin => length.value * env.unit_width().min(env.height) / 100.0,
+        sm::LengthUnit::Vmax => length.value * env.unit_width().max(env.height) / 100.0,
         sm::LengthUnit::Cqw
         | sm::LengthUnit::Cqh
         | sm::LengthUnit::Cqi
@@ -472,6 +477,7 @@ pub fn paint_length_px(
     let env = LayoutEnvironment {
         width: viewport.width,
         height: viewport.height,
+        viewport_gutter: 0.0,
         root_font_size,
         font_scale,
         zoom: 1.0,
@@ -711,6 +717,7 @@ pub fn px_expression(
     let env = LayoutEnvironment {
         width: 0.0,
         height: 0.0,
+        viewport_gutter: 0.0,
         root_font_size: 0.0,
         font_scale: 1.0,
         zoom: 1.0,
@@ -808,7 +815,11 @@ pub fn condition_holds(condition: Option<&sm::Condition>, env: LayoutEnvironment
 fn value_length_pixels_condition(length: &sm::Length, env: LayoutEnvironment) -> f64 {
     // Media conditions only gate whether a rule applies. An unknown font metric cannot
     // prove a minimum or maximum, so the condition does not hold.
-    length_px(length, env.without_zoom(), env.root_font_size, env.width).unwrap_or(f64::INFINITY)
+    let whole = LayoutEnvironment {
+        viewport_gutter: 0.0,
+        ..env.without_zoom()
+    };
+    length_px(length, whole, env.root_font_size, env.width).unwrap_or(f64::INFINITY)
 }
 
 fn resolve_value<'a>(
@@ -1414,7 +1425,7 @@ pub fn property_affects_geometry(property: sm::StyleProperty) -> bool {
         | sm::StyleProperty::Filter
         // CSS Motion Path 1 §2.1: an offset path is a transform.
         | sm::StyleProperty::OffsetPath
-        // CSS Shapes 1 §3: a float shape moves the lines next to the float.
+        // Retired, but a browser still moves the lines beside such a float.
         | sm::StyleProperty::WrapShape
         // CSS Images 5 §object-view-box: the view box is the image's natural size.
         | sm::StyleProperty::ImageCrop
@@ -1479,6 +1490,7 @@ mod geometry_tests {
         let env = LayoutEnvironment {
             width: 390.0,
             height: 844.0,
+            viewport_gutter: 0.0,
             root_font_size: 16.0,
             font_scale: 1.0,
             zoom: 1.0,

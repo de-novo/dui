@@ -1,13 +1,28 @@
 //! Look up classes, constructors and arguments in the joined content tables.
 //! The tables are the host's own objects, so a rule keeps its identity.
 use super::*;
-use std::{cell::RefCell, collections::BTreeMap};
+use std::{
+    cell::{Cell, RefCell},
+    collections::BTreeMap,
+};
 
 type Names = BTreeMap<(String, String), Vec<String>>;
 thread_local! {static OTHERS: RefCell<Names> = const {RefCell::new(BTreeMap::new())};}
 
+thread_local! {static READY: Cell<bool> = const {Cell::new(false)};}
+/// Join the tables before the first operation, because the serializing reader
+/// keeps a copy that every widget needs.
+pub(super) fn ready() -> Result<(), Js> {
+    if !READY.replace(true) {
+        builtins::lasting("catalog", install)?;
+    }
+    Ok(())
+}
+fn catalog() -> Js {
+    builtins::host("catalog")
+}
 fn listed(name: &str, platform: Js) -> Js {
-    member(port("catalog").field(name), platform)
+    member(catalog().field(name), platform)
 }
 fn table(platform: Js) -> Js {
     listed("tables", platform)
@@ -75,8 +90,13 @@ pub(super) fn name_in(platform: Js, kind: Js, rules: Js) -> Outcome {
     let name = find(platform, kind, |name| truth(member(rules, name)))?;
     Ok(if name == NONE { kind } else { name })
 }
+/// How a control that stands for two is taken apart.
+pub(super) fn composed(platform: Js, class: Js) -> Outcome {
+    let rules = table(platform).field("composes");
+    Ok(member(rules, name_in(platform, class, rules)?))
+}
 /// The rules of the class itself, and those for every class of its kind.
-fn rules(platform: Js, class: Js, kind: Js) -> Result<(Js, Js), Js> {
+pub(super) fn rules(platform: Js, class: Js, kind: Js) -> Result<(Js, Js), Js> {
     let types = table(platform).field("types");
     let name = find(platform, class, |name| {
         !equal(name, text("*")) && truth(member(types, name))
@@ -85,10 +105,6 @@ fn rules(platform: Js, class: Js, kind: Js) -> Result<(Js, Js), Js> {
     let common = index(platform).field("common");
     let any = fallback(member(common, kind), || fallback(common.field("*"), fresh));
     Ok((exact, any))
-}
-pub(super) fn exact(platform: Js, class: Js) -> Outcome {
-    let class = fallback(class, || text(""));
-    Ok(rules(platform, class, text(""))?.0)
 }
 fn argument(platform: Js, class: Js, key: Js, kind: Js) -> Outcome {
     let (exact, any) = rules(platform, class, kind)?;
@@ -101,14 +117,21 @@ fn argument(platform: Js, class: Js, key: Js, kind: Js) -> Outcome {
     ]))?;
     Ok(pick(result, ["rule", "exact"]))
 }
+const FOLDER: &str = "rules/input/content/";
 fn concepts() -> Outcome {
-    let files = callback(port("list"), &[])?;
+    let files = builtins::folder(FOLDER)?;
     let mut names = entries(files).map(string_value).collect::<Vec<_>>();
     names.sort();
     let out = array();
     for name in &names {
         let name = text(name);
-        append(out, list(&[name, single(port("read"), name)?]))
+        append(
+            out,
+            list(&[
+                name,
+                builtins::data(&format!("{FOLDER}{}", string_value(name)))?,
+            ]),
+        )
     }
     Ok(out)
 }
@@ -120,7 +143,7 @@ fn install() -> Outcome {
 pub(super) fn apply(op: &str, [a, b, c, d, _]: [Js; 5]) -> Outcome {
     Ok(match op {
         "concepts" => return concepts(),
-        "install" => return install(),
+        "platforms" => catalog().field("platforms"),
         "changes" => fallback(table(a), fresh),
         "themes" => table(a).field("themes"),
         "entries" => entries_named(a, b),
@@ -128,10 +151,7 @@ pub(super) fn apply(op: &str, [a, b, c, d, _]: [Js; 5]) -> Outcome {
         "look" => index(a).field("look"),
         "binding" => binding(a, b),
         "name" => return name_in(a, b, c),
-        "composed" => {
-            let rules = table(a).field("composes");
-            member(rules, name_in(a, b, rules)?)
-        }
+        "composed" => return composed(a, b),
         "rules" => {
             let (exact, any) = rules(a, b, c)?;
             object([("exact", exact), ("any", any)])

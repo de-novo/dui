@@ -1,6 +1,826 @@
 {
   "schemaVersion": 1,
   "cells": {
+    "style.strokeDashOffset=length:rex": {
+      "model": {
+        "schemaVersion": 1,
+        "extractor": {"name":"dui-render-web-fixture","version":"0.2.0"},
+        "files": [
+          {
+            "path": "src/Fixture.tsx",
+            "language": "typescript",
+            "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+          }
+        ],
+        "components": [
+          {
+            "id": "src/Fixture.tsx#Fixture",
+            "name": "Fixture",
+            "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1},
+            "root": {
+              "kind": "element",
+              "id": "root",
+              "tag": "div",
+              "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1},
+              "style": [
+                {
+                  "property": "width",
+                  "value": {"kind":"length","value":160.0,"unit":"px"},
+                  "from": {
+                    "syntax": "inline",
+                    "text": "width: fixture",
+                    "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                  }
+                },
+                {
+                  "property": "height",
+                  "value": {"kind":"length","value":100.0,"unit":"px"},
+                  "from": {
+                    "syntax": "inline",
+                    "text": "height: fixture",
+                    "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                  }
+                },
+                {
+                  "property": "background",
+                  "value": {"kind":"color","value":"#ffffff"},
+                  "from": {
+                    "syntax": "inline",
+                    "text": "background: fixture",
+                    "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                  }
+                },
+                {
+                  "property": "fontSize",
+                  "value": {"kind":"length","value":20.0,"unit":"px"},
+                  "from": {
+                    "syntax": "inline",
+                    "text": "fontSize: fixture",
+                    "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                  }
+                },
+                {
+                  "property": "color",
+                  "value": {"kind":"color","value":"#111111"},
+                  "from": {
+                    "syntax": "inline",
+                    "text": "color: fixture",
+                    "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                  }
+                }
+              ],
+              "children": [
+                {
+                  "kind": "element",
+                  "id": "icon",
+                  "tag": "svg",
+                  "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1},
+                  "style": [
+                    {
+                      "property": "width",
+                      "value": {"kind":"length","value":120.0,"unit":"px"},
+                      "from": {
+                        "syntax": "inline",
+                        "text": "width: fixture",
+                        "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                      }
+                    },
+                    {
+                      "property": "height",
+                      "value": {"kind":"length","value":100.0,"unit":"px"},
+                      "from": {
+                        "syntax": "inline",
+                        "text": "height: fixture",
+                        "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                      }
+                    }
+                  ],
+                  "props": {"viewBox":{"kind":"literal","value":"0 0 120 100"}},
+                  "children": [
+                    {
+                      "kind": "element",
+                      "id": "target",
+                      "tag": "rect",
+                      "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1},
+                      "style": [
+                        {
+                          "property": "strokeDashArray",
+                          "value": {
+                            "kind": "dashPattern",
+                            "dashes": [{"value":60.0,"unit":"px"},{"value":60.0,"unit":"px"}]
+                          },
+                          "from": {
+                            "syntax": "inline",
+                            "text": "strokeDashArray: fixture",
+                            "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                          }
+                        },
+                        {
+                          "property": "strokeDashOffset",
+                          "value": {"kind":"length","value":5.0,"unit":"px"},
+                          "from": {
+                            "syntax": "inline",
+                            "text": "strokeDashOffset: fixture",
+                            "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                          }
+                        },
+                        {
+                          "property": "strokeDashOffset",
+                          "value": {"kind":"length","value":2.0,"unit":"rex"},
+                          "from": {
+                            "syntax": "inline",
+                            "text": "strokeDashOffset: fixture",
+                            "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                          }
+                        }
+                      ],
+                      "props": {
+                        "x": {"kind":"literal","value":"20"},
+                        "y": {"kind":"literal","value":"20"},
+                        "width": {"kind":"literal","value":"80"},
+                        "height": {"kind":"literal","value":"60"},
+                        "fill": {"kind":"literal","value":"#ff0000"},
+                        "stroke": {"kind":"literal","value":"#0000ff"},
+                        "stroke-width": {"kind":"literal","value":"8"}
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "spec": {
+        "cell": "style.strokeDashOffset=length:rex",
+        "input": {"fontScale":1.5},
+        "views": [
+          {
+            "width": 390,
+            "height": 844,
+            "targetStage": {"x":0,"y":0,"width":180,"height":120},
+            "referenceStage": {"x":0,"y":128,"width":180,"height":120},
+            "baselineStage": {"x":0,"y":256,"width":180,"height":120},
+            "input": {"fontScale":1.5},
+            "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111\"><svg viewBox=\"0 0 120 100\" style=\"width: 120px; height: 100px\"><rect x=\"20\" y=\"20\" width=\"80\" height=\"60\" fill=\"#ff0000\" stroke=\"#0000ff\" stroke-width=\"8\" style=\"stroke-dasharray: 60px 60px; stroke-dashoffset: 5px; stroke-dashoffset: 2rex\"></rect></svg></div>",
+            "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111\"><svg viewBox=\"0 0 120 100\" style=\"width: 120px; height: 100px\"><rect x=\"20\" y=\"20\" width=\"80\" height=\"60\" fill=\"#ff0000\" stroke=\"#0000ff\" stroke-width=\"8\" style=\"stroke-dasharray: 60px 60px; stroke-dashoffset: 5px\"></rect></svg></div>",
+            "actions": [],
+            "assertions": [
+              {
+                "type": "regionEqual",
+                "target": {"x":0,"y":0,"width":180,"height":120},
+                "reference": {"x":0,"y":128,"width":180,"height":120},
+                "tolerance": 2
+              },
+              {
+                "type": "regionsDiffer",
+                "reference": {"x":0,"y":128,"width":180,"height":120},
+                "baseline": {"x":0,"y":256,"width":180,"height":120}
+              }
+            ]
+          },
+          {
+            "width": 1440,
+            "height": 920,
+            "targetStage": {"x":0,"y":0,"width":180,"height":120},
+            "referenceStage": {"x":0,"y":128,"width":180,"height":120},
+            "baselineStage": {"x":0,"y":256,"width":180,"height":120},
+            "input": {"fontScale":1.5},
+            "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111\"><svg viewBox=\"0 0 120 100\" style=\"width: 120px; height: 100px\"><rect x=\"20\" y=\"20\" width=\"80\" height=\"60\" fill=\"#ff0000\" stroke=\"#0000ff\" stroke-width=\"8\" style=\"stroke-dasharray: 60px 60px; stroke-dashoffset: 5px; stroke-dashoffset: 2rex\"></rect></svg></div>",
+            "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111\"><svg viewBox=\"0 0 120 100\" style=\"width: 120px; height: 100px\"><rect x=\"20\" y=\"20\" width=\"80\" height=\"60\" fill=\"#ff0000\" stroke=\"#0000ff\" stroke-width=\"8\" style=\"stroke-dasharray: 60px 60px; stroke-dashoffset: 5px\"></rect></svg></div>",
+            "actions": [],
+            "assertions": [
+              {
+                "type": "regionEqual",
+                "target": {"x":0,"y":0,"width":180,"height":120},
+                "reference": {"x":0,"y":128,"width":180,"height":120},
+                "tolerance": 2
+              },
+              {
+                "type": "regionsDiffer",
+                "reference": {"x":0,"y":128,"width":180,"height":120},
+                "baseline": {"x":0,"y":256,"width":180,"height":120}
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "style.strokeDashOffset=length:rch": {
+      "model": {
+        "schemaVersion": 1,
+        "extractor": {"name":"dui-render-web-fixture","version":"0.2.0"},
+        "files": [
+          {
+            "path": "src/Fixture.tsx",
+            "language": "typescript",
+            "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+          }
+        ],
+        "components": [
+          {
+            "id": "src/Fixture.tsx#Fixture",
+            "name": "Fixture",
+            "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1},
+            "root": {
+              "kind": "element",
+              "id": "root",
+              "tag": "div",
+              "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1},
+              "style": [
+                {
+                  "property": "width",
+                  "value": {"kind":"length","value":160.0,"unit":"px"},
+                  "from": {
+                    "syntax": "inline",
+                    "text": "width: fixture",
+                    "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                  }
+                },
+                {
+                  "property": "height",
+                  "value": {"kind":"length","value":100.0,"unit":"px"},
+                  "from": {
+                    "syntax": "inline",
+                    "text": "height: fixture",
+                    "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                  }
+                },
+                {
+                  "property": "background",
+                  "value": {"kind":"color","value":"#ffffff"},
+                  "from": {
+                    "syntax": "inline",
+                    "text": "background: fixture",
+                    "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                  }
+                },
+                {
+                  "property": "fontSize",
+                  "value": {"kind":"length","value":20.0,"unit":"px"},
+                  "from": {
+                    "syntax": "inline",
+                    "text": "fontSize: fixture",
+                    "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                  }
+                },
+                {
+                  "property": "color",
+                  "value": {"kind":"color","value":"#111111"},
+                  "from": {
+                    "syntax": "inline",
+                    "text": "color: fixture",
+                    "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                  }
+                }
+              ],
+              "children": [
+                {
+                  "kind": "element",
+                  "id": "icon",
+                  "tag": "svg",
+                  "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1},
+                  "style": [
+                    {
+                      "property": "width",
+                      "value": {"kind":"length","value":120.0,"unit":"px"},
+                      "from": {
+                        "syntax": "inline",
+                        "text": "width: fixture",
+                        "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                      }
+                    },
+                    {
+                      "property": "height",
+                      "value": {"kind":"length","value":100.0,"unit":"px"},
+                      "from": {
+                        "syntax": "inline",
+                        "text": "height: fixture",
+                        "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                      }
+                    }
+                  ],
+                  "props": {"viewBox":{"kind":"literal","value":"0 0 120 100"}},
+                  "children": [
+                    {
+                      "kind": "element",
+                      "id": "target",
+                      "tag": "rect",
+                      "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1},
+                      "style": [
+                        {
+                          "property": "strokeDashArray",
+                          "value": {
+                            "kind": "dashPattern",
+                            "dashes": [{"value":60.0,"unit":"px"},{"value":60.0,"unit":"px"}]
+                          },
+                          "from": {
+                            "syntax": "inline",
+                            "text": "strokeDashArray: fixture",
+                            "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                          }
+                        },
+                        {
+                          "property": "strokeDashOffset",
+                          "value": {"kind":"length","value":5.0,"unit":"px"},
+                          "from": {
+                            "syntax": "inline",
+                            "text": "strokeDashOffset: fixture",
+                            "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                          }
+                        },
+                        {
+                          "property": "strokeDashOffset",
+                          "value": {"kind":"length","value":2.0,"unit":"rch"},
+                          "from": {
+                            "syntax": "inline",
+                            "text": "strokeDashOffset: fixture",
+                            "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                          }
+                        }
+                      ],
+                      "props": {
+                        "x": {"kind":"literal","value":"20"},
+                        "y": {"kind":"literal","value":"20"},
+                        "width": {"kind":"literal","value":"80"},
+                        "height": {"kind":"literal","value":"60"},
+                        "fill": {"kind":"literal","value":"#ff0000"},
+                        "stroke": {"kind":"literal","value":"#0000ff"},
+                        "stroke-width": {"kind":"literal","value":"8"}
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "spec": {
+        "cell": "style.strokeDashOffset=length:rch",
+        "input": {"fontScale":1.5},
+        "views": [
+          {
+            "width": 390,
+            "height": 844,
+            "targetStage": {"x":0,"y":0,"width":180,"height":120},
+            "referenceStage": {"x":0,"y":128,"width":180,"height":120},
+            "baselineStage": {"x":0,"y":256,"width":180,"height":120},
+            "input": {"fontScale":1.5},
+            "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111\"><svg viewBox=\"0 0 120 100\" style=\"width: 120px; height: 100px\"><rect x=\"20\" y=\"20\" width=\"80\" height=\"60\" fill=\"#ff0000\" stroke=\"#0000ff\" stroke-width=\"8\" style=\"stroke-dasharray: 60px 60px; stroke-dashoffset: 5px; stroke-dashoffset: 2rch\"></rect></svg></div>",
+            "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111\"><svg viewBox=\"0 0 120 100\" style=\"width: 120px; height: 100px\"><rect x=\"20\" y=\"20\" width=\"80\" height=\"60\" fill=\"#ff0000\" stroke=\"#0000ff\" stroke-width=\"8\" style=\"stroke-dasharray: 60px 60px; stroke-dashoffset: 5px\"></rect></svg></div>",
+            "actions": [],
+            "assertions": [
+              {
+                "type": "regionEqual",
+                "target": {"x":0,"y":0,"width":180,"height":120},
+                "reference": {"x":0,"y":128,"width":180,"height":120},
+                "tolerance": 2
+              },
+              {
+                "type": "regionsDiffer",
+                "reference": {"x":0,"y":128,"width":180,"height":120},
+                "baseline": {"x":0,"y":256,"width":180,"height":120}
+              }
+            ]
+          },
+          {
+            "width": 1440,
+            "height": 920,
+            "targetStage": {"x":0,"y":0,"width":180,"height":120},
+            "referenceStage": {"x":0,"y":128,"width":180,"height":120},
+            "baselineStage": {"x":0,"y":256,"width":180,"height":120},
+            "input": {"fontScale":1.5},
+            "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111\"><svg viewBox=\"0 0 120 100\" style=\"width: 120px; height: 100px\"><rect x=\"20\" y=\"20\" width=\"80\" height=\"60\" fill=\"#ff0000\" stroke=\"#0000ff\" stroke-width=\"8\" style=\"stroke-dasharray: 60px 60px; stroke-dashoffset: 5px; stroke-dashoffset: 2rch\"></rect></svg></div>",
+            "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111\"><svg viewBox=\"0 0 120 100\" style=\"width: 120px; height: 100px\"><rect x=\"20\" y=\"20\" width=\"80\" height=\"60\" fill=\"#ff0000\" stroke=\"#0000ff\" stroke-width=\"8\" style=\"stroke-dasharray: 60px 60px; stroke-dashoffset: 5px\"></rect></svg></div>",
+            "actions": [],
+            "assertions": [
+              {
+                "type": "regionEqual",
+                "target": {"x":0,"y":0,"width":180,"height":120},
+                "reference": {"x":0,"y":128,"width":180,"height":120},
+                "tolerance": 2
+              },
+              {
+                "type": "regionsDiffer",
+                "reference": {"x":0,"y":128,"width":180,"height":120},
+                "baseline": {"x":0,"y":256,"width":180,"height":120}
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "style.strokeDashOffset=length:rcap": {
+      "model": {
+        "schemaVersion": 1,
+        "extractor": {"name":"dui-render-web-fixture","version":"0.2.0"},
+        "files": [
+          {
+            "path": "src/Fixture.tsx",
+            "language": "typescript",
+            "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+          }
+        ],
+        "components": [
+          {
+            "id": "src/Fixture.tsx#Fixture",
+            "name": "Fixture",
+            "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1},
+            "root": {
+              "kind": "element",
+              "id": "root",
+              "tag": "div",
+              "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1},
+              "style": [
+                {
+                  "property": "width",
+                  "value": {"kind":"length","value":160.0,"unit":"px"},
+                  "from": {
+                    "syntax": "inline",
+                    "text": "width: fixture",
+                    "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                  }
+                },
+                {
+                  "property": "height",
+                  "value": {"kind":"length","value":100.0,"unit":"px"},
+                  "from": {
+                    "syntax": "inline",
+                    "text": "height: fixture",
+                    "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                  }
+                },
+                {
+                  "property": "background",
+                  "value": {"kind":"color","value":"#ffffff"},
+                  "from": {
+                    "syntax": "inline",
+                    "text": "background: fixture",
+                    "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                  }
+                },
+                {
+                  "property": "fontSize",
+                  "value": {"kind":"length","value":20.0,"unit":"px"},
+                  "from": {
+                    "syntax": "inline",
+                    "text": "fontSize: fixture",
+                    "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                  }
+                },
+                {
+                  "property": "color",
+                  "value": {"kind":"color","value":"#111111"},
+                  "from": {
+                    "syntax": "inline",
+                    "text": "color: fixture",
+                    "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                  }
+                }
+              ],
+              "children": [
+                {
+                  "kind": "element",
+                  "id": "icon",
+                  "tag": "svg",
+                  "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1},
+                  "style": [
+                    {
+                      "property": "width",
+                      "value": {"kind":"length","value":120.0,"unit":"px"},
+                      "from": {
+                        "syntax": "inline",
+                        "text": "width: fixture",
+                        "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                      }
+                    },
+                    {
+                      "property": "height",
+                      "value": {"kind":"length","value":100.0,"unit":"px"},
+                      "from": {
+                        "syntax": "inline",
+                        "text": "height: fixture",
+                        "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                      }
+                    }
+                  ],
+                  "props": {"viewBox":{"kind":"literal","value":"0 0 120 100"}},
+                  "children": [
+                    {
+                      "kind": "element",
+                      "id": "target",
+                      "tag": "rect",
+                      "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1},
+                      "style": [
+                        {
+                          "property": "strokeDashArray",
+                          "value": {
+                            "kind": "dashPattern",
+                            "dashes": [{"value":60.0,"unit":"px"},{"value":60.0,"unit":"px"}]
+                          },
+                          "from": {
+                            "syntax": "inline",
+                            "text": "strokeDashArray: fixture",
+                            "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                          }
+                        },
+                        {
+                          "property": "strokeDashOffset",
+                          "value": {"kind":"length","value":5.0,"unit":"px"},
+                          "from": {
+                            "syntax": "inline",
+                            "text": "strokeDashOffset: fixture",
+                            "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                          }
+                        },
+                        {
+                          "property": "strokeDashOffset",
+                          "value": {"kind":"length","value":2.0,"unit":"rcap"},
+                          "from": {
+                            "syntax": "inline",
+                            "text": "strokeDashOffset: fixture",
+                            "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                          }
+                        }
+                      ],
+                      "props": {
+                        "x": {"kind":"literal","value":"20"},
+                        "y": {"kind":"literal","value":"20"},
+                        "width": {"kind":"literal","value":"80"},
+                        "height": {"kind":"literal","value":"60"},
+                        "fill": {"kind":"literal","value":"#ff0000"},
+                        "stroke": {"kind":"literal","value":"#0000ff"},
+                        "stroke-width": {"kind":"literal","value":"8"}
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "spec": {
+        "cell": "style.strokeDashOffset=length:rcap",
+        "input": {"fontScale":1.5},
+        "views": [
+          {
+            "width": 390,
+            "height": 844,
+            "targetStage": {"x":0,"y":0,"width":180,"height":120},
+            "referenceStage": {"x":0,"y":128,"width":180,"height":120},
+            "baselineStage": {"x":0,"y":256,"width":180,"height":120},
+            "input": {"fontScale":1.5},
+            "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111\"><svg viewBox=\"0 0 120 100\" style=\"width: 120px; height: 100px\"><rect x=\"20\" y=\"20\" width=\"80\" height=\"60\" fill=\"#ff0000\" stroke=\"#0000ff\" stroke-width=\"8\" style=\"stroke-dasharray: 60px 60px; stroke-dashoffset: 5px; stroke-dashoffset: 2rcap\"></rect></svg></div>",
+            "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111\"><svg viewBox=\"0 0 120 100\" style=\"width: 120px; height: 100px\"><rect x=\"20\" y=\"20\" width=\"80\" height=\"60\" fill=\"#ff0000\" stroke=\"#0000ff\" stroke-width=\"8\" style=\"stroke-dasharray: 60px 60px; stroke-dashoffset: 5px\"></rect></svg></div>",
+            "actions": [],
+            "assertions": [
+              {
+                "type": "regionEqual",
+                "target": {"x":0,"y":0,"width":180,"height":120},
+                "reference": {"x":0,"y":128,"width":180,"height":120},
+                "tolerance": 2
+              },
+              {
+                "type": "regionsDiffer",
+                "reference": {"x":0,"y":128,"width":180,"height":120},
+                "baseline": {"x":0,"y":256,"width":180,"height":120}
+              }
+            ]
+          },
+          {
+            "width": 1440,
+            "height": 920,
+            "targetStage": {"x":0,"y":0,"width":180,"height":120},
+            "referenceStage": {"x":0,"y":128,"width":180,"height":120},
+            "baselineStage": {"x":0,"y":256,"width":180,"height":120},
+            "input": {"fontScale":1.5},
+            "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111\"><svg viewBox=\"0 0 120 100\" style=\"width: 120px; height: 100px\"><rect x=\"20\" y=\"20\" width=\"80\" height=\"60\" fill=\"#ff0000\" stroke=\"#0000ff\" stroke-width=\"8\" style=\"stroke-dasharray: 60px 60px; stroke-dashoffset: 5px; stroke-dashoffset: 2rcap\"></rect></svg></div>",
+            "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111\"><svg viewBox=\"0 0 120 100\" style=\"width: 120px; height: 100px\"><rect x=\"20\" y=\"20\" width=\"80\" height=\"60\" fill=\"#ff0000\" stroke=\"#0000ff\" stroke-width=\"8\" style=\"stroke-dasharray: 60px 60px; stroke-dashoffset: 5px\"></rect></svg></div>",
+            "actions": [],
+            "assertions": [
+              {
+                "type": "regionEqual",
+                "target": {"x":0,"y":0,"width":180,"height":120},
+                "reference": {"x":0,"y":128,"width":180,"height":120},
+                "tolerance": 2
+              },
+              {
+                "type": "regionsDiffer",
+                "reference": {"x":0,"y":128,"width":180,"height":120},
+                "baseline": {"x":0,"y":256,"width":180,"height":120}
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "style.strokeDashOffset=length:ric": {
+      "model": {
+        "schemaVersion": 1,
+        "extractor": {"name":"dui-render-web-fixture","version":"0.2.0"},
+        "files": [
+          {
+            "path": "src/Fixture.tsx",
+            "language": "typescript",
+            "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+          }
+        ],
+        "components": [
+          {
+            "id": "src/Fixture.tsx#Fixture",
+            "name": "Fixture",
+            "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1},
+            "root": {
+              "kind": "element",
+              "id": "root",
+              "tag": "div",
+              "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1},
+              "style": [
+                {
+                  "property": "width",
+                  "value": {"kind":"length","value":160.0,"unit":"px"},
+                  "from": {
+                    "syntax": "inline",
+                    "text": "width: fixture",
+                    "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                  }
+                },
+                {
+                  "property": "height",
+                  "value": {"kind":"length","value":100.0,"unit":"px"},
+                  "from": {
+                    "syntax": "inline",
+                    "text": "height: fixture",
+                    "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                  }
+                },
+                {
+                  "property": "background",
+                  "value": {"kind":"color","value":"#ffffff"},
+                  "from": {
+                    "syntax": "inline",
+                    "text": "background: fixture",
+                    "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                  }
+                },
+                {
+                  "property": "fontSize",
+                  "value": {"kind":"length","value":20.0,"unit":"px"},
+                  "from": {
+                    "syntax": "inline",
+                    "text": "fontSize: fixture",
+                    "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                  }
+                },
+                {
+                  "property": "color",
+                  "value": {"kind":"color","value":"#111111"},
+                  "from": {
+                    "syntax": "inline",
+                    "text": "color: fixture",
+                    "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                  }
+                }
+              ],
+              "children": [
+                {
+                  "kind": "element",
+                  "id": "icon",
+                  "tag": "svg",
+                  "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1},
+                  "style": [
+                    {
+                      "property": "width",
+                      "value": {"kind":"length","value":120.0,"unit":"px"},
+                      "from": {
+                        "syntax": "inline",
+                        "text": "width: fixture",
+                        "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                      }
+                    },
+                    {
+                      "property": "height",
+                      "value": {"kind":"length","value":100.0,"unit":"px"},
+                      "from": {
+                        "syntax": "inline",
+                        "text": "height: fixture",
+                        "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                      }
+                    }
+                  ],
+                  "props": {"viewBox":{"kind":"literal","value":"0 0 120 100"}},
+                  "children": [
+                    {
+                      "kind": "element",
+                      "id": "target",
+                      "tag": "rect",
+                      "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1},
+                      "style": [
+                        {
+                          "property": "strokeDashArray",
+                          "value": {
+                            "kind": "dashPattern",
+                            "dashes": [{"value":60.0,"unit":"px"},{"value":60.0,"unit":"px"}]
+                          },
+                          "from": {
+                            "syntax": "inline",
+                            "text": "strokeDashArray: fixture",
+                            "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                          }
+                        },
+                        {
+                          "property": "strokeDashOffset",
+                          "value": {"kind":"length","value":5.0,"unit":"px"},
+                          "from": {
+                            "syntax": "inline",
+                            "text": "strokeDashOffset: fixture",
+                            "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                          }
+                        },
+                        {
+                          "property": "strokeDashOffset",
+                          "value": {"kind":"length","value":2.0,"unit":"ric"},
+                          "from": {
+                            "syntax": "inline",
+                            "text": "strokeDashOffset: fixture",
+                            "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                          }
+                        }
+                      ],
+                      "props": {
+                        "x": {"kind":"literal","value":"20"},
+                        "y": {"kind":"literal","value":"20"},
+                        "width": {"kind":"literal","value":"80"},
+                        "height": {"kind":"literal","value":"60"},
+                        "fill": {"kind":"literal","value":"#ff0000"},
+                        "stroke": {"kind":"literal","value":"#0000ff"},
+                        "stroke-width": {"kind":"literal","value":"8"}
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "spec": {
+        "cell": "style.strokeDashOffset=length:ric",
+        "input": {"fontScale":1.5},
+        "views": [
+          {
+            "width": 390,
+            "height": 844,
+            "targetStage": {"x":0,"y":0,"width":180,"height":120},
+            "referenceStage": {"x":0,"y":128,"width":180,"height":120},
+            "baselineStage": {"x":0,"y":256,"width":180,"height":120},
+            "input": {"fontScale":1.5},
+            "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111\"><svg viewBox=\"0 0 120 100\" style=\"width: 120px; height: 100px\"><rect x=\"20\" y=\"20\" width=\"80\" height=\"60\" fill=\"#ff0000\" stroke=\"#0000ff\" stroke-width=\"8\" style=\"stroke-dasharray: 60px 60px; stroke-dashoffset: 5px; stroke-dashoffset: 2ric\"></rect></svg></div>",
+            "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111\"><svg viewBox=\"0 0 120 100\" style=\"width: 120px; height: 100px\"><rect x=\"20\" y=\"20\" width=\"80\" height=\"60\" fill=\"#ff0000\" stroke=\"#0000ff\" stroke-width=\"8\" style=\"stroke-dasharray: 60px 60px; stroke-dashoffset: 5px\"></rect></svg></div>",
+            "actions": [],
+            "assertions": [
+              {
+                "type": "regionEqual",
+                "target": {"x":0,"y":0,"width":180,"height":120},
+                "reference": {"x":0,"y":128,"width":180,"height":120},
+                "tolerance": 2
+              },
+              {
+                "type": "regionsDiffer",
+                "reference": {"x":0,"y":128,"width":180,"height":120},
+                "baseline": {"x":0,"y":256,"width":180,"height":120}
+              }
+            ]
+          },
+          {
+            "width": 1440,
+            "height": 920,
+            "targetStage": {"x":0,"y":0,"width":180,"height":120},
+            "referenceStage": {"x":0,"y":128,"width":180,"height":120},
+            "baselineStage": {"x":0,"y":256,"width":180,"height":120},
+            "input": {"fontScale":1.5},
+            "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111\"><svg viewBox=\"0 0 120 100\" style=\"width: 120px; height: 100px\"><rect x=\"20\" y=\"20\" width=\"80\" height=\"60\" fill=\"#ff0000\" stroke=\"#0000ff\" stroke-width=\"8\" style=\"stroke-dasharray: 60px 60px; stroke-dashoffset: 5px; stroke-dashoffset: 2ric\"></rect></svg></div>",
+            "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111\"><svg viewBox=\"0 0 120 100\" style=\"width: 120px; height: 100px\"><rect x=\"20\" y=\"20\" width=\"80\" height=\"60\" fill=\"#ff0000\" stroke=\"#0000ff\" stroke-width=\"8\" style=\"stroke-dasharray: 60px 60px; stroke-dashoffset: 5px\"></rect></svg></div>",
+            "actions": [],
+            "assertions": [
+              {
+                "type": "regionEqual",
+                "target": {"x":0,"y":0,"width":180,"height":120},
+                "reference": {"x":0,"y":128,"width":180,"height":120},
+                "tolerance": 2
+              },
+              {
+                "type": "regionsDiffer",
+                "reference": {"x":0,"y":128,"width":180,"height":120},
+                "baseline": {"x":0,"y":256,"width":180,"height":120}
+              }
+            ]
+          }
+        ]
+      }
+    },
     "style.strokeWidth=length:rex": {
       "model": {
         "schemaVersion": 1,
@@ -123,7 +943,7 @@
                       "style": [
                         {
                           "property": "strokeWidth",
-                          "value": {"kind":"length","value":37,"unit":"rex"},
+                          "value": {"kind":"length","value":15,"unit":"rex"},
                           "from": {
                             "syntax": "inline",
                             "text": "strokeWidth: fixture",
@@ -132,7 +952,7 @@
                         },
                         {
                           "property": "strokeWidth",
-                          "value": {"kind":"length","value":24,"unit":"rex"},
+                          "value": {"kind":"length","value":2,"unit":"rex"},
                           "from": {
                             "syntax": "inline",
                             "text": "strokeWidth: fixture",
@@ -159,8 +979,8 @@
             "referenceStage": {"x":0,"y":128,"width":180,"height":120},
             "baselineStage": {"x":0,"y":256,"width":180,"height":120},
             "input": {"fontScale":1.5},
-            "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><svg viewBox=\"0 0 120 100\" style=\"width: 120px; height: 100px; color: #111111; font-size: 20px\"><rect x=\"20\" y=\"20\" width=\"80\" height=\"60\" fill=\"#ff0000\" stroke=\"#0000ff\" stroke-width=\"8\" style=\"stroke-width: 37rex; stroke-width: 24rex; color: #111111; font-size: 20px\"></rect></svg></div>",
-            "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><svg viewBox=\"0 0 120 100\" style=\"width: 120px; height: 100px; color: #111111; font-size: 20px\"><rect x=\"20\" y=\"20\" width=\"80\" height=\"60\" fill=\"#ff0000\" stroke=\"#0000ff\" stroke-width=\"8\" style=\"stroke-width: 37rex; color: #111111; font-size: 20px\"></rect></svg></div>",
+            "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><svg viewBox=\"0 0 120 100\" style=\"width: 120px; height: 100px; color: #111111; font-size: 20px\"><rect x=\"20\" y=\"20\" width=\"80\" height=\"60\" fill=\"#ff0000\" stroke=\"#0000ff\" stroke-width=\"8\" style=\"stroke-width: 15rex; stroke-width: 2rex; color: #111111; font-size: 20px\"></rect></svg></div>",
+            "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><svg viewBox=\"0 0 120 100\" style=\"width: 120px; height: 100px; color: #111111; font-size: 20px\"><rect x=\"20\" y=\"20\" width=\"80\" height=\"60\" fill=\"#ff0000\" stroke=\"#0000ff\" stroke-width=\"8\" style=\"stroke-width: 15rex; color: #111111; font-size: 20px\"></rect></svg></div>",
             "actions": [],
             "assertions": [
               {
@@ -178,8 +998,8 @@
             "referenceStage": {"x":0,"y":128,"width":180,"height":120},
             "baselineStage": {"x":0,"y":256,"width":180,"height":120},
             "input": {"fontScale":1.5},
-            "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><svg viewBox=\"0 0 120 100\" style=\"width: 120px; height: 100px; color: #111111; font-size: 20px\"><rect x=\"20\" y=\"20\" width=\"80\" height=\"60\" fill=\"#ff0000\" stroke=\"#0000ff\" stroke-width=\"8\" style=\"stroke-width: 37rex; stroke-width: 24rex; color: #111111; font-size: 20px\"></rect></svg></div>",
-            "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><svg viewBox=\"0 0 120 100\" style=\"width: 120px; height: 100px; color: #111111; font-size: 20px\"><rect x=\"20\" y=\"20\" width=\"80\" height=\"60\" fill=\"#ff0000\" stroke=\"#0000ff\" stroke-width=\"8\" style=\"stroke-width: 37rex; color: #111111; font-size: 20px\"></rect></svg></div>",
+            "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><svg viewBox=\"0 0 120 100\" style=\"width: 120px; height: 100px; color: #111111; font-size: 20px\"><rect x=\"20\" y=\"20\" width=\"80\" height=\"60\" fill=\"#ff0000\" stroke=\"#0000ff\" stroke-width=\"8\" style=\"stroke-width: 15rex; stroke-width: 2rex; color: #111111; font-size: 20px\"></rect></svg></div>",
+            "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><svg viewBox=\"0 0 120 100\" style=\"width: 120px; height: 100px; color: #111111; font-size: 20px\"><rect x=\"20\" y=\"20\" width=\"80\" height=\"60\" fill=\"#ff0000\" stroke=\"#0000ff\" stroke-width=\"8\" style=\"stroke-width: 15rex; color: #111111; font-size: 20px\"></rect></svg></div>",
             "actions": [],
             "assertions": [
               {
@@ -315,7 +1135,7 @@
                       "style": [
                         {
                           "property": "strokeWidth",
-                          "value": {"kind":"length","value":37,"unit":"rch"},
+                          "value": {"kind":"length","value":15,"unit":"rch"},
                           "from": {
                             "syntax": "inline",
                             "text": "strokeWidth: fixture",
@@ -324,7 +1144,7 @@
                         },
                         {
                           "property": "strokeWidth",
-                          "value": {"kind":"length","value":24,"unit":"rch"},
+                          "value": {"kind":"length","value":2,"unit":"rch"},
                           "from": {
                             "syntax": "inline",
                             "text": "strokeWidth: fixture",
@@ -351,8 +1171,8 @@
             "referenceStage": {"x":0,"y":128,"width":180,"height":120},
             "baselineStage": {"x":0,"y":256,"width":180,"height":120},
             "input": {"fontScale":1.5},
-            "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><svg viewBox=\"0 0 120 100\" style=\"width: 120px; height: 100px; color: #111111; font-size: 20px\"><rect x=\"20\" y=\"20\" width=\"80\" height=\"60\" fill=\"#ff0000\" stroke=\"#0000ff\" stroke-width=\"8\" style=\"stroke-width: 37rch; stroke-width: 24rch; color: #111111; font-size: 20px\"></rect></svg></div>",
-            "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><svg viewBox=\"0 0 120 100\" style=\"width: 120px; height: 100px; color: #111111; font-size: 20px\"><rect x=\"20\" y=\"20\" width=\"80\" height=\"60\" fill=\"#ff0000\" stroke=\"#0000ff\" stroke-width=\"8\" style=\"stroke-width: 37rch; color: #111111; font-size: 20px\"></rect></svg></div>",
+            "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><svg viewBox=\"0 0 120 100\" style=\"width: 120px; height: 100px; color: #111111; font-size: 20px\"><rect x=\"20\" y=\"20\" width=\"80\" height=\"60\" fill=\"#ff0000\" stroke=\"#0000ff\" stroke-width=\"8\" style=\"stroke-width: 15rch; stroke-width: 2rch; color: #111111; font-size: 20px\"></rect></svg></div>",
+            "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><svg viewBox=\"0 0 120 100\" style=\"width: 120px; height: 100px; color: #111111; font-size: 20px\"><rect x=\"20\" y=\"20\" width=\"80\" height=\"60\" fill=\"#ff0000\" stroke=\"#0000ff\" stroke-width=\"8\" style=\"stroke-width: 15rch; color: #111111; font-size: 20px\"></rect></svg></div>",
             "actions": [],
             "assertions": [
               {
@@ -370,8 +1190,8 @@
             "referenceStage": {"x":0,"y":128,"width":180,"height":120},
             "baselineStage": {"x":0,"y":256,"width":180,"height":120},
             "input": {"fontScale":1.5},
-            "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><svg viewBox=\"0 0 120 100\" style=\"width: 120px; height: 100px; color: #111111; font-size: 20px\"><rect x=\"20\" y=\"20\" width=\"80\" height=\"60\" fill=\"#ff0000\" stroke=\"#0000ff\" stroke-width=\"8\" style=\"stroke-width: 37rch; stroke-width: 24rch; color: #111111; font-size: 20px\"></rect></svg></div>",
-            "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><svg viewBox=\"0 0 120 100\" style=\"width: 120px; height: 100px; color: #111111; font-size: 20px\"><rect x=\"20\" y=\"20\" width=\"80\" height=\"60\" fill=\"#ff0000\" stroke=\"#0000ff\" stroke-width=\"8\" style=\"stroke-width: 37rch; color: #111111; font-size: 20px\"></rect></svg></div>",
+            "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><svg viewBox=\"0 0 120 100\" style=\"width: 120px; height: 100px; color: #111111; font-size: 20px\"><rect x=\"20\" y=\"20\" width=\"80\" height=\"60\" fill=\"#ff0000\" stroke=\"#0000ff\" stroke-width=\"8\" style=\"stroke-width: 15rch; stroke-width: 2rch; color: #111111; font-size: 20px\"></rect></svg></div>",
+            "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><svg viewBox=\"0 0 120 100\" style=\"width: 120px; height: 100px; color: #111111; font-size: 20px\"><rect x=\"20\" y=\"20\" width=\"80\" height=\"60\" fill=\"#ff0000\" stroke=\"#0000ff\" stroke-width=\"8\" style=\"stroke-width: 15rch; color: #111111; font-size: 20px\"></rect></svg></div>",
             "actions": [],
             "assertions": [
               {
@@ -507,7 +1327,7 @@
                       "style": [
                         {
                           "property": "strokeWidth",
-                          "value": {"kind":"length","value":37,"unit":"rcap"},
+                          "value": {"kind":"length","value":15,"unit":"rcap"},
                           "from": {
                             "syntax": "inline",
                             "text": "strokeWidth: fixture",
@@ -516,7 +1336,7 @@
                         },
                         {
                           "property": "strokeWidth",
-                          "value": {"kind":"length","value":24,"unit":"rcap"},
+                          "value": {"kind":"length","value":2,"unit":"rcap"},
                           "from": {
                             "syntax": "inline",
                             "text": "strokeWidth: fixture",
@@ -543,8 +1363,8 @@
             "referenceStage": {"x":0,"y":128,"width":180,"height":120},
             "baselineStage": {"x":0,"y":256,"width":180,"height":120},
             "input": {"fontScale":1.5},
-            "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><svg viewBox=\"0 0 120 100\" style=\"width: 120px; height: 100px; color: #111111; font-size: 20px\"><rect x=\"20\" y=\"20\" width=\"80\" height=\"60\" fill=\"#ff0000\" stroke=\"#0000ff\" stroke-width=\"8\" style=\"stroke-width: 37rcap; stroke-width: 24rcap; color: #111111; font-size: 20px\"></rect></svg></div>",
-            "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><svg viewBox=\"0 0 120 100\" style=\"width: 120px; height: 100px; color: #111111; font-size: 20px\"><rect x=\"20\" y=\"20\" width=\"80\" height=\"60\" fill=\"#ff0000\" stroke=\"#0000ff\" stroke-width=\"8\" style=\"stroke-width: 37rcap; color: #111111; font-size: 20px\"></rect></svg></div>",
+            "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><svg viewBox=\"0 0 120 100\" style=\"width: 120px; height: 100px; color: #111111; font-size: 20px\"><rect x=\"20\" y=\"20\" width=\"80\" height=\"60\" fill=\"#ff0000\" stroke=\"#0000ff\" stroke-width=\"8\" style=\"stroke-width: 15rcap; stroke-width: 2rcap; color: #111111; font-size: 20px\"></rect></svg></div>",
+            "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><svg viewBox=\"0 0 120 100\" style=\"width: 120px; height: 100px; color: #111111; font-size: 20px\"><rect x=\"20\" y=\"20\" width=\"80\" height=\"60\" fill=\"#ff0000\" stroke=\"#0000ff\" stroke-width=\"8\" style=\"stroke-width: 15rcap; color: #111111; font-size: 20px\"></rect></svg></div>",
             "actions": [],
             "assertions": [
               {
@@ -562,8 +1382,8 @@
             "referenceStage": {"x":0,"y":128,"width":180,"height":120},
             "baselineStage": {"x":0,"y":256,"width":180,"height":120},
             "input": {"fontScale":1.5},
-            "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><svg viewBox=\"0 0 120 100\" style=\"width: 120px; height: 100px; color: #111111; font-size: 20px\"><rect x=\"20\" y=\"20\" width=\"80\" height=\"60\" fill=\"#ff0000\" stroke=\"#0000ff\" stroke-width=\"8\" style=\"stroke-width: 37rcap; stroke-width: 24rcap; color: #111111; font-size: 20px\"></rect></svg></div>",
-            "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><svg viewBox=\"0 0 120 100\" style=\"width: 120px; height: 100px; color: #111111; font-size: 20px\"><rect x=\"20\" y=\"20\" width=\"80\" height=\"60\" fill=\"#ff0000\" stroke=\"#0000ff\" stroke-width=\"8\" style=\"stroke-width: 37rcap; color: #111111; font-size: 20px\"></rect></svg></div>",
+            "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><svg viewBox=\"0 0 120 100\" style=\"width: 120px; height: 100px; color: #111111; font-size: 20px\"><rect x=\"20\" y=\"20\" width=\"80\" height=\"60\" fill=\"#ff0000\" stroke=\"#0000ff\" stroke-width=\"8\" style=\"stroke-width: 15rcap; stroke-width: 2rcap; color: #111111; font-size: 20px\"></rect></svg></div>",
+            "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><svg viewBox=\"0 0 120 100\" style=\"width: 120px; height: 100px; color: #111111; font-size: 20px\"><rect x=\"20\" y=\"20\" width=\"80\" height=\"60\" fill=\"#ff0000\" stroke=\"#0000ff\" stroke-width=\"8\" style=\"stroke-width: 15rcap; color: #111111; font-size: 20px\"></rect></svg></div>",
             "actions": [],
             "assertions": [
               {
@@ -699,7 +1519,7 @@
                       "style": [
                         {
                           "property": "strokeWidth",
-                          "value": {"kind":"length","value":37,"unit":"ric"},
+                          "value": {"kind":"length","value":15,"unit":"ric"},
                           "from": {
                             "syntax": "inline",
                             "text": "strokeWidth: fixture",
@@ -708,7 +1528,7 @@
                         },
                         {
                           "property": "strokeWidth",
-                          "value": {"kind":"length","value":24,"unit":"ric"},
+                          "value": {"kind":"length","value":2,"unit":"ric"},
                           "from": {
                             "syntax": "inline",
                             "text": "strokeWidth: fixture",
@@ -735,8 +1555,8 @@
             "referenceStage": {"x":0,"y":128,"width":180,"height":120},
             "baselineStage": {"x":0,"y":256,"width":180,"height":120},
             "input": {"fontScale":1.5},
-            "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><svg viewBox=\"0 0 120 100\" style=\"width: 120px; height: 100px; color: #111111; font-size: 20px\"><rect x=\"20\" y=\"20\" width=\"80\" height=\"60\" fill=\"#ff0000\" stroke=\"#0000ff\" stroke-width=\"8\" style=\"stroke-width: 37ric; stroke-width: 24ric; color: #111111; font-size: 20px\"></rect></svg></div>",
-            "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><svg viewBox=\"0 0 120 100\" style=\"width: 120px; height: 100px; color: #111111; font-size: 20px\"><rect x=\"20\" y=\"20\" width=\"80\" height=\"60\" fill=\"#ff0000\" stroke=\"#0000ff\" stroke-width=\"8\" style=\"stroke-width: 37ric; color: #111111; font-size: 20px\"></rect></svg></div>",
+            "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><svg viewBox=\"0 0 120 100\" style=\"width: 120px; height: 100px; color: #111111; font-size: 20px\"><rect x=\"20\" y=\"20\" width=\"80\" height=\"60\" fill=\"#ff0000\" stroke=\"#0000ff\" stroke-width=\"8\" style=\"stroke-width: 15ric; stroke-width: 2ric; color: #111111; font-size: 20px\"></rect></svg></div>",
+            "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><svg viewBox=\"0 0 120 100\" style=\"width: 120px; height: 100px; color: #111111; font-size: 20px\"><rect x=\"20\" y=\"20\" width=\"80\" height=\"60\" fill=\"#ff0000\" stroke=\"#0000ff\" stroke-width=\"8\" style=\"stroke-width: 15ric; color: #111111; font-size: 20px\"></rect></svg></div>",
             "actions": [],
             "assertions": [
               {
@@ -754,776 +1574,8 @@
             "referenceStage": {"x":0,"y":128,"width":180,"height":120},
             "baselineStage": {"x":0,"y":256,"width":180,"height":120},
             "input": {"fontScale":1.5},
-            "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><svg viewBox=\"0 0 120 100\" style=\"width: 120px; height: 100px; color: #111111; font-size: 20px\"><rect x=\"20\" y=\"20\" width=\"80\" height=\"60\" fill=\"#ff0000\" stroke=\"#0000ff\" stroke-width=\"8\" style=\"stroke-width: 37ric; stroke-width: 24ric; color: #111111; font-size: 20px\"></rect></svg></div>",
-            "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><svg viewBox=\"0 0 120 100\" style=\"width: 120px; height: 100px; color: #111111; font-size: 20px\"><rect x=\"20\" y=\"20\" width=\"80\" height=\"60\" fill=\"#ff0000\" stroke=\"#0000ff\" stroke-width=\"8\" style=\"stroke-width: 37ric; color: #111111; font-size: 20px\"></rect></svg></div>",
-            "actions": [],
-            "assertions": [
-              {
-                "type": "regionEqual",
-                "target": {"x":0,"y":0,"width":180,"height":120},
-                "reference": {"x":0,"y":128,"width":180,"height":120},
-                "tolerance": 2
-              }
-            ]
-          }
-        ]
-      }
-    },
-    "style.strokeDashOffset=length:rex": {
-      "model": {
-        "schemaVersion": 1,
-        "extractor": {"name":"dui-render-web-fixture","version":"0.2.0"},
-        "files": [
-          {
-            "path": "src/Fixture.tsx",
-            "language": "typescript",
-            "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
-          }
-        ],
-        "components": [
-          {
-            "id": "src/Fixture.tsx#Fixture",
-            "name": "Fixture",
-            "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1},
-            "root": {
-              "kind": "element",
-              "id": "root",
-              "tag": "div",
-              "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1},
-              "style": [
-                {
-                  "property": "width",
-                  "value": {"kind":"length","value":160,"unit":"px"},
-                  "from": {
-                    "syntax": "inline",
-                    "text": "width: fixture",
-                    "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
-                  }
-                },
-                {
-                  "property": "height",
-                  "value": {"kind":"length","value":100,"unit":"px"},
-                  "from": {
-                    "syntax": "inline",
-                    "text": "height: fixture",
-                    "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
-                  }
-                },
-                {
-                  "property": "background",
-                  "value": {"kind":"color","value":"#ffffff"},
-                  "from": {
-                    "syntax": "inline",
-                    "text": "background: fixture",
-                    "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
-                  }
-                },
-                {
-                  "property": "fontSize",
-                  "value": {"kind":"length","value":20,"unit":"px"},
-                  "from": {
-                    "syntax": "inline",
-                    "text": "fontSize: fixture",
-                    "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
-                  }
-                },
-                {
-                  "property": "color",
-                  "value": {"kind":"color","value":"#111111"},
-                  "from": {
-                    "syntax": "inline",
-                    "text": "color: fixture",
-                    "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
-                  }
-                },
-                {
-                  "property": "position",
-                  "value": {"kind":"keyword","value":"relative"},
-                  "from": {
-                    "syntax": "inline",
-                    "text": "position: fixture",
-                    "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
-                  }
-                }
-              ],
-              "children": [
-                {
-                  "kind": "element",
-                  "id": "icon",
-                  "tag": "svg",
-                  "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1},
-                  "props": {"viewBox":{"kind":"literal","value":"0 0 120 100"}},
-                  "style": [
-                    {
-                      "property": "width",
-                      "value": {"kind":"length","value":120,"unit":"px"},
-                      "from": {
-                        "syntax": "inline",
-                        "text": "width: fixture",
-                        "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
-                      }
-                    },
-                    {
-                      "property": "height",
-                      "value": {"kind":"length","value":100,"unit":"px"},
-                      "from": {
-                        "syntax": "inline",
-                        "text": "height: fixture",
-                        "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
-                      }
-                    }
-                  ],
-                  "children": [
-                    {
-                      "kind": "element",
-                      "id": "target",
-                      "tag": "rect",
-                      "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1},
-                      "props": {
-                        "x": {"kind":"literal","value":"20"},
-                        "y": {"kind":"literal","value":"20"},
-                        "width": {"kind":"literal","value":"80"},
-                        "height": {"kind":"literal","value":"60"},
-                        "fill": {"kind":"literal","value":"#ff0000"},
-                        "stroke": {"kind":"literal","value":"#0000ff"},
-                        "stroke-width": {"kind":"literal","value":"8"}
-                      },
-                      "style": [
-                        {
-                          "property": "strokeDashOffset",
-                          "value": {"kind":"length","value":37,"unit":"rex"},
-                          "from": {
-                            "syntax": "inline",
-                            "text": "strokeDashOffset: fixture",
-                            "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
-                          }
-                        },
-                        {
-                          "property": "strokeDashOffset",
-                          "value": {"kind":"length","value":24,"unit":"rex"},
-                          "from": {
-                            "syntax": "inline",
-                            "text": "strokeDashOffset: fixture",
-                            "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
-                          }
-                        }
-                      ]
-                    }
-                  ]
-                }
-              ]
-            }
-          }
-        ]
-      },
-      "spec": {
-        "cell": "style.strokeDashOffset=length:rex",
-        "input": {"fontScale":1.5},
-        "views": [
-          {
-            "width": 390,
-            "height": 844,
-            "targetStage": {"x":0,"y":0,"width":180,"height":120},
-            "referenceStage": {"x":0,"y":128,"width":180,"height":120},
-            "baselineStage": {"x":0,"y":256,"width":180,"height":120},
-            "input": {"fontScale":1.5},
-            "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><svg viewBox=\"0 0 120 100\" style=\"width: 120px; height: 100px; color: #111111; font-size: 20px\"><rect x=\"20\" y=\"20\" width=\"80\" height=\"60\" fill=\"#ff0000\" stroke=\"#0000ff\" stroke-width=\"8\" style=\"stroke-dashoffset: 37rex; stroke-dashoffset: 24rex; color: #111111; font-size: 20px\"></rect></svg></div>",
-            "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><svg viewBox=\"0 0 120 100\" style=\"width: 120px; height: 100px; color: #111111; font-size: 20px\"><rect x=\"20\" y=\"20\" width=\"80\" height=\"60\" fill=\"#ff0000\" stroke=\"#0000ff\" stroke-width=\"8\" style=\"stroke-dashoffset: 37rex; color: #111111; font-size: 20px\"></rect></svg></div>",
-            "actions": [],
-            "assertions": [
-              {
-                "type": "regionEqual",
-                "target": {"x":0,"y":0,"width":180,"height":120},
-                "reference": {"x":0,"y":128,"width":180,"height":120},
-                "tolerance": 2
-              }
-            ]
-          },
-          {
-            "width": 1440,
-            "height": 920,
-            "targetStage": {"x":0,"y":0,"width":180,"height":120},
-            "referenceStage": {"x":0,"y":128,"width":180,"height":120},
-            "baselineStage": {"x":0,"y":256,"width":180,"height":120},
-            "input": {"fontScale":1.5},
-            "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><svg viewBox=\"0 0 120 100\" style=\"width: 120px; height: 100px; color: #111111; font-size: 20px\"><rect x=\"20\" y=\"20\" width=\"80\" height=\"60\" fill=\"#ff0000\" stroke=\"#0000ff\" stroke-width=\"8\" style=\"stroke-dashoffset: 37rex; stroke-dashoffset: 24rex; color: #111111; font-size: 20px\"></rect></svg></div>",
-            "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><svg viewBox=\"0 0 120 100\" style=\"width: 120px; height: 100px; color: #111111; font-size: 20px\"><rect x=\"20\" y=\"20\" width=\"80\" height=\"60\" fill=\"#ff0000\" stroke=\"#0000ff\" stroke-width=\"8\" style=\"stroke-dashoffset: 37rex; color: #111111; font-size: 20px\"></rect></svg></div>",
-            "actions": [],
-            "assertions": [
-              {
-                "type": "regionEqual",
-                "target": {"x":0,"y":0,"width":180,"height":120},
-                "reference": {"x":0,"y":128,"width":180,"height":120},
-                "tolerance": 2
-              }
-            ]
-          }
-        ]
-      }
-    },
-    "style.strokeDashOffset=length:rch": {
-      "model": {
-        "schemaVersion": 1,
-        "extractor": {"name":"dui-render-web-fixture","version":"0.2.0"},
-        "files": [
-          {
-            "path": "src/Fixture.tsx",
-            "language": "typescript",
-            "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
-          }
-        ],
-        "components": [
-          {
-            "id": "src/Fixture.tsx#Fixture",
-            "name": "Fixture",
-            "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1},
-            "root": {
-              "kind": "element",
-              "id": "root",
-              "tag": "div",
-              "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1},
-              "style": [
-                {
-                  "property": "width",
-                  "value": {"kind":"length","value":160,"unit":"px"},
-                  "from": {
-                    "syntax": "inline",
-                    "text": "width: fixture",
-                    "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
-                  }
-                },
-                {
-                  "property": "height",
-                  "value": {"kind":"length","value":100,"unit":"px"},
-                  "from": {
-                    "syntax": "inline",
-                    "text": "height: fixture",
-                    "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
-                  }
-                },
-                {
-                  "property": "background",
-                  "value": {"kind":"color","value":"#ffffff"},
-                  "from": {
-                    "syntax": "inline",
-                    "text": "background: fixture",
-                    "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
-                  }
-                },
-                {
-                  "property": "fontSize",
-                  "value": {"kind":"length","value":20,"unit":"px"},
-                  "from": {
-                    "syntax": "inline",
-                    "text": "fontSize: fixture",
-                    "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
-                  }
-                },
-                {
-                  "property": "color",
-                  "value": {"kind":"color","value":"#111111"},
-                  "from": {
-                    "syntax": "inline",
-                    "text": "color: fixture",
-                    "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
-                  }
-                },
-                {
-                  "property": "position",
-                  "value": {"kind":"keyword","value":"relative"},
-                  "from": {
-                    "syntax": "inline",
-                    "text": "position: fixture",
-                    "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
-                  }
-                }
-              ],
-              "children": [
-                {
-                  "kind": "element",
-                  "id": "icon",
-                  "tag": "svg",
-                  "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1},
-                  "props": {"viewBox":{"kind":"literal","value":"0 0 120 100"}},
-                  "style": [
-                    {
-                      "property": "width",
-                      "value": {"kind":"length","value":120,"unit":"px"},
-                      "from": {
-                        "syntax": "inline",
-                        "text": "width: fixture",
-                        "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
-                      }
-                    },
-                    {
-                      "property": "height",
-                      "value": {"kind":"length","value":100,"unit":"px"},
-                      "from": {
-                        "syntax": "inline",
-                        "text": "height: fixture",
-                        "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
-                      }
-                    }
-                  ],
-                  "children": [
-                    {
-                      "kind": "element",
-                      "id": "target",
-                      "tag": "rect",
-                      "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1},
-                      "props": {
-                        "x": {"kind":"literal","value":"20"},
-                        "y": {"kind":"literal","value":"20"},
-                        "width": {"kind":"literal","value":"80"},
-                        "height": {"kind":"literal","value":"60"},
-                        "fill": {"kind":"literal","value":"#ff0000"},
-                        "stroke": {"kind":"literal","value":"#0000ff"},
-                        "stroke-width": {"kind":"literal","value":"8"}
-                      },
-                      "style": [
-                        {
-                          "property": "strokeDashOffset",
-                          "value": {"kind":"length","value":37,"unit":"rch"},
-                          "from": {
-                            "syntax": "inline",
-                            "text": "strokeDashOffset: fixture",
-                            "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
-                          }
-                        },
-                        {
-                          "property": "strokeDashOffset",
-                          "value": {"kind":"length","value":24,"unit":"rch"},
-                          "from": {
-                            "syntax": "inline",
-                            "text": "strokeDashOffset: fixture",
-                            "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
-                          }
-                        }
-                      ]
-                    }
-                  ]
-                }
-              ]
-            }
-          }
-        ]
-      },
-      "spec": {
-        "cell": "style.strokeDashOffset=length:rch",
-        "input": {"fontScale":1.5},
-        "views": [
-          {
-            "width": 390,
-            "height": 844,
-            "targetStage": {"x":0,"y":0,"width":180,"height":120},
-            "referenceStage": {"x":0,"y":128,"width":180,"height":120},
-            "baselineStage": {"x":0,"y":256,"width":180,"height":120},
-            "input": {"fontScale":1.5},
-            "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><svg viewBox=\"0 0 120 100\" style=\"width: 120px; height: 100px; color: #111111; font-size: 20px\"><rect x=\"20\" y=\"20\" width=\"80\" height=\"60\" fill=\"#ff0000\" stroke=\"#0000ff\" stroke-width=\"8\" style=\"stroke-dashoffset: 37rch; stroke-dashoffset: 24rch; color: #111111; font-size: 20px\"></rect></svg></div>",
-            "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><svg viewBox=\"0 0 120 100\" style=\"width: 120px; height: 100px; color: #111111; font-size: 20px\"><rect x=\"20\" y=\"20\" width=\"80\" height=\"60\" fill=\"#ff0000\" stroke=\"#0000ff\" stroke-width=\"8\" style=\"stroke-dashoffset: 37rch; color: #111111; font-size: 20px\"></rect></svg></div>",
-            "actions": [],
-            "assertions": [
-              {
-                "type": "regionEqual",
-                "target": {"x":0,"y":0,"width":180,"height":120},
-                "reference": {"x":0,"y":128,"width":180,"height":120},
-                "tolerance": 2
-              }
-            ]
-          },
-          {
-            "width": 1440,
-            "height": 920,
-            "targetStage": {"x":0,"y":0,"width":180,"height":120},
-            "referenceStage": {"x":0,"y":128,"width":180,"height":120},
-            "baselineStage": {"x":0,"y":256,"width":180,"height":120},
-            "input": {"fontScale":1.5},
-            "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><svg viewBox=\"0 0 120 100\" style=\"width: 120px; height: 100px; color: #111111; font-size: 20px\"><rect x=\"20\" y=\"20\" width=\"80\" height=\"60\" fill=\"#ff0000\" stroke=\"#0000ff\" stroke-width=\"8\" style=\"stroke-dashoffset: 37rch; stroke-dashoffset: 24rch; color: #111111; font-size: 20px\"></rect></svg></div>",
-            "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><svg viewBox=\"0 0 120 100\" style=\"width: 120px; height: 100px; color: #111111; font-size: 20px\"><rect x=\"20\" y=\"20\" width=\"80\" height=\"60\" fill=\"#ff0000\" stroke=\"#0000ff\" stroke-width=\"8\" style=\"stroke-dashoffset: 37rch; color: #111111; font-size: 20px\"></rect></svg></div>",
-            "actions": [],
-            "assertions": [
-              {
-                "type": "regionEqual",
-                "target": {"x":0,"y":0,"width":180,"height":120},
-                "reference": {"x":0,"y":128,"width":180,"height":120},
-                "tolerance": 2
-              }
-            ]
-          }
-        ]
-      }
-    },
-    "style.strokeDashOffset=length:rcap": {
-      "model": {
-        "schemaVersion": 1,
-        "extractor": {"name":"dui-render-web-fixture","version":"0.2.0"},
-        "files": [
-          {
-            "path": "src/Fixture.tsx",
-            "language": "typescript",
-            "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
-          }
-        ],
-        "components": [
-          {
-            "id": "src/Fixture.tsx#Fixture",
-            "name": "Fixture",
-            "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1},
-            "root": {
-              "kind": "element",
-              "id": "root",
-              "tag": "div",
-              "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1},
-              "style": [
-                {
-                  "property": "width",
-                  "value": {"kind":"length","value":160,"unit":"px"},
-                  "from": {
-                    "syntax": "inline",
-                    "text": "width: fixture",
-                    "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
-                  }
-                },
-                {
-                  "property": "height",
-                  "value": {"kind":"length","value":100,"unit":"px"},
-                  "from": {
-                    "syntax": "inline",
-                    "text": "height: fixture",
-                    "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
-                  }
-                },
-                {
-                  "property": "background",
-                  "value": {"kind":"color","value":"#ffffff"},
-                  "from": {
-                    "syntax": "inline",
-                    "text": "background: fixture",
-                    "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
-                  }
-                },
-                {
-                  "property": "fontSize",
-                  "value": {"kind":"length","value":20,"unit":"px"},
-                  "from": {
-                    "syntax": "inline",
-                    "text": "fontSize: fixture",
-                    "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
-                  }
-                },
-                {
-                  "property": "color",
-                  "value": {"kind":"color","value":"#111111"},
-                  "from": {
-                    "syntax": "inline",
-                    "text": "color: fixture",
-                    "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
-                  }
-                },
-                {
-                  "property": "position",
-                  "value": {"kind":"keyword","value":"relative"},
-                  "from": {
-                    "syntax": "inline",
-                    "text": "position: fixture",
-                    "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
-                  }
-                }
-              ],
-              "children": [
-                {
-                  "kind": "element",
-                  "id": "icon",
-                  "tag": "svg",
-                  "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1},
-                  "props": {"viewBox":{"kind":"literal","value":"0 0 120 100"}},
-                  "style": [
-                    {
-                      "property": "width",
-                      "value": {"kind":"length","value":120,"unit":"px"},
-                      "from": {
-                        "syntax": "inline",
-                        "text": "width: fixture",
-                        "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
-                      }
-                    },
-                    {
-                      "property": "height",
-                      "value": {"kind":"length","value":100,"unit":"px"},
-                      "from": {
-                        "syntax": "inline",
-                        "text": "height: fixture",
-                        "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
-                      }
-                    }
-                  ],
-                  "children": [
-                    {
-                      "kind": "element",
-                      "id": "target",
-                      "tag": "rect",
-                      "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1},
-                      "props": {
-                        "x": {"kind":"literal","value":"20"},
-                        "y": {"kind":"literal","value":"20"},
-                        "width": {"kind":"literal","value":"80"},
-                        "height": {"kind":"literal","value":"60"},
-                        "fill": {"kind":"literal","value":"#ff0000"},
-                        "stroke": {"kind":"literal","value":"#0000ff"},
-                        "stroke-width": {"kind":"literal","value":"8"}
-                      },
-                      "style": [
-                        {
-                          "property": "strokeDashOffset",
-                          "value": {"kind":"length","value":37,"unit":"rcap"},
-                          "from": {
-                            "syntax": "inline",
-                            "text": "strokeDashOffset: fixture",
-                            "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
-                          }
-                        },
-                        {
-                          "property": "strokeDashOffset",
-                          "value": {"kind":"length","value":24,"unit":"rcap"},
-                          "from": {
-                            "syntax": "inline",
-                            "text": "strokeDashOffset: fixture",
-                            "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
-                          }
-                        }
-                      ]
-                    }
-                  ]
-                }
-              ]
-            }
-          }
-        ]
-      },
-      "spec": {
-        "cell": "style.strokeDashOffset=length:rcap",
-        "input": {"fontScale":1.5},
-        "views": [
-          {
-            "width": 390,
-            "height": 844,
-            "targetStage": {"x":0,"y":0,"width":180,"height":120},
-            "referenceStage": {"x":0,"y":128,"width":180,"height":120},
-            "baselineStage": {"x":0,"y":256,"width":180,"height":120},
-            "input": {"fontScale":1.5},
-            "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><svg viewBox=\"0 0 120 100\" style=\"width: 120px; height: 100px; color: #111111; font-size: 20px\"><rect x=\"20\" y=\"20\" width=\"80\" height=\"60\" fill=\"#ff0000\" stroke=\"#0000ff\" stroke-width=\"8\" style=\"stroke-dashoffset: 37rcap; stroke-dashoffset: 24rcap; color: #111111; font-size: 20px\"></rect></svg></div>",
-            "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><svg viewBox=\"0 0 120 100\" style=\"width: 120px; height: 100px; color: #111111; font-size: 20px\"><rect x=\"20\" y=\"20\" width=\"80\" height=\"60\" fill=\"#ff0000\" stroke=\"#0000ff\" stroke-width=\"8\" style=\"stroke-dashoffset: 37rcap; color: #111111; font-size: 20px\"></rect></svg></div>",
-            "actions": [],
-            "assertions": [
-              {
-                "type": "regionEqual",
-                "target": {"x":0,"y":0,"width":180,"height":120},
-                "reference": {"x":0,"y":128,"width":180,"height":120},
-                "tolerance": 2
-              }
-            ]
-          },
-          {
-            "width": 1440,
-            "height": 920,
-            "targetStage": {"x":0,"y":0,"width":180,"height":120},
-            "referenceStage": {"x":0,"y":128,"width":180,"height":120},
-            "baselineStage": {"x":0,"y":256,"width":180,"height":120},
-            "input": {"fontScale":1.5},
-            "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><svg viewBox=\"0 0 120 100\" style=\"width: 120px; height: 100px; color: #111111; font-size: 20px\"><rect x=\"20\" y=\"20\" width=\"80\" height=\"60\" fill=\"#ff0000\" stroke=\"#0000ff\" stroke-width=\"8\" style=\"stroke-dashoffset: 37rcap; stroke-dashoffset: 24rcap; color: #111111; font-size: 20px\"></rect></svg></div>",
-            "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><svg viewBox=\"0 0 120 100\" style=\"width: 120px; height: 100px; color: #111111; font-size: 20px\"><rect x=\"20\" y=\"20\" width=\"80\" height=\"60\" fill=\"#ff0000\" stroke=\"#0000ff\" stroke-width=\"8\" style=\"stroke-dashoffset: 37rcap; color: #111111; font-size: 20px\"></rect></svg></div>",
-            "actions": [],
-            "assertions": [
-              {
-                "type": "regionEqual",
-                "target": {"x":0,"y":0,"width":180,"height":120},
-                "reference": {"x":0,"y":128,"width":180,"height":120},
-                "tolerance": 2
-              }
-            ]
-          }
-        ]
-      }
-    },
-    "style.strokeDashOffset=length:ric": {
-      "model": {
-        "schemaVersion": 1,
-        "extractor": {"name":"dui-render-web-fixture","version":"0.2.0"},
-        "files": [
-          {
-            "path": "src/Fixture.tsx",
-            "language": "typescript",
-            "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
-          }
-        ],
-        "components": [
-          {
-            "id": "src/Fixture.tsx#Fixture",
-            "name": "Fixture",
-            "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1},
-            "root": {
-              "kind": "element",
-              "id": "root",
-              "tag": "div",
-              "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1},
-              "style": [
-                {
-                  "property": "width",
-                  "value": {"kind":"length","value":160,"unit":"px"},
-                  "from": {
-                    "syntax": "inline",
-                    "text": "width: fixture",
-                    "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
-                  }
-                },
-                {
-                  "property": "height",
-                  "value": {"kind":"length","value":100,"unit":"px"},
-                  "from": {
-                    "syntax": "inline",
-                    "text": "height: fixture",
-                    "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
-                  }
-                },
-                {
-                  "property": "background",
-                  "value": {"kind":"color","value":"#ffffff"},
-                  "from": {
-                    "syntax": "inline",
-                    "text": "background: fixture",
-                    "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
-                  }
-                },
-                {
-                  "property": "fontSize",
-                  "value": {"kind":"length","value":20,"unit":"px"},
-                  "from": {
-                    "syntax": "inline",
-                    "text": "fontSize: fixture",
-                    "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
-                  }
-                },
-                {
-                  "property": "color",
-                  "value": {"kind":"color","value":"#111111"},
-                  "from": {
-                    "syntax": "inline",
-                    "text": "color: fixture",
-                    "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
-                  }
-                },
-                {
-                  "property": "position",
-                  "value": {"kind":"keyword","value":"relative"},
-                  "from": {
-                    "syntax": "inline",
-                    "text": "position: fixture",
-                    "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
-                  }
-                }
-              ],
-              "children": [
-                {
-                  "kind": "element",
-                  "id": "icon",
-                  "tag": "svg",
-                  "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1},
-                  "props": {"viewBox":{"kind":"literal","value":"0 0 120 100"}},
-                  "style": [
-                    {
-                      "property": "width",
-                      "value": {"kind":"length","value":120,"unit":"px"},
-                      "from": {
-                        "syntax": "inline",
-                        "text": "width: fixture",
-                        "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
-                      }
-                    },
-                    {
-                      "property": "height",
-                      "value": {"kind":"length","value":100,"unit":"px"},
-                      "from": {
-                        "syntax": "inline",
-                        "text": "height: fixture",
-                        "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
-                      }
-                    }
-                  ],
-                  "children": [
-                    {
-                      "kind": "element",
-                      "id": "target",
-                      "tag": "rect",
-                      "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1},
-                      "props": {
-                        "x": {"kind":"literal","value":"20"},
-                        "y": {"kind":"literal","value":"20"},
-                        "width": {"kind":"literal","value":"80"},
-                        "height": {"kind":"literal","value":"60"},
-                        "fill": {"kind":"literal","value":"#ff0000"},
-                        "stroke": {"kind":"literal","value":"#0000ff"},
-                        "stroke-width": {"kind":"literal","value":"8"}
-                      },
-                      "style": [
-                        {
-                          "property": "strokeDashOffset",
-                          "value": {"kind":"length","value":37,"unit":"ric"},
-                          "from": {
-                            "syntax": "inline",
-                            "text": "strokeDashOffset: fixture",
-                            "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
-                          }
-                        },
-                        {
-                          "property": "strokeDashOffset",
-                          "value": {"kind":"length","value":24,"unit":"ric"},
-                          "from": {
-                            "syntax": "inline",
-                            "text": "strokeDashOffset: fixture",
-                            "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
-                          }
-                        }
-                      ]
-                    }
-                  ]
-                }
-              ]
-            }
-          }
-        ]
-      },
-      "spec": {
-        "cell": "style.strokeDashOffset=length:ric",
-        "input": {"fontScale":1.5},
-        "views": [
-          {
-            "width": 390,
-            "height": 844,
-            "targetStage": {"x":0,"y":0,"width":180,"height":120},
-            "referenceStage": {"x":0,"y":128,"width":180,"height":120},
-            "baselineStage": {"x":0,"y":256,"width":180,"height":120},
-            "input": {"fontScale":1.5},
-            "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><svg viewBox=\"0 0 120 100\" style=\"width: 120px; height: 100px; color: #111111; font-size: 20px\"><rect x=\"20\" y=\"20\" width=\"80\" height=\"60\" fill=\"#ff0000\" stroke=\"#0000ff\" stroke-width=\"8\" style=\"stroke-dashoffset: 37ric; stroke-dashoffset: 24ric; color: #111111; font-size: 20px\"></rect></svg></div>",
-            "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><svg viewBox=\"0 0 120 100\" style=\"width: 120px; height: 100px; color: #111111; font-size: 20px\"><rect x=\"20\" y=\"20\" width=\"80\" height=\"60\" fill=\"#ff0000\" stroke=\"#0000ff\" stroke-width=\"8\" style=\"stroke-dashoffset: 37ric; color: #111111; font-size: 20px\"></rect></svg></div>",
-            "actions": [],
-            "assertions": [
-              {
-                "type": "regionEqual",
-                "target": {"x":0,"y":0,"width":180,"height":120},
-                "reference": {"x":0,"y":128,"width":180,"height":120},
-                "tolerance": 2
-              }
-            ]
-          },
-          {
-            "width": 1440,
-            "height": 920,
-            "targetStage": {"x":0,"y":0,"width":180,"height":120},
-            "referenceStage": {"x":0,"y":128,"width":180,"height":120},
-            "baselineStage": {"x":0,"y":256,"width":180,"height":120},
-            "input": {"fontScale":1.5},
-            "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><svg viewBox=\"0 0 120 100\" style=\"width: 120px; height: 100px; color: #111111; font-size: 20px\"><rect x=\"20\" y=\"20\" width=\"80\" height=\"60\" fill=\"#ff0000\" stroke=\"#0000ff\" stroke-width=\"8\" style=\"stroke-dashoffset: 37ric; stroke-dashoffset: 24ric; color: #111111; font-size: 20px\"></rect></svg></div>",
-            "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><svg viewBox=\"0 0 120 100\" style=\"width: 120px; height: 100px; color: #111111; font-size: 20px\"><rect x=\"20\" y=\"20\" width=\"80\" height=\"60\" fill=\"#ff0000\" stroke=\"#0000ff\" stroke-width=\"8\" style=\"stroke-dashoffset: 37ric; color: #111111; font-size: 20px\"></rect></svg></div>",
+            "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><svg viewBox=\"0 0 120 100\" style=\"width: 120px; height: 100px; color: #111111; font-size: 20px\"><rect x=\"20\" y=\"20\" width=\"80\" height=\"60\" fill=\"#ff0000\" stroke=\"#0000ff\" stroke-width=\"8\" style=\"stroke-width: 15ric; stroke-width: 2ric; color: #111111; font-size: 20px\"></rect></svg></div>",
+            "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><svg viewBox=\"0 0 120 100\" style=\"width: 120px; height: 100px; color: #111111; font-size: 20px\"><rect x=\"20\" y=\"20\" width=\"80\" height=\"60\" fill=\"#ff0000\" stroke=\"#0000ff\" stroke-width=\"8\" style=\"stroke-width: 15ric; color: #111111; font-size: 20px\"></rect></svg></div>",
             "actions": [],
             "assertions": [
               {

@@ -15,7 +15,7 @@ pub(crate) fn changed_directory() -> Result<(), JsValue> {
     let child = builtin(&process, "child_process")?;
     let modules = object(&[
         ("join", get(&path, "join")?),
-        ("resolve", get(&path, "resolve")?),
+        ("scratch", call(&process, "cwd", &[])?),
         ("readFileSync", get(&fs, "readFileSync")?),
         ("execFileSync", get(&child, "execFileSync")?),
     ])?;
@@ -74,8 +74,10 @@ pub(crate) async fn same_output() -> Result<(), JsValue> {
         Ok(JsValue::UNDEFINED)
     });
     let vite = object(&[("build", observe.as_ref().clone())])?;
+    let bind = object(&[("bindHook", js_sys::Function::new_no_args("").into())])?;
+    let conversions = super::Conversions::new(&bind)?;
     for _ in 0..2 {
-        super::bundle(&vite, &plan, &paths, &project).await?;
+        super::bundle(&vite, &plan, &paths, &project, &conversions).await?;
     }
     if seen.length() != 2 || seen.get(0) != "/scratch/artifact" || seen.get(1) != seen.get(0) {
         return Err("build output directory changed between passes".into());

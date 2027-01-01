@@ -1,8 +1,7 @@
 // Synchronous calls for the Node proof tools. The shipped CLI does not load this module.
 import { isDeepStrictEqual } from "node:util";
-import { readFileSync, writeFileSync } from "node:fs";
-import { createRequire } from "node:module";
-import { resolve } from "node:path";
+import { readFileSync, readdirSync } from "node:fs";
+import { join, resolve } from "node:path";
 
 const target = process.env.CARGO_TARGET_DIR ?? resolve(import.meta.dirname, "../../target");
 const file = resolve(target, "wasm32-unknown-unknown/release/examples/native_map_tools.wasm");
@@ -52,11 +51,7 @@ function load() {
           const expanded = handles[a];
           return expanded.includes(handles[b]);
         },
-        parse_float: (a: number) => hold(Number.parseFloat(handles[a])),
-        fixed: (a: number, b: number) => hold(handles[a].toFixed(handles[b])),
         js_string: (a: number) => hold(String(handles[a])),
-        url_host: (a: number) => hold(URL.canParse(handles[a]) ? new URL(handles[a]).host : ""),
-        apply_one: (a: number, b: number) => hold((0, handles[a])(handles[b])),
         is_number: (a: number) => typeof handles[a] === "number",
         invoke: (f: number, args: number) => {
           try {
@@ -79,7 +74,6 @@ function load() {
         },
         is_string: (a: number) => typeof handles[a] === "string",
         as_number: (a: number) => +handles[a],
-        clone_value: (a: number) => hold(structuredClone(handles[a])),
         extend: (a: number, b: number) => handles[a].push(...handles[b]),
         assign: (a: number, b: number) => Object.assign(handles[a], handles[b]),
         slice: (a: number, start: number, end: number) => hold(handles[a].slice(start, end)),
@@ -90,6 +84,16 @@ function load() {
         copy: (a: number) => hold({ ...handles[a] }),
         spread: (a: number, b: number) => hold({ ...handles[a], ...handles[b] }),
         string: (start: number, len: number) => hold(written(start, len)),
+        // What the host itself has, and what must last between two calls.
+        globals: () => hold(globalThis),
+        kept: () => hold(kept),
+        type_name: (a: number) => hold(typeof handles[a]),
+        later: (operation: number, first: number) => {
+          const [name, before] = [handles[operation], handles[first]];
+          return hold((...given: unknown[]) =>
+            checkedProject("live_actions", name, [...before, ...given]),
+          );
+        },
         // A literal of the module. Texts of other lengths can share its address.
         constant: (start: number, len: number) => {
           const key = start * 2 ** 21 + len;
@@ -97,27 +101,6 @@ function load() {
           if (value === undefined) literals.set(key, (value = written(start, len)));
           return hold(value);
         },
-      },
-      groups: {
-        list: (value: number) => hold([handles[value] ?? []].flat()),
-        count: (list: number) => handles[list].length,
-        item: (list: number, index: number) => hold(handles[list][index]),
-        type_of: (entry: number) => hold(handles[entry]?.type),
-        arguments_of: (entry: number) => hold(handles[entry].arguments),
-        own: (value: number, key: number) =>
-          hold(
-            handles[value] && Object.hasOwn(handles[value], handles[key])
-              ? handles[value][handles[key]]
-              : undefined,
-          ),
-        truthy: (value: number) => Boolean(handles[value]),
-        enter: (entry: number) => {
-          if (handles[4].has(handles[entry]))
-            throw new RangeError("Maximum call stack size exceeded");
-          handles[4].add(handles[entry]);
-        },
-        leave: (entry: number) => handles[4].delete(handles[entry]),
-        emit: (entry: number) => handles[2].push(handles[entry]),
       },
       math: {
         platform_sin: Math.sin,
@@ -132,112 +115,27 @@ function load() {
   }
 }
 type Projection =
-  | "sample_motion"
   | "case_popovers"
   | "case_matrix"
   | "case_dp"
   | "case_rect"
   | "case_view"
-  | "content_item"
-  | "inner_modifiers"
-  | "outer_modifiers"
-  | "painted_facts"
-  | "mask_facts"
-  | "gtk_context"
-  | "visual_context"
-  | "visual_edit"
-  | "visual_gray"
-  | "android_context"
-  | "compose_choice"
-  | "shortcut_label"
-  | "shortcut_action"
-  | "dialog_action"
-  | "sdk_constructor"
-  | "named_values"
-  | "window_content"
-  | "android_look"
-  | "look_palette_query"
   | "content_proofs"
   | "offline_styles"
-  | "live_dates"
-  | "inherited_theme"
-  | "style_records"
-  | "view_geometry"
-  | "rich_content"
-  | "android_change"
-  | "native_motion"
-  | "motion_part"
-  | "surrounding_index"
-  | "surrounding_round"
-  | "surrounding_like"
-  | "surrounding_named"
-  | "surrounding_read"
-  | "surrounding_rules"
-  | "surrounding_group"
-  | "surrounding_problem"
-  | "surrounding_apply"
-  | "surrounding_finish"
-  | "state_blocks"
-  | "surrounding_pick"
-  | "navigation"
-  | "navigation_indicators"
   | "case_layer"
   | "case_colors"
   | "value_inputs"
-  | "measured_view"
-  | "measured_drop"
-  | "measured_row"
-  | "parent_child"
-  | "parent_view"
-  | "compose_view"
-  | "change_parent"
-  | "viewport_pages"
-  | "viewport_number"
-  | "viewport_action"
-  | "theme_source"
-  | "theme_result"
-  | "theme_unread"
-  | "tint_observations"
-  | "tint_result"
-  | "project_view"
-  | "project_edges"
-  | "project_weight"
-  | "stroke_arguments"
-  | "stroke_writes"
-  | "project_style"
-  | "project_label"
-  | "lookup_key"
-  | "view_input"
-  | "receiver"
-  | "effects"
-  | "foreground"
-  | "current_color"
-  | "project_named_style"
-  | "frame_sources"
-  | "frame_observations"
-  | "collection_columns"
-  | "grid_observations"
-  | "collection_items"
-  | "layout_args"
-  | "grid_layout"
-  | "apply_layout"
-  | "ordered_views"
-  | "cell_rows"
-  | "around_rule"
-  | "value_readers"
-  | "live_actions"
-  | "item_action"
-  | "window_action";
+  | "live_actions";
 const wasm = load().exports as Record<Projection, () => number> & {
   memory: WebAssembly.Memory;
   __stack_pointer: WebAssembly.Global;
-  expand_groups(): void;
   reserve(length: number): number;
   convert_value(): number;
   result(): number;
-  stretch_reference(distance: number, speed: number, length: number): number;
-  stretch_index(time: number): number;
 };
+// Rust keeps its live tables, caches and formatters here, by name. The codec of
+// inputs.mts is here too, because Rust asks for it.
+export const kept: Record<string, unknown> = { root: new URL("../../", import.meta.url), call };
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
 const literals = new Map<number, string>();
@@ -273,48 +171,11 @@ export function call(input: object, encode?: Transfer, decode?: Transfer) {
   return JSON.parse(reply, decode);
 }
 
-const kinds = new Set<string>(call({ kind: "$names" }));
-export const registeredValue = (kind: string) => kinds.has(kind);
 export const color = (value: unknown): string | undefined =>
   call({ kind: "$color", value }) ?? undefined;
 
-// false delegates to the remaining JS converter, undefined means an unresolved value.
-export function rustValue(
-  kind: string,
-  value: unknown,
-  unit: unknown,
-  values: unknown,
-  options: Record<string, unknown> = {},
-) {
-  if (!kinds.has(kind) && !values) return false;
-  const { units, signed, factor, add, plus, range, then: keyword, constant } = options;
-  return (
-    call({
-      kind,
-      value,
-      unit,
-      values,
-      units,
-      signed,
-      factor,
-      add,
-      plus,
-      range,
-      keyword,
-      constant,
-      space: options.space,
-      aspect: options.aspect,
-      yAxis: options.yAxis,
-      coordinates: options.coordinates,
-    }) ?? undefined
-  );
-}
-
 export const composeMesh = (value: unknown) => call({ kind: "$mesh", value }) ?? undefined;
 export const pathDataSegments = (value: unknown) => call({ kind: "$segments", value });
-
-export const superellipseSegments = (value: unknown, superellipse: unknown) =>
-  call({ value, superellipse });
 
 /** The model drawing of recorded calls, or the reason why there is none as an error. */
 export function convertDrawing(
@@ -326,31 +187,11 @@ export function convertDrawing(
   return reply;
 }
 
-// Each comparison holds its own independent reference across all samples.
-export function stretchReference(distance: number, speed: number, length: number) {
-  const address = wasm.stretch_reference(distance, speed, length);
-  const samples = new Float64Array(wasm.memory.buffer, address, 20_000).slice();
-  return (time: number) => samples[wasm.stretch_index(time)];
-}
-
-// Group members may contain functions or circular references. Reserve handle 0
-// for undefined. Save the prior table in case an SDK getter reenters the reader.
+// Reserve handle 0 for undefined. Save the prior table in case an SDK getter
+// reenters the reader.
 let handles: any[] = [];
 function hold(value: unknown) {
   return value === undefined ? 0 : handles.push(value) - 1;
-}
-export function expandGroups(entries: unknown, groups: object) {
-  const prior = handles;
-  const result: unknown[] = [];
-  handles = [undefined, groups, result, entries, new Set()];
-  const stack = wasm.__stack_pointer.value;
-  try {
-    wasm.expand_groups();
-    return result;
-  } finally {
-    wasm.__stack_pointer.value = stack;
-    handles = prior;
-  }
 }
 
 // Callback results and nested SDK arguments can be cyclic or shared. Rust
@@ -370,32 +211,7 @@ export function project(operation: Projection, ...args: unknown[]) {
 
 // Return from Wasm before rethrowing a callback failure so Rust can restore its stack.
 export function checkedProject(
-  operation:
-    | "shortcut_label"
-    | "shortcut_action"
-    | "dialog_action"
-    | "sdk_constructor"
-    | "named_values"
-    | "window_content"
-    | "android_look"
-    | "look_palette_query"
-    | "value_readers"
-    | "content_proofs"
-    | "offline_styles"
-    | "live_dates"
-    | "inherited_theme"
-    | "style_records"
-    | "view_geometry"
-    | "rich_content"
-    | "compose_choice"
-    | "gtk_context"
-    | "android_context"
-    | "android_change"
-    | "live_actions"
-    | "item_action"
-    | "window_action"
-    | "native_motion"
-    | "motion_part",
+  operation: "content_proofs" | "offline_styles" | "live_actions",
   ...args: unknown[]
 ) {
   const reply = project(operation, ...args);
@@ -403,54 +219,20 @@ export function checkedProject(
   return reply.value;
 }
 
-// Rust supplies the bindings and retains registration order. These ports only
-// cross into live ESM modules, native receivers, exceptions and Node IO.
-type Method = (...args: any[]) => any;
-type NativeClass = new (...args: any[]) => object;
-const androidPorts = {
-  load: createRequire(import.meta.url),
-  parse: JSON.parse,
-  serialize: JSON.stringify,
-  parseInt: Number.parseInt,
-  hex: (value: number) => value.toString(16),
-  at: (values: unknown[], index: number) => values.at(index),
-  paintOf: ([, , paint]: unknown[]) => paint,
-  suffix: (source: { probe: Method }, id: string, name: string, index: number) =>
-    function (this: typeof source) {
-      return this.probe(id, name).slice(index);
-    }.call(source),
-  derive: (base: NativeClass) => class extends base {},
-  construct: (type: NativeClass, ...args: unknown[]) => Reflect.construct(type, args),
-  install: (object: object, key: string, value: Method) =>
-    Object.defineProperty(object, key, { value, writable: true, configurable: true }),
-  bind:
-    (op: string) =>
-    (...args: unknown[]) =>
-      androidLook(op, ...args),
-  receiver: (op: string) =>
-    function (this: object, ...args: unknown[]) {
-      return androidLook(op, this, ...args);
-    },
-  withCase: (fn: Method, name: string) => (facts: object) => fn(facts, name),
-  method: (source: Record<string, Method>, key: string, ...args: unknown[]) => source[key](...args),
-  error: (message: string) => ({ failed: true, error: new Error(message) }),
-  typeError: (message: string) => ({ failed: true, error: new TypeError(message) }),
-  remove: (target: Record<string, unknown>, name: string) => delete target[name],
-  readFile: (path: string) => readFileSync(new URL(path, import.meta.url), "utf8"),
-  writeFile: (path: string, body: string) => writeFileSync(new URL(path, import.meta.url), body),
-  log: console.log,
-  exitCode: (code: number) => {
-    process.exitCode = code;
-  },
-};
-export const android = checkedProject(
-  "android_look",
-  "helpers",
-  [],
-  undefined,
-  undefined,
-  androidPorts,
-);
-export function androidLook(op: string, ...args: unknown[]): any {
-  return checkedProject("android_look", op, args, android, undefined, androidPorts);
+type AndroidFile = { file: string; text: string };
+function androidFiles(files: { layout: AndroidFile } | { resources: AndroidFile[] }) {
+  const { read, error } = call({ android_files: files });
+  if (error) throw new Error(error);
+  return read;
+}
+/** The elements of a layout or drawable file, with the facts that it states. */
+export const androidElements = (file: string, text: string) =>
+  androidFiles({ layout: { file, text } });
+/** The resources in a `res` folder, by the reference that a layout writes. */
+export function androidResources(folder: string) {
+  const names = readdirSync(folder, { recursive: true, encoding: "utf8" });
+  const files = names.filter((name) => name.endsWith(".xml"));
+  return androidFiles({
+    resources: files.map((file) => ({ file, text: readFileSync(join(folder, file), "utf8") })),
+  });
 }

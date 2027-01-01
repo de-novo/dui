@@ -43,9 +43,9 @@ pub(super) fn date_of(value: Js, zone: Js) -> Outcome {
     for key in ["year", "month", "day", "hour", "minute", "second"] {
         set(options, text(key), text("numeric"))
     }
-    let writer = writers::zoned(text(LOCALE), options)?;
+    let writer = zoned(text(LOCALE), options)?;
     let fields = fresh();
-    for part in entries(method(writer, "formatToParts", &[date])?) {
+    for part in entries(written_parts(writer, date)?) {
         let number = numeric(as_number(part.field("value")));
         define(fields, part.field("type"), number)
     }
@@ -69,13 +69,13 @@ pub(super) fn seconds_of(value: Js) -> Outcome {
     if is_string(seconds) || is_object(seconds) {
         return Ok(NONE);
     }
-    let number = |part| single(port("Number"), part);
+    let number = |part| numeric(as_number(part));
     plan(
         Calendar::Duration,
         object([
-            ("hours", number(hours)?),
-            ("minutes", number(minutes)?),
-            ("seconds", number(seconds)?),
+            ("hours", number(hours)),
+            ("minutes", number(minutes)),
+            ("seconds", number(seconds)),
         ]),
     )
 }
@@ -84,12 +84,12 @@ pub(super) fn formatted(format: Js, date: Js, locale: Js) -> Outcome {
     let locale = if locale == NONE { text(LOCALE) } else { locale };
     let request = object([
         ("format", format),
-        ("year", utc_part(date, "FullYear")?),
-        ("month", numeric(part_number(date, "Month")? + 1.)),
-        ("day", utc_part(date, "Date")?),
-        ("hour", utc_part(date, "Hours")?),
-        ("minute", utc_part(date, "Minutes")?),
-        ("second", utc_part(date, "Seconds")?),
+        ("year", part_of(date, Part::Year)?),
+        ("month", numeric(part_number(date, Part::Month)? + 1.)),
+        ("day", part_of(date, Part::Day)?),
+        ("hour", part_of(date, Part::Hour)?),
+        ("minute", part_of(date, Part::Minute)?),
+        ("second", part_of(date, Part::Second)?),
     ]);
     let parts = prepared(Text::Pattern, request)?;
     if absent(parts) {
@@ -100,7 +100,7 @@ pub(super) fn formatted(format: Js, date: Js, locale: Js) -> Outcome {
             return Ok(part);
         }
         let options = spread(object([("timeZone", text("UTC"))]), part.field("options"));
-        let shown = method(writers::zoned(locale, options)?, "formatToParts", &[date])?;
+        let shown = written_parts(zoned(locale, options)?, date)?;
         let found = entries(shown).find(|one| equal(one.field("type"), part.field("type")));
         Ok(fallback(found.unwrap_or(NONE).field("value"), || text("")))
     })?;
@@ -113,8 +113,11 @@ pub(super) fn with_clock_text(rules: Js, node: Js, locale: Js) -> Outcome {
     let name = if absent(kind) {
         NONE
     } else {
-        let pieces = checked_method(kind, "split", &[text(".")], "node.type?")?;
-        at(pieces, length(pieces) - 1)
+        if !is_string(kind) {
+            return Err(failure("TypeError", "node.type?.split is not a function"));
+        }
+        let path = string_value(kind);
+        text(path.rsplit('.').next().unwrap_or(&path))
     };
     let rule = own_field(rules, name);
     if !truth(rule) {
@@ -162,7 +165,10 @@ pub(super) fn with_clock_text(rules: Js, node: Js, locale: Js) -> Outcome {
     let language = if absent(locale) {
         text(LOCALE)
     } else {
-        checked_method(locale, "replaceAll", &[text("_"), text("-")], "locale?")?
+        if !is_string(locale) {
+            return Err(failure("TypeError", "locale?.replaceAll is not a function"));
+        }
+        text(&string_value(locale).replace('_', "-"))
     };
     let format = shown.field("format");
     let pattern = !absent(format);
@@ -178,7 +184,7 @@ pub(super) fn with_clock_text(rules: Js, node: Js, locale: Js) -> Outcome {
             ("minute", text("2-digit")),
             ("hourCycle", text(cycle)),
         ]);
-        method(writers::zoned(language, options)?, "format", &[date])?
+        written_date(zoned(language, options)?, date)?
     };
     let result = plan(
         Calendar::ClockText,

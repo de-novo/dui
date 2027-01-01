@@ -1,5 +1,6 @@
 //! Exact evaluation of viewport-dependent CSS lengths at the expansion viewport.
 
+use crate::cascade::PageGutter;
 use crate::environment::EnvironmentSubstitution;
 use crate::options::Viewport;
 use dui_core::source_model as sm;
@@ -26,22 +27,31 @@ enum Token {
     Function(String),
 }
 
-fn unit_scale(unit: &str, viewport: Viewport) -> Option<(f64, bool)> {
+/// What relative units count from, in CSS pixels. Without a height, or while the width that
+/// viewport units take is not proven, the lengths that need it keep their units.
+#[derive(Clone, Copy, Debug)]
+struct Basis {
+    width: Option<f64>,
+    height: Option<f64>,
+    root_font_size: f64,
+}
+
+fn unit_scale(unit: &str, viewport: Basis) -> Option<(f64, bool)> {
     let width = viewport.width;
     let height = viewport.height;
-    let root = viewport.initial_font_size;
+    let root = viewport.root_font_size;
     Some(match unit {
         "px" => (1.0, false),
         "rem" => (root, false),
-        "vw" | "svw" | "lvw" | "dvw" => (width / 100.0, true),
+        "vw" | "svw" | "lvw" | "dvw" => (width? / 100.0, true),
         "vh" | "svh" | "lvh" | "dvh" => (height? / 100.0, true),
-        "vmin" => (width.min(height?) / 100.0, true),
-        "vmax" => (width.max(height?) / 100.0, true),
+        "vmin" => (width?.min(height?) / 100.0, true),
+        "vmax" => (width?.max(height?) / 100.0, true),
         _ => return None,
     })
 }
 
-fn tokenize(input: &str, viewport: Viewport) -> Option<Vec<Token>> {
+fn tokenize(input: &str, viewport: Basis) -> Option<Vec<Token>> {
     let bytes = input.as_bytes();
     let mut out = Vec::new();
     let mut at = 0usize;
@@ -350,7 +360,7 @@ fn parse_math_length(text: &str, frame: Frame) -> Option<(f64, bool, bool)> {
     }
 }
 
-fn length_px(length: &sm::Length, viewport: Viewport) -> Option<(f64, bool, bool)> {
+fn length_px(length: &sm::Length, viewport: Basis) -> Option<(f64, bool, bool)> {
     let (scale, viewport_unit) = unit_scale(
         match length.unit {
             sm::LengthUnit::Px => "px",
@@ -372,7 +382,7 @@ fn length_px(length: &sm::Length, viewport: Viewport) -> Option<(f64, bool, bool
     Some((canonical_px(length.value * scale), viewport_unit, false))
 }
 
-fn typed_length_px(value: &sm::StyleValue, viewport: Viewport) -> Option<(f64, bool, bool)> {
+fn typed_length_px(value: &sm::StyleValue, viewport: Basis) -> Option<(f64, bool, bool)> {
     match value {
         sm::StyleValue::Length { value, unit } => length_px(
             &sm::Length {
@@ -504,15 +514,17 @@ fn resolve_node(node: &mut sm::Node, frame: Frame) -> u64 {
 /// `env(safe-area-inset-*)` reads.
 #[derive(Clone, Copy)]
 struct Frame {
-    viewport: Viewport,
+    viewport: Basis,
     safe_area: sm::SafeAreaInsets,
 }
 
 /// Resolve viewport-dependent length values in the expanded artifact. Values that do not
 /// use a viewport unit keep their source form; without a viewport nothing is changed.
+/// Without a proven `gutter`, layout says which lengths depend on it.
 pub(crate) fn resolve_viewport_lengths(
     model: &mut sm::SourceModel,
     viewport: Option<Viewport>,
+    gutter: PageGutter,
     root_font_size: Option<f64>,
     safe_area: sm::SafeAreaInsets,
 ) -> u64 {
@@ -522,11 +534,14 @@ pub(crate) fn resolve_viewport_lengths(
     // This is the final length pass, after the executed document may have
     // established a new rem basis. Keep the viewport used by the cascade
     // unchanged for the document element's own font-size.
+    let basis = |root_font_size| Basis {
+        width: gutter.length_width(viewport),
+        height: viewport.height,
+        root_font_size,
+    };
+    let own_font = basis(viewport.initial_font_size);
     let frame = Frame {
-        viewport: Viewport {
-            initial_font_size: root_font_size.unwrap_or(viewport.initial_font_size),
-            ..viewport
-        },
+        viewport: basis(root_font_size.unwrap_or(viewport.initial_font_size)),
         safe_area,
     };
     let mut count = 0;
@@ -537,7 +552,10 @@ pub(crate) fn resolve_viewport_lengths(
         if let Some(root) = &mut document.root {
             for declaration in &mut root.style {
                 let basis = if declaration.property == sm::StyleProperty::FontSize {
-                    Frame { viewport, ..frame }
+                    Frame {
+                        viewport: own_font,
+                        ..frame
+                    }
                 } else {
                     frame
                 };
@@ -562,7 +580,11 @@ mod tests {
 
     fn frame(viewport: Viewport) -> Frame {
         Frame {
-            viewport,
+            viewport: Basis {
+                width: Some(viewport.width),
+                height: viewport.height,
+                root_font_size: viewport.initial_font_size,
+            },
             safe_area: sm::SafeAreaInsets::default(),
         }
     }

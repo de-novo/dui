@@ -14,13 +14,15 @@ use crate::{
         constraint_layout,
         container_units::axis::ScrollbarGutterRisk,
         decoration_area,
-        element_style::default_display,
-        fitting_alternative, float_shape, lane_grid, max_items_per_line, multicol,
+        element_style::{compute_element_style, default_display},
+        fitting_alternative, lane_grid, max_items_per_line, multicol,
         percentages::length_evidence::height_basis_uses_percentage,
         quarter_turns,
         reasons::push_scrollbar_reason,
         safe_area, scroll,
-        scrollbar_layout::{ScrollbarLayoutPlan, apply_scrollbar_layout, scrollbar_layout_plan},
+        scrollbar_layout::{
+            ScrollbarLayoutPlan, apply_scrollbar_layout, scrollbar_layout_plan, viewport_gutter,
+        },
         slot_placement,
         style_values::{
             computed_lengths_px, keyword, number, physical_float_side,
@@ -149,6 +151,50 @@ impl Builder<'_> {
         crate::containing_block::positioned_container(&style.values, &style.unresolved_values, kind)
     }
 
+    /// Takes note of the gutter that the root element of a page asks of the viewport, before
+    /// any length of the page is resolved.
+    pub(in crate::engine) fn note_viewport_gutter(
+        &mut self,
+        root: &sm::Node,
+        inherited: &ComputedStyle,
+    ) {
+        let sm::Node::Element(root) = root else {
+            return;
+        };
+        if root.tag != "html" {
+            return;
+        }
+        let style = compute_element_style(root, inherited, self.env);
+        let orientation = self
+            .writing_mode_evidence
+            .get(&root.id)
+            .copied()
+            .unwrap_or(WritingModeOrientation::Horizontal);
+        let font_size = specified_font_size_of(&style, self.env, self.env.root_font_size);
+        let asked = (&style, self.env, font_size);
+        self.viewport_gutter = viewport_gutter(asked, self.scrollbar_environment, orientation);
+        self.env.viewport_gutter = self
+            .viewport_gutter
+            .as_ref()
+            .map_or(0.0, sm::ViewportGutter::width);
+        self.body_scrolls_viewport = [sm::StyleProperty::OverflowX, sm::StyleProperty::OverflowY]
+            .iter()
+            .all(|property| {
+                !style.unresolved_values.contains_key(property)
+                    && matches!(
+                        keyword(&style.values, *property),
+                        None | Some("visible" | "initial" | "unset")
+                    )
+            });
+    }
+
+    /// Whether the overflow of a box is that of the viewport: for the root element of a page, and
+    /// for its body where the overflow of the root is `visible` (CSS Overflow 3 §3.3).
+    fn scrolls_viewport(&self, id: &str, tag: Option<&str>) -> bool {
+        tag == Some("html") && self.root_id.as_deref() == Some(id)
+            || self.body_scrolls_viewport && tag == Some("body")
+    }
+
     /// The solver style of a box, with the room for its scrollbars.
     pub(super) fn box_frame(
         &mut self,
@@ -172,7 +218,19 @@ impl Builder<'_> {
             .unwrap_or(WritingModeOrientation::Horizontal);
         let font_size = specified_font_size_of(style, self.env, self.env.root_font_size);
         let asked = (style, self.env, font_size);
-        let scrollbars = scrollbar_layout_plan(asked, self.scrollbar_environment, orientation);
+        let mut scrollbars = scrollbar_layout_plan(asked, self.scrollbar_environment, orientation);
+        if self.scrolls_viewport(id, tag) {
+            if orientation == WritingModeOrientation::Horizontal {
+                scrollbars = scrollbars.of_viewport();
+            }
+            // `scrollbarGutter` of the body itself does not reach the viewport.
+            if let Some(gutter) = &self.viewport_gutter {
+                scrollbars = scrollbars.without_vertical();
+                scrollbars.inline_unknown = !gutter.reasons.is_empty();
+                scrollbars.inline_reasons =
+                    gutter.reasons.iter().map(ToString::to_string).collect();
+            }
+        }
         apply_scrollbar_layout(&scrollbars, &mut solver);
         if scrollbars.inline_unknown || scrollbars.block_unknown {
             self.scrollbar_gutter_risks.insert(
@@ -202,9 +260,14 @@ impl Builder<'_> {
             style,
             font_size,
             frame,
-            unresolved,
+            mut unresolved,
             scroll_indicator_evidence,
         } = input;
+        if self.root_id.as_deref() == Some(id.as_str())
+            && let Some(gutter) = &self.viewport_gutter
+        {
+            unresolved.extend(gutter.reasons.iter().map(ToString::to_string));
+        }
         let scrollbars = &frame.scrollbars;
         let unknowns = |unknown: bool, reasons: &[String]| {
             let mut reasons = reasons.to_vec();
@@ -257,7 +320,6 @@ impl Builder<'_> {
             top_layer: keyword(&style.values, sm::StyleProperty::TopLayer) == Some("auto"),
             break_inside: keyword(&style.values, sm::StyleProperty::BreakInside).map(str::to_owned),
             fragmentation: multicol::FragmentStyle::of(&style.values, self.env, font_size),
-            wrap_shape: float_shape::WrapInput::of(&style.values, self.env, font_size),
             column_span: keyword(&style.values, sm::StyleProperty::ColumnSpan).map(str::to_owned),
             column_count: number(&style.values, sm::StyleProperty::ColumnCount),
             column_width: computed_lengths_px(
@@ -283,6 +345,7 @@ impl Builder<'_> {
             border_box: keyword(&style.values, sm::StyleProperty::BoxSizing) == Some("border-box"),
             scrollbar: scrollbars.edges,
             scrollbar_content_shift: scrollbars.content_shift,
+            vertical_bar_open: scrollbars.inline_unknown && scrollbars.vertical_by_overflow,
             overflow_x: keyword(&style.values, sm::StyleProperty::OverflowX).map(str::to_owned),
             overflow_y: keyword(&style.values, sm::StyleProperty::OverflowY).map(str::to_owned),
             container_type: keyword(&style.values, sm::StyleProperty::ContainerType)

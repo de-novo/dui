@@ -5,7 +5,7 @@
 # GPUI 渲染器
 
 <!-- gpui-column:status:start -->
-> 状态：单元证明列为 实验实现（8941 个单元中 7690 个已证明：其中 5921 个 dui 绘制其模型与 Chrome 相同，1769 个与平台宿主的工具包相同；0 个与 Chrome 的图片不同；688 个无法用 Chrome 或宿主的图片证明，这与 dui 是否绘制它们无关；563 个是绘制为占位符的未解析值），同时提供已发布的 GPUI WebAssembly 查看器（`dui.sh/demo/`、`dui open`）。
+> 状态：单元证明列为 实验实现（8700 个单元中 7340 个已证明：其中 5571 个 dui 绘制其模型与 Chrome 绘制的参考页面相同，1769 个与平台宿主的工具包相同；135 个未通过与 Chrome 的比较；683 个无法用 Chrome 或宿主的图片证明，这与 dui 是否绘制它们无关；542 个是绘制为占位符的未解析值），同时提供已发布的 GPUI WebAssembly 查看器（`dui.sh/demo/`、`dui open`）。
 <!-- gpui-column:status:end -->
 
 GPUI 渲染器适配器是 [`adapters/render-gpui/`](../../adapters/render-gpui/) 中的独立 Rust crate。它读取 schema v1 源模型，并用 Zed 的官方 UI 框架 GPUI 绘制。其单线程 WebAssembly 构建是 `dui.sh/demo/` 和 `dui open` 的已发布浏览器查看器。证明单元的图片由 [`gpui-pictures`](../../tools/check/examples/gpui-pictures/main.rs) 生成，它不打开窗口即可绘制模型，也不属于默认 `dui` 渲染路径。
@@ -26,6 +26,7 @@ Pages 使用 `dui expand --all-screens MODEL --width PX --height PX --out FILE -
 ```sh
 rustup target add wasm32-unknown-unknown
 SHOWCASE_PROJECTS=dui-site npm run build:pages-demo
+cargo run --locked -p dui-check --example showcase -- stage target/pages
 npm run verify:pages-demo
 cargo run --manifest-path adapters/render-gpui/Cargo.toml --locked --bin dui-render-gpui -- --map site/demo/archive/workspace
 ```
@@ -150,30 +151,52 @@ WASM SHA-256 `3a82b4702bfdab7991d6c03bfa9c2b8eeffe29176f74548c42cb31226e480a98`�
 ## 当前单元结果
 
 <!-- gpui-column:results:start -->
-清单与 Web column 相同：**8941 个单元**，由 [`adapters/render-web/src/cells.ts`](../../adapters/render-web/src/cells.ts) 从模型 validator 推导到 [`rules/render/web.json`](../../rules/render/web.json)。[`rules/render/gpui.json`](../../rules/render/gpui.json) 为每个单元给出 [`adapters/render-gpui/fixtures/picture-verdicts.json`](../../adapters/render-gpui/fixtures/picture-verdicts.json) 中已提交图片判定（Google Chrome for Testing 161.0.8219.4，`--line-height 24`）以及 [`adapters/render-gpui/fixtures/platform-verdicts.json`](../../adapters/render-gpui/fixtures/platform-verdicts.json) 中平台宿主证明的结果。
+清单与 Web column 相同：**8700 个单元**，由 [`adapters/render-web/model-validator`](../../adapters/render-web/model-validator/src/cells.rs) 从模型推导到 [`rules/render/web.json`](../../rules/render/web.json)。[`rules/render/gpui.json`](../../rules/render/gpui.json) 为每个单元给出对应 Web 单元的判定以及 [`adapters/render-gpui/fixtures/platform-verdicts.json`](../../adapters/render-gpui/fixtures/platform-verdicts.json) 中平台宿主证明的结果。
 
 | 结果 | 单元 |
 |---|---:|
-| 已证明：dui 绘制模型与 Chrome 相同 | 5921 |
+| 已证明：dui 绘制模型与 Chrome 绘制的参考页面相同 | 5571 |
 | 已证明：dui 的绘制结果与平台宿主相同 | 1769 |
-| 与 Chrome 的图片不同（`assertion-failed`） | 0 |
-| 未证明：Chrome 无法绘制该值（`no-official-renderer-proof`） | 641 |
-| 未证明：Web 渲染器尚未绘制该值（`no-official-renderer-proof`） | 0 |
-| 未证明：Web 渲染器自身对该值的图片尚未证明（`no-official-renderer-proof`） | 47 |
-| 未解析的值，绘制为占位符（`placeholder-only`） | 563 |
-| **合计** | **8941** |
+| 与 Chrome 绘制的参考页面不同，或 dui 报告未绘制（`picture-check-failed`） | 135 |
+| 未证明：Chrome 无法绘制该值（`no-official-renderer-proof`） | 636 |
+| 未证明：参考页面对该值的画面与 Chrome 自身的绘制不同（`no-official-renderer-proof`） | 47 |
+| 未解析的值，绘制为占位符（`placeholder-only`） | 542 |
+| **合计** | **8700** |
 
-当 Web column 已将 Web 渲染器对该模型的图片与 Chrome 自身的绘制对照证明，并且 dui 绘制同一模型与 Chrome 经由 Web 渲染器绘制的相同时，单元即已证明。“未证明”表示没有图片证明该单元，并不表示 dui 什么都不画。Chrome 无法绘制的值改由平台宿主的图片证明（`gpui-pictures platform --proofs`）：dui 的图片必须与宿主的相同，模型必须声明该值，且去掉该值重新绘制时图片必须改变。以其他单位、`clamp`、令牌或继承写出的同一值，在用它重绘已证明的图片且逐字节相同时即已证明。其余此类单元的 detail 写明宿主的发现，或没有宿主图片使用该值。
+当 dui 绘制单元模型的结果与 Chrome 绘制其参考页面的相同，并且去掉该值后图片会改变时，单元即已证明。这项比较由 `gpui-pictures cells` 进行，并决定 Web column 的判定。未由此证明的单元列在 [`picture-check.json`](../../adapters/render-web/model-validator/picture-check.json) 中。“未证明”表示没有图片证明该单元，并不表示 dui 什么都不画。Chrome 无法绘制的值改由平台宿主的图片证明（`gpui-pictures platform --proofs`）：dui 的图片必须与宿主的相同，模型必须声明该值，且去掉该值重新绘制时图片必须改变。以其他单位、`clamp`、令牌或继承写出的同一值，在用它重绘已证明的图片且逐字节相同时即已证明。其余此类单元的 detail 写明宿主的发现，或没有宿主图片使用该值。
 
-常规 Chrome 比较允许最多 8 个像素在任一颜色通道上与另一张图片相邻像素取值范围的距离超过 24。通过比较的图片仍可能有抗锯齿或颜色差异。只有尺寸相同且每个坐标的所有通道值都相同，才算像素完全一致。[排版测量结果](../../.github/pr-evidence/web-type-controls/rgb.tsv)还列出同一坐标上任一 RGB 通道相差超过 2 的像素数量和百分比。数量为 0 时仍可能有更小的差异。每个 unsupported 行的 `detail` 用通俗的话说明原因以及 dui 对该模型的报告。`npm run check:column` 不绘制，逐行与判定核对。
+常规 Chrome 比较允许最多 8 个像素在任一颜色通道上与另一张图片相邻像素取值范围的距离超过 24。通过比较的图片仍可能有抗锯齿或颜色差异。只有尺寸相同且每个坐标的所有通道值都相同，才算像素完全一致。[排版测量结果](../../.github/pr-evidence/web-type-controls/rgb.tsv)还列出同一坐标上任一 RGB 通道相差超过 2 的像素数量和百分比。数量为 0 时仍可能有更小的差异。每个 unsupported 行的 `detail` 用通俗的话说明原因以及 dui 对该模型的报告。`npm run check:column` 不绘制，逐行与 Web column 和宿主证明核对。
 
-两项比较均通过时，该单元只在平台宿主一栏计数一次。仍须通过 Chrome 比较。
+与 Chrome 和与宿主的比较均通过时，该单元只在平台宿主一栏计数一次。仍须通过 Chrome 比较。
 
 [Android](../../.github/pr-evidence/android-shapes/README.md) 和 [SwiftUI](../../.github/pr-evidence/apple-treatments/README.md) 的配对程序检查圆角裁剪后哪些后代色块仍然可见。支持矩阵保留每个宿主的观测结果，重叠单元格只计一次。Android 还检查显式设置的虚线段长度和间隔。[AppKit](../../.github/pr-evidence/apple-lines/README.md) 在字体固有行距为零时检查显式行间距。这些结果不能证明支持源码提取、填充边缘平滑、默认虚线图案、项目符号、条纹行、玻璃效果或自动行距。
 
 资料归档于 2026-12-27 KST。可选的复验使用 macOS 26.5 和基于 JDK 21 的 Android layoutlib 17.1.1。两个取值和省略值均须在 390×844 和 1440×920 下分别以 1× 和 2× 逐像素匹配。替换和删除各自都须产生超过八个像素的可见变化。检查器输出复验的 UTC 时间，并将模型和图像保留在所示的临时目录中。
 
-没有单元的图片与 Chrome 的不同。
+未通过与 Chrome 比较的单元最多的属性：
+
+| 属性 | 单元 |
+|---|---:|
+| `style.textStrokeWidth` | 35 |
+| `style.textFitMinimumSize` | 25 |
+| `style.fontSize` | 10 |
+| `style.containerType` | 5 |
+| `style.tabSize` | 5 |
+| `style.bidiMode` | 4 |
+| `style.initialLetterSize` | 4 |
+| `style.lineStrutMode` | 4 |
+| `style.scrollbarColor` | 4 |
+| `style.scrollbarGutter` | 4 |
+| `style.scrollbarWidth` | 4 |
+| `style.textAutospace` | 4 |
+| `style.glyphScaleX` | 3 |
+| `style.initialLetterSink` | 3 |
+| `style.textStrokeColor` | 3 |
+| `style.borderBottomColor` | 1 |
+| `style.borderLeftColor` | 1 |
+| `style.borderRightColor` | 1 |
+| `style.borderTopColor` | 1 |
+| `style.columnDividerStyle` | 1 |
 <!-- gpui-column:results:end -->
 
 [未连接到窗口的 Mac Catalyst 对照样例](../../.github/pr-evidence/apple-arrows/README.md)直接在自定义 UIKit `Background` 上设置带符号的 `arrowOffset`。应用在黑色背景上绘制白色的 24×12 pt 三角形。在 390×844 和 1440×920 两种尺寸下，分别以 1× 和 2× 比较四条边，+14 pt、−18 pt 和省略值的结果均一致。35 种 `popoverArrowOffset` 形式只覆盖这一输入。存档保留了 56 个结果不同的直接对照样例，包括颜色和斜率差异以及省略宽度、高度和边的情况。验证边距所需的呈现容器缺失。这些结果不能证明自动定位、系统默认弹出框、iPhone 或 AppKit 的行为。
@@ -196,11 +219,10 @@ WASM SHA-256 `3a82b4702bfdab7991d6c03bfa9c2b8eeffe29176f74548c42cb31226e480a98`�
 | [`adapters/render-gpui/evidence/map-viewer.md`](../../adapters/render-gpui/evidence/map-viewer.md) | WebAssembly + 原生交互式地图查看器验证、展示证据及测量值（1440×920 与 390×844 下的 WebGPU 与 WebGL2）。 |
 | [`adapters/render-gpui/fixtures/basic.json`](../../adapters/render-gpui/fixtures/basic.json) | schema v1 smoke fixture。 |
 | [`npm run check:column -- --list`](../../tools/check/src/column/mod.rs) | GPUI column 的 render cell 清单：`rules/render/web.json` 中 Web column 的 id。 |
-| [`npm run generate:column`](../../tools/check/src/column/mod.rs) | 从 Web column、图片判定和平台宿主证明重新生成 `rules/render/gpui.json`。 |
-| [`npm run check:column`](../../tools/check/src/column/mod.rs) | 根据 `rules/render/schema.json` 验证 column，检查缺失、重复或多余的单元，并在不绘制的情况下按判定重新计算每一行。 |
+| [`npm run generate:column`](../../tools/check/src/column/mod.rs) | 从 Web column 和平台宿主证明重新生成 `rules/render/gpui.json`。 |
+| [`npm run check:column`](../../tools/check/src/column/mod.rs) | 根据 `rules/render/schema.json` 验证 column，检查缺失、重复或多余的单元，并在不绘制的情况下按 Web column 和宿主证明重新计算每一行。 |
 | [`tools/check/src/column/mod.rs`](../../tools/check/src/column/mod.rs) | 生成每个单元的行，并用通俗的话写明原因。 |
-| [`gpui-pictures`](../../tools/check/examples/gpui-pictures/main.rs) | 用 `tools/draw-models` 和经由 Web 渲染器的 Chrome 绘制单元模型并比较图片；`--verdicts` 记录判定。 |
-| [`adapters/render-gpui/fixtures/picture-verdicts.json`](../../adapters/render-gpui/fixtures/picture-verdicts.json) | 已提交的每张单元图片的判定，以及比较所用的 Chrome 和选项。 |
+| [`gpui-pictures`](../../tools/check/examples/gpui-pictures/main.rs) | `gpui-pictures cells` 用 `tools/draw-models` 绘制单元模型，用 Chrome 绘制参考页面，比较图片并决定 column 的判定。 |
 | [`gpui-pictures platform`](../../tools/check/examples/gpui-pictures/platform/proofs.rs) | 判断平台宿主的图片对 Chrome 无法绘制的值证明了什么（`gpui-pictures platform --proofs`）。 |
 | [`adapters/render-gpui/fixtures/platform-verdicts.json`](../../adapters/render-gpui/fixtures/platform-verdicts.json) | 已提交的平台宿主证明，以及每个宿主的版本和选项。 |
 | [`npm run docs:column`](../../tools/check/src/column/docs.rs) | 在 `gpui-column` 标记之间写入这些文档的生成部分；`--check` 在内容过期时失败。 |
@@ -210,9 +232,7 @@ WASM SHA-256 `3a82b4702bfdab7991d6c03bfa9c2b8eeffe29176f74548c42cb31226e480a98`�
 
 先运行 `npm run build:native-map` 以准备文本转换器测试。离线命令 `gpui-pictures stripes RUNS HOST`、`gpui-pictures corners RUNS HOST_DIR` 和 `gpui-pictures text RUNS HOST` 检查已保存的平台比较结果，不启动 Chrome。对于 AppKit 文本，`--draw-omissions` 会单独绘制诊断对照图，不写入证据记录。
 
-运行 `cargo test --locked -p dui-check --example gpui-pictures` 可在无显示器的环境中检查比较逻辑。要实际对比图片，请构建 `draw-models` 并安装 Web 渲染器的依赖。如有需要，可用 `DUI_CHROME` 指定参考浏览器。Rust 负责准备模型、运行两个工具、比较 PNG 和合并单元格判定。`adapters/render-web` 中现有的 Node 入口仍负责请求 Chrome 绘制参考图片。默认的查看器和映射命令不会启动浏览器。
-
-首次运行时请为 `--out` 选择空目录。再次运行时，工具会先核对 `.dui-gpui-pictures.json`，再替换旧图片。如果文件被修改，或旧结果没有清单，请改用其他目录。将 `--json` 和 `--verdicts` 保存在 `models/`、`dui/` 和 `chrome/` 之外，并避开任务清单的路径。可以使用 `--out results --json results/rows.json`。请为 `--json` 和 `--verdicts` 指定不同的文件。如果两个名称指向同一文件或没有匹配的图片，命令会在绘制前停止。
+运行 `cargo test --locked -p dui-check --example gpui-pictures` 可在无显示器的环境中检查比较逻辑。要实际对比图片，请构建 `draw-models`。如有需要，可用 `DUI_CHROME` 指定参考浏览器。Rust 负责运行该工具和 Chrome 并比较图片。默认的查看器和映射命令不会启动浏览器。
 
 <!-- gpui-column:commands:start -->
 ```sh
@@ -220,11 +240,13 @@ WASM SHA-256 `3a82b4702bfdab7991d6c03bfa9c2b8eeffe29176f74548c42cb31226e480a98`�
 cargo build --locked --manifest-path adapters/render-gpui/tools/draw-models/Cargo.toml \
   --target-dir adapters/render-gpui/target
 
-# Compare every cell model with Chrome and record the verdicts.
-cargo run --locked -q -p dui-check --example gpui-pictures -- --line-height 24 --verdicts
+# Compare what dui draws for every cell with its reference page in Chrome. The run fails when
+# a result differs from picture-check.json. After a change of that file, regenerate the web
+# column (docs/en/render-web.md) and then this one.
+cargo run --locked --release -q -p dui-check --example gpui-pictures -- cells
 
-# Compare selected models again and keep the other verdicts.
-cargo run --locked -q -p dui-check --example gpui-pictures -- --line-height 24 --verdicts --filter style.wrapShape
+# Compare one cell.
+cargo run --locked --release -q -p dui-check --example gpui-pictures -- cells --cell style.clipShape=clipShape:circle
 
 # Record what a platform host's pictures prove of the values Chrome cannot draw
 # (a whole run in the host's own look; see gpui-pictures platform for each host).
@@ -263,6 +285,8 @@ npm run support:matrix -- --check
 
 自 shared-layout rollout（[layout](layout.md) §10）以来，viewer 使用 `dui-layout` 而不是自己的 Taffy tree 计算 geometry。文本用 GPUI 自己的 text system 测量，因此 measuring 和 painting 使用一致的字体。binary 在一次 canvas pass 中把每个 box 和 `textLines` fragment 绘制在精确的 shared-layout 坐标上——没有 re-layout、re-wrapping 或 re-alignment——并直接从 box tree 写入 `--bounds-out`。导出的 evidence 包含 resolved border/padding edge 和 node-relative text fragment，因此 proof probe 会从 renderer 实际绘制的同一 geometry 具体化。CSS-styled control 按 CSS box 绘制；native-looking chrome 仅限于没有 author box styling 且 `appearance` 不是 `none` 的 control。readiness line 报告 `layoutMode`（`shared` 或 `legacy`）以及 `glyphCoverage` object；后者统计固定 Hangul/CJK/emoji probe 以及所有 measured/painted run 中缺失的 `.notdef` glyph。`--layout-mode legacy` 为 before/after evidence 保留 rollout 前路径；当 shared layout 失败时，renderer 会输出 stderr warning 并 fallback 到该路径。与 legacy recorder 和 web oracle 一样，placeholder strip 不导出 geometry box。
 
+**Linux 上缺少的字体。** 在 Linux 上绘制网页时，原生查看器像 Chrome 一样查询系统字体配置（`fc-match`）。`Arial`、`Helvetica`、`Times New Roman` 和 `Courier New` 会换成宽度相同的已安装字体，例如 Liberation Sans。`sans-serif` 跟随 Arial，`serif` 跟随 Times New Roman，`monospace` 和 `system-ui` 使用配置给出的字体。其他未安装的字体会被跳过。Chrome 的通用字体取决于其界面语言，这里采用英文界面的结果。浏览器查看器无法读取已安装的字体，仍用 Roboto 绘制这类文本。
+
 此 rollout 中的 `dui-layout` 变更（additive、minimal）把 placeholder node 建模为 renderer 实际绘制的 canonical height-fixed single-line strip（`nowrap`、一个 12px line box 加上 4px vertical inset，总计 16px），因为 canonical strip 的内容使用 absolute positioning 且不会 wrap。
 
 ## 已知实现缺口
@@ -274,3 +298,5 @@ npm run support:matrix -- --check
 - 一般 paint-order transform、RTL writing direction、独立 per-edge border style、dotted/dashed/double/groove/ridge/inset/outset border、table display、fixed/sticky positioning、backdrop blur、点阵背景、box-shadow parsing、letter spacing、独立 line spacing、optical font sizing、isolation、interaction condition 和 motion playback 尚未证明。
 - logical margin 和 padding 目前只在 LTR fixture 方向中证明。RTL 正确性在单独实现并证明之前仍为 unsupported。
 - 除非单个单元条目另有说明，grid track list、`minmax`、intrinsic sizing keyword、大多数 keyword 值、token inheritance/unresolved 行为、依赖状态的 `when` 条件、role、layer 和 motion 仍为 unsupported。
+
+运行 `cargo run --locked -p dui-check --example compare-html-defaults --`，将默认 HTML 页面与 Chrome 比较。运行 `cargo run --locked -p dui-check --example compare-html-defaults -- --pages adapters/render-gpui/fixtures/page-fonts/pages.tsv --assets adapters/render-gpui/fixtures/page-fonts/fonts --height 120` 比较页面字体。

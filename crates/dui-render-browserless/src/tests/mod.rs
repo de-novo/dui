@@ -19,6 +19,8 @@ mod popover;
 mod readback;
 mod rendered_text;
 mod resources;
+#[cfg(rust_dom)]
+mod rust_dom;
 mod scheduling;
 mod script_effects;
 mod scroll;
@@ -141,6 +143,7 @@ fn prepare_built_document(
     let job = BrowserlessExecutionJob {
         served: false,
         served_address: None,
+        time_zone: dui_ports::TimeZone::Utc,
         artifact_root: build.clone(),
         html,
         module: None,

@@ -17,4 +17,4 @@ List prerequisite issues, owned files or modules, case IDs, exclusions and steps
 - [ ] Separate declared, observed, converted, drawn, independently compared and regression-tested evidence.
 - [ ] Update affected fixtures, runnable examples, generated support rows and en/ko/zh-CN docs together. Explain inapplicable items.
 
-<!-- Assign one type, priority and area, a milestone and the existing project board. Keep progress on the board. -->
+<!-- Assign one type, priority and area, a milestone and the existing project board. Keep the status on the board. Record plans, decisions, results and gaps here while work runs. -->

@@ -11,7 +11,7 @@ fn palette(kind: &str, given: V) -> V {
 fn menu(items: V) -> V {
     let menu = widget("AppKit.NSMenu", json!({"items":items}));
     call(
-        "controls.controlTree",
+        "content-host.controlTree",
         json!([root("macos", "a.swift", menu)]),
     )
 }

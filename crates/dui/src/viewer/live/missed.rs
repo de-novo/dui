@@ -1,7 +1,7 @@
 //! Finds a save that came after a page loaded the file and before the page listened to the server:
 //! the server told nobody that could have taken it in.
 
-use crate::served_inputs::{ServedInput, ServedInputs, ask_some, digest};
+use crate::served_inputs::{MayAsk, ServedInput, ServedInputs, ask_some, digest};
 use std::collections::BTreeSet;
 use url::Url;
 
@@ -15,11 +15,62 @@ pub(super) fn missed_answers(
     origin: &Url,
     loaded: &ServedInputs,
     known: &ServedInputs,
+    may_ask: MayAsk<'_>,
 ) -> Option<ServedInputs> {
     missed(loaded, known, |wanted| {
         ask_again(wanted, |wanted| {
-            ask_some(origin, wanted, |_, body| digest(&body))
+            ask_some(origin, wanted, may_ask, |_, body| digest(&body))
         })
+    })
+}
+
+/// A changing response can finish this check without providing a stable
+/// digest for later comparisons. An unanswered request does neither.
+pub(super) struct Unchanged {
+    pub(super) stable: ServedInputs,
+    pub(super) checked: BTreeSet<ServedInput>,
+}
+
+/// The answers for all that was `loaded`, when the server still has the same of everything. A text
+/// that is another one for each question belongs to the question and is left out. Nothing when there
+/// was a change.
+pub(super) fn unchanged(
+    origin: &Url,
+    loaded: &ServedInputs,
+    may_ask: MayAsk<'_>,
+) -> Option<Unchanged> {
+    same(loaded, |wanted| {
+        ask_again(wanted, |wanted| {
+            ask_some(origin, wanted, may_ask, |_, body| digest(&body))
+        })
+    })
+}
+
+pub(super) fn same(
+    loaded: &ServedInputs,
+    mut ask: impl FnMut(BTreeSet<ServedInput>) -> ServedInputs,
+) -> Option<Unchanged> {
+    let mut now = ask(loaded.keys().cloned().collect());
+    let mut other = other_than(loaded, now.clone());
+    other.retain(|input, answer| !has_version(loaded, input, answer.as_ref()));
+    let mut checked = BTreeSet::new();
+    if !other.is_empty() {
+        let again = ask(other.keys().cloned().collect());
+        if again
+            .iter()
+            .any(|(input, answer)| other.get(input) == Some(answer))
+        {
+            return None;
+        }
+        // A missing second answer is still outstanding, even if the first
+        // answer differed. Only two actual replies establish variation.
+        checked.extend(again.into_keys().filter(|key| other.contains_key(key)));
+        now.retain(|input, _| !other.contains_key(input));
+    }
+    checked.extend(now.keys().cloned());
+    Some(Unchanged {
+        stable: now,
+        checked,
     })
 }
 
@@ -71,7 +122,10 @@ fn other_than(loaded: &ServedInputs, mut now: ServedInputs) -> ServedInputs {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::served_inputs::dropping_server::{dropping, script};
+    use crate::served_inputs::{
+        at_once,
+        dropping_server::{dropping, script},
+    };
 
     fn inputs(answers: &[(&str, Option<&str>)]) -> ServedInputs {
         let input = |url: &str| ServedInput {
@@ -105,6 +159,30 @@ mod tests {
             let now: &[_] = &[changed, ("/b", Some("1"))];
             assert_eq!(found(&nothing, [now, now]), Some(inputs(&[changed])));
         }
+    }
+
+    #[test]
+    fn a_text_of_each_question_is_no_change_and_is_not_waited_for() {
+        let loaded = inputs(&[("/a", Some("1")), ("/b", Some("1")), ("/bad", None)]);
+        let same_after = |answers: [&[(&str, Option<&str>)]; 2]| {
+            let mut answers = answers.into_iter();
+            same(&loaded, |wanted| {
+                let mut now = inputs(answers.next().expect("an answer"));
+                now.retain(|input, _| wanted.contains(input));
+                now
+            })
+            .map(|answer| answer.stable)
+        };
+        let all: &[_] = &[("/a", Some("1")), ("/b", Some("1")), ("/bad", None)];
+        assert_eq!(same_after([all, &[]]), Some(loaded.clone()));
+        let next: &[_] = &[("/a", Some("2")), ("/b", Some("1")), ("/bad", None)];
+        assert_eq!(
+            same_after([next, &[("/a", Some("3"))]]),
+            Some(inputs(&[("/b", Some("1")), ("/bad", None)]))
+        );
+        assert_eq!(same_after([next, &[("/a", Some("2"))]]), None);
+        let broken: &[_] = &[("/a", None)];
+        assert_eq!(same_after([broken, broken]), None);
     }
 
     #[test]
@@ -144,7 +222,8 @@ mod tests {
         let [a, b] = ["/a", "/b"].map(|path| script(&origin, path));
         let old = Some("old".to_owned());
         let loaded = ServedInputs::from([(a.clone(), old.clone()), (b, old)]);
-        let found = missed_answers(&origin, &loaded, &ServedInputs::new()).expect("missed");
+        let found =
+            missed_answers(&origin, &loaded, &ServedInputs::new(), &at_once).expect("missed");
         assert_eq!(found, ServedInputs::from([(a, Some(digest(b"/a")))]));
     }
 
@@ -157,7 +236,7 @@ mod tests {
             (a.clone(), Some("old".to_owned())),
             (b, Some(digest(b"/b"))),
         ]);
-        let found = missed_answers(&origin, &loaded, &ServedInputs::new());
+        let found = missed_answers(&origin, &loaded, &ServedInputs::new(), &at_once);
         let saved = ServedInputs::from([(a, Some(digest(b"/a")))]);
         assert_eq!(found, Some(saved));
     }

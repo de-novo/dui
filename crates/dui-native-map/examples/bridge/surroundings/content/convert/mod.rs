@@ -10,17 +10,17 @@ fn names(facts: Js) -> Outcome {
     mapped(facts, |_, f| Ok(name(f)))
 }
 fn resolve(op: &str, items: Js) -> Outcome {
-    pair(port("resolve"), text(op), items)
+    actions::resolved(text(op), items)
 }
-fn unresolved(issue: Js, reason: Js) -> Outcome {
-    pair(port("unresolvedValue"), issue, reason)
+fn refused(message: &str) -> Outcome {
+    Err(builtins::failure("Error", message))
+}
+fn sdk(op: &str, a: Js, b: Js) -> Outcome {
+    constructors::apply(op, a, b)
 }
 fn place(facts: Js, around: Js) -> Outcome {
     if !is_array(facts) {
-        return single(
-            port("fail"),
-            text("Expected an array of native style facts"),
-        );
+        return refused("Expected an array of native style facts");
     }
     for fact in entries(facts) {
         let platform = fact.field("platform");
@@ -32,52 +32,41 @@ fn place(facts: Js, around: Js) -> Outcome {
             || string_value(platform).contains('/')
             || !is_string(path)
             || !truth(path)
-            || !truth(single(port("source"), from)?)
+            || !truth(single(wanted("source")?, from)?)
             || as_number(at.field("end")) < as_number(at.field("start"))
             || ["on", "state"].iter().any(|k| {
                 let v = fact.field(k);
                 v != NONE && (!is_string(v) || !truth(v))
             })
         {
-            return single(port("fail"), text("Invalid native source fact"));
+            return refused("Invalid native source fact");
         }
     }
     let checked = mapped(facts, |_, f| {
-        single(
-            port("prepareOptionalRecord"),
-            single(port("checkedSdkFact"), f)?,
-        )
+        styles::arguments::optional(sdk("checked", f, NONE)?)
     })?;
     pair(
-        port("withSurroundings"),
-        single(port("alignmentDimensions"), checked)?,
+        wanted("withSurroundings")?,
+        geometry::apply("alignmentDimensions", checked, NONE, NONE)?,
         around,
     )
 }
 fn declared(facts: Js) -> Outcome {
     let input = mapped(facts, |_, f| {
-        pair(
-            port("withDeclared"),
-            f,
-            single(port("ruleFor"), name(f))?.field("declared"),
-        )
+        sdk("defaults", f, styles::rule(name(f))?.field("declared"))
     })?;
-    single(port("resolveValues"), input)
+    sdk("resolve", input, NONE)
 }
 fn prepare(fact: Js, facts: Js) -> Outcome {
     let key = name(fact);
-    let rule = single(port("ruleFor"), key)?;
-    let mut next = pair(
-        port("fitArguments"),
-        fact,
-        single(port("argumentNames"), key)?,
-    )?;
+    let rule = styles::rule(key)?;
+    let mut next = sdk("fit", fact, readers::names::arguments(key)?)?;
     let inherit = rule.field("inherit");
     if truth(inherit) {
         let member = inherit.field("member");
         let sources = mapped(facts, |_, v| {
             Ok(object([
-                ("input", single(port("definingInput"), name(v))?),
+                ("input", readers::names::defining(name(v))?),
                 ("member", boolean(!absent(get(v.field("value"), member)))),
             ]))
         })?;
@@ -96,7 +85,7 @@ fn prepare(fact: Js, facts: Js) -> Outcome {
             }
         }
     }
-    let problem = single(port("factProblem"), next)?;
+    let problem = sdk("problem", next, NONE)?;
     Ok(if truth(problem) {
         write(next, "problem", problem)
     } else {
@@ -114,16 +103,16 @@ fn target(all: Js, row: Js, join: Js, unordered: Js) -> Outcome {
         )]))
     })?;
     let mut facts = mapped(raw, |_, f| prepare(f, raw))?;
-    let styles = triple(port("convertNativeStyles"), facts, join, outer)?;
+    let styles = styles::groups::many(facts, join, outer)?;
     let mut results = order::overrides(styles, unordered)?;
     if !truth(unordered) {
-        let arranged = pair(port("arrangeModifiers"), results, facts)?;
+        let arranged = pair(wanted("arrangeModifiers")?, results, facts)?;
         results = arranged.field("results");
         facts = arranged.field("facts")
     }
     results = order::sizing(results, facts)?;
     if !truth(unordered) {
-        results = single(port("composeModifiers"), results)?
+        results = single(wanted("composeModifiers")?, results)?
     }
     results = order::order(results, facts, truth(unordered))?;
     let out = fresh();
@@ -138,7 +127,7 @@ fn target(all: Js, row: Js, join: Js, unordered: Js) -> Outcome {
         for key in ["style", "unresolvedStyle"] {
             let value = result.field(key);
             if truth(value) {
-                pair(port("validate"), text(key), value)?;
+                pair(wanted("validate")?, text(key), value)?;
                 append(out.field(key), value)
             }
         }
@@ -174,39 +163,23 @@ fn placed(all: Js, join: Js, options: Js) -> Outcome {
     }
     filters::fold(out)
 }
-fn dispatch() -> Outcome {
-    let (action, a, b, options) = (Js(1), Js(2), Js(3), Js(4));
-    if equal(action, text("cli")) {
-        let tree = if is_array(a) {
-            object([("node", single(port("convertElement"), a)?)])
-        } else {
-            pair(port("controlScreen"), a, port("convertElement"))?
-        };
-        return Ok(if truth(b) { tree } else { tree.field("node") });
+pub(super) fn apply(op: &str, a: Js) -> Outcome {
+    match op {
+        "declared" => declared(a),
+        "selection" => filters::fold(a),
+        _ => Err(actions::unknown(op)),
     }
-    if equal(action, text("declared")) {
-        return declared(a);
-    }
-    if equal(action, text("selection")) {
-        return filters::fold(a);
-    }
-    let single_element = equal(action, text("one"));
-    let elements = if single_element { list(&[a]) } else { a };
+}
+/// Convert the facts of each element.
+pub(super) fn elements(elements: Js, join: Js, options: Js) -> Outcome {
     let input = mapped(elements, |_, row| place(row, options.field("around")))?;
-    let rows = triple(
-        port("readElements"),
+    let rows = readers::wire::elements(
         input,
         options.field("values"),
-        port("declared"),
+        builtins::bound("convert.declared", &[]),
     )?;
-    let result = mapped(rows, |_, row| placed(row, b, options))?;
-    Ok(if single_element {
-        at(result, 0)
-    } else {
-        result
-    })
+    mapped(rows, |_, row| placed(row, join, options))
 }
-#[unsafe(no_mangle)]
-pub extern "C" fn offline_styles() -> u32 {
-    reply(dispatch())
+pub(super) fn element(facts: Js, join: Js, options: Js) -> Outcome {
+    Ok(at(elements(list(&[facts]), join, options)?, 0))
 }

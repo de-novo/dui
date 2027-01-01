@@ -9,8 +9,7 @@
 import { createHash } from "node:crypto";
 import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { adapterRoot } from "./cells.js";
-import { cellSetName, compactJson } from "./fixture-store.js";
+import { adapterRoot, askModel, type Json } from "./cells.js";
 import { drawnPictures } from "./drawn-pictures.js";
 import { boxPathPictures } from "./box-path-pictures.js";
 import { painterPictures } from "./painter-pictures.js";
@@ -32,7 +31,6 @@ import { turnedGroupPictures } from "./picture-sets/turned-groups.js";
 import { textPaintPictures } from "./picture-sets/text-paint.js";
 import { columnPictures } from "./picture-sets/columns.js";
 import { imagePictures } from "./picture-sets/images.js";
-import { formulaPictures } from "./picture-sets/formulas.js";
 import { symbolPictures } from "./picture-sets/symbols.js";
 import { percentagesInEachOther } from "./picture-sets/percentages-in-each-other.js";
 import { baselineRows } from "./picture-sets/baseline-rows.js";
@@ -50,7 +48,6 @@ textPaintPictures();
 columnPictures();
 imagePictures();
 symbolPictures();
-formulaPictures();
 percentagesInEachOther();
 baselineRows();
 scrollAnchorPictures({ pictures, div });
@@ -151,22 +148,17 @@ console.log(`${pictureCount} pictures in ${stored.size} files in fixtures/pictur
 
 /** The files of the folder: the set files of the models, then the assets they load. */
 function storedFiles(): Map<string, string | Buffer> {
-  const sets = new Map<string, Record<string, unknown>>();
+  const models: Record<string, unknown> = {};
   const assets = new Map<string, string | Buffer>();
   for (const [name, content] of [...files].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))) {
-    if (!name.endsWith(".json")) {
-      assets.set(name, content);
-      continue;
-    }
-    const key = name.slice(0, -".json".length);
-    const set = sets.get(cellSetName(key)) ?? {};
-    set[key] = JSON.parse(content.toString());
-    sets.set(cellSetName(key), set);
+    if (name.endsWith(".json"))
+      models[name.slice(0, -".json".length)] = JSON.parse(content.toString());
+    else assets.set(name, content);
   }
   const out = new Map<string, string | Buffer>();
-  for (const [file, models] of sets) {
+  for (const [file, text] of Object.entries(askModel("pack", models).files as Json)) {
     if (assets.has(file)) throw new Error(`${file}: a set file and an asset share the name`);
-    out.set(file, `${compactJson({ schemaVersion: 1, models })}\n`);
+    out.set(file, text);
   }
   for (const [name, content] of assets) out.set(name, content);
   return out;

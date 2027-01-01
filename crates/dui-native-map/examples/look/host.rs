@@ -1,6 +1,5 @@
-//! The binding for the scripts of the measuring hosts. Node keeps the values of a call in a
+//! The binding for the comparison of pictures. Node keeps the values of a call in a
 //! table, and only their JSON or text crosses. No handle or borrowed memory survives a call.
-use super::tint;
 use dui_native_map::foundation::fact::FactValue as F;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -52,12 +51,6 @@ fn finish(result: Reply) -> u32 {
         }
     }
 }
-operation!(changed, |_f, usual, own, noise| input_fact(usual)
-    .and_then(|usual| {
-        let noise = input_fact(noise)?.number().unwrap_or_default();
-        tint::changed(&usual, &input_fact(own)?, noise)
-    })
-    .and_then(|colors| transfer(&colors)));
 fn transfer(value: &F) -> Result<Js, String> {
     let text = serde_json::to_string(value).map_err(|e| e.to_string())?;
     Ok(unsafe { parse(Js::str(&text)) })

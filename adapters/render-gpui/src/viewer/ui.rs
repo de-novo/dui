@@ -4,9 +4,11 @@ mod comments_tab;
 mod diff_tab;
 mod inspect_tab;
 mod issue_lines;
+mod link_bar;
 mod map;
 mod rail;
 mod replay;
+pub(super) use link_bar::LINK_BAR;
 
 use super::{Action, INSET, InspectorTab, PANEL, TOP, Viewer, evidence::DiffKind};
 use gpui::{prelude::*, *};
@@ -154,6 +156,7 @@ impl Viewer {
                 | Action::Overlay(_)
                 | Action::SelectScreen(_)
                 | Action::ReplaySource
+                | Action::TryAgain
         );
         if inspector {
             let mut nav = self.inspector_focus.borrow_mut();

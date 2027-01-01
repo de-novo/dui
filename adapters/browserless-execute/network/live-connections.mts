@@ -1,8 +1,11 @@
 // WebSocket and EventSource of a page of a running local server, to that one origin only. A
 // message waits in line until the document takes it: the page never runs in the middle of a drain.
 import http from "node:http";
+import { setImmediate as nextTurn, setTimeout as nextTask } from "node:timers/promises";
+import { sha256Hex } from "../host/digest.mjs";
 import { followMode, servedMode } from "../host/options.mts";
 import { window } from "../host/sandbox.mjs";
+import { wallClockNow } from "../host/wall-clock.mts";
 import { noteServerWords } from "../run/server-words.mts";
 import { noteUpdateClient } from "../run/update-client.mts";
 import { EventStreamParser, type StreamEvent } from "./event-stream.mts";
@@ -10,14 +13,41 @@ import { network } from "./ledger.mts";
 import { signInAttempt } from "./sign-in-attempt.mts";
 import { pinLocalhost, sameAddress } from "./served-address.mts";
 import { servedOrigin } from "./served-origin.mts";
+import { rules } from "../worker-rules.mts";
 import { takingServerEvent } from "./update-requests.mts";
 
 // How long a browser waits before it connects to a stream again, unless the stream says it.
 const RECONNECTION_MS = 3000;
 
+/**
+ * The longest wait before an address that no connection could be opened to is asked again. Short,
+ * because the developer may start the missing backend at any time.
+ */
+const LONGEST_RETRY_MS = 4000;
+/** By address: how often in a row no connection opened, and until when it is left alone. */
+const refused = new Map<string, { times: number; until: number }>();
+/** A page tries again after a while, but its own clock lets no time pass: it would never rest. */
+function noteRefusal(address: string) {
+  const times = (refused.get(address)?.times ?? 0) + 1;
+  const wait = Math.min(1000 * 2 ** (times - 1), LONGEST_RETRY_MS);
+  refused.set(address, { times, until: wallClockNow() + wait });
+}
+
 type Delivery = () => void;
-const waiting: { delivery: Delivery; message: boolean }[] = [];
+const waiting: { delivery: Delivery; message: boolean; refusal: boolean }[] = [];
 let wake: (() => void) | null = null;
+/** Connections that the server has not answered yet, and when it was heard last. */
+let unanswered = 0;
+let lastWord = 0;
+/** Counts one connection until its first answer, whatever that is. */
+function awaitAnswer(): () => void {
+  let isWaiting = true;
+  unanswered += 1;
+  return () => {
+    if (isWaiting) unanswered -= 1;
+    isWaiting = false;
+  };
+}
 /** How many connections to the server the page has opened. */
 export const connections = { opened: 0, open: 0, messages: 0 };
 let lost = false;
@@ -31,15 +61,27 @@ function ended(byPage: boolean) {
   if (!byPage) lost = true;
 }
 
-function deliver(delivery: Delivery, message = false) {
-  waiting.push({ delivery, message });
-  // The host alone sees arrival. Rust pairs these receipts with the next batch's "heard".
-  if (message && followMode) process.stdout.write('{"follow":"queued"}\n');
+/** `said` is what a message of the server contains. A `refusal` only says that none can come. */
+function deliver(delivery: Delivery, said?: string | ArrayBuffer, refusal = false) {
+  const message = said !== undefined;
+  waiting.push({ delivery, message, refusal });
+  lastWord = wallClockNow();
+  // The host alone sees arrival. Rust pairs these receipts with the next batch's "heard", and finds
+  // out what the server says once more. A long message or one of bytes counts as a whole.
+  if (message && followMode) {
+    const isShort = typeof said === "string" && said.length <= 65536;
+    const word = isShort ? said : sha256Hex(typeof said === "string" ? said : new Uint8Array(said));
+    process.stdout.write(`${JSON.stringify({ follow: "queued", word })}\n`);
+  }
   wake?.();
 }
 /** Only this host can tell whether a received message still awaits its handler. */
 export function hasQueuedMessage(): boolean {
   return waiting.some(({ message }) => message);
+}
+/** Whether all that waits is that connections could not open. */
+export function hasOnlyRefusals(): boolean {
+  return waiting.every(({ refusal }) => refusal);
 }
 /** Resolves when the server sent something. */
 export function serverSpoke(): Promise<void> {
@@ -51,10 +93,29 @@ export function serverSpoke(): Promise<void> {
     };
   });
 }
-/** Runs what the server sent so far, in order. Returns how many events that were. */
-export async function takeServerEvents(): Promise<number> {
+/** Whether the server has something for a page that opens, for which it may have to wait. */
+export async function serverGreets(waited: number, batches: number): Promise<boolean> {
+  const silent = wallClockNow() - lastWord;
+  const listens = connections.open > 0;
+  const patience = rules.dui_follow_patience(unanswered > 0, listens, silent, waited, batches);
+  if (patience < 0) return false;
+  // What has arrived gets its turn before the time is up.
+  if (patience > 0) {
+    const heard = new AbortController();
+    const silence = nextTask(patience, undefined, { signal: heard.signal }).catch(() => {});
+    await Promise.race([serverSpoke(), silence]);
+    heard.abort();
+  }
+  await nextTurn();
+  return waiting.length > 0;
+}
+/**
+ * Runs what the server sent so far, in order. Returns how many events that were. Without `mayAsk`
+ * the page cannot ask the server for what a message announces.
+ */
+export async function takeServerEvents(mayAsk = true): Promise<number> {
   const taken = waiting.splice(0);
-  for (const { delivery, message } of taken) await takingServerEvent(delivery, message);
+  for (const { delivery, message } of taken) await takingServerEvent(delivery, message && mayAsk);
   return taken.length;
 }
 
@@ -100,9 +161,12 @@ export function liveConnections(PendingWebSocket: any, PendingEventSource: any) 
     static CLOSED = 3;
     readyState = 0;
     binaryType = "blob";
-    #socket!: WebSocket;
+    /** None until the address may be asked again. */
+    #socket: WebSocket | null = null;
+    readonly #address!: string;
     /** Among the open connections. */
     #counted = false;
+    #hasOpened = false;
     /** Who ended the connection first: a page often closes what has failed already. */
     #endedBy: "page" | "server" | null = null;
     constructor(url: string, protocols?: string | string[]) {
@@ -113,20 +177,32 @@ export function liveConnections(PendingWebSocket: any, PendingEventSource: any) 
       connections.opened += 1;
       noteUpdateClient();
       network.answered.push({ url: target.href, type: "WebSocket", source: "local-server" });
-      this.#socket = new (globalThis as any).WebSocket(target.href, {
+      this.#address = target.href;
+      const wait = (refused.get(target.href)?.until ?? 0) - wallClockNow();
+      if (wait > 0) setTimeout(() => this.#connect(target, protocols), wait).unref();
+      else this.#connect(target, protocols);
+    }
+    #connect(target: URL, protocols?: string | string[]) {
+      if (this.#endedBy) return;
+      const socket: WebSocket = new (globalThis as any).WebSocket(target.href, {
         protocols: protocols ?? [],
         headers: { origin: servedOrigin },
       });
-      this.#socket.binaryType = "arraybuffer";
-      this.#socket.addEventListener("open", () =>
+      this.#socket = socket;
+      socket.binaryType = "arraybuffer";
+      const answered = awaitAnswer();
+      for (const name of ["open", "error", "close"]) socket.addEventListener(name, answered);
+      socket.addEventListener("open", () => {
+        this.#hasOpened = true;
+        refused.delete(target.href);
         deliver(() => {
           this.readyState = 1;
           this.#counted = true;
           connections.open += 1;
           this.dispatchEvent(new window.Event("open"));
-        }),
-      );
-      this.#socket.addEventListener("message", ({ data }) =>
+        });
+      });
+      socket.addEventListener("message", ({ data }) =>
         deliver(() => {
           connections.messages += 1;
           noteServerWords(data);
@@ -136,26 +212,32 @@ export function liveConnections(PendingWebSocket: any, PendingEventSource: any) 
               origin: target.origin,
             }),
           );
-        }, true),
+        }, data),
       );
-      this.#socket.addEventListener("error", () => {
+      socket.addEventListener("error", () => {
+        if (!this.#hasOpened && !this.#endedBy) noteRefusal(target.href);
         this.#endedBy ??= "server";
-        deliver(() => this.dispatchEvent(new window.Event("error")));
+        const isRefused = !this.#hasOpened;
+        deliver(() => this.dispatchEvent(new window.Event("error")), undefined, isRefused);
         // Node 22 says no more of a connection that never opened. A browser closes it (WebSockets §3).
         if (!this.#counted) this.#closed({ code: 1006, reason: "", wasClean: false });
       });
-      this.#socket.addEventListener("close", (event) => this.#closed(event));
+      socket.addEventListener("close", (event) => this.#closed(event));
     }
     /** The connection ended: the page is told once. */
     #closed({ code, reason, wasClean }: { code: number; reason: string; wasClean: boolean }) {
       this.#endedBy ??= "server";
-      deliver(() => {
-        if (this.readyState === 3) return;
-        if (this.#counted) ended(this.#endedBy === "page");
-        this.#counted = false;
-        this.readyState = 3;
-        this.dispatchEvent(new window.CloseEvent("close", { code, reason, wasClean }));
-      });
+      deliver(
+        () => {
+          if (this.readyState === 3) return;
+          if (this.#counted) ended(this.#endedBy === "page");
+          this.#counted = false;
+          this.readyState = 3;
+          this.dispatchEvent(new window.CloseEvent("close", { code, reason, wasClean }));
+        },
+        undefined,
+        !this.#hasOpened,
+      );
     }
     /** The payload as an object of the page: text, or bytes in the form `binaryType` asks for. */
     #received(data: unknown) {
@@ -164,22 +246,27 @@ export function liveConnections(PendingWebSocket: any, PendingEventSource: any) 
       return this.binaryType === "arraybuffer" ? bytes.buffer : new window.Blob([bytes]);
     }
     get url() {
-      return this.#socket.url;
+      return this.#socket?.url ?? this.#address;
     }
     get protocol() {
-      return this.#socket.protocol;
+      return this.#socket?.protocol ?? "";
     }
     send(data: string) {
       if (signInAttempt.running) {
         network.pending.push({ url: this.url, type: "WebSocket" });
         return;
       }
+      if (!this.#socket) {
+        throw new window.DOMException("Still in CONNECTING state.", "InvalidStateError");
+      }
       this.#socket.send(data);
     }
     close(code?: number, reason?: string) {
       this.#endedBy ??= "page";
+      if (this.readyState === 3) return;
       this.readyState = 2;
-      this.#socket.close(code, reason);
+      if (this.#socket) this.#socket.close(code, reason);
+      else this.#closed({ code: 1006, reason: "", wasClean: false });
     }
   }
   for (const [name, value] of Object.entries({ CONNECTING: 0, OPEN: 1, CLOSING: 2, CLOSED: 3 })) {
@@ -208,9 +295,9 @@ export function liveConnections(PendingWebSocket: any, PendingEventSource: any) 
       connections.opened += 1;
       noteUpdateClient();
       network.answered.push({ url: target.href, type: "EventSource", source: "local-server" });
-      this.#connect(target);
+      this.#connect(target, awaitAnswer());
     }
-    #connect(target: URL) {
+    #connect(target: URL, answered?: () => void) {
       const id = this.#parser.lastEventId;
       const headers = {
         accept: "text/event-stream",
@@ -221,6 +308,7 @@ export function liveConnections(PendingWebSocket: any, PendingEventSource: any) 
         if (this.readyState !== 2) deliver(() => this.#lost(target));
       };
       this.#request = http.get(target, { headers }, (response) => {
+        answered?.();
         const type = (response.headers["content-type"] ?? "").split(";")[0].trim().toLowerCase();
         if (response.statusCode !== 200 || type !== "text/event-stream") {
           response.destroy();
@@ -231,11 +319,15 @@ export function liveConnections(PendingWebSocket: any, PendingEventSource: any) 
         response.setEncoding("utf8");
         response.on("data", (part: string) => {
           for (const event of this.#parser.push(part))
-            deliver(() => this.#received(event, target.origin), true);
+            deliver(
+              () => this.#received(event, target.origin),
+              event.type === "message" ? event.data : `${event.type}\n${event.data}`,
+            );
         });
         response.on("close", lostStream);
       });
       this.#request.on("error", () => {
+        answered?.();
         if (this.readyState === 0) lostStream();
       });
     }

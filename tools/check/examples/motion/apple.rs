@@ -105,7 +105,7 @@ fn shown(host: &Path, kind: &str, cases: Vec<Raw>, options: Options) -> Result<V
         .collect()
 }
 
-fn rows(source: Raw, groups: Fields, more: Fields) -> Result<String> {
+pub(super) fn rows(source: Raw, groups: Fields, more: Fields) -> Result<String> {
     let mut facts = Fields(vec![("source".into(), source)]);
     for (k, v) in more.0 {
         facts.set(k, v);

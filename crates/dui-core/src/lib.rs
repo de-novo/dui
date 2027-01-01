@@ -1,3 +1,5 @@
+#![deny(clippy::iter_over_hash_type)]
+
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::collections::{BTreeMap, BTreeSet};
@@ -117,6 +119,7 @@ pub mod nextjs;
 pub mod page_requests;
 pub mod route_state;
 pub mod screen_assertion;
+pub mod screen_names;
 pub mod served_content;
 pub mod settle;
 pub mod source_model;

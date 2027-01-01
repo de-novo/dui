@@ -19,7 +19,10 @@ url.workspace = true
 ureq.workspace = true
 
 [dev-dependencies]
+dui-chromium.workspace = true
 dui-core.workspace = true
+dui-dom.workspace = true
+rusqlite.workspace = true
 syn.workspace = true
 tempfile.workspace = true
 

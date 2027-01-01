@@ -118,7 +118,7 @@ impl Settings {
             let id = item.field("id");
             if !is_array(item) && is_string(item.field("api")) && id != NONE {
                 inside.push(id);
-                let rest = pair(port("omit"), item, text("id"))?;
+                let rest = builtins::without(item, list(&[text("id")]))?;
                 define(
                     parent,
                     key,
@@ -127,7 +127,7 @@ impl Settings {
                 continue;
             }
             if active.iter().any(|&v| equal(v, item)) {
-                return callback(port("cycle"), &[]);
+                return Err(builtins::cycle());
             }
             active.push(item);
             todo.push((parent, key, item, true));
@@ -154,7 +154,7 @@ impl Settings {
         if id != NONE {
             inside.push(id)
         }
-        let result = pair(port("omit"), fact, text("id"))?;
+        let result = builtins::without(fact, list(&[text("id")]))?;
         let value = self.settle(fact.field("value"), &mut inside)?;
         let mut problem = NONE;
         for name in inside {

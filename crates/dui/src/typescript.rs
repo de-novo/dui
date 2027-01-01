@@ -1,75 +1,47 @@
 mod compiler_check;
 mod controls;
+mod definitions;
+mod extract;
 mod facts;
+mod host;
 mod observations;
+mod parse;
 mod primitives;
-mod queries;
+mod responses;
 mod scan_plan;
+mod shapes;
 mod sources;
+mod syntax;
+#[cfg(test)]
+mod tests;
 mod versions;
 
-pub(crate) use compiler_check::{scan, write_vite_selection};
+pub(crate) use compiler_check::scan;
+pub(crate) use parse::{Fields, Parser, Syntax, parsing, select};
+pub(crate) use syntax::At;
 
 use crate::{Reply, failure, ports::TypeOracle};
+use dui_render_browserless::node;
 use serde_json::{Value, json};
 use std::{fs, path::Path, process::Command};
-
-pub(crate) fn parse_node_major(version_stdout: &str) -> Option<u32> {
-    let trimmed = version_stdout.trim().strip_prefix('v')?;
-    trimmed.split('.').next()?.parse::<u32>().ok()
-}
-
-pub(crate) fn is_supported_node_version(version_stdout: &str) -> bool {
-    parse_node_major(version_stdout).is_some_and(|major| major >= 22)
-}
 
 pub struct TypeScript;
 impl TypeOracle for TypeScript {
     fn facts(&self, project: &Path, spec: &Path) -> Reply {
         scan(project)?;
         let temp = tempfile::tempdir().map_err(|e| failure(3, &e.to_string()))?;
-        let adapter_dir = temp.path().join("typescript");
-        fs::create_dir_all(&adapter_dir).map_err(|e| failure(3, &e.to_string()))?;
-        let script = adapter_dir.join("facts.mjs");
-        fs::write(
-            &script,
-            include_str!(concat!(env!("OUT_DIR"), "/typescript/facts.mjs")),
-        )
-        .and_then(|_| {
-            fs::write(
-                temp.path().join("typescript-compiler-discovery.mjs"),
-                include_str!(concat!(
-                    env!("OUT_DIR"),
-                    "/typescript-compiler-discovery.mjs"
-                )),
-            )
-        })
-        .map_err(|e| failure(3, &e.to_string()))?;
-        let version = Command::new("node")
-            .arg("--version")
-            .output()
-            .map_err(|_| failure(4, "Node 22+ required"))?;
-        let version_str = String::from_utf8_lossy(&version.stdout);
-        if !is_supported_node_version(&version_str) {
-            return Err((
-                4,
-                json!({"status":"unsupported","reason":"Node 22+ required"}),
-            ));
-        }
+        node::check(Path::new("node"))
+            .map_err(|why| (4, json!({"status":"unsupported","reason":why})))?;
         let root = project
             .canonicalize()
             .map_err(|_| failure(2, "invalid project"))?;
         let report = scan_plan::prepare(&root, spec, temp.path())?;
-        let mut command = Command::new("node");
-        command
-            .arg(script)
-            .arg(root)
-            .arg(temp.path().join("plan.json"));
-        let mut result = queries::run(&mut command, &report, temp.path())?;
+        let mut command =
+            host::command(temp.path(), &root).map_err(|e| failure(3, &e.to_string()))?;
+        let mut result = host::run(&mut command, temp.path(), |host| {
+            extract::run(host, &root, &report)
+        })?;
         facts::assemble(&mut result, report)?;
-        if result.get("inputTypes").is_some() {
-            return Ok(result);
-        }
         if let Some(facts) = result["facts"].as_array_mut() {
             for f in facts.iter_mut().filter(|f| f["kind"] != "httpResponse") {
                 if !f["shape"].is_null() {
@@ -83,21 +55,6 @@ impl TypeOracle for TypeScript {
                 .ok_or_else(|| failure(3, "missing facts"))?,
         );
         Ok(result)
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn accepts_node_22_24_26_and_rejects_older_majors() {
-        assert!(is_supported_node_version("v22.22.0\n"));
-        assert!(is_supported_node_version("v24.10.1\n"));
-        assert!(is_supported_node_version("v26.8.1\n"));
-        assert!(!is_supported_node_version("v20.18.0\n"));
-        assert!(!is_supported_node_version("v18.19.0\n"));
-        assert!(!is_supported_node_version(""));
     }
 }
 

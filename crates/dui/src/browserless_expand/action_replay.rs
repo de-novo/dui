@@ -3,11 +3,14 @@
 
 mod observations;
 use super::evidence_values::record_evidence;
-use dui_core::action_replay::ReplayPlan;
+use dui_core::action_replay::{ReplayEvidence, ReplayPlan};
 use dui_core::{action_replay::ActionKind, state_machine::recorded::Action};
+use serde::Deserialize;
 use serde_json::{Value, json};
 
 pub(super) const BINDING: &str = "_duiReplay";
+/// The evidence of all steps, in a binding that runs only those before the screen was left.
+const DEPARTED: &str = "departed";
 
 /// The selected state is existing model input. Neither boot data nor page
 /// scripts can supply a replacement plan or precomputed observation.
@@ -27,6 +30,19 @@ pub(super) fn bind(
 
 pub(super) fn exploring(state: &Value) -> bool {
     state[BINDING]["observe"] == true
+}
+
+/// Whether the host measures each control in the document of its visit.
+pub(super) fn measures_targets(state: &Value) -> bool {
+    state[BINDING]["measureTargets"] == true
+}
+
+pub(super) fn departed(state: &Value) -> bool {
+    state[BINDING].get(DEPARTED).is_some()
+}
+
+pub(super) fn set_departed(state: &mut Value, evidence: &ReplayEvidence) {
+    state[BINDING][DEPARTED] = json!(evidence);
 }
 
 /// Bind a synthetic suffix to a private copy of the checked user plan.
@@ -103,14 +119,40 @@ pub(super) fn record(state: &Value, output: &mut Value) -> Result<(), &'static s
     Ok(())
 }
 
+/// The evidence of a raw output, which keeps its facts.
+pub(super) fn observed(state: &Value, output: &Value) -> Result<Value, &'static str> {
+    observe(&state[BINDING], output.get("replayFacts"))
+}
+
 fn observe(binding: &Value, facts: Option<&Value>) -> Result<Value, &'static str> {
-    let plan = ReplayPlan::parse(&binding["plan"])?;
+    let facts = facts.ok_or("missing replay result")?;
     let initial = binding["initialState"]
         .as_str()
         .ok_or("missing replay state")?;
-    Ok(json!(
-        plan.observe(initial, facts.ok_or("missing replay result")?)?
-    ))
+    let Some(all) = binding.get(DEPARTED) else {
+        let plan = ReplayPlan::parse(&binding["plan"])?;
+        return Ok(json!(plan.observe(initial, facts)?));
+    };
+    let mut all = ReplayEvidence::deserialize(all).map_err(|_| "invalid replay departure")?;
+    all.initial_state = initial.to_owned();
+    let left_at = all.departure.as_ref().ok_or("missing departure")?.step;
+    let repeated = if left_at > 0 {
+        let plan = ReplayPlan::parse(&binding["plan"])?;
+        plan.observe(initial, facts)?.steps
+    } else if facts.as_array().is_some_and(Vec::is_empty) {
+        Vec::new()
+    } else {
+        return Err("unexpected replay observations");
+    };
+    // The last step before the departure is also the last one of this run, so it is read at the
+    // selected time. The others have to be the same in both runs.
+    let earlier = left_at.saturating_sub(1);
+    if repeated.len() != left_at || repeated[..earlier] != all.steps[..earlier] {
+        return Err("the steps before the screen was left did not repeat");
+    }
+    all.steps.splice(..left_at, repeated);
+    all.validate()?;
+    Ok(json!(all))
 }
 
 #[cfg(test)]
@@ -134,6 +176,45 @@ mod tests {
         assert!(!matches_opening(&state, previous, &fresh));
         assert!(!matches_opening(&state, None, &opened));
         assert!(matches_opening(&json!({}), None, &json!({"html":"Busy"})));
+    }
+
+    #[test]
+    fn the_steps_before_a_departure_have_to_repeat() {
+        let click = |index: usize, markup: bool| {
+            json!({"index":index,"result":"dispatched",
+                "effects":{"markup":markup,"focus":false,"control":false,"requests":false}})
+        };
+        let at = |entry: u32, index: u32| json!({"document":1,"entry":entry,"index":index,"length":entry});
+        let mut leaving = click(2, true);
+        leaving["navigation"] = json!([{"kind":"push","from":at(1, 0),"to":at(2, 1),
+            "pathChanged":true,"queryChanged":false,"fragmentChanged":false}]);
+        let step = json!({"kind":"click","targetId":"next"});
+        let plan = json!({"id":"a","steps":[step, step, step, step]});
+        let departure = json!({"step":2,"route":"/orders","to":{"kind":"screen","screen":"orders"},
+            "inputs":{"queryKeys":[],"storage":[],"sessionStorage":[],"cookies":[]}});
+        let all = ReplayPlan::parse(&plan)
+            .and_then(|plan| {
+                let facts = json!([click(0, true), click(1, true), leaving]);
+                let departure = serde_json::from_value(departure).expect("departure");
+                plan.observe_until("guest", &facts, Some(departure))
+            })
+            .expect("a departure");
+        let mut state = json!({});
+        bind(
+            &mut state,
+            "guest",
+            Some(&json!({"id":"a","steps":[step, step]})),
+        )
+        .expect("plan");
+        set_departed(&mut state, &all);
+        let observed = |facts: Value| observe(&state[BINDING], Some(&facts));
+        let same = observed(json!([click(0, true), click(1, false)])).expect("evidence");
+        assert_eq!(same["steps"][1]["outcome"], "unchanged");
+        assert_eq!(same["steps"][2]["outcome"], "changed");
+        assert_eq!(same["steps"][3]["outcome"], "unvisited");
+        assert_eq!(same["departure"]["route"], "/orders");
+        assert!(observed(json!([click(0, false), click(1, true)])).is_err());
+        assert!(observed(json!([click(0, true)])).is_err());
     }
 
     #[test]

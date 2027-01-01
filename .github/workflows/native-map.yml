@@ -14,14 +14,14 @@ on:
       - "crates/dui/src/native_capture.rs"
       - "crates/dui/src/screen_map.rs"
       - "adapters/vite/discover.mts"
+      - "crates/dui/src/vite_package.rs"
       - "crates/dui/src/vite_routes/**"
+      - "crates/dui/src/vite_typescript.rs"
       - "crates/dui/src/universal_web.rs"
       - "crates/dui-core/src/model/capture.rs"
       - "crates/dui-storage/src/lib.rs"
       - "adapters/render-gpui/**"
-      - "scripts/check-native-map*.mts"
       - "tools/check/examples/cli-cases/**"
-      - "scripts/chromium-page.mts"
       - "tools/check/examples/showcase/chrome.rs"
       - ".github/workflows/native-map.yml"
       - ".github/actions/setup-trunk/**"
@@ -99,5 +99,5 @@ jobs:
           DUI_CHROMIUM="$(command -v google-chrome)"
           export DUI_CHROMIUM
           "$DUI_CHROMIUM" --version
-          node scripts/check-native-map.mts .t3code/apps/mobile .orca/mobile .samples/compass_app/app
+          cargo run --locked -p dui-check --example cli-cases -- native-map .t3code/apps/mobile .orca/mobile .samples/compass_app/app
           cargo run --locked -p dui-check --example cli-cases -- map-url

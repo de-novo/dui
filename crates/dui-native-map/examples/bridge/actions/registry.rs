@@ -15,7 +15,6 @@ enum Family {
     Rich,
     Drawing,
     Flutter,
-    Pages,
     Password,
     Shortcuts,
     Tables,
@@ -26,8 +25,8 @@ enum Family {
     Windows,
 }
 use Family::{
-    Collections, Dialogs, Drawing, Flutter, Items, Navigation, Pages, Password, Prepared, Rich,
-    Shortcuts, Tables, Texts, Tree, Values, Widgets, Windows,
+    Collections, Dialogs, Drawing, Flutter, Items, Navigation, Password, Prepared, Rich, Shortcuts,
+    Tables, Texts, Tree, Values, Widgets, Windows,
 };
 
 /// A rule that has the names of several actions runs the first one here.
@@ -156,7 +155,7 @@ const ACTIONS: [(&str, Family); 129] = [
     ("formatWord", Prepared),
     ("evenTicks", Prepared),
     ("stepTicks", Prepared),
-    ("pagedRows", Pages),
+    ("pagedRows", Windows),
     ("bounces", Items),
     ("turns", Items),
     ("aboutPages", Dialogs),
@@ -236,26 +235,14 @@ pub(in super::super) fn act(known: &str, found: Js, value: Js, context: Js) -> O
     match family {
         Values => values::apply(slots(NONE)),
         Collections => collections::apply(known, [found, value, context, NONE, NONE]),
-        Items => {
-            let tint = single(port("bind"), text("tree.tint"))?;
-            let slots = [name, found, value, context, tint, kit("items")];
-            replied("item_action", &slots)
-        }
-        Navigation => navigation(slots(kit("navigation"))),
+        Items => items::act(known, found, value, context),
+        Navigation => navigation::act(known, found, value, context),
         Prepared => written(known, found, value, context),
-        Dialogs => replied("dialog_action", &slots(kit("dialogs"))),
-        Rich => replied("rich_content", &slots(kit("rich"))),
-        Texts => replied("rich_content", &slots(kit("texts"))),
-        Windows => replied("window_action", &slots(kit("windows"))),
-        Pages => replied("window_content", &slots(kit("pages"))),
-        Shortcuts => replied(
-            "shortcut_action",
-            &[name, found, value, kit("shortcuts"), context],
-        ),
-        Drawing => {
-            let args = [text("partImage"), name, found, value, context];
-            callback(port("readers"), &args)
-        }
+        Dialogs => dialogs::act(known, found, value, context),
+        Rich | Texts => rich::apply(known, found, value, context),
+        Windows => windows::act(known, found, value, context),
+        Shortcuts => shortcuts::act(known, found, value, context),
+        Drawing => readers::run("partImage", [name, found, value, context, NONE]),
         Flutter => flutter::apply("content", [name, found, value, context, NONE]),
         Tables => tables::apply(known, [found, value, context, NONE, NONE]),
         Password => widgets::apply("password", [name, found, value, context, NONE]),
@@ -276,10 +263,6 @@ pub(in super::super) fn act(known: &str, found: Js, value: Js, context: Js) -> O
         }
     }
 }
-fn navigation([name, a, b, c, ports]: [Js; 5]) -> Outcome {
-    let slots = [name, a, b, c, ports, port("indicators"), port("none")];
-    projected("navigation", &slots)
-}
 /// The live table.
 fn table(bind: Js) -> Outcome {
     let out = fresh();
@@ -293,8 +276,7 @@ pub(super) fn apply(op: &str, [a, b, c, d, _]: [Js; 5]) -> Outcome {
     match op {
         "table" => table(a),
         "act" => act(&string_value(a), b, c, d),
-        // The pages of a sidebar go through the same reader as its tabs.
-        "listed" => navigation([text("listed"), a, b, c, kit("navigation")]),
+        "listed" => navigation::listed(a, b, c),
         _ => Err(unknown(op)),
     }
 }

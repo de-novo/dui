@@ -22,9 +22,11 @@ fn a_state_callback_decides_before_the_key_and_still_visits_the_nested_facts_in_
         .filter(|(_, block)| block["byKey"] == true)
     {
         paths += 1;
+        // The fact is in a block of its own inside the other one.
         let block = |active: V| {
+            let inner = json!({"active":{"result":true},"facts":[{"path":"item","value":0}]});
             json!({"platform":"Compose","path":path,"from":reference("from"),
-                "value":{"active":active,"facts":[{"path":"item","value":0}]}})
+                "value":{"active":active,"facts":[{"path":path,"value":inner}]}})
         };
         let rows = run(vec![
             hold("from", json!({"line":1})),
@@ -37,18 +39,19 @@ fn a_state_callback_decides_before_the_key_and_still_visits_the_nested_facts_in_
                         block(json!({"result":true})),
                         block(undefined())
                     ],
-                    [],
-                    returns("tables", table.clone())
+                    []
                 ]),
             ),
-            calls("tables"),
             same(reference("out.0.from"), reference("from")),
             same(reference("out.1.from"), reference("from")),
         ]);
-        assert_eq!(keys(&rows[2]), ["Compose"; 4]);
         let out = value(&rows[1]);
-        assert_eq!(out[0]["value"], 0);
-        assert_eq!(rows[3..], [json!(true), json!(true)]);
+        assert_eq!(list(out).len(), 2);
+        assert_eq!(
+            (&out[0]["path"], &out[0]["value"]),
+            (&json!("item"), &json!(0))
+        );
+        assert_eq!(rows[2..], [json!(true), json!(true)]);
         let problem = out[1]["problem"].as_str().expect("problem");
         assert!(problem.contains("key of the state"), "{problem}");
     }
@@ -83,7 +86,7 @@ fn a_control_enumerates_slots_in_utf_16_order_and_keeps_invalid_row_locations() 
     let rows = checked(vec![
         call_as(
             "tree",
-            "controls.controlTree",
+            "content-host.controlTree",
             json!([{
                 "platform":"gtk","type":"ExampleWidget","location":{"file":"root","line":1},
                 "control":{"kind":"text-field"},
@@ -132,61 +135,6 @@ fn calendar_fields_preserve_missing_null_zero_and_the_identity_of_dates() {
 }
 
 #[test]
-fn a_dialog_speaks_once_and_a_supplied_leading_widget_suppresses_that_request() {
-    let kind = "cupertino.CupertinoNavigationBar";
-    let bar = |arguments: Option<V>| {
-        let mut node = json!({
-            "type":kind,
-            "environment":{"route":reference("route")},
-            "speaker":{"say":returns("says",json!("Cancel"))}
-        });
-        if let Some(arguments) = arguments {
-            node["arguments"] = arguments;
-        }
-        node
-    };
-    let implied = |name: &str, node: V| {
-        call_as(
-            name,
-            "actions.device.bar",
-            json!([
-                reference("rules.routeBars"),
-                node,
-                looks_up("names", json!({kind:kind}))
-            ]),
-        )
-    };
-    let rows = run(vec![
-        call_as("rules", "content.changeRules", json!(["flutter"])),
-        hold("title", json!({"type":"Title"})),
-        set(reference("title"), "self", reference("title")),
-        hold(
-            "route",
-            json!({"isDialog":true,"canPop":true,"isPage":true,"isTitled":true,
-                "title":reference("title")}),
-        ),
-        implied("out", bar(None)),
-        same(reference("out.arguments.middle"), reference("title")),
-        implied("own", bar(Some(json!({"leading":reference("title")})))),
-        same(reference("own.arguments.leading"), reference("title")),
-        calls("says"),
-        calls("names"),
-    ]);
-    assert_eq!(rows[5], true);
-    assert_eq!(
-        value(&rows[4])["arguments"]["leading"]["arguments"]["child"],
-        "Cancel"
-    );
-    value(&rows[6]);
-    assert_eq!(rows[7], true);
-    let word = &value(&rows[0])["routeBars"]["bars"][kind]["cancel"]["word"];
-    assert!(word.is_string());
-    assert_eq!(keys(&rows[8]), [word]);
-    // The name callback is the identity, and only this type asks for it.
-    assert!(keys(&rows[9]).iter().all(|name| **name == kind));
-}
-
-#[test]
 fn sidebar_preferences_override_the_default_and_an_unknown_visibility_stays_unresolved() {
     let shown = |name: &str, visibility: &str| {
         call_as(
@@ -200,11 +148,7 @@ fn sidebar_preferences_override_the_default_and_an_unknown_visibility_stays_unre
         )
     };
     let rows = run(vec![
-        call_as(
-            "rules",
-            "content.contentRules",
-            json!(["ios", "SwiftUI.TabView"]),
-        ),
+        call_as("rules", "@catalog.rules", json!(["ios", "SwiftUI.TabView"])),
         hold(
             "page",
             json!({"type":reference("rules.exact.content.type"),

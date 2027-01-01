@@ -9,11 +9,18 @@ use super::foreign::Namespace;
 use super::tree::Parser;
 
 impl Parser {
-    // In body, a stray paragraph end creates an empty paragraph. Limit
-    // recovery to a sibling block that just closed an explicit paragraph.
+    // In body, a stray paragraph end creates an empty paragraph. A fragment
+    // directly inside a paragraph has no open paragraph to close.
     // Never infer scope through a table, template or foreign integration point.
     fn recover_paragraph_end(&mut self, at: usize) -> bool {
         let parent = self.current_parent();
+        if (self.at_fragment_context("p") || self.holds_ended_paragraph(parent))
+            && self.allows_implied_paragraph()
+        {
+            self.insert_synthetic_html_element("p", parent, at, false);
+            self.note_recovery(at, HtmlRecovery::ImpliedParagraph);
+            return true;
+        }
         // A paragraph can contain several sibling blocks with intervening
         // text. Only a recorded implicit close can start this sequence.
         let mut siblings = self.nodes[parent]
@@ -45,8 +52,18 @@ impl Parser {
                 .implicit_paragraph_ends
                 .binary_search(&paragraph.end)
                 .is_err()
-            || !self.stack.iter().any(|e| Some(e.index) == self.body_index)
-            || self.stack.iter().any(|e| {
+            || !self.allows_implied_paragraph()
+        {
+            return false;
+        }
+        self.insert_synthetic_html_element("p", parent, at, false);
+        self.note_recovery(at, HtmlRecovery::ImpliedParagraph);
+        true
+    }
+
+    fn allows_implied_paragraph(&self) -> bool {
+        self.stack.iter().any(|e| Some(e.index) == self.body_index)
+            && !self.stack.iter().any(|e| {
                 e.namespace != Namespace::Html
                     || is_formatting_element(&e.tag)
                     || matches!(
@@ -61,12 +78,6 @@ impl Parser {
                             | "frameset"
                     )
             })
-        {
-            return false;
-        }
-        self.insert_synthetic_html_element("p", parent, at, false);
-        self.note_recovery(at, HtmlRecovery::ImpliedParagraph);
-        true
     }
 
     // In body, an ordinary unmatched end tag is ignored. A subsequent
@@ -117,6 +128,15 @@ impl Parser {
     }
 
     pub(super) fn process_end_tag(&mut self, tag: String, token_start: usize, token_end: usize) {
+        if self.ignores_end_tag(&tag) {
+            // The text around the tag stays one text.
+            if !self.has_pending_text() && self.can_ignore_flow_end(&tag) {
+                self.pending_ignored_end = Some(token_start);
+            } else {
+                self.note_recovery(token_start, HtmlRecovery::IgnoredTag);
+            }
+            return;
+        }
         self.flush_text();
         let ends_raw_capture = self.raw_capture.as_ref().is_some_and(|capture| {
             self.nodes[capture.element]
@@ -128,7 +148,7 @@ impl Parser {
         }
 
         let mut match_pos = None;
-        for index in (0..self.stack.len()).rev() {
+        for index in (self.fragment_depth..self.stack.len()).rev() {
             if self.stack[index].tag.to_ascii_lowercase() == tag {
                 match_pos = Some(index);
                 break;
@@ -139,10 +159,6 @@ impl Parser {
         }
         let Some(match_pos) = match_pos else {
             if tag == "p" && self.recover_paragraph_end(token_start) {
-                return;
-            }
-            if self.can_ignore_flow_end(&tag) {
-                self.pending_ignored_end = Some(token_start);
                 return;
             }
             self.note_error(token_start);
@@ -159,6 +175,13 @@ impl Parser {
         if is_formatting_element(&tag) && match_pos + 1 != self.stack.len() {
             // Crossing a formatting element requires the adoption agency algorithm.
             self.note_error(token_start);
+        }
+        if let Some(body) = self.body_index
+            && matches!(tag.as_str(), "body" | "html")
+            && self.nodes[body].tag() == Some("body")
+            && self.stack_contains(body)
+        {
+            self.body_end = Some(self.current_parent());
         }
         for index in (match_pos + 1..self.stack.len()).rev() {
             if !is_optional_end_tag(&self.stack[index].tag) {

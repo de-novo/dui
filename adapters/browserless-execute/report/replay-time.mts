@@ -39,6 +39,7 @@ import {
 import { sha256Hex } from "../host/digest.mjs";
 import { isText } from "../host/node-type.mts";
 import { hostObserver } from "../host/observers.mts";
+import type { HostObserver } from "../host/observers.mts";
 import { liveResizeEnabled } from "../host/options.mts";
 import { window } from "../host/sandbox.mjs";
 import {
@@ -135,7 +136,7 @@ type TextBatch = {
   scrollX: number;
   scrollY: number;
   boxes: Record<string, Box> | null | undefined;
-  observer: MutationObserver;
+  observer: HostObserver;
 };
 let textBatch: TextBatch | undefined;
 
@@ -263,7 +264,6 @@ export function textRectangle(element: Element, key: string, text: string) {
 
 // One answer belongs to a specific live document. Paths from earlier visits
 // can prioritize a reply, but never change its key or supply the answer.
-import { state } from "../host/artifacts.mjs";
 import { virtualNow } from "../time/instant-host.mts";
 import {
   clearSiblingLayout,
@@ -383,7 +383,7 @@ function layoutRequest(snapshot: Snapshot, bytes: string, key: string, purpose: 
     !!layoutMeasurements.followRectangleReads,
     rectanglePaths.has(key),
     scheduledRectangles.has(key),
-    purpose === code.INTERSECTION && state.virtualClock === true && virtualNow() === 0,
+    virtualNow() === 0,
   );
   if (!flags) return bytes;
   return rectangleBytes({

@@ -5,7 +5,7 @@ use super::{
         super::{measurement_reads::measurement_read_evidence, step_times::Step},
         second_run,
     },
-    BridgeStop, ExecutedRun, LayoutBridge, internal,
+    BridgeStop, ExecutedRun, LayoutBridge, TakeEarly, internal,
 };
 use dui_core::source_model::Diagnostic;
 use dui_expand::ExpandedModel;
@@ -21,6 +21,7 @@ impl LayoutBridge<'_> {
         &mut self,
         run: &mut ExecutedRun,
         feedback_path: &Path,
+        early: Option<TakeEarly<'_>>,
     ) -> (Rounds, Option<Result<Value, String>>) {
         let asks_nothing = || measurement_read_evidence(&run.output)["count"] == 0;
         if self.stays_open
@@ -28,14 +29,14 @@ impl LayoutBridge<'_> {
             || !second_run::is_needed(&run.output)
             || !asks_nothing()
         {
-            return (self.rounds(run, feedback_path), None);
+            return (self.rounds(run, feedback_path, early), None);
         }
         let (context, source, component) = (self.context, self.source, self.component);
         let provenance = self.input_provenance;
         thread::scope(|scope| {
             let second =
                 scope.spawn(move || second_run::unmeasured(context, source, component, provenance));
-            let rounds = self.rounds(run, feedback_path);
+            let rounds = self.rounds(run, feedback_path, early);
             let since = Instant::now();
             let second = second
                 .join()
@@ -56,27 +57,15 @@ impl LayoutBridge<'_> {
             return Ok(None);
         }
         let since = Instant::now();
-        let second = match (made, &self.known.given, &self.start) {
-            (Some(second), _, _) => second,
-            (None, None, _) => second_run::unmeasured(
+        let second = match (made, &self.known.given) {
+            (Some(second), _) => second,
+            (None, None) => second_run::unmeasured(
                 self.context,
                 self.source,
                 self.component,
                 self.input_provenance,
             ),
-            (None, Some(_), Some(seed))
-                if super::super::super::action_replay::exploring(&self.context.state) =>
-            {
-                seed.execute(
-                    self.context,
-                    self.source,
-                    self.component,
-                    self.input_provenance,
-                )
-                .map(|(output, _)| output)
-                .map_err(|failure| failure.reason)
-            }
-            (None, Some(given), _) => {
+            (None, Some(given)) => {
                 let bytes = serde_json::to_vec(given).map_err(internal)?;
                 fs::write(feedback_path, bytes).map_err(internal)?;
                 let routes = self.snapshot_routes(run);

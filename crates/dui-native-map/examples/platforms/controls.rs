@@ -1,4 +1,6 @@
 //! Controls of every platform through the readers, and the looks that their generators write.
+#[path = "../flutter-records/cupertino.rs"]
+mod cupertino;
 use super::*;
 
 fn location() -> V {
@@ -13,7 +15,7 @@ fn compose(type_: impl Js, args: impl Js, more: impl Js) -> V {
     )
 }
 fn read_control(widget: V) -> V {
-    let name = "adapters/native-map/controls.mts#readControl";
+    let name = "@widgets.control";
     call(name, json!([widget]))
 }
 fn tree(root: impl Js) -> V {
@@ -106,13 +108,33 @@ fn the_cupertino_look_holds_the_colors_and_inks_the_flutter_host() {
     let text = json!(crate::android_proofs::text(
         "rules/controls/cupertino.v1.json"
     ));
-    same!(
-        steps_of(&[(
-            "look",
-            "cupertino-look.mjs#rewrite",
-            json!([text, file_of("rules/controls/measured/flutter.v1.json")])
-        )]),
-        text
+    let measured = read("rules/controls/measured/flutter.v1.json");
+    let original = text.as_str().expect("look text");
+    assert_eq!(
+        cupertino::rewrite(original, measured).as_deref(),
+        Ok(original)
+    );
+    for (key, reason) in [
+        ("look", "no look line"),
+        ("sources", "no sources block"),
+        ("colors", "no colors block"),
+    ] {
+        let bad = original.replacen(&format!("\n  \"{key}\""), &format!("\n   \"{key}\""), 1);
+        assert_eq!(
+            cupertino::rewrite(&bad, measured).expect_err("missing marker"),
+            reason
+        );
+    }
+    let mut missing = measured.clone();
+    missing["cases"]["checkbox-cupertino-checked"]["scenes"]["dark"]["measured"]["inks"]["box"]["fill"] =
+        V::Null;
+    assert_eq!(
+        cupertino::rewrite(original, &missing).expect_err("missing ink"),
+        "checkbox-cupertino-checked dark: no box fill ink measured"
+    );
+    assert_eq!(
+        cupertino::rewrite(original, &json!({"source":"unknown"})).expect_err("unknown SDK"),
+        "no Flutter version in: unknown"
     );
     let colors = parsed(&text)["colors"].clone();
     same!(
@@ -405,7 +427,7 @@ fn a_gridview_is_a_grid_of_equal_columns_without_a_control_of_its_own() {
 #[test]
 fn a_class_that_is_no_platform_control_stays_without_one() {
     assert!(!known(&call(
-        "adapters/native-map/controls.mts#bindingFor",
+        "@catalog.binding",
         json!(["compose", "Column"])
     )));
     assert!(!known(&read_control(

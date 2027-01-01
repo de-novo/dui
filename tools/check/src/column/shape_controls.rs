@@ -171,7 +171,7 @@ pub(crate) fn run(record: bool) -> Result {
     let mut proofs: Proofs = serde_json::from_slice(&original)?;
     let required = audited()?;
     if record {
-        controls::history::preserve(&proofs, BASE, (45, 2544, 303, 6042))?;
+        controls::history::preserve(&proofs, BASE, (45, 2544, 303))?;
     }
     controls::register(&mut proofs, &required)?;
     super::validate_proofs(&proofs)?;

@@ -70,6 +70,9 @@ pub(crate) struct BuildConfigSpec {
     pub(crate) excluded_project_types: Vec<String>,
     #[serde(default)]
     pub(crate) index_output_default: String,
+    /// The option that names the modules to load before the application.
+    #[serde(default)]
+    pub(crate) setup_modules_path: String,
 }
 
 #[derive(Clone, Debug)]
@@ -85,7 +88,7 @@ struct DeclaredCandidate {
     is_default_locale: bool,
 }
 
-fn stack_build_configs() -> &'static [BuildConfigSpec] {
+pub(crate) fn stack_build_configs() -> &'static [BuildConfigSpec] {
     static SPECS: OnceLock<Vec<BuildConfigSpec>> = OnceLock::new();
     SPECS
         .get_or_init(|| {
@@ -98,7 +101,7 @@ fn stack_build_configs() -> &'static [BuildConfigSpec] {
         .as_slice()
 }
 
-fn normalize_lexical(path: &Path) -> PathBuf {
+pub(crate) fn normalize_lexical(path: &Path) -> PathBuf {
     let mut out = PathBuf::new();
     for component in path.components() {
         match component {
@@ -156,7 +159,7 @@ fn relative_display(path: &Path, project: &Path) -> String {
         .replace('\\', "/")
 }
 
-fn json_at_path<'a>(root: &'a Map<String, Value>, dot_path: &str) -> Option<&'a Value> {
+pub(crate) fn json_at_path<'a>(root: &'a Map<String, Value>, dot_path: &str) -> Option<&'a Value> {
     if dot_path.is_empty() {
         return None;
     }
@@ -183,7 +186,7 @@ fn merge_json_objects(base: &mut Map<String, Value>, overlay: &Map<String, Value
     }
 }
 
-fn effective_build_options(
+pub(crate) fn effective_build_options(
     build: &Map<String, Value>,
     spec: &BuildConfigSpec,
 ) -> Map<String, Value> {
@@ -209,7 +212,7 @@ fn effective_build_options(
     options
 }
 
-fn find_package_dir(project: &Path, package_name: &str) -> Option<PathBuf> {
+pub(crate) fn find_package_dir(project: &Path, package_name: &str) -> Option<PathBuf> {
     let mut current = Some(project);
     while let Some(dir) = current {
         let candidate = dir.join("node_modules").join(package_name);

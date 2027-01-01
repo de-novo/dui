@@ -1,11 +1,8 @@
 //! Drive the real web viewer. DevTools sends every change of the report attribute, including
 //! two paints between reads. Polling just the last value would miss a single blank frame.
 
-#[path = "../../../adapters/render-gpui/tools/real-apps/src/chrome.rs"]
-mod chrome;
-
 use crate::plan::Plan;
-use chrome::Chrome;
+use dui_chromium::Chrome;
 use serde::Deserialize;
 use serde_json::{Value, json};
 use std::{
@@ -95,29 +92,25 @@ pub struct Window {
 
 impl Window {
     pub fn open(plan: &Plan) -> Result<Self> {
-        // Match the graphics backend used by scripts/verify-gpui-viewer.mts.
+        // Match the graphics backend used by tools/check/examples/cli-cases/page.rs.
         let graphics: &[&str] = if cfg!(target_os = "macos") {
             &[
                 "--use-angle=metal",
                 "--ignore-gpu-blocklist",
                 "--enable-gpu",
+                "--hide-scrollbars",
             ]
         } else if cfg!(target_os = "linux") {
-            &["--enable-unsafe-swiftshader", "--use-angle=swiftshader"]
+            &[
+                "--enable-unsafe-swiftshader",
+                "--use-angle=swiftshader",
+                "--hide-scrollbars",
+            ]
         } else {
-            &[]
+            &["--hide-scrollbars"]
         };
         let mut chrome = Chrome::start(&env::var("DUI_CHROMIUM")?, graphics)?;
-        let page = chrome.call(None, "Target.createTarget", json!({"url":"about:blank"}))?;
-        let session = chrome.call(
-            None,
-            "Target.attachToTarget",
-            json!({"targetId":page["targetId"],"flatten":true}),
-        )?;
-        let tab = session["sessionId"]
-            .as_str()
-            .ok_or("no Chrome tab")?
-            .to_owned();
+        let tab = chrome.open_tab()?;
         chrome.call(
             Some(&tab),
             "Emulation.setDeviceMetricsOverride",

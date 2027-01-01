@@ -58,6 +58,32 @@ pub(in crate::engine) fn oriented_natural_sides(
     }
 }
 
+/// The size of an image with an `auto` side, once its file has one. HTML gives the `width` and
+/// `height` attributes as `aspect-ratio: auto width / height`, where `auto` stands for the ratio
+/// of the file (CSS Sizing 4 §aspect-ratio). An attribute still sets a side without a style.
+/// `None` when no style asks for `auto`.
+fn size_with_the_ratio_of_the_file(
+    element: &sm::Element,
+    style: &ComputedStyle,
+    (width, height): (f64, f64),
+) -> Option<(f64, f64)> {
+    use sm::StyleProperty as P;
+    let auto = |side| keyword(&style.values, side) == Some("auto");
+    if !auto(P::Width) && !auto(P::Height) {
+        return None;
+    }
+    let attribute = |side, name| {
+        let open =
+            !style.values.contains_key(&side) && !style.unresolved_values.contains_key(&side);
+        number_prop(element, name).filter(|value| open && *value > 0.0)
+    };
+    let scale = attribute(P::Width, "width")
+        .map(|given| given / width)
+        .or_else(|| attribute(P::Height, "height").map(|given| given / height))
+        .unwrap_or(1.0);
+    Some((width * scale, height * scale))
+}
+
 pub(in crate::engine) fn replaced_intrinsic(
     element: &sm::Element,
     style: &ComputedStyle,
@@ -86,6 +112,11 @@ pub(in crate::engine) fn replaced_intrinsic(
         }
         "img" => {
             let (natural_width, natural_height) = image_natural_sides(element, style, env);
+            if let Some(natural) = positive_pair(natural_width, natural_height)
+                && let Some(size) = size_with_the_ratio_of_the_file(element, style, natural)
+            {
+                return Some(size);
+            }
             let width = number_prop(element, "width").or(natural_width);
             let height = number_prop(element, "height").or(natural_height);
             match (width, height) {
@@ -175,6 +206,7 @@ mod tests {
         LayoutEnvironment {
             width: 500.0,
             height: 500.0,
+            viewport_gutter: 0.0,
             root_font_size: 16.0,
             font_scale: 1.0,
             zoom: 1.0,

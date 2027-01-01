@@ -99,6 +99,8 @@ pub(crate) struct ExecutionWork {
     pub host_scrollbar: Option<ScrollbarEnvironment>,
     pub inputs_hash: Option<[u8; 32]>,
     pub component: String,
+    /// The screen in the model. The component can be that of several.
+    pub screen: Option<String>,
     pub route: Option<String>,
     pub state: Option<String>,
     pub time: browserless_expand::ExecuteTimeSelection,
@@ -145,6 +147,12 @@ impl ExecutionService {
             });
             self.inner.wake_viewers(&mut state);
         }
+    }
+
+    /// Whether a page is being executed or waits for it.
+    pub(super) fn is_busy(&self) -> bool {
+        let state = self.inner.state.lock();
+        state.is_ok_and(|state| state.running > 0 || !state.queued.is_empty())
     }
 
     pub(super) fn completions(&self) -> Option<u64> {
@@ -452,6 +460,7 @@ fn run_work(
     let (inputs, expand_options) = expansion_request(work)?;
     let execute = browserless_expand::ExecuteOptions {
         archive_navigation: true,
+        needs_picture: true,
         enabled: true,
         source_edit_ns: work.source_edit_ns,
         route: work.route.clone(),
@@ -613,6 +622,7 @@ mod tests {
             host_scrollbar: None,
             inputs_hash: None,
             component: component.to_owned(),
+            screen: None,
             route: None,
             state: None,
             time: browserless_expand::ExecuteTimeSelection::default(),
@@ -708,6 +718,7 @@ mod tests {
                 layout_chain: Vec::new(),
                 ends_at: None,
                 shown_state: None,
+                departures: Vec::new(),
                 origin: dui_core::source_model::Origin::Syntax,
                 location: location.clone(),
             })

@@ -7,16 +7,11 @@ use crate::{
 };
 use std::collections::BTreeMap;
 
-/// Which waiting screens may load now.
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, PartialEq)]
 pub(in crate::viewer::live) enum Room {
-    /// All of them. While both kinds wait, those that never had a picture and those that somebody
-    /// changed take turns; this says whether the first kind is next.
-    All { first_pictures: bool },
-    /// The shown screen has been taking saves in for long, without a pause.
-    FirstPictures,
-    /// Only what somebody added to the map just now.
     Added,
+    FirstPictures,
+    All { first_pictures: bool },
 }
 
 impl Screen {
@@ -29,13 +24,39 @@ impl Screen {
         self.is_new() && self.condition == Condition::Loading
     }
 
-    /// It never came to anything, so its card has nothing to show.
-    fn waits_for_its_first_picture(&self) -> bool {
+    fn untried(&self) -> bool {
         self.condition == Condition::Loading && self.picture.is_none() && self.failed.is_none()
     }
 }
 
 impl Screens {
+    #[cfg(test)]
+    pub(in crate::viewer::live) fn untried(&self, name: &str) -> bool {
+        self.known.get(name).is_some_and(Screen::untried)
+    }
+
+    /// An initial map entry has no route-addition timestamp. Give its
+    /// first load the same chance to finish as a newly added route.
+    pub(in crate::viewer::live) fn keep_first_load(&self, name: &str) -> bool {
+        self.known.get(name).is_some_and(|screen| {
+            screen.condition == Condition::Loading && screen.picture.is_none()
+        })
+    }
+
+    /// A late picture still gives the user something to see. It may share
+    /// the spare loader after the wait, but cannot confirm a saved revision.
+    pub(in crate::viewer::live) fn can_share_loader(&self, name: &str) -> bool {
+        self.known
+            .get(name)
+            .is_some_and(|screen| screen.picture.is_some())
+    }
+
+    pub(in crate::viewer::live) fn has_first_picture(&self, name: &str) -> bool {
+        self.known
+            .get(name)
+            .is_some_and(|screen| screen.picture.is_some() && !screen.is_late)
+    }
+
     /// A new route has no last good picture. Do not starve its first load
     /// when unrelated pages keep receiving changes from the server.
     pub(in crate::viewer::live) fn first_load(&self, name: &str) -> Option<u64> {
@@ -43,18 +64,6 @@ impl Screens {
             .get(name)
             .filter(|screen| screen.waits_new())?
             .added
-    }
-
-    /// Whether `name` loads for the first time. Each save would start that load again, and with a
-    /// save every few seconds the map would never fill.
-    pub(in crate::viewer::live) fn waits_for_its_first_picture(&self, name: &str) -> bool {
-        let screen = self.known.get(name);
-        screen.is_some_and(Screen::waits_for_its_first_picture)
-    }
-
-    pub(in crate::viewer::live) fn has_picture(&self, name: &str) -> bool {
-        let screen = self.known.get(name);
-        screen.is_some_and(|screen| screen.picture.is_some())
     }
 
     /// How far each screen is from `shown` in the map.
@@ -68,8 +77,7 @@ impl Screens {
     /// The screen to draw next when the server answers `now`: the new ones, then of
     /// those that wait one that needs no loading, then one that somebody changed, otherwise the nearest one to
     /// `shown` in the map. When none waits, one whose picture is not confirmed by an execution.
-    /// Beside a new one no other loads. `room` leaves out more while the shown screen has not had
-    /// its turn.
+    /// Added routes retain priority even when other work is restricted.
     pub(in crate::viewer::live) fn next(
         &self,
         shown: &str,
@@ -80,23 +88,31 @@ impl Screens {
         let nothing_waits = !self.is_any_loading();
         let is_first = |(name, screen): (&String, &Screen)| name != shown && screen.waits_new();
         let only_new = room == Room::Added || self.known.iter().any(is_first);
-        let only_first = room == Room::FirstPictures;
-        let first_pictures = room
-            == Room::All {
-                first_pictures: true,
-            };
+        let prefer_first = matches!(
+            room,
+            Room::FirstPictures
+                | Room::All {
+                    first_pictures: true
+                }
+        );
         self.distances(shown)
             .filter(|(_, name, _)| *name != shown && !taken.contains_key(*name))
             .filter(|(_, _, screen)| !only_new || screen.waits_new())
-            .filter(|(_, _, screen)| !only_first || screen.waits_for_its_first_picture())
+            .filter(|(_, _, screen)| room != Room::FirstPictures || screen.picture.is_none())
             .filter(|(_, _, screen)| {
                 screen.condition == Condition::Loading || (nothing_waits && screen.unconfirmed)
             })
             .map(|(distance, name, screen)| {
                 let job = screen.job(now);
-                let other_kind = first_pictures && !screen.waits_for_its_first_picture();
-                let is_load = matches!(job, Job::Load);
-                let turn = (is_load, other_kind, !screen.loaded, distance);
+                let later = prefer_first && !only_new && !screen.untried();
+                let redraw = later && screen.picture.is_some();
+                let turn = (
+                    matches!(job, Job::Load),
+                    later,
+                    redraw,
+                    !screen.loaded,
+                    distance,
+                );
                 (turn, name, job)
             })
             .min_by_key(|(turn, ..)| *turn)

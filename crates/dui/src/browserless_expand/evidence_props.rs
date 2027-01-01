@@ -13,6 +13,9 @@ pub(crate) const EXECUTED_IMAGE_PATH_PROP: &str = "data-dui-image-path";
 /// The address of another origin the executor loaded an image from, the one it chose of a
 /// `srcset`. Its bytes are those `ExecutedDocument::remote_resources` records for it.
 pub(crate) const EXECUTED_IMAGE_URL_PROP: &str = "data-dui-image-url";
+/// The digest of the bytes that a running server answered for an image. They are kept beside
+/// those of other origins, because the file that the address names can be another one or none.
+pub(crate) const EXECUTED_IMAGE_DIGEST_PROP: &str = "data-dui-image-sha256";
 
 pub(super) fn execution_image_evidence(
     execution: &Value,

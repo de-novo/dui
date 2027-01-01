@@ -25,6 +25,16 @@ impl<'a> Context<'a> {
         })
     }
 
+    /// The reason of another box than this one that can change it.
+    pub(super) fn dependency_unknown_outside(&self, id: &str) -> Option<&str> {
+        self.unknowns
+            .iter()
+            .find(|(unknown, (_, taint))| {
+                unknown.as_str() != id && self.unknown_affects_read(unknown, id, *taint)
+            })
+            .map(|(_, (reason, _))| reason.as_str())
+    }
+
     fn block_level(display: &str) -> bool {
         matches!(
             display,
@@ -156,7 +166,7 @@ impl<'a> Context<'a> {
                 .zip(read_index)
                 .is_none_or(|(unknown_index, read_index)| unknown_index < read_index);
         }
-        true
+        !self.inline_leaves_block(parent, unknown_item, read_item, false)
     }
 
     /// Inline-size-only sibling dependency. Flex, grid, and table formatting mix
@@ -184,12 +194,13 @@ impl<'a> Context<'a> {
         let Some(read_display) = self.display_value(read_item) else {
             return true;
         };
-        !(Self::block_level(unknown_display)
+        let both_blocks = Self::block_level(unknown_display)
             && Self::block_level(read_display)
             && self.in_flow(unknown_item)
             && self.in_flow(read_item)
             && !self.may_float(unknown_item)
-            && !self.may_float(read_item))
+            && !self.may_float(read_item);
+        !both_blocks && !self.inline_leaves_block(parent, unknown_item, read_item, true)
     }
 
     /// Layout dependency test. After isolating fixed scroll viewports in collect_unknowns,
@@ -201,7 +212,50 @@ impl<'a> Context<'a> {
     /// subtree (their static-position dependencies still apply when they are the read,
     /// because dependency direction is evaluated towards that read).
     pub(super) fn unknown_affects_read(&self, unknown: &str, read: &str, taint: Taint) -> bool {
+        if self.held_apart(unknown, read) {
+            return false;
+        }
+        self.unknown_affects_size(unknown, read, taint)
+            || !matches!(taint, Taint::None | Taint::Subtree | Taint::OwnWidth)
+                && self.unknown_shifts(unknown, read)
+    }
+
+    fn held_apart(&self, unknown: &str, read: &str) -> bool {
+        let ancestry = self.ancestry();
+        ancestry
+            .place(unknown)
+            .zip(ancestry.place(read))
+            .is_some_and(|(unknown, read)| self.held_away_from(unknown, read))
+    }
+
+    /// The same without what only moves the read together with everything around it.
+    pub(super) fn unknown_affects_size(&self, unknown: &str, read: &str, taint: Taint) -> bool {
         self.unknown_affects_read_axis(unknown, read, taint, DependencyAxis::Full)
+    }
+
+    /// Whether `read` moves or gets another width because the size of `unknown` moves or widens
+    /// a box around both.
+    fn unknown_shifts(&self, unknown: &str, read: &str) -> bool {
+        let ancestry = self.ancestry();
+        let (Some(unknown_place), Some(place)) = (ancestry.place(unknown), ancestry.place(read))
+        else {
+            return false;
+        };
+        // A box out of the flow with a definite inset on each axis starts at its containing
+        // block, which can be further out than what moves.
+        let apart = ancestry
+            .upwards(place)
+            .take_while(|item| !ancestry.holds(*item, unknown_place));
+        for item in apart.filter(|item| ancestry.is_out_of_flow(*item)) {
+            match self.out_of_flow_containing_block(ancestry.id(item)) {
+                Some(ContainingBlock::Viewport) => return false,
+                Some(ContainingBlock::Element(block)) => {
+                    return self.unknown_shifts(unknown, &block);
+                }
+                None => {}
+            }
+        }
+        self.shifted_by(unknown, read, place)
     }
 
     pub(super) fn unknown_affects_read_axis(
@@ -220,7 +274,10 @@ impl<'a> Context<'a> {
         else {
             return false;
         };
-        if taint == Taint::Subtree {
+        if self.held_away_from(unknown_place, read_place) {
+            return false;
+        }
+        if matches!(taint, Taint::Subtree | Taint::OwnWidth) {
             return ancestry.holds(unknown_place, read_place);
         }
         if let Some(root) = ancestry

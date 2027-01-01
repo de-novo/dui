@@ -3,10 +3,11 @@
 //!
 //! `dui-ports` depends only on `dui-core` and holds zero concrete adapter implementations.
 
+#![deny(clippy::wildcard_enum_match_arm)]
+
 use dui_core::{
     model::{
-        BlobId, CacheInputs, CellId, Comment, CommentTarget, EdgeId, ProjectId, RunId, ScreenId,
-        StateId, Width,
+        BlobId, CacheInputs, CellId, Comment, EdgeId, ProjectId, RunId, ScreenId, StateId, Width,
     },
     storage::{
         ArtifactStore, CacheRepository, CommentRepository, RunRepository, StoreResult,
@@ -29,7 +30,7 @@ use std::{
 pub use dui_core::page_requests;
 
 mod follow;
-pub use follow::{FollowQueue, FollowRevision};
+pub use follow::{FOLLOW_PATIENCE, FOLLOW_QUIET, FollowQueue, FollowRevision, OpenLayout, Words};
 
 pub type Reply = Result<Value, (u8, Value)>;
 
@@ -213,6 +214,18 @@ pub struct RenderBackJob<'a> {
     pub png: &'a Path,
 }
 
+/// The time zone of an executed page. The report of a run names the one that it had.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub enum TimeZone {
+    /// The same result on every computer.
+    #[default]
+    Utc,
+    /// That of this computer, which a server on it and the browser of its user have as well.
+    Computer,
+    /// The one that an earlier run recorded.
+    Recorded(String),
+}
+
 /// Input contract for one explicit browserless client-JavaScript execution. The artifact
 /// root is a read-only build-artifact view; all mutable worker files live outside it.
 #[derive(Clone, Debug)]
@@ -238,6 +251,8 @@ pub struct BrowserlessExecutionJob {
     pub served: bool,
     /// The address of that server. `base_url` can name it `localhost`, which has two.
     pub served_address: Option<IpAddr>,
+    /// The zone in which the page reads its local days and times.
+    pub time_zone: TimeZone,
     /// CPU-time work budget of the worker process tree; for a followed page, of its opening and
     /// again of what it does after each word of the server. The wall clock bounds only a worker
     /// that stops progressing, at a fixed multiple of this budget, so machine load does not
@@ -246,9 +261,10 @@ pub struct BrowserlessExecutionJob {
     /// The wall-clock limit when it is not that fixed multiple. A small budget needs one: on a
     /// loaded machine a busy worker may wait for the processor longer than a few budgets.
     pub wall_backstop: Option<Duration>,
-    /// Deterministic memory contract enforced inside the worker: V8 heap bytes plus external
-    /// bytes live after forced garbage collection at fixed checkpoints. The host also applies
-    /// a larger RSS safety cap; RSS is not part of the deterministic execution verdict.
+    /// Deterministic memory contract enforced inside the worker: live V8 heap bytes plus
+    /// external bytes at fixed checkpoints. Garbage is collected before a checkpoint fails.
+    /// The host also applies a larger RSS safety cap; RSS is not part of the deterministic
+    /// execution verdict.
     pub memory_cap_bytes: u64,
     pub output_size_cap_bytes: u64,
     /// Where a followed page leaves the errors that it opened with. The page that is opened after
@@ -270,9 +286,9 @@ pub struct BrowserlessExecutionOutput {
 #[derive(Clone, Debug)]
 pub enum FollowStep {
     /// The server said something, which the page takes in now.
-    Heard,
+    Heard(Words),
     /// A connection of the page to the server is open. What the server said before is lost.
-    Listens,
+    Listens(FollowRevision),
     /// The page took the change and is at rest again.
     Settled(BrowserlessExecutionOutput, FollowRevision),
     /// The server said something that changed nothing in the page.
@@ -291,6 +307,8 @@ pub enum FollowStep {
         output: Value,
         over: Arc<AtomicBool>,
     },
+    /// Nothing came for [`FOLLOW_QUIET`]. This comes once, until there is something else.
+    Quiet,
 }
 
 /// Why a followed document ended.
@@ -319,8 +337,8 @@ pub struct BrowserlessServerRenderJob {
     pub state: Value,
     /// CPU-time work budget, as for [`BrowserlessExecutionJob::timeout`].
     pub timeout: Duration,
-    /// Deterministic memory contract enforced inside the server worker: V8 heap bytes plus
-    /// external bytes live after forced garbage collection at fixed checkpoints. The host
+    /// Deterministic memory contract enforced inside the server worker: live V8 heap bytes
+    /// plus external bytes after forced garbage collection at fixed checkpoints. The host
     /// also applies a larger RSS safety cap.
     pub memory_cap_bytes: u64,
     pub output_size_cap_bytes: u64,
@@ -353,6 +371,7 @@ impl Default for BrowserlessExecutionJob {
             shell_classic_scripts: false,
             served: false,
             served_address: None,
+            time_zone: TimeZone::Utc,
             timeout: Duration::from_secs(10),
             wall_backstop: None,
             memory_cap_bytes: 384 * 1024 * 1024,
@@ -398,12 +417,15 @@ pub trait Renderer {
     /// Keep the served document of `job` open: `take` gets its settled result, and then a new
     /// step after each change that the server sent. While `take` works, changes gather and only
     /// the last one is given. Ends when `take` answers false or the page asks for a full reload.
+    /// `layout` answers what the page measures after it opened, on a thread of its own, so a
+    /// picture that `take` draws holds no script up. Without it those reads stay unknown.
     fn follow_browserless(
         &mut self,
         job: &BrowserlessExecutionJob,
+        layout: Option<&mut dyn OpenLayout>,
         take: &mut dyn FnMut(FollowStep) -> bool,
     ) -> Result<FollowEnd, Box<dyn std::error::Error>> {
-        let _ = (job, take);
+        let _ = (job, layout, take);
         Err("this renderer does not follow a served document".into())
     }
 
@@ -598,7 +620,7 @@ pub trait AppStore:
         state: Option<&str>,
         width: u32,
     ) -> StoreResult<Option<CellId>>;
-    fn describe_comment_target(&self, target: &CommentTarget) -> Value;
+    fn describe_comment_target(&self, comment: &Comment) -> Value;
     fn list_comments_by_project(&self, project_id: &ProjectId) -> StoreResult<Vec<Comment>>;
     fn list_all_comments(&self) -> StoreResult<Vec<Comment>>;
 }

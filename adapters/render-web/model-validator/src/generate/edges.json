@@ -1,0 +1,15 @@
+{
+  "rows": {
+    "edgeCutoutEdge": {"sample":{"kind":"keyword","value":"top"},"contrast":{"kind":"keyword","value":"none"},"scene":"edgeCutoutEdge"},
+    "edgeCutoutCenter": {"sample":{"kind":"length","value":40,"unit":"px"},"contrast":{"kind":"length","value":32,"unit":"px"},"small":true,"scene":"edgeCutoutEdge"},
+    "edgeCutoutRadius": {"sample":{"kind":"length","value":12,"unit":"px"},"contrast":{"kind":"length","value":24,"unit":"px"},"small":true,"scene":"edgeCutoutEdge"},
+    "edgeCutoutMargin": {"sample":{"kind":"length","value":6,"unit":"px"},"contrast":{"kind":"length","value":18,"unit":"px"},"small":true,"scene":"edgeCutoutEdge"},
+    "edgeCutoutFilletRadius": {"sample":{"kind":"length","value":8,"unit":"px"},"contrast":{"kind":"length","value":32,"unit":"px"},"small":true,"scene":"edgeCutoutFilletRadius"},
+    "edgeCutoutOffset": {"sample":{"kind":"length","value":6,"unit":"px"},"contrast":{"kind":"length","value":12,"unit":"px"},"small":true,"scene":"edgeCutoutOffset"}
+  },
+  "scenes": {
+    "edgeCutoutEdge": [{"target":true,"style":{"marginTop":{"kind":"length","value":20,"unit":"px"},"marginStart":{"kind":"length","value":20,"unit":"px"},"width":{"kind":"length","value":120,"unit":"px"},"height":{"kind":"length","value":60,"unit":"px"},"background":{"kind":"color","value":"#2050c0"},"edgeCutoutEdge":{"kind":"keyword","value":"top"},"edgeCutoutRadius":{"kind":"length","value":14,"unit":"px"},"edgeCutoutMargin":{"kind":"length","value":4,"unit":"px"},"edgeCutoutFilletRadius":{"kind":"length","value":6,"unit":"px"}}}],
+    "edgeCutoutFilletRadius": [{"target":true,"style":{"marginTop":{"kind":"length","value":20,"unit":"px"},"marginStart":{"kind":"length","value":20,"unit":"px"},"width":{"kind":"length","value":120,"unit":"px"},"height":{"kind":"length","value":60,"unit":"px"},"background":{"kind":"color","value":"#2050c0"},"edgeCutoutEdge":{"kind":"keyword","value":"top"},"edgeCutoutRadius":{"kind":"length","value":14,"unit":"px"},"edgeCutoutMargin":{"kind":"length","value":4,"unit":"px"},"edgeCutoutFilletRadius":{"kind":"length","value":6,"unit":"px"},"edgeCutoutCenter":{"kind":"length","value":60,"unit":"px"}}}],
+    "edgeCutoutOffset": [{"target":true,"style":{"marginTop":{"kind":"length","value":20,"unit":"px"},"marginStart":{"kind":"length","value":20,"unit":"px"},"width":{"kind":"length","value":120,"unit":"px"},"height":{"kind":"length","value":60,"unit":"px"},"background":{"kind":"color","value":"#2050c0"},"edgeCutoutEdge":{"kind":"keyword","value":"top"},"edgeCutoutRadius":{"kind":"length","value":26,"unit":"px"},"edgeCutoutMargin":{"kind":"length","value":4,"unit":"px"},"edgeCutoutFilletRadius":{"kind":"length","value":6,"unit":"px"}}}]
+  }
+}

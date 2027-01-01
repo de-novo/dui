@@ -8,7 +8,8 @@ publish = false
 [dependencies]
 brotli-decompressor.workspace = true
 dui-core.workspace = true
-dui-css.workspace = true
+dui-css = { workspace = true, features = ["sheets"] }
+dui-remote-cache.workspace = true
 miniz_oxide.workspace = true
 serde_json.workspace = true
 sha2.workspace = true

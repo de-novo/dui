@@ -64,6 +64,7 @@ fn inherited_keywords_follow_the_parent_chain_at_any_depth() {
             font_minimums: None,
             root_font_size: None,
             scrollbar: None,
+            viewport_gutter: crate::cascade::PageGutter::NONE,
             execution_quiet_ms: None,
             scroll_markers: Default::default(),
         };
@@ -205,30 +206,6 @@ fn object_fit_css_wide_initial_uses_the_spec_initial_value() {
             "{keyword}: {fit:?}"
         );
     }
-}
-
-#[test]
-fn shape_outside_winners_become_wrap_shapes_with_the_margin_box_default() {
-    let style = expanded_declaration_style(&[
-        ("shape-outside", "circle(50%)", false),
-        ("shape-margin", "10px", false),
-    ]);
-    let wrap = style
-        .iter()
-        .find(|declaration| declaration.property == sm::StyleProperty::WrapShape)
-        .map(|declaration| declaration.value.clone());
-    let Some(sm::StyleValue::ClipShape { clips }) = wrap else {
-        panic!("wrap shape: {style:?}");
-    };
-    assert_eq!(
-        clips[0].reference_box,
-        Some(sm::ClipShapeReferenceBox::MarginBox)
-    );
-    assert!(
-        style
-            .iter()
-            .any(|declaration| declaration.property == sm::StyleProperty::WrapShapeMargin)
-    );
 }
 
 #[test]

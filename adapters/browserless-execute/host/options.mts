@@ -47,5 +47,14 @@ export const shellClassicScriptsMode = flag(key.classic);
 const project = argument(key.project);
 export const projectRoot = project ? path.resolve(project) : null;
 export const started = wallClockNow();
-export const liveResizeEnabled = flag(key.resize);
+const layoutOffered = flag(key.resize);
+// A page that stays open repeats an execution, which may have been told everything beforehand.
+export let liveResizeEnabled = layoutOffered && !followMode;
+/** From now on the caller lays out the document whenever it is asked to, if it does that at all. */
+export function askForLayouts() {
+  liveResizeEnabled = layoutOffered;
+  return layoutOffered;
+}
+/** Whether the page itself reads the pipe from its caller. */
+export const readsCaller = layoutOffered;
 putUnits("");

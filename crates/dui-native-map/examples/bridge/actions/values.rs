@@ -15,19 +15,19 @@ fn spoken(value: Js, context: Js) -> Outcome {
     let most = rule.field("atMost");
     let mut value = value;
     if is_string(value) && is_number(most) && f64::from(length(value)) > as_number(most) {
-        value = pair(port("say"), speaker, rule.field("longer"))?
+        value = said(speaker, rule.field("longer"))?
     }
     let words = rule.field("words");
     if !rule.yes("groups") && !truth(words) {
         return Ok(value);
     }
-    let items = pair(port("ungrouped"), value, rule.field("groups"))?;
+    let items = groups::expand(value, rule.field("groups"))?;
     if !truth(words) || !rule.yes("entry") {
         return Ok(items);
     }
     mapped(items, |_, item| {
         if valid_node(item) {
-            triple(port("complete"), speaker, item, words)
+            builtins::checked_method(speaker, "complete", &[item, words], "speaker")
         } else {
             Ok(item)
         }
@@ -46,7 +46,7 @@ fn write_all(found: Js, writes: Js) -> Outcome {
     }
     let replaced = writes.field("replaced");
     if !null(replaced) {
-        pair(port("add"), found.field("replaced"), replaced)?;
+        builtins::add_once(found.field("replaced"), replaced)?;
     }
     for row in entries(writes.field("slots")) {
         extend(slot(found, at(row, 0)), at(row, 1))

@@ -265,3 +265,157 @@ fn a_screen_ends_at_another_route_than_its_own() {
         assert!(with_end(end).1.is_err(), "{end}");
     }
 }
+
+#[test]
+fn a_replay_that_left_its_screen_needs_a_reader_that_knows_it() {
+    let at = |entry: u32, index: u32| json!({"document": 1, "entry": entry, "index": index, "length": entry});
+    let mut document = reference();
+    document["executedDocument"] = json!({
+        "url": "https://dui.local/", "servedRoot": "file:///app/",
+        "replay": {"id": "open", "initialState": "default", "steps": [{
+            "kind": "click", "targetId": "orders", "outcome": "changed",
+            "effects": {"markup": true, "focus": false, "control": false, "requests": false},
+            "navigation": [{"kind": "push", "from": at(1, 0), "to": at(2, 1),
+                "pathChanged": true, "queryChanged": false, "fragmentChanged": false}],
+        }]},
+    });
+    let requires = |document: &serde_json::Value| {
+        let model = SourceModel::from_json(&document.to_string()).expect("valid");
+        assert_eq!(
+            serde_json::to_value(&model).expect("json")["executedDocument"],
+            document["executedDocument"]
+        );
+        model
+            .required_features()
+            .contains(&ReaderFeature::ReplayDeparture)
+    };
+    assert!(!requires(&document));
+    document["executedDocument"]["replay"]["departure"] = json!({
+        "step": 0, "route": "/orders", "to": {"kind": "screen", "screen": "route:/orders"},
+        "inputs": {"queryKeys": [], "storage": [], "sessionStorage": [], "cookies": []},
+    });
+    assert!(requires(&document));
+    document["executedDocument"]["replay"]["departure"]["route"] = json!("/orders?token=private");
+    assert!(SourceModel::from_json(&document.to_string()).is_err());
+}
+
+/// The first screen of the reference model with a departure from its outermost element.
+fn departed(changes: &[(&str, serde_json::Value)]) -> serde_json::Value {
+    let mut document = reference();
+    let component = document["screens"][0]["component"].clone();
+    let components = document["components"].as_array().expect("components");
+    let own = components.iter().find(|one| one["id"] == component);
+    let element = own.expect("its component")["root"]["id"].clone();
+    let mut departure = json!({
+        "state": "default", "replay": "open", "step": 0, "action": "click", "element": element,
+        "route": "/orders", "to": {"kind": "screen", "screen": "route:/orders"},
+        "inputs": {"queryKeys": [], "storage": [], "sessionStorage": [], "cookies": []},
+    });
+    for (field, value) in changes {
+        departure[*field] = value.clone();
+        if value.is_null() {
+            departure.as_object_mut().expect("an object").remove(*field);
+        }
+    }
+    document["screens"][0]["departures"] = json!([departure]);
+    document
+}
+
+#[test]
+fn a_screen_keeps_the_steps_that_left_it() {
+    use serde_json::Value::Null;
+    let read = |document: &serde_json::Value| SourceModel::from_json(&document.to_string());
+    let document = departed(&[]);
+    let model = read(&document).expect("valid");
+    let feature = ReaderFeature::ScreenDepartures;
+    assert!(model.required_features().contains(&feature));
+    assert!(validate::validate_reader_capabilities(&model, &ReaderCapabilities::base()).is_err());
+    let again = serde_json::to_value(&model).expect("json");
+    assert_eq!(again["screens"][0], document["screens"][0]);
+    let before = SourceModel::from_json(REFERENCE).expect("valid");
+    assert!(!before.required_features().contains(&feature));
+    let before = serde_json::to_string(&before).expect("json");
+    assert!(!before.contains("departures"));
+
+    for reason in ["treeAddress", "history", "missing", "several"] {
+        let document = departed(&[("element", Null), ("elementReason", json!(reason))]);
+        assert!(read(&document).is_ok(), "{reason}");
+    }
+    for changes in [
+        &[("state", json!(" "))][..],
+        &[("state", Null)],
+        &[("replay", json!("two words"))],
+        &[("step", json!(16))],
+        &[("route", json!("/orders?token=private"))],
+        &[("via", json!(["orders"]))],
+        &[("element", Null)],
+        &[("elementReason", json!("missing"))],
+        &[("element", json!("nowhere"))],
+        &[("target", json!("orders"))],
+    ] {
+        assert!(read(&departed(changes)).is_err(), "{changes:?}");
+    }
+    let mut empty = document.clone();
+    empty["screens"][0]["departures"] = json!([]);
+    assert!(read(&empty).is_err(), "an empty list is left out");
+}
+
+#[test]
+fn departures_are_in_the_order_of_state_replay_and_step() {
+    let one = departed(&[])["screens"][0]["departures"][0].clone();
+    let of = |state: &str, replay: &str, step: usize| {
+        let mut one = one.clone();
+        (one["state"], one["replay"], one["step"]) = (json!(state), json!(replay), json!(step));
+        one
+    };
+    let accepts = |departures: Vec<serde_json::Value>| {
+        let mut document = departed(&[]);
+        document["screens"][0]["departures"] = json!(departures);
+        SourceModel::from_json(&document.to_string()).is_ok()
+    };
+    let (a, b, c) = (of("a", "z", 9), of("b", "a", 2), of("b", "a", 10));
+    assert!(accepts(vec![a.clone(), b.clone(), c.clone()]));
+    assert!(!accepts(vec![b.clone(), a]));
+    assert!(!accepts(vec![c, b.clone()]));
+    assert!(!accepts(vec![b.clone(), b]), "the same step twice");
+}
+
+#[test]
+fn an_edge_address_needs_a_screen_and_a_reader_that_knows_it() {
+    let before = SourceModel::from_json(REFERENCE).expect("valid");
+    let feature = ReaderFeature::EdgeAddress;
+    assert!(!before.required_features().contains(&feature));
+    let index = (before.edges.iter())
+        .position(|edge| matches!(edge.to, EdgeTarget::Screen { .. }))
+        .expect("a link to a screen");
+    let mut document = reference();
+    for address in ["/orders/7?tab=a", "#/orders/7", "myapp://orders/7"] {
+        document["edges"][index]["address"] = json!(address);
+        let model = SourceModel::from_json(&document.to_string()).expect("valid");
+        assert_eq!(model.edges[index].address.as_deref(), Some(address));
+        assert!(model.required_features().contains(&feature));
+        assert!(
+            validate::validate_reader_capabilities(&model, &ReaderCapabilities::base()).is_err()
+        );
+        let again = serde_json::to_value(&model).expect("json");
+        assert_eq!(again["edges"][index]["address"], address);
+    }
+    document["edges"][index]["address"] = json!("");
+    assert!(SourceModel::from_json(&document.to_string()).is_err());
+    document["edges"][index]["address"] = json!("/orders/7");
+    document["edges"][index]["to"] = json!({"kind": "route", "route": "/orders/7"});
+    assert!(SourceModel::from_json(&document.to_string()).is_err());
+}
+
+#[test]
+fn a_model_without_edge_addresses_is_written_as_before() {
+    let written = |document: &str| {
+        let model = SourceModel::from_json(document).expect("valid");
+        serde_json::to_string(&model).expect("json")
+    };
+    let text = written(REFERENCE);
+    let value: Value = serde_json::from_str(&text).expect("json");
+    assert_eq!(value["edges"], reference()["edges"]);
+    assert!(!text.contains("\"address\""));
+    assert_eq!(written(&text), text);
+}

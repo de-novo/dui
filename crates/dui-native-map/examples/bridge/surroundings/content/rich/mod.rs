@@ -6,6 +6,15 @@ mod boxes;
 mod markup;
 mod pictures;
 mod spans;
+fn code_point(code: u32) -> Js {
+    builtins::sign(code)
+}
+fn appearance(input: Js) -> Outcome {
+    actions::resolved(object([("family", text("content"))]), input)
+}
+fn drawing(name: &str, value: &[Js]) -> Outcome {
+    actions::drawing(text(name), list(value))
+}
 fn node(value: Js) -> bool {
     is_object(value) && is_string(value.field("type"))
 }
@@ -21,6 +30,7 @@ fn part(item: Js, kind: Js, state: Js) -> Js {
     object([("control", control), ("content", list(&[item]))])
 }
 fn select(found: Js, value: Js, rule: Js, given: Js, by: bool) -> Outcome {
+    let key = rule.field("selectBy");
     let values = flat_one(list(&[value]));
     let (rule, mode) = if by {
         let more = fresh();
@@ -43,11 +53,10 @@ fn select(found: Js, value: Js, rule: Js, given: Js, by: bool) -> Outcome {
             if node(item) {
                 Ok(text("node"))
             } else {
-                single(port("typeOf"), item)
+                Ok(builtins::kind(item))
             }
         })?;
-        let mode = pair(
-            port("plan"),
+        let mode = actions::plan(
             text("selection"),
             object([
                 ("array", boolean(is_array(value))),
@@ -67,10 +76,13 @@ fn select(found: Js, value: Js, rule: Js, given: Js, by: bool) -> Outcome {
         }
         (rule, mode)
     };
-    let is = callback(
-        port("predicate"),
-        &[mode, value, values, Js(4).field("rule").field("selectBy")],
-    )?;
+    let data = object([
+        ("mode", mode),
+        ("value", value),
+        ("values", values),
+        ("key", key),
+    ]);
+    let is = builtins::bound("texts.testSelection", &[data]);
     set(found, text("select"), object([("rule", rule), ("is", is)]));
     Ok(NONE)
 }
@@ -80,7 +92,7 @@ fn predicate(data: Js, item: Js, index: Js) -> Outcome {
         "flags" => Ok(get(data.field("value"), index)),
         "index" => Ok(boolean(equal(index, data.field("value")))),
         "by" => {
-            let control = single(port("control"), item)?;
+            let control = item.field("control");
             let carrier =
                 if truth(control) && equal(item.field("content").field("length"), numeric(1.)) {
                     at(item.field("content"), 0)
@@ -94,7 +106,7 @@ fn predicate(data: Js, item: Js, index: Js) -> Outcome {
         }
         _ => {
             for x in entries(values) {
-                if truth(pair(port("equal"), item, x)?) {
+                if deep_equal(item, x) {
                     return Ok(boolean(true));
                 }
             }
@@ -115,7 +127,7 @@ fn markup(found: Js, value: Js, rule: Js, given: Js) -> Outcome {
         return Ok(boolean(false));
     }
     let item = if entries(read).all(is_string) {
-        single(port("join"), read)?
+        builtins::joined(read)?
     } else {
         object([
             ("type", text("markup")),
@@ -137,21 +149,17 @@ fn ticks(found: Js, value: Js, rule: Js, given: Js) -> Outcome {
     let items = mapped(value, |_, item| {
         let args = item.field("arguments");
         Ok(object([
-            ("key", single(port("string"), get(args, rule.field("at")))?),
+            ("key", js_string(get(args, rule.field("at")))),
             ("valid", boolean(finite(args.field("value")))),
         ]))
     })?;
-    let names = pair(
-        port("appearance"),
-        text("content"),
-        object([
-            ("action", text("ticks")),
-            ("sides", rule.field("ticks")),
-            ("items", items),
-        ]),
-    )?;
+    let names = appearance(object([
+        ("action", text("ticks")),
+        ("sides", rule.field("ticks")),
+        ("items", items),
+    ]))?;
     for i in 0..length(value) {
-        let tick = single(port("argumentsOf"), at(value, i))?;
+        let tick = at(value, i).field("arguments");
         let name = at(names, i);
         if !truth(name) {
             return Ok(boolean(false));
@@ -181,7 +189,7 @@ fn written(found: Js, value: Js, rule: Js, given: Js) -> Outcome {
     let decimals = fallback(get(given, rule.field("decimals")), || {
         fallback(rule.field("else"), || numeric(0.))
     });
-    let rendered = pair(port("fixed"), number, decimals)?;
+    let rendered = builtins::fixed(number, decimals)?;
     prepared::push(found, rule.field("written"), list(&[rendered]))?;
     if rule.yes("variant") && absent(found.field("variant")) {
         set(found, text("variant"), rule.field("variant"))
@@ -205,19 +213,15 @@ pub(super) fn apply(name: &str, found: Js, value: Js, context: Js) -> Outcome {
         "styled" | "resource" | "piece" => spans::act(name, found, value, context),
         "calendar" => {
             let key = rule.field("calendar");
-            if !truth(pair(port("isCalendarValue"), key, value)?) {
+            if !truth(actions::call("dates.isCalendarValue", &[key, value])?) {
                 return Ok(boolean(false));
             }
             assign(
                 found.field("calendar"),
-                pair(port("calendarParts"), key, value)?,
+                actions::call("dates.calendarParts", &[key, value])?,
             );
             Ok(NONE)
         }
         _ => pictures::apply(name, found, value, context),
     }
-}
-#[unsafe(no_mangle)]
-pub extern "C" fn rich_content() -> u32 {
-    reply(apply(&string_value(Js(1)), Js(2), Js(3), Js(4)))
 }

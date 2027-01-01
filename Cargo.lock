@@ -259,6 +259,7 @@ dependencies = [
  "damascene-fonts-roboto",
  "dui-app",
  "dui-built-css",
+ "dui-chromium",
  "dui-core",
  "dui-css",
  "dui-expand",
@@ -312,6 +313,7 @@ dependencies = [
  "brotli-decompressor",
  "dui-core",
  "dui-css",
+ "dui-remote-cache",
  "miniz_oxide 0.9.1",
  "serde_json",
  "sha2",
@@ -326,11 +328,14 @@ name = "dui-check"
 version = "0.0.1"
 dependencies = [
  "base64 0.22.1",
+ "dui-chromium",
  "dui-core",
+ "dui-dom",
  "flate2",
  "glob",
  "png",
  "regex",
+ "rusqlite",
  "rustix",
  "serde",
  "serde_json",
@@ -340,6 +345,14 @@ dependencies = [
  "ureq",
  "url",
  "windows-sys",
+]
+
+[[package]]
+name = "dui-chromium"
+version = "0.0.1"
+dependencies = [
+ "serde_json",
+ "tempfile",
 ]
 
 [[package]]
@@ -362,6 +375,14 @@ dependencies = [
  "sha2",
  "tree-sitter",
  "tree-sitter-css",
+]
+
+[[package]]
+name = "dui-dom"
+version = "0.0.1"
+dependencies = [
+ "dui-core",
+ "dui-css",
 ]
 
 [[package]]
@@ -447,6 +468,7 @@ dependencies = [
 name = "dui-live-check"
 version = "0.0.1"
 dependencies = [
+ "dui-chromium",
  "dui-core",
  "serde",
  "serde_json",
@@ -456,6 +478,9 @@ dependencies = [
 [[package]]
 name = "dui-loopback"
 version = "0.0.1"
+dependencies = [
+ "rustix",
+]
 
 [[package]]
 name = "dui-native-map"
@@ -464,11 +489,14 @@ dependencies = [
  "base64 0.22.1",
  "dui-core",
  "png",
+ "roxmltree",
  "serde",
  "serde_json",
  "sha2",
  "unicode-properties",
  "unicode-script",
+ "unicode-segmentation",
+ "url",
 ]
 
 [[package]]
@@ -480,12 +508,23 @@ dependencies = [
 ]
 
 [[package]]
+name = "dui-remote-cache"
+version = "0.0.1"
+dependencies = [
+ "serde_json",
+ "sha2",
+ "url",
+]
+
+[[package]]
 name = "dui-render-browserless"
 version = "0.0.1"
 dependencies = [
+ "dui-core",
  "dui-ports",
  "libc",
  "miniz_oxide 0.9.1",
+ "rustix",
  "serde_json",
  "tempfile",
 ]

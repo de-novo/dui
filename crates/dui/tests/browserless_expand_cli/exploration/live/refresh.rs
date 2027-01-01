@@ -260,3 +260,144 @@ fn a_save_during_a_request_cannot_publish_the_old_revision() {
     session.published(1, 0);
     check(&app, &server.origin, size, "Details");
 }
+
+#[test]
+fn a_path_that_always_fails_does_not_hold_back_the_others() {
+    follow_a_failing_path(false);
+}
+
+#[test]
+fn a_path_that_always_fails_on_a_server_does_not_hold_back_the_others() {
+    follow_a_failing_path(true);
+}
+
+fn follow_a_failing_path(is_served: bool) {
+    let app = App::entry("refresh.html", "refresh.ts");
+    let root = app.root.path();
+    fs::write(root.join("case.json"), r#"{"states":{"default":{}}}"#).expect("case");
+    let [details, script] = ["dist/details.js", "dist/refresh.js"].map(|name| root.join(name));
+    let [first_text, whole] =
+        [&details, &script].map(|file| fs::read_to_string(file).expect("build"));
+    let broken = whole.replace(
+        r#"result.textContent = "Summary";"#,
+        r#"void import("./history.js").then(() => document.documentElement.remove());"#,
+    );
+    assert_ne!(broken, whole);
+    // Only the path that fails loads this file. The server gives another one each time.
+    let changing = root.join("dist/history.js");
+    fs::write(&changing, "export const visit = 0;").expect("changing answer");
+    let mut visit = 0;
+    let answer_differently = move |name: &str| {
+        if name == "history.js" {
+            visit += 1;
+            fs::write(&changing, format!("export const visit = {visit};")).expect("next answer");
+        }
+    };
+    fs::write(&script, broken).expect("break a path");
+    let size = (390, 844);
+    let server = is_served.then(|| Server::serve(&app, None, answer_differently));
+    let origin = server.as_ref().map_or("", |server| &server.origin);
+    let session = Follower::start(&app, origin, size);
+    let published = |number: u64, failed: u64, label: &str| {
+        let event = loop {
+            let event = session.event();
+            if event["status"] != "waiting" {
+                break event;
+            }
+            // The save came in the middle of a search.
+            let reason = event["reason"].as_str().expect("reason");
+            let stale = ["exploration-stale", "execution-input-missing"];
+            assert!(stale.iter().any(|kind| reason.starts_with(kind)), "{event}");
+        };
+        assert_eq!(event["status"], "ok", "{event}");
+        assert_eq!(event["number"], number, "{event}");
+        assert_eq!(event["exploration"]["failed"], failed, "{event}");
+        check(&app, origin, size, label);
+        let graph = report_json(&root.join("following.json"));
+        assert_eq!(
+            graph["failed"].as_array().map(Vec::len),
+            Some(failed as usize)
+        );
+        graph
+    };
+    let save = |file: &std::path::Path, text: &str| {
+        // In one step, so that no search can begin with a part of the file.
+        let edited = root.join("edited.js");
+        fs::write(&edited, text).expect("edit");
+        fs::rename(&edited, file).expect("save");
+    };
+    let graph = published(1, 1, "Details");
+    assert_eq!(graph["failed"][0]["action"]["targetId"], "retry", "{graph}");
+    // The same result is not published again, so this save has the next number.
+    save(&details, &first_text.replace("Details", "Teal"));
+    published(2, 1, "Teal");
+    let mut number = 3;
+    if is_served {
+        let graph = root.join("following.json");
+        let before = fs::read(&graph).expect("graph");
+        fs::remove_file(&details).expect("a build in progress");
+        let first = session.event();
+        assert_eq!(first["status"], "waiting", "{first}");
+        // The next passes find it missing too.
+        while let Ok(line) = session.updates.recv_timeout(Duration::from_secs(4)) {
+            assert!(line.contains(r#""status":"waiting""#), "{line}");
+        }
+        assert_eq!(fs::read(&graph).expect("kept"), before);
+        save(&details, &first_text.replace("Details", "Blue"));
+        published(number, 1, "Blue");
+        number += 1;
+    }
+    save(&script, &whole);
+    published(number, 0, if is_served { "Blue" } else { "Teal" });
+}
+
+/// The click shrinks the container of the button, so its box is another one at each visit.
+#[test]
+fn follow_a_local_build_whose_controls_move_like_a_clean_search() {
+    let app = App::styled("shrinking.html", "shrinking.ts", "shrinking.built.css");
+    let root = app.root.path();
+    // With variants every pass searches again, and the save could come in the middle of one.
+    let mut inputs: Value = serde_json::from_str(include_str!(
+        "../../../../../../fixtures/state-replay/shrinking.json"
+    ))
+    .expect("inputs");
+    let execution = inputs["states"]["default"]["execution"].as_object_mut();
+    execution.expect("execution").remove("variants");
+    fs::write(root.join("case.json"), inputs.to_string()).expect("case");
+    let size = (390, 844);
+    let session = Follower::start(&app, "", size);
+    session.published(1, 0);
+    check(&app, "", size, "Ready");
+    let script = root.join("dist/shrinking.js");
+    let first = fs::read_to_string(&script).expect("script");
+    // In one step, so that no search can begin with a part of the file.
+    let edited = root.join("edited.js");
+    fs::write(&edited, first.replace("Ready", "Open")).expect("edit");
+    fs::rename(&edited, &script).expect("save");
+    session.published(2, 0);
+    check(&app, "", size, "Open");
+    drop(session);
+
+    let refused = |graph: &str| {
+        let restore = ["--replay", graph, "--replay-id", "r1", "--out", "no.json"];
+        let output = expand(&app, "", size, &restore);
+        let reply: Value = serde_json::from_slice(&output.stdout).expect("reply");
+        assert!(!output.status.success(), "{reply}");
+        let reason = reply["reason"].as_str().expect("reason");
+        assert!(reason.starts_with("replay-mismatch"), "{reason}");
+        assert!(reason.contains("search again"), "{reason}");
+        assert!(!root.join("no.json").exists());
+    };
+    // Half of the button is visible after the click. A graph with its first box is of another build.
+    let mut other = report_json(&root.join("following.json"));
+    let pages = &mut other["replays"][1]["trace"]["pages"];
+    let first_point = pages[0]["controls"][0]["access"]["point"].clone();
+    assert_eq!(first_point, json!([60, 20]), "{pages}");
+    let access = &mut pages[1]["controls"][0]["access"];
+    assert_eq!(access["point"], json!([60, 10]), "{access}");
+    access["point"] = first_point;
+    fs::write(root.join("other.json"), other.to_string()).expect("other graph");
+    refused("other.json");
+    fs::write(&script, first).expect("another build");
+    refused("following.json");
+}

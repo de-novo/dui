@@ -1,15 +1,12 @@
-import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
-import { fileURLToPath, pathToFileURL } from "node:url";
-import { androidValue } from "../../adapters/native-map/android-host.mts";
-import { content } from "../../adapters/native-map/content-host.mts";
-import { bindingFor, readControl } from "../../adapters/native-map/controls.mts";
-import { anchoredViews, clipAtPadding, placeChildren, siblingFacts } from "../../adapters/native-map/geometry.mts";
+import { pathToFileURL } from "node:url";
+import { anchoredViews, androidValue, bindingFor, clipAtPadding, content, placeChildren, readControl, siblingFacts } from "../../adapters/native-map/content-host.mts";
 import { textSizing } from "./android-sizing.mts";
 import { onRowBaseline } from "./android-baselines.mjs";
 import { isOptical, layOutOptically } from "./android-optical.mjs";
 import { besideDashes, outlined, plain } from "./android-outline.mjs";
 import { convertElement } from "../../adapters/native-map/offline-styles.mts";
+import { androidElements } from "../../adapters/native-map/rust.mts";
 
 const LITERALS = { true: true, false: false };
 
@@ -185,7 +182,7 @@ const ATTRIBUTE = "R.attr.";
 /// A fact with the value of the resource that it names, and what the resource says of the view.
 /// Only a parent that lays its views out by their optical bounds asks a drawable for them.
 function withResource(fact, literals, parent, resources) {
-  const found = "value" in fact ? undefined : resources?.(literals[fact.path.slice(ATTRIBUTE.length)]);
+  const found = "value" in fact ? undefined : resources?.[literals[fact.path.slice(ATTRIBUTE.length)]];
   if (!found) return [fact];
   const { sides, ...value } = found;
   const asked = isOptical(parent) ? Object.entries(sides ?? {}) : [];
@@ -205,21 +202,11 @@ const TEXT_VIEW = [
 // `options.theme` is the name of the app's theme, such as `Theme.Material3.DayNight`.
 // `options.direction` is the text direction of the locale and `options.values` holds the
 // values of the app's theme under names such as `R.attr.colorPrimary`. `options.resources`
-// answers the value of a resource by its reference, such as `@drawable/card` (android-app.mjs).
+// holds the value of a resource by its reference, such as `@drawable/card` (androidResources).
 // options.density gives device pixels per logical pixel when the screen is known.
 export function androidLayout(file, input, { direction, values, theme, resources, density } = {}) {
-  const script = fileURLToPath(
-    new URL("../../adapters/native-map/android_xml.py", import.meta.url),
-  );
-  const elements = JSON.parse(
-    execFileSync("python3", ["-I", script, "--", file], {
-      input,
-      encoding: "utf8",
-      maxBuffer: 32 * 1024 * 1024,
-      stdio: ["pipe", "pipe", "pipe"],
-    }),
-  );
   const bytes = Buffer.from(input);
+  const elements = androidElements(file, bytes.toString("utf8"));
   // Attribute spans come from the XML parser, in byte order for this element.
   const span = (sources) => {
     const { syntax, location } = sources[0];

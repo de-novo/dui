@@ -251,8 +251,10 @@ fn open_frame(
     let options = ExecuteOptions {
         base_url: (request.options.base_url.as_ref()).map(|_| String::from(address)),
         route: Some(route),
-        exploration_boxes: None,
+        measure_targets: None,
         report_path: None,
+        // An empty frame is a part of the picture around it.
+        needs_picture: false,
         ..request.options.clone()
     };
     let inner = prepare_page(

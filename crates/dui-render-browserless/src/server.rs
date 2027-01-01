@@ -9,7 +9,7 @@ use crate::process::{
     old_space_mebibytes, permission_path, resolve_program, rss_safety_cap_bytes,
     run_bounded_process, worker_output,
 };
-use crate::running;
+use crate::{last_words, running};
 use dui_ports::{BrowserlessServerRenderJob, BrowserlessServerRenderOutput};
 use serde_json::Value;
 use std::{
@@ -71,7 +71,7 @@ fn worker_command(node: &Path, job: &BrowserlessServerRenderJob, directory: &Pat
         .current_dir(permission_path(&job.build_output_root))
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
-        .stderr(Stdio::piped())
+        .stderr(last_words::errors_of(directory))
         .env_clear()
         .env("TZ", "UTC")
         .env("HOME", &temp_root)
@@ -91,7 +91,7 @@ pub(crate) fn render(
     )?;
     let mut command = worker_command(node, job, directory.path());
     let (child, _running) = running::start(&mut command)?;
-    let (output, _cpu) = run_bounded_process(
+    let ended = run_bounded_process(
         child,
         ProcessBudget::cpu(job.timeout).with_memory_cap(rss_safety_cap_bytes(job.memory_cap_bytes)),
         job.cancellation.as_ref(),
@@ -99,7 +99,7 @@ pub(crate) fn render(
         &mut |_| {},
     )?;
     let (value, stderr) = worker_output(
-        &output,
+        &ended.output,
         &directory.path().join("server-render.json"),
         job.output_size_cap_bytes,
         ("server worker", "server-render output"),

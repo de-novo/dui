@@ -214,6 +214,8 @@ fn in_layout_units(width: f64, pixel: f64) -> f64 {
 pub(super) struct Setting {
     system: std::rc::Rc<gpui::WindowTextSystem>,
     web: bool,
+    /// The painted size of a pixel of the layout.
+    zoom: f64,
     pub style: TextStyle,
     pub line_height: f64,
     ascent: f64,
@@ -250,6 +252,7 @@ impl Setting {
         Self {
             system,
             web,
+            zoom: card_scale,
             style,
             line_height,
             ascent: ascent * scale,
@@ -308,8 +311,8 @@ impl Setting {
         if glyphs.is_empty() {
             return 0.0;
         }
-        let (_, line, _) =
-            super::system_ui::shape(&self.system, &glyphs, &self.style, self.web, None);
+        let style = (&self.style, self.zoom as f32);
+        let (_, line, _) = super::system_ui::shape(&self.system, &glyphs, style, self.web, None);
         let font = &self.style.font;
         tracked_width(
             &line,
@@ -378,7 +381,6 @@ impl Line<'_> {
                     marker_symbol: None,
                     turn: None,
                     squeeze: None,
-                    glyphs: Vec::new(),
                     x: start,
                     y,
                     width,

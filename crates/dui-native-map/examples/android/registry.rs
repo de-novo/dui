@@ -32,10 +32,7 @@ pub(super) fn convert(facts: &[V], theme: Theme, unordered: bool) -> V {
         Theme::Own(values) => options["values"] = values,
     }
     batch(vec![
-        json!([
-            "adapters/native-map/inputs.mts#sdkTheme",
-            ["Compose", "light"]
-        ]),
+        json!(["@readers.theme", ["Compose", "light"]]),
         json!(["convertElement", [facts, undef(), options]]),
     ])
     .remove(1)
@@ -127,10 +124,7 @@ fn sets_nothing(reasons: &[String]) -> &str {
 
 #[test]
 fn every_named_value_and_every_call_converts_in_an_input_that_takes_it() {
-    let light = call(
-        "adapters/native-map/inputs.mts#sdkTheme",
-        json!(["Compose", "light"]),
-    );
+    let light = call("@readers.theme", json!(["Compose", "light"]));
     let mut failures = vec![];
     let mut count = 0;
     for group in list(&named()) {
@@ -217,27 +211,20 @@ impl Registry {
 
 /// Complete sample facts of the entry that defines an input. The first item is the input.
 fn sample_of(entry: &V) -> Vec<V> {
-    let samples = "scripts/platforms/native-samples.mjs";
-    let form = json!([{"$reply": [0, 0, "entry"]}]);
-    let rows = batch(vec![
-        json!([format!("{samples}#formsOf"), [entry]]),
-        json!([format!("{samples}#factsFor"), form]),
-        json!([format!("{samples}#companions"), form]),
-    ]);
-    let form = &rows[0][0];
-    let mut own = rows[1][0].clone();
+    let (mut own, parent, others_in_form, companions) =
+        crate::samples::rows::first(&entry["input"]);
     let others = own.as_object_mut().expect("a fact").remove("with");
     let mut base = json!({"direction": "ltr", "platform": own["platform"], "from": from()});
-    for (key, value) in [("parent", &form["parent"]), ("owner", &own["owner"])] {
+    for (key, value) in [("parent", &parent), ("owner", &own["owner"])] {
         if known(value) {
             base[key] = value.clone();
         }
     }
     let others = others.unwrap_or(V::Null);
-    let more = list(&others).iter().chain(list(&form["others"]));
+    let more = list(&others).iter().chain(list(&others_in_form));
     std::iter::once(&own)
         .chain(more)
-        .chain(list(&rows[2]))
+        .chain(&companions)
         .map(|item| with(base.clone(), item.clone()))
         .collect()
 }

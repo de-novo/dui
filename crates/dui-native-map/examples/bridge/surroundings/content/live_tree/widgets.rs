@@ -66,7 +66,7 @@ fn count(out: Js, value: Js) -> Result<(), Js> {
             .bytes()
             .any(|byte| !(32..=126).contains(&byte))
     {
-        define(out, value, single(port("graphemes"), value)?);
+        define(out, value, builtins::graphemes(value)?);
     }
     Ok(())
 }
@@ -181,7 +181,7 @@ fn slots(op: &str, found: Js, value: Js, context: Js) -> Outcome {
         "selection" => object([("value", value), ("rule", rule)]),
         "ground" => object([
             ("view", value),
-            ("alignment", strict_get(given, rule.field("by"))),
+            ("alignment", actions::required(given, rule.field("by"))?),
         ]),
         _ => unreachable!(),
     };

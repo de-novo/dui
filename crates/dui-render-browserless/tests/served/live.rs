@@ -54,6 +54,9 @@ impl Page {
         fs::write(dir.join("runtime/xhr-sync-worker.js"), "").expect("stub");
         fs::write(dir.join("index.html"), "").expect("html");
         fs::write(dir.join("state.json"), state.to_string()).expect("state");
+        // `rust-dom suites` counts the tests whose output has this line.
+        #[cfg(rust_dom)]
+        println!("a page runs on the Rust DOM");
         let mut cmd = Command::new("node");
         cmd.current_dir(dir.join("cwd"))
             .args(node)
@@ -162,7 +165,7 @@ impl Page {
     }
     pub fn opened(&self) -> Value {
         let report = result(&self.expect("opened"));
-        self.expect("unchanged");
+        assert_eq!(self.word()["follow"], "listens");
         report
     }
     pub fn change(&self, data: &str) -> Value {

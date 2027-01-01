@@ -294,7 +294,7 @@ fn container_width_state(
     let size = ContainerSize {
         width,
         root_font_size,
-        viewport: ctx.viewport,
+        viewport: ctx.tree.length_viewport(ctx.viewport),
     };
     let inclusive = |length| WidthBound {
         length,

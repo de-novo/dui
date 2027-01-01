@@ -1,11 +1,16 @@
 //! Both Vite builds use one Node host. Preserve project module and plugin identity.
-use crate::{Output, bundle::bundle, call, compare_labels, error_message, get, object};
+use crate::{
+    Output,
+    bundle::{Conversions, bundle},
+    call, compare_labels, error_message, get, object,
+};
 use js_sys::{Array, JSON, Promise};
 use wasm_bindgen::prelude::*;
 use wasm_bindgen_futures::JsFuture;
 
 #[cfg(feature = "checks")]
 pub(crate) mod checks;
+pub(crate) mod writes;
 
 struct Host {
     modules: JsValue,
@@ -16,8 +21,8 @@ struct Host {
 
 impl Host {
     fn new(modules: JsValue, scanner: JsValue, args: Array) -> Result<Self, JsValue> {
-        // Project code can change Node's working directory while Vite builds.
-        let scratch = call(&modules, "resolve", &[])?;
+        // The working directory is the project's folder, and project code can change it.
+        let scratch = get(&modules, "scratch")?;
         Ok(Self {
             scratch,
             modules,
@@ -66,13 +71,35 @@ impl Host {
                 call(&require, "resolve", &[name]).unwrap_or(JsValue::NULL)
             })
         };
+        let mut installed = resolve("primaryPackage")?;
+        if installed.is_null() {
+            installed = self.behind_a_package(&require, &router)?;
+        }
         let paths = object(&[
-            ("router", resolve("primaryPackage")?),
+            ("router", installed),
             ("react", resolve("runtimePackage")?),
             ("client", resolve("domClientPackage")?),
         ])?;
         self.scan("bindings", paths)?;
         self.read("bindings.json")
+    }
+
+    /// The router where a package of the project finds it. pnpm lets a project import only what
+    /// it lists, and it can list a package that hands the router on.
+    fn behind_a_package(&self, require: &JsValue, router: &JsValue) -> Output {
+        let primary = get(router, "primaryPackage")?;
+        if primary.is_falsy() {
+            return Ok(JsValue::NULL);
+        }
+        for package in get(router, "packages")?.dyn_into::<Array>()?.iter() {
+            let behind = call(require, "resolve", &[package])
+                .and_then(|file| call(&self.modules, "createRequire", &[file]))
+                .and_then(|require| call(&require, "resolve", std::slice::from_ref(&primary)));
+            if behind.is_ok() {
+                return behind;
+            }
+        }
+        Ok(JsValue::NULL)
     }
 
     async fn vite(&self, project: &JsValue) -> Output {
@@ -108,20 +135,30 @@ async fn run(modules: JsValue, process: &JsValue) -> Result<(), JsValue> {
     let argv = get(process, "argv")?.dyn_into::<Array>()?;
     let project = call(&modules, "resolve", &[argv.get(2)])?;
     let source_root = JSON::parse(&argv.get(3).as_string().ok_or("missing source root")?)?;
+    let conversions = Conversions::new(&modules)?;
     let host = Host::new(modules, argv.get(4), argv.slice(5, argv.length()))?;
     let plan = host.read("probe-config.json")?;
     let paths = host.prepare(&project, &plan)?;
     let vite = host.vite(&project).await?;
     // A plugin may choose imports based on outDir. Route both passes through
     // the same plan. Registration isolates the first pass on disk.
-    bundle(&vite, &plan, &paths, &project).await?;
+    bundle(&vite, &plan, &paths, &project, &conversions).await?;
     host.register(source_root)?;
-    bundle(&vite, &plan, &paths, &project).await?;
+    let again = bundle(&vite, &plan, &paths, &project, &conversions).await;
+    if again.is_err() && !conversions.is_empty() {
+        // A plugin can need more of the first pass than its answers.
+        conversions.forget();
+        bundle(&vite, &plan, &paths, &project, &conversions).await?;
+    } else {
+        again?;
+    }
     call(
-        &get(process, "stdout")?,
-        "write",
-        &["\n\x1edui:route-probe:completed\n".into()],
+        &host.modules,
+        "writeFileSync",
+        &[1.into(), "\n\x1edui:route-probe:completed\n".into()],
     )?;
+    // A plugin whose last step is left out can have threads that wait for more files.
+    call(process, "exit", &[0.into()])?;
     Ok(())
 }
 

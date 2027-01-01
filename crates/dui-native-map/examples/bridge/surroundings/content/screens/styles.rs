@@ -92,10 +92,12 @@ pub(super) fn begin(
             set(
                 element,
                 text("control"),
-                pair(
-                    port("withThemeColors"),
-                    object([("kind", text("theme-icon")), ("look", p.look)]),
-                    node.field("theme"),
+                call(
+                    "themes.apply",
+                    &[
+                        object([("kind", text("theme-icon")), ("look", p.look)]),
+                        node.field("theme"),
+                    ],
                 )?,
             )
         }
@@ -196,7 +198,7 @@ pub(super) fn finish(
     if length(style) > 0 {
         set(element, text("style"), style)
     }
-    pair(port("withModelNames"), children, names)?;
+    geometry::apply("withModelNames", children, names, NONE)?;
     call("tree.scroll", &[children, style, from])?;
     if length(children) > 0 {
         set(element, text("children"), children)

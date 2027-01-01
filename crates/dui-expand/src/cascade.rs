@@ -61,10 +61,10 @@ mod logical_competitors;
 mod longhand;
 mod marker;
 mod mask;
-mod mathml_hints;
 mod media;
 mod merged;
 mod namespace;
+mod page_gutter;
 mod page_initial;
 mod precedence;
 mod prefixed_axes;
@@ -112,6 +112,7 @@ pub(crate) use inherit::properties::is_inherited_property;
 pub(crate) use line_widths::{border_width_keyword_value, outline_width_keyword_value};
 pub(crate) use logical_competitors::logical_competitors;
 pub(crate) use media::media_state;
+pub(crate) use page_gutter::PageGutter;
 pub(crate) use precedence::cascade_layer_order_position;
 pub use presentation::is_misspelled_svg_presentation_attribute;
 pub(crate) use property_names::{
@@ -160,11 +161,19 @@ pub(crate) struct CascadeOptions<'a> {
     pub(crate) proven_container_inline_sizes: &'a BTreeMap<String, f64>,
 }
 
+/// What deciding a page tells the rest of its expansion.
+pub(crate) struct DecidedPage {
+    pub(crate) report: BuiltCssCascadeReport,
+    pub(crate) font: Option<DocumentFont>,
+    /// The gutter that viewport lengths leave out.
+    pub(crate) viewport_gutter: PageGutter,
+}
+
 pub(crate) fn decide_built_css_cascade(
     root: &mut sm::Node,
     source_model: &sm::SourceModel,
     options: CascadeOptions<'_>,
-) -> (BuiltCssCascadeReport, Option<DocumentFont>) {
+) -> DecidedPage {
     let CascadeOptions {
         component,
         viewport,
@@ -179,7 +188,11 @@ pub(crate) fn decide_built_css_cascade(
     let web_input = web_document_input(source_model);
     if source_model.built_css_cascade.is_none() && !web_input {
         inline::settle_without_sheets(root);
-        return (BuiltCssCascadeReport::default(), None);
+        return DecidedPage {
+            report: BuiltCssCascadeReport::default(),
+            font: None,
+            viewport_gutter: page_gutter::of_decided(root, viewport, color_scheme, scrollbar),
+        };
     }
     let mut merged_table =
         source_model
@@ -210,7 +223,7 @@ pub(crate) fn decide_built_css_cascade(
         web_input && screen_style_evidence_missing(root, source_model, component);
     let unknown_sheet_count = (!missing_evidence)
         .then(|| applicable_unknown_sheets(&merged_table, viewport, color_scheme).len());
-    let (mut report, document_font) = decide_with_merged_table(
+    let mut page = decide_with_merged_table(
         root,
         source_model,
         merged_table,
@@ -225,6 +238,7 @@ pub(crate) fn decide_built_css_cascade(
             proven_container_inline_sizes,
         },
     );
+    let report = &mut page.report;
     report.unknown_sheet_count = unknown_sheet_count;
     if web_input {
         apply_chromium_select_control_values(root);
@@ -235,7 +249,7 @@ pub(crate) fn decide_built_css_cascade(
     if settled_execution {
         report.time_dependent = mark_time_dependent(root);
     }
-    (report, document_font)
+    page
 }
 
 #[cfg(test)]

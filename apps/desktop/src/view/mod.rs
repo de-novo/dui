@@ -7,6 +7,7 @@ mod inspector;
 mod keys;
 #[cfg(test)]
 mod layout_tests;
+mod link_bar;
 mod live;
 #[cfg(test)]
 mod live_parts_tests;
@@ -14,6 +15,9 @@ mod modals;
 mod open;
 mod overview;
 mod paint;
+mod preparing;
+#[cfg(test)]
+mod preparing_tests;
 mod rail;
 #[cfg(test)]
 mod save_frames_tests;
@@ -22,6 +26,11 @@ mod state;
 mod summary;
 mod title_bar;
 mod title_room;
+mod travel;
+#[cfg(test)]
+mod travel_tests;
+#[cfg(test)]
+mod viewer_links_tests;
 mod widgets;
 
 use crate::{
@@ -98,7 +107,9 @@ pub struct DuiDesktopView {
     canvas_diff_enabled: bool,
     // Model-painted cards (#1611): run models and laid-out cards, cached per viewport.
     run_models: BTreeMap<String, RunModel>,
-    model_cards: BTreeMap<(String, String, u32, u32), CardModel>,
+    model_cards: BTreeMap<preparing::CardKey, CardModel>,
+    /// The models and cards that are not there yet.
+    preparing: preparing::Preparing,
     /// The run whose screens come from the developer's running server (`--live`).
     live: Option<live::Live>,
     // The window's text system, which lays out every card and shares its fonts.
@@ -115,6 +126,7 @@ pub struct DuiDesktopView {
     render_trees_run: Option<usize>,
     render_trees: RunRenderTrees,
     selected_element_id: Option<String>,
+    travel: travel::Travel,
 }
 
 fn route_short_name(path: &str) -> String {
@@ -184,11 +196,29 @@ impl DuiDesktopView {
             .active_run()
             .cloned()
             .zip(self.active_screen().cloned());
+        let inspector_width = self.inspector_width();
+        // The inspector of a narrow window covers the map.
+        let link_bar = (focus_active && !(self.narrow() && inspector_width > 0.0))
+            .then(|| self.link_bar(cx))
+            .flatten();
+        // A narrow window has no room for the bar beside the zoom buttons, which are over it.
+        let beside = if self.narrow() { 12.0 } else { 56.0 };
+        let link_bar = link_bar.map(|bar| {
+            div()
+                .absolute()
+                .left(px(self.rail_room() + beside))
+                .right(px(inspector_width + beside.min(28.0)))
+                .bottom(px(12.0))
+                .flex()
+                .justify_center()
+                .child(bar)
+        });
         let inspector = selected
-            .filter(|_| focus_active)
+            .filter(|_| focus_active && inspector_width > 0.0)
             .map(|(run, screen)| self.render_floating_inspector(&run, &screen, cx));
         let right = || div().absolute().top_0().bottom_0().right_0();
         body.child(map)
+            .children(link_bar)
             .children(inspector.map(|inspector| right().child(inspector)))
             .child(rail)
     }
@@ -202,16 +232,21 @@ impl Render for DuiDesktopView {
         if self.card_scale != window.scale_factor() {
             self.card_scale = window.scale_factor();
             self.model_cards.clear();
+            self.preparing.start_anew();
             if let Some(live) = &mut self.live {
                 live.forget_cards();
             }
         }
         self.begin_live_frame(cx);
+        self.travel.begin_frame();
+        self.preparing.begin_frame();
         let p = self.pal();
         self.fit_window(window);
         self.fit_title(cx);
         let title_bar = self.render_title_bar(cx);
         let body = self.render_body(cx);
+        self.prepare_cards(window, cx);
+        let waiting = self.waiting_line();
         let picker = self.picker_open.then(|| self.render_work_picker_modal(cx));
         let options = self.options_open.then(|| self.render_map_options_modal(cx));
         div()
@@ -226,6 +261,7 @@ impl Render for DuiDesktopView {
             .text_color(p.foreground)
             .child(title_bar)
             .child(body)
+            .children(waiting)
             .children(picker)
             .children(options)
     }

@@ -1,14 +1,12 @@
 //! GTK dialog content from measured fields and installed font names.
 use super::*;
 mod credits;
-fn field(key: &str) -> Js {
-    Js(4).field(key)
+fn output(found: Js, name: &str, value: Js) {
+    set(found.field("slots"), text(name), value)
 }
-fn output(name: &str, value: Js) {
-    set(Js(2).field("slots"), text(name), value)
-}
-fn constructor(key: &str, value: Js) -> Outcome {
-    pair(Js(5).field("request"), text(key), value)
+/// Ask the constructor tables of the shipped crate.
+fn constructor(name: &str, value: Js) -> Outcome {
+    builtins::answer(object([("constructor", text(name)), ("value", value)]))
 }
 fn tab(label: &str, selected: bool) -> Js {
     let control = object([("kind", text("segment"))]);
@@ -21,11 +19,11 @@ fn tab(label: &str, selected: bool) -> Js {
         ("content", array()),
     ])
 }
-fn pages() -> Js {
-    if Js(2).field("slots").yes("pages") {
+fn pages(found: Js, context: Js) -> Js {
+    if found.field("slots").yes("pages") {
         return NONE;
     }
-    let given = field("given");
+    let given = context.field("given");
     let Some(groups) = credits::groups(given) else {
         return boolean(false);
     };
@@ -45,7 +43,7 @@ fn pages() -> Js {
     if pages.len() == 1 {
         return boolean(false);
     }
-    let shown = get(given, field("rule").field("aboutPages"));
+    let shown = get(given, context.field("rule").field("aboutPages"));
     let active = if shown == NONE {
         0
     } else if let Some(index) = pages
@@ -61,6 +59,7 @@ fn pages() -> Js {
         append(tabs, tab(label, i == active))
     }
     output(
+        found,
         "pages",
         list(&[object([
             ("control", object([("kind", text("segmented-control"))])),
@@ -68,9 +67,10 @@ fn pages() -> Js {
         ])]),
     );
     if active != 0 {
-        set(Js(2).field("numbers"), text("page"), numeric(1.));
+        set(found.field("numbers"), text("page"), numeric(1.));
         let (name, _, data) = pages[active];
         output(
+            found,
             if name == "credits" {
                 "credits"
             } else {
@@ -81,32 +81,35 @@ fn pages() -> Js {
     }
     NONE
 }
-fn license(value: Js) -> Outcome {
-    let raw = string_value(single(Js(5).field("string"), value)?);
+fn license(found: Js, value: Js, context: Js) -> Outcome {
+    let raw = string_value(js_string(value));
     let key = raw
         .strip_prefix("GTK_LICENSE_")
         .unwrap_or(&raw)
         .to_lowercase()
         .replace('_', "-");
-    let name = get(field("rule").field("license"), text(&key));
+    let name = get(context.field("rule").field("license"), text(&key));
     if name == NONE {
         return Ok(boolean(false));
     }
     if truth(name) {
-        output("license", list(&[name]))
+        output(found, "license", list(&[name]))
     }
     Ok(NONE)
 }
-fn picked(name: Js) -> Outcome {
-    let fonts = get(field("given"), field("rule").field("pickedFont"));
+fn picked(found: Js, name: Js, context: Js) -> Outcome {
+    let fonts = get(
+        context.field("given"),
+        context.field("rule").field("pickedFont"),
+    );
     let result = constructor("picker", object([("name", name), ("fonts", fonts)]))?;
     if !truth(result) {
         return Ok(boolean(false));
     }
-    let numbers = Js(2).field("numbers");
+    let numbers = found.field("numbers");
     if result.yes("rows") {
         for row in entries(result.field("rows")) {
-            append(Js(2).field("children"), row)
+            append(found.field("children"), row)
         }
         set(numbers, text("chosen"), numeric(0.));
         set(numbers, text("every-font"), numeric(1.))
@@ -114,24 +117,16 @@ fn picked(name: Js) -> Outcome {
     let size = result.field("size");
     if size != NONE {
         set(numbers, text("size"), size);
-        output("size", list(&[js_string(size)]))
+        output(found, "size", list(&[js_string(size)]))
     }
     Ok(NONE)
 }
-fn description(value: Js) -> Outcome {
-    let font = constructor("description", value)?;
-    if !truth(font) {
-        return Ok(font);
-    }
-    Ok(spread(font, object([("size", font.field("size"))])))
-}
-#[unsafe(no_mangle)]
-pub extern "C" fn dialog_action() -> u32 {
-    reply(match string_value(Js(1)).as_str() {
-        "aboutPages" => Ok(pages()),
-        "license" => license(Js(3)),
-        "pickedFont" => picked(Js(3)),
-        "fontOf" => description(Js(3)),
+/// Fill the control from the value that a rule of this name reads.
+pub(super) fn act(op: &str, found: Js, value: Js, context: Js) -> Outcome {
+    match op {
+        "aboutPages" => Ok(pages(found, context)),
+        "license" => license(found, value, context),
+        "pickedFont" => picked(found, value, context),
         _ => Ok(NONE),
-    })
+    }
 }

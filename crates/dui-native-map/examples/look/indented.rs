@@ -1,5 +1,5 @@
 //! The recorded form of measurements: JSON as JavaScript indents it.
-use crate::lines::{flat, name};
+use super::flat::{flat, name};
 use dui_native_map::foundation::fact::FactValue as F;
 
 /// JSON with a line for each value, indented by `step` spaces. `apart` picks the records that stand
@@ -42,4 +42,19 @@ pub(crate) fn json(value: &F, step: usize, apart: impl Fn(&F) -> bool) -> Result
     let mut out = String::new();
     write(&mut out, value, [step, 0], &apart)?;
     Ok(out)
+}
+
+pub(crate) fn without(record: &F, names: &[&str]) -> F {
+    let kept = record.pairs().iter();
+    let kept = kept.filter(|(name, _)| !names.contains(&name.as_str()));
+    F::Record(kept.cloned().collect())
+}
+/// A document with one case per line, so a change shows as the lines of the cases it touches.
+pub(crate) fn document(document: &F) -> Result<String, String> {
+    let line = |(id, one): &(String, F)| Ok(format!("    {} {}", name(id)?, flat(one, "")?));
+    let cases = document.at("cases").pairs().iter().map(line);
+    let cases = cases.collect::<Result<Vec<_>, String>>()?.join(",\n");
+    let head = json(&without(document, &["cases"]), 2, |_| false)?;
+    let head = head.trim_end_matches("\n}");
+    Ok(format!("{head},\n  \"cases\": {{\n{cases}\n  }}\n}}\n"))
 }

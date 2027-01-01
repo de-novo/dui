@@ -1,5 +1,5 @@
-//! Offline motion proof sampler. Preserve the toolkit comparison's arithmetic
-//! separately from the production model sampler. Host keyframes stay live.
+//! The curves of the offline motion proofs. Preserve the toolkit comparison's arithmetic
+//! separately from the production model sampler.
 use std::f64::consts::PI;
 
 #[cfg(target_arch = "wasm32")]
@@ -13,7 +13,6 @@ pub(super) fn sin_cos(t: f64) -> (f64, f64) {
 #[cfg(target_arch = "wasm32")]
 #[link(wasm_import_module = "math")]
 unsafe extern "C" {
-    pub(super) safe fn platform_exp(x: f64) -> f64;
     safe fn platform_pow(x: f64, y: f64) -> f64;
 }
 #[cfg(not(target_arch = "wasm32"))]
@@ -96,40 +95,6 @@ pub fn play_elastic(t: f64, period: f64) -> f64 {
         1. - platform_pow(2., -10. * t) * sin_cos(2. * PI * t / period).1
     }
 }
-pub fn play_spring(mass: f64, stiffness: f64, damping: f64, velocity: f64, time: f64) -> f64 {
-    let seconds = time / 1000.;
-    let frequency = (stiffness / mass).sqrt();
-    let slowed = damping / (2. * mass);
-    let turn = (frequency.powi(2) - slowed.powi(2)).max(0.).sqrt();
-    let swing = if turn > 1e-6 {
-        let (sin, cos) = sin_cos(turn * seconds);
-        cos + (slowed - velocity) / turn * sin
-    } else {
-        1. + (slowed - velocity) * seconds
-    };
-    1. - platform_exp(-slowed * seconds) * swing
-}
-pub fn play_share(time: f64, duration: f64) -> f64 {
-    let t = time / duration;
-    if duration == 0. || t > 1. { 1. } else { t }
-}
-fn positive(t: f64) -> f64 {
-    if t <= 0. { 0. } else { t }
-}
-pub fn play_progress(time: f64, delay: f64, duration: f64, paused: bool, back: bool) -> f64 {
-    let passed = positive(if paused { 0. } else { time } - delay);
-    if duration == 0. {
-        return if back { 0. } else { 1. };
-    }
-    if back {
-        positive(duration - passed)
-    } else {
-        passed
-    }
-}
-pub fn play_repeat(time: f64, duration: f64) -> f64 {
-    time % duration
-}
 
 pub fn play_tween(a: f64, b: f64, t: f64) -> f64 {
     dui_native_map::foundation::number::six_decimals(play_mix(a, b, t))
@@ -147,10 +112,8 @@ mod tests {
         assert_eq!(play_interval(-0., 0., 1.).to_bits(), 0_u64);
         assert!(play_interval(0., 0., 0.).is_nan());
         assert_eq!(play_elastic(1.2, 0.3), 1.);
-        assert_eq!(play_cubic(0., 0., 1., 1., 0.5), 0.49999999999863576);
-    }
-    #[test]
-    fn a_delay_counts_back_from_the_end() {
-        assert_eq!(play_progress(10., 20., 100., false, true), 100.);
+        // The lower bound after forty steps. The power can differ by a bit between systems.
+        let half = play_cubic(0., 0., 1., 1., 0.5);
+        assert!((half - 0.49999999999863576).abs() < 1e-15, "{half}");
     }
 }

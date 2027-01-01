@@ -71,7 +71,7 @@ fn compute_calculations(element: &mut sm::Element, values: &ElementValues, pass:
         em_px: values.own_font_size.map(|font| font.specified),
         percent_px: None,
         root_px: values.root_font_size.map(|root| root.specified),
-        viewport: pass.viewport,
+        viewport: pass.tree.length_viewport(pass.viewport),
     };
     for declaration in &mut element.style {
         let applies = || {
@@ -130,7 +130,7 @@ impl<'a> KeywordInheritance<'a> {
         Self {
             parent,
             pass,
-            values: ElementValues::new(&tag, tag == "html", context, parent.fonts, pass.viewport),
+            values: ElementValues::new(&tag, tag == "html", context, parent.fonts, pass),
             unresolved_visibility: parent.unresolved_visibility.cloned(),
             in_drawing: pass
                 .of(element)
@@ -179,7 +179,7 @@ impl<'a> KeywordInheritance<'a> {
             }
             return;
         };
-        if font_size::computed_by_layout(property, &value) {
+        if font_size::computed_by_layout(&value) {
             return;
         }
         let mut declaration = inherited_declaration(property, value.clone(), from.clone());
@@ -284,7 +284,7 @@ impl<'a> KeywordInheritance<'a> {
             }
             return self.values.forget(property);
         };
-        if font_size::computed_by_layout(property, &value) {
+        if font_size::computed_by_layout(&value) {
             // Layout reads `inherit` from the parent's computed value.
             if property == FontSize {
                 self.values.own_font_size = None;

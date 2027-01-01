@@ -2,21 +2,20 @@
 
 use super::{
     context::{SharedPaintContext, first_line_color},
-    formula_text, glyph_baseline, glyph_ink, marker_image,
+    glyph_baseline, glyph_ink, marker_image,
     marker_symbol::paint_marker_symbol,
     native_paint,
     painter::SharedPainter,
     projection::find_box,
     style_values::{Values, color_value, frame, keyword, with_opacity},
     text_font,
-    text_runs::{apply_tracking, line_glyphs, styled_runs},
+    text_runs::{apply_tracking, line_glyphs},
     vertical_forms, whole_pixels,
 };
 use crate::{decoration::DecoratingBox, hsla};
 use dui_layout::{BoxNode, TextStyle};
 use gpui::{
-    App, Bounds, Hsla, LineLayout, Pixels, Point, ShapedLine, SharedString, TextRun, Window, point,
-    px, size,
+    App, Bounds, Hsla, Pixels, Point, ShapedLine, SharedString, TextRun, Window, point, px, size,
 };
 use std::{borrow::Cow, collections::BTreeMap, rc::Rc, sync::Arc};
 use unicode_segmentation::UnicodeSegmentation;
@@ -249,11 +248,11 @@ impl SharedPainter<'_> {
         let (runs, line, _) = super::system_ui::shape(
             window.text_system(),
             &text,
-            &fragment.style,
+            (&fragment.style, self.scale),
             context.web,
             Some(paint(fill)),
         );
-        let (mut line, plain) = self.shaped_line(fragment, &text, &runs, line, window);
+        let mut line = self.shaped_line(fragment, &text, &runs, line, window);
         // The fragment baseline is exact shared-layout output. Painting with a line height of
         // ascent + descent gives zero padding inside GPUI's line painter, so the glyph
         // baseline lands exactly at origin.y + ascent; choosing origin.y = baseline - ascent
@@ -269,9 +268,6 @@ impl SharedPainter<'_> {
             } else {
                 glyph_baseline::snapped(exact, device, node.pixel_snapping)
             };
-            if !fragment.glyphs.is_empty() {
-                *line = Arc::new(formula_text::on_rows(&line, (exact, baseline), device));
-            }
         }
         // How far over its own place the row put the text.
         let drift = (node.y + fragment.baseline) as f32 - baseline;
@@ -357,24 +353,9 @@ impl SharedPainter<'_> {
         for lines in &lines {
             lines.paint((origin, drift), true, &paint, window);
         }
-        if !fragment.list_marker
-            && let Some(marks) = crate::emphasis::Marks::new(owner)
-        {
-            self.paint_emphasis(
-                &marks,
-                fragment,
-                &plain,
-                &line,
-                origin,
-                paint(marks.color),
-                window,
-                cx,
-            );
-        }
     }
 
-    /// The line the text of a fragment is shaped to, and the same line before its spacing
-    /// and glyph shape are applied.
+    /// Shape the fragment with its spacing and glyph adjustments.
     fn shaped_line(
         &self,
         fragment: &dui_layout::TextLineFragment,
@@ -382,11 +363,9 @@ impl SharedPainter<'_> {
         runs: &[TextRun],
         mut line: ShapedLine,
         window: &Window,
-    ) -> (ShapedLine, Arc<LineLayout>) {
+    ) -> ShapedLine {
         vertical_forms::apply(&mut line, (text, runs), &fragment.style);
-        formula_text::apply(&mut line, fragment);
         self.coverage.count_line(&line);
-        let plain = (*line).clone();
         let font = &fragment.style.font;
         if let Some(unit) = font.glyphs.and_then(|shape| shape.whole_advances) {
             let units = (self.scale / self.env.device_scale, self.scale);
@@ -399,7 +378,7 @@ impl SharedPainter<'_> {
             ));
         }
         apply_tracking(&mut line, text, font);
-        (line, plain)
+        line
     }
 
     /// The decoration lines of every box that decorates a fragment, clear of the glyphs and
@@ -457,14 +436,9 @@ impl SharedPainter<'_> {
                     top: ascent
                         - text_font::face(system, &fragment.style, context.web, device).ascent,
                     width,
+                    fragment_width: fragment.width as f32,
                     scale: self.scale,
                     device,
-                    reach: place.reach.unwrap_or(crate::decoration::Reach {
-                        left: 0.0,
-                        right: width,
-                        first: true,
-                        last: true,
-                    }),
                 };
                 crate::decoration::Lines::new(&decorating.values, frame)
             })
@@ -492,7 +466,7 @@ impl SharedPainter<'_> {
     }
 
     /// Where the line of a decorating box is beside a fragment: the font and the baseline of
-    /// the box itself, and where its text starts and ends on this line.
+    /// the box itself.
     fn decorating_line(
         &self,
         node: &BoxNode,
@@ -520,13 +494,6 @@ impl SharedPainter<'_> {
             style.font.size *= f64::from(self.scale);
             style
         };
-        let decorated = |other: &dui_layout::TextLineFragment| {
-            other
-                .node_id
-                .as_ref()
-                .and_then(|id| context.decorations.get(id))
-                .is_some_and(|boxes| boxes.iter().any(|each| Rc::ptr_eq(each, decorating)))
-        };
         DecoratingLine {
             style,
             // A box without text of its own on this line keeps to the text it decorates.
@@ -535,57 +502,6 @@ impl SharedPainter<'_> {
             } else {
                 direct(Some(fragment.line)).map_or(fragment.baseline, |other| other.baseline)
             },
-            reach: decorated(fragment).then(|| box_reach(&node.text_lines, fragment, decorated)),
-        }
-    }
-
-    /// Paint one emphasis mark over or under each marked character of the fragment.
-    #[allow(clippy::too_many_arguments)]
-    fn paint_emphasis(
-        &self,
-        marks: &crate::emphasis::Marks,
-        fragment: &dui_layout::TextLineFragment,
-        plain: &gpui::LineLayout,
-        line: &gpui::ShapedLine,
-        origin: Point<Pixels>,
-        ink: Hsla,
-        window: &mut Window,
-        cx: &mut App,
-    ) {
-        let size = fragment.style.font.size.max(0.0) as f32 / 2.0;
-        let mut style = fragment.style.clone();
-        style.font.features.clear();
-        let mut runs = styled_runs(window.text_system(), &marks.mark, &style, self.context.web);
-        for run in &mut runs {
-            run.color = ink;
-        }
-        let mark = window.text_system().shape_line(
-            SharedString::from(marks.mark.clone()),
-            px(size),
-            &runs,
-            None,
-        );
-        let height = mark.ascent + mark.descent;
-        let baseline = f32::from(origin.y + line.ascent);
-        let system = window.text_system();
-        let mark_baseline = crate::emphasis::mark_baseline(
-            baseline,
-            text_font::em_extent(system, &fragment.style, self.context.web),
-            text_font::mark_extent(system, &mark, &fragment.style, size, self.context.web),
-            marks.under,
-        );
-        let top = px(mark_baseline) - mark.ascent;
-        // The middle of the ink, not of the advance, is over the character.
-        let ink_middle = marks
-            .mark
-            .chars()
-            .next()
-            .and_then(|glyph| text_font::glyph_ink(system, &mark, glyph))
-            .map_or(mark.width / 2.0, |(left, right)| (left + right) / 2.0);
-        for middle in crate::emphasis::centers(plain, line, &fragment.text, fragment.right_to_left)
-        {
-            let at = point(origin.x + px(middle) - ink_middle, top);
-            crate::transform::line(&mark, at, height, ink, window, cx);
         }
     }
 
@@ -615,85 +531,11 @@ impl SharedPainter<'_> {
 struct DecoratingLine {
     style: TextStyle,
     baseline: f64,
-    /// `None` for text that is not in the tree, which the box decorates alone.
-    reach: Option<crate::decoration::Reach>,
-}
-
-/// Where the fragments a decorating box crosses start and end on the line of `fragment`, and
-/// whether that line is the first or the last one of the box.
-fn box_reach(
-    fragments: &[dui_layout::TextLineFragment],
-    fragment: &dui_layout::TextLineFragment,
-    decorated: impl Fn(&dui_layout::TextLineFragment) -> bool,
-) -> crate::decoration::Reach {
-    let mut reach = crate::decoration::Reach {
-        left: 0.0,
-        right: fragment.width as f32,
-        first: true,
-        last: true,
-    };
-    for other in fragments.iter().filter(|other| decorated(other)) {
-        match other.line.cmp(&fragment.line) {
-            std::cmp::Ordering::Less => reach.first = false,
-            std::cmp::Ordering::Greater => reach.last = false,
-            std::cmp::Ordering::Equal => {
-                let start = other.x - fragment.x;
-                reach.left = reach.left.min(start as f32);
-                reach.right = reach.right.max((start + other.width) as f32);
-            }
-        }
-    }
-    reach
 }
 
 #[cfg(test)]
 mod tests {
-    use super::{box_reach, shown_text};
-
-    #[test]
-    fn insets_apply_at_the_edges_of_the_decorating_box_not_of_each_text_node() {
-        // `<u>foo <b>bar</b> baz</u>`: three text nodes, one decorating box.
-        let part = |id: &str, line: usize, x: f64| -> dui_layout::TextLineFragment {
-            serde_json::from_value(serde_json::json!({
-                "line": line, "text": id, "nodeId": id, "x": x, "y": 0.0, "width": 10.0,
-                "height": 10.0, "baseline": 8.0,
-                "style": {"font": {"family": "sans-serif", "size": 10.0, "weight": 400.0,
-                    "italic": false, "letterSpacing": 0.0}, "whiteSpace": "normal",
-                    "overflowWrap": "normal"}
-            }))
-            .unwrap()
-        };
-        let parts = [
-            part("foo", 0, 0.0),
-            part("bar", 0, 20.0),
-            part("baz", 1, 0.0),
-        ];
-        let all = |_: &dui_layout::TextLineFragment| true;
-        let reach = |left, right, first, last| crate::decoration::Reach {
-            left,
-            right,
-            first,
-            last,
-        };
-        assert_eq!(
-            box_reach(&parts, &parts[0], all),
-            reach(0.0, 30.0, true, false)
-        );
-        assert_eq!(
-            box_reach(&parts, &parts[1], all),
-            reach(-20.0, 10.0, true, false)
-        );
-        assert_eq!(
-            box_reach(&parts, &parts[2], all),
-            reach(0.0, 10.0, false, true)
-        );
-        // The bold box alone decorates only its own text.
-        let bold = |other: &dui_layout::TextLineFragment| other.text == "bar";
-        assert_eq!(
-            box_reach(&parts, &parts[1], bold),
-            reach(0.0, 10.0, true, true)
-        );
-    }
+    use super::shown_text;
 
     #[test]
     fn a_right_to_left_bracket_on_its_own_is_mirrored() {

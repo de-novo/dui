@@ -87,6 +87,7 @@ export type Feedback = {
   rectanglePaths?: string[];
   compactFeedback?: boolean;
   followRectangleReads?: boolean;
+  asksForLayouts?: boolean;
   movedMetrics?: string[];
   movedIntersections?: string[];
   probeTexts?: string[];
@@ -129,7 +130,11 @@ export type Sample = {
 };
 
 export type LiveGeometry = {
-  currentRectangle(element: Element, key: string, purpose: "flow"): Box | null | undefined;
+  currentRectangle(
+    element: Element,
+    key: string,
+    purpose: "clientSize" | "flow" | "rectangle",
+  ): Box | null | undefined;
   readonly hasElementScroll: boolean;
   readonly scrollStyleRevision: number;
   viewportScroll: { x: number; y: number };

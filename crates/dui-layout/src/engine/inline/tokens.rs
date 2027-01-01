@@ -1,16 +1,42 @@
 //! Measures tokens and breaks the ones that are wider than their line.
 
 use super::{
-    items::{InlineChar, InlineItem, InlineSegment, InlineToken},
+    items::{InlineChar, InlineItem, InlineSegment, InlineToken, ReplacedInline},
     white_space::wrapping_space,
 };
 use crate::{
     engine::{
-        glyph_space, inline_align, leaf_context::FloatRect, ruby, text_rules,
+        glyph_space, inline_align, leaf_context::FloatRect, text_rules,
         text_style::effective_line_height,
     },
     measure::{TextMeasurer, TextStyle},
 };
+
+/// Gives the token of a replaced box this content size.
+pub(in crate::engine) fn size_replaced_token(
+    token: &mut InlineToken,
+    replaced: ReplacedInline,
+    (width, height): (f64, f64),
+) {
+    let outer_width = width + replaced.horizontal_extras;
+    let outer_height = height + replaced.vertical_extras;
+    let (margin_top, margin_bottom) = replaced.margins;
+    let below = replaced.baseline.below(outer_height, margin_bottom);
+    let (ascent, descent) = (outer_height - below + margin_top, below + margin_bottom);
+    let rise = replaced.parent_rise + replaced.align.raise(ascent, descent);
+    for segment in &mut token.segments {
+        if segment.item.is_some() {
+            segment.width = outer_width;
+            segment.height = outer_height;
+        }
+        segment.layout_ascent = ascent;
+        segment.layout_descent = descent;
+        segment.place.top = Some(outer_height - below);
+        segment.place.rise = rise;
+    }
+    token.width = token.segments.iter().map(|segment| segment.width).sum();
+    token.line_height = (ascent + descent).max(0.0);
+}
 
 /// Resolve the symbolic percentage sizes of inline replaced boxes against the line's
 /// containing block width. `None` (max-content) keeps the percentage-free size.
@@ -36,24 +62,7 @@ pub(super) fn fit_replaced_tokens(
             continue;
         };
         let (width, height) = replaced.size_in(containing);
-        let outer_width = width + replaced.horizontal_extras;
-        let outer_height = height + replaced.vertical_extras;
-        let (margin_top, margin_bottom) = replaced.margins;
-        let below = replaced.baseline.below(outer_height, margin_bottom);
-        let (ascent, descent) = (outer_height - below + margin_top, below + margin_bottom);
-        let rise = replaced.parent_rise + replaced.align.raise(ascent, descent);
-        for segment in &mut token.segments {
-            if segment.item.is_some() {
-                segment.width = outer_width;
-                segment.height = outer_height;
-            }
-            segment.layout_ascent = ascent;
-            segment.layout_descent = descent;
-            segment.place.top = Some(outer_height - below);
-            segment.place.rise = rise;
-        }
-        token.width = token.segments.iter().map(|segment| segment.width).sum();
-        token.line_height = (ascent + descent).max(0.0);
+        size_replaced_token(token, replaced, (width, height));
     }
     std::borrow::Cow::Owned(fitted)
 }
@@ -455,15 +464,6 @@ fn measured_segment(
     };
     let (drawn, width) = marked_style(first, width, natural.0);
     let leading = run_leading(run, first, natural, measurer);
-    // Emphasis marks over or under the text may need more room than the leading.
-    let marks = first
-        .rules
-        .emphasis
-        .filter(|_| !space && !run.trim().is_empty())
-        .map(|under| {
-            let reach = ruby::em_box(style, measurer);
-            text_rules::Marks::of(under, style.font.size, reach)
-        });
     let break_widths = if !space && item.is_none_or(|item| plain_item(item, style)) {
         break_widths(&text, measure_style, measurer)
     } else {
@@ -474,7 +474,7 @@ fn measured_segment(
         place: inline_align::Placement {
             flat: first.edge.is_some(),
             side: first.side,
-            marks,
+            marks: None,
             leading: leading.leading,
             ..Default::default()
         },

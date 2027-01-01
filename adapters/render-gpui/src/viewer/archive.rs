@@ -25,7 +25,7 @@ mod run;
 mod source_inputs;
 mod states;
 #[cfg(test)]
-mod test_support;
+pub(super) mod test_support;
 mod unread;
 mod viewports;
 
@@ -37,7 +37,7 @@ use executed_models::ViewportCard;
 pub(super) use followed::REMOVED;
 use frames::Frames;
 pub use frames::{Drawing, Surface};
-pub(super) use frames::{NO_ROOM, WAITING};
+pub(super) use frames::{NO_ROOM, UNREAD, WAITING};
 pub use mocked::{DataMark, MockedData};
 use serde_json::Value;
 pub use source_inputs::{SourceInputTruncation, SourceInputs};
@@ -59,6 +59,8 @@ pub struct Archive {
     pub diff: Option<DiffReport>,
     pub comments: CommentList,
     pub source_inputs_truncation: Option<SourceInputTruncation>,
+    /// Why `dui map` could not run the router of the project.
+    pub(super) routes_failed: Option<String>,
     /// The device pixels in a CSS pixel that all cards were last laid out for.
     device_scale: f32,
     frames: Frames,
