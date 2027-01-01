@@ -1,6 +1,6 @@
 //! Loads the screens that are not shown: first all of them, later those that a change reaches.
 
-use super::{Cancel, Inner, LiveState, Openness, Outcome, ended, kept::Job, page};
+use super::{Cancel, Inner, LiveState, Openness, Outcome, ended, kept::Job, page, screens::Room};
 use crate::{
     served_changes::{Recorded, ServedAnswers, ServedChanges},
     served_inputs::{ServedInput, ServedInputs, confirmed},
@@ -104,16 +104,18 @@ fn due(state: &LiveState, now: Instant) -> Option<u64> {
     if waits_for_selection(state, now) {
         return None;
     }
-    let others_load = !state.taken.is_empty() || state.screens.is_other_loading(&state.shown);
-    state.turns.due(now, others_load)
+    state.turns.due(now, others_load(state))
+}
+
+pub(super) fn others_load(state: &LiveState) -> bool {
+    state.taken.keys().any(|name| name != &state.shown)
+        || state.screens.is_other_loading(&state.shown)
 }
 
 /// When a background load becomes the shown page, its result will be ignored.
 /// Only work for a different screen can need this check before the page listens.
 fn waits_for_selection(state: &LiveState, now: Instant) -> bool {
-    state.turns.waits_for_selection(now)
-        && !state.taken.keys().any(|name| name != &state.shown)
-        && !state.screens.is_other_loading(&state.shown)
+    state.turns.waits_for_selection(now) && !others_load(state)
 }
 
 /// Ends the loading of one screen when somebody waits for a new one and none is free to load it.
@@ -261,7 +263,7 @@ fn look_at_all(
             state.looks.reading(),
         )
     };
-    // An existing picture can wait for a fresh load. A new route gets
+    // An existing picture can wait for a fresh load. Any new screen gets
     // its first picture even during a burst. Check what it read at completion.
     let mut answered = Instant::now();
     let make_room = |now: &ServedInputs| {
@@ -329,9 +331,7 @@ struct Selection(Weak<AtomicBool>);
 impl Selection {
     fn make_room(&self, state: &mut LiveState) {
         if self.0.ptr_eq(&state.foreground) {
-            state
-                .taken
-                .retain(|name, _| state.screens.first_load(name).is_some());
+            keep_first_loads(state);
         }
     }
 
@@ -350,6 +350,12 @@ impl Selection {
         };
         Some(take_answers(state, answers, words))
     }
+}
+
+fn keep_first_loads(state: &mut LiveState) {
+    state
+        .taken
+        .retain(|name, _| name != &state.shown && state.screens.keep_first_load(name));
 }
 
 /// Takes in what the server `answers` for all screens. Whether some of it is another answer than at
@@ -406,7 +412,9 @@ fn load_next(inner: &Inner, loader: usize, cancel: &AtomicBool) -> bool {
         job,
         flag,
         first,
+        first_picture_at,
         last_news,
+        signals,
     }) = next
     else {
         // Ends the loading that other loaders still do for it.
@@ -434,6 +442,14 @@ fn load_next(inner: &Inner, loader: usize, cancel: &AtomicBool) -> bool {
             });
         }
         Job::Load => {
+            {
+                let Some(mut state) = inner.lock() else {
+                    return false;
+                };
+                if !begin_load(&mut state, &screen, &flag, signals) {
+                    return true;
+                }
+            }
             let asking = inner.common.asking.begin();
             let mut outcome = page::load(inner, &screen, &flag);
             drop(asking);
@@ -450,7 +466,7 @@ fn load_next(inner: &Inner, loader: usize, cancel: &AtomicBool) -> bool {
                 {
                     return;
                 }
-                take_load(state, &screen, outcome, first, last_news);
+                take_load(state, &screen, outcome, first_picture_at, last_news);
             });
         }
     }
@@ -463,26 +479,63 @@ struct Turn {
     job: Job,
     flag: Arc<AtomicBool>,
     first: Option<u64>,
+    // The save count at the start of a first picture. A file can change
+    // while it loads without any news from the server.
+    first_picture_at: Option<u64>,
     last_news: Option<Instant>,
+    signals: (u64, u64),
+}
+
+/// Count only a load that passed the file check and still owns its turn.
+/// New signals during the check must remain newer than this attempt.
+fn begin_load(
+    state: &mut LiveState,
+    screen: &str,
+    flag: &AtomicBool,
+    (news, answers): (u64, u64),
+) -> bool {
+    if ended(flag) {
+        return false;
+    }
+    state.screens.tries(screen, news, answers);
+    true
 }
 
 /// Gives the most important waiting screen its turn.
 fn take_turn(state: &mut LiveState) -> Option<Turn> {
-    let is_busy = state.checking_routes || !may_load(state);
     let screens = &state.screens;
-    let (screen, job) = screens.next(&state.shown, &state.answers, &state.taken, is_busy)?;
+    let room = if state.checking_routes {
+        Room::Added
+    } else if may_load(state) {
+        Room::All {
+            first_pictures: state.first_pictures,
+        }
+    } else if state.taken.is_empty()
+        && screens.can_share_loader(&state.shown)
+        && state.turns.are_kept_waiting(Instant::now())
+    {
+        Room::FirstPictures
+    } else {
+        Room::Added
+    };
+    let (screen, job) = screens.next(&state.shown, &state.answers, &state.taken, room)?;
     let mine = Cancel::new();
     let flag = Arc::clone(&mine.0);
     state.taken.insert(screen.clone(), mine);
     let first = state.screens.first_load(&screen);
-    let (news, answers) = (state.turns.news(), state.turns.answers());
-    state.screens.tries(&screen, news, answers);
+    let first_picture = screens.keep_first_load(&screen);
+    if matches!(job, Job::Load) {
+        state.first_pictures = !first_picture;
+    }
+    let signals = (state.turns.news(), state.turns.answers());
     state.turns.begin_load();
     Some(Turn {
+        signals,
         screen,
         job,
         flag,
         first,
+        first_picture_at: first_picture.then_some(state.save_count),
         last_news: state.last_news,
     })
 }
@@ -492,13 +545,19 @@ fn take_load(
     state: &mut LiveState,
     screen: &str,
     outcome: Outcome,
-    first: Option<u64>,
+    first_picture_at: Option<u64>,
     last_news: Option<Instant>,
 ) {
+    if first_picture_at.is_some() && state.screens.has_first_picture(screen) {
+        return;
+    }
     let revision = state.revision;
     let newer = differs(&state.answers, &outcome.inputs);
     let unchecked = is_unchecked(state, last_news, &outcome.inputs);
-    let recheck = outcome.picture.is_ok() && (unchecked || first.is_some() && newer);
+    let provisional = first_picture_at.is_some_and(|saves| {
+        saves != state.save_count || newer || state.turns.awaits_confirmation()
+    });
+    let recheck = outcome.picture.is_ok() && (unchecked || provisional);
     let lost = state.screens.finish(screen, outcome, revision);
     if recheck && lost.is_none() {
         // A picture made from different inputs must never be
@@ -532,9 +591,624 @@ mod tests {
     const CARDS: [&str; 4] = ["shown", "other", "broken", "unsure"];
     const BROKEN: &str = "/bad.js does not compile";
 
+    // Most tests run the selected work without a file watcher.
+    fn take_turn(state: &mut LiveState) -> Option<Turn> {
+        let turn = super::take_turn(state)?;
+        if matches!(turn.job, Job::Load) {
+            assert!(begin_load(state, &turn.screen, &turn.flag, turn.signals));
+        }
+        Some(turn)
+    }
+
+    fn filling() -> LiveState {
+        let names = ["home", "old", "first", "next"].map(str::to_owned);
+        let mut state = LiveState::new(names.to_vec(), 1);
+        state.shown = "home".into();
+        for name in ["home", "old"] {
+            let page = Outcome {
+                picture: Ok((Arc::from(&b"{}"[..]), json!({}))),
+                inputs: ServedInputs::new(),
+                refused: Vec::new(),
+                failed: Vec::new(),
+                document: None,
+                began: Instant::now(),
+                kept: None,
+            };
+            state.screens.finish(name, page, 2);
+        }
+        state.screens.set_condition("old", Condition::Loading, 3);
+        state
+    }
+
+    #[test]
+    fn overlapping_saves_allow_one_first_load() {
+        let mut state = filling();
+        let now = Instant::now();
+        for ago in [12, 8, 4, 0] {
+            let at = now - Duration::from_secs(ago);
+            let earlier = state.turns.asked();
+            state.turns.hear(at, false, false, false);
+            if let Some(words) = earlier {
+                state.turns.look(words, at);
+            }
+            state.turns.rest();
+        }
+        assert!(!state.turns.are_free(now));
+        state.checking_routes = true;
+        assert!(take_turn(&mut state).is_none());
+        state.checking_routes = false;
+        assert_eq!(take_turn(&mut state).expect("first load").screen, "first");
+        assert!(take_turn(&mut state).is_none());
+        state.taken.clear();
+        let words = state.turns.asked().expect("last save");
+        state.turns.look(words, now);
+        assert!(state.turns.are_free(now));
+        state.turns.hear(now, false, false, false);
+        assert!(take_turn(&mut state).is_none());
+    }
+
+    fn late_while_saving(shown: &str, since: u64, have_picture: bool) -> LiveState {
+        let mut state = filling();
+        state.shown = shown.to_owned();
+        if have_picture {
+            let frame = (Arc::from(&b"{\"saved\":1}"[..]), json!({}));
+            state.screens.show_late(shown, frame, 4);
+        }
+        let now = Instant::now();
+        state
+            .turns
+            .hear(now - Duration::from_secs(since), false, false, false);
+        state.turns.hear(now, false, false, false);
+        state
+    }
+
+    #[test]
+    fn a_late_picture_leaves_one_place_for_an_empty_screen_after_the_wait() {
+        let mut state = late_while_saving("home", 12, true);
+        assert!(!state.screens.has_first_picture("home"));
+        assert!(state.screens.is_loading("home"));
+        let prior = state.screens.drawn("home");
+        assert!(prior.is_some());
+        let turn = take_turn(&mut state).expect("one waiting map entry may start");
+        assert_eq!(turn.screen, "first");
+        assert!(turn.first_picture_at.is_some());
+        assert!(take_turn(&mut state).is_none(), "only one waiting load");
+        assert_eq!(state.screens.drawn("home"), prior);
+        assert!(state.screens.is_loading("home"));
+        assert!(!state.screens.has_first_picture("home"));
+    }
+
+    #[test]
+    fn a_changed_failed_input_gets_the_spare_loader_after_untried_screens() {
+        let mut state = late_while_saving("home", 12, true);
+        let page = |picture, inputs| Outcome {
+            picture,
+            inputs,
+            refused: Vec::new(),
+            failed: Vec::new(),
+            document: None,
+            began: Instant::now(),
+            kept: None,
+        };
+        let failed = page(Err("throws".into()), inputs("/first.js", None));
+        state.screens.finish("first", failed, 5);
+        state.answers = inputs("/first.js", Some("2"));
+        let answers = ServedAnswers::of(state.answers.clone());
+        state.screens.compare("home", &answers, 6);
+        assert!(state.screens.keep_first_load("first"));
+        assert!(!state.screens.untried("first"));
+
+        let turn = take_turn(&mut state).expect("untried screen");
+        assert_eq!(turn.screen, "next");
+        state.taken.remove(&turn.screen);
+        let drawn = page(Ok((Arc::from(&b"{}"[..]), json!({}))), ServedInputs::new());
+        state.screens.finish("next", drawn, 7);
+        let retry = take_turn(&mut state).expect("retry after the input changed");
+        assert_eq!(retry.screen, "first");
+        assert!(retry.first_picture_at.is_some());
+    }
+
+    #[test]
+    fn an_empty_selection_or_an_early_save_keeps_priority() {
+        for (selected, age, picture) in [("home", 2, true), ("first", 12, false)] {
+            let mut state = late_while_saving(selected, age, picture);
+            assert!(take_turn(&mut state).is_none(), "{selected}");
+        }
+        let mut checking = late_while_saving("home", 12, true);
+        checking.checking_routes = true;
+        assert!(take_turn(&mut checking).is_none());
+    }
+
+    #[test]
+    fn a_load_declined_by_the_quiet_check_leaves_three_redraws() {
+        let mut state = LiveState::new(vec!["home".into(), "unsure".into()], 1);
+        state.shown = "home".into();
+        state.screens.set_condition("home", Condition::Current, 1);
+        let page = Outcome {
+            picture: Ok((Arc::from(&b"{}"[..]), json!({}))),
+            inputs: unsure(1),
+            refused: Vec::new(),
+            failed: Vec::new(),
+            document: None,
+            began: Instant::now(),
+            kept: None,
+        };
+        state.screens.finish("unsure", page, 2);
+        let mut answers = ServedAnswers::default();
+        let document = unsure(1).into_keys().next().expect("document");
+        answers
+            .varied
+            .insert((document, "1".into()), Variation::Source);
+        state.screens.compare("home", &answers, 3);
+        let changed = state.screens.changed_unsaved("home");
+        state.screens.draw_unsaved("home", &changed, 4);
+
+        // The final file check declines the reservation before page::load.
+        let declined = super::take_turn(&mut state).expect("reserved redraw");
+        assert!(matches!(declined.job, Job::Load));
+        state.taken.remove(&declined.screen);
+        assert!(ended(&declined.flag));
+        for load in 1..=3 {
+            assert!(state.screens.is_loading("unsure"), "load {load}");
+            let turn = take_turn(&mut state).expect("redraw");
+            assert!(matches!(turn.job, Job::Load));
+            keep_first_loads(&mut state);
+            assert!(ended(&turn.flag));
+            state.screens.compare("home", &answers, 4 + load);
+        }
+        assert!(!state.screens.is_loading("unsure"));
+    }
+
+    #[test]
+    fn a_restarted_load_leaves_the_next_turn_to_an_empty_card() {
+        let mut state = filling();
+        for expected in ["old", "first", "old"] {
+            let turn = take_turn(&mut state).expect("work");
+            assert_eq!(turn.screen, expected);
+            state.taken.remove(&turn.screen);
+        }
+    }
+
+    #[test]
+    fn a_first_load_waits_for_the_script_the_listening_page_just_replaced() {
+        let mut state = LiveState::new(vec!["home".into(), "other".into()], 1);
+        state.page = Openness::Listening;
+        state.shown = "home".into();
+        state.turns.see_saves();
+        let page = |digest| Outcome {
+            picture: Ok((Arc::from(&b"{}"[..]), json!({}))),
+            inputs: inputs("/shared.js", Some(digest)),
+            refused: Vec::new(),
+            failed: Vec::new(),
+            document: None,
+            began: Instant::now(),
+            kept: None,
+        };
+        state.answers = inputs("/shared.js", Some("1"));
+        state.screens.finish("home", page("1"), 2);
+        let turn = take_turn(&mut state).expect("first load");
+        assert_eq!(turn.screen, "other");
+        assert!(turn.first_picture_at.is_some());
+        // The word arrived during our own request. No scan has reported a save.
+        state.server_heard(Words::New, true);
+        assert!(state.turns.waits_for_one_look());
+        let old = state.turns.asked().unwrap_or_default();
+        assert!(state.finish_selected("home", page("2"), true).is_none());
+        state.page_settled(true);
+        assert_eq!(state.last_news, turn.last_news);
+        let pending = state
+            .turns
+            .asked()
+            .expect("the changed script requested a look");
+        assert!(pending > old);
+        state.taken.remove("other");
+        take_load(
+            &mut state,
+            "other",
+            page("1"),
+            turn.first_picture_at,
+            turn.last_news,
+        );
+        assert!(state.screens.drawn("other").is_some());
+        assert!(
+            state.screens.is_loading("other"),
+            "the old script is not current"
+        );
+
+        // Neither a comparison from before the change nor one started
+        // without the new screen can certify the background picture.
+        for words in [old, pending] {
+            let previous = ServedAnswers::of(inputs("/shared.js", Some("1")));
+            assert!(take_answers(&mut state, previous, words));
+            assert!(state.screens.is_loading("other"));
+        }
+        let words = state
+            .turns
+            .asked()
+            .expect("confirmation of the first picture");
+        let latest = ServedAnswers::of(inputs("/shared.js", Some("2")));
+        assert!(take_answers(&mut state, latest, words));
+        state.turns.look(words, Instant::now());
+        assert!(state.screens.is_loading("other"));
+        let turn = take_turn(&mut state).expect("redraw with the new script");
+        state.taken.remove("other");
+        take_load(
+            &mut state,
+            "other",
+            page("2"),
+            turn.first_picture_at,
+            turn.last_news,
+        );
+        assert!(!state.screens.is_loading("other"));
+        assert_eq!(
+            state.screens.loaded("other"),
+            inputs("/shared.js", Some("2"))
+        );
+    }
+
+    #[test]
+    fn a_comparison_while_the_page_is_busy_does_not_restart_the_wait() {
+        let mut state = filling();
+        let now = Instant::now();
+        for ago in [12, 9, 6, 3, 0] {
+            let at = now - Duration::from_secs(ago);
+            state.turns.hear(at, false, false, false);
+            let checking = state.turns.asked().expect("server word");
+            // Servers without a quiet period can answer the check before
+            // the selected page finishes applying the update.
+            state.turns.look(checking, at);
+            state.server_spoke();
+            assert!(state.turns.asked().is_some());
+        }
+        assert!(!state.turns.are_free(now));
+        assert_eq!(take_turn(&mut state).expect("first load").screen, "first");
+        assert!(take_turn(&mut state).is_none(), "only one spare loader");
+    }
+
+    #[test]
+    fn silent_saves_overtaking_a_confirmation_leave_room_for_one_empty_card() {
+        let mut state = filling();
+        state.turns.see_saves();
+        state.turns.confirm_load();
+        let now = Instant::now();
+        for ago in [12, 9, 6, 3, 0] {
+            let at = now - Duration::from_secs(ago);
+            let checking = state.turns.asked().expect("checking a first picture");
+            state.turns.begin_look();
+            state.file_saved(Saved {
+                after: at,
+                before: at,
+            });
+            assert!(!state.turns.covers_loads(checking));
+            state.turns.look(checking, at);
+        }
+        assert!(!state.turns.are_free(now));
+        assert_eq!(take_turn(&mut state).expect("first load").screen, "first");
+        assert!(take_turn(&mut state).is_none(), "one spare loader");
+        state.taken.clear();
+        let latest = state.turns.asked().expect("latest comparison");
+        state.turns.look(latest, now);
+        assert!(state.turns.are_free(now));
+        state.turns.confirm_load();
+        save(&mut state);
+        assert!(
+            take_turn(&mut state).is_none(),
+            "a new burst gets its own wait"
+        );
+    }
+
+    #[test]
+    fn a_silent_save_while_listening_starts_keeps_the_scan_and_rejects_old_answers() {
+        let mut state = LiveState::new(vec!["home".into(), "other".into()], 1);
+        state.shown = "home".into();
+        state.turns.see_saves();
+        state.answers = inputs("/common.js", Some("1"));
+        state.screens.finish("home", common_page("1"), 2);
+        let turn = take_turn(&mut state).expect("first load");
+        state.taken.remove("other");
+        take_load(
+            &mut state,
+            "other",
+            common_page("2"),
+            turn.first_picture_at,
+            turn.last_news,
+        );
+        let checking = state.turns.asked().expect("confirm the first picture");
+        state.turns.begin_look();
+        let (started, _) = recorded(&state, checking).expect("copied before listening");
+        let prior = ServedAnswers::of(inputs("/common.js", Some("2")));
+        state.listen_afresh();
+        save(&mut state);
+        assert!(state.turns.waits_for_files());
+        take_answers(&mut state, prior, checking);
+        state.turns.look(checking, started);
+        assert!(
+            state.screens.is_loading("other"),
+            "the save may have changed v2"
+        );
+        assert_eq!(state.answers, inputs("/common.js", Some("1")));
+        assert!(state.turns.due(Instant::now(), false).is_none());
+        assert!(!state.turns.checked_files(started));
+        let scan = Instant::now() + Duration::from_millis(1);
+        assert!(state.turns.checked_files(scan));
+        let latest = state.turns.due(scan, false).expect("fresh comparison");
+        assert!(latest > checking);
+        let current = ServedAnswers::of(inputs("/common.js", Some("3")));
+        take_answers(&mut state, current, latest);
+        state.turns.look(latest, scan);
+        assert!(state.screens.is_loading("other"), "v3 needs a redraw");
+        assert_eq!(state.answers, inputs("/common.js", Some("3")));
+        assert_eq!(state.turns.asked(), None);
+    }
+
+    #[test]
+    fn a_save_supersedes_the_look_that_would_confirm_the_first_picture() {
+        compare_across_save(true);
+    }
+
+    #[test]
+    fn a_silent_save_also_supersedes_an_earlier_confirmation() {
+        compare_across_save(false);
+    }
+
+    fn common_page(digest: &str) -> Outcome {
+        Outcome {
+            picture: Ok((Arc::from(&b"{}"[..]), json!({}))),
+            inputs: inputs("/common.js", Some(digest)),
+            refused: Vec::new(),
+            failed: Vec::new(),
+            document: None,
+            began: Instant::now(),
+            kept: None,
+        }
+    }
+
+    #[test]
+    fn a_silent_save_during_the_first_load_needs_a_new_comparison() {
+        let mut state = LiveState::new(vec!["home".into(), "other".into()], 1);
+        state.shown = "home".into();
+        state.page = Openness::Listening;
+        state.turns.see_saves();
+        state.answers = inputs("/common.js", Some("1"));
+        state.screens.finish("home", common_page("1"), 2);
+        let turn = take_turn(&mut state).expect("first load");
+        assert_eq!(turn.screen, "other");
+        assert!(turn.first_picture_at.is_some());
+        let old = common_page("1");
+        save(&mut state);
+        assert_eq!(turn.last_news, state.last_news);
+        assert!(!state.turns.awaits_confirmation());
+        state.taken.remove("other");
+        take_load(
+            &mut state,
+            "other",
+            old,
+            turn.first_picture_at,
+            turn.last_news,
+        );
+        assert!(state.screens.drawn("other").is_some());
+        assert!(
+            state.screens.is_loading("other"),
+            "the save can make v1 stale"
+        );
+        let words = state.turns.asked().expect("compare the saved inputs");
+        let answers = ServedAnswers::of(inputs("/common.js", Some("2")));
+        take_answers(&mut state, answers, words);
+        state.turns.look(words, Instant::now());
+        assert!(
+            state.screens.is_loading("other"),
+            "v2 requires another load"
+        );
+        assert_eq!(state.answers, inputs("/common.js", Some("2")));
+    }
+
+    fn compare_across_save(server_speaks: bool) {
+        let mut state = LiveState::new(vec!["home".into(), "other".into()], 1);
+        state.shown = "home".into();
+        state.page = Openness::Listening;
+        state.turns.see_saves();
+        state.answers = inputs("/common.js", Some("1"));
+        state.screens.finish("home", common_page("1"), 2);
+        let turn = take_turn(&mut state).expect("the first load");
+        state.taken.remove("other");
+        take_load(
+            &mut state,
+            "other",
+            common_page("2"),
+            turn.first_picture_at,
+            turn.last_news,
+        );
+        assert!(state.screens.is_loading("other"));
+        let before = state.turns.asked().expect("confirmation");
+        let prior = ServedAnswers::of(inputs("/common.js", Some("2")));
+        let started = Instant::now();
+        state.turns.begin_look();
+        if server_speaks {
+            state.server_heard(Words::New, false);
+            assert!(
+                state
+                    .finish_selected("home", common_page("3"), true)
+                    .is_none()
+            );
+            state.page_settled(true);
+        } else {
+            state.file_saved(Saved {
+                after: started,
+                before: Instant::now(),
+            });
+        }
+        let latest = state.turns.asked().expect("look for the new save");
+        assert!(latest > before);
+        take_answers(&mut state, prior, before);
+        state.turns.look(before, started);
+        assert!(state.screens.is_loading("other"), "v2 cannot confirm v3");
+        assert_eq!(state.turns.asked(), Some(latest));
+        assert_eq!(state.answers, inputs("/common.js", Some("1")));
+        let current = ServedAnswers::of(inputs("/common.js", Some("3")));
+        take_answers(&mut state, current, latest);
+        state.turns.look(latest, Instant::now());
+        assert!(state.screens.is_loading("other"));
+        assert_eq!(state.answers, inputs("/common.js", Some("3")));
+        assert_eq!(state.turns.asked(), None);
+    }
+
+    #[test]
+    fn a_retry_gets_a_first_picture_turn_between_two_redraws() {
+        let mut state = filling();
+        let outcome = |picture| Outcome {
+            picture,
+            inputs: inputs("/broken.js", None),
+            refused: Vec::new(),
+            failed: Vec::new(),
+            document: None,
+            began: Instant::now(),
+            kept: None,
+        };
+        state
+            .screens
+            .finish("first", outcome(Err("throws".into())), 4);
+        state.answers = inputs("/broken.js", Some("2"));
+        state
+            .screens
+            .compare("home", &ServedAnswers::of(state.answers.clone()), 5);
+        assert!(state.screens.keep_first_load("first"));
+        assert!(!state.screens.untried("first"));
+        state.screens.set_condition("old", Condition::Loading, 6);
+        for expected in ["old", "next", "old", "first", "old"] {
+            let turn = take_turn(&mut state).expect("another load");
+            assert_eq!(turn.screen, expected);
+            state.taken.remove(&turn.screen);
+            if expected == "next" {
+                let seen = outcome(Ok((Arc::from(&b"{}"[..]), json!({}))));
+                state.screens.finish("next", seen, 7);
+            }
+        }
+    }
+
     fn inputs(url: &str, sha256: Option<&str>) -> ServedInputs {
         let input = json!({"url": url, "destination": "script", "sha256": sha256});
         ServedFacts::of(&json!({"served": {"inputs": [input]}})).inputs
+    }
+
+    #[test]
+    fn the_first_picture_after_a_failure_still_needs_confirmation() {
+        for (digest, stale) in [("2", false), ("3", true)] {
+            check_recovered_picture(digest, stale, Visit::None);
+        }
+    }
+
+    #[test]
+    fn a_retry_cannot_replace_the_picture_drawn_during_a_selection() {
+        check_recovered_picture("2", false, Visit::Drawn);
+        check_recovered_picture("2", false, Visit::Late);
+    }
+
+    enum Visit {
+        None,
+        Drawn,
+        Late,
+    }
+
+    fn check_recovered_picture(digest: &str, stale: bool, visit: Visit) {
+        let mut state = LiveState::new(vec!["a".into(), "b".into()], 1);
+        state.shown = "a".into();
+        state.screens.set_condition("a", Condition::Current, 1);
+        let outcome = |picture, inputs| Outcome {
+            picture,
+            inputs,
+            refused: Vec::new(),
+            failed: Vec::new(),
+            document: None,
+            began: Instant::now(),
+            kept: None,
+        };
+        let failed = outcome(Err("throws".into()), inputs("/b.js", None));
+        state.screens.finish("b", failed, 2);
+        assert!(!state.screens.keep_first_load("b"));
+        state.answers = inputs("/b.js", Some("2"));
+        let answers = ServedAnswers::of(state.answers.clone());
+        state.screens.compare("a", &answers, 3);
+        let turn = take_turn(&mut state).expect("retry");
+        assert_eq!(turn.screen, "b");
+        assert!(turn.first.is_none());
+        if !matches!(visit, Visit::None) {
+            state.shown = "b".into();
+            let picture = (Arc::from(&b"[]"[..]), json!({}));
+            if matches!(visit, Visit::Late) {
+                state.screens.show_late("b", picture, 4);
+            } else {
+                let shown = outcome(Ok(picture), inputs("/b.js", Some("3")));
+                state.screens.finish("b", shown, 4);
+            }
+            state.shown = "a".into();
+            state.revision = 5;
+            assert!(!ended(&turn.flag));
+        }
+        state.taken.remove("b");
+        let picture = Ok((Arc::from(&b"{}"[..]), json!({})));
+        let outcome = outcome(picture, inputs("/b.js", Some(digest)));
+        assert!(!is_unchecked(&state, turn.last_news, &outcome.inputs));
+        take_load(
+            &mut state,
+            "b",
+            outcome,
+            turn.first_picture_at,
+            turn.last_news,
+        );
+        assert_eq!(state.screens.is_loading("b"), stale);
+        assert_eq!(state.turns.covers_loads(0), !stale);
+        assert!(!state.screens.keep_first_load("b"));
+        if matches!(visit, Visit::Drawn) {
+            assert_eq!(state.screens.loaded("b"), inputs("/b.js", Some("3")));
+            assert!(state.screens.report(Some(4)).is_empty());
+        } else if matches!(visit, Visit::Late) {
+            assert_eq!(state.screens.loaded("b"), inputs("/b.js", Some("2")));
+        }
+    }
+
+    #[test]
+    fn a_change_keeps_only_unshown_loads_with_no_picture() {
+        let names = ["a", "b", "c", "d"];
+        let mut state = LiveState::new(names.map(str::to_owned).to_vec(), 1);
+        state.shown = "a".into();
+        let page = |picture| Outcome {
+            picture,
+            inputs: inputs("/b.js", Some("1")),
+            refused: Vec::new(),
+            failed: Vec::new(),
+            document: None,
+            began: Instant::now(),
+            kept: None,
+        };
+        let prior = page(Ok((Arc::from(&b"{}"[..]), json!({}))));
+        state.screens.finish("b", prior, 2);
+        state.screens.finish("d", page(Err("busy".into())), 2);
+        let [shown, drawn, first, retry] = names.map(|name| {
+            state.screens.set_condition(name, Condition::Loading, 3);
+            let cancel = Cancel::new();
+            let flag = Arc::clone(&cancel.0);
+            state.taken.insert(name.into(), cancel);
+            flag
+        });
+        keep_first_loads(&mut state);
+        assert!(ended(&shown));
+        assert!(ended(&drawn));
+        assert!(!ended(&first));
+        assert!(!ended(&retry));
+        assert_eq!(state.taken.len(), 2);
+    }
+
+    #[test]
+    fn a_background_load_of_the_selected_screen_is_not_another_screen() {
+        let mut state = LiveState::new(vec!["a".into(), "b".into()], 1);
+        state.shown = "a".into();
+        state.screens.set_condition("a", Condition::Current, 1);
+        let turn = take_turn(&mut state).expect("background load");
+        assert!(others_load(&state));
+        state.shown = turn.screen;
+        assert!(!others_load(&state));
+        state.taken.insert("a".into(), Cancel::new());
+        assert!(others_load(&state));
     }
 
     /// The open page of the shown screen came to this error again, or for the first time.
@@ -672,7 +1346,13 @@ mod tests {
                 };
                 speaks(state);
                 state.taken.remove(&turn.screen);
-                take_load(state, &turn.screen, outcome, turn.first, turn.last_news);
+                take_load(
+                    state,
+                    &turn.screen,
+                    outcome,
+                    turn.first_picture_at,
+                    turn.last_news,
+                );
                 asked.loads.push(turn.screen);
             } else {
                 now += Duration::from_secs(3600);
@@ -822,7 +1502,7 @@ mod tests {
                     &mut state,
                     &turn.screen,
                     outcome,
-                    turn.first,
+                    turn.first_picture_at,
                     turn.last_news,
                 );
                 if saved_after == Some(loads) {
@@ -1574,7 +2254,13 @@ mod tests {
                 began: began.expect("a time before"),
                 kept: None,
             };
-            take_load(state, &turn.screen, outcome, turn.first, turn.last_news);
+            take_load(
+                state,
+                &turn.screen,
+                outcome,
+                turn.first_picture_at,
+                turn.last_news,
+            );
             true
         };
         // Not a save: each new word shortly after one is news.

@@ -20,7 +20,7 @@ use std::{
     time::{Duration, Instant, SystemTime},
 };
 
-const PAGE: &str = r#"<!doctype html><html><head><title>Notes</title></head>
+pub const PAGE: &str = r#"<!doctype html><html><head><title>Notes</title></head>
 <body><main></main><script type="module" src="/main.js"></script></body></html>"#;
 /// How long a slow machine may take for one step.
 pub const PATIENCE: Duration = Duration::from_secs(60);
@@ -39,9 +39,10 @@ pub struct Server {
     /// How often each path was asked for.
     pub asked: Arc<Mutex<BTreeMap<String, usize>>>,
     worker_requests: Arc<Mutex<BTreeMap<String, usize>>>,
+    comparisons: Arc<Mutex<BTreeMap<String, usize>>>,
     listening: Arc<Mutex<Vec<SocketAddr>>>,
     replying: Arc<AtomicUsize>,
-    held: Arc<(Mutex<BTreeSet<String>>, Condvar)>,
+    held: Arc<(Mutex<HeldFiles>, Condvar)>,
     /// The documents and files that it has rendered and does not render now, the latest one last.
     /// It tells all open pages of each change, when it does that at all.
     rendered: Arc<Mutex<Option<Vec<String>>>>,
@@ -57,6 +58,12 @@ pub struct Server {
     kept: Arc<Mutex<Kept>>,
     /// What it keeps as `next dev`, when it is one.
     next: Arc<Mutex<Option<Next>>>,
+}
+
+#[derive(Default)]
+struct HeldFiles {
+    all: BTreeSet<String>,
+    first_workers: BTreeSet<String>,
 }
 
 struct Comparison {
@@ -116,7 +123,12 @@ struct Gate {
 
 impl Server {
     pub fn start(&self) -> String {
-        let listener = TcpListener::bind("127.0.0.1:0").expect("server");
+        self.start_at("127.0.0.1:0")
+    }
+
+    /// The same at the address that it had before [`Self::stop`].
+    pub fn start_at(&self, address: &str) -> String {
+        let listener = TcpListener::bind(address).expect("server");
         let address = listener.local_addr().expect("address");
         self.listening.lock().expect("listeners").push(address);
         let server = self.clone();
@@ -144,6 +156,12 @@ impl Server {
     /// Includes requests that reached the listener before the handler started.
     pub fn replying(&self) -> bool {
         self.replying.load(Ordering::SeqCst) != 0
+    }
+
+    /// Where it listens.
+    pub fn address(&self) -> String {
+        let listening = self.listening.lock().expect("listeners");
+        listening.first().expect("a server").to_string()
     }
 
     /// Stop accepting requests and close existing event streams.
@@ -209,16 +227,22 @@ impl Server {
             return;
         }
         let is_page = !(identity && close);
-        if is_page {
+        let first_worker = if is_page {
             let mut loads = self.worker_requests.lock().expect("script loads");
-            *loads.entry(path.clone()).or_default() += 1;
-        }
+            let count = loads.entry(path.clone()).or_default();
+            *count += 1;
+            *count == 1
+        } else {
+            let mut comparisons = self.comparisons.lock().expect("comparisons");
+            *comparisons.entry(path.clone()).or_default() += 1;
+            false
+        };
         let mut asked = self.asked.lock().expect("asked");
         let number = asked.entry(path.clone()).or_default();
         *number += 1;
         let number = *number;
         drop(asked);
-        self.wait_for_release(&path);
+        self.wait_for_release(&path, first_worker);
         let delay = self.delays.lock().expect("delays").get(&path).copied();
         if path != "/events" {
             self.name_rendered(|rendered| rendered.retain(|it| *it != path));
@@ -448,7 +472,13 @@ impl Server {
     /// Lets everyone who asks for one of `paths` wait for the answer.
     pub fn hold(&self, paths: &[&str]) {
         let held = paths.iter().map(|path| (*path).to_owned());
-        self.held.0.lock().expect("held files").extend(held);
+        self.held.0.lock().expect("held files").all.extend(held);
+    }
+
+    /// Hold only the first application request per path. Comparisons and retries can finish.
+    pub(super) fn hold_first_workers(&self, paths: &[String]) {
+        let mut held = self.held.0.lock().expect("held files");
+        held.first_workers.extend(paths.iter().cloned());
     }
 
     pub(super) fn hold_comparison(&self, path: &str) -> HeldReply {
@@ -488,19 +518,30 @@ impl Server {
     }
 
     pub fn release(&self, path: &str) {
-        self.held.0.lock().expect("held files").remove(path);
+        let mut held = self.held.0.lock().expect("held files");
+        held.all.remove(path);
+        held.first_workers.remove(path);
+        drop(held);
         self.held.1.notify_all();
     }
 
-    fn wait_for_release(&self, path: &str) {
+    fn wait_for_release(&self, path: &str, first_worker: bool) {
         let held = self.held.0.lock().expect("held files");
-        let waited = self.held.1.wait_while(held, |held| held.contains(path));
+        let waited = self.held.1.wait_while(held, |held| {
+            held.all.contains(path) || (first_worker && held.first_workers.contains(path))
+        });
         drop(waited.expect("held files"));
     }
 
     pub fn worker_requests(&self, path: &str) -> usize {
         let loads = self.worker_requests.lock().expect("script loads");
         loads.get(path).copied().unwrap_or_default()
+    }
+
+    /// Count comparisons directly so a concurrent worker cannot skew the result.
+    pub(super) fn comparisons(&self, path: &str) -> usize {
+        let comparisons = self.comparisons.lock().expect("comparisons");
+        comparisons.get(path).copied().unwrap_or_default()
     }
 
     /// How often `path` was asked for.
@@ -595,12 +636,25 @@ impl Viewer {
         server.give("/", Some(PAGE.to_owned()));
         server.save(Some(script.to_owned()));
         let files = [("index.html", PAGE), ("main.js", script), ("main.ts", "")];
-        Self::serve(Self::project(&files), Some(server), &[], false, executable)
+        Self::serve(
+            Self::repository(&files),
+            Some(server),
+            &[],
+            false,
+            executable,
+        )
+    }
+
+    /// The same for a project where dui sees no saved files.
+    pub fn open_without_repository(server: &Server, script: &str) -> Self {
+        server.save(Some(script.to_owned()));
+        let files = [("index.html", PAGE), ("main.js", script), ("main.ts", "")];
+        Self::from_project(Self::project(&files), Some(server), &[], false)
     }
 
     /// The same for a project whose build tool is the one of this repository.
     pub fn over_with_packages(server: &Server, files: &[(&str, &str)]) -> Self {
-        let directory = Self::project(files);
+        let directory = Self::repository(files);
         let packages = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../node_modules");
         let packages = packages.canonicalize().expect("npm ci");
         std::os::unix::fs::symlink(packages, directory.path().join("project/node_modules"))
@@ -615,9 +669,7 @@ impl Viewer {
 
     /// The same in a folder where nobody sees saved files.
     pub fn outside_a_repository(server: &Server, files: &[(&str, &str)]) -> Self {
-        let directory = Self::project(files);
-        fs::remove_dir_all(directory.path().join("project/.git")).expect("repository");
-        Self::from_project(directory, Some(server), &[], false)
+        Self::from_project(Self::project(files), Some(server), &[], false)
     }
 
     fn mapped(server: Option<&Server>, files: &[(&str, &str)], options: &[&str]) -> Self {
@@ -630,7 +682,7 @@ impl Viewer {
         options: &[&str],
         detached: bool,
     ) -> Self {
-        Self::from_project(Self::project(files), server, options, detached)
+        Self::from_project(Self::repository(files), server, options, detached)
     }
 
     fn project(files: &[(&str, &str)]) -> tempfile::TempDir {
@@ -642,6 +694,12 @@ impl Viewer {
             fs::create_dir_all(file.parent().expect("folder")).expect("project");
             fs::write(file, text).expect("source");
         }
+        directory
+    }
+
+    fn repository(files: &[(&str, &str)]) -> tempfile::TempDir {
+        let directory = Self::project(files);
+        let project = directory.path().join("project");
         // Saved files are seen in a repository only.
         let repository = Command::new("git")
             .arg("-C")

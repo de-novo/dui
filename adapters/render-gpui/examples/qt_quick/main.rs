@@ -72,7 +72,7 @@ fn model(dir: &Path, screen: cases::Screen, omit: bool) -> Result<()> {
     fs::write(dir.join("scene.qml"), &source.qml)?;
     fs::write(dir.join("facts.json"), serde_json::to_vec_pretty(&input)?)?;
     let out = Command::new("node")
-        .arg("scripts/platforms/convert.mjs")
+        .arg("adapters/native-map/offline-styles.mts")
         .stdin(fs::File::open(dir.join("facts.json"))?)
         .output()?;
     if !out.status.success() {

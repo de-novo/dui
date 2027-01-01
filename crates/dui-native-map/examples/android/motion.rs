@@ -19,7 +19,7 @@ pub(super) fn from() -> V {
 pub(super) fn convert(fact: V, target: &str) -> V {
     let base = json!({"from": from(), "platform": "Android"});
     call(
-        "scripts/platforms/convert-motion.mts#convertMotion",
+        "adapters/native-map/offline-styles.mts#convertMotion",
         json!([[with(base, fact)], {"target": target}]),
     )
 }

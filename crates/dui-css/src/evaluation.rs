@@ -25,8 +25,9 @@ pub use shadow::{
     text_shadow,
 };
 pub use vars::{
-    EmbeddedVarResolution, resolve_embedded_var_parts, resolve_embedded_vars, resolved_value_text,
-    resolved_var, split_var_argument, split_var_inner,
+    EmbeddedVarResolution, find_var_call, push_css_piece, resolve_embedded_var_parts,
+    resolve_embedded_vars, resolved_value_text, resolved_var, split_var_argument, split_var_inner,
+    var_arguments,
 };
 
 use dui_core::source_model::{StyleProperty as P, StyleValue as V};
