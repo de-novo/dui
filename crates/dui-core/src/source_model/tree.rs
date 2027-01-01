@@ -525,6 +525,60 @@ pub struct ShadowRoot {
     pub style_sheets: Option<Vec<ShadowStyleSheet>>,
 }
 
+impl ShadowRoot {
+    /// Whether the tree is drawn in the place of the light children: a complete open tree without a
+    /// slot and without a sheet of its own, with nothing in it but text and plain `span` elements.
+    /// The user-agent sheet has no rule for a `span`, so nothing is missing without a cascade in
+    /// the tree. An empty tree draws nothing, and nothing is missing either.
+    pub fn is_drawn(&self) -> bool {
+        self.projection == ShadowRootProjection::Represented
+            && self.slots.as_ref().is_some_and(Vec::is_empty)
+            && self.style_sheets.as_ref().is_some_and(Vec::is_empty)
+            && self
+                .children
+                .as_ref()
+                .is_some_and(|children| children.iter().all(is_plain_text))
+    }
+}
+
+/// Text, or a `span` that shows only what is in it.
+fn is_plain_text(node: &Node) -> bool {
+    match node {
+        Node::Text(_) => true,
+        Node::Element(element) => {
+            element.tag == "span"
+                && element.shadow_root.is_none()
+                && element.style.is_empty()
+                && element.unresolved_style.is_empty()
+                && element.props.keys().all(|name| changes_no_look(name))
+                && element.children.iter().all(is_plain_text)
+        }
+        Node::Fragment(_)
+        | Node::Layer(_)
+        | Node::Instance(_)
+        | Node::List(_)
+        | Node::Branch(_)
+        | Node::Outlet(_)
+        | Node::RenderFunction(_)
+        | Node::Invoke(_)
+        | Node::CreateElement(_)
+        | Node::Placeholder(_) => false,
+    }
+}
+
+/// Whether an attribute says nothing about the look of an element in a tree without sheets. A
+/// `part` has a look only from a `::part()` rule of the page, which stands in `unresolved_style`.
+fn changes_no_look(name: &str) -> bool {
+    // The model has the classes under both names.
+    let is_named = matches!(
+        name,
+        "part" | "class" | "className" | "id" | "role" | "title"
+    );
+    is_named
+        || name.starts_with("aria-")
+        || (name.starts_with("data-") && name != "data-dui-execution-inline-style")
+}
+
 impl Element {
     /// The conservative visual child view available to consumers that do not implement
     /// the WHATWG flat tree. Only the exact `default-slot` proof preserves light children
@@ -553,20 +607,13 @@ impl Element {
             .is_none_or(|root| root.projection == ShadowRootProjection::DefaultSlot)
     }
 
-    /// Whether the shadow evidence proves that the host paints no shadow or
-    /// light-child content. This covers only an explicitly empty represented
-    /// tree without scoped sheets and the narrow visually empty live-region proof.
-    pub fn shadow_tree_is_visually_empty(&self) -> bool {
-        self.shadow_root
-            .as_ref()
-            .is_some_and(|root| match root.projection {
-                ShadowRootProjection::EmptyLiveRegion => true,
-                ShadowRootProjection::Represented => {
-                    root.children.as_ref().is_some_and(Vec::is_empty)
-                        && root.style_sheets.as_ref().is_some_and(Vec::is_empty)
-                }
-                _ => false,
-            })
+    /// Whether the shadow evidence shows all that the host paints without its light children: a
+    /// tree that is drawn ([`ShadowRoot::is_drawn`]), an empty one included, or the narrow
+    /// visually empty live-region proof.
+    pub fn shadow_tree_is_shown(&self) -> bool {
+        self.shadow_root.as_ref().is_some_and(|root| {
+            root.projection == ShadowRootProjection::EmptyLiveRegion || root.is_drawn()
+        })
     }
 
     /// Whether a shadow root exists but its rendered content is not proven by
@@ -575,7 +622,7 @@ impl Element {
     pub fn shadow_tree_is_unresolved(&self) -> bool {
         self.shadow_root.is_some()
             && !self.light_children_are_rendered()
-            && !self.shadow_tree_is_visually_empty()
+            && !self.shadow_tree_is_shown()
     }
 }
 

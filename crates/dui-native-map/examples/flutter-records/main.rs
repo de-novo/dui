@@ -55,7 +55,7 @@ fn convert<T: DeserializeOwned>(fact: &V) -> Result<T, String> {
         ("target", F::Text("card".to_owned())),
     ]);
     let mut child = Command::new("node")
-        .arg("scripts/platforms/convert-motion.mts")
+        .args(["adapters/native-map/offline-styles.mts", "--motion"])
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .spawn()
