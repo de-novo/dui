@@ -34,6 +34,10 @@ impl Map {
         Some(gone)
     }
 
+    pub(super) fn changed_at(&self, revision: u64) -> bool {
+        self.revision >= revision
+    }
+
     /// None when it did not change after `since`.
     pub(super) fn report(&self, since: Option<u64>) -> Option<Value> {
         let is_heard = since.is_some_and(|since| self.revision <= since);

@@ -108,7 +108,7 @@ fn marks(action: Js, found: Js, value: Js, context: Js) -> Outcome {
         } else {
             value
         };
-        (NONE, single(builtins::global("Number"), number)?)
+        (NONE, builtins::number(number)?)
     };
     let count = prepare(
         action,
@@ -207,7 +207,7 @@ pub(super) fn run(action: Js, found: Js, value: Js, context: Js) -> Outcome {
         "evenTicks" | "stepTicks" => marks(action, found, value, context),
         "formatFacts" | "formatWord" => format(action, found, value),
         "formatRows" => rows(found, value, context),
-        "steps" => super::steps::apply(found, value, context),
+        "steps" => super::stepper::apply(found, value, context),
         "place" => place(found, value),
         _ => Ok(NONE),
     }

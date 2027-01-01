@@ -6,6 +6,7 @@ use std::{
     collections::{BTreeMap, BTreeSet},
     fs,
     io::{BufRead as _, BufReader, ErrorKind, Read as _, Write as _},
+    iter,
     net::{SocketAddr, TcpListener, TcpStream},
     path::{Path, PathBuf},
     process::{Child, Command, ExitStatus, Stdio},
@@ -13,6 +14,7 @@ use std::{
     sync::{
         Arc, Condvar, Mutex,
         atomic::{AtomicBool, AtomicUsize, Ordering},
+        mpsc,
     },
     thread,
     time::{Duration, Instant},
@@ -46,6 +48,8 @@ pub struct Server {
     /// How long the answers for some paths take.
     delays: Arc<Mutex<BTreeMap<String, Duration>>>,
     gate: Arc<(Mutex<Gate>, Condvar)>,
+    /// A single comparison whose reply is already fixed, independent of later edits.
+    comparison: Arc<Mutex<Option<Comparison>>>,
     /// What it says to each page as soon as that listens.
     pub greeting: Arc<Mutex<Vec<String>>>,
     /// The updates that it keeps for the open pages. It drops them when anybody asks for a
@@ -53,6 +57,36 @@ pub struct Server {
     kept: Arc<Mutex<Kept>>,
     /// What it keeps as `next dev`, when it is one.
     next: Arc<Mutex<Option<Next>>>,
+}
+
+struct Comparison {
+    path: String,
+    ready: mpsc::Sender<()>,
+    go: mpsc::Receiver<()>,
+    sent: mpsc::Sender<bool>,
+}
+
+pub(super) struct HeldReply {
+    ready: mpsc::Receiver<()>,
+    go: mpsc::Sender<()>,
+    sent: mpsc::Receiver<bool>,
+}
+
+impl HeldReply {
+    pub(super) fn await_request(&self) {
+        self.ready
+            .recv_timeout(PATIENCE)
+            .expect("the old body is ready");
+    }
+
+    pub(super) fn release(self) {
+        self.go.send(()).expect("allow the old reply");
+        assert!(
+            self.sent
+                .recv_timeout(PATIENCE)
+                .expect("the old reply was sent")
+        );
+    }
 }
 
 /// The connections of hot reload, and the documents that have their debug data already.
@@ -212,12 +246,15 @@ impl Server {
             if self.listening.lock().expect("listeners").is_empty() {
                 return;
             }
-            stream.write_all(head.as_bytes()).unwrap_or_default();
-            for word in self.greeting.lock().expect("greeting").iter() {
-                let message = format!("data: {word}\n\n");
-                stream.write_all(message.as_bytes()).unwrap_or_default();
-            }
+            // In one write: a page takes a pause between its first words for their end.
+            let greeting = self.greeting.lock().expect("greeting").clone();
+            let words = greeting.iter().map(|word| format!("data: {word}\n\n"));
+            let answer: String = iter::once(head.to_owned()).chain(words).collect();
+            stream.write_all(answer.as_bytes()).unwrap_or_default();
             streams.push(stream);
+            if is_gated {
+                self.gate.0.lock().expect("gate").answered += 1;
+            }
             return;
         }
         let bytes = self.bytes.lock().expect("files").get(&path).cloned();
@@ -272,7 +309,23 @@ impl Server {
         let answer = format!(
             "HTTP/1.1 {status}\r\ncontent-type: {kind}\r\ncontent-length: {length}\r\nconnection: close\r\n\r\n{text}"
         );
-        stream.write_all(answer.as_bytes()).unwrap_or_default();
+        // Only a comparison pauses. Snapshot the body before the next save and
+        // release the server locks before waiting for the test.
+        let comparison = (!is_page)
+            .then(|| {
+                self.comparison
+                    .lock()
+                    .expect("comparison")
+                    .take_if(|reply| reply.path == path)
+            })
+            .flatten();
+        if let Some(reply) = comparison {
+            let _ = reply.ready.send(());
+            let _ = reply.go.recv_timeout(PATIENCE);
+            let _ = reply.sent.send(stream.write_all(answer.as_bytes()).is_ok());
+        } else {
+            stream.write_all(answer.as_bytes()).unwrap_or_default();
+        }
         if is_gated {
             self.gate.0.lock().expect("gate").answered += 1;
         }
@@ -287,6 +340,17 @@ impl Server {
     /// How many pages came to the gate so far.
     pub fn arrived(&self) -> usize {
         self.gate.0.lock().expect("gate").arrived
+    }
+
+    /// Whether a page waits at the gate.
+    pub fn has_one_waiting(&self) -> bool {
+        let gate = self.gate.0.lock().expect("gate");
+        gate.arrived > gate.let_through
+    }
+
+    /// How many of them were let through one by one.
+    pub fn let_through(&self) -> usize {
+        self.gate.0.lock().expect("gate").let_through
     }
 
     /// Which pages wait at the gate, and all that pages asked for since it is there.
@@ -399,6 +463,21 @@ impl Server {
         self.held.0.lock().expect("held files").extend(held);
     }
 
+    pub(super) fn hold_comparison(&self, path: &str) -> HeldReply {
+        let (start, ready) = mpsc::channel();
+        let (go, wait) = mpsc::channel();
+        let (done, sent) = mpsc::channel();
+        let reply = Comparison {
+            path: path.to_owned(),
+            ready: start,
+            go: wait,
+            sent: done,
+        };
+        let old = self.comparison.lock().expect("comparison").replace(reply);
+        assert!(old.is_none());
+        HeldReply { ready, go, sent }
+    }
+
     /// Tells all open pages from now on what is rendered.
     pub fn name_rendered_ones(&self) {
         *self.rendered.lock().expect("rendered") = Some(Vec::new());
@@ -442,11 +521,16 @@ impl Server {
         asked.get(path).copied().unwrap_or_default()
     }
 
-    /// Waits until the page that stays open listens: no other one opened for a while.
+    /// Waits until the page that stays open listens: one is connected, and no other one opened for
+    /// a while. The quiet alone says nothing. The page that gave the first picture has ended by
+    /// then, and on a busy computer the one that stays can take longer than that to connect, so a
+    /// word of the server would reach nobody.
     pub fn wait_for_the_open_page(&self) {
-        let mut before = 0;
-        while before != self.openings() {
-            before = self.openings();
+        let started = Instant::now();
+        let mut before = None;
+        while self.pages().is_empty() || before != Some(self.openings()) {
+            assert!(started.elapsed() < PATIENCE, "no page stays open");
+            before = Some(self.openings());
             thread::sleep(Duration::from_secs(1));
         }
     }
@@ -539,6 +623,13 @@ impl Viewer {
     /// Follows `server` over a run of a project with these `files`.
     pub fn over(server: &Server, files: &[(&str, &str)]) -> Self {
         Self::mapped(Some(server), files, &[])
+    }
+
+    /// The same in a folder where nobody sees saved files.
+    pub fn outside_a_repository(server: &Server, files: &[(&str, &str)]) -> Self {
+        let directory = Self::project(files);
+        fs::remove_dir_all(directory.path().join("project/.git")).expect("repository");
+        Self::from_project(directory, Some(server), &[], false)
     }
 
     fn mapped(server: Option<&Server>, files: &[(&str, &str)], options: &[&str]) -> Self {
@@ -848,7 +939,7 @@ impl Viewer {
     }
 
     /// The card, as soon as it is what `wanted` describes.
-    pub fn until(&self, what: &str, wanted: impl Fn(&Card) -> bool) -> Card {
+    pub fn until(&self, what: &str, mut wanted: impl FnMut(&Card) -> bool) -> Card {
         let started = Instant::now();
         loop {
             let card = self.card();

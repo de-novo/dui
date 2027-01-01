@@ -111,7 +111,7 @@ pub(in super::super::super) fn only(record: Js, keys: Js) -> Result<bool, Js> {
 pub(in super::super) fn arguments(input: Js) -> Outcome {
     let found = find(name(input)?)?;
     match found.fields.as_ref().and_then(|v| v.fit.as_ref()) {
-        Some(fit) => builtins::construct(builtins::global("Set"), &[strings(fit)]),
+        Some(fit) => builtins::set_of(strings(fit)),
         None => Ok(NONE),
     }
 }

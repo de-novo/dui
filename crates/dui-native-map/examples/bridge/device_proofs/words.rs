@@ -9,7 +9,7 @@ fn picker() -> V {
 fn screen(mut widget: V) -> V {
     widget["platform"] = json!("flutter");
     widget["location"] = json!({"file":"main.dart","line":1,"column":1});
-    json!(["controlScreen",[widget,{"$callback":{"style":[],"unresolvedStyle":[]}}]])
+    json!(["@screen.screen",[widget,{"$callback":{"style":[],"unresolvedStyle":[]}}]])
 }
 fn localized(locale: &str, child: V) -> V {
     screen(node(

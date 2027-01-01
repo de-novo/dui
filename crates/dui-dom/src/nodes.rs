@@ -1,9 +1,10 @@
 //! What a page does with nodes: `Node`, `ParentNode`, `ChildNode`, `Element` and `CharacterData`.
 use super::lists::What;
 use super::members::{Kind::*, Member};
-use super::tree::Kind;
+use super::tree::{Kind, SVG};
 use super::value::{Answer, Value};
-use super::{Dom, Object, attributes, dom, markup::beside, selector};
+use super::window::Task;
+use super::{Dom, Object, attributes, dom, markup::beside, missing, selector};
 
 const NODE: &str = "Element|CharacterData|DocumentType";
 const PARENT: &str = "Document|DocumentFragment|Element";
@@ -106,7 +107,7 @@ impl Dom {
         }
         Ok(Some(fragment))
     }
-    fn compare(&self, this: u32, other: u32) -> Answer<usize> {
+    pub(super) fn compare(&self, this: u32, other: u32) -> Answer<usize> {
         if this == other {
             return Ok(0);
         }
@@ -174,18 +175,18 @@ impl Dom {
             }
             let mut joined = Vec::new();
             while at < texts.len()
-                && self.next(joined.last().copied().unwrap_or(first)) == Some(texts[at])
+                && self.next(joined.last().map_or(first, |(id, _)| *id)) == Some(texts[at])
             {
+                let length = data.encode_utf16().count();
                 data += self.data(texts[at])?;
-                joined.push(texts[at]);
+                joined.push((texts[at], length));
                 at += 1;
             }
-            let parent = self.parent(first);
             if !joined.is_empty() {
                 self.set_data(first, data)?;
             }
-            for id in joined {
-                self.ranges_forget(|node| node == id || Some(node) == parent);
+            for (id, length) in joined {
+                self.ranges_join(first, length, id);
                 self.detach(id)?;
             }
         }
@@ -344,8 +345,8 @@ fn split(this: u32, a: &[Value]) -> Answer {
         let new = dom.make(Kind::Text(rest.text().to_owned()), owner);
         if let Some(parent) = dom.parent(this) {
             let next = dom.next(this);
-            dom.ranges_forget(|node| node == this || node == parent);
             dom.insert(parent, new, next)?;
+            dom.ranges_split(this, at as usize, new);
         }
         Ok::<_, String>(new)
     })
@@ -397,6 +398,31 @@ fn namespace(dom: &Dom, id: u32, prefix: Option<&str>) -> Option<String> {
         }
     }
     None
+}
+/// The nearest `svg` around an element, out of the shadow tree of a `use` or a component as well.
+fn owner_svg(dom: &Dom, id: u32) -> Option<u32> {
+    let up = |id: &u32| dom.parent(*id).or_else(|| dom.host(*id));
+    std::iter::successors(up(&id), up)
+        .find(|id| (dom.element(*id)).is_ok_and(|own| own.namespace == SVG && own.name == "svg"))
+}
+impl Dom {
+    pub fn is_muted(&self, id: u32) -> Answer<bool> {
+        match self.element(id)?.muted {
+            Some(muted) => Ok(muted),
+            // Browsers differ in whether an attribute that a script adds changes the sound.
+            None if self.attribute(id, "muted")?.is_some() => {
+                missing("HTMLMediaElement.muted after a script set the attribute")
+            }
+            None => Ok(false),
+        }
+    }
+    fn mute(&mut self, id: u32, muted: bool) -> Answer<()> {
+        if self.is_muted(id)? != muted {
+            self.element_mut(id)?.muted = Some(muted);
+            self.later(Task::Fire(id, "volumechange", false))?;
+        }
+        Ok(())
+    }
 }
 fn no_text(value: &Value) -> Option<&str> {
     Some(value.text()).filter(|text| !text.is_empty())
@@ -467,6 +493,9 @@ pub const MEMBERS: &[Member] = &[
     Member("Element", "webkitMatchesSelector", "s", Call, matches),
     Member("Element", "insertAdjacentElement", "so", Call, |this, a| insert_adjacent(this, a[0].text(), &a[1])),
     Member("Element", "insertAdjacentText", "ss", Call, |this, a| insert_adjacent(this, a[0].text(), &a[1]).map(|_| Value::Undefined)),
+    Member("SVGElement", "ownerSVGElement", "", Get, |this, _| see(this, owner_svg)),
+    Member("HTMLMediaElement", "muted", "", Get, |this, _| dom(|dom| Ok(dom.is_muted(this)?.into()))),
+    Member("HTMLMediaElement", "muted", "b", Set, |this, a| dom(|dom| dom.mute(this, a[0].is_true())).map(|()| Value::Undefined)),
     Member("HTMLTemplateElement", "content", "", Get, |this, _| dom(|dom| Ok(dom.element(this)?.content.map_or(Value::Null, Value::Object)))),
     Member("CharacterData", "data", "", Get, |this, _| dom(|dom| Ok(dom.data(this)?.into()))),
     Member("CharacterData", "data", "z", Set, |this, a| set_value(this, a[0].text())),

@@ -7,10 +7,7 @@ mod markup;
 mod pictures;
 mod spans;
 fn code_point(code: u32) -> Js {
-    apply_one(
-        builtins::global("String").field("fromCodePoint"),
-        numeric(f64::from(code)),
-    )
+    builtins::sign(code)
 }
 fn appearance(input: Js) -> Outcome {
     actions::resolved(object([("family", text("content"))]), input)
@@ -109,7 +106,7 @@ fn predicate(data: Js, item: Js, index: Js) -> Outcome {
         }
         _ => {
             for x in entries(values) {
-                if crate::views::live::collection::deep_equal(item, x) {
+                if deep_equal(item, x) {
                     return Ok(boolean(true));
                 }
             }
@@ -130,7 +127,7 @@ fn markup(found: Js, value: Js, rule: Js, given: Js) -> Outcome {
         return Ok(boolean(false));
     }
     let item = if entries(read).all(is_string) {
-        builtins::method(read, "join", &[text("")])?
+        builtins::joined(read)?
     } else {
         object([
             ("type", text("markup")),
@@ -192,7 +189,7 @@ fn written(found: Js, value: Js, rule: Js, given: Js) -> Outcome {
     let decimals = fallback(get(given, rule.field("decimals")), || {
         fallback(rule.field("else"), || numeric(0.))
     });
-    let rendered = builtins::method(number, "toFixed", &[decimals])?;
+    let rendered = builtins::fixed(number, decimals)?;
     prepared::push(found, rule.field("written"), list(&[rendered]))?;
     if rule.yes("variant") && absent(found.field("variant")) {
         set(found, text("variant"), rule.field("variant"))

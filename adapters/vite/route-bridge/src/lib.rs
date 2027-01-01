@@ -11,6 +11,7 @@ mod observation;
 mod records;
 mod router;
 mod session;
+mod table;
 
 use session::state;
 

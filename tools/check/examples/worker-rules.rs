@@ -207,7 +207,7 @@ fn generate(
 fn client_rules(bytes: &[u8]) -> serde_json::Value {
     let mut worker = serde_json::json!({
         "rustc": COMPILER, "wasm": STANDARD.encode(bytes),
-        "network": {"reasons":network::REASONS,"graphql":network::GRAPHQL,"answers":network::ANSWERS,"local":network::LOCAL,"links":network::LINKS,"fallback":network::FALLBACK,"elements":network::ELEMENTS,"bodies":exchange::STATUS,"headers":codes(exchange::HEADERS),"recorded":codes(exchange::RECORDED)},
+        "network": {"links":network::LINKS},
         "errorEvents": codes(error::CODES),
         "options": {
             "keys": options::keys(),

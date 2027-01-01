@@ -434,7 +434,7 @@ export function vectorPictures(): void {
         ),
       ]);
     // Strokes on one side of their outline and wavy strokes, against the plain SVG that
-    // draws them (`apart-strokes.ts`).
+    // draws them.
     const ring = {
       fillPaint: "#ffd080",
       strokePaint: "#0040c0",
