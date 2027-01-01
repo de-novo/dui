@@ -116,10 +116,25 @@ fn plain(tag: &str) -> &str {
     let calendar = tag.split_once("-u-ca-gregory-nu-");
     calendar.map_or(tag, |(plain, _)| plain)
 }
+/// Why a tag has no answer. One that is no tag at all fails as it does in Node.
+fn unanswered(tag: &str, reason: String) -> String {
+    let mut parts = tag.split('-');
+    let word = |part: &str, sizes: std::ops::RangeInclusive<usize>| {
+        sizes.contains(&part.len()) && part.bytes().all(|byte| byte.is_ascii_alphanumeric())
+    };
+    let is_language = |part: &str| {
+        word(part, 2..=8) && part.len() != 4 && part.bytes().all(|byte| byte.is_ascii_alphabetic())
+    };
+    if parts.next().is_some_and(is_language) && parts.all(|part| word(part, 1..=8)) {
+        reason
+    } else {
+        "RangeError: Incorrect locale information provided".to_owned()
+    }
+}
 /// The region of a tag, or the usual one of its language.
 pub(crate) fn region(tag: &str) -> Result<String, String> {
     let whole = plain(tag);
-    let failed = || format!("the region of {tag} is not recorded");
+    let failed = || unanswered(tag, format!("the region of {tag} is not recorded"));
     if let Some(usual) = PLURALS.regions.get(whole) {
         return Ok(usual.clone());
     }
@@ -153,7 +168,8 @@ pub(crate) fn plural(tag: &str, number: f64) -> Result<&'static str, String> {
     } else {
         known(whole).or_else(|| known(language))
     };
-    let found = found.ok_or_else(|| format!("the plurals of {tag} are not recorded"))?;
+    let found =
+        found.ok_or_else(|| unanswered(tag, format!("the plurals of {tag} are not recorded")))?;
     if number.fract() != 0. || !(0. ..1e6).contains(&number) {
         return Err(format!("the plural of {number} in {tag} is not recorded"));
     }
@@ -175,7 +191,7 @@ pub(crate) fn language(tag: &str) -> Result<&'static Language, String> {
     let plain = plain.strip_suffix("-u-ca-gregory-nu-latn").unwrap_or(plain);
     let mut all = RECORDED.languages.iter();
     all.find(|one| one.tags.iter().any(|known| known == plain))
-        .ok_or_else(|| format!("the language {tag} is not recorded"))
+        .ok_or_else(|| unanswered(tag, format!("the language {tag} is not recorded")))
 }
 impl Language {
     /// A number with the digits of the language.

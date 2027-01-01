@@ -365,6 +365,7 @@ impl LiveView for DuiDesktopView {
             } else {
                 live.screens.hear(news);
             }
+            live::name_previews_in_time(cx, |view: &Self| Some(&view.live.as_ref()?.screens));
             cx.notify();
         }
     }
@@ -653,6 +654,39 @@ mod tests {
                 }
             })
             .expect("frame");
+    }
+
+    /// Whether a new frame says `words`.
+    fn says(followed: &mut Followed, words: &str) -> bool {
+        followed
+            .cx
+            .update_window(followed.handle, |_, window, cx| {
+                window.render_frame(cx);
+                let mut elements = window.elements().into_iter();
+                elements.any(|e| e.value().or(e.label()).is_some_and(|said| said == words))
+            })
+            .expect("frame")
+    }
+
+    #[test]
+    fn the_saved_preview_is_named_until_the_first_picture_of_the_server() {
+        for built in [false, true] {
+            let mut followed = follow_with_build([], built);
+            let news = |condition: &str| json!({"screen": "screen-home", "condition": condition});
+            followed.hear(json!({"revision": 1, "screens": [news("loading")]}));
+            // The words come after a while of the real clock.
+            std::thread::sleep(Duration::from_millis(300));
+            assert!(says(&mut followed, "Saved preview"), "built: {built}");
+            assert_eq!(report(&mut followed)[0]["condition"], "loading");
+            followed.hear(json!({"revision": 2, "screens": [{
+                "screen": "screen-home", "condition": "current",
+                "picture": {"number": 1, "modelRevision": 2, "times": {}},
+            }]}));
+            assert!(has_home_card(&mut followed));
+            // The first frame puts the picture on the window.
+            says(&mut followed, "");
+            assert!(!says(&mut followed, "Saved preview"), "built: {built}");
+        }
     }
 
     #[test]

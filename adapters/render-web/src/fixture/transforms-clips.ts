@@ -65,7 +65,7 @@ function clipCenterCss(center: Json, view: View): string {
 }
 
 // The reference stage draws the neutral shape with the CSS basic-shape grammar it
-// means, exactly what the adapter under test must reproduce through the model.
+// means, exactly what dui must reproduce from the model.
 function clipShapeShapeCss(shape: Json, view: View): string | undefined {
   if (shape.inset) {
     const edges = [shape.inset.top, shape.inset.right, shape.inset.bottom, shape.inset.left]
@@ -124,7 +124,7 @@ function clipShapeShapeCss(shape: Json, view: View): string | undefined {
 }
 
 // Fixture cells carry exactly one clip; the reference never exercises the multi-shape
-// intersection the adapter reports unsupported.
+// intersection.
 export function clipShapeCss(value: Json | undefined, view: View): string | undefined {
   if (!value || value.kind !== "clipShape") return undefined;
   const clip = (value.clips ?? [])[0];

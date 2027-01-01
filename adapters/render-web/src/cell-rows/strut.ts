@@ -154,10 +154,7 @@ const strutScene =
     ]);
 
 const strutRow = (spec: Omit<Parameters<typeof row>[0], "css">): CellRow => ({
-  ...row(
-    { ...spec, css: (_input, view, values) => strutBlock(values, view) ?? [] },
-    "strut of the block's font and line height",
-  ),
+  ...row({ ...spec, css: (_input, view, values) => strutBlock(values, view) ?? [] }),
   textHtml: strutText,
   ownTextOnly: true,
 });

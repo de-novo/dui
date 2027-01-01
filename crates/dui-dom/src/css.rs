@@ -78,28 +78,59 @@ fn register(_: u32, args: &[Value]) -> Answer {
     if !name.starts_with("--") || name == "--" || !dui_css::syntax::is_css_ident(&name) {
         return Err("SyntaxError: Expected a custom property name.".into());
     }
-    if super::dom(|dom| dom.styles.lengths.contains_key(&name)) {
+    if super::dom(|dom| dom.styles.registrations.contains_key(&name)) {
         return Err("InvalidModificationError: Property already registered.".into());
     }
-    if syntax != Value::from("<length>") {
-        return missing("CSS.registerProperty with another syntax");
-    }
-    let Value::Text(initial) = initial else {
-        return Err("SyntaxError: A length requires an initial value.".into());
+    let kind = match syntax.text() {
+        "<length>" => Syntax::Length,
+        "<number>" => Syntax::Number,
+        _ => return missing("CSS.registerProperty with another syntax"),
     };
-    let initial = pixels(&initial)?.ok_or_else(|| "SyntaxError: Expected a length.".to_owned())?;
+    let Value::Text(initial) = initial else {
+        return Err("SyntaxError: Expected an initial value.".into());
+    };
+    let initial = kind
+        .parse(&initial)?
+        .ok_or_else(|| "SyntaxError: Invalid initial value.".to_owned())?;
     super::dom(|dom| {
-        dom.styles.lengths.insert(
+        dom.styles.registrations.insert(
             name,
-            super::sheet::Registered {
-                any: false,
-                inherits,
-                initial: Some(initial),
-            },
+            (
+                kind,
+                super::sheet::Registered {
+                    any: false,
+                    inherits,
+                    initial: Some(initial),
+                },
+            ),
         );
         dom.version += 1;
     });
     Ok(Value::Undefined)
+}
+
+#[derive(Clone, Copy)]
+pub enum Syntax {
+    Length,
+    Number,
+}
+
+impl Syntax {
+    pub fn parse(self, text: &str) -> Answer<Option<String>> {
+        match self {
+            Self::Length => pixels(text),
+            Self::Number => {
+                let text = text.trim_ascii();
+                if text.contains('(') {
+                    return missing("a calculated registered number");
+                }
+                let mut end = 0;
+                Ok(dui_css::css_text::scan_number(text, &mut end)
+                    .filter(|_| end == text.len())
+                    .map(super::computed::number))
+            }
+        }
+    }
 }
 
 pub(super) fn pixels(text: &str) -> Answer<Option<String>> {
@@ -178,4 +209,22 @@ fn registered_pixel_lengths_have_a_unit() {
     assert_eq!(pixels("0").expect("zero").as_deref(), Some("0px"));
     assert_eq!(pixels("-5.50px").expect("px").as_deref(), Some("-5.5px"));
     assert_eq!(pixels("20%").expect("percentage"), None);
+}
+
+#[test]
+fn registered_numbers_consume_one_number_token() {
+    for (text, expected) in [
+        (" 0 ", Some("0")),
+        ("-.5", Some("-0.5")),
+        ("1e2", Some("100")),
+        ("10px", None),
+        ("10%", None),
+        ("1 2", None),
+        ("1.", None),
+    ] {
+        assert_eq!(
+            Syntax::Number.parse(text).expect("number").as_deref(),
+            expected
+        );
+    }
 }
