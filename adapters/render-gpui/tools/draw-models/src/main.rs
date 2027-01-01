@@ -8,10 +8,13 @@
 //! of the controls leave open, such as a mark that stands in for artwork of the toolkit (`open`).
 //! With `DUI_DRAW_MAP` each model is painted as a card on a map that moved and came to rest,
 //! in as many frames as it takes: the pictures must be the same.
-//! With `DUI_DRAW_BOXES` set the report also has the place of every element (`boxes`).
+//! With `DUI_DRAW_BOXES` set the report also has the place of every element (`boxes`), the
+//! elements that `visibility` hides (`hidden`), the placeholders (`placeholders`) and how many
+//! elements have an unresolved style (`unresolvedElements`).
 //! `DUI_DRAW_FONT_UNITS` adds measured native font units for alternate-length proof runs.
 //! `DUI_DRAW_SNAPPED` adds device-snapped box evidence on an unzoomed card at the origin.
 //! `DUI_DRAW_RGBA` also saves the original RGBA bytes in `OUT.png.rgba` for comparison.
+//! With `DUI_OFFLINE` images of other sites come only from dui's cache.
 //! With `DUI_DRAW_STEPS` set a card is laid out with a rest after every step.
 //! With `DUI_DRAW_FRAMES=N` each model is painted `N` times more and the times are printed.
 
@@ -21,7 +24,8 @@ mod tests;
 use dui_core::source_model::{SourceModel, unshared_text};
 use dui_render_gpui::{
     Card, Pace, RenderEnv, Unfinished, begin_frame, card_env, flatten_layout_evidence,
-    know_font_files, painted_texts, register_text_system, weight_faces,
+    know_font_files, painted_texts, register_text_system, unseen_boxes, use_saved_images,
+    weight_faces,
 };
 use gpui::prelude::*;
 use gpui::{
@@ -260,8 +264,11 @@ fn show(
     let (report, texts, boxes, snapped, units) = cx
         .update_window(window.into(), |view, window, cx| {
             let card = lay_out(model, &env, window)?;
-            let boxes = env::var_os("DUI_DRAW_BOXES")
-                .map(|_| flatten_layout_evidence(&card.layout.tree, Some(&card.context)));
+            let boxes = env::var_os("DUI_DRAW_BOXES").map(|_| {
+                let tree = &card.layout.tree;
+                let boxes = flatten_layout_evidence(tree, Some(&card.context));
+                (boxes, unseen_boxes(tree, &card.context))
+            });
             let snapped = env::var_os("DUI_DRAW_SNAPPED").map(|_| {
                 card.layout
                     .snapped_boxes(&card.context, f64::from(window.scale_factor()))
@@ -292,10 +299,14 @@ fn show(
     if on_map {
         rest_on_map(cx, window, camera)?;
     }
+    let unresolved_elements = report.unresolved_elements;
     let mut report = serde_json::to_value(&report).map_err(|error| error.to_string())?;
     report["texts"] = json!(texts);
-    if let Some(boxes) = boxes {
+    if let Some((boxes, [hidden, placeholders])) = boxes {
         report["boxes"] = json!(boxes);
+        report["hidden"] = json!(hidden);
+        report["placeholders"] = json!(placeholders);
+        report["unresolvedElements"] = json!(unresolved_elements);
     }
     if let Some(snapped) = snapped {
         report["snapped"] = json!(snapped);
@@ -387,6 +398,9 @@ fn headless(fonts: Arc<dyn PlatformTextSystem>) -> HeadlessAppContext {
 }
 
 fn main() {
+    if dui_remote_cache::offline() {
+        use_saved_images(dui_remote_cache::held_image);
+    }
     let list = env::args().nth(1).unwrap_or_else(|| {
         eprintln!("usage: draw-models LIST");
         process::exit(2);

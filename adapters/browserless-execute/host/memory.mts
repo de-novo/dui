@@ -9,34 +9,35 @@ import { hostTaskBoundary } from "../time/instant-host.mts";
 import { callBackCollected } from "./realms.mts";
 import { wallClockNow } from "./wall-clock.mts";
 
+/** Ends the process with a report that names why. The page cannot catch it. */
+export function endRun(code: string, error: Record<string, unknown>): never {
+  mkdirSync(path.dirname(out), { recursive: true });
+  const report = {
+    completedWithoutFatalError: false,
+    failure: { code, error },
+    memory: memoryEvidence(),
+    metrics: {
+      wallMs: Math.round((wallClockNow() - started) * 100) / 100,
+      rssBytes: process.memoryUsage().rss,
+      maxRssBytes: process.resourceUsage().maxRSS * 1024,
+    },
+  };
+  writeFileSync(out, `${JSON.stringify(report)}\n`);
+  process.exit(0);
+}
+
 export const { bytesInUse, memoryEvidence, memoryCheckpoint } = monitorMemory(
   memoryRules,
   heapCapBytes,
   hostTaskBoundary,
   (checkpoint) => Boolean(memoryRules.dui_memory_fixed(followMode && checkpoint === "output")),
-  (entry, message) => {
-    mkdirSync(path.dirname(out), { recursive: true });
-    const report = {
-      completedWithoutFatalError: false,
-      failure: {
-        code: "memory-cap-exceeded",
-        error: {
-          name: "MemoryCapExceeded",
-          message,
-          measuredBytes: entry.measuredBytes,
-          capBytes: entry.capBytes,
-          checkpoint: entry.checkpoint,
-        },
-      },
-      memory: memoryEvidence(),
-      metrics: {
-        wallMs: Math.round((wallClockNow() - started) * 100) / 100,
-        rssBytes: process.memoryUsage().rss,
-        maxRssBytes: process.resourceUsage().maxRSS * 1024,
-      },
-    };
-    writeFileSync(out, `${JSON.stringify(report)}\n`);
-    process.exit(0);
-  },
+  (entry, message) =>
+    endRun("memory-cap-exceeded", {
+      name: "MemoryCapExceeded",
+      message,
+      measuredBytes: entry.measuredBytes,
+      capBytes: entry.capBytes,
+      checkpoint: entry.checkpoint,
+    }),
   callBackCollected,
 );

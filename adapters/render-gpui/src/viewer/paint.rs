@@ -2,10 +2,10 @@
 
 use super::{
     Pos, Rect, Viewer,
-    archive::{Card, Drawing, Frame, NO_ROOM, REMOVED, WAITING},
+    archive::{Card, Drawing, Frame, NO_ROOM, REMOVED, UNREAD, WAITING},
     caption::{Beside, caption_text, cut},
     edge,
-    links::{Evidence, outline, outset},
+    links::{outline, outset},
     rest::{a_while, idle},
     ui::Palette,
 };
@@ -43,6 +43,8 @@ pub(super) struct Painted {
 fn missing_label(error: &str) -> &'static str {
     if error == WAITING {
         WAITING
+    } else if error == UNREAD {
+        UNREAD
     } else if error == NO_ROOM {
         NO_ROOM
     } else if error == REMOVED {
@@ -167,7 +169,7 @@ fn notice(
     cx: &mut App,
 ) {
     let width = f32::from(rect.size.width) - 2. * NOTICE_EDGE;
-    if lines.is_empty() || width < 80. {
+    if lines.is_empty() {
         return;
     }
     let height = px(notice_height(lines.len()));
@@ -197,19 +199,79 @@ fn notice(
     }
 }
 
+/// Whether a card is wide enough for the lines of its notice.
+fn has_room_for_notice(rect: Rect) -> bool {
+    f32::from(rect.size.width) - 2. * NOTICE_EDGE >= 80.
+}
+
+const SHORT_EDGE: f32 = 3.;
+
+/// The size of the letters that makes `text` fit into `width`, when that can still be read.
+/// `at_twelve` is how wide it is with letters of 12 pixels.
+fn short_notice_size(width: f32, at_twelve: f32) -> Option<f32> {
+    let size = 12. * (width - 3. * SHORT_EDGE) / at_twelve;
+    (size >= 6.).then(|| size.min(12.))
+}
+
+/// The first of `words` that fits into `width`, with the size of its letters.
+fn fitting(width: f32, words: [&str; 2], at_twelve: impl Fn(&str) -> f32) -> Option<(&str, f32)> {
+    let mut sizes = words
+        .into_iter()
+        .map(|text| (text, short_notice_size(width, at_twelve(text))));
+    sizes.find_map(|(text, size)| Some((text, size?)))
+}
+
+/// The one short line over a card that has no room for more.
+fn short_notice(words: [&str; 2], rect: Rect, colors: &Palette, window: &mut Window, cx: &mut App) {
+    let found = fitting(f32::from(rect.size.width), words, |text| {
+        f32::from(label_line(text, 12., colors.text, window).width)
+    });
+    let letters = found.map(|(_, letters)| letters);
+    let height = letters.unwrap_or(4.) * 1.5;
+    let band = Rect {
+        origin: rect.origin,
+        size: size(rect.size.width, px(height)),
+    };
+    let mark = Rect {
+        origin: band.origin,
+        size: size(
+            letters.map_or(rect.size.width, |_| px(SHORT_EDGE)),
+            px(height),
+        ),
+    };
+    window.paint_quad(fill(band, rgb(colors.surface)));
+    window.paint_quad(fill(mark, rgb(colors.removed)));
+    if let Some((text, letters)) = found {
+        let line = label_line(text, letters, colors.text, window);
+        let origin = band.origin + point(px(2. * SHORT_EDGE), px(0.));
+        let _ = line.paint(origin, px(height), TextAlign::Left, None, window, cx);
+    }
+}
+
 fn notice_height(lines: usize) -> f32 {
     NOTICE_LINE * lines as f32 + NOTICE_EDGE
 }
 
 fn placeholder_label(text: &str, rect: Rect, ink: u32, window: &mut Window, cx: &mut App) {
-    if rect.size.width < px(48.) || rect.size.height < px(28.) {
+    if rect.size.height < px(28.) {
         return;
     }
     let width = f32::from(rect.size.width);
-    let size = (width * 0.08).clamp(9., 13.);
-    let text = shortened(text, width - 8., |text| {
-        f32::from(label_line(text, size, ink, window).width)
-    });
+    let (text, size) = if width >= 48. {
+        let size = (width * 0.08).clamp(9., 13.);
+        let text = shortened(text, width - 8., |text| {
+            f32::from(label_line(text, size, ink, window).width)
+        });
+        (text, size)
+    } else if text == WAITING {
+        let at_twelve = |text: &str| f32::from(label_line(text, 12., ink, window).width);
+        let Some((text, size)) = fitting(width, [text, "Waiting"], at_twelve) else {
+            return;
+        };
+        (text.to_owned(), size)
+    } else {
+        return;
+    };
     let line = label_line(&text, size, ink, window);
     let origin = point(
         rect.center().x - line.width * 0.5,
@@ -350,7 +412,8 @@ impl Viewer {
     }
 
     pub(super) fn paint(&self, window: &mut Window, cx: &mut App) {
-        crate::raster::release(window);
+        crate::begin_frame(window);
+        crate::shared::downsample::on_map(self.rest.rests());
         let colors = Palette::new(self.dark());
         let mut rects = vec![None; self.archive.cards.len()];
         let rect_at = self.card_rects();
@@ -373,28 +436,32 @@ impl Viewer {
         };
         window.with_content_mask(Some(ContentMask { bounds: canvas }), |window| {
             self.paint_dots(canvas, window);
+            let frames = |(a, b): (usize, usize)| {
+                let (from, to) = (rects[a]?, rects[b]?);
+                Some((self.camera.frame(from), self.camera.frame(to)))
+            };
             // The visits of a replay follow each other because a run went there, and so do the
             // screens where another one ended and where a step of its replay led. The other links
             // are only in the source.
-            let known = if self.archive.is_replay() {
-                Evidence::Observed
+            let mut followed = Vec::new();
+            if self.archive.is_replay() {
+                followed.extend(self.archive.edges.iter().copied());
             } else {
-                Evidence::Discovered
-            };
-            let links = self.archive.edges.iter().map(|&edge| (edge, known));
+                let mut links = edge::Unfollowed::default();
+                for (from, to) in self.archive.edges.iter().copied().filter_map(frames) {
+                    links.add(from, to);
+                }
+                links.paint(self.camera.origin, canvas, colors.link, window);
+            }
             let left = self.archive.cards.iter().enumerate();
             let left = left.filter(|(_, card)| card.links().has_departures());
             let left = left.flat_map(|(i, card)| {
                 let went = card.links().went_to(card.id(), &self.screens(i));
                 went.into_iter().map(move |to| (i, to))
             });
-            let went = self.archive.ends().into_iter().chain(left);
-            for ((a, b), evidence) in links.chain(went.map(|edge| (edge, Evidence::Observed))) {
-                if let (Some(from), Some(to)) = (rects[a], rects[b]) {
-                    let (from, to) = (self.camera.frame(from), self.camera.frame(to));
-                    let view = (self.camera.origin, canvas);
-                    edge::paint(from, to, evidence, view, colors.link, window);
-                }
+            followed.extend(self.archive.ends().into_iter().chain(left));
+            for (from, to) in followed.into_iter().filter_map(frames) {
+                edge::paint(from, to, colors.link, window);
             }
             for (i, rect) in rects.iter().enumerate() {
                 if let Some(rect) = *rect
@@ -477,6 +544,10 @@ impl Viewer {
             Ok(frame) => {
                 window.with_content_mask(Some(ContentMask { bounds: rect }), |window| {
                     self.paint_frame(i, frame, rect, painted, window, cx);
+                    if self.live.waits_to_be_drawn(card.id()) {
+                        window.paint_quad(fill(rect, rgb(colors.muted)));
+                        placeholder_label(WAITING, rect, colors.text, window, cx);
+                    }
                 });
             }
             Err(err) => {
@@ -489,13 +560,20 @@ impl Viewer {
                 }
                 window.paint_quad(fill(rect, rgb(colors.muted)));
                 window.with_content_mask(Some(ContentMask { bounds: rect }), |window| {
-                    placeholder_label(missing_label(err), rect, colors.text, window, cx);
+                    let label = missing_label(self.archive.reason_shown(i, err));
+                    placeholder_label(label, rect, colors.text, window, cx);
                 });
             }
         }
         self.paint_badges(card, rect, &colors, window);
+        let has_room = has_room_for_notice(rect);
+        if !has_room && let Some(words) = self.short_notice(card) {
+            window.with_content_mask(Some(ContentMask { bounds: rect }), |window| {
+                short_notice(words, rect, &colors, window, cx);
+            });
+        }
         let words = self.live_notice(card);
-        if !words.is_empty() {
+        if has_room && !words.is_empty() {
             // The links of a page are mostly at its top. The chosen one is always in sight.
             let selected = self.selected == Some(i);
             let prefers_low = selected && !self.link_is_low();
@@ -578,8 +656,12 @@ impl Viewer {
         if shows {
             self.archive.preview_presented(i);
         }
-        let complete = shows.then_some(pace.inexact() == inexact);
-        self.live.painted(self.archive.cards[i].id(), complete);
+        let id = self.archive.cards[i].id();
+        if shows {
+            self.live.painted(id, Some(pace.inexact() == inexact));
+        } else {
+            self.live.stands_blank(id);
+        }
         // Paint the static report cannot know about, such as an effect
         // group the CPU raster refused, counts for the card too.
         painted.unrenderable += failures.len();
@@ -687,7 +769,9 @@ impl Viewer {
 
 #[cfg(test)]
 mod tests {
-    use super::{REMOVED, WAITING, missing_caption, missing_label, shortened};
+    use super::{
+        REMOVED, WAITING, fitting, missing_caption, missing_label, short_notice_size, shortened,
+    };
 
     #[test]
     fn the_removal_notice_keeps_the_selected_address_in_the_caption() {
@@ -695,6 +779,29 @@ mod tests {
         assert_eq!(missing_caption(REMOVED, "/library"), "/library");
         assert_eq!(missing_caption(REMOVED, ""), REMOVED);
         assert_eq!(missing_caption(WAITING, "/library"), WAITING);
+    }
+
+    #[test]
+    fn a_short_notice_fits_its_card_down_to_letters_that_can_be_read() {
+        assert_eq!(short_notice_size(90., 50.), Some(12.));
+        let small = short_notice_size(35., 50.).expect("letters");
+        assert!((6.0..7.0).contains(&small), "{small}");
+        assert!(small / 12. * 50. + 9. <= 35.01);
+        assert_eq!(short_notice_size(30., 50.), None);
+    }
+
+    #[test]
+    fn a_card_of_a_narrow_window_says_the_shorter_words_when_only_they_fit() {
+        let wide = |text: &str| text.chars().count() as f32 * 6.;
+        let words = ["Saved preview", "Preview"];
+        let said = |width| fitting(width, words, wide).map(|(text, _)| text);
+        assert_eq!(said(88.), Some("Saved preview"));
+        assert_eq!(
+            said(38.),
+            Some("Preview"),
+            "the map of 32 screens at 390 pixels"
+        );
+        assert_eq!(said(20.), None);
     }
 
     #[test]

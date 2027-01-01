@@ -59,6 +59,9 @@ fn shown(request: &Request) -> Result<Shown, Response> {
         frame,
         screen,
         viewer: request.given("viewer").unwrap_or_default().to_owned(),
+        tries: (request.given("tries"))
+            .and_then(|tries| tries.parse().ok())
+            .unwrap_or(0),
     })
 }
 
@@ -85,9 +88,15 @@ pub(super) fn view(request: &Request) -> Result<(Frame, String), Response> {
 pub(super) fn source(frame: &Frame, state: &SharedState) -> Result<ScreenSource, Response> {
     let (run_key, archive_root) = find_run(&mut *lock(state)?, Some(&frame.run))
         .ok_or_else(|| Response::error(404, "run-not-found"))?;
-    let slot = lock(state)?.hot_sessions.reserve(&run_key);
+    let (slot, may_execute) = {
+        let mut state = lock(state)?;
+        (
+            state.hot_sessions.reserve(&run_key),
+            state.execution_enabled,
+        )
+    };
     let session = slot
-        .get_or_init(|| start_hot_session(&archive_root))
+        .get_or_init(|| start_hot_session(&archive_root, may_execute))
         .as_ref()
         .map_err(|(status, reason)| {
             if let Ok(mut guard) = state.lock() {

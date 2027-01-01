@@ -4,7 +4,7 @@ use super::{
     super::{
         super::{
             action_replay::exploring,
-            live_snapshots::{SnapshotRoutes, measure_read_time},
+            live_snapshots::{AnswerTools, SnapshotRoutes, measure_read_time},
             measurement_feedback::{
                 MeasurementViewport, feedback_boxes, measurement_feedback, rectangle_request,
             },
@@ -16,7 +16,7 @@ use super::{
             step_times::Step,
             time_diagnostics::forget_late_changes,
         },
-        answers::{refuted_answer, told_at_the_opening},
+        answers::{Refuted, refuted_answer, told_at_the_opening},
         bridge_report::{MAX_ROUNDS, round_evidence},
         first_run::ExecutedRun,
         kept_answers::{KeptAnswers, confirms, targets_are_measured},
@@ -51,7 +51,7 @@ struct LaidOut {
     feedback: Value,
     boxes: Value,
     /// The first given answer that this layout does not confirm.
-    refuted: Option<String>,
+    refuted: Option<Refuted>,
 }
 
 enum Layout {
@@ -140,7 +140,7 @@ impl LayoutBridge<'_> {
             .take_in(std::mem::take(&mut expansion.fixed_point.times));
         self.known
             .containers
-            .clone_from(&expansion.fixed_point.proven_container_inline_sizes);
+            .clone_from(&expansion.fixed_point.sizes_by_place);
         let known = expansion.fixed_point.layout.take();
         let step = match known {
             Some(_) => Step::Reads,
@@ -203,7 +203,7 @@ impl LayoutBridge<'_> {
         run: &mut ExecutedRun,
     ) -> Result<RoundEnd, (u8, Value)> {
         self.report.converged = laid_out.refuted.is_none();
-        self.report.stop_reason = laid_out.refuted;
+        self.report.stop_reason = laid_out.refuted.map(|it| it.reason);
         self.report.rounds.push(round_evidence(
             json!({
                 "round": round,
@@ -251,7 +251,7 @@ impl LayoutBridge<'_> {
         if round == 1 && self.start.is_some() {
             self.report.start = Some(match &refuted {
                 _ if fixed_point => "confirmed".to_owned(),
-                Some(refuted) => refuted.clone(),
+                Some(refuted) => refuted.reason.clone(),
                 None => "the page asked for something else".to_owned(),
             });
         }
@@ -271,7 +271,7 @@ impl LayoutBridge<'_> {
                 &self.given.lookups,
                 &lookups,
             );
-            evidence["refutedAnswer"] = json!(refuted);
+            evidence["refutedAnswer"] = json!(refuted.map(|it| it.reason));
             self.report.limit_evidence = Some(evidence);
             return self.finish(expansion, run);
         }
@@ -339,7 +339,10 @@ impl LayoutBridge<'_> {
                     self.context,
                     self.source,
                     routes,
-                    &mut self.fonts,
+                    &mut AnswerTools {
+                        fonts: &mut self.fonts,
+                        pages: &mut self.answered,
+                    },
                     &self.options,
                 )
             });

@@ -54,20 +54,13 @@ function roundedText(text: string, values: Record<string, Json>): string {
   return `<span style="display: inline-block; inline-size: ${width}px">${text}</span>`;
 }
 
-/** A box as wide as its text of 4 boxes at 15.1px, 36.24px. */
+/** The text is 36.24px wide: the box after it fits into the line, but not after 37px. */
 const sizedBox = () => ({
   ...stage([
-    target(
-      div(
-        {
-          display: "inline-block",
-          background: "#d0d8f0",
-          fontFamily: "DuiCellBoxes",
-          fontSize: "15.1px",
-        },
-        "Size",
-      ),
-    ),
+    div({ width: "76.6px", fontSize: "15.1px", fontFamily: "DuiCellBoxes" }, [
+      target(div({ display: "inline-block", background: "#d0d8f0" }, "Size")),
+      div({ display: "inline-block", width: "40px", height: "12px", background: "#2050c0" }),
+    ]),
   ]),
   fonts: [cellFont("cell-boxes.ttf", "DuiCellBoxes")],
 });
@@ -97,46 +90,37 @@ const glyphLine = () => ({
 export function textWidthRows(): Record<string, CellRow> {
   return {
     letterSpacingEdges: {
-      ...row(
-        {
-          value: "trim",
-          contrast: "keep",
-          keywordContrast: { keep: "trim" },
-          scene: spacedBox,
-          css: none,
-        },
-        "construction of a block of the text with an end margin of minus the letter spacing",
-      ),
+      ...row({
+        value: "trim",
+        contrast: "keep",
+        keywordContrast: { keep: "trim" },
+        scene: spacedBox,
+        css: none,
+      }),
       textHtml: (text, values) => trimmedText(text, values),
       ownTextOnly: true,
     },
     glyphAdvanceRounding: {
-      ...row(
-        {
-          value: "device-pixel",
-          contrast: "none",
-          // At one device pixel per px, a whole px rounds as a device pixel does.
-          keywordContrast: { none: "device-pixel", whole: "none" },
-          scene: glyphLine,
-          css: none,
-        },
-        "construction of a span per letter whose letter spacing adds what rounding its advance adds",
-      ),
+      ...row({
+        value: "device-pixel",
+        contrast: "none",
+        // At one device pixel per px, a whole px rounds as a device pixel does.
+        keywordContrast: { none: "device-pixel", whole: "none" },
+        scene: glyphLine,
+        css: none,
+      }),
       textHtml: (text, values) => roundedGlyphs(text, values),
       ownTextOnly: true,
     },
     textWidthRounding: {
-      ...row(
-        {
-          value: "whole",
-          contrast: "none",
-          // At one device pixel per px, a device pixel rounds as a whole px does.
-          keywordContrast: { none: "whole", "device-pixel": "none" },
-          scene: sizedBox,
-          css: none,
-        },
-        "construction of an inline block of the text at its measured width rounded up",
-      ),
+      ...row({
+        value: "whole",
+        contrast: "none",
+        // At one device pixel per px, a device pixel rounds as a whole px does.
+        keywordContrast: { none: "whole", "device-pixel": "none" },
+        scene: sizedBox,
+        css: none,
+      }),
       textHtml: (text, values) => roundedText(text, values),
       ownTextOnly: true,
     },

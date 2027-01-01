@@ -71,6 +71,72 @@ return [calls, before, result.getAll("a"), result.has("f"), result.has("only-liv
 }
 
 #[test]
+fn an_empty_file_field_stands_in_its_form_as_one_empty_file() {
+    let observed = observe(
+        r#"
+const form = document.createElement("form");
+form.innerHTML = '<input name=title value=Notes><input type=file name=picture><input name=picture value=old>';
+const data = new FormData(form);
+const file = data.get("picture");
+return [[...data.keys()], [...data].map(([name, value]) => name + ":" + typeof value),
+  file instanceof File, file.name, file.size, file.type, file.lastModified === Date.now(),
+  data.get("picture") === file, data.getAll("picture").indexOf(file), data.getAll("picture")[1],
+  Object.fromEntries(data).title, data.getAll("none").length];"#,
+    );
+    assert_eq!(
+        observed,
+        json!([
+            ["title", "picture", "picture"],
+            ["title:string", "picture:object", "picture:string"],
+            true,
+            "",
+            0,
+            "application/octet-stream",
+            true,
+            true,
+            0,
+            "old",
+            "Notes",
+            0
+        ])
+    );
+}
+
+#[test]
+fn a_blob_becomes_a_file_in_a_form_and_a_file_stays_itself() {
+    let observed = observe(
+        r#"
+const data = new FormData();
+const blob = new Blob(["abc"], {type: "text/plain"});
+const file = new File(["d"], "own.txt", {lastModified: 5});
+data.append("part", blob);
+data.append("part", blob, "named.txt");
+data.append("part", file);
+data.set("other", file, "new.txt");
+const all = data.getAll("part");
+const refused = run => { try { run(); return "accepted"; } catch (error) { return error.constructor === TypeError; } };
+return [all.map(one => [one instanceof File, one.name, one.size, one.type]), all[2] === file,
+  data.get("part") === all[0], data.get("other").name, data.get("other") === file,
+  refused(() => data.append("text", "value", "name.txt"))];"#,
+    );
+    assert_eq!(
+        observed,
+        json!([
+            [
+                [true, "blob", 3, "text/plain"],
+                [true, "named.txt", 3, "text/plain"],
+                [true, "own.txt", 1, ""]
+            ],
+            true,
+            true,
+            "new.txt",
+            false,
+            true
+        ])
+    );
+}
+
+#[test]
 fn fire_a_trusted_bubbling_event_and_respect_shadow_boundaries() {
     let observed = observe(
         r#"
@@ -699,5 +765,80 @@ Promise.all([request.text(),response.text()]).then(([sent, read]) => {
             .expect("local files")
             .iter()
             .all(|item| item["source"] == "local-file" && item["type"] == "script")
+    );
+}
+
+#[test]
+fn form_action_reads_the_pending_submitter_and_live_text_entries() {
+    let observed = observe(
+        r#"
+const form = document.createElement("form");
+form.innerHTML = '<input type=email name=to value=" a@b "><button name=action value=send>Send</button><button name=action value=save>Save</button>';
+document.body.append(form);
+let pending;
+form.addEventListener("submit", event => {
+  event.preventDefault();
+  pending = new FormData(event.currentTarget, event.submitter);
+});
+form.requestSubmit(form.querySelector("button"));
+const it = pending.entries();
+const first = it.next().value;
+pending.append("to", "c@d");
+return [first, [...it], pending.getAll("to"), pending.get("action"), Array.isArray(first)];
+"#,
+    );
+    assert_eq!(
+        observed,
+        json!([
+            ["to", "a@b"],
+            [["action", "send"], ["to", "c@d"]],
+            ["a@b", "c@d"],
+            "send",
+            true
+        ])
+    );
+}
+
+#[test]
+fn form_data_coerces_text_and_rejects_a_filename_without_a_blob() {
+    let observed = observe(
+        r#"
+const data = new FormData();
+data.append("a", { toString() { return "value"; } });
+try { data.set("a", "text", "name"); } catch (error) { return [error.name, data.get("a")]; }
+return null;
+"#,
+    );
+    assert_eq!(observed, json!(["TypeError", "value"]));
+}
+
+#[test]
+fn custom_fields_append_to_the_live_list_before_the_constructor_returns() {
+    let observed = observe(
+        r#"
+const form = document.createElement("form");
+form.innerHTML = '<input name="title" value="test">';
+document.body.append(form);
+let live;
+const events = [];
+form.addEventListener("formdata", event => {
+  live = event.formData;
+  events.push(event instanceof FormDataEvent, event.bubbles, event.cancelable, event.isTrusted);
+  live.append("category", "calendar");
+  try { new FormData(form); } catch (error) { events.push(error.name); }
+});
+document.addEventListener("formdata", event => events.push(event.formData === live));
+const result = new FormData(form);
+live.set("category", "later");
+return [events, result !== live, [...result]];
+"#,
+    );
+    assert_eq!(
+        observed,
+        json!([
+            [true, true, false, true, "InvalidStateError", true],
+            true,
+            [["title", "test"], ["category", "calendar"]]
+        ])
     );
 }

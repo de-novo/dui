@@ -1759,16 +1759,12 @@ fn an_edge_of_android_stretches_the_content_since_version_12() {
             with(json!({"side": "top", "length": length}), row117[0].clone()),
             undef(),
         );
-        // The reference is a function of the time, so it stays in the host.
-        let reference = json!({"$export": "adapters/native-map/rust.mts#stretchReference"});
-        let start = json!([row117[1][0], row117[1][1], length]);
-        let mut steps = vec![json!(["$call", ["reference", reference, start]])];
-        let times = list(&found).iter().map(|row118| &row118["time"]);
-        steps.extend(times.map(|time| json!(["$call", [null, {"$ref": "reference"}, [time]]])));
-        let expected = batch(steps);
-        for (row118, expected) in list(&found).iter().zip(&expected[1..]) {
+        let start = [&row117[1][0], &row117[1][1]].map(num);
+        let reference = crate::stretch_proof::Reference::new(start[0], start[1], length);
+        for row118 in list(&found) {
             same!(row118["x"], 0);
-            let (y, expected) = (num(&row118["y"]), num(&expected["value"]));
+            let y = num(&row118["y"]);
+            let expected = reference.at(num(&row118["time"])).expect("a sampled time");
             assert!(
                 (y - expected).abs() < 3e-4,
                 "{} at {}: {y}, not {expected}",

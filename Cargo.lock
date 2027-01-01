@@ -313,6 +313,7 @@ dependencies = [
  "brotli-decompressor",
  "dui-core",
  "dui-css",
+ "dui-remote-cache",
  "miniz_oxide 0.9.1",
  "serde_json",
  "sha2",
@@ -477,6 +478,9 @@ dependencies = [
 [[package]]
 name = "dui-loopback"
 version = "0.0.1"
+dependencies = [
+ "rustix",
+]
 
 [[package]]
 name = "dui-native-map"
@@ -491,6 +495,8 @@ dependencies = [
  "sha2",
  "unicode-properties",
  "unicode-script",
+ "unicode-segmentation",
+ "url",
 ]
 
 [[package]]
@@ -502,6 +508,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "dui-remote-cache"
+version = "0.0.1"
+dependencies = [
+ "serde_json",
+ "sha2",
+ "url",
+]
+
+[[package]]
 name = "dui-render-browserless"
 version = "0.0.1"
 dependencies = [
@@ -509,6 +524,7 @@ dependencies = [
  "dui-ports",
  "libc",
  "miniz_oxide 0.9.1",
+ "rustix",
  "serde_json",
  "tempfile",
 ]

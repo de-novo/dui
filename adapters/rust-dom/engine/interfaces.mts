@@ -5,8 +5,6 @@ import { current } from "./current.mts";
 export const idl = (name: string) => ({
   name,
   is(value: unknown) {
-    // A page's blobs are those of the host, whose bytes the worker's own files cannot read.
-    if (name === "Blob" && value instanceof Blob) throw current().refuse("Blob for the worker");
     return current().isKind(value, name);
   },
   create(_page: object, values: unknown[]): any {

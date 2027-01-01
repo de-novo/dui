@@ -863,6 +863,39 @@ fn a_pretty_paragraph_of_normal_line_height_is_as_high_as_in_chrome() {
     }
 }
 
+/// `overflow-wrap: break-word` changes nothing while every word fits its line. Chrome 159.0.8154.112
+/// on Linux gives the lines of `normal` at 300 px and at 220 px, and others as soon as it has to
+/// break the long word (2026-12-31, #3240). `anywhere` also changes the min-content width.
+#[test]
+fn pretty_lines_with_break_word_are_known_while_every_word_fits() {
+    let short = "alpha be gamma deltas of alpha be gamma deltas of alpha";
+    let long = "alpha be abcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyz gamma";
+    let lines = |width: u32, wrap: &str, words: &str| {
+        let tree = page(&format!(
+            "<div id='p' style='width:{width}px;line-height:20px;line-break-strategy:pretty;overflow-wrap:{wrap}'>{words}</div>"
+        ));
+        let block = box_by_id(&tree, "p");
+        let texts: Vec<_> = block
+            .text_lines
+            .iter()
+            .map(|line| line.text.clone())
+            .collect();
+        let known = !block
+            .unresolved
+            .iter()
+            .any(|reason| reason.starts_with("lineBreakStrategy: "));
+        (known, block.height, texts)
+    };
+    for width in [300, 220] {
+        let normal = lines(width, "normal", short);
+        assert!(normal.0);
+        assert_eq!(lines(width, "break-word", short), normal, "{width}");
+        assert!(!lines(width, "anywhere", short).0, "{width}");
+        assert!(lines(width, "normal", long).0, "{width}");
+        assert!(!lines(width, "break-word", long).0, "{width}");
+    }
+}
+
 /// An inline element can bring another font, and with it another height for the lines it is on.
 #[test]
 fn pretty_lines_of_normal_height_with_an_inline_element_stay_unproven() {
@@ -876,26 +909,6 @@ fn pretty_lines_of_normal_height_with_an_inline_element_stay_unproven() {
             .any(|reason| reason.starts_with("lineBreakStrategy: ")),
         "{reasons:?}"
     );
-}
-
-#[test]
-fn emphasis_marks_grow_a_line_whose_leading_cannot_hold_them() {
-    // Chrome's height and baseline of one line of Arial with marks.
-    for (size, line_height, position, expected) in [
-        (20, 20, "over right", (29.0, 26.0)),
-        (20, 20, "under right", (31.0, 17.0)),
-        (20, 40, "over right", (40.0, 27.0)),
-        (20, 40, "under right", (41.0, 27.0)),
-        (48, 48, "over right", (70.0, 62.0)),
-        (48, 48, "under right", (74.0, 40.0)),
-    ] {
-        let tree = page(&format!(
-            "<div id='d' style='font-size:{size}px;line-height:{line_height}px;text-emphasis-style:filled dot;text-emphasis-position:{position}'>x</div>"
-        ));
-        let node = box_by_id(&tree, "d");
-        let got = (node.height, node.text_lines[0].baseline);
-        assert_eq!(got, expected, "{size}px/{line_height}px {position}");
-    }
 }
 
 #[test]
@@ -1223,37 +1236,25 @@ fn inline_block_line(chip_styles: &[(P, sm::StyleValue)], content: &str) -> (Box
 }
 
 #[test]
-fn a_wrapped_inline_block_aligns_its_last_line_unless_it_asks_for_the_first() {
+fn a_wrapped_inline_block_aligns_its_last_line() {
     // Three 10px lines with an 8px ascent: the last baseline is 28px below the box top.
-    let outer_baseline = |styles: &[(P, sm::StyleValue)]| {
-        let (root, chip) = inline_block_line(styles, "aa bb cc");
-        assert_eq!(chip.text_lines.len(), 3, "{chip:#?}");
-        (root.text_lines[0].baseline, chip.y, root.height)
-    };
-    assert_eq!(outer_baseline(&[]), (28.0, 0.0, 30.0));
+    let (root, chip) = inline_block_line(&[], "aa bb cc");
+    assert_eq!(chip.text_lines.len(), 3, "{chip:#?}");
     assert_eq!(
-        outer_baseline(&[(P::BaselineSource, keyword("last"))]),
+        (root.text_lines[0].baseline, chip.y, root.height),
         (28.0, 0.0, 30.0)
-    );
-    // The first line sits on the outer baseline and the box hangs 22px below it.
-    assert_eq!(
-        outer_baseline(&[(P::BaselineSource, keyword("first"))]),
-        (8.0, 0.0, 30.0)
     );
 }
 
 #[test]
-fn an_inline_block_scroll_container_aligns_its_margin_edge_only_by_default() {
-    let hidden = (P::OverflowY, keyword("hidden"));
-    let (root, chip) = inline_block_line(std::slice::from_ref(&hidden), "aa bb cc");
+fn an_inline_block_scroll_container_aligns_its_margin_edge() {
+    let (root, chip) = inline_block_line(&[(P::OverflowY, keyword("hidden"))], "aa bb cc");
     // The bottom margin edge (30px) sits on the outer baseline.
     assert_eq!(
         (root.text_lines[0].baseline, chip.y),
         (30.0, 0.0),
         "{root:#?}"
     );
-    let (root, _) = inline_block_line(&[hidden, (P::BaselineSource, keyword("last"))], "aa bb cc");
-    assert_eq!(root.text_lines[0].baseline, 28.0);
 }
 
 fn baseline_offset_box(styles: &[(P, sm::StyleValue)]) -> BoxNode {
@@ -1697,7 +1698,6 @@ fn css(name: &str, value: &str) -> Vec<sm::StyleDeclaration> {
         "unicode-bidi" => &["bidiMode"],
         "contain" => &["containment"],
         "overflow" => &["overflowX", "overflowY"],
-        "text-emphasis-style" => &["textEmphasisMark"],
         "hyphens" => &["hyphenation"],
         "hyphenate-limit-chars" => &["hyphenationLimits"],
         "text-overflow" => &["inlineTruncation"],
@@ -2245,53 +2245,6 @@ fn right_to_left_lines_are_placed_as_in_chrome() {
 /// CSS Text Decoration 3 §3.4: marks reach into the leading between two lines, so only the
 /// outermost line grows by the full room.
 #[test]
-fn emphasis_marks_use_the_leading_of_the_line_beside_them() {
-    same_as_chrome(&[
-        (
-            "<div id='a' style='text-emphasis-style:dot'>abc<br>abc<br><span id='s'>abc</span></div>",
-            &[
-                ("root", [0.0, 0.0, 600.0, 76.0]),
-                ("a", [0.0, 0.0, 600.0, 76.0]),
-                ("s", [0.0, 55.0, 25.8, 17.0]),
-            ],
-        ),
-        (
-            "<div id='a' style='font-size:24px;line-height:36px;text-emphasis-style:dot'>abc<br>abc<br><span id='s'>abc</span></div>",
-            &[
-                ("root", [0.0, 0.0, 600.0, 113.0]),
-                ("a", [0.0, 0.0, 600.0, 113.0]),
-                ("s", [0.0, 81.0, 38.7, 27.0]),
-            ],
-        ),
-        (
-            "<div id='a' style='font-size:24px;line-height:36px;text-emphasis-style:dot;text-emphasis-position:under right'>abc<br>abc<br><span id='s'>abc</span></div>",
-            &[
-                ("root", [0.0, 0.0, 600.0, 115.0]),
-                ("a", [0.0, 0.0, 600.0, 115.0]),
-                ("s", [0.0, 76.0, 38.7, 27.0]),
-            ],
-        ),
-        (
-            "<div id='a' style='font-size:40px;line-height:60px;text-emphasis-style:dot'>abc<br>abc<br><span id='s'>abc</span></div>",
-            &[
-                ("root", [0.0, 0.0, 600.0, 188.0]),
-                ("a", [0.0, 0.0, 600.0, 188.0]),
-                ("s", [0.0, 136.0, 64.5, 44.0]),
-            ],
-        ),
-        (
-            "<div id='a' style='font-size:40px;line-height:60px;text-emphasis-style:dot;text-emphasis-position:under right'>abc<br>abc<br><span id='s'>abc</span></div>",
-            &[
-                ("root", [0.0, 0.0, 600.0, 192.0]),
-                ("a", [0.0, 0.0, 600.0, 192.0]),
-                ("s", [0.0, 128.0, 64.5, 44.0]),
-            ],
-        ),
-    ]);
-}
-
-/// CSS Inline 3 §text-box-trim on an inline box.
-#[test]
 fn an_inline_box_is_trimmed_to_its_text_edges() {
     same_as_chrome(&[
         (
@@ -2306,53 +2259,6 @@ fn an_inline_box_is_trimmed_to_its_text_edges() {
             &[
                 ("root", [0.0, 0.0, 600.0, 24.0]),
                 ("s", [0.0, 6.7, 28.45, 12.3]),
-            ],
-        ),
-    ]);
-}
-
-/// CSS Inline 3 §baseline-source on boxes with items: the last item gives the last baseline.
-#[test]
-fn baseline_source_picks_the_first_or_last_item_as_in_chrome() {
-    same_as_chrome(&[
-        (
-            "<span id='x'>x</span> <span id='a' style='display:inline-flex;baseline-source:last'><div>one<br>two</div><div>one</div></span>",
-            &[
-                ("root", [0.0, 0.0, 600.0, 48.0]),
-                ("x", [0.0, 3.0, 8.0, 17.0]),
-                ("a", [12.45, 0.0, 53.41, 48.0]),
-            ],
-        ),
-        (
-            "<span id='x'>x</span> <span id='a' style='display:inline-flex;baseline-source:first'><div>one<br>two</div><div>one</div></span>",
-            &[
-                ("root", [0.0, 0.0, 600.0, 48.0]),
-                ("x", [0.0, 3.0, 8.0, 17.0]),
-                ("a", [12.45, 0.0, 53.41, 48.0]),
-            ],
-        ),
-        (
-            "<span id='x'>x</span> <span id='a' style='display:inline-flex;baseline-source:last;flex-direction:column'><div>one</div><div>one<br>two</div></span>",
-            &[
-                ("root", [0.0, 0.0, 600.0, 72.0]),
-                ("x", [0.0, 51.0, 8.0, 17.0]),
-                ("a", [12.45, 0.0, 26.7, 72.0]),
-            ],
-        ),
-        (
-            "<span id='x'>x</span> <span id='a' style='display:inline-grid;baseline-source:last'><div>one</div><div>one<br>two</div></span>",
-            &[
-                ("root", [0.0, 0.0, 600.0, 72.0]),
-                ("x", [0.0, 51.0, 8.0, 17.0]),
-                ("a", [12.45, 0.0, 26.7, 72.0]),
-            ],
-        ),
-        (
-            "<span id='x'>x</span> <span id='a' style='display:inline-flex;baseline-source:last;padding-bottom:9px'><div style='width:10px;height:10px'></div></span>",
-            &[
-                ("root", [0.0, 0.0, 600.0, 26.0]),
-                ("x", [0.0, 3.0, 8.0, 17.0]),
-                ("a", [12.45, 7.0, 10.0, 19.0]),
             ],
         ),
     ]);
@@ -2741,16 +2647,6 @@ fn small_capitals_the_font_lacks_are_smaller_capitals() {
             part("e\u{301}", 1.0)
         ]
     );
-    assert_eq!(
-        lines(
-            &["smcp"],
-            &[
-                caps("small-caps"),
-                (P::FontSynthesisSmallCaps, keyword("none"))
-            ]
-        ),
-        [part("Ab 1e\u{301}", 1.0)]
-    );
     // The same feature in `font-feature-settings` asks for no small capitals: Chrome draws
     // the text as it is when the font lacks them.
     assert_eq!(lines(&["smcp"], &[]), [part("Ab 1e\u{301}", 1.0)]);
@@ -2991,26 +2887,6 @@ fn automatic_text_size_is_a_step_or_one_of_a_list() {
     assert_eq!(size(&format!("height:200px;{listed}")), 33.0);
     assert_eq!(size(&format!("height:41px;{listed}")), 20.0);
     assert_eq!(size(&format!("height:10px;{listed}")), 14.0);
-}
-
-/// What stands over the first line of a block uses the free part of the line before it, in
-/// the block before too. A formatting context keeps it inside. Chrome's boxes.
-#[test]
-fn marks_over_a_first_line_use_the_free_space_of_the_block_before() {
-    let marks = "text-emphasis-style:filled dot";
-    for (line_height, before, own, height) in [
-        (20, "", "", 29.0),
-        (30, "", "", 30.0),
-        (30, "", ";overflow:hidden", 34.0),
-        (20, ";margin-bottom:3px", ";padding-top:2px", 29.0 - 3.0),
-    ] {
-        let font = format!("font-size:20px;line-height:{line_height}px");
-        let tree = page(&format!(
-            "<div style='{font}{before}'>x</div><div id='d' style='{font};{marks}{own}'>x</div>"
-        ));
-        let node = box_by_id(&tree, "d");
-        assert_eq!(node.height, height, "{line_height} {before} {own}");
-    }
 }
 
 #[test]

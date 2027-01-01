@@ -74,7 +74,7 @@ function equalAndPixel(hex: string): Json[] {
 export const PERCENT_WITHOUT_BASE =
   /^style\.(border(Top|Right|Bottom|Left)?Width|backdropBlur|shadow(X|Y|Blur|Spread)|elevation)=length:percent$/;
 
-/** A box whose declared value the adapter cannot draw: it shows the labelled placeholder. */
+/** A box whose declared value nothing can draw: dui shows a labelled placeholder. */
 function placeholderCell(cell: Cell, value: Json, scene: SceneNode): { model: Json; spec: Json } {
   const prepared = prepareScene(scene, decl(cell.property ?? "width", value));
   const artifacts = sceneArtifacts(prepared, VIEWS[0]);
@@ -178,7 +178,9 @@ function decorationInputCell(cell: Cell): { model: Json; spec: Json } | undefine
   const scene = textScene();
   const target = findTarget(scene);
   if (!target) throw new Error("text decoration input scene has no target");
-  target.style = [...(target.style ?? []), ...declarations];
+  // `none` shows only where another line is below it.
+  const below = form === "none" ? [decl("textDecorationLine", keyword("underline"))] : [];
+  target.style = [...(target.style ?? []), ...below, ...declarations];
   const model = baseModel(scene);
   const referenceScene = withoutDecorationLonghands(clone(scene));
   const referenceTarget = findTarget(referenceScene);
@@ -334,6 +336,8 @@ function roleScene(role: string): SceneNode {
         decl("height", length(100)),
         decl("fontSize", length(20)),
         decl("fontFamily", keyword("serif")),
+        // The marker stands here.
+        decl("paddingStart", length(18)),
       ],
       children: [
         {
@@ -362,6 +366,8 @@ function roleScene(role: string): SceneNode {
     if (target) target.props = { href: "https://example.invalid/" };
     return scene;
   }
+  // A button puts its one line in the middle, which two lines would fill.
+  if (role === "button") return boxScene({ targetRole: role, targetTag: "div", targetText: "Ag" });
   return boxScene({ targetRole: role, targetTag: role === "container" ? "span" : "div" });
 }
 
@@ -585,53 +591,23 @@ function motionCell(cell: Cell): { model: Json; spec: Json } {
   };
 }
 
-export function buildSpecialCell(
-  cell: Cell,
-): { model: Json; spec: Json; mapping: string } | undefined {
+export function buildSpecialCell(cell: Cell): { model: Json; spec: Json } | undefined {
   if (PERCENT_WITHOUT_BASE.test(cell.id))
-    return {
-      ...placeholderCell(cell, { kind: "length", value: 30, unit: "percent" }, boxScene()),
-      mapping:
-        "adapter reports a percentage the property has no base for and draws a labelled placeholder",
-    };
+    return placeholderCell(cell, { kind: "length", value: 30, unit: "percent" }, boxScene());
   if (cell.group === "style" && cell.value?.kind === "unresolved") {
-    return {
-      ...unresolvedCell(cell),
-      mapping: "adapter draws an explicit labelled unresolved placeholder",
-    };
+    return unresolvedCell(cell);
   }
   if (cell.group === "input") {
     const built = decorationInputCell(cell);
     if (built) {
-      return {
-        ...built,
-        mapping:
-          "CSS input decomposes the text-decoration shorthand into modeled longhands; the adapter paints those longhands and leaves font-dependent thickness unresolved",
-      };
+      return built;
     }
   }
-  if (cell.group === "when")
-    return {
-      ...whenCell(cell),
-      mapping:
-        "adapter evaluates the source-model condition and applies the declaration only when it holds",
-    };
-  if (cell.group === "role")
-    return {
-      ...roleCell(cell),
-      mapping: "adapter maps the neutral role to the corresponding standard HTML element",
-    };
-  if (cell.group === "node")
-    return {
-      ...layerCell(cell),
-      mapping: "adapter renders nested layer nodes as nested boxes in model order",
-    };
+  if (cell.group === "when") return whenCell(cell);
+  if (cell.group === "role") return roleCell(cell);
+  if (cell.group === "node") return layerCell(cell);
   if (cell.group === "motion.trigger" || cell.group === "motion.easing") {
-    return {
-      ...motionCell(cell),
-      mapping:
-        "adapter implements the motion trigger with Web Animations and fixture-controlled animation time",
-    };
+    return motionCell(cell);
   }
   return undefined;
 }

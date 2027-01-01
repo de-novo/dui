@@ -37,6 +37,8 @@ pub struct Event {
     unnamed: bool,
     trusted: bool,
     time: f64,
+    /// How far the page was scrolled when a mouse event was made.
+    scroll: [f64; 2],
     path: Vec<u32>,
     fields: BTreeMap<usize, Value>,
 }
@@ -78,6 +80,7 @@ impl Event {
             unnamed: _,
             trusted: _,
             time: _,
+            scroll: _,
         } = self;
         names.objects.extend(target);
         names.objects.extend(current);
@@ -86,6 +89,15 @@ impl Event {
             names.value(value);
         }
     }
+}
+
+/// One object that hears of an event.
+struct Step {
+    object: u32,
+    /// The target as this object sees it, if it is a new one.
+    target: Option<u32>,
+    /// What it sees of the other element, which had the focus or the pointer.
+    other: Option<u32>,
 }
 
 const CAPTURING: usize = 1;
@@ -139,7 +151,9 @@ const FIELDS: &[(&str, &str)] = &[
         "StorageEvent",
         "key:n:null newValue:n:null oldValue:n:null storageArea:o:null url:s:",
     ),
+    ("FormDataEvent", "formData:o:null"),
     ("SubmitEvent", "submitter:o:null"),
+    ("ToggleEvent", "newState:s: oldState:s: source:o:null"),
     ("CloseEvent", "code:u:0 reason:s: wasClean:b:false"),
     (
         "TransitionEvent",
@@ -211,25 +225,83 @@ impl Dom {
             _ => illegal(),
         }
     }
-    /// The objects that an event at this target reaches, from the inside out.
-    fn path(&self, target: u32, event: &str) -> Vec<u32> {
+    /// The objects that an event at this target reaches, from the inside out (DOM standard,
+    /// "dispatch"). Empty if the event stays inside of a shadow tree that neither side sees into.
+    fn path(&self, target: u32, event: &Event, other: Option<u32>) -> Vec<Step> {
+        let see = |from: u32| other.map(|other| self.seen_from(other, from));
+        let first = Step {
+            object: target,
+            target: Some(target),
+            other: see(target),
+        };
         if !matches!(self.object(target), Some(Object::Node(_))) {
-            return vec![target];
+            return vec![first];
         }
-        let mut path: Vec<_> = self.ancestors(target).collect();
-        if path.last() == Some(&DOCUMENT) && event != "load" {
-            path.push(WINDOW);
+        if first.other == Some(target) && other != Some(target) {
+            return Vec::new();
+        }
+        let root = self.root(target);
+        let mut path = vec![first];
+        let (mut at, mut seen, mut near) = (target, target, see(target));
+        loop {
+            let slot = self.assigned_slot(at);
+            let inside = slot.or_else(|| self.parent(at));
+            let next = inside.or_else(|| self.host(at).filter(|_| event.composed || at != root));
+            let Some(next) = next else { break };
+            // Inside of one tree everybody sees the same.
+            let mut new = None;
+            if inside.is_none() {
+                new = Some(self.seen_from(seen, next)).filter(|own| *own != seen);
+            }
+            if slot.is_some() || inside.is_none() {
+                near = see(next);
+            }
+            if new.is_some() && near == new {
+                break;
+            }
+            (at, seen) = (next, new.unwrap_or(seen));
+            path.push(Step {
+                object: next,
+                target: new,
+                other: near,
+            });
+        }
+        if at == DOCUMENT && event.kind != "load" {
+            path.push(Step {
+                object: WINDOW,
+                target: None,
+                other: see(DOCUMENT),
+            });
         }
         path
     }
+    /// What a page may see of the path at the object that hears of the event now.
+    fn composed_path(&self, id: u32) -> Answer {
+        let event = self.event_of(id)?;
+        let mut path = event.path.clone();
+        if let Some(current) = event.current.filter(|id| self.node(*id).is_ok()) {
+            path.retain(|id| self.is_open_to(*id, current));
+        } else if event.current.is_some() {
+            path.retain(|id| self.is_open_to(*id, DOCUMENT));
+        }
+        Ok(Value::Objects(path))
+    }
 }
 
+fn scroll(interface: &str) -> Answer<[f64; 2]> {
+    if !inherits(interface, "MouseEvent") {
+        return Ok([0.0; 2]);
+    }
+    let host = host()?;
+    Ok([host.scroll(0), host.scroll(1)])
+}
 /// Makes an event for the page.
 pub fn create(interface: &'static str, a: &[Value]) -> Answer {
     let mut event = Event {
         interface,
         kind: a[0].text().to_owned(),
         time: host()?.now(),
+        scroll: scroll(interface)?,
         ..Event::default()
     };
     if let Value::Held(given) = a[1] {
@@ -252,6 +324,14 @@ pub fn create(interface: &'static str, a: &[Value]) -> Answer {
                     event.fields.insert(at, value);
                 }
             }
+        }
+    }
+    if interface == "FormDataEvent" {
+        let data = position(interface, "formData")
+            .and_then(|field| event.fields.get(&field))
+            .and_then(Value::object);
+        if !data.is_some_and(|id| dom(|dom| matches!(dom.object(id), Some(Object::FormData(_))))) {
+            return Err("TypeError: Expected FormData.".into());
         }
     }
     Ok(Value::Object(dom(|dom| dom.add(Object::Event(event)))))
@@ -420,7 +500,17 @@ pub fn set_handler(this: u32, event: &str, value: &Value) -> Answer {
     });
     Ok(Value::Undefined)
 }
+/// Whether the attribute has a handler that no property replaced.
+pub fn has_formdata_attribute(this: u32) -> bool {
+    dom(|dom| {
+        let mut all = dom.listeners.get(&this).into_iter().flatten();
+        dom.has(this, "onformdata") && !all.any(|own| own.handler && own.event == "formdata")
+    })
+}
 pub fn handler(this: u32, event: &str) -> Answer {
+    if event == "formdata" && has_formdata_attribute(this) {
+        return missing("onformdata attribute");
+    }
     let Some(this) = holder(this, event) else {
         return Ok(Value::Null);
     };
@@ -439,9 +529,10 @@ pub fn listened(this: u32) -> Answer {
 }
 
 /// Calls the listeners of one object for one phase.
-fn deliver(this: u32, id: u32, phase: usize, capture: bool) -> Answer<()> {
+fn deliver(this: u32, id: u32, phase: usize, capture: bool, seen: Seen) -> Answer<()> {
     let listeners: Vec<_> = dom(|dom| {
         let event = dom.event_mut(id)?;
+        event.see(seen);
         if event.stopped {
             return Ok::<_, String>(Vec::new());
         }
@@ -502,11 +593,33 @@ fn deliver(this: u32, id: u32, phase: usize, capture: bool) -> Answer<()> {
     Ok(())
 }
 
+/// The target and the related target of an event, as an object sees them.
+type Seen = (Option<u32>, Option<u32>);
+/// The field with the other element, in the two interfaces that have one.
+fn related(interface: &str) -> Option<usize> {
+    let mut all = ["FocusEvent", "MouseEvent"].into_iter();
+    let own = all.find(|own| inherits(interface, own))?;
+    position(own, "relatedTarget")
+}
+impl Event {
+    fn other(&self) -> Option<u32> {
+        self.fields.get(&related(self.interface)?)?.object()
+    }
+    fn see(&mut self, (target, other): Seen) {
+        self.target = target;
+        if self.other().is_some()
+            && let Some(field) = related(self.interface)
+        {
+            self.fields.insert(field, other.into());
+        }
+    }
+}
+
 /// Sends an event to a target. True unless a listener canceled it.
 pub fn dispatch(target: u32, id: u32, trusted: bool) -> Answer<bool> {
-    let (path, bubbles, is_click) = dom(|dom| {
-        let kind = dom.event_of(id)?.kind.clone();
-        let path = dom.path(target, &kind);
+    let (steps, bubbles, is_click) = dom(|dom| {
+        let event = dom.event_of(id)?;
+        let steps = dom.path(target, event, event.other());
         let event = dom.event_mut(id)?;
         if event.dispatched || event.unnamed {
             return Err(
@@ -514,11 +627,11 @@ pub fn dispatch(target: u32, id: u32, trusted: bool) -> Answer<bool> {
             );
         }
         (event.dispatched, event.trusted) = (true, trusted);
-        event.target = Some(target);
-        event.path.clone_from(&path);
-        let is_click = kind == "click" && inherits(event.interface, "MouseEvent");
-        Ok::<_, String>((path, event.bubbles, is_click))
+        event.path = steps.iter().map(|step| step.object).collect();
+        let is_click = event.kind == "click" && inherits(event.interface, "MouseEvent");
+        Ok::<_, String>((steps, event.bubbles, is_click))
     })?;
+    let path: Vec<_> = steps.iter().map(|step| step.object).collect();
     let active = is_click
         .then(|| dom(|dom| dom.activated(&path, bubbles)))
         .flatten();
@@ -528,13 +641,20 @@ pub fn dispatch(target: u32, id: u32, trusted: bool) -> Answer<bool> {
     };
     let outer = dom(|dom| dom.event.replace(id));
     let run = || {
-        for this in path.iter().skip(1).rev() {
-            deliver(*this, id, CAPTURING, true)?;
+        let mut targets = Vec::new();
+        let mut last = None;
+        for step in &steps {
+            last = step.target.or(last);
+            targets.push(last);
         }
-        deliver(path[0], id, AT_TARGET, true)?;
-        deliver(path[0], id, AT_TARGET, false)?;
-        for this in path.iter().skip(1).filter(|_| bubbles) {
-            deliver(*this, id, BUBBLING, false)?;
+        let all = || steps.iter().zip(&targets);
+        for (step, target) in all().rev() {
+            let phase = step.target.map_or(CAPTURING, |_| AT_TARGET);
+            deliver(step.object, id, phase, true, (*target, step.other))?;
+        }
+        for (step, target) in all().filter(|(step, _)| bubbles || step.target.is_some()) {
+            let phase = step.target.map_or(BUBBLING, |_| AT_TARGET);
+            deliver(step.object, id, phase, false, (*target, step.other))?;
         }
         Ok::<_, String>(())
     };
@@ -548,6 +668,18 @@ pub fn dispatch(target: u32, id: u32, trusted: bool) -> Answer<bool> {
         Ok::<_, String>(event.canceled)
     })?;
     ran?;
+    // Outside of its tree nobody gets hold of what is in a shadow tree.
+    let last = steps
+        .iter()
+        .rev()
+        .find_map(|step| step.target.map(|target| (target, step.other)));
+    let hidden = dom(|dom| {
+        let mut own = last
+            .into_iter()
+            .flat_map(|(target, other)| [Some(target), other])
+            .flatten();
+        own.any(|id| dom.node(id).is_ok() && dom.host(dom.root(id)).is_some())
+    });
     match (active, before) {
         (Some(active), _) if !canceled => host()?.activate(active, id)?,
         (_, Some(before)) => dom(|dom| {
@@ -556,6 +688,9 @@ pub fn dispatch(target: u32, id: u32, trusted: bool) -> Answer<bool> {
                 .try_for_each(|(id, on)| dom.check(id, on))
         })?,
         _ => {}
+    }
+    if hidden {
+        dom(|dom| dom.event_mut(id).map(|event| event.see((None, None))))?;
     }
     Ok(!canceled)
 }
@@ -571,7 +706,7 @@ pub fn fire(
     let Some(interface) = known(interface) else {
         return illegal();
     };
-    let time = host()?.now();
+    let (time, scroll) = (host()?.now(), scroll(interface)?);
     let id = dom(|dom| {
         let mut event = Event {
             interface,
@@ -580,6 +715,7 @@ pub fn fire(
             cancelable,
             composed: inherits(interface, "UIEvent"),
             time,
+            scroll,
             ..Event::default()
         };
         for (name, value) in fields {
@@ -644,6 +780,9 @@ fn toggle_before(id: u32) -> Answer<Option<Vec<(u32, bool)>>> {
 }
 /// What a click does by itself on an element without a rule of the host.
 pub fn activate(id: u32, event: u32) -> Answer {
+    super::custom::reacting(|| act(id, event))
+}
+fn act(id: u32, event: u32) -> Answer {
     let (name, kind) = dom(|dom| {
         let name = dom.element(id)?.name.clone();
         let kind = match name.as_str() {
@@ -671,13 +810,18 @@ pub fn activate(id: u32, event: u32) -> Answer {
         ("input", "submit" | "image") | ("button", "submit") => {
             if let Some(form) = dom(|dom| dom.form_of(id)) {
                 submit(form, Some(id))?;
+            } else {
+                super::popover::activate(id)?;
             }
         }
         ("input" | "button", "reset") => {
             if let Some(form) = dom(|dom| dom.form_of(id)) {
                 reset(form)?;
+            } else {
+                super::popover::activate(id)?;
             }
         }
+        ("input" | "button", "button") => super::popover::activate(id)?,
         ("label", _) => {
             let other = dom(|dom| {
                 let target = dom.event_of(event).ok()?.target?;
@@ -706,31 +850,18 @@ pub fn activate(id: u32, event: u32) -> Answer {
     }
     Ok(Value::Undefined)
 }
-/// Attributes and input types that a form checks before it submits.
-const CHECKED: [&str; 6] = [
-    "required",
-    "pattern",
-    "min",
-    "max",
-    "minlength",
-    "maxlength",
-];
 fn submit(form: u32, submitter: Option<u32>) -> Answer<()> {
-    if !dom(|dom| dom.is_connected(form)) {
+    if !super::forms::can_submit(form)? {
         return Ok(());
     }
     let unchecked = dom(|dom| {
         dom.has(form, "novalidate") || submitter.is_some_and(|id| dom.has(id, "formnovalidate"))
     });
-    let checks = dom(|dom| {
-        let mut all = dom.controls(form).into_iter();
-        all.any(|id| {
-            CHECKED.iter().any(|name| dom.has(id, name))
-                || ["email", "url"].contains(&dom.input_type(id).as_str())
-        })
-    });
-    if checks && !unchecked {
-        return missing("validation of a form");
+    if !unchecked && !super::controls::validate_form(form)? {
+        return Ok(());
+    }
+    if !dom(|dom| dom.is_connected(form)) {
+        return Ok(());
     }
     if fire(
         form,
@@ -739,7 +870,9 @@ fn submit(form: u32, submitter: Option<u32>) -> Answer<()> {
         true,
         true,
         &[("submitter", submitter.into())],
-    )? {
+    )? && super::forms::can_submit(form)?
+    {
+        super::forms::dispatch_entries(form, submitter)?;
         host()?.not_implemented("HTMLFormElement's requestSubmit() method");
     }
     Ok(())
@@ -787,6 +920,11 @@ fn cancel(event: &mut Event) {
 fn pointer(this: u32, name: &str) -> Answer {
     position("MouseEvent", name).map_or_else(illegal, |at| field(this, at))
 }
+/// The same place from the corner of the page instead of the window (CSSOM View, section 10).
+fn on_page(this: u32, name: &str, axis: usize) -> Answer {
+    let place = pointer(this, name)?.number();
+    dom(|dom| Ok((place + dom.event_of(this)?.scroll[axis]).into()))
+}
 fn which(this: u32) -> Answer {
     let of = |interface, name| position(interface, name).map_or_else(illegal, |at| field(this, at));
     let interface = dom(|dom| dom.interface(this));
@@ -823,7 +961,7 @@ pub const MEMBERS: &[Member] = &[
     Member("Document", "createEvent", "s", Call, old_create),
     Member("HTMLElement", "click", "", Call, |this, _| click(this)),
     Member("HTMLFormElement", "requestSubmit", "O", Call, request_submit),
-    Member("HTMLFormElement", "submit", "", Call, |this, _| { if dom(|dom| dom.is_connected(this)) { host()?.not_implemented("HTMLFormElement's submit() method"); } Ok(Value::Undefined) }),
+    Member("HTMLFormElement", "submit", "", Call, |this, _| { if super::forms::can_submit(this)? { super::forms::dispatch_entries(this, None)?; host()?.not_implemented("HTMLFormElement's submit() method"); } Ok(Value::Undefined) }),
     Member("Event", "type", "", Get, |this, _| read(this, |e| e.kind.as_str().into())),
     Member("Event", "target", "", Get, |this, _| read(this, |e| e.target.into())),
     Member("Event", "srcElement", "", Get, |this, _| read(this, |e| e.target.into())),
@@ -842,12 +980,14 @@ pub const MEMBERS: &[Member] = &[
     Member("Event", "preventDefault", "", Call, |this, _| change(this, cancel)),
     Member("Event", "stopPropagation", "", Call, |this, _| change(this, |e| e.stopped = true)),
     Member("Event", "stopImmediatePropagation", "", Call, |this, _| change(this, |e| (e.stopped, e.stopped_now) = (true, true))),
-    Member("Event", "composedPath", "", Call, |this, _| read(this, |e| Value::Objects(e.path.clone()))),
+    Member("Event", "composedPath", "", Call, |this, _| dom(|dom| dom.composed_path(this))),
     Member("Event", "initEvent", "sBB", Call, |this, a| initialize(this, a, None)),
     Member("CustomEvent", "initCustomEvent", "sBB*", Call, |this, a| initialize(this, a, Some("detail"))),
     Member("UIEvent", "which", "", Get, |this, _| which(this)),
     Member("MouseEvent", "x", "", Get, |this, _| pointer(this, "clientX")),
     Member("MouseEvent", "y", "", Get, |this, _| pointer(this, "clientY")),
+    Member("MouseEvent", "pageX", "", Get, |this, _| on_page(this, "clientX", 0)),
+    Member("MouseEvent", "pageY", "", Get, |this, _| on_page(this, "clientY", 1)),
     Member("MouseEvent", "getModifierState", "s", Call, |this, a| modifier(this, a, "MouseEvent")),
     Member("KeyboardEvent", "getModifierState", "s", Call, |this, a| modifier(this, a, "KeyboardEvent")),
     Member("PointerEvent", "getCoalescedEvents", "", Call, |_, _| Ok(Value::Objects(Vec::new()))),

@@ -5,7 +5,7 @@ use crate::process::{
     old_space_mebibytes, resolve_program, rss_safety_cap_bytes, run_bounded_process, worker_output,
 };
 use crate::{last_words, running, stuck};
-use dui_ports::{BrowserlessExecutionJob, BrowserlessExecutionOutput, ResizeMeasurement};
+use dui_ports::{BrowserlessExecutionJob, BrowserlessExecutionOutput, ResizeMeasurement, TimeZone};
 use serde_json::Value;
 use std::{
     error::Error,
@@ -51,7 +51,7 @@ pub(crate) fn worker_command(
 ) -> Command {
     // `rust-dom suites` counts the tests whose output has this line.
     #[cfg(rust_dom)]
-    println!("a page runs on the Rust DOM");
+    eprintln!("a page runs on the Rust DOM");
     let mut command = Command::new(resolve_program(node));
     command
         .arg("--experimental-vm-modules")
@@ -113,8 +113,13 @@ pub(crate) fn worker_command(
         .stdout(Stdio::piped())
         .stderr(last_words::errors_of(directory))
         .env_clear()
-        .env("TZ", "UTC")
         .env("HOME", directory);
+    match &job.time_zone {
+        TimeZone::Utc => command.env("TZ", "UTC"),
+        TimeZone::Recorded(zone) => command.env("TZ", zone),
+        // Without the variable the worker asks the system.
+        TimeZone::Computer => command.envs(std::env::var_os("TZ").map(|zone| ("TZ", zone))),
+    };
     if let Some(language) = job
         .state
         .get("environment")
@@ -177,7 +182,7 @@ pub(crate) fn execute(
     if let Some(mut work) = work {
         work.end();
     }
-    let (output, cpu) = match ended {
+    let ended = match ended {
         Ok(ended) => ended,
         Err(error) => {
             let reason = error.to_string();
@@ -191,12 +196,17 @@ pub(crate) fn execute(
         }
     };
     let (mut value, stderr) = worker_output(
-        &output,
+        &ended.output,
         &directory.path().join("execution.json"),
         job.output_size_cap_bytes,
         ("worker", "output tree"),
     )?;
-    record_cpu(&mut value, cpu);
+    record_cpu(&mut value, ended.cpu);
+    if let Some(refused) = ended.refused
+        && let Some(metrics) = value.get_mut("metrics").and_then(Value::as_object_mut)
+    {
+        metrics.insert("layouts".into(), serde_json::json!({"refused": refused}));
+    }
     Ok(BrowserlessExecutionOutput {
         output: value,
         stderr,

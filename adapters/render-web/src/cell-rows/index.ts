@@ -1,15 +1,12 @@
 // The tables of the newer style properties: one row per property with a CSS counterpart,
-// read by `src/generate.ts` (value, contrast, scene, mapping) and by the reference of
+// read by `src/generate.ts` (value, contrast, scene) and by the reference of
 // `src/fixturelib.ts` (CSS). The rows are built on first use, so that the tables may use
 // the scene helpers of `fixturelib.ts`, which imports this module.
 import type { CellRow } from "./kit.js";
-import { anchorRows } from "./anchor.js";
 import { boxRows } from "./boxes.js";
-import { depthRows } from "./depth.js";
 import { layoutRows } from "./layout.js";
 import { lineRows } from "./lines.js";
 import { motionRows } from "./motion.js";
-import { scrollRows } from "./scroll.js";
 import { strokeRows } from "./strokes.js";
 import { strutRows } from "./strut.js";
 import { edgeRows } from "./edges.js";
@@ -19,7 +16,6 @@ import { decorationRows } from "./decoration.js";
 import { topLayerRows } from "./top-layer.js";
 import { lensRows } from "./lens.js";
 import { effectRows } from "./effects.js";
-import { frameRows } from "./frames.js";
 import { listImageRows } from "./list-images.js";
 import { textRows } from "./text.js";
 import { typesettingRows } from "./typesetting.js";
@@ -35,10 +31,7 @@ function build(): Map<string, CellRow> {
     effectRows(),
     boxRows(),
     layoutRows(),
-    depthRows(),
     motionRows(),
-    scrollRows(),
-    anchorRows(),
     typesettingRows(),
     lineRows(),
     strutRows(),
@@ -49,7 +42,6 @@ function build(): Map<string, CellRow> {
     decorationRows(),
     topLayerRows(),
     lensRows(),
-    frameRows(),
     listImageRows(),
   ]) {
     for (const [property, entry] of Object.entries(table)) {

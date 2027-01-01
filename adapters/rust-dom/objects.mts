@@ -1,6 +1,8 @@
 // The objects that a page holds, in the page's own realm. Only JavaScript can define them. What a
 // member does is decided in `crates/dui-dom`: this file passes values both ways.
+import { types } from "node:util";
 import vm from "node:vm";
+import type { HostRecord } from "../browserless-execute/host/observers.mts";
 
 export type Realm = Record<PropertyKey, any>;
 type Rust = { memory: WebAssembly.Memory } & Record<string, (...values: number[]) => number>;
@@ -10,10 +12,14 @@ export type Worker = {
   report(error: unknown): void;
   /** Calls `part`, and `end` in a later turn. No script may run at that moment. */
   collect(): void;
+  /** Runs a task of the document after those of the page that are due already. */
+  later(run: () => void): void;
   /** The page used an API that is not built. It can catch the error and go on. */
   refused(error: Error): void;
   /** Does what a click on this element does. */
   activate(element: object, event: object): void;
+  /** A measured box dimension, if the worker has one. */
+  usedSize(element: Element, name: string, borderBox: boolean): number | undefined;
   /** Whether a list of keywords in this attribute knows this one. */
   supports(element: object, attribute: string, keyword: string): boolean;
   notImplemented(what: string): void;
@@ -22,14 +28,18 @@ export type Worker = {
   reload(): void;
   /** Moves in the history. `go_by` of the document does it. */
   traverse(delta: number): void;
+  /** How far the page is scrolled, to the right for 0 and down for 1. */
+  scroll(axis: number): number;
   /** Calls `fix_focus` in a later task. */
   loseFocus(): void;
 };
 
-const [UNDEFINED, NULL, BOOLEAN, NUMBER, TEXT, OBJECT, HELD, FAILED, OBJECTS, TEXTS] = [
-  0, 1, 2, 3, 4, 5, 6, 7, 8, 9,
+const [UNDEFINED, NULL, BOOLEAN, NUMBER, TEXT, OBJECT, HELD, FAILED, OBJECTS, TEXTS, BYTES] = [
+  0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10,
 ];
+const ASCII = 11;
 const NOTHING = 0xffffffff;
+const RECORD = [0, 1, 2, 3, 4, 5, 6];
 const SLOTS = 256;
 const LARGE = 1 << 16;
 /** A list of texts for Rust, or one of objects. */
@@ -38,6 +48,69 @@ export class List {
     readonly items: readonly unknown[],
     readonly isText: boolean,
   ) {}
+}
+
+/** The parts of a `Blob` for Rust. `blob.rs` says what each head has. */
+class Parts {
+  readonly size: number;
+  constructor(readonly all: readonly (readonly [kind: number, own: Uint8Array | number])[]) {
+    const sizes = all.map(([, own]) => 5 + (typeof own === "number" ? 0 : own.length));
+    this.size = sizes.reduce((sum, size) => sum + size, 0);
+  }
+  write(target: Uint8Array) {
+    const view = new DataView(target.buffer, target.byteOffset);
+    let at = 0;
+    for (const [kind, own] of this.all) {
+      view.setUint8(at, kind);
+      view.setUint32(at + 1, typeof own === "number" ? own : own.length, true);
+      at += 5;
+      if (typeof own === "number") continue;
+      target.set(own, at);
+      at += own.length;
+    }
+  }
+}
+
+/** How many places one page of a `Table` has, and the shift that gives the page of a number. */
+const PAGE = 512;
+const SHIFT = 9;
+/**
+ * Values by a number that is never used again. A page that stays open needs numbers without end,
+ * so the places are in pages, and one that is empty goes. An empty place is `undefined`, so that is
+ * no value here.
+ */
+class Table<T extends NonNullable<unknown>> {
+  readonly #pages: ((T | undefined)[] | undefined)[] = [];
+  readonly #left: number[] = [];
+
+  get(at: number) {
+    return this.#pages[at >>> SHIFT]?.[at & (PAGE - 1)];
+  }
+  set(at: number, value: T) {
+    const number = at >>> SHIFT;
+    // A hole would make V8 keep a page in a larger form.
+    const page = (this.#pages[number] ??= Array.from<T | undefined>({ length: PAGE }));
+    if (page[at & (PAGE - 1)] === undefined) this.#left[number] = (this.#left[number] ?? 0) + 1;
+    page[at & (PAGE - 1)] = value;
+  }
+  delete(at: number) {
+    const number = at >>> SHIFT;
+    const page = this.#pages[number];
+    if (!page || page[at & (PAGE - 1)] === undefined) return;
+    page[at & (PAGE - 1)] = undefined;
+    if (!--this.#left[number]) this.#pages[number] = undefined;
+  }
+  /** What is there, with its number. */
+  entries() {
+    const all: [number, T][] = [];
+    for (const [number, page] of this.#pages.entries()) {
+      for (let at = 0; page && at < PAGE; at++) {
+        const value = page[at];
+        if (value !== undefined) all.push([number * PAGE + at, value]);
+      }
+    }
+    return all;
+  }
 }
 
 /** The interfaces whose objects have indexes, and names if the second value says so. */
@@ -55,6 +128,9 @@ const LISTS: Record<string, boolean> = {
   Storage: true,
   StyleSheetList: false,
 };
+const PAIRS = ["FormData"];
+/** A walk through one of these gets all its objects at once. */
+const WALKED = ["HTMLCollection", "NamedNodeMap", "NodeList"];
 /** These have all methods of an array that only read. */
 const ITERABLE = ["DOMTokenList", "NodeList"];
 const PARTS = [
@@ -72,12 +148,27 @@ const PARTS = [
 ] as const;
 
 /** These come from the platform of the worker. */
-const PLATFORM = { Blob, File, Headers };
+const PLATFORM = { Headers };
+/** What a `Blob` gives in a promise, from an array with its bytes. */
+const READS: Record<string, (bytes: Uint8Array) => unknown> = {
+  arrayBuffer: (bytes) => bytes.buffer,
+  bytes: (bytes) => bytes,
+  text: (bytes) => new TextDecoder().decode(bytes),
+};
 
 export type Document = ReturnType<typeof createDocument>;
 
+/** The generated calls of the page objects, which are in the same module. */
+type PageObjects = WebAssembly.ModuleImports & { __wbg_set_wasm(exports: object): void };
+let pageObjects: PageObjects;
+let started = false;
+/** Comes before the first document, which makes the module. */
+export function usePageObjects(bindings: PageObjects) {
+  pageObjects = bindings;
+}
+
 /** Makes the objects of a document in `realm`. The document opens with `open`. */
-export function createDocument(wasm: Uint8Array<ArrayBuffer>, realm: vm.Context, worker: Worker) {
+export function createDocument(compiled: WebAssembly.Module, realm: vm.Context, worker: Worker) {
   const inRealm = (code: string) => vm.runInContext(code, realm);
   const global: Realm = inRealm("globalThis");
   const page = {
@@ -86,14 +177,21 @@ export function createDocument(wasm: Uint8Array<ArrayBuffer>, realm: vm.Context,
     TypeError: inRealm("TypeError") as TypeErrorConstructor,
     Function: inRealm("Function.prototype") as object,
     Object: inRealm("Object.prototype") as object,
+    Iterator: inRealm(
+      "Object.getPrototypeOf(Object.getPrototypeOf([][Symbol.iterator]()))",
+    ) as object,
+    Uint8Array: inRealm("Uint8Array") as Uint8ArrayConstructor,
+    promise: inRealm("Promise.withResolvers.bind(Promise)") as () => PromiseWithResolvers<unknown>,
     values: inRealm("Array.prototype") as Realm,
   };
   // Rust names an object of the document by its handle, and a value of the page by its place in
   // `held`.
-  // An object that ended leaves `undefined`. A hole would make V8 keep the list in a larger form.
-  const objects: (object | undefined)[] = [global];
+  const objects = new Table<object>();
+  objects.set(0, global);
   const handles = new WeakMap<object, number>([[global, 0]]);
-  const held: unknown[] = [];
+  const held = new Table<NonNullable<unknown>>();
+  /** How many places of `held` were given out. */
+  let handed = 0;
   const places = new WeakMap<object, number>();
   /** What a collection found that only the page can need. See `part`. */
   class Knot {
@@ -117,15 +215,15 @@ export function createDocument(wasm: Uint8Array<ArrayBuffer>, realm: vm.Context,
   /** The page still has what it gives. During a collection that decides. */
   function handleIn(value: object) {
     const handle = handles.get(value);
-    if (handle !== undefined && parted.has(handle)) objects[handle] = value;
+    if (handle !== undefined && parted.has(handle)) objects.set(handle, value);
     return handle;
   }
-  const heldAt = (place: number) => held[place] ?? lent.get(place)?.deref();
-  function hold(value: unknown) {
-    if (!isObject(value)) return held.push(value) - 1;
-    let place = places.get(value);
-    if (place === undefined) places.set(value, (place = held.push(value) - 1));
-    else if (lent.has(place)) held[place] = value;
+  const heldAt = (place: number) => held.get(place) ?? lent.get(place)?.deref();
+  function hold(value: NonNullable<unknown>) {
+    const known = isObject(value) ? places.get(value) : undefined;
+    const place = known ?? handed++;
+    if (known === undefined || lent.has(place)) held.set(place, value);
+    if (known === undefined && isObject(value)) places.set(value, place);
     return place;
   }
   /** Runs a script of the page, or keeps what it throws. */
@@ -144,9 +242,12 @@ export function createDocument(wasm: Uint8Array<ArrayBuffer>, realm: vm.Context,
     put(0, value, 0);
   }
 
-  const rust = new WebAssembly.Instance(new WebAssembly.Module(wasm), {
+  const rust = new WebAssembly.Instance(compiled, {
+    "./bindings_bg.js": pageObjects,
     host: {
-      call(fn: number, self: number, count: number) {
+      call(fn: number, handle: number, count: number) {
+        // An import gets its numbers with a sign.
+        const self = handle >>> 0;
         const values = Array.from({ length: count }, (_, slot) => read(slot));
         const target = heldAt(fn) as Realm;
         guarded(() => {
@@ -159,6 +260,9 @@ export function createDocument(wasm: Uint8Array<ArrayBuffer>, realm: vm.Context,
           return Reflect.apply(run, target, values);
         });
       },
+      construct: (fn: number) =>
+        guarded(() => Reflect.construct(heldAt(fn) as new () => object, [])),
+      promise: () => guarded(page.promise),
       property(target: number, kind: number) {
         const name = read() as string;
         guarded(() => {
@@ -167,6 +271,17 @@ export function createDocument(wasm: Uint8Array<ArrayBuffer>, realm: vm.Context,
           // An option with a list has texts.
           if (letter === "L" && value !== undefined) return new List([...value].map(text), true);
           return convert(letter, value, name);
+        });
+      },
+      flags(target: number) {
+        const names = (read() as string).split(" ");
+        guarded(() => {
+          let all = 0;
+          for (const [at, name] of names.entries()) {
+            const value = (heldAt(target) as Realm)[name];
+            if (value !== undefined) all |= (value ? 3 : 1) << (at * 2);
+          }
+          return all;
         });
       },
       report: () => worker.report(thrown),
@@ -178,9 +293,43 @@ export function createDocument(wasm: Uint8Array<ArrayBuffer>, realm: vm.Context,
       reload: () => guarded(() => worker.reload()),
       traverse: (delta: number) => guarded(() => worker.traverse(delta)),
       now: () => performance.now(),
+      scroll: (axis: number) => worker.scroll(axis),
       date: () => performance.timeOrigin + performance.now(),
       activate(element: number, event: number) {
         guarded(() => worker.activate(object(element), object(event)));
+      },
+      matches_pattern() {
+        const pattern = read(0) as string;
+        const value = read(1) as string;
+        try {
+          // Check the pattern alone before grouping it (HTML, the pattern attribute).
+          const expression = new RegExp(pattern, "v");
+          return new RegExp(`^(?:${expression.source})$`, "v").test(value);
+        } catch (error) {
+          if (error instanceof SyntaxError) return true;
+          throw error;
+        }
+      },
+      buffer() {
+        const bytes = read() as Uint8Array;
+        guarded(() => bytes.buffer);
+      },
+      decode(address: number, length: number) {
+        const label = read() as string;
+        guarded(() => {
+          let decoder: TextDecoder;
+          try {
+            decoder = new TextDecoder(label);
+          } catch (error) {
+            if (error instanceof RangeError) return undefined;
+            throw error;
+          }
+          return decoder.decode(new Uint8Array(rust.memory.buffer, address >>> 0, length));
+        });
+      },
+      used_size(element: number, border: number) {
+        const name = read() as string;
+        guarded(() => worker.usedSize(object(element) as Element, name, !!border));
       },
       supports(element: number) {
         const [attribute, keyword] = [read(0), read(1)] as string[];
@@ -194,7 +343,7 @@ export function createDocument(wasm: Uint8Array<ArrayBuffer>, realm: vm.Context,
       queue(task: number, delay: number) {
         const run = () => void ask(() => rust.run(task));
         if (delay) global.setTimeout(run, delay);
-        else setTimeout(run, 0);
+        else worker.later(run);
       },
       throw: () => void (thrown = read()),
       lose_focus: () => worker.loseFocus(),
@@ -218,6 +367,12 @@ export function createDocument(wasm: Uint8Array<ArrayBuffer>, realm: vm.Context,
     }
   }
 
+  // The page objects live in the first instance. That of a later window only has its document.
+  if (!started) {
+    started = true;
+    pageObjects.__wbg_set_wasm(rust);
+    rust.__wbindgen_start();
+  }
   rust.setup();
   let slots: Uint32Array, numbers: Float64Array, units: Uint16Array;
   /**
@@ -265,6 +420,11 @@ export function createDocument(wasm: Uint8Array<ArrayBuffer>, realm: vm.Context,
           : putPair(handleIn(item as object)!, end);
       }
       [tag, first, second] = [isText ? TEXTS : OBJECTS, at, value.items.length];
+    } else if (value instanceof Parts) {
+      end = at + Math.ceil(value.size / 2);
+      if (end > units.length) start(end);
+      value.write(new Uint8Array(units.buffer, units.byteOffset + at * 2, value.size));
+      [tag, first, second] = [BYTES, at, value.size];
     } else if (value !== undefined) {
       const handle = handleIn(value as object);
       [tag, first] = handle === undefined ? [HELD, hold(value)] : [OBJECT, handle];
@@ -273,12 +433,8 @@ export function createDocument(wasm: Uint8Array<ArrayBuffer>, realm: vm.Context,
     return end;
   }
   function textAt(from: number, length: number) {
-    const text = new Uint16Array(rust.memory.buffer, rust.out() + from * 2, length);
-    let value = "";
-    for (let i = 0; i < length; i += 8192) {
-      value += String.fromCharCode(...text.subarray(i, i + 8192));
-    }
-    return value;
+    const at = rust.out() + from * 2;
+    return Buffer.from(rust.memory.buffer, at, length * 2).toString("utf16le");
   }
   function read(slot = 0): any {
     start();
@@ -294,10 +450,17 @@ export function createDocument(wasm: Uint8Array<ArrayBuffer>, realm: vm.Context,
         return numbers[slot];
       case TEXT:
         return textAt(first, second);
+      case ASCII:
+        return Buffer.from(rust.memory.buffer, rust.out() + first * 2, second).toString("latin1");
       case OBJECT:
         return object(first, second);
       case HELD:
         return heldAt(first);
+      case BYTES: {
+        const bytes = new page.Uint8Array(second);
+        bytes.set(new Uint8Array(rust.memory.buffer, rust.out() + first * 2, second));
+        return bytes;
+      }
       case FAILED:
         throw failed(textAt(first, second));
     }
@@ -334,13 +497,13 @@ export function createDocument(wasm: Uint8Array<ArrayBuffer>, realm: vm.Context,
   const knownOf = (own?: object) => (own instanceof Knot ? own.known : own);
   function object(handle: number, kind = rust.interface(handle)) {
     const own = parted.get(handle)?.deref();
-    let known = objects[handle] ?? knownOf(own);
-    if (known) objects[handle] = known;
+    let known = objects.get(handle) ?? knownOf(own);
+    if (known) objects.set(handle, known);
     else {
       const target = Object.create(prototypes[kind]) as object;
       const named = lists.get(kind);
       known = named === undefined ? target : new Proxy(target, traps(handle, kind, named));
-      objects[handle] = known;
+      objects.set(handle, known);
       handles.set(known, handle);
       if (own instanceof Knot) {
         own.known = known;
@@ -356,7 +519,14 @@ export function createDocument(wasm: Uint8Array<ArrayBuffer>, realm: vm.Context,
   /** Names every object that is strong here. */
   function putObjects() {
     start();
-    put(0, new List(objects.filter(Boolean), false), 0);
+    put(
+      0,
+      new List(
+        objects.entries().map(([, known]) => known),
+        false,
+      ),
+      0,
+    );
   }
   /**
    * Leaves it to V8 what the page still holds. Each object that the document does not need, but
@@ -370,7 +540,7 @@ export function createDocument(wasm: Uint8Array<ArrayBuffer>, realm: vm.Context,
     const owns = new Map<number, object>();
     for (let at = 0; at < all.length;) {
       const handle = all[at++];
-      const known = objects[handle];
+      const known = objects.get(handle);
       const edges = all[at++];
       at += edges;
       const values = all[at++];
@@ -384,7 +554,7 @@ export function createDocument(wasm: Uint8Array<ArrayBuffer>, realm: vm.Context,
       }
       owns.set(handle, own);
       parted.set(handle, new WeakRef(own));
-      objects[handle] = undefined;
+      objects.delete(handle);
     }
     for (let at = 0; at < all.length;) {
       const own = owns.get(all[at++]) as Knot;
@@ -395,30 +565,31 @@ export function createDocument(wasm: Uint8Array<ArrayBuffer>, realm: vm.Context,
         own.keeps.push(value);
         if (!isObject(value)) continue;
         lent.set(place, new WeakRef(value));
-        held[place] = undefined;
+        held.delete(place);
       }
     }
-    count = held.length;
+    count = handed;
   }
   /** Ends what V8 did not find. */
   function end() {
     for (const [handle, own] of parted) {
       const known = knownOf(own.deref());
-      if (known) objects[handle] = known;
+      if (known) objects.set(handle, known);
     }
     // The page went on since `part`: it can also hold what the document needed then.
     putObjects();
     const [ended, ...all] = numbersOf(rust.end());
-    for (const handle of all.slice(0, ended)) objects[handle] = undefined;
+    for (const handle of all.slice(0, ended)) objects.delete(handle);
     const needed = new Set(all.slice(ended));
-    for (let place = 0; place < count; place++) {
-      const value = heldAt(place);
-      if (needed.has(place)) held[place] = value;
-      else {
-        // The next time it gets another place.
-        if (isObject(value) && places.get(value) === place) places.delete(value);
-        held[place] = undefined;
-      }
+    for (const [place, own] of lent) {
+      const value = own.deref();
+      if (value) held.set(place, value);
+    }
+    for (const [place, value] of held.entries()) {
+      if (place >= count || needed.has(place)) continue;
+      // The next time it gets another place.
+      if (isObject(value) && places.get(value) === place) places.delete(value);
+      held.delete(place);
     }
     kept = new WeakMap();
     parted.clear();
@@ -429,7 +600,12 @@ export function createDocument(wasm: Uint8Array<ArrayBuffer>, realm: vm.Context,
     start();
     let at = 0;
     for (let i = 0; i < values.length; i++) at = put(i, values[i], at);
-    run(values.length);
+    try {
+      run(values.length);
+    } catch (error) {
+      // Rust stopped in the middle, so its document can be half changed. No page can go on with it.
+      worker.refused(error as Error);
+    }
     return read();
   }
 
@@ -437,6 +613,8 @@ export function createDocument(wasm: Uint8Array<ArrayBuffer>, realm: vm.Context,
   function traps(handle: number, kind: number, named: boolean): ProxyHandler<object> {
     const isMap = names[kind] === "DOMStringMap";
     const writes = isMap || names[kind] === "Storage";
+    // A control with the name of a member hides it.
+    const hides = isMap || names[kind] === "HTMLFormElement";
     const index = (key: PropertyKey) =>
       typeof key === "string" && /^(0|[1-9]\d{0,9})$/.test(key) ? Number(key) : -1;
     const own = (target: object, key: PropertyKey): PropertyDescriptor | undefined => {
@@ -444,14 +622,32 @@ export function createDocument(wasm: Uint8Array<ArrayBuffer>, realm: vm.Context,
       const at = writes ? -1 : index(key);
       let value;
       if (at >= 0) value = ask(() => rust.at(handle, at));
-      else if (named && (isMap || !(key in target))) {
+      else if (named && (hides || !(key in target))) {
         value = ask(() => rust.named(handle), String(key));
       }
       if (value === undefined) return undefined;
       return { value, configurable: true, enumerable: at >= 0 || writes, writable: writes };
     };
+    const walks = WALKED.includes(names[kind]);
+    let walk: { version: number; all: object[]; next: number } | undefined;
+    /** The answer for the walk that goes on, unless the document changed since it began. */
+    const walked = (key: PropertyKey) => {
+      if (!walk || rust.version() !== walk.version) return (walk = undefined);
+      const { all, next } = walk;
+      const at = index(key);
+      if (at >= 0) walk.next = at + 1;
+      // The walk ends with the length after the last object.
+      else if (key === "length" && next >= all.length) walk = undefined;
+      return at >= 0 ? all[at] : key === "length" ? all.length : undefined;
+    };
     return {
       get(target, key, receiver) {
+        if (walks && key === Symbol.iterator) {
+          const all = ask(() => rust.items(handle)) as object[];
+          walk = { version: rust.version(), all, next: 0 };
+        }
+        const known = walk && walked(key);
+        if (known !== undefined) return known;
         return (own(target, key) ?? { value: Reflect.get(target, key, receiver) }).value;
       },
       has: (target, key) => key in target || own(target, key) !== undefined,
@@ -499,6 +695,13 @@ export function createDocument(wasm: Uint8Array<ArrayBuffer>, realm: vm.Context,
     }
   }
 
+  function isKind(value: unknown, name: string) {
+    const handle = handles.get(value as object);
+    if (handle === undefined) return false;
+    let own: string | undefined = names[rust.interface(handle)];
+    while (own && own !== name) own = parents.get(own);
+    return own === name;
+  }
   function text(value: unknown) {
     if (typeof value === "symbol") {
       throw new page.TypeError("Cannot convert a Symbol value to a string");
@@ -524,6 +727,8 @@ export function createDocument(wasm: Uint8Array<ArrayBuffer>, realm: vm.Context,
         return Number(value) | 0;
       case "u":
         return Number(value) >>> 0;
+      case "e":
+        return Number(value);
       case "d": {
         const number = Number(value);
         if (!Number.isFinite(number)) {
@@ -543,6 +748,22 @@ export function createDocument(wasm: Uint8Array<ArrayBuffer>, realm: vm.Context,
         const all = [...value];
         if (!all.every((item) => handles.has(item))) throw wrong(what, "sequence");
         return new List(all, false);
+      }
+      case "x":
+        return isKind(value, "Blob") ? value : text(value);
+      case "p": {
+        if (!isObject(value) || typeof (value as Realm)[Symbol.iterator] !== "function") {
+          throw wrong(what, "sequence");
+        }
+        const all: [number, Uint8Array | number][] = [];
+        for (const part of value as Iterable<any>) {
+          if (types.isAnyArrayBuffer(part)) all.push([0, new Uint8Array(part)]);
+          else if (ArrayBuffer.isView(part)) {
+            all.push([0, new Uint8Array(part.buffer, part.byteOffset, part.byteLength)]);
+          } else if (isKind(part, "Blob")) all.push([2, handles.get(part)!]);
+          else all.push([1, new TextEncoder().encode(text(part))]);
+        }
+        return new Parts(all);
       }
       case "m":
         return handles.has(value) ? value : text(value);
@@ -596,9 +817,13 @@ export function createDocument(wasm: Uint8Array<ArrayBuffer>, realm: vm.Context,
         if (values.length < least) {
           throw new page.TypeError(`Failed to construct '${name}': ${least} argument required.`);
         }
-        const made = invoke(index, NOTHING, form, values, name) as object;
-        if ((new.target as unknown) !== make && new.target.prototype) {
-          Object.setPrototypeOf(made, new.target.prototype as object);
+        const given = form === "T" ? [new.target] : values;
+        const made = invoke(index, NOTHING, form, given, name) as object;
+        if ((new.target as unknown) !== make) {
+          // The engine read `prototype` for `this`. A page may count or answer each read.
+          const own = Object.getPrototypeOf(this) as object;
+          // It takes this one when `prototype` is no object. The class keeps its own then.
+          if (own !== page.Object) Object.setPrototypeOf(made, own);
         }
         return made;
       },
@@ -662,11 +887,114 @@ export function createDocument(wasm: Uint8Array<ArrayBuffer>, realm: vm.Context,
       const { values } = page.values;
       define(prototype, Symbol.iterator, { value: values, writable: true, enumerable: false });
     }
+    if (PAIRS.includes(name)) definePairs(prototype, kind);
+    if (name === "Blob") defineReads(prototype);
     if (ITERABLE.includes(name)) {
       for (const method of ["entries", "forEach", "keys", "values"]) {
         define(prototype, method, { value: page.values[method], writable: true });
       }
     }
+  }
+  /** The bytes come in a promise of the page. */
+  function defineReads(prototype: object) {
+    for (const [name, make] of Object.entries(READS)) {
+      const run = {
+        [name](this: object) {
+          const { promise, resolve, reject } = page.promise();
+          try {
+            const handle = handleOf(this);
+            resolve(make(ask(() => rust.bytes(handle)) as Uint8Array));
+          } catch (error) {
+            reject(error);
+          }
+          return promise;
+        },
+      }[name];
+      define(prototype, name, { value: asPage(run), writable: true });
+    }
+  }
+  /** The names and values of a `FormData`. */
+  function* entries(handle: number) {
+    for (let index = 0; ; index++) {
+      rust.pair(handle, index);
+      const name = read(0) as string | undefined;
+      if (name === undefined) return;
+      yield { name, value: read(1) as string | object };
+    }
+  }
+  /** V8 owns the iterator. Rust supplies one current entry at a time. */
+  function definePairs(prototype: object, kind: number) {
+    function owner(self: object) {
+      const id = handleOf(self);
+      if (rust.interface(id) !== kind) throw new page.TypeError("Illegal invocation");
+      return id;
+    }
+    const cursors = new WeakMap<object, { self: object; index: number; method: string }>();
+    const iterator = Object.create(page.Iterator) as object;
+    const next = {
+      next(this: object) {
+        const cursor = cursors.get(this);
+        if (!cursor) throw new page.TypeError("Illegal invocation");
+        if (cursor.index >= 0) {
+          rust.pair(owner(cursor.self), cursor.index);
+          const key = read(0) as string | undefined;
+          if (key !== undefined) {
+            cursor.index++;
+            const item = read(1) as string;
+            const value =
+              cursor.method === "keys"
+                ? key
+                : cursor.method === "values"
+                  ? item
+                  : new page.Array(key, item);
+            return asPage({ value, done: false }, page.Object);
+          }
+          cursor.index = -1;
+        }
+        return asPage({ value: undefined, done: true }, page.Object);
+      },
+    }.next;
+    define(iterator, "next", { value: asPage(next), writable: true });
+    for (const method of ["entries", "keys", "values"]) {
+      const run = asPage(
+        {
+          [method](this: object) {
+            owner(this);
+            const result = Object.create(iterator) as object;
+            cursors.set(result, { self: this, index: 0, method });
+            return result;
+          },
+        }[method],
+      );
+      define(prototype, method, { value: run, writable: true });
+      if (method === "entries")
+        define(prototype, Symbol.iterator, { value: run, writable: true, enumerable: false });
+    }
+    const forEach = {
+      forEach(this: object, callback: unknown, ...args: unknown[]) {
+        const id = owner(this);
+        if (typeof callback !== "function") throw new page.TypeError("Expected a callback");
+        for (let index = 0; ; index++) {
+          rust.pair(id, index);
+          const key = read(0) as string | undefined;
+          if (key === undefined) return;
+          Reflect.apply(callback, args[0], [read(1), key, this]);
+        }
+      },
+    }.forEach;
+    define(prototype, "forEach", { value: asPage(forEach), writable: true });
+    // The values can be texts and files, so Rust cannot hand them over as one list.
+    const getAll = {
+      getAll(this: object, name: unknown) {
+        const id = owner(this);
+        if (!arguments.length) throw new page.TypeError("1 argument required");
+        const wanted = text(name);
+        const all = new page.Array();
+        for (const { name, value } of entries(id)) if (name === wanted) all.push(value);
+        return all;
+      },
+    }.getAll;
+    define(prototype, "getAll", { value: asPage(getAll), writable: true });
   }
   /** Window members are on the global itself. */
   const holder = (name: string) => (name === "Window" ? global : prototypes[kinds.get(name)!]);
@@ -674,7 +1002,13 @@ export function createDocument(wasm: Uint8Array<ArrayBuffer>, realm: vm.Context,
     const own = name.replace("^", "");
     const target = own !== name || owner === "CSS" ? global[owner] : holder(owner);
     // An array of the page iterates over a list.
-    if (ITERABLE.includes(owner) && ["entries", "forEach", "keys", "values"].includes(own)) return;
+    if (
+      (ITERABLE.includes(owner) || PAIRS.includes(owner)) &&
+      ["entries", "forEach", "keys", "values"].includes(own)
+    )
+      return;
+    if (PAIRS.includes(owner) && own === "getAll") return;
+    if (owner === "Blob" && Object.hasOwn(READS, own)) return;
     if (owner === "Window" && own in given) return;
     const full = `${owner}.${own}`;
     const run = {
@@ -692,6 +1026,44 @@ export function createDocument(wasm: Uint8Array<ArrayBuffer>, realm: vm.Context,
     define(run, "length", { value: count, enumerable: false, writable: false });
     define(target, own, { value: asPage(run), writable: true });
   }
+  // Web IDL observable arrays keep their identity across assignment. Only Rust
+  // validates the proposed list and updates the cascade.
+  const adopted = new WeakMap<object, { target: object[]; view: object[] }>();
+  function observable(root: object, target: object[], assign: (next: object[]) => void) {
+    const view = new Proxy(target, {
+      set(list, key, value) {
+        if (typeof key !== "string" || (key !== "length" && !/^(0|[1-9]\d*)$/.test(key))) {
+          return Reflect.set(list, key, value);
+        }
+        if (key !== "length" && Number(key) > list.length) return false;
+        if (key === "length") {
+          value = Number(value);
+          if (value > list.length) return false;
+        }
+        const next = [...list];
+        if (!Reflect.set(next, key, value)) return false;
+        assign(next);
+        return Reflect.set(list, key, value);
+      },
+      deleteProperty(list, key) {
+        if (typeof key !== "string" || !/^(0|[1-9]\d*)$/.test(key))
+          return Reflect.deleteProperty(list, key);
+        if (Number(key) !== list.length - 1) return false;
+        assign(list.slice(0, -1));
+        list.length--;
+        return true;
+      },
+      defineProperty(list, key, descriptor) {
+        if (typeof key === "string" && (key === "length" || /^(0|[1-9]\d*)$/.test(key)))
+          return false;
+        return Reflect.defineProperty(list, key, descriptor);
+      },
+      preventExtensions: () => false,
+    });
+    adopted.set(root, { target, view });
+    return view;
+  }
+
   function defineAccessor(owner: string, name: string, rest: string[]) {
     const [get, set, writable] = [Number(rest[0]), Number(rest[1]), rest[3] === "1"];
     const target = holder(owner);
@@ -700,11 +1072,26 @@ export function createDocument(wasm: Uint8Array<ArrayBuffer>, realm: vm.Context,
       get [name]() {
         const handle = handleOf(this);
         if (get < 0) throw refuse(full);
-        return ask(() => rust.invoke(get, handle, 0));
+        const read = () => ask(() => rust.invoke(get, handle, 0));
+        if (name !== "adoptedStyleSheets") return read();
+        return (
+          adopted.get(this)?.view ??
+          observable(this, read() as object[], (next) => {
+            invoke(set, handleOf(this), rest[2], [next], name);
+          })
+        );
       },
       set [name](value: unknown) {
         const handle = handleOf(this);
-        if (set >= 0) invoke(set, handle, rest[2], [value], name);
+        if (set >= 0) {
+          invoke(set, handle, rest[2], [value], name);
+          const live = name === "adoptedStyleSheets" && adopted.get(this);
+          if (live) {
+            const sheets = ask(() => rust.invoke(get, handle, 0)) as object[];
+            live.target.length = 0;
+            for (const sheet of sheets) live.target.push(sheet);
+          }
+        }
         // Web IDL lets a page replace these properties of its window.
         else if (owner === "Window") define(global, name, { value, writable: true });
         else throw refuse(`${full} to write`);
@@ -757,7 +1144,17 @@ export function createDocument(wasm: Uint8Array<ArrayBuffer>, realm: vm.Context,
   for (const [name, run] of Object.entries(given)) {
     define(global, name, { value: asPage({ [name]: run }[name]), writable: true });
   }
-  for (const [name, value] of Object.entries(PLATFORM)) {
+  // Its bytes are of the page: a page asks whether they are a `Uint8Array`.
+  const { Uint8Array: Bytes } = global as unknown as typeof globalThis;
+  const encoder = class TextEncoder extends globalThis.TextEncoder {
+    override encode(input?: string) {
+      const own = super.encode(input);
+      const bytes = new Bytes(own.length);
+      bytes.set(own);
+      return bytes;
+    }
+  };
+  for (const [name, value] of Object.entries({ ...PLATFORM, TextEncoder: encoder })) {
     define(global, name, { value, writable: true, enumerable: false });
   }
 
@@ -768,14 +1165,9 @@ export function createDocument(wasm: Uint8Array<ArrayBuffer>, realm: vm.Context,
     /** The object for a handle. */
     object,
     handle: (value: unknown) => handles.get(value as object),
-    isKind(value: unknown, name: string) {
-      const handle = handles.get(value as object);
-      if (handle === undefined) return false;
-      let own: string | undefined = names[rust.interface(handle)];
-      while (own && own !== name) own = parents.get(own);
-      return own === name;
-    },
+    isKind,
     refuse,
+    entries,
     /** The bytes that Rust uses. */
     used: () => rust.used(),
     part,
@@ -783,6 +1175,22 @@ export function createDocument(wasm: Uint8Array<ArrayBuffer>, realm: vm.Context,
     /** Calls one function of `wasm.rs` with values in the slots. */
     call: (name: string, handles: number[], ...values: unknown[]) =>
       ask(() => rust[name](...handles), ...values),
+    /** What an observer of the worker heard since the last time. No page holds these. */
+    heard: (observer: number): HostRecord[] =>
+      Array.from({ length: rust.hear(observer) }, () => {
+        rust.heard();
+        const [type, target, addedNodes, removedNodes, ...rest] = RECORD.map(read);
+        const [attributeName, attributeNamespace, oldValue] = rest;
+        return {
+          type,
+          target,
+          addedNodes,
+          removedNodes,
+          attributeName,
+          attributeNamespace,
+          oldValue,
+        };
+      }),
     /** Calls a member without the prototypes of the page. */
     member(owner: string, name: string, handle: number, ...values: unknown[]) {
       const key = `${owner}.${name}`;

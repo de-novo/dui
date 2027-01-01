@@ -4,6 +4,8 @@
 //! evidence; hashes only prove that a copied artifact is byte-identical to the file named by the
 //! build's HTML or JavaScript. Framework adapters consume the resulting evidence but do not own it.
 
+#![deny(clippy::wildcard_enum_match_arm)]
+
 mod build_files;
 mod cascade;
 mod chunk_groups;
@@ -20,6 +22,7 @@ pub mod woff2;
 pub use cascade::{BuiltCssCascadeEvidence, cascade_model};
 pub use discovery::discover;
 use dui_core::source_model as m;
+pub use inventory::stylesheets_with_digests;
 use std::path::{Path, PathBuf};
 
 #[derive(Clone, Debug)]

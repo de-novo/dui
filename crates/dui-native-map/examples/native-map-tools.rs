@@ -16,13 +16,17 @@ mod look_palette;
 mod observations;
 #[path = "bridge/playback.rs"]
 #[cfg_attr(
-    not(target_arch = "wasm32"),
+    not(any(target_arch = "wasm32", test)),
     expect(
         dead_code,
-        reason = "the sampler of the Wasm binding calls most of these"
+        reason = "the sampler of the Wasm binding and the replay call these"
     )
 )]
 mod playback;
+#[cfg(test)]
+#[path = "samples/mod.rs"]
+mod samples;
+#[cfg(test)]
 #[path = "bridge/stretch_proof.rs"]
 mod stretch_proof;
 #[path = "bridge/views.rs"]
@@ -291,6 +295,38 @@ pub extern "C" fn result() -> *const u8 {
     BUFFER.with_borrow(|bytes| bytes.as_ptr())
 }
 
+/// The reply to a request that the Wasm entry takes too, without Node.
+#[cfg(test)]
+pub(crate) fn ask(request: &serde_json::Value) -> serde_json::Value {
+    let request = serde_json::to_vec(&stated(request)).expect("request");
+    let reply = REGISTER.with(|register| {
+        let register = register.as_ref().expect("the register of values");
+        convert(register, &request).expect("a request of the tools")
+    });
+    let reply = serde_json::from_slice(&reply).expect("reply");
+    // Whole numbers without a fraction, as every reply through Node has them.
+    plain::Value::of(&reply).json()
+}
+
+/// The request as JSON states it: without the members that are `undefined`.
+#[cfg(test)]
+fn stated(given: &serde_json::Value) -> serde_json::Value {
+    use serde_json::Value as V;
+    let missing = |v: &V| v.get("$undefined").is_some();
+    match given {
+        V::Object(fields) => fields
+            .iter()
+            .filter(|(_, v)| !missing(v))
+            .map(|(name, v)| (name.clone(), stated(v)))
+            .collect(),
+        V::Array(items) => items
+            .iter()
+            .map(|v| if missing(v) { V::Null } else { stated(v) })
+            .collect(),
+        V::Null | V::Bool(_) | V::Number(_) | V::String(_) => given.clone(),
+    }
+}
+
 #[test]
 fn batch_matches_single_requests_in_order() {
     use serde_json::{Value as V, json};
@@ -350,3 +386,16 @@ mod mesh_proof;
 #[cfg(test)]
 #[path = "bridge/readers/proofs.rs"]
 mod reader_proofs;
+
+#[cfg(test)]
+fn converted_samples() -> serde_json::Value {
+    let result = android_proofs::call(
+        "adapters/native-map/offline-styles.mts#convertElements",
+        serde_json::json!([samples::elements()]),
+    );
+    samples::records(result.as_array().expect("converted samples"))
+}
+
+#[cfg(test)]
+#[path = "../../../tools/check/examples/gpui-pictures/platform/shared.rs"]
+pub mod platform;

@@ -4,11 +4,12 @@ use super::candidates::{RouterCandidate, application_root_candidate};
 use crate::browserless_execution::execute_browserless_probe_with_state;
 
 use dui_core::source_model as sm;
-use dui_render_browserless::budget::ProcessBudget;
+use dui_render_browserless::budget::{ProcessBudget, resource_limit_of};
 use serde_json::{Value, json};
 use std::{fs, path::Path, time::Duration};
 
 mod bindings;
+pub(crate) use bindings::bridge;
 pub(crate) mod build;
 mod facades;
 pub(super) mod generated;
@@ -95,7 +96,14 @@ pub(super) fn execute_probe(
         ProcessBudget::cpu(Duration::from_secs(30)),
         state,
     )
-    .map_err(|error| format!("route probe execution failed: {error}"))?;
+    .map_err(|error| {
+        let error = error.to_string();
+        // The code of a limit comes first, as after the build.
+        match resource_limit_of(&error) {
+            Some(_) => format!("{error} (route probe execution)"),
+            None => format!("route probe execution failed: {error}"),
+        }
+    })?;
     let mut probe = execution
         .output
         .get("probe")

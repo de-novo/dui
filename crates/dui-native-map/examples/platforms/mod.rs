@@ -279,10 +279,7 @@ fn convert_in_theme(facts: impl Js, platform: &str, theme: &str) -> V {
 
 /// The entries of a table of input names: `aliases`, `bundles` or `gaps`.
 fn input_names(table: &str) -> V {
-    let tables = call(
-        "adapters/native-map/rust.mts#call",
-        json!([{"reader": {"op": "tables"}}]),
-    );
+    let tables = crate::ask(&json!({"reader": {"op": "tables"}}));
     let entries = tables[0][table].as_object().expect("a table").iter();
     entries.map(|(name, entry)| json!([name, entry])).collect()
 }
@@ -318,21 +315,6 @@ fn distinct(rows: &V) -> f64 {
 /// A script function with these arguments.
 fn script(export: &str, args: V) -> V {
     call(&format!("scripts/platforms/{export}"), args)
-}
-
-/// A script function in the same steps as the ones that its arguments refer to. A file goes
-/// as its text, since a generator may write its rows in the order of the keys.
-fn steps_of(steps: &[(&str, &str, V)]) -> V {
-    let steps = steps.iter().map(|(held, export, args)| {
-        let export = json!({"$export": format!("scripts/platforms/{export}")});
-        json!(["$call", [held, export, args]])
-    });
-    let mut last = batch(steps.collect()).pop().expect("a step");
-    assert!(!known(&last["error"]), "{last}");
-    last["value"].take()
-}
-fn file_of(path: &str) -> V {
-    json!({"$json": crate::android_proofs::text(path)})
 }
 
 fn converted_tree(root: impl Js) -> V {
@@ -477,6 +459,7 @@ mod controls;
 mod convert;
 mod core_image;
 mod direction;
+mod flutter_host;
 mod flying_bars;
 mod glass;
 mod glyphs;
@@ -500,6 +483,7 @@ mod shader_run;
 mod sheets;
 mod simulator;
 mod started;
+mod swift;
 mod symbol_configurations;
 mod symbol_looks;
 mod symbols;

@@ -689,6 +689,38 @@ fn keeps_blank_text_where_the_standard_keeps_it() {
     }
 }
 
+/// HTML Standard §13.2.6.4.6. A browser has the same trees.
+#[test]
+fn metadata_between_the_head_and_the_body_goes_into_the_head() {
+    for (html, expected) in [
+        (
+            "<head><title>T</title></head>\n<style>a{}</style>\n<body><p>x</p></body>",
+            r#"html(head(title("T") style) "\n\n" body(p("x")))"#,
+        ),
+        (
+            "<head></head><meta><link> <script>1</script><title>T</title><p>x",
+            r#"html(head(meta link script title("T")) " " body(p("x")))"#,
+        ),
+        // What a template holds stays in it, and the body begins after it.
+        (
+            "<head></head><template><p>x</p></template><p>y</p>",
+            r#"html(head(template(p("x"))) body(p("y")))"#,
+        ),
+        // Only what comes before the body.
+        (
+            "<head></head><p>x</p><style>a{}</style>",
+            r#"html(head body(p("x") style))"#,
+        ),
+        // With scripting this one begins the body.
+        (
+            "<head></head><noscript>x</noscript>",
+            "html(head body(noscript))",
+        ),
+    ] {
+        assert_eq!(shape(&parse(html), 0), expected, "{html:?}");
+    }
+}
+
 #[test]
 fn reprocesses_after_body_content_in_the_same_body() {
     let doc = parse(
@@ -796,6 +828,83 @@ fn a_fragment_follows_the_element_that_it_stands_in() {
         ["style", "div"]
     );
     assert_eq!(tags("<tr><td>1", "table"), ["tbody"]);
+}
+
+#[test]
+fn end_tags_cannot_close_the_fragment_context() {
+    for (tag, markup, expected) in [
+        ("li", "a</li>b", "<li'ab'>"),
+        ("div", "a</div>b", "<div'ab'>"),
+        ("p", "a</p>b", "<p'a'<p>'b'>"),
+    ] {
+        let (doc, at) = parse_fragment(markup, tag);
+        assert!(doc.parse_errors);
+        assert_eq!(tree(&doc, at), expected);
+    }
+}
+
+#[test]
+fn start_tags_close_real_children_but_never_the_fragment_context() {
+    for (tag, markup, expected) in [
+        ("td", "a<td>x</td>b", "<td'axb'>"),
+        ("th", "a<tr><td>x</td></tr>b", "<th'axb'>"),
+        ("caption", "a<td>x</td>b", "<caption'axb'>"),
+        (
+            "td",
+            "<table><tr><td>x</td></tr></table>",
+            "<td<table<tbody<tr<td'x'>>>>>",
+        ),
+        (
+            "option",
+            "a<option>x<option>y",
+            "<option'a'<option'x'><option'y'>>",
+        ),
+        (
+            "optgroup",
+            "a<optgroup>x</optgroup>b",
+            "<optgroup'a'<optgroup'x'>'b'>",
+        ),
+        ("rp", "a<rt>x</rt>b", "<rp'a'<rt'x'>'b'>"),
+        ("rt", "a<rp>x</rp>b", "<rt'a'<rp'x'>'b'>"),
+        ("h1", "a<h2>x</h2>b", "<h1'a'<h2'x'>'b'>"),
+        ("colgroup", "<div>x</div><col>", "<colgroup<col>>"),
+        (
+            "head",
+            "<frameset></frameset><title>x</title>",
+            "<head<title'x'>>",
+        ),
+    ] {
+        let (doc, at) = parse_fragment(markup, tag);
+        assert_eq!(tree(&doc, at), expected, "{tag}: {markup}");
+    }
+}
+
+#[test]
+fn fragment_rows_and_sections_accept_their_children_without_extra_wrappers() {
+    let children = |context: &str, input: &str| {
+        let (doc, root) = parse_fragment(input, context);
+        doc.nodes[root]
+            .children
+            .iter()
+            .map(|&i| tree(&doc, i))
+            .collect::<String>()
+    };
+    let row = "<tr><td>x</td></tr>";
+    let groups = format!("<thead>{row}</thead><tfoot>{row}</tfoot>");
+    let nested = "<tr><td><table><tbody><tr><td>x</td></tr></tbody></table></td></tr>";
+    assert_eq!(children("tr", row), "<td'x'>");
+    assert_eq!(children("tr", &groups), "<td'x'><td'x'>");
+    assert_eq!(children("tr", nested), "<td<table<tbody<tr<td'x'>>>>>");
+    for group in ["tbody", "thead", "tfoot"] {
+        let wrapped = format!("<{group}>{row}</{group}>");
+        assert_eq!(children(group, &wrapped), "<tr<td'x'>>");
+        assert_eq!(children(group, &groups), "<tr<td'x'>><tr<td'x'>>");
+        assert_eq!(
+            children(group, "<td>x</td><th>y</th>"),
+            "<tr<td'x'><th'y'>>"
+        );
+        assert_eq!(children(group, nested), "<tr<td<table<tbody<tr<td'x'>>>>>>");
+    }
 }
 
 /// The tree in short: each element with its name, and each text in quotes.
@@ -1243,7 +1352,6 @@ fn a_repeated_structure_tag_does_not_cover_other_errors() {
         "<body><div>",
         "<body><i id=a id=b></i>",
         "<body><p class='",
-        "<head></head><title>late</title><body>",
         "<body><template><body></template>",
         "<frameset></frameset><body>",
     ] {

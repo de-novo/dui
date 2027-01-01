@@ -16,13 +16,15 @@
 //! becomes [`CardModel::Unrenderable`] with a reason. What the renderer reports it could not
 //! resolve or draw is listed in [`PaintedCard::unverified`].
 
-use crate::i18n::UiLang;
+use crate::i18n::{Strings, UiLang};
 use dui_core::{
     action_replay::ReplayEvidence,
-    source_model::{Edge, Screen, SourceModel},
+    source_model::{Edge, Screen, SourceModel, parts::ModelParts},
 };
 use dui_render_gpui::viewer::links::ModelLinks;
-use dui_render_gpui::{Card, RenderEnv, card_env, screen_model_owned};
+use dui_render_gpui::{
+    Card, RenderEnv, RenderReport, Unfinished, UnfinishedReport, card_env, screen_model_owned,
+};
 use gpui_kit::WindowTextSystem;
 use serde::Deserialize as _;
 use serde_json::Value;
@@ -56,6 +58,7 @@ pub struct RunDocument {
 #[derive(Clone, Debug)]
 pub struct ScreenRef {
     pub id: String,
+    pub name: String,
     pub route: Option<String>,
     pub route_template: Option<String>,
     pub component: String,
@@ -67,6 +70,7 @@ impl ScreenRef {
     fn of(screen: &Screen) -> Self {
         Self {
             id: screen.id.clone(),
+            name: screen.name.clone(),
             route: screen.route.clone(),
             route_template: screen.route_template.clone(),
             component: screen.component.clone(),
@@ -77,8 +81,13 @@ impl ScreenRef {
 
 impl RunDocument {
     fn read(screens: &[Screen], text: &str) -> Result<Self, String> {
-        let head = serde_json::from_str(text).map_err(|error| error.to_string())?;
-        Ok(Self::from_document(screens, head))
+        let parts = ModelParts::read(text)?;
+        let components = parts
+            .places()
+            .map(|(id, place)| (id.to_owned(), text[place].into()))
+            .collect();
+        let head = Value::Object(parts.into_head());
+        Ok(Self::of(screens, head, components))
     }
 
     /// Leaves out the components that no screen shows. A card is drawn from the component of
@@ -103,6 +112,10 @@ impl RunDocument {
                 Some((id, component.to_string().into_boxed_str()))
             })
             .collect();
+        Self::of(screens, head, components)
+    }
+
+    fn of(screens: &[Screen], mut head: Value, components: BTreeMap<String, Box<str>>) -> Self {
         // The document was checked, so its links are readable.
         let edges = head.get_mut("edges").map(Value::take);
         let edges = edges.and_then(|edges| serde_json::from_value::<Vec<Edge>>(edges).ok());
@@ -353,12 +366,54 @@ pub struct PaintedCard {
     pub state: String,
     /// What the renderer could not resolve or draw, and how the model was chosen.
     pub unverified: Vec<String>,
+    /// The address of the page, when dui made up a value in it.
+    pub made_up_address: Option<String>,
+    /// That the server has no page at the address and sent this one in its place.
+    pub not_found: Option<String>,
+}
+
+impl PaintedCard {
+    /// What the badge says about the picture.
+    pub fn badge(&self, words: &Strings) -> Option<String> {
+        let mock = self.made_up_address.is_some();
+        let mock = mock.then(|| words.mock_data.to_owned());
+        let gaps = self.unverified.len();
+        let gaps = (gaps > 0).then(|| format!("{} · {gaps}", words.unverified));
+        let not_found = self.not_found.is_some();
+        let not_found = not_found.then(|| words.not_found.to_owned());
+        let parts: Vec<_> = mock.into_iter().chain(not_found).chain(gaps).collect();
+        (!parts.is_empty()).then(|| parts.join(" · "))
+    }
+}
+
+/// `dui` lists the address among the mocked values of a model, as the input `execution.url`.
+fn made_up_address(model: &Value) -> Option<String> {
+    let values = model["mockValues"].as_array()?;
+    let address = values
+        .iter()
+        .find(|value| value["expression"] == "execution.url")?;
+    address["value"].as_str().map(str::to_owned)
+}
+
+fn not_found(model: &Value) -> Option<String> {
+    let notes = model["diagnostics"].as_array()?;
+    let note = notes.iter().find(|note| note["code"] == "page-not-found")?;
+    note["message"].as_str().map(str::to_owned)
 }
 
 #[derive(Clone)]
 pub enum CardModel {
     Painted(Rc<PaintedCard>),
     Unrenderable(Unpainted),
+}
+
+/// What a card waits for that has no picture yet.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum Waiting {
+    /// The saved models of its run are being read.
+    ForModel,
+    /// It is drawn when it is its turn.
+    ForTurn,
 }
 
 /// Why a screen has no card. It is shown in the viewer's language and reported in English.
@@ -380,7 +435,7 @@ impl fmt::Display for Unpainted {
 }
 
 /// The model screen a desktop screen row stands for: same id, or the route the run
-/// recorded as its path. No fuzzy matching.
+/// recorded as its path, or its name where it has no route. No fuzzy matching.
 pub fn find_model_screen<'a>(
     model: &'a RunDocument,
     screen_id: &str,
@@ -402,6 +457,18 @@ fn find_screen<'a>(screens: &'a [ScreenRef], screen_id: &str, path: &str) -> Opt
             screens
                 .iter()
                 .find(|screen| screen.route_template.as_deref() == Some(path))
+        })
+        .or_else(|| {
+            // The row of a screen without a route has the screen's name as its path. A native
+            // row can share its path with another one, and its ID tells.
+            if screen_id != dui_core::model::Screen::derive_id(path).as_str() {
+                return None;
+            }
+            let mut named =
+                (screens.iter()).filter(|screen| screen.route.is_none() && screen.name == path);
+            let screen = named.next()?;
+            // An old run also has the name for a screen with a route template.
+            (named.next().is_none() && screen.route_template.is_none()).then_some(screen)
         })
 }
 
@@ -453,51 +520,130 @@ pub fn choose_screen(
     Ok(chosen(model, screen, ModelOrigin::Source, notes))
 }
 
-/// Draw the card for one screen of a run at one viewport, with the text system and the device
-/// pixels in a CSS pixel of its window.
+/// The model of one screen, read and ready to be laid out. Reading it can take long, so it can
+/// come from another thread.
+pub struct ReadScreen {
+    chosen: ChosenScreen,
+    model: Value,
+    /// The name of the state that the picture shows.
+    state: String,
+    dir: Option<PathBuf>,
+}
+
+/// Reads the model of one screen of a run.
+pub fn read_screen(
+    run_model: &RunModel,
+    screen_id: &str,
+    path: &str,
+) -> Result<ReadScreen, Unpainted> {
+    let chosen = choose_screen(run_model, screen_id, path)?;
+    let Some(model) = chosen.document.screen_model(&chosen.component) else {
+        return Err(Unpainted::NoComponent(chosen.origin, chosen.component));
+    };
+    let state = chosen.screen.shown_state.clone();
+    Ok(ReadScreen {
+        chosen,
+        model,
+        state: state.unwrap_or_else(|| run_model.default_state()),
+        dir: run_model.dir.clone(),
+    })
+}
+
+/// A card that is being drawn, in steps that a window can take between its frames.
+pub struct BegunCard {
+    chosen: ChosenScreen,
+    state: String,
+    made_up_address: Option<String>,
+    not_found: Option<String>,
+    step: Step,
+}
+
+enum Step {
+    LayOut(Unfinished, Rc<Value>),
+    Report(Rc<Card>, UnfinishedReport),
+}
+
+impl BegunCard {
+    /// Begins the card of a screen at one viewport, with the text system and the device pixels
+    /// in a CSS pixel of its window.
+    pub fn new(
+        read: ReadScreen,
+        (width, height): (u32, u32),
+        device_scale: f32,
+        text: Rc<WindowTextSystem>,
+    ) -> Self {
+        let model = Rc::new(read.model);
+        let env = RenderEnv {
+            device_scale,
+            ..card_env(&model, width as f32, height as f32, read.dir)
+        };
+        Self {
+            chosen: read.chosen,
+            state: read.state,
+            made_up_address: made_up_address(&model),
+            not_found: not_found(&model),
+            step: Step::LayOut(Unfinished::new(model.clone(), env, None, text), model),
+        }
+    }
+
+    /// Goes on until the card is drawn or, after a step, it is `late`. The card is the same one,
+    /// however often this rested.
+    pub fn go_on(&mut self, mut late: impl FnMut() -> bool) -> Option<CardModel> {
+        loop {
+            match &mut self.step {
+                Step::LayOut(layout, model) => {
+                    let card = match layout.go_on(&mut late)? {
+                        Ok(card) => Rc::new(card),
+                        Err(reason) => {
+                            return Some(CardModel::Unrenderable(Unpainted::LayoutFailed(reason)));
+                        }
+                    };
+                    let model = Rc::unwrap_or_clone(std::mem::take(model));
+                    self.step = Step::Report(card.clone(), UnfinishedReport::new(card, model));
+                }
+                Step::Report(card, report) => {
+                    let report = report.go_on(&mut late)?;
+                    let card = card.clone();
+                    return Some(CardModel::Painted(Rc::new(self.painted(card, &report))));
+                }
+            }
+        }
+    }
+
+    fn painted(&self, card: Rc<Card>, report: &RenderReport) -> PaintedCard {
+        let issues = report.unresolved.iter().chain(&report.unrenderable);
+        let issues = issues.map(|issue| format!("{}: {}", issue.property, issue.reason));
+        PaintedCard {
+            card,
+            origin: self.chosen.origin,
+            links: self.chosen.document.links.clone(),
+            screen: self.chosen.screen.id.clone(),
+            state: self.state.clone(),
+            unverified: self.chosen.notes.iter().cloned().chain(issues).collect(),
+            made_up_address: self.made_up_address.clone(),
+            not_found: self.not_found.clone(),
+        }
+    }
+}
+
+/// Draws the card for one screen of a run at once. See [`BegunCard`].
 pub fn card_for_screen(
     run_model: &RunModel,
     screen_id: &str,
     path: &str,
-    (width, height): (u32, u32),
+    viewport: (u32, u32),
     device_scale: f32,
     text: Rc<WindowTextSystem>,
 ) -> CardModel {
-    let chosen = match choose_screen(run_model, screen_id, path) {
-        Ok(chosen) => chosen,
+    let read = match read_screen(run_model, screen_id, path) {
+        Ok(read) => read,
         Err(reason) => return CardModel::Unrenderable(reason),
     };
-    let Some(model) = chosen.document.screen_model(&chosen.component) else {
-        return CardModel::Unrenderable(Unpainted::NoComponent(chosen.origin, chosen.component));
-    };
-    let env = RenderEnv {
-        device_scale,
-        ..card_env(&model, width as f32, height as f32, run_model.dir.clone())
-    };
-    match Card::lay_out(&model, &env, None, text) {
-        Ok(card) => {
-            let report = card.report(&model);
-            let unverified = chosen
-                .notes
-                .into_iter()
-                .chain(
-                    report
-                        .unresolved
-                        .iter()
-                        .chain(&report.unrenderable)
-                        .map(|issue| format!("{}: {}", issue.property, issue.reason)),
-                )
-                .collect();
-            CardModel::Painted(Rc::new(PaintedCard {
-                card: Rc::new(card),
-                origin: chosen.origin,
-                links: chosen.document.links.clone(),
-                screen: chosen.screen.id,
-                state: (chosen.screen.shown_state).unwrap_or_else(|| run_model.default_state()),
-                unverified,
-            }))
+    let mut card = BegunCard::new(read, viewport, device_scale, text);
+    loop {
+        if let Some(card) = card.go_on(|| false) {
+            return card;
         }
-        Err(reason) => CardModel::Unrenderable(Unpainted::LayoutFailed(reason)),
     }
 }
 
@@ -775,6 +921,41 @@ mod tests {
     }
 
     #[test]
+    fn a_screen_without_a_route_is_found_by_its_name_only_when_no_other_has_it() {
+        let screen = |id: &str, template: Option<&str>| {
+            let mut screen = instance_source_model()["screens"][0].clone();
+            screen["id"] = json!(id);
+            screen["name"] = json!("App");
+            screen.as_object_mut().expect("a screen").remove("route");
+            if let Some(template) = template {
+                screen["routeTemplate"] = json!(template);
+            }
+            screen
+        };
+        let row = dui_core::model::Screen::derive_id("App");
+        let find = |id: &str, screens: Vec<Value>| {
+            let mut doc = instance_source_model();
+            doc["screens"] = json!(screens);
+            let run = run(ModelLoad::Missing, ModelLoad::Loaded(model(&doc)));
+            choose_screen(&run, id, "App").map(|chosen| chosen.screen.id)
+        };
+        let app = || screen("src/App.tsx#App", None);
+        let none = Err(Unpainted::NoScreen("App".to_owned()));
+        assert_eq!(
+            find(row.as_str(), vec![app()]),
+            Ok("src/App.tsx#App".into())
+        );
+        // Two screens with one name share one row, so it cannot say which of them it is.
+        let other = screen("src/admin/App.tsx#App", None);
+        assert_eq!(find(row.as_str(), vec![app(), other]), none);
+        let template = || screen("route-template:/a/:id", Some("/a/:id"));
+        assert_eq!(find(row.as_str(), vec![template(), app()]), none);
+        assert_eq!(find(row.as_str(), vec![template()]), none);
+        // The ID of a native row also depends on its declaration.
+        assert_eq!(find("another declaration", vec![app()]), none);
+    }
+
+    #[test]
     fn declared_expanded_model_name_is_honoured_and_cannot_escape() {
         let dir = tempfile::tempdir().expect("test fixture");
         fs::write(
@@ -946,7 +1127,17 @@ mod tests {
     #[gpui_kit::test]
     fn saved_run_cards_are_laid_out_by_the_renderer_card(cx: &mut gpui_kit::TestAppContext) {
         let dir = tempfile::tempdir().expect("test fixture");
-        write_run(dir.path(), &sample_model(vec![button()]));
+        let mut model = sample_model(vec![button()]);
+        model["mockValues"] = json!([{
+            "expression": "execution.url",
+            "value": "/tag/mock",
+            "provenance": "mock: dui made up the value in /tag/mock"
+        }]);
+        model["diagnostics"] = json!([{
+            "code": "page-not-found",
+            "message": "The server answered with status 404."
+        }]);
+        write_run(dir.path(), &model);
         fs::write(
             dir.path().join(DEFAULT_EXPANDED_MODEL_FILE),
             r#"{"files": []}"#,
@@ -969,6 +1160,14 @@ mod tests {
             painted.unverified[0].starts_with("invalid expanded model"),
             "{:?}",
             painted.unverified
+        );
+        assert_eq!(painted.made_up_address.as_deref(), Some("/tag/mock"));
+        let said = painted.not_found.as_deref();
+        assert_eq!(said, Some("The server answered with status 404."));
+        let gaps = painted.unverified.len();
+        assert_eq!(
+            painted.badge(crate::i18n::strings(UiLang::En)),
+            Some(format!("Mock data · Not found · Unverified · {gaps}"))
         );
         let wide = card_for_screen(&run, "screen-home", "/", (1440, 920), 1.0, text);
         assert!(matches!(wide, CardModel::Painted(card) if card.card.env.width == 1440.0));

@@ -900,14 +900,14 @@ fn the_appearance_of_a_bar_item_holds_in_its_own_state() {
 fn members_of_a_shared_type_mean_the_same_on_both_platforms() {
     same!(
         call(
-            "definingInput",
+            "@readers.defining",
             json!([format!("{A}NSMutableParagraphStyle.lineSpacing")])
         ),
         format!("{U}NSParagraphStyle.lineSpacing")
     );
     same!(
         call(
-            "definingInput",
+            "@readers.defining",
             json!(["macOS/SwiftUICore.Text.kerning(_:)"])
         ),
         format!("{V}kerning(_:)")
@@ -1052,7 +1052,7 @@ fn companions(rule: &V, all: &BTreeMap<String, Vec<V>>) -> V {
 #[test]
 fn every_alias_converts_like_the_entry_that_defines_it() {
     let mut all: BTreeMap<String, Vec<V>> = BTreeMap::new();
-    for sample in list(&script("native-samples.mjs#samples", json!([]))) {
+    for sample in list(&crate::converted_samples()) {
         let input = word(&sample["input"]).to_owned();
         all.entry(input).or_default().push(sample.clone());
     }
@@ -1075,7 +1075,7 @@ fn every_alias_converts_like_the_entry_that_defines_it() {
             for path in list(&row23["inputs"]) {
                 let input = format!("{}/{}", say(&row22["platform"]), say(path));
                 check(
-                    &call("definingInput", json!([input])),
+                    &call("@readers.defining", json!([input])),
                     &json!(format!("{}/{}", say(&home), say(&row23["as"]))),
                     &input,
                 );

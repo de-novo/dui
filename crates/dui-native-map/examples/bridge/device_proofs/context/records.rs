@@ -79,7 +79,7 @@ fn local_names_and_borrowed_libraries() {
     check("Android", &changed);
     let actual = run(candidates
         .iter()
-        .map(|key| json!(["definingInput", [key]]))
+        .map(|key| json!(["@readers.defining", [key]]))
         .collect());
     let foreign: Vec<_> = candidates
         .iter()

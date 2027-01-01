@@ -1,6 +1,8 @@
 //! `--snapshot-out`: draws the window offscreen into a PNG and reports what it shows.
 
 #[cfg(test)]
+mod emoji_text;
+#[cfg(test)]
 mod link_pictures;
 #[cfg(test)]
 mod replay_tests;
@@ -103,7 +105,17 @@ fn collect_elements(window: &Window) -> Vec<Value> {
         .collect()
 }
 
+/// The window once every card that it shows first is drawn.
 pub fn open_offscreen(
+    cx: &mut HeadlessAppContext,
+    opts: LaunchOptions,
+) -> Result<(AnyWindowHandle, Entity<DuiDesktopView>), String> {
+    let (handle, view) = open_unsettled(cx, opts)?;
+    settle(cx, handle, &view)?;
+    Ok((handle, view))
+}
+
+pub(crate) fn open_unsettled(
     cx: &mut HeadlessAppContext,
     opts: LaunchOptions,
 ) -> Result<(AnyWindowHandle, Entity<DuiDesktopView>), String> {
@@ -173,7 +185,7 @@ enum SnapshotFrame {
 
 impl SnapshotFrame {
     fn shown(view: &DuiDesktopView) -> Option<Self> {
-        if view.built_preview_only() {
+        if view.preview_only() {
             Some(Self::Preview)
         } else {
             view.settled_picture()
@@ -190,6 +202,35 @@ pub(crate) fn render_frame(
 ) -> Result<(), String> {
     cx.update_window(handle, |_, window, cx| window.render_frame(cx))
         .map_err(|e| format!("render offscreen frame: {e}"))
+}
+
+/// Draws frames until every card that they show is drawn, or says why it cannot be.
+pub(crate) fn settle(
+    cx: &mut HeadlessAppContext,
+    handle: AnyWindowHandle,
+    view: &Entity<DuiDesktopView>,
+) -> Result<(), String> {
+    settle_within(cx, handle, view, PATIENCE)
+}
+
+/// [`settle`], or which card is missing after `limit`.
+pub(crate) fn settle_within(
+    cx: &mut HeadlessAppContext,
+    handle: AnyWindowHandle,
+    view: &Entity<DuiDesktopView>,
+    limit: Duration,
+) -> Result<(), String> {
+    let deadline = Instant::now() + limit;
+    loop {
+        render_frame(cx, handle)?;
+        let waits = cx.read_entity(view, |view, _| view.waits_for().map(str::to_owned));
+        let Some(screen) = waits else { return Ok(()) };
+        if Instant::now() >= deadline {
+            return Err(format!("the card of {screen} was not drawn in time"));
+        }
+        cx.advance_clock(LOOK);
+        cx.run_until_parked();
+    }
 }
 
 /// Runs the window until the server said something newer than `shown` about its screen: a
@@ -210,6 +251,9 @@ fn next_picture(
         let captured = cx
             .update_window(handle, |_, window, cx| {
                 let view = view.read(cx);
+                if view.waits_for().is_some() {
+                    return None;
+                }
                 let frame = SnapshotFrame::shown(view)?;
                 if Some(frame) == shown {
                     return None;
@@ -229,8 +273,13 @@ fn next_picture(
         thread::sleep(LOOK);
         cx.advance_clock(LOOK);
     }
-    let error = cx.read_entity(view, |view, _| view.error());
-    Err(error.unwrap_or_else(|| "the followed server gave no new picture".to_owned()))
+    let (error, waits) = cx.read_entity(view, |view, _| {
+        (view.error(), view.waits_for().map(str::to_owned))
+    });
+    Err(error.unwrap_or_else(|| match waits {
+        Some(screen) => format!("the card of {screen} was not drawn in time"),
+        None => "the followed server gave no new picture".to_owned(),
+    }))
 }
 
 /// `out` for the first picture, then `out` with the picture's place before the extension.
@@ -281,7 +330,7 @@ pub fn run_snapshot(opts: LaunchOptions, out: &Path) -> Result<Value, String> {
             pictures.push(picture);
         }
     } else {
-        render_frame(&mut cx, handle)?;
+        settle(&mut cx, handle, &view)?;
         let picture = cx
             .update_window(handle, |_, window, _| capture(window, out))
             .map_err(|e| format!("render offscreen frame: {e}"))??;

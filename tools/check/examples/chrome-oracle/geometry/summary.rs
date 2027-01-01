@@ -80,6 +80,7 @@ fn top(rows: &[&Value], roots: bool) -> Vec<Value> {
                         "deltas",
                         "renderer",
                         "oracle",
+                        "machineFonts",
                     ],
                 );
             }
@@ -93,6 +94,7 @@ fn top(rows: &[&Value], roots: bool) -> Vec<Value> {
                     "maxAbsDelta",
                     "localMaxAbsDelta",
                     "independentParentFrame",
+                    "machineFonts",
                 ],
             );
             for field in ["relativeToParent", "previousSiblingOffset"] {
@@ -144,6 +146,13 @@ pub fn finish(report: &mut Value) {
             .filter(|r| r["unverified"] == u.reason)
             .count()
             .into();
+    }
+    let machine = compared
+        .iter()
+        .filter(|r| r["machineFonts"].is_array())
+        .count();
+    if machine > 0 {
+        summary["comparedWithMachineFonts"] = machine.into();
     }
     let worst = top(&compared, false);
     let causes = top(&compared, true);
@@ -218,6 +227,12 @@ pub fn print(report: &Value, out: &mut impl Write) -> Result {
         a["tagMismatches"],
         a["lowConfidence"]
     )?;
+    if let Some(rows) = s["comparedWithMachineFonts"].as_u64() {
+        writeln!(
+            out,
+            "{rows} compared rows have text in a font that the page does not bring; their differences can come from the font and not from the layout"
+        )?;
+    }
     for (field, label, delta) in [
         ("topRootCauses", "root", "localMaxAbsDelta"),
         ("worst", "worst", "maxAbsDelta"),
@@ -235,6 +250,9 @@ pub fn print(report: &Value, out: &mut impl Write) -> Result {
                 js::text(&row["nodeId"]),
                 js::two_decimals(js::number_or(&row[delta], 0.))
             )?;
+            if row["machineFonts"].is_array() {
+                write!(out, " machineFonts={}", row["machineFonts"])?;
+            }
             if label == "root" {
                 write!(out, " text={}", row["textSnippet"])?;
             }

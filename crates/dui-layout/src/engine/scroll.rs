@@ -42,7 +42,9 @@ use taffy::prelude::{Display, FlexDirection, LengthPercentageAuto, Rect};
 
 mod edge_fade;
 mod edge_lines;
+pub(in crate::engine) mod growing_boxes;
 mod indicators;
+mod page;
 mod sticky;
 
 pub use edge_fade::EdgeFade;
@@ -68,9 +70,6 @@ pub(super) const RTL_SCROLL_UNSUPPORTED: &str =
 /// toward the start and needs negative offsets.
 pub(super) const REVERSED_SCROLL_UNSUPPORTED: &str =
     "scroll: the initial offset of a reversed flex scroll container is not computed";
-/// Why the document keeps its unscrolled position.
-pub(super) const PAGE_SCROLL_UNSUPPORTED: &str =
-    "scroll: the initial scroll position of the viewport is not computed";
 /// Why a scroll padding does not take part.
 pub(super) const SCROLL_PADDING_UNKNOWN: &str =
     "scroll: a scroll padding could not be resolved against the scrollport";
@@ -544,6 +543,8 @@ struct Start {
     offset: ScrollPosition,
     /// The scrollable overflow, in layout coordinates.
     extent: Area,
+    /// How far the content can be scrolled; none on a box that is no scroll container.
+    range: Option<ScrollPosition>,
 }
 
 /// The initial offset of the scroll container `at` and its scrollable overflow.
@@ -581,10 +582,20 @@ fn initial_offset(
             offset.x = value;
         }
     }
+    let range = |axis: Axis| scroll_limit(axis, view.extent, port);
     Start {
         offset,
         extent: view.extent,
+        range: Some(ScrollPosition {
+            x: range(Axis { vertical: false }),
+            y: range(Axis { vertical: true }),
+        }),
     }
+}
+
+/// How far the overflow `extent` can be scrolled past the end of the scrollport `port`.
+fn scroll_limit(axis: Axis, extent: Area, port: Area) -> f64 {
+    (axis.span(extent).1 - axis.span(port).1).max(0.0)
 }
 
 /// The areas a scroll container aligns and snaps in.
@@ -680,7 +691,7 @@ fn axis_offset(
         return None;
     }
     let (port_start, port_end) = axis.span(view.snapport);
-    let limit = (axis.span(view.extent).1 - axis.span(view.port).1).max(0.0);
+    let limit = scroll_limit(axis, view.extent, view.port);
     if let Some(placed) = placed {
         let (start, end) = axis.span(view.port);
         let value = placed.px(end - start);
@@ -761,13 +772,14 @@ fn nearest_snap(
     nearest
 }
 
-/// Give scroll containers their initial offset and every moved box its shift. `nested` is a
-/// layout of only a part of the document, such as the contents of an inline-block.
+/// Give scroll containers their initial offset and every moved box its shift. `scrolled_to` is
+/// where the page is, or `None` for a layout of only a part of the document, such as the
+/// contents of an inline-block.
 pub(super) fn apply(
     builder: &Builder<'_>,
     root: &mut BoxNode,
     viewport: Size2,
-    nested: bool,
+    scrolled_to: Option<ScrollPosition>,
 ) -> Result<(), LayoutError> {
     let records: BTreeMap<&str, &Record> = builder
         .records
@@ -778,7 +790,8 @@ pub(super) fn apply(
     let mut flat = Vec::new();
     flatten(root, None, &records, builder, &mut flat);
     let sticky = flat.iter().any(|item| item.position == Some("sticky"));
-    if !sticky && !flat.iter().any(|item| item.scroll.is_some()) {
+    let wanted = scrolled_to.unwrap_or_default();
+    if !sticky && wanted.nonzero().is_none() && !flat.iter().any(|item| item.scroll.is_some()) {
         return Ok(());
     }
     containers(&mut flat);
@@ -787,15 +800,17 @@ pub(super) fn apply(
         .collect();
     let mut reasons: BTreeMap<usize, Vec<String>> = BTreeMap::new();
     let starts = starts(&flat, &cb, &mut reasons);
-    if !nested {
-        report_page_scrolling(&flat, &cb, &mut reasons);
+    let page = page::Page::of(&flat, &cb, viewport, wanted);
+    if scrolled_to.is_some() {
+        page::report(&flat, &cb, &mut reasons);
     }
     let frame = sticky::Frame {
         flat: &flat,
         cb: &cb,
         starts: &starts,
         viewport,
-        nested,
+        page: &page,
+        nested: scrolled_to.is_none(),
     };
     let sticks = frame.sticks(&mut reasons);
     let offsets: Vec<ScrollPosition> = starts.iter().map(|start| start.offset).collect();
@@ -822,10 +837,14 @@ pub(super) fn apply(
     // Tree order visits a containing block before the boxes it contains.
     let mut shifts = vec![ScrollPosition::default(); flat.len()];
     for index in 0..flat.len() {
-        let base = cb[index].map_or(ScrollPosition::default(), |at| ScrollPosition {
-            x: shifts[at].x - offsets[at].x,
-            y: shifts[at].y - offsets[at].y,
-        });
+        let (carried, moved) = cb[index].map_or_else(
+            || (ScrollPosition::default(), page.at(index)),
+            |at| (shifts[at], offsets[at]),
+        );
+        let base = ScrollPosition {
+            x: carried.x - moved.x,
+            y: carried.y - moved.y,
+        };
         shifts[index] = ScrollPosition {
             x: base.x + sticks[index].x,
             y: base.y + sticks[index].y,
@@ -838,6 +857,7 @@ pub(super) fn apply(
         &mut next,
         &mut Moves {
             offsets: &offsets,
+            starts: &starts,
             shifts: &shifts,
             recorded: &recorded,
             indicators: &shown,
@@ -870,29 +890,9 @@ fn starts(
         .collect()
 }
 
-/// The viewport scrolls the document; its offset is not computed.
-fn report_page_scrolling(
-    flat: &[Flat<'_>],
-    cb: &[Option<usize>],
-    reasons: &mut BTreeMap<usize, Vec<String>>,
-) {
-    for index in 0..flat.len() {
-        let page = scroller(flat, cb, index).is_none()
-            && flat[index].scroll.is_some_and(|scroll| {
-                scroll.target.is_some()
-                    || (index == 0 && scroll.snap_type && !is_container(&flat[0]))
-            });
-        if page {
-            reasons
-                .entry(index)
-                .or_default()
-                .push(PAGE_SCROLL_UNSUPPORTED.to_owned());
-        }
-    }
-}
-
 struct Moves<'a> {
     offsets: &'a [ScrollPosition],
+    starts: &'a [Start],
     shifts: &'a [ScrollPosition],
     recorded: &'a [bool],
     indicators: &'a [Option<ScrollIndicators>],
@@ -938,6 +938,7 @@ fn write(
     let shift = moves.shifts[index];
     if moves.recorded[index] {
         node.scroll_offset = moves.offsets[index].nonzero();
+        node.scroll_range = moves.starts[index].range;
         node.scroll_shift = shift.nonzero();
         node.scroll_indicators = moves.indicators[index].map(Box::new);
         node.edge_fade = moves.fades[index].take();

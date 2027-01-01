@@ -90,9 +90,6 @@ impl Js {
 #[path = "collection.rs"]
 mod collection;
 
-#[path = "tints.rs"]
-mod tints;
-
 #[path = "content_items.rs"]
 mod content_items;
 #[path = "value_cases/mod.rs"]

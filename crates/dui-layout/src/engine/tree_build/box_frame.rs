@@ -15,7 +15,7 @@ use crate::{
         container_units::axis::ScrollbarGutterRisk,
         decoration_area,
         element_style::{compute_element_style, default_display},
-        fitting_alternative, float_shape, lane_grid, max_items_per_line, multicol,
+        fitting_alternative, lane_grid, max_items_per_line, multicol,
         percentages::length_evidence::height_basis_uses_percentage,
         quarter_turns,
         reasons::push_scrollbar_reason,
@@ -188,13 +188,11 @@ impl Builder<'_> {
             });
     }
 
-    /// Whether the vertical scrollbar of a box is that of a viewport with a gutter: for the root
-    /// element, and for the body where the overflow of the root is `visible` (CSS Overflow 3
-    /// §3.3). `scrollbarGutter` of the body itself does not reach the viewport.
-    fn shares_viewport_gutter(&self, id: &str, tag: Option<&str>) -> bool {
-        self.viewport_gutter.is_some()
-            && (self.root_id.as_deref() == Some(id)
-                || self.body_scrolls_viewport && tag == Some("body"))
+    /// Whether the overflow of a box is that of the viewport: for the root element of a page, and
+    /// for its body where the overflow of the root is `visible` (CSS Overflow 3 §3.3).
+    fn scrolls_viewport(&self, id: &str, tag: Option<&str>) -> bool {
+        tag == Some("html") && self.root_id.as_deref() == Some(id)
+            || self.body_scrolls_viewport && tag == Some("body")
     }
 
     /// The solver style of a box, with the room for its scrollbars.
@@ -221,9 +219,13 @@ impl Builder<'_> {
         let font_size = specified_font_size_of(style, self.env, self.env.root_font_size);
         let asked = (style, self.env, font_size);
         let mut scrollbars = scrollbar_layout_plan(asked, self.scrollbar_environment, orientation);
-        if self.shares_viewport_gutter(id, tag) {
-            scrollbars = scrollbars.without_vertical();
+        if self.scrolls_viewport(id, tag) {
+            if orientation == WritingModeOrientation::Horizontal {
+                scrollbars = scrollbars.of_viewport();
+            }
+            // `scrollbarGutter` of the body itself does not reach the viewport.
             if let Some(gutter) = &self.viewport_gutter {
+                scrollbars = scrollbars.without_vertical();
                 scrollbars.inline_unknown = !gutter.reasons.is_empty();
                 scrollbars.inline_reasons =
                     gutter.reasons.iter().map(ToString::to_string).collect();
@@ -318,7 +320,6 @@ impl Builder<'_> {
             top_layer: keyword(&style.values, sm::StyleProperty::TopLayer) == Some("auto"),
             break_inside: keyword(&style.values, sm::StyleProperty::BreakInside).map(str::to_owned),
             fragmentation: multicol::FragmentStyle::of(&style.values, self.env, font_size),
-            wrap_shape: float_shape::WrapInput::of(&style.values, self.env, font_size),
             column_span: keyword(&style.values, sm::StyleProperty::ColumnSpan).map(str::to_owned),
             column_count: number(&style.values, sm::StyleProperty::ColumnCount),
             column_width: computed_lengths_px(
@@ -344,6 +345,7 @@ impl Builder<'_> {
             border_box: keyword(&style.values, sm::StyleProperty::BoxSizing) == Some("border-box"),
             scrollbar: scrollbars.edges,
             scrollbar_content_shift: scrollbars.content_shift,
+            vertical_bar_open: scrollbars.inline_unknown && scrollbars.vertical_by_overflow,
             overflow_x: keyword(&style.values, sm::StyleProperty::OverflowX).map(str::to_owned),
             overflow_y: keyword(&style.values, sm::StyleProperty::OverflowY).map(str::to_owned),
             container_type: keyword(&style.values, sm::StyleProperty::ContainerType)

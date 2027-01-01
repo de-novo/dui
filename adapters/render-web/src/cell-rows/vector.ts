@@ -86,15 +86,12 @@ function geometryRows(): Record<string, CellRow> {
     // A radius is clamped to half the rectangle (SVG 2 §10.2), so the amounts stay below.
     shapeRadiusX: { ...length("rx", wide, "20px", "4px"), lengthAmount: smallViewportAmount },
     shapeRadiusY: { ...length("ry", wide, "20px", "4px"), lengthAmount: smallViewportAmount },
-    pathData: row(
-      {
-        value: outline([20, 10], [140, 30], [50, 90]),
-        contrast: outline([10, 10], [140, 10], [140, 80], [10, 80]),
-        scene: page(target(shape("path", blue, {}))),
-        css: (input) => pathCss(input),
-      },
-      "d",
-    ),
+    pathData: row({
+      value: outline([20, 10], [140, 30], [50, 90]),
+      contrast: outline([10, 10], [140, 10], [140, 80], [10, 80]),
+      scene: page(target(shape("path", blue, {}))),
+      css: (input) => pathCss(input),
+    }),
     vectorViewBox: row({
       value: viewBox(0, 0, 75, 50),
       contrast: viewBox(-20, -10, 200, 130),
@@ -114,7 +111,6 @@ function geometryRows(): Record<string, CellRow> {
         ]),
       css: () => [],
       attributes: viewBoxAttribute,
-      mapping: "adapter writes the model view box as the SVG viewBox attribute of the drawing",
     }),
     transformReferenceBox: simple("transform-box", {
       value: "fillBox",
@@ -196,7 +192,18 @@ function paintRows(): Record<string, CellRow> {
       // Chrome draws the edges of optimizeSpeed as crisp ones.
       keywordContrast: { speed: "precise" },
       words: { speed: "optimizeSpeed", crisp: "crispEdges", precise: "geometricPrecision" },
-      scene: page(target(shape("circle", blue, { cx: "50.5", cy: "45.5", r: "30" }))),
+      // Lines between two rows of pixels: smoothed they are two faint rows, crisp a full one.
+      scene: page(
+        target(
+          shape(
+            "path",
+            { strokePaint: "#0000ff", strokeWidth: "1px" },
+            {
+              d: "M10 10H140M10 20H140M10 30H140M10 40H140M10 50H140",
+            },
+          ),
+        ),
+      ),
     }),
     textAnchor: simple("text-anchor", {
       value: "middle",
@@ -369,7 +376,7 @@ function markerRows(): Record<string, CellRow> {
       ? []
       : [`${name}: ${input.value === "none" ? "none" : `url(${String(input.value)})`}`];
   const entry = (name: string) =>
-    row({ value: "#dot", contrast: "#square", scene, css: markerCss(name) }, name);
+    row({ value: "#dot", contrast: "#square", scene, css: markerCss(name) });
   return {
     pathMarkerStart: entry("marker-start"),
     pathMarkerMid: entry("marker-mid"),

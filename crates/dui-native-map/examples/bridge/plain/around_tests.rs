@@ -89,3 +89,12 @@ fn a_text_in_the_place_of_the_arguments_keeps_the_layout_and_stays_one_unread_ar
         assert_eq!(made.contains("BoxLayout."), named, "{made}");
     }
 }
+
+#[test]
+fn a_rule_that_no_table_has_says_so() {
+    let refused = scope(&[], |_| {
+        around::rule("modifiers", "sorted").map_or_else(string_value, |_| String::new())
+    });
+    let reason = "Error: The rules around an element have no modifiers.sorted";
+    assert_eq!(refused, reason);
+}

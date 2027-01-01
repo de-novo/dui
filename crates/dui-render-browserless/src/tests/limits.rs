@@ -176,8 +176,8 @@ show('done');"
         let under = run_module(&kept(80), 128, "");
         assert_eq!(shown(&under), "done");
 
-        // About 2 MiB over the cap on the DOM in Rust. The version of Node moves the count by 0.2 MiB.
-        let over = run_module(&kept(94), 128, "");
+        // Almost 3 MiB over the cap on the DOM in Rust. The version of Node moves the count by 0.2 MiB.
+        let over = run_module(&kept(97), 128, "");
         assert_eq!(over["failure"]["code"], "memory-cap-exceeded", "{over}");
         assert_eq!(over["failure"]["error"]["checkpoint"], "module-evaluated");
         assert!(collected_at(&over, "module-evaluated"));
@@ -419,13 +419,25 @@ const order = [];
 setTimeout(() => {{ source.abort(); setTimeout(() => show(order), 10); }}, 10);"
         )
     };
-    for start in [
-        "fetch(new Request('/none', { signal: source.signal })).catch((e) => order.push(e.name));",
-        "new Request('/none', { signal: source.signal }).signal.onabort = () => order.push('abort');",
+    // Chrome keeps the pending fetch attached to its source through collection.
+    let pending = if cfg!(rust_dom) {
+        serde_json::json!(["AbortError"])
+    } else {
+        serde_json::json!([])
+    };
+    for (start, expected) in [
+        (
+            "fetch(new Request('/none', { signal: source.signal })).catch((e) => order.push(e.name));",
+            pending,
+        ),
+        (
+            "new Request('/none', { signal: source.signal }).signal.onabort = () => order.push('abort');",
+            serde_json::json!([]),
+        ),
     ] {
         for _ in 0..2 {
             let output = run_module(&page(start), 512, "");
-            assert_eq!(shown(&output), serde_json::json!([]), "{start}");
+            assert_eq!(shown(&output), expected, "{start}");
             assert!(collected_at(&output, "module-evaluated"), "{start}");
         }
     }
@@ -541,6 +553,7 @@ fn document_job(build: std::path::PathBuf, html: std::path::PathBuf) -> Browserl
     BrowserlessExecutionJob {
         served: false,
         served_address: None,
+        time_zone: dui_ports::TimeZone::Utc,
         artifact_root: build,
         html,
         module: None,

@@ -79,7 +79,7 @@ fn check(batch: &mut Vec<Comparison>) {
         .flat_map(|pair| [pair.defining.take(), pair.alias.take()])
         .collect();
     let results = run(requests);
-    for (pair, both) in batch.drain(..).zip(results.chunks_exact(2)) {
+    for (pair, both) in batch.drain(..).zip(results.as_chunks::<2>().0) {
         let expected = if pair.part {
             &both[0]["parts"][0]
         } else {

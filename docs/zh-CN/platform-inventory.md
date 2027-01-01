@@ -16,18 +16,30 @@
 
 在仓库根目录运行 `cargo run --locked -p dui-check --example motion-host -- samples compose flutter`，将两个框架的动画测量值写入 [samples.json](../../fixtures/native-motion/samples.json)。为 Compose 设置 `DUI_GRADLE` 和 `JAVA_HOME`，为 Flutter 设置 `DUI_FLUTTER`。仅指定其中一个框架时，另一个框架的原有测量值会保留。
 
+设置 `JAVA_HOME`（JDK 21）和 `DUI_GRADLE` 后，运行 `cargo run --locked -p dui-native-map --example android-looks -- shapes --write` 重新记录 Compose 的 `material-shapes.v1.json` 和 `compose-polygons.json`。省略 `--write` 则只比较，不写入文件。
+
 Node 平台工具使用 `dui-native-map` 的 WebAssembly 构建。只需安装一次 Rust 目标。首次使用前及每次修改转换器后，请在仓库根目录运行 `npm run build:native-map`。
 
 ```sh
 rustup target add wasm32-unknown-unknown
 npm run build:native-map
-node scripts/platforms/native-samples.mjs --write
+cargo run --locked -p dui-native-map --example native-input-coverage -- --write
 npm run support:matrix -- --check
 python3 scripts/platforms/snapshot.py target/sdk-inputs
 python3 scripts/platforms/catalog.py target/sdk-inputs target/platforms
 python3 -B scripts/platforms/test_catalog.py
 cargo test -p dui-native-map --example native-map-tools
 cargo test -p dui-core --test native_style_fixtures
+```
+
+第一条命令检查实测的 Cupertino 颜色。添加 `--write` 可更新表格。第二条命令根据 Flutter 宿主记录重新生成路由样本。第三条命令以同样方式生成滚动物理样本。省略 `TAKEN.json` 时使用 `DUI_FLUTTER` 采集。最后两条命令运行该宿主，并将控件和样式用例与记录比较。添加 `--write` 可重新记录。
+
+```sh
+cargo run --locked -p dui-native-map --example flutter-records -- cupertino
+cargo run --locked -p dui-native-map --example flutter-records -- routes TAKEN.json
+cargo run --locked -p dui-native-map --example flutter-records -- physics TAKEN.json
+cargo run --locked -p dui-native-map --example flutter-records -- controls
+cargo run --locked -p dui-native-map --example flutter-records -- controls --styles
 ```
 
 Rust 选择规则文件并检查周围事实。`context-proof.mts` 绑定运行中的转换器和 Node 文件 API。Wasm 构建没有文件系统或模块加载器。只有完全匹配的 `--write` 参数才会启用周围事实样例更新。

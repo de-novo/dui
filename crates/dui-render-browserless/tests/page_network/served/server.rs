@@ -1,3 +1,4 @@
+use super::held_port::HeldPort;
 use std::io::{BufRead, BufReader, Write};
 use std::net::{Shutdown, TcpListener, TcpStream};
 use std::process::{Command, Stdio};
@@ -34,8 +35,17 @@ impl Drop for Server {
     }
 }
 impl Server {
-    pub fn new(host: &str, port: u16, html: &str, name: &'static str) -> Self {
-        let listener = TcpListener::bind((host, port)).expect("local HTTP fixture");
+    /// A server at a port of its own.
+    pub fn new(host: &str, html: &str, name: &'static str) -> Self {
+        let listener = TcpListener::bind((host, 0)).expect("local HTTP fixture");
+        Self::on(listener, html, name)
+    }
+    /// A server at a port that the test holds, so that another one can come there later.
+    pub fn at(port: &HeldPort, host: &str, html: &str, name: &'static str) -> Self {
+        let listener = port.listen(host.parse().expect("address"));
+        Self::on(listener, html, name)
+    }
+    fn on(listener: TcpListener, html: &str, name: &'static str) -> Self {
         let port = listener.local_addr().expect("address").port();
         listener.set_nonblocking(true).expect("nonblocking accept");
         let state = Arc::new(Mutex::new(Connections::default()));
@@ -168,6 +178,21 @@ impl Connections {
                     write!(stream, "data: {name}\n\n").expect("server name");
                 }
                 self.events.push(stream.try_clone().expect("events"));
+                return;
+            }
+            // Greets a page at once and has its last word for it 2.5 s later.
+            "/events?later" => {
+                write!(stream,"HTTP/1.1 200 OK\r\nContent-Type: text/event-stream\r\nConnection: close\r\n\r\ndata: greeting\n\n").expect("events");
+                let mut out = stream.try_clone().expect("events");
+                thread::spawn(move || {
+                    for word in ["soon", "soon", "soon", "soon", "later"] {
+                        thread::sleep(Duration::from_millis(500));
+                        // The page may be gone by then.
+                        if write!(out, "data: {word}\n\n").is_err() {
+                            return;
+                        }
+                    }
+                });
                 return;
             }
             "/?stall" | "/waiting.js" => {

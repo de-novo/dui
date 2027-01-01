@@ -29,17 +29,20 @@ fn sources_sides_and_group_rejections() {
         json!({"horizontalSpacing":{"value":null},"verticalSpacing":{"value":null}}),
     );
     let rows = run(vec![
-        json!(["inputWrites", []]),
+        json!(["@styles.inputWrites", []]),
         styles(vec![
             fact("Android", "R.attr.transformPivotX", json!("missing")),
             alpha,
         ]),
-        json!(["inputWrites", ["Android/R.attr.childIndicatorStart"]]),
+        json!([
+            "@styles.inputWrites",
+            ["Android/R.attr.childIndicatorStart"]
+        ]),
         styles(vec![side]),
         styles(vec![rtl]),
         styles(vec![pivot]),
         styles(vec![grid]),
-        json!(["inputWrites", [format!("iOS/{path}")]]),
+        json!(["@styles.inputWrites", [format!("iOS/{path}")]]),
     ]);
     assert_eq!(rows[0], json!([]));
     let writes = &rows[1]["writes"];
@@ -182,15 +185,25 @@ fn dashed_alias_targets_and_percentage_shapes() {
 }
 #[test]
 fn first_bad_sdk_argument_decides_the_reason() {
-    let request = |args: V| json!(["orderedProblem", ["UIKit.UIColor.init(white:alpha:)", args]]);
+    // The problem belongs to the live value, so both calls are in one batch.
+    let request = |name: &str, args: V| {
+        let value = json!({"api":"UIKit.UIColor.init(white:alpha:)","args":{"$object":args}});
+        let facts = json!([{"platform":"iOS","value":value}]);
+        let read = json!({"$ref":format!("{name}.0")});
+        [
+            json!(["$call", [name, {"$export":"@sdk.resolve"}, [facts]]]),
+            json!(["$call", [null, {"$export":"@sdk.problem"}, [read]]]),
+        ]
+    };
     let bad = json!({"value":{"api":"notAColor"}});
-    let rows = run(vec![
-        request(json!([["white", bad], ["alpha", null]])),
-        request(json!([["alpha", null], ["white", bad]])),
-    ]);
-    assert_eq!(rows[0], "Unknown SDK value notAColor");
+    let rows = run([
+        request("white", json!([["white", bad], ["alpha", null]])),
+        request("alpha", json!([["alpha", null], ["white", bad]])),
+    ]
+    .concat());
+    assert_eq!(rows[1]["value"], "Unknown SDK value notAColor");
     assert!(
-        rows[1]
+        rows[3]["value"]
             .as_str()
             .expect("problem")
             .contains("Unreadable arguments")

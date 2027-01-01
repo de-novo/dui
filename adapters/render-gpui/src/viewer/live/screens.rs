@@ -1,11 +1,17 @@
 //! What the server said last about each screen, and what a viewer says over its picture.
 
 use super::{LiveCondition, LiveNews, LivePicture};
+use crate::Card;
 use serde_json::{Value, json};
-use std::{cell::Cell, collections::BTreeMap};
+use std::{cell::Cell, collections::BTreeMap, time::Duration};
+use web_time::Instant;
 
 /// How many lines of a reason are shown over a screen.
 const REASON_LINES: usize = 8;
+
+/// How long a card may show something else than a picture of the server before it says so. One
+/// that is drawn at once would only flash its words.
+const WORDLESS: Duration = Duration::from_millis(250);
 
 /// The screens that the server said something about.
 #[derive(Default)]
@@ -31,6 +37,10 @@ struct LiveScreen {
     /// Last completed number and its sequence, even while this screen is out of view.
     /// A jump between reports reveals an intervening picture without retaining frames.
     last_complete: Cell<Option<(u64, u64)>>,
+    /// Since when the card shows no picture of the server.
+    bare: Cell<Option<Instant>>,
+    /// The card shows only its canvas: nothing of it is drawn yet.
+    blank: Cell<bool>,
     /// The picture that is being drawn.
     coming: Option<Coming>,
     /// Why the newest picture of the server is not the shown one, until another one comes.
@@ -43,6 +53,8 @@ struct OnWindow {
     number: u64,
     /// When it was complete, in milliseconds since 1970.
     since: f64,
+    /// It was there before the page knew all its sizes.
+    partial: bool,
 }
 
 struct Coming {
@@ -52,11 +64,27 @@ struct Coming {
     since: f64,
 }
 
+/// What stands on the card of a page that used up its processor time.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum StandIn {
+    SavedPreview,
+    /// An earlier picture of the server.
+    Old,
+    /// The page as it was before its scripts knew all sizes.
+    Unfinished,
+}
+
 /// Why the picture over which it stands is not what the source says, with the server's reason.
 #[derive(Clone, Debug, PartialEq)]
 pub enum LiveNotice {
     /// A change is on its way.
     Loading,
+    /// The first picture of the page: the sizes that its scripts wait for are still worked out.
+    Measuring,
+    /// The same picture, and why no final one came.
+    Partial(Vec<String>),
+    /// The picture is what the page has now, without what these lines name.
+    Incomplete(Vec<String>),
     /// The page of the screen is not open yet, so a saved file does not show.
     Opening(Vec<String>),
     /// The page took in a change and is not at rest yet.
@@ -65,7 +93,14 @@ pub enum LiveNotice {
     Silent(Vec<String>),
     /// The last change does not show.
     Old(Vec<String>),
-    /// The saved preview stands in for a local execution that is unavailable.
+    /// The page used up its processor time. It can be opened again.
+    TimeLimit {
+        seconds: u64,
+        picture: StandIn,
+        reason: Vec<String>,
+    },
+    /// The saved preview stands there: no picture of the server is drawn yet, or the local
+    /// execution is unavailable for this reason.
     Preview(Vec<String>),
     /// There is no picture of what the server has for this screen.
     NotShown(Vec<String>),
@@ -74,17 +109,126 @@ pub enum LiveNotice {
 }
 
 impl LiveNotice {
+    /// For a run that no server is followed for, whose screens show the archive.
+    pub fn cannot_follow(reason: &str) -> Self {
+        Self::NotShown(lines(reason))
+    }
+
+    /// What stands on the card comes first, because a small one has no room for all of it. dui
+    /// cannot tell a slow computer from a script without an end.
+    fn time_limit(seconds: u64, picture: StandIn) -> Self {
+        let stands_there = match picture {
+            StandIn::SavedPreview => "Saved preview, not the running page.",
+            StandIn::Old => "Old picture, from an earlier run.",
+            StandIn::Unfinished => "Not final: a part is missing.",
+        };
+        let used = format!("The page used the full {seconds} s of processor time.");
+        let slow = "This computer may be too slow right now,".to_owned();
+        let endless = "or a script of the page does not end.".to_owned();
+        Self::TimeLimit {
+            seconds,
+            picture,
+            reason: vec![stands_there.to_owned(), used, slow, endless],
+        }
+    }
+
+    /// For a screen without a component. Its picture shows nothing.
+    pub fn no_component(card: &Card) -> Option<Self> {
+        let reason = card.no_component.as_deref()?;
+        Some(Self::NotShown(lines(reason)))
+    }
+
+    /// What to say over `card`, about which the server says `live`. A picture without the content
+    /// of an element never stands there as if it were the whole page.
+    pub fn over(live: Option<Self>, card: &Card) -> Option<Self> {
+        Self::with_undrawn(live.or_else(|| Self::no_component(card)), &card.undrawn())
+    }
+
+    /// What to say over a card without any picture, about which the server says `live`. The card
+    /// itself says that it waits, and no preview stands there.
+    pub fn without_picture(live: Option<Self>) -> Option<Self> {
+        live.filter(|said| !matches!(said, Self::Preview(reason) if reason.is_empty()))
+    }
+
+    /// The least that a card says, when it is too narrow for its short title as well.
+    pub fn shortest_title(&self) -> Option<&'static str> {
+        match self {
+            Self::Preview(_) => Some("Preview"),
+            Self::Loading
+            | Self::Measuring
+            | Self::Partial(_)
+            | Self::Incomplete(_)
+            | Self::Opening(_)
+            | Self::Computing
+            | Self::Silent(_)
+            | Self::Old(_)
+            | Self::NotShown(_)
+            | Self::TimeLimit { .. }
+            | Self::Unbuilt(_) => self.short_title(),
+        }
+    }
+
+    fn with_undrawn(said: Option<Self>, undrawn: &[String]) -> Option<Self> {
+        if undrawn.is_empty() {
+            return said;
+        }
+        let Some(mut said) = said else {
+            return Some(Self::Incomplete(undrawn.to_vec()));
+        };
+        match &mut said {
+            // Another picture comes.
+            Self::Loading | Self::Measuring | Self::Computing => {}
+            Self::Partial(reason)
+            | Self::Incomplete(reason)
+            | Self::Opening(reason)
+            | Self::Silent(reason)
+            | Self::Old(reason)
+            | Self::Preview(reason)
+            | Self::NotShown(reason)
+            | Self::TimeLimit { reason, .. }
+            | Self::Unbuilt(reason) => reason.extend_from_slice(undrawn),
+        }
+        Some(said)
+    }
+
     /// A few words, the ones that matter first: a small card has room for about 28 letters.
     pub fn title(&self) -> &'static str {
         match self {
             Self::Loading => "Old, loading the change",
+            Self::Measuring => "Not final, still measuring",
+            Self::Partial(_) => "Not final: a part is missing",
+            Self::Incomplete(_) => "Incomplete: not all is drawn",
             Self::Opening(_) => "Still opening",
             Self::Computing => "Still computing, maybe old",
             Self::Silent(_) => "Maybe old: server silent",
             Self::Old(_) => "Old: last change not shown",
+            Self::TimeLimit { .. } => "Over time limit: try again",
             Self::Preview(_) => "Saved preview",
             Self::NotShown(_) => "Current page not drawn",
             Self::Unbuilt(_) => "Maybe old: source is newer",
+        }
+    }
+
+    /// What a card says that is too narrow for the title. A picture that is not final or not
+    /// complete never stands there without a word, and neither does a saved preview.
+    pub fn short_title(&self) -> Option<&'static str> {
+        match self {
+            Self::Measuring
+            | Self::Partial(_)
+            | Self::TimeLimit {
+                picture: StandIn::Unfinished,
+                ..
+            } => Some("Not final"),
+            Self::Incomplete(_) => Some("Incomplete"),
+            Self::Preview(_) => Some(self.title()),
+            Self::Loading
+            | Self::Opening(_)
+            | Self::Computing
+            | Self::Silent(_)
+            | Self::Old(_)
+            | Self::NotShown(_)
+            | Self::TimeLimit { .. }
+            | Self::Unbuilt(_) => None,
         }
     }
 
@@ -97,10 +241,13 @@ impl LiveNotice {
     /// The whole reason, for the place where it can be read.
     pub fn reason(&self) -> &[String] {
         match self {
-            Self::Loading | Self::Computing => &[],
-            Self::Opening(reason)
+            Self::Loading | Self::Measuring | Self::Computing => &[],
+            Self::Partial(reason)
+            | Self::Incomplete(reason)
+            | Self::Opening(reason)
             | Self::Silent(reason)
             | Self::Old(reason)
+            | Self::TimeLimit { reason, .. }
             | Self::Preview(reason)
             | Self::NotShown(reason)
             | Self::Unbuilt(reason) => reason,
@@ -120,9 +267,12 @@ impl LiveScreens {
             if matches!(
                 update.condition,
                 LiveCondition::Loading | LiveCondition::Failed(_) | LiveCondition::Unbuilt(_)
-            ) && self.0.remove(&update.screen).is_some()
+            ) && let Some(before) = self.0.remove(&update.screen)
             {
                 restore(&update.screen);
+                // The same news again does not take the words from the card.
+                let live = self.0.entry(update.screen.clone()).or_default();
+                live.bare = before.bare;
             }
             self.record(update, true);
         }
@@ -156,6 +306,9 @@ impl LiveScreens {
         live.said = news.condition;
         live.awaited = news.awaited;
         live.place = news.place;
+        if live.last_complete.get().is_none() {
+            live.is_bare();
+        }
     }
 
     /// Takes a picture in, which goes to `draw`; one that cannot be read or drawn leaves the
@@ -220,9 +373,31 @@ impl LiveScreens {
         }
     }
 
+    /// Notes that a frame showed only the canvas of `screen`.
+    pub fn stands_blank(&self, screen: &str) {
+        if let Some(live) = self.0.get(screen) {
+            live.painted.set(None);
+            live.blank.set(true);
+            live.is_bare();
+        }
+    }
+
+    /// Whether the card of `screen` has been blank for so long that it says what it waits for.
+    pub fn waits_to_be_drawn(&self, screen: &str) -> bool {
+        let live = self.0.get(screen);
+        live.is_some_and(|live| live.waits_to_be_drawn(Instant::now()))
+    }
+
+    /// In what time a card says that it shows no picture of the server, if none is drawn before.
+    pub fn next_words(&self) -> Option<Duration> {
+        let now = Instant::now();
+        let waits = self.0.values().filter_map(|live| live.words_in(now));
+        waits.min()
+    }
+
     /// What to say over the picture of `screen`, when it is not what the source says.
     pub fn notice(&self, screen: &str) -> Option<LiveNotice> {
-        self.0.get(screen)?.notice()
+        self.0.get(screen)?.notice(Instant::now())
     }
 
     /// Where the sources have `screen`, when the server said it.
@@ -238,8 +413,12 @@ impl LiveScreens {
             LiveCondition::Loading | LiveCondition::Opening(_) | LiveCondition::Computing => {
                 return None;
             }
-            LiveCondition::Current | LiveCondition::Silent(_) => true,
-            LiveCondition::Failed(_) | LiveCondition::Unbuilt(_) => false,
+            LiveCondition::Current | LiveCondition::Incomplete(_) | LiveCondition::Silent(_) => {
+                true
+            }
+            LiveCondition::Failed(_)
+            | LiveCondition::TimeLimit { .. }
+            | LiveCondition::Unbuilt(_) => false,
         };
         live.number.map(|number| (number, current))
     }
@@ -273,6 +452,7 @@ impl LiveScreen {
     fn condition(&self) -> LiveCondition {
         match &self.said {
             LiveCondition::Current
+            | LiveCondition::Incomplete(_)
             | LiveCondition::Opening(_)
             | LiveCondition::Computing
             | LiveCondition::Silent(_)
@@ -281,15 +461,17 @@ impl LiveScreen {
                 LiveCondition::Loading
             }
             LiveCondition::Current
+            | LiveCondition::Incomplete(_)
             | LiveCondition::Opening(_)
             | LiveCondition::Computing
             | LiveCondition::Silent(_) => {
                 let refused = self.refused.clone().map(LiveCondition::Failed);
                 refused.unwrap_or_else(|| self.said.clone())
             }
-            LiveCondition::Loading | LiveCondition::Failed(_) | LiveCondition::Unbuilt(_) => {
-                self.said.clone()
-            }
+            LiveCondition::Loading
+            | LiveCondition::Failed(_)
+            | LiveCondition::TimeLimit { .. }
+            | LiveCondition::Unbuilt(_) => self.said.clone(),
         }
     }
 
@@ -297,6 +479,41 @@ impl LiveScreen {
     fn shows_older(&self) -> bool {
         let painted = self.painted.get();
         painted.is_some_and(|painted| Some(painted.number) != self.number)
+    }
+
+    /// Whether the picture that stands there was made before the page knew all its sizes.
+    fn shows_partial(&self) -> bool {
+        let newest = self.number.is_some() && self.times["partial"] == true;
+        self.painted.get().map_or(newest, |painted| painted.partial)
+    }
+
+    /// Notes that the card shows no picture of the server, if it did not do so before.
+    fn is_bare(&self) {
+        self.bare
+            .set(self.bare.get().or_else(|| Some(Instant::now())));
+    }
+
+    /// Whether the card has shown no picture of the server for longer than it may keep silent.
+    fn is_long_bare(&self, now: Instant) -> bool {
+        let bare = self.bare.get();
+        bare.is_some_and(|since| now.saturating_duration_since(since) >= WORDLESS)
+    }
+
+    fn waits_to_be_drawn(&self, now: Instant) -> bool {
+        self.blank.get() && self.is_long_bare(now)
+    }
+
+    /// In what time the card stops to keep silent about what it shows.
+    fn words_in(&self, now: Instant) -> Option<Duration> {
+        let silent = now.saturating_duration_since(self.bare.get()?);
+        let left = WORDLESS.checked_sub(silent)?;
+        (!left.is_zero()).then_some(left)
+    }
+
+    /// Whether the saved preview stands there. While the first picture of the server is being
+    /// painted, it still does.
+    fn shows_preview(&self, now: Instant) -> bool {
+        self.last_complete.get().is_none() && !self.blank.get() && self.is_long_bare(now)
     }
 
     /// Another picture than the newest one, or a moved one, leaves what was complete before.
@@ -313,18 +530,27 @@ impl LiveScreen {
                     None => 1,
                 };
                 self.last_complete.set(Some((number, sequence)));
-                let since = now_ms();
-                Some(OnWindow { number, since })
+                Some(OnWindow {
+                    number,
+                    since: now_ms(),
+                    partial: self.times["partial"] == true,
+                })
             }
             (Some(_), _, _) => before,
         };
         self.painted.set(now);
+        self.blank.set(false);
+        if self.last_complete.get().is_some() {
+            self.bare.set(None);
+        }
     }
 
     fn report(&self, screen: &str) -> Value {
         let condition = self.condition();
         let reason = match &condition {
             LiveCondition::Failed(reason)
+            | LiveCondition::Incomplete(reason)
+            | LiveCondition::TimeLimit { reason, .. }
             | LiveCondition::Opening(reason)
             | LiveCondition::Silent(reason)
             | LiveCondition::Unbuilt(reason) => Some(reason),
@@ -338,19 +564,30 @@ impl LiveScreen {
             "paintSequence": self.last_complete.get().map_or(0, |(_, sequence)| sequence),
             "times": self.times,
         });
-        if let Some(OnWindow { number, since }) = self.painted.get() {
+        if let Some(OnWindow { number, since, .. }) = self.painted.get() {
             report["painted"] = json!(number);
             report["paintedAtMs"] = json!(since);
         }
         report
     }
 
-    fn notice(&self) -> Option<LiveNotice> {
+    fn notice(&self, now: Instant) -> Option<LiveNotice> {
         // While the first picture of the server is on its way, the archived one stands there.
         let any = self.number.is_some() || self.awaited;
-        match self.condition() {
-            LiveCondition::Current => self.shows_older().then_some(LiveNotice::Loading),
-            LiveCondition::Loading => self.number.map(|_| LiveNotice::Loading),
+        let condition = self.condition();
+        if self.shows_partial() {
+            return Some(not_final(condition));
+        }
+        match condition {
+            // The picture itself knows what it does not have.
+            LiveCondition::Current | LiveCondition::Incomplete(_) if self.shows_older() => {
+                Some(LiveNotice::Loading)
+            }
+            LiveCondition::Loading if self.number.is_some() => Some(LiveNotice::Loading),
+            LiveCondition::Current | LiveCondition::Incomplete(_) | LiveCondition::Loading => {
+                let preview = || LiveNotice::Preview(Vec::new());
+                self.shows_preview(now).then(preview)
+            }
             LiveCondition::Opening(reason) => Some(LiveNotice::Opening(lines(&reason))),
             LiveCondition::Computing => Some(LiveNotice::Computing),
             LiveCondition::Silent(reason) => Some(LiveNotice::Silent(lines(&reason))),
@@ -359,10 +596,35 @@ impl LiveScreen {
             {
                 Some(LiveNotice::Preview(lines(&reason)))
             }
+            LiveCondition::TimeLimit { seconds, .. } => {
+                let picture = match self.number {
+                    Some(_) => StandIn::Old,
+                    None => StandIn::SavedPreview,
+                };
+                Some(LiveNotice::time_limit(seconds, picture))
+            }
             LiveCondition::Failed(reason) if any => Some(LiveNotice::Old(lines(&reason))),
             LiveCondition::Failed(reason) => Some(LiveNotice::NotShown(lines(&reason))),
             LiveCondition::Unbuilt(reason) => Some(LiveNotice::Unbuilt(lines(&reason))),
         }
+    }
+}
+
+/// What to say over a picture that is not final, whatever else is said about it. The server calls
+/// none of them current, but one can stand there until the final picture is painted.
+fn not_final(condition: LiveCondition) -> LiveNotice {
+    match condition {
+        LiveCondition::Loading
+        | LiveCondition::Current
+        | LiveCondition::Incomplete(_)
+        | LiveCondition::Computing => LiveNotice::Measuring,
+        LiveCondition::TimeLimit { seconds, .. } => {
+            LiveNotice::time_limit(seconds, StandIn::Unfinished)
+        }
+        LiveCondition::Opening(reason)
+        | LiveCondition::Silent(reason)
+        | LiveCondition::Failed(reason)
+        | LiveCondition::Unbuilt(reason) => LiveNotice::Partial(lines(&reason)),
     }
 }
 
@@ -381,10 +643,14 @@ mod tests {
     fn a_small_card_has_room_for_the_title_of_every_notice() {
         let notices = [
             LiveNotice::Loading,
+            LiveNotice::Measuring,
+            LiveNotice::Partial(Vec::new()),
+            LiveNotice::Incomplete(Vec::new()),
             LiveNotice::Opening(Vec::new()),
             LiveNotice::Computing,
             LiveNotice::Silent(Vec::new()),
             LiveNotice::Old(Vec::new()),
+            LiveNotice::time_limit(10, StandIn::Old),
             LiveNotice::Preview(Vec::new()),
             LiveNotice::NotShown(Vec::new()),
             LiveNotice::Unbuilt(Vec::new()),
@@ -404,38 +670,163 @@ mod tests {
         let failed = LiveCondition::Failed("a.tsx:3:7\n  ---\nmissing bracket".to_owned());
         let reason = ["a.tsx:3:7", "missing bracket"].map(str::to_owned).to_vec();
         assert_eq!(
-            picture(failed.clone(), Some(4)).notice(),
+            picture(failed.clone(), Some(4)).notice(Instant::now()),
             Some(LiveNotice::Old(reason.clone()))
         );
         assert_eq!(
-            picture(failed, None).notice(),
+            picture(failed, None).notice(Instant::now()),
             Some(LiveNotice::NotShown(reason))
         );
         assert_eq!(
-            picture(LiveCondition::Loading, Some(4)).notice(),
+            picture(LiveCondition::Loading, Some(4)).notice(Instant::now()),
             Some(LiveNotice::Loading)
         );
+        let slow = json!({"condition": "failed", "timeLimitMs": 10000,
+            "reason": "cpu time 10020 ms exceeds the 10000 ms work budget"});
+        let slow = LiveCondition::parse(&slow).expect("a condition");
+        for (number, stands_there) in [
+            (None, "Saved preview, not the running page."),
+            (Some(4), "Old picture, from an earlier run."),
+        ] {
+            let notice = picture(slow.clone(), number)
+                .notice(Instant::now())
+                .expect("a notice");
+            assert_eq!(notice.title(), "Over time limit: try again");
+            assert_eq!(notice.reason_on_card()[0], stands_there);
+            assert_eq!(
+                notice.reason()[1..].join(" "),
+                "The page used the full 10 s of processor time. This computer may be too slow \
+                 right now, or a script of the page does not end."
+            );
+        }
         let saved = || "a.css was saved".to_owned();
-        let opening = picture(LiveCondition::Opening(saved()), Some(4)).notice();
+        let opening = picture(LiveCondition::Opening(saved()), Some(4)).notice(Instant::now());
         assert_eq!(opening, Some(LiveNotice::Opening(vec![saved()])));
         let title = opening.map(|notice| notice.title());
         assert_eq!(title, Some("Still opening"));
         let computing = picture(LiveCondition::Computing, Some(4));
-        assert_eq!(computing.notice(), Some(LiveNotice::Computing));
+        assert_eq!(
+            computing.notice(Instant::now()),
+            Some(LiveNotice::Computing)
+        );
         let silent = LiveCondition::Silent(saved());
         assert_eq!(
-            picture(silent, Some(4)).notice(),
+            picture(silent, Some(4)).notice(Instant::now()),
             Some(LiveNotice::Silent(vec!["a.css was saved".to_owned()]))
         );
         let unbuilt = LiveCondition::Unbuilt("a.css was saved after the last build".to_owned());
         assert_eq!(
-            picture(unbuilt, None).notice(),
+            picture(unbuilt, None).notice(Instant::now()),
             Some(LiveNotice::Unbuilt(vec![
                 "a.css was saved after the last build".to_owned()
             ]))
         );
-        assert_eq!(picture(LiveCondition::Loading, None).notice(), None);
-        assert_eq!(picture(LiveCondition::Current, Some(4)).notice(), None);
+        assert_eq!(
+            picture(LiveCondition::Loading, None).notice(Instant::now()),
+            None
+        );
+        assert_eq!(
+            picture(LiveCondition::Current, Some(4)).notice(Instant::now()),
+            None
+        );
+    }
+
+    #[test]
+    fn missing_content_is_named_whatever_else_is_said_about_the_page() {
+        let undrawn = ["<x-card>: its content is missing".to_owned()];
+        let over = |said| LiveNotice::with_undrawn(said, &undrawn);
+        let incomplete = LiveNotice::Incomplete(undrawn.to_vec());
+        assert_eq!(over(None), Some(incomplete));
+        assert_eq!(LiveNotice::with_undrawn(None, &[]), None);
+        let silent = LiveNotice::Silent(vec!["a.css was saved".to_owned()]);
+        let both = vec!["a.css was saved".to_owned(), undrawn[0].clone()];
+        assert_eq!(over(Some(silent)), Some(LiveNotice::Silent(both)));
+        assert_eq!(over(Some(LiveNotice::Loading)), Some(LiveNotice::Loading));
+
+        let said = LiveCondition::Incomplete(undrawn[0].clone());
+        let screen = LiveScreen {
+            said,
+            number: Some(4),
+            ..LiveScreen::default()
+        };
+        let report = screen.report("home");
+        assert_eq!(report["condition"], "incomplete");
+        assert_eq!(report["reason"], undrawn[0]);
+    }
+
+    #[test]
+    fn a_picture_without_all_sizes_is_labelled_until_the_final_one_is_painted() {
+        let mut screens = LiveScreens::default();
+        let hear = |screens: &mut LiveScreens, condition, awaited| {
+            screens.hear(vec![LiveNews {
+                screen: "home".into(),
+                condition,
+                awaited,
+                place: None,
+            }]);
+        };
+        let show = |screens: &mut LiveScreens, number, times| {
+            let picture = Ok(());
+            let new = LivePicture {
+                screen: "home".into(),
+                number,
+                picture,
+                times,
+            };
+            screens.take(new, || 1.0, |_, ()| Ok(()));
+        };
+        hear(&mut screens, LiveCondition::Loading, true);
+        assert_eq!(screens.notice("home"), None);
+        show(&mut screens, 1, json!({"partial": true}));
+        let measuring = Some(LiveNotice::Measuring);
+        assert_eq!(screens.notice("home"), measuring);
+        screens.painted("home", Some(true));
+        assert_eq!(screens.notice("home"), measuring);
+        assert_eq!(screens.settled("home"), None, "it is not at rest");
+
+        let broken = LiveCondition::Failed("a.js: not found".to_owned());
+        hear(&mut screens, broken, false);
+        let reason = vec!["a.js: not found".to_owned()];
+        assert_eq!(screens.notice("home"), Some(LiveNotice::Partial(reason)));
+        assert_eq!(screens.settled("home"), Some((1, false)));
+
+        let slow = json!({"condition": "failed", "timeLimitMs": 10000, "reason": "cpu time"});
+        let slow = LiveCondition::parse(&slow).expect("a condition");
+        hear(&mut screens, slow, false);
+        let said = screens.notice("home").expect("a notice");
+        assert_eq!(said.title(), "Over time limit: try again");
+        assert_eq!(said.reason()[0], "Not final: a part is missing.");
+        assert_eq!(said.short_title(), Some("Not final"));
+
+        // Nothing else that the server says about the page hides that, on a card of any width.
+        let saved = || "a.css was saved".to_owned();
+        let with_reason = || Some(LiveNotice::Partial(vec![saved()]));
+        for (condition, notice) in [
+            (LiveCondition::Loading, measuring.clone()),
+            (LiveCondition::Current, measuring.clone()),
+            (LiveCondition::Computing, measuring.clone()),
+            (LiveCondition::Opening(saved()), with_reason()),
+            (LiveCondition::Silent(saved()), with_reason()),
+            (LiveCondition::Unbuilt(saved()), with_reason()),
+        ] {
+            hear(&mut screens, condition.clone(), false);
+            let said = screens.notice("home");
+            assert_eq!(said, notice, "{condition:?}");
+            let said = said.expect("a notice");
+            assert!(said.title().starts_with("Not final"), "{condition:?}");
+            assert_eq!(said.short_title(), Some("Not final"), "{condition:?}");
+        }
+
+        // The final picture is on its way, there, and on the window.
+        hear(&mut screens, LiveCondition::Current, true);
+        assert_eq!(screens.notice("home"), measuring);
+        show(&mut screens, 2, json!({}));
+        assert_eq!(screens.notice("home"), measuring);
+        screens.painted("home", Some(true));
+        assert_eq!(screens.notice("home"), None);
+        // A later change makes it old, and nothing else.
+        hear(&mut screens, LiveCondition::Loading, false);
+        assert_eq!(screens.notice("home"), Some(LiveNotice::Loading));
     }
 
     #[test]
@@ -573,6 +964,115 @@ mod tests {
         // Nothing is being drawn now.
         screens.end("home", Err("late".to_owned()), || 0.0);
         assert_eq!(shown(&screens), (None, Some((3, true))));
+    }
+
+    fn hear_of_home(screens: &mut LiveScreens, condition: LiveCondition, awaited: bool) {
+        screens.hear(vec![LiveNews {
+            screen: "home".to_owned(),
+            condition,
+            awaited,
+            place: None,
+        }]);
+    }
+
+    fn lay_out_home(screens: &mut LiveScreens) {
+        hear_of_home(screens, LiveCondition::Current, true);
+        let picture = LivePicture {
+            screen: "home".to_owned(),
+            number: 1,
+            picture: Ok(()),
+            times: json!({}),
+        };
+        screens.take(picture, || 1.0, |_, ()| Ok(()));
+    }
+
+    /// What the card of the screen says at once, and what it says after a while.
+    fn said_of_home(screens: &LiveScreens) -> [Option<&'static str>; 2] {
+        let live = &screens.0["home"];
+        [Duration::ZERO, WORDLESS].map(|later| {
+            let now = Instant::now() + later;
+            if live.waits_to_be_drawn(now) {
+                return Some("Waiting to be drawn");
+            }
+            live.notice(now).map(|notice| notice.title())
+        })
+    }
+
+    #[test]
+    fn a_saved_preview_is_named_while_the_server_loads_the_page() {
+        let preview = [None, Some("Saved preview")];
+        for (condition, awaited) in [
+            (LiveCondition::Loading, false),
+            (LiveCondition::Current, true),
+        ] {
+            let mut screens = LiveScreens::default();
+            hear_of_home(&mut screens, condition.clone(), awaited);
+            assert_eq!(said_of_home(&screens), preview, "{condition:?}");
+            screens.painted("home", Some(true));
+            assert_eq!(said_of_home(&screens), preview, "{condition:?}");
+            assert_eq!(screens.report()[0]["condition"], "loading");
+        }
+        // A saved build that says it again does not begin to wait again.
+        let mut screens = LiveScreens::default();
+        let mut hear = || {
+            let news = LiveNews {
+                screen: "home".to_owned(),
+                condition: LiveCondition::Loading,
+                awaited: false,
+                place: None,
+            };
+            screens.hear_built(vec![news], |_| {});
+            screens.0["home"].bare.get()
+        };
+        let since = hear();
+        assert!(since.is_some());
+        assert_eq!(hear(), since);
+        assert_eq!(said_of_home(&screens), preview);
+    }
+
+    #[test]
+    fn a_page_that_is_current_but_not_drawn_says_what_it_waits_for() {
+        let mut screens = LiveScreens::default();
+        lay_out_home(&mut screens);
+        screens.stands_blank("home");
+        let waits = [None, Some("Waiting to be drawn")];
+        assert_eq!(said_of_home(&screens), waits);
+        assert_eq!(screens.report()[0]["condition"], "current");
+        // The saved preview still stands there while the picture is being painted.
+        screens.painted("home", Some(false));
+        assert_eq!(said_of_home(&screens), [None, Some("Saved preview")]);
+        screens.painted("home", Some(true));
+        assert_eq!(said_of_home(&screens), [None, None]);
+        // The map moves away and back: it waits anew.
+        screens.painted("home", None);
+        assert_eq!(said_of_home(&screens), [None, None]);
+        screens.stands_blank("home");
+        assert_eq!(said_of_home(&screens), waits);
+    }
+
+    #[test]
+    fn a_picture_that_is_drawn_at_once_flashes_no_words() {
+        let mut screens = LiveScreens::default();
+        lay_out_home(&mut screens);
+        let soon = screens.next_words().expect("the card is looked at again");
+        assert!(soon <= WORDLESS);
+        screens.stands_blank("home");
+        assert_eq!(said_of_home(&screens)[0], None);
+        screens.painted("home", Some(true));
+        assert_eq!(said_of_home(&screens), [None, None]);
+        assert_eq!(screens.next_words(), None);
+    }
+
+    #[test]
+    fn a_card_without_a_picture_is_not_called_a_saved_preview() {
+        let preview = |reason: &[&str]| {
+            LiveNotice::Preview(reason.iter().map(|&line| line.to_owned()).collect())
+        };
+        assert_eq!(LiveNotice::without_picture(Some(preview(&[]))), None);
+        for said in [preview(&["Script failed"]), LiveNotice::Loading] {
+            let kept = LiveNotice::without_picture(Some(said.clone()));
+            assert_eq!(kept, Some(said));
+        }
     }
 
     #[test]

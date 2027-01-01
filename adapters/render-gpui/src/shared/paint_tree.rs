@@ -422,7 +422,6 @@ impl<'a> SharedPainter<'a> {
             self.paint_inline_boxes(node, opacity, window, cx);
         }
         self.paint_lines(node, None, opacity, window, cx);
-        self.paint_formula_lines(node, opacity, window);
         // Current layouts emit the measured ellipsis in textLines too.
         // Anchor-only trees still need a glyph, at the supplied baseline.
         for anchor in &node.inline_ellipses {
@@ -438,7 +437,6 @@ impl<'a> SharedPainter<'a> {
                 marker_symbol: None,
                 turn: None,
                 squeeze: None,
-                glyphs: Vec::new(),
                 x: anchor.x,
                 y: anchor.y,
                 width: anchor.available,
@@ -503,7 +501,7 @@ pub fn render_shared_tree(
     let canvas = gpui::canvas(
         move |_, _, _| (),
         move |bounds, _, window, cx| {
-            crate::raster::release(window);
+            crate::begin_frame(window);
             window.paint_quad(fill(bounds, hsla(background)));
             let painter =
                 SharedPainter::new(&styles, &env, &coverage, 1.0).with_canvas(&root.id, background);

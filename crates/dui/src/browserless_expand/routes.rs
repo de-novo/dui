@@ -1,10 +1,11 @@
 //! Owns route and URL matching between mapped screens and executed documents.
 
-use super::request::ExecuteOptions;
+use super::{request::ExecuteOptions, selected_state::execution_overlay};
 use dui_core::source_model::{self as sm, SourceModel};
 use serde_json::{Map, Value};
 use std::collections::BTreeSet;
 
+use dui_expand::document_route::address_of_template;
 pub(crate) use dui_expand::document_route::normalize_route_path;
 pub(super) use dui_expand::document_route::{route_from_url, screen_matches_route};
 
@@ -288,6 +289,44 @@ fn deterministic_template_route_input(template: &str) -> Option<String> {
     changed.then(|| format!("/{}", parts.join("/")))
 }
 
+/// The address of a screen with parameters when nothing gives them a value.
+fn made_up_address(template: &str) -> Result<String, String> {
+    deterministic_template_route_input(template).ok_or_else(|| needs_inputs(template))
+}
+
+fn needs_inputs(template: &str) -> String {
+    format!(
+        "execution-input-missing: route template {template} requires concrete route inputs in the selected state"
+    )
+}
+
+/// Where a running server is asked for `screen`, and whether dui made up a part of it. The address
+/// of the selected state counts when it leads to this screen: a state belongs to all screens.
+/// `screens` are all of the application.
+pub(crate) fn served_address(
+    screen: &sm::Screen,
+    screens: &[sm::Screen],
+    inputs: Option<&Value>,
+    state: Option<&str>,
+) -> Result<(String, bool), String> {
+    if let Some(route) = &screen.route {
+        return Ok((route.clone(), false));
+    }
+    let Some(template) = &screen.route_template else {
+        return Ok(("/".to_owned(), false));
+    };
+    let (_, _, execution) = execution_overlay(inputs, state);
+    let declared = (execution.get("url").and_then(Value::as_str))
+        .and_then(|url| url::Url::parse(&absolute_base_url(url)).ok())
+        .filter(|url| {
+            route_from_url(url.as_str()).is_some_and(|route| screen_matches_route(screen, &route))
+        });
+    match declared {
+        Some(url) => Ok((url[url::Position::BeforePath..].to_owned(), false)),
+        None => address_of_template(screen, screens).ok_or_else(|| needs_inputs(template)),
+    }
+}
+
 pub(super) fn execution_base_url(
     options: &ExecuteOptions,
     execution: &Map<String, Value>,
@@ -337,12 +376,8 @@ pub(super) fn execution_base_url(
         return Ok((url, false));
     }
     if let Some(template) = route_template_for_component(model, component) {
-        if let Some(route) = deterministic_template_route_input(&template) {
-            return Ok((absolute_route_url(&route, explicit_hash), true));
-        }
-        return Err(format!(
-            "execution-input-missing: route template {template} requires concrete route inputs in the selected state"
-        ));
+        let route = made_up_address(&template)?;
+        return Ok((absolute_route_url(&route, explicit_hash), true));
     }
     Ok(("https://dui.local/".to_owned(), false))
 }
@@ -355,9 +390,9 @@ pub(super) fn observed_routing_mode_from_output(output: &Value) -> Option<&str> 
 
 #[cfg(test)]
 mod tests {
-    use super::{execution_base_url, selected_route_for_component};
+    use super::{execution_base_url, selected_route_for_component, served_address, sm};
     use crate::browserless_expand::{request::ExecuteOptions, test_support::screens_model};
-    use serde_json::{Map, json};
+    use serde_json::{Map, Value, json};
 
     #[test]
     fn directory_index_keeps_its_base_for_relative_resources() {
@@ -405,6 +440,37 @@ mod tests {
                 .0,
             "https://site.example/custom"
         );
+    }
+
+    #[test]
+    fn a_followed_screen_takes_the_address_of_its_state_before_a_made_up_one() {
+        let mut model = screens_model(&[("/tag/x", "home.ts#Home")]);
+        let screen = &mut model.screens[0];
+        let address = |screen: &sm::Screen, inputs: Option<&Value>| {
+            let screens = std::slice::from_ref(screen);
+            served_address(screen, screens, inputs, None).expect("address")
+        };
+        assert_eq!(address(screen, None), ("/tag/x".into(), false));
+        screen.route = None;
+        assert_eq!(address(screen, None), ("/".into(), false));
+        screen.route_template = Some("/tag/:tag".into());
+        let state = |url: &str| json!({"states":{"default":{"execution":{"url":url}}}});
+        for (url, expected) in [
+            ("/tag/rust?page=2", ("/tag/rust?page=2".to_owned(), false)),
+            ("/login", ("/tag/mock".to_owned(), true)),
+        ] {
+            assert_eq!(address(screen, Some(&state(url))), expected);
+        }
+        screen.route_template = Some("/docs/*rest".into());
+        assert_eq!(address(screen, None), ("/docs/mock".into(), true));
+        let named = state("/docs/start/install");
+        let own = ("/docs/start/install".to_owned(), false);
+        assert_eq!(address(screen, Some(&named)), own);
+        for template in ["/docs/v[number]", "/docs/v[number]/:id"] {
+            screen.route_template = Some(template.into());
+            let missing = served_address(screen, &[], None, None).expect_err("no value");
+            assert!(missing.contains(template), "{missing}");
+        }
     }
 
     #[test]

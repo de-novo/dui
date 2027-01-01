@@ -1,45 +1,12 @@
-//! Explicit picture comparison only. Both renderers consume the same ordered models.
+//! The browser and the drawing programs of a picture comparison.
 use std::{
     env, fs, io,
     path::{Path, PathBuf},
     process::{Command, Stdio},
-    thread,
 };
 
 #[cfg(test)]
 mod tests;
-
-pub fn job_list(
-    out: &Path,
-    side: &str,
-    names: &[String],
-    width: &str,
-    height: &str,
-) -> io::Result<PathBuf> {
-    let dir = out.join(side);
-    fs::create_dir_all(&dir)?;
-    let list = out.join(format!("{side}.tsv"));
-    let mut lines = Vec::with_capacity(names.len());
-    for name in names {
-        let model = out.join("models").join(name);
-        let image = dir.join(format!("{name}.png"));
-        let field = |path: &Path| {
-            path.to_str()
-                .filter(|s| !s.contains(['\t', '\r', '\n']))
-                .map(str::to_owned)
-                .ok_or_else(|| {
-                    io::Error::new(io::ErrorKind::InvalidInput, "invalid picture TSV path")
-                })
-        };
-        lines.push(format!(
-            "{}\t{}\t{width}\t{height}",
-            field(&model)?,
-            field(&image)?
-        ));
-    }
-    fs::write(&list, lines.join("\n"))?;
-    Ok(list)
-}
 
 pub fn shares(list: &Path, parallelism: usize) -> io::Result<Vec<PathBuf>> {
     let contents = fs::read_to_string(list)?;
@@ -134,66 +101,4 @@ pub fn run(repo: &Path, command: &mut Command) -> io::Result<()> {
         )));
     }
     Ok(())
-}
-
-fn picture_command(repo: &Path, list: &Path, chrome: &Path) -> Command {
-    let mut node = Command::new("node");
-    node.arg(repo.join("adapters/render-web/dist/model-boxes.js"))
-        .arg(list)
-        .arg("--pictures")
-        .env("DUI_CHROME", chrome);
-    node
-}
-
-pub fn draw_in_chrome(repo: &Path, list: &Path, chrome: &Path) -> io::Result<()> {
-    let build = Command::new("npm")
-        .args(["--prefix", "adapters/render-web", "run", "build"])
-        .current_dir(repo)
-        .stdin(Stdio::null())
-        .output()?;
-    if !build.status.success() {
-        return Err(io::Error::other(format!(
-            "render-web build exited with {}\n{}{}",
-            build.status,
-            String::from_utf8_lossy(&build.stdout),
-            String::from_utf8_lossy(&build.stderr)
-        )));
-    }
-    run(repo, &mut picture_command(repo, list, chrome))
-}
-
-pub fn draw(
-    repo: &Path,
-    out: &Path,
-    names: &[String],
-    tool: &Path,
-    width: &str,
-    height: &str,
-) -> Result<PathBuf, Box<dyn std::error::Error + Send + Sync>> {
-    if names.is_empty() {
-        return Err("no pictures selected".into());
-    }
-    let chrome = browser()?;
-    let native = job_list(out, "dui", names, width, height)?;
-    let web = job_list(out, "chrome", names, width, height)?;
-    let lists = shares(
-        &native,
-        thread::available_parallelism().map_or(1, usize::from),
-    )?;
-    thread::scope(|scope| {
-        let mut workers = Vec::new();
-        for list in lists {
-            workers.push(scope.spawn(move || run(repo, Command::new(tool).arg(list))));
-        }
-        workers.push(scope.spawn(|| draw_in_chrome(repo, &web, &chrome)));
-        let mut result = Ok(());
-        for worker in workers {
-            let finished = worker
-                .join()
-                .unwrap_or_else(|_| Err(io::Error::other("picture worker panicked")));
-            result = result.and(finished);
-        }
-        result
-    })?;
-    Ok(chrome)
 }

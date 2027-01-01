@@ -1,5 +1,7 @@
 use std::{
-    env, fs,
+    env,
+    ffi::OsString,
+    fs,
     path::{Path, PathBuf},
     process::Command,
 };
@@ -71,14 +73,14 @@ fn rust_dom(root: &Path, esbuild: &Path, out_dir: &Path, bundled: &Path) {
     for folder in ["adapters/rust-dom"].into_iter().chain(crates) {
         println!("cargo:rerun-if-changed={}", root.join(folder).display());
     }
+    require_wasm_tools();
     let target = out_dir.join("rust-dom");
     let cargo = env::var_os("CARGO").expect("CARGO");
     let status = Command::new(cargo)
-        .args(["rustc", "--locked", "--release", "--package", "dui-dom"])
-        .args(["--lib", "--crate-type", "cdylib"])
-        .args(["--target", "wasm32-unknown-unknown", "--target-dir"])
+        .args(["build", "--locked", "--profile", "document"])
+        .args(["--features", "dom", "--target", WASM, "--target-dir"])
         .arg(&target)
-        .current_dir(root)
+        .current_dir(root.join("adapters/browserless-execute/page"))
         // Those of this build are for another target.
         .env_remove("CARGO_ENCODED_RUSTFLAGS")
         .env_remove("RUSTFLAGS")
@@ -87,10 +89,35 @@ fn rust_dom(root: &Path, esbuild: &Path, out_dir: &Path, bundled: &Path) {
         .status()
         .expect("could not run cargo for the DOM in Rust");
     assert!(status.success(), "the DOM in Rust did not compile");
-    let wasm = target.join("wasm32-unknown-unknown/release/dui_dom.wasm");
-    let wasm = format!("--alias:dui-dom.wasm={}", wasm.display());
     let stage = out_dir.join("rust-dom-worker");
     let jsdom = stage_worker(root, &stage);
+    let page = stage.join("adapters/browserless-execute/page");
+    let status = Command::new("wasm-bindgen")
+        // The bundler's form leaves the module to `objects.mts`, which also makes the document.
+        .args(["--target", "bundler", "--no-typescript"])
+        .args(["--remove-name-section", "--remove-producers-section"])
+        .args(["--out-name", "bindings", "--out-dir"])
+        .arg(&page)
+        .arg(target.join(WASM).join("document/dui_page_objects.wasm"))
+        .status()
+        .expect("could not run wasm-bindgen");
+    assert!(
+        status.success(),
+        "wasm-bindgen refused the module of the page"
+    );
+    let objects = stage.join("adapters/rust-dom/objects.mts");
+    write(
+        &stage.join("adapters/browserless-execute/host/page-objects.mts"),
+        &format!(
+            "import {{ usePageObjects }} from {:?};\n\
+             import * as bindings from \"../page/bindings_bg.js\";\n\
+             usePageObjects(bindings);\n\
+             export * from \"../page/bindings_bg.js\";\n",
+            objects.display().to_string()
+        ),
+    );
+    let wasm = page.join("bindings_bg.wasm");
+    let wasm = format!("--alias:dui-dom.wasm={}", wasm.display());
     let v8 = stage.join("adapters/rust-dom/engine/v8.mts");
     bundle(
         esbuild,
@@ -105,12 +132,40 @@ fn rust_dom(root: &Path, esbuild: &Path, out_dir: &Path, bundled: &Path) {
     );
 }
 
+const WASM: &str = "wasm32-unknown-unknown";
+/// Has to be the version of the crate in `adapters/browserless-execute/page/Cargo.toml`.
+const BINDGEN: &str = "0.2.130";
+
+/// Stops the build with one line when it cannot make the module.
+fn require_wasm_tools() {
+    let answer = |program: OsString, args: &[&str]| {
+        let output = Command::new(program).args(args).output().ok()?;
+        String::from_utf8(output.stdout).ok()
+    };
+    let rustc = env::var_os("RUSTC").expect("RUSTC");
+    let has_target = answer(rustc, &["--print", "target-libdir", "--target", WASM])
+        .is_some_and(|folder| Path::new(folder.trim()).is_dir());
+    let has_bindgen = answer("wasm-bindgen".into(), &["--version"])
+        .is_some_and(|version| version.trim() == format!("wasm-bindgen {BINDGEN}"));
+    if !has_target || !has_bindgen {
+        let state = |found| if found { "found" } else { "missing" };
+        println!(
+            "cargo::error=DUI_RUST_DOM=1 needs the Rust target {WASM} ({}: rustup target add {WASM}) \
+             and wasm-bindgen {BINDGEN} ({}: cargo install --locked wasm-bindgen-cli --version {BINDGEN})",
+            state(has_target),
+            state(has_bindgen)
+        );
+        std::process::exit(1);
+    }
+}
+
 /// The files of the worker that work inside jsdom. `adapters/rust-dom/replaced.mts` stands in for
 /// them. All others run on both documents as they are.
 const REPLACED: &[&str] = &[
     "dedicated/rejections.mts",
     "dedicated/worker.mts",
     "fonts/font-descriptors.mts",
+    "host/attributes.mts",
     "host/email-input.mts",
     "host/form-data.mts",
     "host/frame-lifetime.mts",

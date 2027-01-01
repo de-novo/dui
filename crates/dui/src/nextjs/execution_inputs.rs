@@ -176,7 +176,7 @@ impl Staging<'_> {
     fn shell_document(&self, route: &str) -> Result<ShellDocument, String> {
         if !self.server_app.is_dir() {
             return Err(format!(
-                "route {route}: no Next.js production build output was found at .next/server/app"
+                "route {route}: no Next.js production build output was found at .next/server/app. Run `next build` and map again, or run `next dev` and open dui with `--server` and its address"
             ));
         }
         let name = route_shell_name(route);

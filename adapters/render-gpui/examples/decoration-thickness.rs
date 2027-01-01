@@ -1,4 +1,4 @@
-//! Checks the pictures from compare-html-defaults.mjs with the decoration-thickness pages.
+//! Checks the pictures from compare-html-defaults with the decoration-thickness pages.
 //! No browser or painter runs here. The reference is Chrome's capture of the built HTML.
 use image::RgbaImage;
 use serde_json::Value;

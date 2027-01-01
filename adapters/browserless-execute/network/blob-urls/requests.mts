@@ -4,13 +4,15 @@ import { nativeInit } from "./init.mts";
 import { installSignalReaders, rememberRequest, cloneWithSignal } from "./signals.mts";
 import { servedMode } from "../../host/options.mts";
 import { insideRoot } from "../../host/artifacts.mjs";
+import {
+  fetchRequestFacts,
+  localRequestFile,
+  responseFor,
+  waitForAnswer,
+} from "../../host/page-objects.mts";
 import { define, recordMissingBrowserApi } from "../../host/sandbox.mjs";
 import { blobs as op } from "../../worker-rules.mts";
-import { localRequestFile } from "../fetch.mts";
 import { network } from "../ledger.mts";
-import { fetchRequestFacts } from "../request-facts.mts";
-import { responseFor } from "../responses.mts";
-import { waitForAnswer } from "../waiting-request.mts";
 import type { Realm } from "./handles.mts";
 
 const { Request: NativeRequest, Response: NativeResponse } = globalThis;
@@ -256,7 +258,7 @@ export function bindRequests(scope: typeof globalThis, owner: Realm, main: boole
       if (signal.aborted) throw signal.reason;
       const file = localRequestFile(address.href, facts);
       if (file && insideRoot(file)) {
-        const fileAnswer = responseFor(file);
+        const fileAnswer = responseFor(file, address.href);
         const response = new NativeResponse(fileAnswer.body, { headers: fileAnswer.headers });
         network.answered.push({
           type: "fetch",

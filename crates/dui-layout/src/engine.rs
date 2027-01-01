@@ -33,15 +33,12 @@ mod fitting_alternative;
 mod fixed;
 mod flex_shares;
 mod flexible_rows;
-mod float_image_shape;
 mod float_lines;
-mod float_shape;
 mod font_leading;
 mod font_metric_evidence;
 mod font_size;
 mod generated_content;
 mod glyph_space;
-mod gradient_alpha;
 mod grid_tracks;
 mod html_boxes;
 mod hugging_text;
@@ -65,10 +62,8 @@ mod line_strut;
 mod list_marker;
 mod list_marker_box;
 mod list_marker_shape;
-mod margin_trim;
 mod marker_image;
 mod marker_text;
-mod math;
 mod max_items_per_line;
 mod model_text;
 mod multicol;
@@ -178,6 +173,24 @@ pub fn layout_model_with_facts(
     layout_with(model, input, measurer, &BTreeSet::new())
 }
 
+/// [`layout_model_with_facts`] with the page scrolled to `page`, or to its end when that is
+/// nearer: `scroll_shift` then also holds how far each box moved. It compares a layout with a
+/// record of a scrolled browser page; the viewers move their pages themselves.
+pub fn layout_model_at_page_scroll(
+    model: &sm::SourceModel,
+    input: &LayoutInput,
+    measurer: &mut dyn TextMeasurer,
+    page: ScrollPosition,
+) -> Result<(BoxTree, LayoutFacts), LayoutError> {
+    finish(layout_in_turns(
+        model,
+        input,
+        measurer,
+        &BTreeSet::new(),
+        page,
+    ))
+}
+
 /// [`layout_model`] plus the relative units of every element of the component, which a painter
 /// turns the lengths of radii, outlines, shadows and strokes into pixels with. In turns: see
 /// [`crate::turns`].
@@ -197,7 +210,8 @@ pub async fn layout_model_for_paint(
     input: &LayoutInput,
     measurer: &mut dyn TextMeasurer,
 ) -> Result<(BoxTree, LengthUnitsById, ResolvedInsets), LayoutError> {
-    let (tree, facts) = layout_in_turns(model, input, measurer, &BTreeSet::new()).await?;
+    let (tree, facts) =
+        layout_in_turns(model, input, measurer, &BTreeSet::new(), UNSCROLLED).await?;
     turn().await;
     let units = units::length_units(model, input, &facts, measurer);
     let insets = facts
@@ -228,22 +242,25 @@ fn layout_with(
     measurer: &mut dyn TextMeasurer,
     ids: &BTreeSet<String>,
 ) -> Result<(BoxTree, LayoutFacts), LayoutError> {
-    finish(layout_in_turns(model, input, measurer, ids))
+    finish(layout_in_turns(model, input, measurer, ids, UNSCROLLED))
 }
+
+const UNSCROLLED: ScrollPosition = ScrollPosition { x: 0.0, y: 0.0 };
 
 async fn layout_in_turns(
     model: &sm::SourceModel,
     input: &LayoutInput,
     measurer: &mut dyn TextMeasurer,
     ids: &BTreeSet<String>,
+    page: ScrollPosition,
 ) -> Result<(BoxTree, LayoutFacts), LayoutError> {
     if later_copies::present(model) {
         return later_copies::layout(model, &mut |model| {
-            finish(native_sizes::layout(model, input, measurer, ids))
+            finish(native_sizes::layout(model, input, measurer, ids, page))
                 .map(|layout| layout.with_transforms(model))
         });
     }
-    let layout = native_sizes::layout(model, input, measurer, ids).await?;
+    let layout = native_sizes::layout(model, input, measurer, ids, page).await?;
     turn().await;
     Ok(layout.with_transforms(model))
 }

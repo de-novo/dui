@@ -3,6 +3,8 @@
 //!
 //! `dui-ports` depends only on `dui-core` and holds zero concrete adapter implementations.
 
+#![deny(clippy::wildcard_enum_match_arm)]
+
 use dui_core::{
     model::{
         BlobId, CacheInputs, CellId, Comment, EdgeId, ProjectId, RunId, ScreenId, StateId, Width,
@@ -28,7 +30,7 @@ use std::{
 pub use dui_core::page_requests;
 
 mod follow;
-pub use follow::{FollowQueue, FollowRevision, OpenLayout};
+pub use follow::{FOLLOW_PATIENCE, FOLLOW_QUIET, FollowQueue, FollowRevision, OpenLayout, Words};
 
 pub type Reply = Result<Value, (u8, Value)>;
 
@@ -212,6 +214,18 @@ pub struct RenderBackJob<'a> {
     pub png: &'a Path,
 }
 
+/// The time zone of an executed page. The report of a run names the one that it had.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub enum TimeZone {
+    /// The same result on every computer.
+    #[default]
+    Utc,
+    /// That of this computer, which a server on it and the browser of its user have as well.
+    Computer,
+    /// The one that an earlier run recorded.
+    Recorded(String),
+}
+
 /// Input contract for one explicit browserless client-JavaScript execution. The artifact
 /// root is a read-only build-artifact view; all mutable worker files live outside it.
 #[derive(Clone, Debug)]
@@ -237,6 +251,8 @@ pub struct BrowserlessExecutionJob {
     pub served: bool,
     /// The address of that server. `base_url` can name it `localhost`, which has two.
     pub served_address: Option<IpAddr>,
+    /// The zone in which the page reads its local days and times.
+    pub time_zone: TimeZone,
     /// CPU-time work budget of the worker process tree; for a followed page, of its opening and
     /// again of what it does after each word of the server. The wall clock bounds only a worker
     /// that stops progressing, at a fixed multiple of this budget, so machine load does not
@@ -270,9 +286,9 @@ pub struct BrowserlessExecutionOutput {
 #[derive(Clone, Debug)]
 pub enum FollowStep {
     /// The server said something, which the page takes in now.
-    Heard,
+    Heard(Words),
     /// A connection of the page to the server is open. What the server said before is lost.
-    Listens,
+    Listens(FollowRevision),
     /// The page took the change and is at rest again.
     Settled(BrowserlessExecutionOutput, FollowRevision),
     /// The server said something that changed nothing in the page.
@@ -291,6 +307,8 @@ pub enum FollowStep {
         output: Value,
         over: Arc<AtomicBool>,
     },
+    /// Nothing came for [`FOLLOW_QUIET`]. This comes once, until there is something else.
+    Quiet,
 }
 
 /// Why a followed document ended.
@@ -353,6 +371,7 @@ impl Default for BrowserlessExecutionJob {
             shell_classic_scripts: false,
             served: false,
             served_address: None,
+            time_zone: TimeZone::Utc,
             timeout: Duration::from_secs(10),
             wall_backstop: None,
             memory_cap_bytes: 384 * 1024 * 1024,

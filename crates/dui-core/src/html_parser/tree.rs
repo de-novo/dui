@@ -43,6 +43,8 @@ pub(super) struct Parser {
     comments: Vec<HtmlComment>,
     doctype: Option<[String; 3]>,
     pub(super) stack: Vec<StackEntry>,
+    /// Depth of the synthetic fragment ancestors, excluded from end-tag searches.
+    pub(super) fragment_depth: usize,
     recovery: HtmlRecovery,
     pub(super) pending_ignored_end: Option<usize>,
     pub(super) implicit_paragraph_ends: Vec<usize>,
@@ -55,6 +57,8 @@ pub(super) struct Parser {
     pub(super) html_index: Option<usize>,
     pub(super) head_index: Option<usize>,
     pub(super) body_index: Option<usize>,
+    /// Whether the closed head is open again for one element.
+    pub(super) late_head: bool,
     /// Whether a start tag was joined with the `html` or `body` that was already there.
     pub(super) joined_structure: bool,
     /// The templates that held a tag of the document structure.
@@ -78,6 +82,7 @@ impl Parser {
             comments: Vec::new(),
             doctype: None,
             stack: Vec::new(),
+            fragment_depth: 0,
             recovery: HtmlRecovery::None,
             pending_ignored_end: None,
             implicit_paragraph_ends: Vec::new(),
@@ -89,6 +94,7 @@ impl Parser {
             html_index: None,
             head_index: None,
             body_index: None,
+            late_head: false,
             joined_structure: false,
             bodies_in_templates: Vec::new(),
             body_end: None,
@@ -126,6 +132,11 @@ impl Parser {
         {
             self.first_error_byte = Some(at);
         }
+    }
+
+    pub(super) fn at_fragment_context(&self, tag: &str) -> bool {
+        self.stack.len() == self.fragment_depth
+            && self.stack.last().is_some_and(|top| top.tag == tag)
     }
 
     pub(super) fn current_parent(&self) -> usize {
@@ -240,11 +251,11 @@ impl Parser {
         (text, start + skipped)
     }
 
-    /// Adds text after the end of the body to the text that stands last in `parent`, unless a
-    /// comment follows that text. The node keeps its source span, because the end tag stands
-    /// between the two parts.
-    fn continue_body_text(&mut self, more: &str, parent: usize) -> bool {
-        if self.body_end.is_none() || self.has_pending_text() {
+    /// Adds text after the end of the body, or between the head and the body, to the text that
+    /// stands last in `parent`, unless a comment follows that text. The node keeps its source
+    /// span, because a tag or an element of the head stands between the two parts.
+    fn continue_text(&mut self, more: &str, parent: usize) -> bool {
+        if self.body_end.is_none() && self.html_index != Some(parent) || self.has_pending_text() {
             return false;
         }
         let siblings = &self.nodes[parent].children;
@@ -271,10 +282,17 @@ impl Parser {
             return;
         }
         let mut text = text;
+        if self.at_fragment_context("colgroup") && !text.chars().all(is_html_whitespace_char) {
+            self.note_recovery(start, HtmlRecovery::IgnoredTag);
+            text.retain(is_html_whitespace_char);
+            if text.is_empty() {
+                return;
+            }
+        }
         let Some(parent) = self.text_parent(&text, start) else {
             return;
         };
-        if self.continue_body_text(&text, parent) {
+        if self.continue_text(&text, parent) {
             return;
         }
         if self.current_namespace() != Namespace::Html && text.contains('\0') {
@@ -333,6 +351,10 @@ impl Parser {
     }
 
     fn process_token(&mut self, token: HtmlTokenizerToken) {
+        if self.late_head && self.stack.last().map(|top| top.index) == self.head_index {
+            self.stack.pop();
+            self.late_head = false;
+        }
         if let Some(at) = self.pending_ignored_end {
             let follows = match &token.kind {
                 HtmlTokenizerTokenKind::Character(text) => {

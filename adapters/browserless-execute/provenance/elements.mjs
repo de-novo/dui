@@ -42,26 +42,32 @@ export function onElementCreated(listener) {
 export function captureGeneratedFrame() {
   const previousPrepareStackTrace = Error.prepareStackTrace;
   const holder = {};
+  let frames;
   try {
-    Error.prepareStackTrace = (_error, frames) => frames;
+    Error.prepareStackTrace = (_error, all) => all;
     Error.captureStackTrace(holder, captureGeneratedFrame);
+    // V8 formats a stack when it is first read. Read later, it would write the text of all frames.
+    frames = holder.stack;
   } finally {
     Error.prepareStackTrace = previousPrepareStackTrace;
   }
-  if (Array.isArray(holder.stack)) {
-    for (const frame of holder.stack) {
-      try {
-        const fileName = frame.getFileName?.();
-        const line = frame.getLineNumber?.();
-        const column = frame.getColumnNumber?.();
-        if (typeof fileName !== 'string' || typeof line !== 'number' || typeof column !== 'number') continue;
-        const file = artifactFile(fileName);
-        if (file) return { file, line, column };
-      } catch { /* a cross-realm or native frame is not artifact evidence */ }
-    }
-    return null;
+  for (const frame of frames) {
+    try {
+      const fileName = frame.getScriptNameOrSourceURL();
+      if (typeof fileName !== 'string') {
+        // A script made of a text has no file. The place that made it counts.
+        const [place] = frame.isEval() ? artifactFrames(frame.getEvalOrigin()) : [];
+        if (place) return place;
+        continue;
+      }
+      const line = frame.getLineNumber();
+      const column = frame.getColumnNumber();
+      if (typeof line !== 'number' || typeof column !== 'number') continue;
+      const file = artifactFile(fileName);
+      if (file) return { file, line, column };
+    } catch { /* a cross-realm or native frame is not artifact evidence */ }
   }
-  return artifactFrames(String(holder.stack ?? ''))[0] ?? null;
+  return null;
 }
 export function installCreationProvenance() {
   for (const name of ['createElement', 'createElementNS']) {
@@ -93,9 +99,16 @@ export function installCreationProvenance() {
   }
 }
 
-function markerEvidence(element) {
+const MARKERS = ['data-dui-component', 'data-component', 'data-source'];
+/** The marker of an element with these attributes, or the one of its parent when that is near enough. */
+export function markerBelow(attributes, above) {
+  const attribute = MARKERS.find((name) => Object.hasOwn(attributes, name));
+  if (attribute) return { attribute, value: attributes[attribute], distance: 0 };
+  return above && above.distance < 8 ? { ...above, distance: above.distance + 1 } : null;
+}
+export function markerEvidence(element) {
   for (let current = element, distance = 0; current && distance <= 8; current = current.parentElement, distance += 1) {
-    for (const name of ['data-dui-component', 'data-component', 'data-source']) {
+    for (const name of MARKERS) {
       if (current.hasAttribute?.(name)) return { attribute: name, value: current.getAttribute(name), distance };
     }
   }
@@ -109,8 +122,7 @@ function placeOnServer(place) {
   const served = place && servedAt(place.file);
   return served ? { ...place, file: new URL(served.url).pathname } : place;
 }
-export function provenanceFor(element) {
-  const marker = markerEvidence(element);
+export function provenanceFor(element, marker = markerEvidence(element)) {
   const created = elementProvenance.get(element);
   const place = created?.generated ?? null;
   const mapped = place ? lookupOriginal(place.file, place.line, place.column) : null;

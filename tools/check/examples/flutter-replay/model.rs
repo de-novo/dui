@@ -1,7 +1,6 @@
 use super::*;
 use std::io::Write;
 const CONVERT: &str = "adapters/native-map/offline-styles.mts#convertElements";
-const TREE: &str = "adapters/render-gpui/scripts/style-cases.mjs#factTree";
 // The converter works on object handles and callbacks of Node. Batch complete SDK facts through
 // the transport of native-map. All selection and evidence checks stay here.
 pub fn convert(platform: &str, inputs: &[V]) -> Result<Vec<V>> {
@@ -12,10 +11,7 @@ pub fn convert(platform: &str, inputs: &[V]) -> Result<Vec<V>> {
     Ok(trees)
 }
 pub fn trees(platform: &str, inputs: &[V]) -> Result<Vec<V>> {
-    let tree = |input: &V| json!(["invoke", [{"$reply": [0]}, input]]);
-    let calls = [json!([TREE, [platform]])];
-    let calls: Vec<V> = calls.into_iter().chain(inputs.iter().map(tree)).collect();
-    Ok(replies(&calls)?.split_off(1))
+    crate::platform::trees(&root(), platform, inputs).map_err(|error| error.to_string().into())
 }
 pub fn elements(inputs: &[V]) -> Result<Vec<V>> {
     let converted = replies(&[json!([CONVERT, [inputs]])])?.remove(0);

@@ -13,8 +13,8 @@
 //! - proof of the executed tree: `tree_validation`, `document_proof`, `component_proof`,
 //!   `shipped_identity`, `shadow_evidence`
 //! - the resulting model: `executed_model`, `node_conversion`, `canvas_drawing`, `shadow_conversion`,
-//!   `static_evidence`, `added_elements`, `evidence_props`, `runtime_stylesheets`, `font_faces`, `remote_fonts`,
-//!   `runtime_fonts`, `sheet_media`
+//!   `static_evidence`, `added_elements`, `evidence_props`, `runtime_stylesheets`, `font_faces`, `loaded_fonts`,
+//!   `remote_fonts`, `runtime_fonts`, `sheet_media`
 //! - geometry answers: `live_snapshots`, `measurement_feedback`, `measurement_reads`,
 //!   `container_fixed_point`, `visual_rects`, `canvas_sizes`, `grid_preview`, `model_queries`
 //! - reuse: `expansion_cache`, `execution_dependencies`, `exact_json`, `hashing`, `evidence_values`
@@ -44,6 +44,7 @@ mod grid_preview;
 mod hashing;
 mod html_scripts;
 mod live_snapshots;
+mod loaded_fonts;
 mod mapped_page;
 mod measurement_feedback;
 mod measurement_reads;
@@ -53,6 +54,7 @@ mod node_conversion;
 mod observed_redirect;
 mod page_errors;
 mod page_layout;
+mod page_rects;
 mod pending_requests;
 mod placed_files;
 mod prepare;
@@ -67,7 +69,9 @@ mod routes;
 mod runtime_fonts;
 mod runtime_rounds;
 mod runtime_stylesheets;
+mod scroll_places;
 mod selected_state;
+mod served_pictures;
 mod server_document;
 mod session_evidence;
 mod session_material;
@@ -85,21 +89,25 @@ mod test_support;
 mod time_diagnostics;
 mod tree_validation;
 mod verification;
+mod verification_codes;
 mod visible;
 mod visual_rects;
 
 pub(crate) use asset_prefix::valid_asset_prefix;
 pub(crate) use container_fixed_point::expand_container_query_fixed_point;
 pub(crate) use evidence_props::{
-    EXECUTED_ASSET_PREFIX_PROP, EXECUTED_IMAGE_PATH_PROP, EXECUTED_IMAGE_URL_PROP,
+    EXECUTED_ASSET_PREFIX_PROP, EXECUTED_IMAGE_DIGEST_PROP, EXECUTED_IMAGE_PATH_PROP,
+    EXECUTED_IMAGE_URL_PROP,
 };
+pub(crate) use page_rects::shown_rects;
 pub use prepare::{KeptDocument, ServedStep, prepare_model, served_model};
-pub(crate) use prepare::{StaysOpen, load_served_model};
+pub(crate) use prepare::{StaysOpen, build_changed, load_served_model};
+pub(crate) use request::screen_limits;
 pub use request::{
     ExecuteOptions, ExecuteTimeSelection, ExecutionPreparation, PrepareModelRequest,
     PreparedExpansion,
 };
-pub(crate) use routes::normalize_route_path;
+pub(crate) use routes::{normalize_route_path, served_address};
 pub(crate) use runtime_stylesheets::KnownStylesheets;
 pub(crate) use selected_state::{layered_values, selected_state_name};
 pub use verification::{executed_verification, label_fallback, label_success};

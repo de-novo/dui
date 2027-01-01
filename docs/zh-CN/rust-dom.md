@@ -1,0 +1,246 @@
+# Rust 文档（DOM）：设计
+
+[English](../en/rust-dom.md) | 简体中文 | [한국어](../ko/rust-dom.md)
+
+本设计约束 [#2749](https://github.com/de-novo/dui/issues/2749) 的工作：文档 worker 在用 Rust 实现的文档上运行，从而可以删除 jsdom 以及只为它服务的代码。目前发布的 worker 使用 jsdom。Rust 文档是内部开发构建（`DUI_RUST_DOM=1`），默认关闭，不改变任何支持声明。**更改默认值和移除 jsdom 各自需要维护者批准。**
+
+未注明其他来源的数字均来自 2026-12-30 的 `e61158934`。“约”表示估计。
+
+## 1. 谁拥有什么
+
+`crates/dui-dom` 没有 I/O、时钟和随机数。它是文档状态的唯一所有者。页面自己的值（函数、类、promise、模块）仍由 V8 拥有。
+
+| 状态 | `crates/dui-dom/src` 中的所有者 |
+|---|---|
+| 节点、属性、树及其版本 | `tree.rs`, `nodes.rs`, `attributes.rs`, `markup.rs`, `lists.rs`, `walker.rs` |
+| 事件、监听器、中止信号 | `events.rs`, `abort.rs` |
+| 样式表、规则、计算值、媒体应答 | `sheet.rs`, `rules.rs`, `style.rs`, `computed.rs`, `selector.rs`, `media.rs` |
+| 控件的值、表单、焦点 | `controls.rs`, `focus.rs`，之后是 `forms.rs` |
+| 所有观察器的注册、队列和记录 | `observers.rs` |
+| 地址、历史、cookie、存储 | `window.rs`, `address.rs`, `cookies.rs`, `storage.rs` |
+| 什么还活着 | `free.rs` |
+
+有两样东西不在其中：
+
+- **布局应答。** 几何信息来自 worker 之外的 `dui-layout`。文档按节点编号询问，并保留这次读取。它从不计算尺寸。
+- **资源。** 哪些字节应答一个地址以及相应证据，是 [#2930](https://github.com/de-novo/dui/issues/2930) 的规则。文档得到结果：带文本的样式表、带尺寸的图片，或一个错误。
+
+**哪些内容跨越到 Node。** 只有这些形式：数字、UTF-16 文本、文档对象的编号、宿主保存的页面值的位置，以及文本或对象的列表。没有 JSON，也没有树的副本。`wasm.rs` 和 `objects.mts` 是两侧。使用未实现的成员会以其名称结束运行。
+
+## 2. 替换与删除
+
+worker 自己的文件按模块路径导入 jsdom。开发构建用 `adapters/rust-dom/engine` 中的小入口应答这些路径，`crates/dui-render-browserless/build.rs` 列出每个被替换的文件。这就是替换的全部接口：**worker 的任何文件都不询问自己运行在哪个文档上。** 在切换之前，jsdom 构建逐字节不变。
+
+切换分三个拉取请求进行：
+
+1. 默认构建使用 Rust 文档。jsdom 保留在一个开发构建中，用于比较。
+2. 第二次批准之后：删除 jsdom、下列文件、`build.rs` 中的列表，以及只处理 jsdom 内部名称的入口。
+3. 剩余文件直接询问文档。
+
+| 删除 | 文件 | 行 |
+|---|---:|---:|
+| `adapters/browserless-execute/layout`: `intersection-options.mts` | 1 | 995 |
+| `popover.mts` 和 `popover/{buttons,invokers,selectors,state}.mts` | 5 | 871 |
+| `run/{replay-gesture,navigation}.mts` | 2 | 652 |
+| `time/{opacity,instant-host,focus-host}.mts` | 3 | 601 |
+| `document/{shadow-trees.mjs,control-handles,mutation-handles,address-reads}` | 4 | 907 |
+| `dedicated/{serialization,worker,scope,rejections,messages,events}.mts` | 6 | 1,433 |
+| `host/`：表单数据、观察器、range 和 email 输入、沙箱、参数、错误、框架、接口、反射、媒体区间、节点类型、硬件 | 15 | 1,955 |
+| `network/{served-resources,bodies,links,blob-urls}.mts`, `network/blob-urls/signals.mts` | 5 | 589 |
+| `fonts/font-descriptors.mts`, `dom/{inner-text,blob-streams}.mjs`, `style/style-blocks.mts`, `style/viewport.mjs`, `style/window-facts/*`（五个文件） | 10 | 841 |
+| **worker 文件** | **51** | 28,698 中的 **8,844** |
+| `adapters/rust-dom`: `replaced.mts`, `engine/{utils,interfaces,hooks,implementation,environment,reactions}.mts` | 7 | 344 |
+
+- `network/served-resources.mts` 先在 #2930 下移到 Rust。之后它从本列表中去掉。
+- **保留的部分：** 约 19,850 行。在 `a43a4d2ee` 时为 16,268 行宿主代码和 3,602 行逻辑。宿主代码中最多 5,793 行读取或更改元素，文档进入 Rust 后可以跟进。6,075 行是页面调用的类和回调，2,937 行使用 Node、`vm` 或 V8 的内存，1,463 行只把值传给 Rust 规则（[列表](https://github.com/de-novo/dui/issues/2930#issuecomment-8204841069)）。
+- **#2930 负责** 整个 `XMLHttpRequest`（546 行）和 `fetch`，以及两个文档都调用的约 475 行逻辑。对定时器和时钟，它没有发现收益。因此 19,850 行中的大部分在切换后保留，后续需要逐部分决定。
+- npm 包 jsdom 连同只有它需要的一切一起删除。打包后的 worker 带 jsdom 为 9.0 MB，不带为 7.2 MB。
+- `adapters/browserless-execute/rules` 中只被已删除文件调用的 Rust 规则也删除，除非 `dui-dom` 调用它。
+
+## 3. 对象的生命周期
+
+- 文档的对象有编号。**编号从不重复使用。** 请求已结束的对象会停止运行，绝不会返回另一个对象。
+- 页面仍持有什么由 V8 决定。文档仍需要什么由 `free.rs` 决定：树、焦点、等待中的任务、记录、监听器。在有人决定新字段保留什么之前，它无法通过编译。
+- 只在接近上限的内存检查点，或文档使用超过 8 MiB 且达到上次回收后的一倍半时才回收（[#3094](https://github.com/de-novo/dui/pull/3094)）。第二种只取决于页面，从不取决于时间，因此两次运行在相同时刻回收。
+- **能看到自己垃圾的页面** 会创建 `WeakRef` 或 `FinalizationRegistry`。这时只进行第二种回收，因为页面在每次运行中都在相同时刻看到它（[#3094](https://github.com/de-novo/dui/pull/3094)）。
+- **中止信号。** 目前在两个文档上，带信号的 `Request` 也算作这类页面，因为回收可能丢失它的中止。在 Rust 文档上，信号是我们自己的对象，Rust 中的 `fetch`（#2930）可以把请求到信号的链接保存在 `dui-dom` 中。这样页面看不到回收，这些页面的标志也随之消失。这是切换的条件，因为这里读取的全部九个应用的构建中都有 `AbortController`。`WeakRef` 在其中四个里，它们的界面是否会用到还需要统计。
+
+## 4. 与 #2930 的规则合为一个模块
+
+已与 #2930 的负责人达成一致：
+
+1. **每个 worker 一个 WebAssembly 模块、一个实例、一块内存。** 目前有三个：规则、`XMLHttpRequest` 与 `fetch`，以及本文档。模块内部由 Rust 调用 Rust，中间没有 JavaScript。
+2. **两种绑定方式，各有用途。** 文档的成员是普通函数，它找到对象的编号并调用原始导出：调用多，值小。wasm-bindgen 用于调用少且涉及页面值的情况：promise、回调、请求。经过 wasm-bindgen 的一个属性约需 3,500 条指令，带查找的空原始导出需要 155 条。
+3. **2026-12-30 已将 `dui-dom` 和页面对象放入一个模块试验。** 七个已构建页面除 metrics 和 memory 字段外，报告与两个模块时相同，其中两个通过它发出请求。模块为 2.90 MB，而不是 3.42 MB。空页面的指令减少 2.7%，七个页面的中位数减少 2.3%，最差的增加 4.1%。其配置为不带 LTO 的 `opt-level = 3`：使用目前的体积配置时，两个应用多花 9.8%。陷阱会同时结束两部分，运行以其原因结束（[#3073](https://github.com/de-novo/dui/pull/3073)）。没有试验过写报告期间的陷阱。**未证明：** 单模块上的页面测试，以及收益中有多少来自 `panic = "abort"`。
+4. **由文档启动模块，** 因为它创建 window。页面对象需要 window，所以它们的导入在其后附加。每个 worker 有一个文档实例：页面创建的文档也在其中，框架没有。
+5. jsdom 构建通过 Cargo feature 链接不含 `dui-dom` 的模块。
+6. 模块中的每一方都遵守三条规则：页面代码运行时不借用我们的状态，panic 或陷阱结束运行，所有部分共用一个 1 MiB 的栈。
+
+**观察器。** 顺序、阈值和队列的规则已经在 Rust 中（`rules/observers*`, `rules/resize*`, `rules/intersection*`）。它们改为对传入状态进行操作的函数。状态、编号和类在 `dui-dom` 中。#2930 不移植其中任何内容。
+
+**顺序：** 模块的宿主值通过安装调用传入；与 `dui-dom` 在一个模块中使用两种绑定方式；用一个 crate 链接两者；其他规则最后。
+
+**不重复移植：** #2930 负责两个文档都调用的逻辑：提供的资源、样式表文本、模块解析、来源、图片、脚本顺序。本设计负责第 2 节表中的全部内容。
+
+## 5. 按需要划分的部分
+
+当某个界面或具名模式用到某个部分时才构建它。它的第一个拉取请求写明该界面。大小是不含测试的 Rust 行数。
+
+比较在两个文档上运行十个固定版本应用的已构建页面，共 89 个界面。两个 Next.js 应用从本地服务器运行，其他从文件运行。“脚本已运行”表示页面脚本在两边都运行了。
+
+| 2026-12-30，main `90d2f24b6` 加三条线的所有未合并分支 | 界面 |
+|---|---:|
+| 全部 | 89 |
+| 停止 | 0 |
+| 两个文档上都没有自己的内容：没有服务器的 memos | 4 |
+| 两边都运行了脚本，且页面显示自己的内容 | 85 |
+| 其中相同 | 52 |
+| 其中不同，全部列在下面 | 33 |
+
+**这 33 处差异是什么。** 每一处都在文本或 `<noscript>` 的内容中。没有缺少元素。这些界面中有 32 个 Rust 文档正确，1 个有误。
+
+| 差异：先是 jsdom，后是 Rust 文档 | 界面 | 谁正确 |
+|---|---:|---|
+| Next.js 的实时区域中，先是 `clip: rect(0px 0px 0px 0px)`，后是带逗号的写法。两个应用的 `/_global-error` 还有字体名的引号 | 23 | 我们正确。Chrome 159 写逗号 |
+| shadcn-store 的聊天界面中同样的 `clip`，以及先是 `border: 0px`，后是 `border: none; border-width: 0px`。还有 jsdom 编造的 `min-size` | 1 | **`border` 是 jsdom 正确。** Chrome 159 把两者合并为 `border: 0px`。在 B 线修复 |
+| `<noscript>` 先读作元素，后读作文本 | 5 | 按 [HTML 标准](https://html.spec.whatwg.org/multipage/scripting.html#the-noscript-element)，我们正确：在运行脚本的地方它是文本 |
+| 字体名先无引号，后为带引号的 `"Segoe UI"`。两个界面也有下一行的差异 | 2 | 我们正确。Chrome 159 保留含空格名称的引号 |
+| 仅先是 `outline: medium`，后是 `outline: none` | 2 | 我们正确。Chrome 159 保留脚本写入的 `none` |
+
+仅在 main 上，有 29 个界面运行了脚本，59 个停止。之所以统计“自己的内容”，是因为根元素为空的页面在任何文档上都相同，什么也证明不了。memos `/explore` 又与能应答的服务器一起运行了一次：397 个元素，其中两个是带影子树的 `<relative-time>`，没有差异。
+
+**每个应用一次点击**，且必须改变页面。比较点击后的控件和标记。
+
+| 应用 | 点击 | 之后的控件 | 文本 |
+|---|---|---|---|
+| astro-paper | 主题切换 | 相同 | 相同 |
+| astrowind | 页头中的菜单 | 相同 | 相同 |
+| large-router | 指向另一路由的链接 | 相同 | 相同 |
+| angular-realworld | 指向另一路由的链接 | 相同 | 除 `<noscript>` 外相同 |
+| frigate | “Add Camera Group”按钮，打开对话框 | 相同，21 个 | `outline: medium` |
+| shadcn-admin | 侧栏中的按钮 | 相同 | `outline: medium` |
+| next-shadcn-admin | 第一个界面上的按钮 | 相同 | 带逗号的 `clip` |
+| shadcn-vue-admin | 菜单按钮，打开菜单 | 相同 | `outline: medium`，字体名的引号 |
+| shadcn-store | 菜单按钮，打开菜单 | 相同 | 带逗号的 `clip` |
+| memos | 尚未选定。它需要服务器 | | |
+
+**Next.js 算作已覆盖的条件** 是脚本在两个文档上都运行，且一次点击改变了页面。前一半对全部 24 个界面成立，后一半对两个应用都成立。本文的较早版本在脚本没有运行的情况下把它们算作相同：从文件运行时，worker 拒绝带 `async` 脚本的页面。
+
+| # | 部分 | 谁需要 | 验收 | 大小，约 | 需要 |
+|---|---|---|---|---:|---|
+| 1 | 自定义元素：`define`、`get`、已解析和已创建元素的升级、`connectedCallback`、`disconnectedCallback`、带 `observedAttributes` 的 `attributeChangedCallback` | astrowind：页头、主题切换和统计都是这类元素，15 个界面中 14 个停止。memos：`<relative-time>`，4 个全部停止。astro-paper 也有最后一个回调 | 这些界面相同；`html_reflection.rs` 和 `dom_node_identity.rs` 的自定义元素用例 | 450 | 无 |
+| 2 | 带 `::view-transition-*` 的选择器：在静止页面上不匹配任何元素。库读取的 `mask` 及其他简写的计算值。元素的 `scrollTop` 和 `scrollLeft` | astro-paper，全部 15 个界面。shadcn-store，4 个。shadcn-vue-admin，仪表板上的图表。两个 Next.js 应用的聊天 | 这些界面相同 | 150 | 无 |
+| 3 | 影子树：`attachShadow`、插槽、内部样式、跨边界事件 | Next.js 的路由播报器：24 个界面中 18 个，即每个运行脚本的页面。memos `<relative-time>` | 这些界面相同；10 个测试 | 600 | 有自己类的元素需要 1 |
+| 4 | `email` 和 `range` 的值与有效性，提交前的原生验证 | `email`：astrowind、memos、angular-realworld 和另外四个。`range`：memos 音频、frigate | 输入后的登录表单相同；`email_input.rs` 和 `range_input.rs` 的主 window 用例 | 350 | 无 |
+| 5 | `new FormData(form, submitter)`、其列表和 `formdata` 事件 | React 和 Next.js 的表单操作，其等待状态可见。Shoelace 在该事件中加入字段的值 | 该模式的一个页面 | 200 | 4 |
+| 6 | 弹出层：`popovertarget`、显示与隐藏、`:popover-open`、`toggle` | astro-paper，文章的目录 | 对它的点击相同；它用到的 `popover.rs` 用例 | 300 | 无 |
+| 7 | `<iframe>` 作为有盒子而无文档的元素。按名称拒绝其 window | memos `/explore`，嵌入视频的备忘录。dui 不加载外部页面 | 该屏幕相同 | 60 | 无 |
+| 8 | `dui-dom` 中的观察器状态 | frigate 的实时页面（`ResizeObserver`）、astrowind（`IntersectionObserver`）、frigate 设置（`MutationObserver`） | 这些界面在移动后的代码上相同 | 500 | 第 4 节 |
+| 9 | 脚本创建的样式表：`new CSSStyleSheet`、`replaceSync`、文档和影子树的 `adoptedStyleSheets` | Vuetify 和下面的包。十个应用的静止界面中没有 | 一个用 Vuetify 制作的页面相同 | 150 | 影子树需要 3 |
+
+**第 3 部分的第一版省略什么。** jsdom 两者都有。在实现之前，它们以名称结束运行。
+
+| 省略 | 谁需要 |
+|---|---|
+| 针对插槽中元素的 `::slotted()` | 检索的 75 个包中的 6 个：Shoelace、Web Awesome、Ionic、Ionicons、Swiper、Framework7。十个应用中没有 |
+| 第 9 部分 | 同样的六个，在其影子树中。在文档中：用于主题的 Vuetify、PrimeNG、React Aria，以及两个 Next.js 应用都附带的 react-resizable-panels |
+
+两者都在 web 语料库中重新统计。
+
+### 计数中的测试
+
+目前没有测试被移出计数。失败的测试按名称列在 [`rust-dom-failing.txt`](../../crates/dui-render-browserless/tests/rust-dom-failing.txt) 中，属于第 6 节的各行。
+
+## 6. v0.0.1 之前的工作
+
+**2026-12-31 决定：在 v0.0.1 的 Web 上，页面显示的内容不得有任何缺失。** 不再有省略列表。下面每一行都是要做的工作。在卡片上指明缺失 API 的标记（[#3323](https://github.com/de-novo/dui/issues/3323)）是开发工具和发布门槛，十个应用和已比较的路由上不得出现标记。它不是带着缺口发布的办法。不作说明的错误或缺失内容比标记更糟。
+
+没有任何显示状态依赖的 API 给出符合事实的简单回答，不加标记。在某一行实现之前，不支持的调用会结束运行，报告指明其名称。
+
+**切换时**表示目前由 jsdom 或现有 worker 回答，因此切换不得丢失它。worker 代码及其测试保留到替代实现可用为止。顺序和状态记录在 [#2749](https://github.com/de-novo/dui/issues/2749)。
+
+| 何时 | 内容 | Issue |
+|---|---|---|
+| 切换时 | 对 `blob:` 地址的 `XMLHttpRequest`、`import` 和脚本。`Blob`、`File` 和 `FileReader` 已实现 | [#2936](https://github.com/de-novo/dui/issues/2936) |
+| 切换时 | `onformdata` 属性，以及其他窗口的表单。含文件的 `FormData` 和请求正文已实现 | [#2937](https://github.com/de-novo/dui/issues/2937) |
+| 切换时 | 由文件或 `Blob` 创建的 `Worker` | [#2938](https://github.com/de-novo/dui/issues/2938) |
+| 切换时 | `input.files` | [#3325](https://github.com/de-novo/dui/issues/3325) |
+| 切换时 | 框架的 window 和文档 | [#3326](https://github.com/de-novo/dui/issues/3326) |
+| 切换时 | 跨多个节点的 `Range` 和 `Selection`。可以设置、比较和跟踪两个端点。`createContextualFragment` 按范围起点的上下文解析标记。跨节点读取文本、在影子树中选择以及折叠到一个节点仍会停止并说明原因。 | [#3329](https://github.com/de-novo/dui/issues/3329) |
+| 切换时 | `buffered`、`played` 和 `seekable` | [#3331](https://github.com/de-novo/dui/issues/3331) |
+| 切换时 | 在表情符号中间被截断的文本 | [#3333](https://github.com/de-novo/dui/issues/3333) |
+| 切换时 | 未发现使用页面的小调用，例如月份输入框。`::slotted()` 不得结束运行 | [#3338](https://github.com/de-novo/dui/issues/3338) |
+| v0.0.1 之前 | 使用页面自身存储的 `StorageEvent` | [#3143](https://github.com/de-novo/dui/issues/3143) |
+| v0.0.1 之前 | `contentEditable` 编辑器的焦点 | [#2728](https://github.com/de-novo/dui/issues/2728) |
+| v0.0.1 之前 | 来自 `blob:` 的图片，以及已选择文件的状态 | [#3086](https://github.com/de-novo/dui/issues/3086), [#3335](https://github.com/de-novo/dui/issues/3335) |
+| v0.0.1 之前 | 开发服务器的框架，以及执行后的 `srcdoc` | [#1813](https://github.com/de-novo/dui/issues/1813), [#3134](https://github.com/de-novo/dui/issues/3134) |
+| v0.0.1 之前 | 组件影子树中的文本 | [#3144](https://github.com/de-novo/dui/issues/3144), [#3149](https://github.com/de-novo/dui/issues/3149) |
+| v0.0.1 之前 | worker 中的 `OffscreenCanvas`，以及使用 WebGL 的地图 | [#2161](https://github.com/de-novo/dui/issues/2161), [#3337](https://github.com/de-novo/dui/issues/3337) |
+
+`Worker` 和框架共用一份设计，因为两者都需要在一个引擎中有多个文档或 realm。在该设计得到答复之前不写代码。
+
+## 7. 限制
+
+在一台安静的机器上测量，只测第一个界面，两个文档轮流进行，用于决定时至少 9 轮。每个应用都必须满足，而不是平均值。
+
+| | 限制 | 首批数字，3 轮 |
+|---|---|---|
+| 一个界面的实际时间和处理器时间 | 不高于 jsdom | 在两边都运行了脚本的四个应用中，0.47 到 0.74 秒对 0.76 到 1.11 秒，少 33 到 38%，处理器时间少 27 到 32% |
+| 进程的峰值内存 | 不高于 jsdom | 同样四个应用中，148 到 203 MB 对 154 到 204 MB |
+| 空页面 | 不高于 jsdom | 未在这台机器上测量 |
+| 对一个文本更改 60,000 次（[#2911](https://github.com/de-novo/dui/pull/2911)） | 低于上限，峰值不高于 jsdom | 453 对 516 MB |
+| 读取成员 | 1 µs | 0.4 到 0.8 µs，`querySelector` 1.0。jsdom：0.1 和 0.7 |
+| 更改属性或创建元素 | 不高于 jsdom | **未满足：** 使用 [#3070](https://github.com/de-novo/dui/pull/3070) 为 8.7 和 21.7 µs，之前为 19.7 和 24.8，jsdom 为 6.5 和 16.4。在繁忙的机器上循环 200,000 次。这是 C 线的工作 |
+
+**2026-12-30 的性能剖析。** 第 1 节的数字、文本和对象形式保持不变：更改的大部分时间花在 worker 自身观察器的记录上，而页面看不到这些记录。将它们保留在 Rust 中后，更改属性降至 8.7 µs。此后创建元素的最大成本，在两个文档上都是为获取源码位置而读取栈。[#3057](https://github.com/de-novo/dui/pull/3057) 在两边都降低了它，因此限制以更快的 jsdom 为准。
+
+**保持打开的页面。** 2026-12-30 测量：一个页面，每次保存替换约 600 个节点，使用 dui 发布的 384 MiB 内存限制。“计量值”是 worker 计入该限制的数量。
+
+| 250 次保存 | 结束时的进程 | 计量值 |
+|---|---:|---:|
+| main 上的 jsdom | 344 MB | 起初 41 MiB，之后最高 200，从不低于 101 |
+| 带 [#3089](https://github.com/de-novo/dui/pull/3089) 的 jsdom | 187 MB | 42 到 43 MiB |
+| 带 #3089 的 Rust DOM | 380 MB | 最低时 50 到 57 MiB，两次回收之间最高 141 |
+| 带 #3089 和 [#3094](https://github.com/de-novo/dui/pull/3094) 的 Rust DOM | 235 MB | 最低时 46 到 52 MiB，最高 64 |
+
+**在保持打开的页面上，仍未满足“不高于 jsdom”的限制。** 差距约 50 MB：从不缩小的 WebAssembly 内存占 18，V8 的堆占 26，其余占 10。这是 C 线的 [#3093](https://github.com/de-novo/dui/issues/3093)。
+
+**带 `WeakRef` 的同一页面，500 次保存。** 起初文档对这类页面什么都不释放，我们自己的句柄表保留了每个被替换的列表。
+
+| | 在一个打开页面上的保存 | 计量值 | 结束时的进程 |
+|---|---:|---:|---:|
+| 带 #3089 的 jsdom | 500 | 42 到 43 MiB | 187 MB |
+| 带 #3089 的 Rust DOM | 158，然后重新打开页面 | 最高 302 MiB | 471 MB |
+| 带 #3089 和 [#3094](https://github.com/de-novo/dui/pull/3094) 的 Rust DOM | 500 | 46 到 73 MiB | 246 MB |
+
+一个 500 次保存的页面测试守住这一点。因其他原因达到上限的页面也不会失败：它以 `{"follow":"reload","because":"memory"}` 结束，被重新打开并说明这一点。此时只存在于打开页面中的状态会丢失。
+
+## 8. 何时提议切换
+
+以下全部满足，并在 #2749 中附上链接：
+
+1. 十个应用的每个界面，以及每个应用中一次改变页面的点击，在两个文档上相同，或差异已证明是 jsdom 的错误。报告写明已比较的界面数和全部界面数。
+2. 每个受支持框架的一个页面同样如此：React、Next.js、Vue、Svelte、Angular、Astro。web 语料库也是如此。每次停止都以缺少内容的名称列出。报告统计三组：带脚本比较、不带脚本比较、停止。
+
+   Web 语料库以[展示列表](../../scripts/showcase-projects.json)中的 15 个条目和 [large-router](../../fixtures/large-router) 为起点。统计构建生成的 HTML 页面、固定的起始路由以及 `dui map` 找到的具体路由。同一构建中的每条路由只计一次，包括 CoreUI 的两个条目以及与十个应用重叠的路由。构建失败的项目和没有具体地址的路由模板另列。计入十个应用中的具体路径，large-router 的两个参数使用 `one`。相同的 Next.js 错误文档只计一次。两个 Next.js 项目的映射都超时了，因此构建出的 HTML 可能遗漏客户端路由。在 `51fb5c02a` 上，比较覆盖了 397 条不同的路由。仓库跟踪的 73 个含脚本的 HTML 文件中，65 个是单独统计的测试样例。其余 8 个包括上面已统计的 large-router 入口和来自站点、实验及证据的 7 个文件。只有两个文档都执行了脚本才算带脚本比较。静态树一致本身无法证明脚本运行过。
+
+3. 除维护者移出计数的测试外，所有页面测试通过。
+4. 满足第 7 节的限制。
+5. 已统计能看到自己垃圾的页面。每个都保持在上限之下，或如第 7 节所述重新打开。
+6. 没有失去 jsdom 显示的任何界面，并且第 6 节中标为“切换时”的各行均已实现。
+7. worker 的内存、处理器和时间限制在 Rust 文档上有通过的测试。
+8. 实时视图、保存和重放在真实查看器中基于 Rust 文档运行。
+
+然后由维护者决定切换，之后再决定移除 jsdom。
+
+## 9. 工作线
+
+三条线各有自己的文件。`members.rs` 和 `names.txt` 中的表是共用的：每条线只为自己的部分添加行，并在推送前合并 main。
+
+| 线 | 部分 | 文件 |
+|---|---|---|
+| A，元素 | 1、3、6、7 | `tree.rs`, `nodes.rs`, `markup.rs`, `lists.rs`, `events.rs`，新文件 `custom.rs`, `shadow.rs`, `popover.rs` |
+| B，样式和表单 | 2、4、5、9 | `selector.rs`, `sheet.rs`, `rules.rs`, `style.rs`, `computed.rs`, `media.rs`, `controls.rs`, `focus.rs`，新文件 `forms.rs` |
+| C，边界和生命周期 | 8、第 4 节、限制、中止信号、比较 | `wasm.rs`, `value.rs`, `free.rs`, `observers.rs`, `abort.rs`, `window.rs`, `adapters/rust-dom`, `build.rs` |
+
+A 排在最前，因为它打开的界面最多。如果只有两条线，B 的第 2 部分归 A，B 的其余部分归 C。每个拉取请求说明它打开哪些界面、页面测试的数量如何变化，以及它在 `adapters/rust-dom` 中增加和删除多少行。

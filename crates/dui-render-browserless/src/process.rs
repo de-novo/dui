@@ -1,6 +1,9 @@
 //! One confined worker process: its limits, its pipes and the reason it failed.
 
-use crate::{budget, last_words, snapshot::snapshot_exchange};
+use crate::{
+    budget, last_words,
+    snapshot::{Exchanged, answer_worker},
+};
 use serde_json::Value;
 use std::{
     error::Error,
@@ -63,16 +66,24 @@ pub(crate) fn rss_safety_cap_bytes(heap_cap_bytes: u64) -> u64 {
     heap_cap_bytes.saturating_mul(2).max(512 * 1024 * 1024)
 }
 
+/// A worker that ended by itself.
+pub(crate) struct Ended {
+    pub(crate) output: Output,
+    pub(crate) cpu: Duration,
+    /// Why it got no more layouts.
+    pub(crate) refused: Option<&'static str>,
+}
+
 /// Wait for `child` inside its work budget and RSS safety cap, draining its pipes while
-/// it runs so a chatty worker never blocks on a full pipe. Returns the output and the CPU
-/// time the process tree used.
+/// it runs so a chatty worker never blocks on a full pipe. Returns the output, the CPU
+/// time the process tree used and whether it was refused a layout.
 pub(crate) fn run_bounded_process(
     mut child: Child,
     budget: budget::ProcessBudget,
     cancellation: Option<&Arc<std::sync::atomic::AtomicBool>>,
     measure: Option<&mut dui_ports::ResizeMeasurement<'_>>,
     sample: &mut (dyn FnMut(budget::Usage) + Send),
-) -> Result<(Output, Duration), Box<dyn Error>> {
+) -> Result<Ended, Box<dyn Error>> {
     let drain = |pipe: Option<Box<dyn std::io::Read + Send>>| {
         thread::spawn(move || {
             let mut bytes = Vec::new();
@@ -86,30 +97,42 @@ pub(crate) fn run_bounded_process(
     let stdin = child.stdin.take();
     // The watchdog stays active even when the child is awaiting a response.
     // Layout runs on the caller's stack, just like ordinary feedback.
-    let (waited, stdout) =
+    let (waited, exchanged) =
         if let (Some(measure), Some(input), Some(output)) = (measure, stdin, stdout.as_mut()) {
             thread::scope(|scope| {
                 let watch = scope
                     .spawn(|| budget::wait_for_worker(&mut child, budget, cancellation, sample));
-                let bytes = snapshot_exchange(output, input, measure).unwrap_or_default();
-                (watch.join().expect("worker watchdog"), bytes)
+                let exchanged = answer_worker(output, input, measure);
+                (watch.join().expect("worker watchdog"), exchanged)
             })
         } else {
             let reader = drain(stdout.map(|pipe| Box::new(pipe) as Box<dyn std::io::Read + Send>));
             let waited = budget::wait_for_worker(&mut child, budget, cancellation, sample);
-            (waited, reader.join().unwrap_or_default())
+            let exchanged = Exchanged {
+                output: reader.join().unwrap_or_default(),
+                refused: None,
+            };
+            (waited, exchanged)
         };
     let waited = waited?;
     let status = child.wait()?;
     let output = Output {
         status,
-        stdout,
+        stdout: exchanged.output,
         // It is in the folder of the worker.
         stderr: Vec::new(),
     };
     match waited {
-        Ok(usage) => Ok((output, usage.cpu)),
-        Err(hit) => Err(execution_error(hit.to_string())),
+        Ok(usage) => Ok(Ended {
+            output,
+            cpu: usage.cpu,
+            refused: exchanged.refused,
+        }),
+        // The limit alone would hide why the worker got no further.
+        Err(hit) => Err(execution_error(match exchanged.refused {
+            Some(refused) => format!("{hit}, after {refused}"),
+            None => hit.to_string(),
+        })),
     }
 }
 
@@ -136,7 +159,7 @@ pub(crate) fn worker_output(
     if !process.status.success() {
         // A test that expects some error would pass without the missing API.
         #[cfg(rust_dom)]
-        println!("{}", stderr.trim());
+        eprintln!("{}", last_words::without_source(&stderr).trim());
         let mut reason = format!("execution-crashed: {worker} exited with {}", process.status);
         let said = last_words::reason(&stderr);
         if !said.is_empty() {

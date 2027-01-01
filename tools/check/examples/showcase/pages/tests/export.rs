@@ -1,7 +1,7 @@
-use super::super::{export, projection};
+use super::super::{export, list, projection};
 use crate::Result;
 use serde_json::{Value, json};
-use std::{fs, path::Path, time::Duration};
+use std::fs;
 
 #[test]
 fn an_archive_keeps_only_public_observations() -> Result {
@@ -60,47 +60,9 @@ fn a_blank_archive_is_refused() {
     ] {
         let graph = json!({"cells":cells,"nodes":nodes});
         assert_eq!(
-            export::ensure_content(&graph, "fixture").is_ok(),
+            export::content(&graph, list(&graph, "cells"), "fixture").is_ok(),
             shown,
             "{graph}"
         );
-    }
-}
-
-#[test]
-fn both_sizes_execute_every_screen_within_a_deadline() {
-    let path = Path::new("model.json");
-    for (size, width) in crate::VIEWPORTS.into_iter().zip(["390", "1440"]) {
-        let command = export::expand_command(
-            Path::new("dui"),
-            path,
-            Path::new("out.json"),
-            size,
-            "/home/a",
-        );
-        let args: Vec<_> = command.get_args().filter_map(|arg| arg.to_str()).collect();
-        assert!(args.contains(&"--execute") && args.contains(&"--all-screens"));
-        assert!(args.windows(2).any(|pair| pair == ["--width", width]));
-    }
-    for (screens, seconds) in [(1, 300), (5, 450), (10, 900), (100, 900)] {
-        assert_eq!(export::deadline(screens), Duration::from_secs(seconds));
-    }
-}
-
-#[test]
-fn execution_counts_must_cover_every_screen() {
-    let counts = |executed: i64, unverified: i64, fallback: i64| json!({"execution":{"executed":executed,"unverified":unverified,"staticFallback":fallback}});
-    for good in [counts(0, 0, 1), counts(1, 0, 0), counts(1, 1, 0)] {
-        assert!(export::diagnostics(&good, 1).is_ok(), "{good}");
-    }
-    for bad in [
-        json!({"screens":1}),
-        json!({"execution":{"executed":1,"unverified":0}}),
-        counts(0, 1, 1),
-        counts(1, 0, 1),
-        counts(0, 0, 0),
-        counts(1, -1, 0),
-    ] {
-        assert!(export::diagnostics(&bad, 1).is_err(), "{bad}");
     }
 }

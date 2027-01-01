@@ -1,5 +1,5 @@
 // The scene types, views and stages of the cells, and the CSS of single values the
-// reference writes. Nothing here reads the adapter (`src/browser/`).
+// reference writes. Nothing here reads dui's renderer.
 import type { Json } from "../cells.js";
 
 export type SceneDecl = {
@@ -110,6 +110,10 @@ export const LENGTH_EXAMPLES: Record<string, number> = {
   ex: 2,
   cap: 2,
   ic: 2,
+  rch: 2,
+  rex: 2,
+  rcap: 2,
+  ric: 2,
   lh: 1.5,
   rlh: 1.5,
   percent: 30,

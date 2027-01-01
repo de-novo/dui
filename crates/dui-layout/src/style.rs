@@ -128,7 +128,7 @@ impl ContainerUnitBases {
     }
 }
 
-#[derive(Clone, Debug, Default)]
+#[derive(Clone, Debug, Default, PartialEq)]
 pub struct ComputedStyle {
     pub values: BTreeMap<sm::StyleProperty, sm::StyleValue>,
     /// Expansion-recorded dual font-size state for the winning font-size declaration.
@@ -186,10 +186,6 @@ pub struct FontState {
     pub keyword: Option<usize>,
     /// The element has its own winning `fontSize` declaration.
     pub declared: bool,
-    /// The size the element's glyphs are drawn at under `fontSizeAdjust`. Only the glyphs
-    /// and the metrics of the font use it: `em`, percentages, number line heights and
-    /// children count from the computed size (measured in Chrome 159).
-    pub adjusted_size: Option<f64>,
     /// Query containers among this element's ancestors.
     pub containers: QueryContainers,
     /// Query containers among the ancestors of this element's children.
@@ -296,7 +292,6 @@ impl FontState {
         Self {
             keyword: parent.font_state.keyword,
             declared: false,
-            adjusted_size: None,
             containers,
             containers_below: containers,
             block_rtl: parent.font_state.block_rtl_below,
@@ -1430,7 +1425,7 @@ pub fn property_affects_geometry(property: sm::StyleProperty) -> bool {
         | sm::StyleProperty::Filter
         // CSS Motion Path 1 §2.1: an offset path is a transform.
         | sm::StyleProperty::OffsetPath
-        // CSS Shapes 1 §3: a float shape moves the lines next to the float.
+        // Retired, but a browser still moves the lines beside such a float.
         | sm::StyleProperty::WrapShape
         // CSS Images 5 §object-view-box: the view box is the image's natural size.
         | sm::StyleProperty::ImageCrop

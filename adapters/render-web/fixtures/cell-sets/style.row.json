@@ -25,7 +25,7 @@
               "style": [
                 {
                   "property": "width",
-                  "value": {"kind":"length","value":160,"unit":"px"},
+                  "value": {"kind":"length","value":160.0,"unit":"px"},
                   "from": {
                     "syntax": "inline",
                     "text": "width: fixture",
@@ -34,7 +34,7 @@
                 },
                 {
                   "property": "height",
-                  "value": {"kind":"length","value":100,"unit":"px"},
+                  "value": {"kind":"length","value":100.0,"unit":"px"},
                   "from": {
                     "syntax": "inline",
                     "text": "height: fixture",
@@ -42,11 +42,29 @@
                   }
                 },
                 {
+                  "property": "background",
+                  "value": {"kind":"color","value":"#ffffff"},
+                  "from": {
+                    "syntax": "inline",
+                    "text": "background: fixture",
+                    "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                  }
+                },
+                {
                   "property": "fontSize",
-                  "value": {"kind":"length","value":20,"unit":"px"},
+                  "value": {"kind":"length","value":20.0,"unit":"px"},
                   "from": {
                     "syntax": "inline",
                     "text": "fontSize: fixture",
+                    "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                  }
+                },
+                {
+                  "property": "color",
+                  "value": {"kind":"color","value":"#111111"},
+                  "from": {
+                    "syntax": "inline",
+                    "text": "color: fixture",
                     "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
                   }
                 }
@@ -68,17 +86,17 @@
                       }
                     },
                     {
-                      "property": "width",
-                      "value": {"kind":"length","value":140,"unit":"px"},
+                      "property": "direction",
+                      "value": {"kind":"keyword","value":"column"},
                       "from": {
                         "syntax": "inline",
-                        "text": "width: fixture",
+                        "text": "direction: fixture",
                         "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
                       }
                     },
                     {
                       "property": "height",
-                      "value": {"kind":"length","value":80,"unit":"px"},
+                      "value": {"kind":"length","value":100.0,"unit":"px"},
                       "from": {
                         "syntax": "inline",
                         "text": "height: fixture",
@@ -86,17 +104,8 @@
                       }
                     },
                     {
-                      "property": "background",
-                      "value": {"kind":"color","value":"#eeeeee"},
-                      "from": {
-                        "syntax": "inline",
-                        "text": "background: fixture",
-                        "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
-                      }
-                    },
-                    {
                       "property": "rowGap",
-                      "value": {"kind":"length","value":37,"unit":"rex"},
+                      "value": {"kind":"length","value":6.0,"unit":"px"},
                       "from": {
                         "syntax": "inline",
                         "text": "rowGap: fixture",
@@ -105,7 +114,7 @@
                     },
                     {
                       "property": "rowGap",
-                      "value": {"kind":"length","value":24,"unit":"rex"},
+                      "value": {"kind":"length","value":2.0,"unit":"rex"},
                       "from": {
                         "syntax": "inline",
                         "text": "rowGap: fixture",
@@ -116,13 +125,13 @@
                   "children": [
                     {
                       "kind": "element",
-                      "id": "a",
+                      "id": "first",
                       "tag": "div",
                       "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1},
                       "style": [
                         {
                           "property": "width",
-                          "value": {"kind":"length","value":24,"unit":"px"},
+                          "value": {"kind":"length","value":60.0,"unit":"px"},
                           "from": {
                             "syntax": "inline",
                             "text": "width: fixture",
@@ -131,7 +140,7 @@
                         },
                         {
                           "property": "height",
-                          "value": {"kind":"length","value":24,"unit":"px"},
+                          "value": {"kind":"length","value":14.0,"unit":"px"},
                           "from": {
                             "syntax": "inline",
                             "text": "height: fixture",
@@ -139,8 +148,17 @@
                           }
                         },
                         {
+                          "property": "shrink",
+                          "value": {"kind":"number","value":0.0},
+                          "from": {
+                            "syntax": "inline",
+                            "text": "shrink: fixture",
+                            "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                          }
+                        },
+                        {
                           "property": "background",
-                          "value": {"kind":"color","value":"#ff0000"},
+                          "value": {"kind":"color","value":"#cc0000"},
                           "from": {
                             "syntax": "inline",
                             "text": "background: fixture",
@@ -151,13 +169,13 @@
                     },
                     {
                       "kind": "element",
-                      "id": "b",
+                      "id": "second",
                       "tag": "div",
                       "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1},
                       "style": [
                         {
                           "property": "width",
-                          "value": {"kind":"length","value":30,"unit":"px"},
+                          "value": {"kind":"length","value":60.0,"unit":"px"},
                           "from": {
                             "syntax": "inline",
                             "text": "width: fixture",
@@ -166,7 +184,7 @@
                         },
                         {
                           "property": "height",
-                          "value": {"kind":"length","value":30,"unit":"px"},
+                          "value": {"kind":"length","value":14.0,"unit":"px"},
                           "from": {
                             "syntax": "inline",
                             "text": "height: fixture",
@@ -174,43 +192,17 @@
                           }
                         },
                         {
-                          "property": "background",
-                          "value": {"kind":"color","value":"#0000ff"},
+                          "property": "shrink",
+                          "value": {"kind":"number","value":0.0},
                           "from": {
                             "syntax": "inline",
-                            "text": "background: fixture",
-                            "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
-                          }
-                        }
-                      ]
-                    },
-                    {
-                      "kind": "element",
-                      "id": "c",
-                      "tag": "div",
-                      "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1},
-                      "style": [
-                        {
-                          "property": "width",
-                          "value": {"kind":"length","value":20,"unit":"px"},
-                          "from": {
-                            "syntax": "inline",
-                            "text": "width: fixture",
-                            "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
-                          }
-                        },
-                        {
-                          "property": "height",
-                          "value": {"kind":"length","value":20,"unit":"px"},
-                          "from": {
-                            "syntax": "inline",
-                            "text": "height: fixture",
+                            "text": "shrink: fixture",
                             "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
                           }
                         },
                         {
                           "property": "background",
-                          "value": {"kind":"color","value":"#008000"},
+                          "value": {"kind":"color","value":"#0000cc"},
                           "from": {
                             "syntax": "inline",
                             "text": "background: fixture",
@@ -237,8 +229,8 @@
             "referenceStage": {"x":0,"y":128,"width":180,"height":120},
             "baselineStage": {"x":0,"y":256,"width":180,"height":120},
             "input": {"fontScale":1.5},
-            "referenceHtml": "<div style=\"width: 160px; height: 100px; font-size: 20px\"><div style=\"display: flex; width: 140px; height: 80px; background-color: #eeeeee; row-gap: 37rex; row-gap: 24rex; font-size: 20px\"><div style=\"width: 24px; height: 24px; background-color: #ff0000; font-size: 20px\"></div><div style=\"width: 30px; height: 30px; background-color: #0000ff; font-size: 20px\"></div><div style=\"width: 20px; height: 20px; background-color: #008000; font-size: 20px\"></div></div></div>",
-            "baselineHtml": "<div style=\"width: 160px; height: 100px; font-size: 20px\"><div style=\"display: flex; width: 140px; height: 80px; background-color: #eeeeee; row-gap: 37rex; font-size: 20px\"><div style=\"width: 24px; height: 24px; background-color: #ff0000; font-size: 20px\"></div><div style=\"width: 30px; height: 30px; background-color: #0000ff; font-size: 20px\"></div><div style=\"width: 20px; height: 20px; background-color: #008000; font-size: 20px\"></div></div></div>",
+            "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111\"><div style=\"display: flex; flex-direction: column; height: 100px; row-gap: 6px; row-gap: 2rex\"><div style=\"width: 60px; height: 14px; flex-shrink: 0; background-color: #cc0000\"></div><div style=\"width: 60px; height: 14px; flex-shrink: 0; background-color: #0000cc\"></div></div></div>",
+            "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111\"><div style=\"display: flex; flex-direction: column; height: 100px; row-gap: 6px\"><div style=\"width: 60px; height: 14px; flex-shrink: 0; background-color: #cc0000\"></div><div style=\"width: 60px; height: 14px; flex-shrink: 0; background-color: #0000cc\"></div></div></div>",
             "actions": [],
             "assertions": [
               {
@@ -246,6 +238,11 @@
                 "target": {"x":0,"y":0,"width":180,"height":120},
                 "reference": {"x":0,"y":128,"width":180,"height":120},
                 "tolerance": 2
+              },
+              {
+                "type": "regionsDiffer",
+                "reference": {"x":0,"y":128,"width":180,"height":120},
+                "baseline": {"x":0,"y":256,"width":180,"height":120}
               }
             ]
           },
@@ -256,8 +253,8 @@
             "referenceStage": {"x":0,"y":128,"width":180,"height":120},
             "baselineStage": {"x":0,"y":256,"width":180,"height":120},
             "input": {"fontScale":1.5},
-            "referenceHtml": "<div style=\"width: 160px; height: 100px; font-size: 20px\"><div style=\"display: flex; width: 140px; height: 80px; background-color: #eeeeee; row-gap: 37rex; row-gap: 24rex; font-size: 20px\"><div style=\"width: 24px; height: 24px; background-color: #ff0000; font-size: 20px\"></div><div style=\"width: 30px; height: 30px; background-color: #0000ff; font-size: 20px\"></div><div style=\"width: 20px; height: 20px; background-color: #008000; font-size: 20px\"></div></div></div>",
-            "baselineHtml": "<div style=\"width: 160px; height: 100px; font-size: 20px\"><div style=\"display: flex; width: 140px; height: 80px; background-color: #eeeeee; row-gap: 37rex; font-size: 20px\"><div style=\"width: 24px; height: 24px; background-color: #ff0000; font-size: 20px\"></div><div style=\"width: 30px; height: 30px; background-color: #0000ff; font-size: 20px\"></div><div style=\"width: 20px; height: 20px; background-color: #008000; font-size: 20px\"></div></div></div>",
+            "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111\"><div style=\"display: flex; flex-direction: column; height: 100px; row-gap: 6px; row-gap: 2rex\"><div style=\"width: 60px; height: 14px; flex-shrink: 0; background-color: #cc0000\"></div><div style=\"width: 60px; height: 14px; flex-shrink: 0; background-color: #0000cc\"></div></div></div>",
+            "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111\"><div style=\"display: flex; flex-direction: column; height: 100px; row-gap: 6px\"><div style=\"width: 60px; height: 14px; flex-shrink: 0; background-color: #cc0000\"></div><div style=\"width: 60px; height: 14px; flex-shrink: 0; background-color: #0000cc\"></div></div></div>",
             "actions": [],
             "assertions": [
               {
@@ -265,6 +262,11 @@
                 "target": {"x":0,"y":0,"width":180,"height":120},
                 "reference": {"x":0,"y":128,"width":180,"height":120},
                 "tolerance": 2
+              },
+              {
+                "type": "regionsDiffer",
+                "reference": {"x":0,"y":128,"width":180,"height":120},
+                "baseline": {"x":0,"y":256,"width":180,"height":120}
               }
             ]
           }
@@ -295,7 +297,7 @@
               "style": [
                 {
                   "property": "width",
-                  "value": {"kind":"length","value":160,"unit":"px"},
+                  "value": {"kind":"length","value":160.0,"unit":"px"},
                   "from": {
                     "syntax": "inline",
                     "text": "width: fixture",
@@ -304,7 +306,7 @@
                 },
                 {
                   "property": "height",
-                  "value": {"kind":"length","value":100,"unit":"px"},
+                  "value": {"kind":"length","value":100.0,"unit":"px"},
                   "from": {
                     "syntax": "inline",
                     "text": "height: fixture",
@@ -312,11 +314,29 @@
                   }
                 },
                 {
+                  "property": "background",
+                  "value": {"kind":"color","value":"#ffffff"},
+                  "from": {
+                    "syntax": "inline",
+                    "text": "background: fixture",
+                    "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                  }
+                },
+                {
                   "property": "fontSize",
-                  "value": {"kind":"length","value":20,"unit":"px"},
+                  "value": {"kind":"length","value":20.0,"unit":"px"},
                   "from": {
                     "syntax": "inline",
                     "text": "fontSize: fixture",
+                    "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                  }
+                },
+                {
+                  "property": "color",
+                  "value": {"kind":"color","value":"#111111"},
+                  "from": {
+                    "syntax": "inline",
+                    "text": "color: fixture",
                     "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
                   }
                 }
@@ -338,17 +358,17 @@
                       }
                     },
                     {
-                      "property": "width",
-                      "value": {"kind":"length","value":140,"unit":"px"},
+                      "property": "direction",
+                      "value": {"kind":"keyword","value":"column"},
                       "from": {
                         "syntax": "inline",
-                        "text": "width: fixture",
+                        "text": "direction: fixture",
                         "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
                       }
                     },
                     {
                       "property": "height",
-                      "value": {"kind":"length","value":80,"unit":"px"},
+                      "value": {"kind":"length","value":100.0,"unit":"px"},
                       "from": {
                         "syntax": "inline",
                         "text": "height: fixture",
@@ -356,17 +376,8 @@
                       }
                     },
                     {
-                      "property": "background",
-                      "value": {"kind":"color","value":"#eeeeee"},
-                      "from": {
-                        "syntax": "inline",
-                        "text": "background: fixture",
-                        "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
-                      }
-                    },
-                    {
                       "property": "rowGap",
-                      "value": {"kind":"length","value":37,"unit":"rch"},
+                      "value": {"kind":"length","value":6.0,"unit":"px"},
                       "from": {
                         "syntax": "inline",
                         "text": "rowGap: fixture",
@@ -375,7 +386,7 @@
                     },
                     {
                       "property": "rowGap",
-                      "value": {"kind":"length","value":24,"unit":"rch"},
+                      "value": {"kind":"length","value":2.0,"unit":"rch"},
                       "from": {
                         "syntax": "inline",
                         "text": "rowGap: fixture",
@@ -386,13 +397,13 @@
                   "children": [
                     {
                       "kind": "element",
-                      "id": "a",
+                      "id": "first",
                       "tag": "div",
                       "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1},
                       "style": [
                         {
                           "property": "width",
-                          "value": {"kind":"length","value":24,"unit":"px"},
+                          "value": {"kind":"length","value":60.0,"unit":"px"},
                           "from": {
                             "syntax": "inline",
                             "text": "width: fixture",
@@ -401,7 +412,7 @@
                         },
                         {
                           "property": "height",
-                          "value": {"kind":"length","value":24,"unit":"px"},
+                          "value": {"kind":"length","value":14.0,"unit":"px"},
                           "from": {
                             "syntax": "inline",
                             "text": "height: fixture",
@@ -409,8 +420,17 @@
                           }
                         },
                         {
+                          "property": "shrink",
+                          "value": {"kind":"number","value":0.0},
+                          "from": {
+                            "syntax": "inline",
+                            "text": "shrink: fixture",
+                            "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                          }
+                        },
+                        {
                           "property": "background",
-                          "value": {"kind":"color","value":"#ff0000"},
+                          "value": {"kind":"color","value":"#cc0000"},
                           "from": {
                             "syntax": "inline",
                             "text": "background: fixture",
@@ -421,13 +441,13 @@
                     },
                     {
                       "kind": "element",
-                      "id": "b",
+                      "id": "second",
                       "tag": "div",
                       "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1},
                       "style": [
                         {
                           "property": "width",
-                          "value": {"kind":"length","value":30,"unit":"px"},
+                          "value": {"kind":"length","value":60.0,"unit":"px"},
                           "from": {
                             "syntax": "inline",
                             "text": "width: fixture",
@@ -436,7 +456,7 @@
                         },
                         {
                           "property": "height",
-                          "value": {"kind":"length","value":30,"unit":"px"},
+                          "value": {"kind":"length","value":14.0,"unit":"px"},
                           "from": {
                             "syntax": "inline",
                             "text": "height: fixture",
@@ -444,43 +464,17 @@
                           }
                         },
                         {
-                          "property": "background",
-                          "value": {"kind":"color","value":"#0000ff"},
+                          "property": "shrink",
+                          "value": {"kind":"number","value":0.0},
                           "from": {
                             "syntax": "inline",
-                            "text": "background: fixture",
-                            "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
-                          }
-                        }
-                      ]
-                    },
-                    {
-                      "kind": "element",
-                      "id": "c",
-                      "tag": "div",
-                      "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1},
-                      "style": [
-                        {
-                          "property": "width",
-                          "value": {"kind":"length","value":20,"unit":"px"},
-                          "from": {
-                            "syntax": "inline",
-                            "text": "width: fixture",
-                            "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
-                          }
-                        },
-                        {
-                          "property": "height",
-                          "value": {"kind":"length","value":20,"unit":"px"},
-                          "from": {
-                            "syntax": "inline",
-                            "text": "height: fixture",
+                            "text": "shrink: fixture",
                             "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
                           }
                         },
                         {
                           "property": "background",
-                          "value": {"kind":"color","value":"#008000"},
+                          "value": {"kind":"color","value":"#0000cc"},
                           "from": {
                             "syntax": "inline",
                             "text": "background: fixture",
@@ -507,8 +501,8 @@
             "referenceStage": {"x":0,"y":128,"width":180,"height":120},
             "baselineStage": {"x":0,"y":256,"width":180,"height":120},
             "input": {"fontScale":1.5},
-            "referenceHtml": "<div style=\"width: 160px; height: 100px; font-size: 20px\"><div style=\"display: flex; width: 140px; height: 80px; background-color: #eeeeee; row-gap: 37rch; row-gap: 24rch; font-size: 20px\"><div style=\"width: 24px; height: 24px; background-color: #ff0000; font-size: 20px\"></div><div style=\"width: 30px; height: 30px; background-color: #0000ff; font-size: 20px\"></div><div style=\"width: 20px; height: 20px; background-color: #008000; font-size: 20px\"></div></div></div>",
-            "baselineHtml": "<div style=\"width: 160px; height: 100px; font-size: 20px\"><div style=\"display: flex; width: 140px; height: 80px; background-color: #eeeeee; row-gap: 37rch; font-size: 20px\"><div style=\"width: 24px; height: 24px; background-color: #ff0000; font-size: 20px\"></div><div style=\"width: 30px; height: 30px; background-color: #0000ff; font-size: 20px\"></div><div style=\"width: 20px; height: 20px; background-color: #008000; font-size: 20px\"></div></div></div>",
+            "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111\"><div style=\"display: flex; flex-direction: column; height: 100px; row-gap: 6px; row-gap: 2rch\"><div style=\"width: 60px; height: 14px; flex-shrink: 0; background-color: #cc0000\"></div><div style=\"width: 60px; height: 14px; flex-shrink: 0; background-color: #0000cc\"></div></div></div>",
+            "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111\"><div style=\"display: flex; flex-direction: column; height: 100px; row-gap: 6px\"><div style=\"width: 60px; height: 14px; flex-shrink: 0; background-color: #cc0000\"></div><div style=\"width: 60px; height: 14px; flex-shrink: 0; background-color: #0000cc\"></div></div></div>",
             "actions": [],
             "assertions": [
               {
@@ -516,6 +510,11 @@
                 "target": {"x":0,"y":0,"width":180,"height":120},
                 "reference": {"x":0,"y":128,"width":180,"height":120},
                 "tolerance": 2
+              },
+              {
+                "type": "regionsDiffer",
+                "reference": {"x":0,"y":128,"width":180,"height":120},
+                "baseline": {"x":0,"y":256,"width":180,"height":120}
               }
             ]
           },
@@ -526,8 +525,8 @@
             "referenceStage": {"x":0,"y":128,"width":180,"height":120},
             "baselineStage": {"x":0,"y":256,"width":180,"height":120},
             "input": {"fontScale":1.5},
-            "referenceHtml": "<div style=\"width: 160px; height: 100px; font-size: 20px\"><div style=\"display: flex; width: 140px; height: 80px; background-color: #eeeeee; row-gap: 37rch; row-gap: 24rch; font-size: 20px\"><div style=\"width: 24px; height: 24px; background-color: #ff0000; font-size: 20px\"></div><div style=\"width: 30px; height: 30px; background-color: #0000ff; font-size: 20px\"></div><div style=\"width: 20px; height: 20px; background-color: #008000; font-size: 20px\"></div></div></div>",
-            "baselineHtml": "<div style=\"width: 160px; height: 100px; font-size: 20px\"><div style=\"display: flex; width: 140px; height: 80px; background-color: #eeeeee; row-gap: 37rch; font-size: 20px\"><div style=\"width: 24px; height: 24px; background-color: #ff0000; font-size: 20px\"></div><div style=\"width: 30px; height: 30px; background-color: #0000ff; font-size: 20px\"></div><div style=\"width: 20px; height: 20px; background-color: #008000; font-size: 20px\"></div></div></div>",
+            "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111\"><div style=\"display: flex; flex-direction: column; height: 100px; row-gap: 6px; row-gap: 2rch\"><div style=\"width: 60px; height: 14px; flex-shrink: 0; background-color: #cc0000\"></div><div style=\"width: 60px; height: 14px; flex-shrink: 0; background-color: #0000cc\"></div></div></div>",
+            "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111\"><div style=\"display: flex; flex-direction: column; height: 100px; row-gap: 6px\"><div style=\"width: 60px; height: 14px; flex-shrink: 0; background-color: #cc0000\"></div><div style=\"width: 60px; height: 14px; flex-shrink: 0; background-color: #0000cc\"></div></div></div>",
             "actions": [],
             "assertions": [
               {
@@ -535,6 +534,11 @@
                 "target": {"x":0,"y":0,"width":180,"height":120},
                 "reference": {"x":0,"y":128,"width":180,"height":120},
                 "tolerance": 2
+              },
+              {
+                "type": "regionsDiffer",
+                "reference": {"x":0,"y":128,"width":180,"height":120},
+                "baseline": {"x":0,"y":256,"width":180,"height":120}
               }
             ]
           }
@@ -565,7 +569,7 @@
               "style": [
                 {
                   "property": "width",
-                  "value": {"kind":"length","value":160,"unit":"px"},
+                  "value": {"kind":"length","value":160.0,"unit":"px"},
                   "from": {
                     "syntax": "inline",
                     "text": "width: fixture",
@@ -574,7 +578,7 @@
                 },
                 {
                   "property": "height",
-                  "value": {"kind":"length","value":100,"unit":"px"},
+                  "value": {"kind":"length","value":100.0,"unit":"px"},
                   "from": {
                     "syntax": "inline",
                     "text": "height: fixture",
@@ -582,11 +586,29 @@
                   }
                 },
                 {
+                  "property": "background",
+                  "value": {"kind":"color","value":"#ffffff"},
+                  "from": {
+                    "syntax": "inline",
+                    "text": "background: fixture",
+                    "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                  }
+                },
+                {
                   "property": "fontSize",
-                  "value": {"kind":"length","value":20,"unit":"px"},
+                  "value": {"kind":"length","value":20.0,"unit":"px"},
                   "from": {
                     "syntax": "inline",
                     "text": "fontSize: fixture",
+                    "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                  }
+                },
+                {
+                  "property": "color",
+                  "value": {"kind":"color","value":"#111111"},
+                  "from": {
+                    "syntax": "inline",
+                    "text": "color: fixture",
                     "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
                   }
                 }
@@ -608,17 +630,17 @@
                       }
                     },
                     {
-                      "property": "width",
-                      "value": {"kind":"length","value":140,"unit":"px"},
+                      "property": "direction",
+                      "value": {"kind":"keyword","value":"column"},
                       "from": {
                         "syntax": "inline",
-                        "text": "width: fixture",
+                        "text": "direction: fixture",
                         "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
                       }
                     },
                     {
                       "property": "height",
-                      "value": {"kind":"length","value":80,"unit":"px"},
+                      "value": {"kind":"length","value":100.0,"unit":"px"},
                       "from": {
                         "syntax": "inline",
                         "text": "height: fixture",
@@ -626,17 +648,8 @@
                       }
                     },
                     {
-                      "property": "background",
-                      "value": {"kind":"color","value":"#eeeeee"},
-                      "from": {
-                        "syntax": "inline",
-                        "text": "background: fixture",
-                        "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
-                      }
-                    },
-                    {
                       "property": "rowGap",
-                      "value": {"kind":"length","value":37,"unit":"rcap"},
+                      "value": {"kind":"length","value":6.0,"unit":"px"},
                       "from": {
                         "syntax": "inline",
                         "text": "rowGap: fixture",
@@ -645,7 +658,7 @@
                     },
                     {
                       "property": "rowGap",
-                      "value": {"kind":"length","value":24,"unit":"rcap"},
+                      "value": {"kind":"length","value":2.0,"unit":"rcap"},
                       "from": {
                         "syntax": "inline",
                         "text": "rowGap: fixture",
@@ -656,13 +669,13 @@
                   "children": [
                     {
                       "kind": "element",
-                      "id": "a",
+                      "id": "first",
                       "tag": "div",
                       "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1},
                       "style": [
                         {
                           "property": "width",
-                          "value": {"kind":"length","value":24,"unit":"px"},
+                          "value": {"kind":"length","value":60.0,"unit":"px"},
                           "from": {
                             "syntax": "inline",
                             "text": "width: fixture",
@@ -671,7 +684,7 @@
                         },
                         {
                           "property": "height",
-                          "value": {"kind":"length","value":24,"unit":"px"},
+                          "value": {"kind":"length","value":14.0,"unit":"px"},
                           "from": {
                             "syntax": "inline",
                             "text": "height: fixture",
@@ -679,8 +692,17 @@
                           }
                         },
                         {
+                          "property": "shrink",
+                          "value": {"kind":"number","value":0.0},
+                          "from": {
+                            "syntax": "inline",
+                            "text": "shrink: fixture",
+                            "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                          }
+                        },
+                        {
                           "property": "background",
-                          "value": {"kind":"color","value":"#ff0000"},
+                          "value": {"kind":"color","value":"#cc0000"},
                           "from": {
                             "syntax": "inline",
                             "text": "background: fixture",
@@ -691,13 +713,13 @@
                     },
                     {
                       "kind": "element",
-                      "id": "b",
+                      "id": "second",
                       "tag": "div",
                       "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1},
                       "style": [
                         {
                           "property": "width",
-                          "value": {"kind":"length","value":30,"unit":"px"},
+                          "value": {"kind":"length","value":60.0,"unit":"px"},
                           "from": {
                             "syntax": "inline",
                             "text": "width: fixture",
@@ -706,7 +728,7 @@
                         },
                         {
                           "property": "height",
-                          "value": {"kind":"length","value":30,"unit":"px"},
+                          "value": {"kind":"length","value":14.0,"unit":"px"},
                           "from": {
                             "syntax": "inline",
                             "text": "height: fixture",
@@ -714,43 +736,17 @@
                           }
                         },
                         {
-                          "property": "background",
-                          "value": {"kind":"color","value":"#0000ff"},
+                          "property": "shrink",
+                          "value": {"kind":"number","value":0.0},
                           "from": {
                             "syntax": "inline",
-                            "text": "background: fixture",
-                            "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
-                          }
-                        }
-                      ]
-                    },
-                    {
-                      "kind": "element",
-                      "id": "c",
-                      "tag": "div",
-                      "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1},
-                      "style": [
-                        {
-                          "property": "width",
-                          "value": {"kind":"length","value":20,"unit":"px"},
-                          "from": {
-                            "syntax": "inline",
-                            "text": "width: fixture",
-                            "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
-                          }
-                        },
-                        {
-                          "property": "height",
-                          "value": {"kind":"length","value":20,"unit":"px"},
-                          "from": {
-                            "syntax": "inline",
-                            "text": "height: fixture",
+                            "text": "shrink: fixture",
                             "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
                           }
                         },
                         {
                           "property": "background",
-                          "value": {"kind":"color","value":"#008000"},
+                          "value": {"kind":"color","value":"#0000cc"},
                           "from": {
                             "syntax": "inline",
                             "text": "background: fixture",
@@ -777,8 +773,8 @@
             "referenceStage": {"x":0,"y":128,"width":180,"height":120},
             "baselineStage": {"x":0,"y":256,"width":180,"height":120},
             "input": {"fontScale":1.5},
-            "referenceHtml": "<div style=\"width: 160px; height: 100px; font-size: 20px\"><div style=\"display: flex; width: 140px; height: 80px; background-color: #eeeeee; row-gap: 37rcap; row-gap: 24rcap; font-size: 20px\"><div style=\"width: 24px; height: 24px; background-color: #ff0000; font-size: 20px\"></div><div style=\"width: 30px; height: 30px; background-color: #0000ff; font-size: 20px\"></div><div style=\"width: 20px; height: 20px; background-color: #008000; font-size: 20px\"></div></div></div>",
-            "baselineHtml": "<div style=\"width: 160px; height: 100px; font-size: 20px\"><div style=\"display: flex; width: 140px; height: 80px; background-color: #eeeeee; row-gap: 37rcap; font-size: 20px\"><div style=\"width: 24px; height: 24px; background-color: #ff0000; font-size: 20px\"></div><div style=\"width: 30px; height: 30px; background-color: #0000ff; font-size: 20px\"></div><div style=\"width: 20px; height: 20px; background-color: #008000; font-size: 20px\"></div></div></div>",
+            "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111\"><div style=\"display: flex; flex-direction: column; height: 100px; row-gap: 6px; row-gap: 2rcap\"><div style=\"width: 60px; height: 14px; flex-shrink: 0; background-color: #cc0000\"></div><div style=\"width: 60px; height: 14px; flex-shrink: 0; background-color: #0000cc\"></div></div></div>",
+            "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111\"><div style=\"display: flex; flex-direction: column; height: 100px; row-gap: 6px\"><div style=\"width: 60px; height: 14px; flex-shrink: 0; background-color: #cc0000\"></div><div style=\"width: 60px; height: 14px; flex-shrink: 0; background-color: #0000cc\"></div></div></div>",
             "actions": [],
             "assertions": [
               {
@@ -786,6 +782,11 @@
                 "target": {"x":0,"y":0,"width":180,"height":120},
                 "reference": {"x":0,"y":128,"width":180,"height":120},
                 "tolerance": 2
+              },
+              {
+                "type": "regionsDiffer",
+                "reference": {"x":0,"y":128,"width":180,"height":120},
+                "baseline": {"x":0,"y":256,"width":180,"height":120}
               }
             ]
           },
@@ -796,8 +797,8 @@
             "referenceStage": {"x":0,"y":128,"width":180,"height":120},
             "baselineStage": {"x":0,"y":256,"width":180,"height":120},
             "input": {"fontScale":1.5},
-            "referenceHtml": "<div style=\"width: 160px; height: 100px; font-size: 20px\"><div style=\"display: flex; width: 140px; height: 80px; background-color: #eeeeee; row-gap: 37rcap; row-gap: 24rcap; font-size: 20px\"><div style=\"width: 24px; height: 24px; background-color: #ff0000; font-size: 20px\"></div><div style=\"width: 30px; height: 30px; background-color: #0000ff; font-size: 20px\"></div><div style=\"width: 20px; height: 20px; background-color: #008000; font-size: 20px\"></div></div></div>",
-            "baselineHtml": "<div style=\"width: 160px; height: 100px; font-size: 20px\"><div style=\"display: flex; width: 140px; height: 80px; background-color: #eeeeee; row-gap: 37rcap; font-size: 20px\"><div style=\"width: 24px; height: 24px; background-color: #ff0000; font-size: 20px\"></div><div style=\"width: 30px; height: 30px; background-color: #0000ff; font-size: 20px\"></div><div style=\"width: 20px; height: 20px; background-color: #008000; font-size: 20px\"></div></div></div>",
+            "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111\"><div style=\"display: flex; flex-direction: column; height: 100px; row-gap: 6px; row-gap: 2rcap\"><div style=\"width: 60px; height: 14px; flex-shrink: 0; background-color: #cc0000\"></div><div style=\"width: 60px; height: 14px; flex-shrink: 0; background-color: #0000cc\"></div></div></div>",
+            "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111\"><div style=\"display: flex; flex-direction: column; height: 100px; row-gap: 6px\"><div style=\"width: 60px; height: 14px; flex-shrink: 0; background-color: #cc0000\"></div><div style=\"width: 60px; height: 14px; flex-shrink: 0; background-color: #0000cc\"></div></div></div>",
             "actions": [],
             "assertions": [
               {
@@ -805,6 +806,11 @@
                 "target": {"x":0,"y":0,"width":180,"height":120},
                 "reference": {"x":0,"y":128,"width":180,"height":120},
                 "tolerance": 2
+              },
+              {
+                "type": "regionsDiffer",
+                "reference": {"x":0,"y":128,"width":180,"height":120},
+                "baseline": {"x":0,"y":256,"width":180,"height":120}
               }
             ]
           }
@@ -835,7 +841,7 @@
               "style": [
                 {
                   "property": "width",
-                  "value": {"kind":"length","value":160,"unit":"px"},
+                  "value": {"kind":"length","value":160.0,"unit":"px"},
                   "from": {
                     "syntax": "inline",
                     "text": "width: fixture",
@@ -844,7 +850,7 @@
                 },
                 {
                   "property": "height",
-                  "value": {"kind":"length","value":100,"unit":"px"},
+                  "value": {"kind":"length","value":100.0,"unit":"px"},
                   "from": {
                     "syntax": "inline",
                     "text": "height: fixture",
@@ -852,11 +858,29 @@
                   }
                 },
                 {
+                  "property": "background",
+                  "value": {"kind":"color","value":"#ffffff"},
+                  "from": {
+                    "syntax": "inline",
+                    "text": "background: fixture",
+                    "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                  }
+                },
+                {
                   "property": "fontSize",
-                  "value": {"kind":"length","value":20,"unit":"px"},
+                  "value": {"kind":"length","value":20.0,"unit":"px"},
                   "from": {
                     "syntax": "inline",
                     "text": "fontSize: fixture",
+                    "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                  }
+                },
+                {
+                  "property": "color",
+                  "value": {"kind":"color","value":"#111111"},
+                  "from": {
+                    "syntax": "inline",
+                    "text": "color: fixture",
                     "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
                   }
                 }
@@ -878,17 +902,17 @@
                       }
                     },
                     {
-                      "property": "width",
-                      "value": {"kind":"length","value":140,"unit":"px"},
+                      "property": "direction",
+                      "value": {"kind":"keyword","value":"column"},
                       "from": {
                         "syntax": "inline",
-                        "text": "width: fixture",
+                        "text": "direction: fixture",
                         "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
                       }
                     },
                     {
                       "property": "height",
-                      "value": {"kind":"length","value":80,"unit":"px"},
+                      "value": {"kind":"length","value":100.0,"unit":"px"},
                       "from": {
                         "syntax": "inline",
                         "text": "height: fixture",
@@ -896,17 +920,8 @@
                       }
                     },
                     {
-                      "property": "background",
-                      "value": {"kind":"color","value":"#eeeeee"},
-                      "from": {
-                        "syntax": "inline",
-                        "text": "background: fixture",
-                        "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
-                      }
-                    },
-                    {
                       "property": "rowGap",
-                      "value": {"kind":"length","value":37,"unit":"ric"},
+                      "value": {"kind":"length","value":6.0,"unit":"px"},
                       "from": {
                         "syntax": "inline",
                         "text": "rowGap: fixture",
@@ -915,7 +930,7 @@
                     },
                     {
                       "property": "rowGap",
-                      "value": {"kind":"length","value":24,"unit":"ric"},
+                      "value": {"kind":"length","value":2.0,"unit":"ric"},
                       "from": {
                         "syntax": "inline",
                         "text": "rowGap: fixture",
@@ -926,13 +941,13 @@
                   "children": [
                     {
                       "kind": "element",
-                      "id": "a",
+                      "id": "first",
                       "tag": "div",
                       "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1},
                       "style": [
                         {
                           "property": "width",
-                          "value": {"kind":"length","value":24,"unit":"px"},
+                          "value": {"kind":"length","value":60.0,"unit":"px"},
                           "from": {
                             "syntax": "inline",
                             "text": "width: fixture",
@@ -941,7 +956,7 @@
                         },
                         {
                           "property": "height",
-                          "value": {"kind":"length","value":24,"unit":"px"},
+                          "value": {"kind":"length","value":14.0,"unit":"px"},
                           "from": {
                             "syntax": "inline",
                             "text": "height: fixture",
@@ -949,8 +964,17 @@
                           }
                         },
                         {
+                          "property": "shrink",
+                          "value": {"kind":"number","value":0.0},
+                          "from": {
+                            "syntax": "inline",
+                            "text": "shrink: fixture",
+                            "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                          }
+                        },
+                        {
                           "property": "background",
-                          "value": {"kind":"color","value":"#ff0000"},
+                          "value": {"kind":"color","value":"#cc0000"},
                           "from": {
                             "syntax": "inline",
                             "text": "background: fixture",
@@ -961,13 +985,13 @@
                     },
                     {
                       "kind": "element",
-                      "id": "b",
+                      "id": "second",
                       "tag": "div",
                       "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1},
                       "style": [
                         {
                           "property": "width",
-                          "value": {"kind":"length","value":30,"unit":"px"},
+                          "value": {"kind":"length","value":60.0,"unit":"px"},
                           "from": {
                             "syntax": "inline",
                             "text": "width: fixture",
@@ -976,7 +1000,7 @@
                         },
                         {
                           "property": "height",
-                          "value": {"kind":"length","value":30,"unit":"px"},
+                          "value": {"kind":"length","value":14.0,"unit":"px"},
                           "from": {
                             "syntax": "inline",
                             "text": "height: fixture",
@@ -984,43 +1008,17 @@
                           }
                         },
                         {
-                          "property": "background",
-                          "value": {"kind":"color","value":"#0000ff"},
+                          "property": "shrink",
+                          "value": {"kind":"number","value":0.0},
                           "from": {
                             "syntax": "inline",
-                            "text": "background: fixture",
-                            "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
-                          }
-                        }
-                      ]
-                    },
-                    {
-                      "kind": "element",
-                      "id": "c",
-                      "tag": "div",
-                      "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1},
-                      "style": [
-                        {
-                          "property": "width",
-                          "value": {"kind":"length","value":20,"unit":"px"},
-                          "from": {
-                            "syntax": "inline",
-                            "text": "width: fixture",
-                            "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
-                          }
-                        },
-                        {
-                          "property": "height",
-                          "value": {"kind":"length","value":20,"unit":"px"},
-                          "from": {
-                            "syntax": "inline",
-                            "text": "height: fixture",
+                            "text": "shrink: fixture",
                             "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
                           }
                         },
                         {
                           "property": "background",
-                          "value": {"kind":"color","value":"#008000"},
+                          "value": {"kind":"color","value":"#0000cc"},
                           "from": {
                             "syntax": "inline",
                             "text": "background: fixture",
@@ -1047,8 +1045,8 @@
             "referenceStage": {"x":0,"y":128,"width":180,"height":120},
             "baselineStage": {"x":0,"y":256,"width":180,"height":120},
             "input": {"fontScale":1.5},
-            "referenceHtml": "<div style=\"width: 160px; height: 100px; font-size: 20px\"><div style=\"display: flex; width: 140px; height: 80px; background-color: #eeeeee; row-gap: 37ric; row-gap: 24ric; font-size: 20px\"><div style=\"width: 24px; height: 24px; background-color: #ff0000; font-size: 20px\"></div><div style=\"width: 30px; height: 30px; background-color: #0000ff; font-size: 20px\"></div><div style=\"width: 20px; height: 20px; background-color: #008000; font-size: 20px\"></div></div></div>",
-            "baselineHtml": "<div style=\"width: 160px; height: 100px; font-size: 20px\"><div style=\"display: flex; width: 140px; height: 80px; background-color: #eeeeee; row-gap: 37ric; font-size: 20px\"><div style=\"width: 24px; height: 24px; background-color: #ff0000; font-size: 20px\"></div><div style=\"width: 30px; height: 30px; background-color: #0000ff; font-size: 20px\"></div><div style=\"width: 20px; height: 20px; background-color: #008000; font-size: 20px\"></div></div></div>",
+            "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111\"><div style=\"display: flex; flex-direction: column; height: 100px; row-gap: 6px; row-gap: 2ric\"><div style=\"width: 60px; height: 14px; flex-shrink: 0; background-color: #cc0000\"></div><div style=\"width: 60px; height: 14px; flex-shrink: 0; background-color: #0000cc\"></div></div></div>",
+            "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111\"><div style=\"display: flex; flex-direction: column; height: 100px; row-gap: 6px\"><div style=\"width: 60px; height: 14px; flex-shrink: 0; background-color: #cc0000\"></div><div style=\"width: 60px; height: 14px; flex-shrink: 0; background-color: #0000cc\"></div></div></div>",
             "actions": [],
             "assertions": [
               {
@@ -1056,6 +1054,11 @@
                 "target": {"x":0,"y":0,"width":180,"height":120},
                 "reference": {"x":0,"y":128,"width":180,"height":120},
                 "tolerance": 2
+              },
+              {
+                "type": "regionsDiffer",
+                "reference": {"x":0,"y":128,"width":180,"height":120},
+                "baseline": {"x":0,"y":256,"width":180,"height":120}
               }
             ]
           },
@@ -1066,8 +1069,8 @@
             "referenceStage": {"x":0,"y":128,"width":180,"height":120},
             "baselineStage": {"x":0,"y":256,"width":180,"height":120},
             "input": {"fontScale":1.5},
-            "referenceHtml": "<div style=\"width: 160px; height: 100px; font-size: 20px\"><div style=\"display: flex; width: 140px; height: 80px; background-color: #eeeeee; row-gap: 37ric; row-gap: 24ric; font-size: 20px\"><div style=\"width: 24px; height: 24px; background-color: #ff0000; font-size: 20px\"></div><div style=\"width: 30px; height: 30px; background-color: #0000ff; font-size: 20px\"></div><div style=\"width: 20px; height: 20px; background-color: #008000; font-size: 20px\"></div></div></div>",
-            "baselineHtml": "<div style=\"width: 160px; height: 100px; font-size: 20px\"><div style=\"display: flex; width: 140px; height: 80px; background-color: #eeeeee; row-gap: 37ric; font-size: 20px\"><div style=\"width: 24px; height: 24px; background-color: #ff0000; font-size: 20px\"></div><div style=\"width: 30px; height: 30px; background-color: #0000ff; font-size: 20px\"></div><div style=\"width: 20px; height: 20px; background-color: #008000; font-size: 20px\"></div></div></div>",
+            "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111\"><div style=\"display: flex; flex-direction: column; height: 100px; row-gap: 6px; row-gap: 2ric\"><div style=\"width: 60px; height: 14px; flex-shrink: 0; background-color: #cc0000\"></div><div style=\"width: 60px; height: 14px; flex-shrink: 0; background-color: #0000cc\"></div></div></div>",
+            "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111\"><div style=\"display: flex; flex-direction: column; height: 100px; row-gap: 6px\"><div style=\"width: 60px; height: 14px; flex-shrink: 0; background-color: #cc0000\"></div><div style=\"width: 60px; height: 14px; flex-shrink: 0; background-color: #0000cc\"></div></div></div>",
             "actions": [],
             "assertions": [
               {
@@ -1075,6 +1078,11 @@
                 "target": {"x":0,"y":0,"width":180,"height":120},
                 "reference": {"x":0,"y":128,"width":180,"height":120},
                 "tolerance": 2
+              },
+              {
+                "type": "regionsDiffer",
+                "reference": {"x":0,"y":128,"width":180,"height":120},
+                "baseline": {"x":0,"y":256,"width":180,"height":120}
               }
             ]
           }

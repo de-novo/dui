@@ -1,4 +1,5 @@
-//! Names a saved file that the shown page did not hear of, beside the pictures.
+//! Names a saved file that the shown page did not hear of, beside the pictures, and says when a
+//! file was saved: only then a screen can be old that nobody can compare with the server.
 
 use super::{Inner, Openness, ended, screens::Note};
 use crate::silent_save::{LOOK, SaveWatch, Shown, Unheard};
@@ -15,6 +16,7 @@ pub(super) fn start(inner: &Arc<Inner>, cancel: &Arc<AtomicBool>) {
         let Some(mut watch) = SaveWatch::open(&session.source_root(), Instant::now()) else {
             return;
         };
+        inner.change(&cancel, |state| state.turns.see_saves());
         while !ended(&cancel) {
             thread::sleep(LOOK);
             let Some((page, shown, loaded)) = inner.lock().map(|state| {
@@ -28,7 +30,13 @@ pub(super) fn start(inner: &Arc<Inner>, cancel: &Arc<AtomicBool>) {
             }) else {
                 return;
             };
-            let unheard = watch.look(Instant::now(), page);
+            let since = Instant::now();
+            let unheard = watch.look(since, page);
+            if let Some(mut saved) = watch.take_save() {
+                // The file may have changed while the watcher visited other files.
+                saved.before = Instant::now();
+                inner.change(&cancel, |state| state.file_saved(saved));
+            }
             let note = unheard.map(|unheard| match unheard {
                 Unheard::Opening(file) => Note::Opening(format!(
                     "{file} was saved. What it changes shows as soon as the screen is open."
@@ -39,7 +47,7 @@ pub(super) fn start(inner: &Arc<Inner>, cancel: &Arc<AtomicBool>) {
                 }
             });
             let silence = note.map(|note| (shown, note));
-            inner.note(&cancel, silence);
+            inner.note(&cancel, silence, since);
         }
     });
 }
