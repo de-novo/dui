@@ -57,5 +57,6 @@
 - `dui desktop` 现在即使地图很大也会立即打开窗口。以前，页面较大的应用要等约半分钟窗口才出现，在繁忙的电脑上更久。卡片会从所选卡片开始逐个出现，尚无画面的卡片会说明它在等待什么。
 - 分栏画面（例如旁边带列表的聊天）的宽度现在与 Chrome 一致。允许断开长单词的 `text-wrap: pretty` 消息，只要没有过长的单词，dui 也能确定其尺寸。脚本同时设置元素的 `min-width` 和 `min-height` 时，它们不再丢失。
 - 打开 React Router 应用的地图时，如果保存只改变 JSX 标签之间的文字、`className` 或样式表的规则，不再在后台重新运行项目的路由器。(#3013)
+- 现在 `dui desktop` 会像浏览器查看器一样列出地图中的所有屏幕。之前缺少地址需要取值的屏幕，例如 `/dashboard/*not-found`。以前保存的地图也同样适用。(#3228)
 
 [Unreleased]: https://github.com/de-novo/dui/commits/main

@@ -57,5 +57,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - `dui desktop` now opens its window at once, also for a large map. Before, an app with large pages kept it away for up to half a minute, or longer on a busy computer. The cards appear one after the other, the selected one first, and a card without its picture says what it waits for.
 - A split view, such as a chat with a list beside it, now has the widths it has in Chrome. dui no longer gives up on evenly wrapped messages (`text-wrap: pretty`) that may break a long word when no word is too long, and an element's own `min-width` and `min-height` are no longer lost when a script sets both.
 - In an opened map of a React Router app, a save that changes only words between JSX tags, a `className` or the rules of a style sheet no longer runs the project's router again in the background. (#3013)
+- `dui desktop` now lists every screen of a map, as the browser viewer does. Before, a screen whose address needs a value, such as `/dashboard/*not-found`, was missing. This also holds for maps that were saved before. (#3228)
 
 [Unreleased]: https://github.com/de-novo/dui/commits/main

@@ -2,6 +2,7 @@
 //! against `~/.dui/dui.db` and `~/.dui/blobs/` for the GPUI desktop viewer.
 
 mod old_names;
+mod without_cells;
 
 use dui_core::{
     diff::{RenderDiffSummary, RenderNodeSnapshot, compute_rgba_diff, diff_render_trees},
@@ -605,6 +606,7 @@ pub fn load_workspace(dui_home: &Path) -> Result<DesktopWorkspace, String> {
                 screens = archive_screens(dir);
             } else if let Some(dir) = run_dir.as_deref() {
                 old_names::restore_screens(&mut screens, dir);
+                without_cells::add_screens(&mut screens, archive_screens(dir));
             }
             runs.push(RunItem {
                 id: run_id,
