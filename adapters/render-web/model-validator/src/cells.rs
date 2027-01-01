@@ -6,7 +6,7 @@ use serde_json::{Value, json};
 use std::collections::{HashMap, HashSet};
 
 /// The functions of a `filters` value that CSS has (Filter Effects 1 §13), one cell each; the
-/// model's others have no CSS function and the adapter reports them.
+/// model's others have no CSS function, so no reference page can draw them.
 const CSS_FILTER_FUNCTIONS: [&str; 10] = [
     "blur",
     "brightness",

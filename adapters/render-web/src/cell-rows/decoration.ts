@@ -135,7 +135,6 @@ export function decorationRows(): Record<string, CellRow> {
             : [],
         appendHtml: (_input, view, values) => paintBox(values, view),
       }),
-      mapping: "construction of the box's own paint on a layer at the rectangle, under its content",
     },
   };
 }

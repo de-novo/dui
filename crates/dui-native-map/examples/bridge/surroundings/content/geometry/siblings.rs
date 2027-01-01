@@ -166,7 +166,7 @@ pub(super) fn facts(elements: Js, directions: Js) -> Outcome {
                 ]);
                 Ok(write(fact, "value", value))
             })?;
-            set(facts, numeric(f64::from(i)), next)
+            define(facts, numeric(f64::from(i)), next)
         }
     }
     Ok(object([("facts", facts), ("constraints", constraints)]))

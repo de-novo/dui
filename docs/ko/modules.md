@@ -107,7 +107,7 @@ Vite 경로 탐색은 `crates/dui/src/vite_routes`가 담당합니다. 파일을
 cargo test --locked -p dui --bin dui -- vite_routes::
 ```
 
-`crates/dui/src/vue`에서 Vue 라우트 선택, 템플릿 변환, 표 근거 처리를 수행합니다. 프로젝트 컴파일러 바인딩이 구문 트리를 제공하고 Node가 설치된 로캘에 따라 라우트 이름을 정렬합니다. `crates/dui/src/route_inventory/navigation`은 Svelte와 Angular의 선언형 링크를 해석하고 동적 호출을 불투명한 구문 근거로 기록합니다. `crates/dui/src/route_inventory`의 나머지 코드는 라우트 표를 찾고 모델을 작성합니다. `adapters/route-inventory`에는 작은 TypeScript 파일 두 개가 남아 있습니다. esbuild는 Node 패키지이므로 `bundle.mts`가 프로젝트에 설치된 esbuild를 호출하고, `probe.mts`는 격리된 워커 안에서 실행 중인 라우트 객체를 읽습니다.
+`crates/dui/src/vue`에서 Vue 라우트 선택, 템플릿 변환, 표 근거 처리를 수행합니다. 프로젝트 컴파일러 바인딩이 구문 트리를 제공하고 Node가 설치된 로캘에 따라 라우트 이름을 정렬합니다. `crates/dui/src/route_inventory/navigation`은 Svelte와 Angular의 선언형 링크를 해석하고 동적 호출을 불투명한 구문 근거로 기록합니다. `crates/dui/src/route_inventory`의 나머지 코드는 라우트 표를 찾고 모델을 작성합니다. `adapters/vite/route-bridge/src/table.rs`는 WebAssembly로 격리된 워커 안에서 실행 중인 라우트 객체를 읽습니다. `adapters/route-inventory`에는 작은 TypeScript 파일 하나가 남아 있습니다. esbuild는 Node 패키지이므로 `bundle.mts`가 프로젝트에 설치된 esbuild를 호출합니다.
 
 ```sh
 npm ci --prefix fixtures/web-frameworks/vue
@@ -127,7 +127,9 @@ cargo test --locked -p dui --bin dui -- astro_map
 
 `cargo test --locked -p dui-check --example worker-rules`로 Rust의 판단을 직접 테스트한다. `cargo test --locked -p dui-render-browserless`로 번들에 포함된 워커가 규칙을 어떻게 적용하는지 확인한다.
 
-**Rust DOM에서 실행하는 문서 워커.** `crates/dui-dom`은 [#2749](https://github.com/de-novo/dui/issues/2749)에서 만드는 Rust DOM의 시작이고 `adapters/rust-dom`은 그 JavaScript 쪽이다. 배포하는 워커는 jsdom을 쓰며 이 코드를 담지 않는다. `dui-render-browserless`를 빌드할 때 `DUI_RUST_DOM=1`을 설정하면 이 DOM에서 페이지를 실행한다. 이 빌드는 `adapters/browserless-execute`의 파일을 그대로 쓰되 jsdom 내부를 다루는 파일만 바꾼다. 바꾸는 파일과 대신 쓰는 파일은 `crates/dui-render-browserless/build.rs`의 표에 있다. 아직 만들지 않은 API를 쓰는 페이지는 그 API 이름을 알리며 실패한다. 빌드에는 Rust `wasm32-unknown-unknown` 타깃이 필요하다.
+**Rust로 작성한 브라우저 인터페이스.** `XMLHttpRequest`와 `fetch`는 [page crate](../../adapters/browserless-execute/page)에 Rust로 작성되어 있고 Node 안에서 WebAssembly로 실행됩니다. 페이지는 `Proxy`나 함수를 통해 호출합니다. 둘은 요청의 정보, 상태의 응답, 저장된 파일, 기록을 함께 사용합니다. 실제 `Request`와 `Response` 객체는 엔진에 남아 있습니다. 객체, 오류, 응답은 페이지의 realm에 속하며, 요청을 다시 참조할 수 있는 페이지의 값은 `WeakMap`에 두므로 요청이 수거됩니다. 이 crate는 페이지의 주소에 무엇이 있는지도 찾습니다. 빌드의 파일, 상태의 응답, 또는 기록된 사본입니다. panic이나 trap이 발생하면 실행이 `host-code-failed`로 끝나고 페이지는 이를 잡을 수 없습니다. [생성기](../../tools/check/examples/page-objects.rs)가 `bindings.js`와 `compiled.json`을 씁니다. `cargo run --locked -p dui-check --example page-objects`로 바이트 단위로 비교하고, `-- --test`로 수거와 모든 실패 방식을 검사하며, 변경한 뒤에는 `-- --write`를 사용합니다. 페이지에 보이는 동작은 `cargo test --locked -p dui-render-browserless --test page_network`로 검사합니다.
+
+**Rust DOM에서 실행하는 문서 워커.** `crates/dui-dom`은 [#2749](https://github.com/de-novo/dui/issues/2749)에서 만드는 Rust DOM의 시작이고 `adapters/rust-dom`은 그 JavaScript 쪽이다. 배포하는 워커는 jsdom을 쓰며 이 코드를 담지 않는다. `dui-render-browserless`를 빌드할 때 `DUI_RUST_DOM=1`을 설정하면 이 DOM에서 페이지를 실행한다. 이 빌드는 `adapters/browserless-execute`의 파일을 그대로 쓰되 jsdom 내부를 다루는 파일만 바꾼다. 바꾸는 파일과 대신 쓰는 파일은 `crates/dui-render-browserless/build.rs`의 표에 있다. 아직 만들지 않은 API를 쓰는 페이지는 그 API 이름을 알리며 실패한다. 이 빌드에서는 문서와 page crate의 브라우저 인터페이스가 WebAssembly 모듈 하나다. 빌드가 page crate를 `dom` 기능으로 컴파일하며 그 결과는 커밋하지 않는다. 빌드에는 Rust `wasm32-unknown-unknown` 타깃과 `wasm-bindgen` 0.2.130(`cargo install --locked wasm-bindgen-cli --version 0.2.130`)이 필요하고, 하나라도 없으면 한 줄로 알리고 멈춘다.
 
 ```sh
 cargo test --locked -p dui-dom

@@ -1,5 +1,5 @@
 //! Project private model documents into public, self-contained evidence.
-use super::{MODELS, text};
+use super::{MODELS, omit, private::Homes, text};
 use crate::{Result, files, repository};
 use regex::Regex;
 use serde_json::{Value, json};
@@ -7,6 +7,8 @@ use std::{
     fs,
     io::{Read, Write},
     path::Path,
+    sync::{Mutex, PoisonError},
+    thread,
 };
 
 const PAYLOAD: [&str; 5] = ["props", "propSources", "children", "attributes", "text"];
@@ -38,7 +40,7 @@ fn prepare(v: &mut Value) -> Result {
         }
         for field in ["props", "propSources"] {
             if let Some(attrs) = v.get_mut(field).and_then(Value::as_object_mut) {
-                attrs.remove("dangerouslySetInnerHTML");
+                omit(attrs, "dangerouslySetInnerHTML");
             }
         }
         Ok(())
@@ -53,29 +55,53 @@ enum Context {
     Token,
 }
 
+/// Where a value is. Its text is only put together when it matters, since a model has millions of
+/// values.
+#[derive(Clone, Copy)]
+enum At<'a> {
+    Root,
+    Items(&'a At<'a>),
+    Field(&'a At<'a>, &'a str),
+}
+impl std::fmt::Display for At<'_> {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::Root => f.write_str("$"),
+            Self::Items(parent) => write!(f, "{parent}[]"),
+            Self::Field(parent, name) => write!(f, "{parent}.{name}"),
+        }
+    }
+}
+
 struct Policy<'a> {
     roots: &'a [String],
     private: Regex,
+    homes: Homes,
     script: Regex,
     component: Regex,
 }
 impl Policy<'_> {
-    fn inspect(&self, v: &Value, path: &str, ctx: Context) -> Result {
+    fn names_a_home(&self, text: &str) -> bool {
+        self.homes.found(text)
+            || self
+                .roots
+                .iter()
+                .any(|root| root.len() > 1 && text.contains(root))
+    }
+
+    fn inspect(&self, v: &Value, path: At<'_>, ctx: Context) -> Result {
         match v {
             Value::String(s) => ensure!(
                 !self.private.is_match(s)
                     && (ctx == Context::Token || !self.script.is_match(s))
-                    && !self
-                        .roots
-                        .iter()
-                        .any(|root| root.len() > 1 && s.contains(root)),
+                    && !self.names_a_home(s),
                 "Private path or script in Pages model at {path}"
             ),
             Value::Array(a) => {
                 for child in a {
                     self.inspect(
                         child,
-                        &format!("{path}[]"),
+                        At::Items(&path),
                         if child.is_array() {
                             Context::Plain
                         } else {
@@ -93,6 +119,10 @@ impl Policy<'_> {
                 for (k, child) in o {
                     let key = k.as_str();
                     ensure!(
+                        !key.contains(['/', '\\']) || !self.names_a_home(key),
+                        "Private path in a field name in Pages model at {path}"
+                    );
+                    ensure!(
                         !matches!(
                             key,
                             "executedDocument"
@@ -108,7 +138,7 @@ impl Policy<'_> {
                         if key == "children"
                             && v["kind"] == "element"
                             && v["tag"] == "code"
-                            && self.component.is_match(path)
+                            && self.component.is_match(&path.to_string())
                         {
                             Context::Code
                         } else if key == "parts" && ctx == Context::Code && v["kind"] == "text" {
@@ -119,23 +149,21 @@ impl Policy<'_> {
                     } else if child == "<script>"
                         && ((key == "text"
                             && v["tag"] == "code"
-                            && path == "$.cells[].renderTree[]")
+                            && path.to_string() == "$.cells[].renderTree[]")
                             || (key == "value"
                                 && v["kind"] == "literal"
                                 && ctx == Context::Part
-                                && path.ends_with(".parts[]")))
+                                && matches!(path, At::Items(At::Field(_, "parts")))))
                     {
                         Context::Token
                     } else {
                         Context::Plain
                     };
                     let field = match key {
-                        "cells" | "renderTree" | "text" | "attributes" | "nodes" | "components"
-                        | "root" | "children" | "props" | "propSources" | "parts" | "value"
-                        | "tag" | "location" | "file" => key,
+                        _ if is_plain_name(key) => key,
                         _ => "*",
                     };
-                    self.inspect(child, &format!("{path}.{field}"), next)?;
+                    self.inspect(child, At::Field(&path, field), next)?;
                 }
             }
             Value::Null | Value::Bool(_) | Value::Number(_) => {}
@@ -144,14 +172,28 @@ impl Policy<'_> {
     }
 }
 
+/// A field name that an error may show. Any other name may itself be private.
+fn is_plain_name(key: &str) -> bool {
+    key.len() <= 40
+        && key.starts_with(|c: char| c.is_ascii_lowercase())
+        && key.chars().all(|c| c.is_ascii_alphanumeric())
+}
+
+/// Refuses a published file that holds a private path or a script. The error names the file and
+/// the field, never the value.
+pub(super) fn check_file(file: &str, v: &Value, roots: &[String]) -> Result {
+    check(v, roots).map_err(|error| format!("{file}: {error}").into())
+}
+
 pub(super) fn check(v: &Value, roots: &[String]) -> Result {
     Policy {
         roots,
         private: Regex::new(r"(?i)file:///|^/(private|tmp|var/folders)/")?,
+        homes: Homes::new()?,
         script: Regex::new(r"(?i-u:<script\b)")?,
         component: Regex::new(r"^\$\.components\[\]\.root(\.children\[\])*$")?,
     }
-    .inspect(v, "$", Context::Plain)
+    .inspect(v, At::Root, Context::Plain)
 }
 
 fn image(path: &Path) -> Result<Vec<u8>> {
@@ -282,10 +324,12 @@ pub(super) fn project(model: &mut Value, products: bool) -> Result {
                 if let Some(p) = product(&approved, node) {
                     ensure!(matches(node, p), "Conflicting approved image reference");
                 } else {
-                    node["props"]
-                        .as_object_mut()
-                        .ok_or("Missing image properties")?
-                        .remove("assetSrc");
+                    omit(
+                        node["props"]
+                            .as_object_mut()
+                            .ok_or("Missing image properties")?,
+                        "assetSrc",
+                    );
                     note(
                         &mut notes,
                         node,
@@ -349,7 +393,29 @@ pub(super) fn roots() -> Result<Vec<String>> {
     .map(|p| p.display().to_string())
     .to_vec())
 }
+/// Publishes one model, after `check` looked at it. An expanded model of 160 MB takes 2 GB, and
+/// the allocator keeps that for the thread that asked for it. So only one model is open at a time,
+/// always in a new thread, which takes over what the last one left.
 pub(super) fn publish(
+    input: &Path,
+    output: &Path,
+    home: &str,
+    [expanded, products]: [bool; 2],
+    check: impl FnOnce(&Value) -> Result + Send,
+) -> Result {
+    static ONE: Mutex<()> = Mutex::new(());
+    let _one = ONE.lock().unwrap_or_else(PoisonError::into_inner);
+    let work = || {
+        let model = projected(input, output, home, expanded, products)?;
+        check(&model)
+    };
+    thread::scope(|scope| {
+        let work = scope.spawn(|| work().map_err(|error| error.to_string()));
+        work.join().map_err(|_| "A projection panicked")?
+    })
+    .map_err(Into::into)
+}
+fn projected(
     input: &Path,
     output: &Path,
     home: &str,
@@ -371,7 +437,8 @@ pub(super) fn publish(
             .display()
             .to_string(),
     ]);
-    check(&model, &private)?;
-    fs::write(output, serde_json::to_vec(&model)?)?;
+    let file = output.file_name().ok_or("Missing file name")?;
+    check_file(&file.to_string_lossy(), &model, &private)?;
+    fs::write(output, files::compact(&model)?)?;
     Ok(model)
 }

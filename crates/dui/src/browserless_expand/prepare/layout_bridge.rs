@@ -148,6 +148,8 @@ pub(super) struct KnownGeometry {
     pub(super) refuted: Option<Refuted>,
     /// What live layouts answered while the document ran; none when it could not ask for any.
     pub(super) replies: Option<Arc<LiveReplies>>,
+    /// The font files of the project that the picture is drawn in, with their digests.
+    pub(super) fonts: BTreeSet<(String, String)>,
 }
 
 impl<'a> LayoutBridge<'a> {
@@ -202,6 +204,7 @@ impl<'a> LayoutBridge<'a> {
                 given: told.cloned(),
                 refuted: None,
                 replies: None,
+                fonts: BTreeSet::new(),
             },
             bar_search: BarSearch::Allowed,
             loaded_fonts: BTreeSet::new(),

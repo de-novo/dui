@@ -73,7 +73,7 @@ impl KeptDocument {
                         other.goes_on_after(step, request, state, take)
                     })
                 });
-                is_outdated = other.is_outdated || !other.is_shown;
+                is_outdated = other.is_outdated || !other.is_chosen;
                 end
             }
             None => self.reopen(model, request, page, is_drawn, &mut |step| {
@@ -133,7 +133,7 @@ fn run_shown<T>(
                 other.goes_on_after(step, request, &state, take)
             })
         });
-        if other.is_shown {
+        if other.is_chosen {
             return end.map(|end| Shown {
                 end,
                 state: Some(state),
@@ -148,13 +148,18 @@ fn run_shown<T>(
 /// What is known of the page of another state.
 #[derive(Default)]
 struct OtherState {
+    /// Whether its end is that of the whole run: `take` had a step of it, and it drew something
+    /// if it came to anything.
+    is_chosen: bool,
+    /// Whether a picture of it is there. One that was kept is, as soon as the page is open.
     is_shown: bool,
     is_outdated: bool,
 }
 
 impl OtherState {
     /// Gives a step with a picture its label. The first one decides whether the page is shown, and
-    /// a later picture ends it, after `take` has it.
+    /// a later picture ends it, after `take` has it. A step without a picture decides nothing: how
+    /// many of them come first depends on the speed of the computer.
     fn goes_on_after(
         &mut self,
         mut step: ServedStep<'_>,
@@ -170,13 +175,19 @@ impl OtherState {
         if let ServedStep::Settled(page, ..) = &mut step {
             has_picture = page.failure.is_none();
             if !self.is_shown && !draws(page) {
+                self.is_chosen = false;
                 return false;
             }
             label(page, request, state);
         }
-        let is_later = std::mem::replace(&mut self.is_shown, true);
+        let is_later = has_picture && self.is_shown;
+        self.is_shown |= has_picture || matches!(step, ServedStep::Opened(..));
+        self.is_chosen = true;
         let goes_on = take(step);
-        self.is_outdated = goes_on && is_later && has_picture;
+        self.is_outdated = goes_on && is_later;
         goes_on && !self.is_outdated
     }
 }
+
+#[cfg(test)]
+mod tests;

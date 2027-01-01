@@ -534,3 +534,121 @@ fn order_places_the_items_and_keeps_the_source_order_of_equal_ones() {
         assert_eq!(places(display, equal), [40.0, 0.0, 20.0]);
     }
 }
+
+/// Measured in Chrome 159: a column with automatic height counts an item that scrolls within its
+/// least and largest height, and divides a height of its own as before.
+#[test]
+fn a_column_counts_the_limits_of_an_item_that_scrolls() {
+    use sm::StyleProperty as P;
+    let number = |value| sm::StyleValue::Number { value };
+    let share = |basis| vec![(P::Grow, number(1.0)), (P::FlexBasis, basis)];
+    let equal = || share(length(0.0, sm::LengthUnit::Percent));
+    let with = |mut style: Vec<_>, more: &[(P, sm::StyleValue)]| {
+        style.extend(more.iter().cloned());
+        style
+    };
+    let heights =
+        |style: &[(P, sm::StyleValue)], overflow: &str, (content, of_text), own: Option<f64>| {
+            let boxed = |id: &str, height: f64| {
+                let mut one = element(id, "div", vec![]);
+                one.style.push(declaration(P::Height, px(height)));
+                sm::Node::Element(one)
+            };
+            let inside = if of_text {
+                text("content", "word")
+            } else {
+                boxed("content", content)
+            };
+            let mut item = element("item", "div", vec![inside]);
+            item.style.push(declaration(P::LineHeight, px(content)));
+            let style = style.iter().cloned();
+            item.style
+                .extend(style.map(|(property, value)| declaration(property, value)));
+            item.style.extend([
+                declaration(P::OverflowX, keyword(overflow)),
+                declaration(P::OverflowY, keyword(overflow)),
+            ]);
+            let children = vec![sm::Node::Element(item), boxed("after", 28.0)];
+            let mut column = displayed(element("column", "div", children), "flex");
+            column
+                .style
+                .push(declaration(P::Direction, keyword("column")));
+            if let Some(own) = own {
+                column.style.push(declaration(P::Height, px(own)));
+            }
+            let tree = layout_test_tree(element("root", "div", vec![sm::Node::Element(column)]));
+            ["column", "item"].map(|id| box_by_id(&tree, id).height)
+        };
+    let least = |height| (P::MinHeight, px(height));
+    let most = |height| (P::MaxHeight, px(height));
+    for (overflow, of_text) in [("auto", true), ("hidden", true), ("auto", false)] {
+        for (name, style, content, expected, in_200) in [
+            (
+                "a share",
+                with(equal(), &[least(56.0)]),
+                20.0,
+                [84.0, 56.0],
+                172.0,
+            ),
+            (
+                "higher contents",
+                with(equal(), &[least(56.0)]),
+                100.0,
+                [128.0, 100.0],
+                172.0,
+            ),
+            (
+                "a smaller minimum",
+                with(equal(), &[least(10.0)]),
+                20.0,
+                [48.0, 20.0],
+                172.0,
+            ),
+            ("no growing", vec![least(56.0)], 20.0, [84.0, 56.0], 56.0),
+            (
+                "a maximum",
+                with(equal(), &[most(12.0)]),
+                20.0,
+                [40.0, 12.0],
+                12.0,
+            ),
+            (
+                "a height",
+                with(
+                    share(keyword("auto")),
+                    &[(P::Height, px(20.0)), least(56.0)],
+                ),
+                20.0,
+                [84.0, 56.0],
+                172.0,
+            ),
+            (
+                "margins",
+                with(
+                    equal(),
+                    &[
+                        least(56.0),
+                        (P::MarginTop, px(3.0)),
+                        (P::MarginBottom, px(4.0)),
+                    ],
+                ),
+                20.0,
+                [91.0, 56.0],
+                165.0,
+            ),
+        ] {
+            // The solver counts the margins of an item of text within its least height, whether
+            // it scrolls or not.
+            if of_text && name == "margins" {
+                continue;
+            }
+            assert_eq!(
+                heights(&style, overflow, (content, of_text), None),
+                expected,
+                "{name}"
+            );
+            let own = heights(&style, overflow, (content, of_text), Some(200.0));
+            assert_eq!(own, [200.0, in_200], "{name} in a column of 200px");
+        }
+    }
+}

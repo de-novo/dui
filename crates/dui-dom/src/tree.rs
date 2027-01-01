@@ -62,6 +62,8 @@ pub struct Element {
     pub control: super::controls::Control,
     /// Element-local offsets. Geometry and the viewport belong to the worker.
     pub scroll: [f64; 2],
+    /// Whether a media element is silent, once the parser or the page decided it.
+    pub muted: Option<bool>,
     /// The content of a `template`.
     pub content: Option<u32>,
     pub custom: super::custom::State,
@@ -106,6 +108,7 @@ impl Node {
             custom: _,
             internals,
             scroll: _,
+            muted: _,
         } = &**element;
         names.objects.extend(internals);
         names
@@ -288,7 +291,8 @@ impl Dom {
         {
             element.content = Some(self.make(Kind::Fragment, owner));
         }
-        self.has_frames |= matches!(&kind, Kind::Element(element) if element.is("iframe"));
+        self.has_loads |=
+            matches!(&kind, Kind::Element(own) if own.is("iframe") || own.is("style"));
         self.add(Object::Node(Node::new(kind, owner)))
     }
 
@@ -332,6 +336,9 @@ impl Dom {
             None => self.last(parent),
         };
         let owner = self.node(parent)?.owner;
+        if let Some(before) = before {
+            self.ranges_grow(parent, before, nodes.len());
+        }
         for &node in &nodes {
             self.link(parent, node, before)?;
             self.own(node, owner)?;
@@ -347,13 +354,27 @@ impl Dom {
     /// A frame is a box without a document. It still says once that it loaded, as a frame does whose
     /// page nobody can read.
     fn load_frames(&mut self, node: u32) -> Answer<()> {
-        if !self.has_frames || !self.is_connected(node) {
+        if !self.has_loads || !self.is_connected(node) {
             return Ok(());
         }
         for id in self.whole(node) {
             if self.is(id, "iframe") {
                 self.later(Task::Fire(id, "load", false))?;
+            } else {
+                self.load_style(id)?;
             }
+        }
+        Ok(())
+    }
+    /// HTML standard, "update a style block": the element says that its sheet is there, once for
+    /// each text.
+    pub fn load_style(&mut self, id: u32) -> Answer<()> {
+        if !self.is(id, "style") || !self.is_connected(id) {
+            return Ok(());
+        }
+        let kind = self.attribute(id, "type")?.unwrap_or_default();
+        if kind.is_empty() || kind.eq_ignore_ascii_case("text/css") {
+            self.later(Task::Fire(id, "load", false))?;
         }
         Ok(())
     }
@@ -566,6 +587,7 @@ impl Dom {
                 place: None,
                 control: element.control.clone(),
                 scroll: [0.0; 2],
+                muted: None,
                 content: None,
                 custom: super::custom::State::default(),
                 internals: None,
@@ -605,6 +627,7 @@ impl Dom {
             self.renew_sheet(parent);
         }
         self.version += 1;
+        self.texts += 1;
         self.record(Change::data(id, old))
     }
     pub fn data(&self, id: u32) -> Answer<&str> {

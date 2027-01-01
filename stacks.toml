@@ -129,6 +129,8 @@ status = "experimental"
 language = "astro"
 adapter = "astro"
 packages = ["astro"]
+# https://docs.astro.build/en/guides/dev-toolbar/
+dev_elements = ["astro-dev-toolbar"]
 baseline = "5.0.0"
 fixture = "fixtures/web-frameworks/astro"
 check = "check:astro-hot-reload"
@@ -145,6 +147,9 @@ status = "supported"
 language = "typescript"
 adapter = "nextjs"
 packages = ["next"]
+# https://nextjs.org/docs/app/api-reference/config/next-config-js/devIndicators
+# The message about an error of the page stands in the same element.
+dev_message_elements = ["nextjs-portal"]
 baseline = "16.0.0"
 check = "check:radix-nextjs"
 

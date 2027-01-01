@@ -1,6 +1,6 @@
 // Where the content of a scroll view goes once the finger lets go, as each physics of Flutter
 // computes it: `createBallisticSimulation` of the physics for a list of 1000 points past its
-// viewport of 400, sampled every 16 ms. Run by scripts/platforms/flutter-physics.mjs.
+// viewport of 400, sampled every 16 ms. Run by `flutter-records physics` of crates/dui-native-map.
 import 'dart:convert';
 import 'dart:io';
 

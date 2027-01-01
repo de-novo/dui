@@ -321,7 +321,7 @@ impl Page<'_, '_> {
             .is_some_and(|display| display.starts_with("table"));
         let keeps = match line.display {
             // The height of a block is its own.
-            Display::Block => return true,
+            Display::Block | Display::FlowRoot => return true,
             _ if atomic_parent_context_unproven(around) => false,
             Display::Flex => self.item_keeps_contents((record, style), (parent, line)),
             Display::Grid => table || rows_from_contents(line),

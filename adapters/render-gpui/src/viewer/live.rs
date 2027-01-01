@@ -64,6 +64,8 @@ pub enum LiveCondition {
     #[default]
     Loading,
     Current,
+    /// The picture is what the server has, without the content of some elements.
+    Incomplete(String),
     /// The page of the screen is still being opened, and a file was saved since.
     Opening(String),
     /// The page took in a change and computes for long already.
@@ -87,6 +89,7 @@ impl LiveCondition {
         match answer["condition"].as_str()? {
             "loading" => Some(Self::Loading),
             "current" => Some(Self::Current),
+            "incomplete" => Some(Self::Incomplete(reason())),
             "opening" => Some(Self::Opening(reason())),
             "computing" => Some(Self::Computing),
             "silent" => Some(Self::Silent(reason())),
@@ -106,6 +109,7 @@ impl LiveCondition {
         match self {
             Self::Loading => "loading",
             Self::Current => "current",
+            Self::Incomplete(_) => "incomplete",
             Self::Opening(_) => "opening",
             Self::Computing => "computing",
             Self::Silent(_) => "silent",
@@ -255,6 +259,7 @@ impl LiveView for Viewer {
         } else {
             self.live.hear(news);
         }
+        name_previews_in_time(cx, |viewer| Some(&viewer.live));
         cx.notify();
     }
 
@@ -311,15 +316,37 @@ impl LiveView for Viewer {
     }
 }
 
+/// Draws the window again when a card that shows no picture of the server has to say so. A frame
+/// for each moment until then would only take time from the pictures.
+pub fn name_previews_in_time<V: 'static>(
+    cx: &mut Context<V>,
+    screens: fn(&V) -> Option<&LiveScreens>,
+) {
+    cx.spawn(async move |view, cx| {
+        let next = |view: &V| screens(view)?.next_words();
+        let mut waited = false;
+        while let Ok(Some(time)) = view.read_with(cx, |view, _| next(view)) {
+            cx.background_executor().timer(time).await;
+            waited = true;
+        }
+        if waited {
+            let _ = view.update(cx, |_, cx| cx.notify());
+        }
+    })
+    .detach();
+}
+
 impl Viewer {
     fn notice_on(&self, card: &Card) -> Option<LiveNotice> {
         let entry = &self.projects[self.active_project].entry;
         match &entry.cannot_follow {
             Some(reason) => Some(LiveNotice::cannot_follow(reason)),
             None => {
-                let frame = card.frame.as_ref().ok();
                 let live = self.live.notice(card.id());
-                live.or_else(|| LiveNotice::no_component(frame?))
+                match &card.frame {
+                    Ok(frame) => LiveNotice::over(live, frame),
+                    Err(_) => LiveNotice::without_picture(live),
+                }
             }
         }
     }
@@ -334,9 +361,11 @@ impl Viewer {
             .collect()
     }
 
-    /// The words for `card` while it is too narrow for its notice.
-    pub(super) fn short_notice(&self, card: &Card) -> Option<&'static str> {
-        self.live.notice(card.id())?.short_title()
+    /// The words for `card` while it is too narrow for its notice, and those for one that is too
+    /// narrow for them.
+    pub(super) fn short_notice(&self, card: &Card) -> Option<[&'static str; 2]> {
+        let notice = self.notice_on(card)?;
+        Some([notice.short_title()?, notice.shortest_title()?])
     }
 
     /// The title of the notice on `card`, and all lines of its reason.

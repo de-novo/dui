@@ -90,21 +90,26 @@ struct Spoken {
 
 /// Opens the page, makes the change and says `word` while it opens to stay open.
 fn spoken_to(word: &str, change: impl FnOnce(&Server, &Viewer)) -> Spoken {
-    let spoken = spoken_over(true, word, change);
+    let spoken = spoken_over(true, &sheet(200), word, change);
     assert_eq!(spoken.first, [200, 60, 114]);
     spoken
 }
 
 /// The same, where the project can have no file for the picture.
-fn spoken_over(has_file: bool, word: &str, change: impl FnOnce(&Server, &Viewer)) -> Spoken {
+fn spoken_over(
+    has_file: bool,
+    sheet: &str,
+    word: &str,
+    change: impl FnOnce(&Server, &Viewer),
+) -> Spoken {
     let server = Server::default();
-    let (drawing, sheet) = (drawing(60), sheet(200));
+    let drawing = drawing(60);
     server.give("/", Some(PAGE.to_owned()));
     server.give("/main.js", Some(SCRIPT.to_owned()));
     server.give("/heard.js", Some(String::new()));
     server.give(GATE, Some(String::new()));
     server.give(PICTURE, Some(drawing.clone()));
-    server.give(SHEET, Some(sheet.clone()));
+    server.give(SHEET, Some(sheet.to_owned()));
     server.give_bytes(
         FONT,
         font("fixtures/page-fonts/fonts/DuiTestSans-Regular.ttf"),
@@ -113,8 +118,11 @@ fn spoken_over(has_file: bool, word: &str, change: impl FnOnce(&Server, &Viewer)
     let mut files = vec![
         ("index.html", PAGE),
         ("main.js", SCRIPT),
-        ("site.css", sheet.as_str()),
+        ("site.css", sheet),
     ];
+    if sheet.contains("@font-face") {
+        files.push((".next/dev/static/site.css", sheet));
+    }
     if has_file {
         files.push(("shelf.svg", drawing.as_str()));
     }
@@ -185,9 +193,23 @@ fn a_saved_font_gives_the_new_sizes() {
 /// No layout of a running page knows the size of a picture that only the server has.
 #[test]
 fn another_picture_that_is_no_file_of_the_project_gives_the_new_sizes() {
-    let Spoken { first, last } = spoken_over(false, "picture", |server, _| {
+    let Spoken { first, last } = spoken_over(false, &sheet(200), "picture", |server, _| {
         server.give(PICTURE, Some(drawing(90)));
     });
     assert_eq!(first, [200, 60, 114]);
     assert_eq!(last, [200, 90, 114]);
+}
+
+/// The build writes the font of a stylesheet that the page has already loaded.
+#[test]
+fn a_font_that_comes_for_the_stylesheet_gives_the_new_sizes() {
+    let sheet = "@font-face { font-family: Late; src: url(late.ttf) }
+                 .box { width: max-content; font: 40px Late, serif }
+                 .box::before { content: 'Shelf' }";
+    let Spoken { first, last } = spoken_over(true, sheet, "sheet", |_, viewer| {
+        let late = font("fixtures/page-fonts/fonts/DuiTestSans-Regular.ttf");
+        viewer.save_bytes(".next/dev/static/late.ttf", &late);
+    });
+    assert_ne!(first[0], 114);
+    assert_eq!(last, [114, first[1], first[2]]);
 }

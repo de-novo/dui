@@ -119,7 +119,7 @@ JSX 展开具名外部输入或有界条件对象时，组件实例通过 `propS
 **保持打开的页面（2026-12-30 决定）。** 正在运行的本地服务器的页面在保存更新后保留其状态，因此无法带着新布局的盒子重新执行。页面打开之后脚本测量元素时，CLI 会对该次读取时刻的文档进行布局。不使用打开时的盒子，也不使用之后布局的盒子来回答。在同一轮中再次更改后测量会得到自己的布局，文档相同时复用第一次的布局。
 
 - **何时需要布局。** 仅在测量已连接到文档的元素时。保存之后没有测量，就没有布局。
-- **限制。** 服务器的每条消息适用一次 replay 的限制，其全部布局合计 2 秒。超出之后或页面被取消之后，不再开始新的布局。由于脚本停在测量处，同一页面上较新的保存会等到那时；较旧保存的画面仍照常丢弃。其余测量保持 unknown，`metrics.follow.layouts` 在 `count` 和 `ms` 之外用 `refused` 给出原因（`layout-limit`、`time-limit` 或 `cancelled`）。`measurementReads.rectangleMisses` 统计 worker 没有请求或没有得到已证明盒子的次数。
+- **限制。** 服务器的每条消息适用一次 replay 的限制，其全部布局合计 2 秒。超出之后或页面被取消之后，不再开始新的布局。由于脚本停在测量处，同一页面上较新的保存会等到那时；较旧保存的画面仍照常丢弃。其余测量保持 unknown，`metrics.follow.layouts` 在 `count` 和 `ms` 之外用 `refused` 给出原因（`layout-limit`、`time-limit` 或 `cancelled`）。不保持打开的运行在 `measurementReads.refused` 中写明 `layout-limit`。`measurementReads.rectangleMisses` 统计 worker 没有请求或没有得到已证明盒子的次数。
 - **何时重新打开页面。** 打开时得到的答案必须仍与布局一致，除非页面对同一元素再次提出同一问题并得到了答案。布局作答之后页面又加载了字体时，也会重新打开。
 - **保持 unknown 的情况。** 脚本滚动页面或元素之后的测量，以及需要盒子的滚动方法。
 
@@ -244,7 +244,7 @@ CLI 对该快照应用构建后的样式级联和共享布局引擎。`deliveryT
 
 独立选项 `--execute-virtual-clock` 让客户端的 `Date.now()`、无参数的 `new Date()` 和 `Date()` 从固定时间起点随虚拟时间推进。性能计时使用同一起点。默认时钟和服务器时钟保持固定。由数字组成的 `Path2D` 作为独立路径重放，省略浏览器忽略的非有限路径坐标。
 
-如果已执行的自定义元素具有已证实的节点路径，查看器卡片可以通过惰性 span 保留记录的light DOM。宿主仍为近似呈现。网页渲染器可选的 `--boxes-out` 报告以 CSS 像素为单位，通过 `controlClipping` 记录正常流中的控件被局部 hidden 或 clip 溢出边界部分裁剪的情况。排除可滚动的轴、完全隐藏的控件和不支持的变换。未记录不能证明可见性。保留原始页面上相同的裁剪。
+如果已执行的自定义元素具有已证实的节点路径，查看器卡片可以通过惰性 span 保留记录的light DOM。宿主仍为近似呈现。
 
 ## 1. 原则
 
@@ -266,7 +266,7 @@ v1 可选字段 `builtCssCascade.keyframes[].unconditionalStartTranslation` 记�
 
 如果根目录的 `index.html` 没有其他竞争入口，且 `dui.json` 只包含 `sourceInputs`，dui 仍按 HTML 发现页面。可以使用内联对象或相对于项目的 JSON 路径。`dui map PROJECT` 验证输入，将 `source-inputs.json` 保存在 `source-model.json` 旁边。`graph.json` 和 `report.json` 都指向保存的输入。将 `RUN` 换成映射的输出目录，运行 `dui expand RUN/source-model.json --screen route:/ --width 390 --height 844 --execute --out expanded.json` 即可重放。首次访问只补充缺少的槽位和表达式，保留项目提供的值、来源、环境、响应和重放步骤，包括在 `default` 中声明的内容。显式主机、其他发现设置、URL 或构建目标、`--capture` 和 `--html-dir` 各自沿用原有的发现规则。
 
-对于没有共同入口或可验证链接的本地文档集合，使用 `dui map PROJECT --html-dir DIR`。`DIR` 是项目相对目录或 `.`。此模式选择独立的 UTF-8 `.html` 和 `.htm` 文件：文件须有 doctype 或 `html` 标签、标题，以及正文内容或浏览器会运行的脚本。跳过隐藏路径、依赖目录和符号链接。不符合条件的文件，以及通过元刷新跳转到其他页面的文件也不会被选入。诊断 `static-html-left-out` 会按原因列出前五个此类文件；如果没有任何页面，生成会以同样的文字失败。路径段可包含字母、数字、点、下划线和连字符。上限为 16,384 个目录项、每个文档 1 MiB、全部 HTML 共 16 MiB。超出任一上限则生成失败。路由和资源路径均以 `PROJECT` 为根。显式链接可连接所选文档，但不会扩大选择范围。归档记录 `sourceEntries` 和 `screenDiscovery.htmlDirectory` 以便重新加载。文件路径不能证明公开 URL 或执行成功。此模式不会获取远程样式表或把任意页面的字体应用到全部文档。样式表序列不同时，共享级联保持未验证状态。使用 `--capture` 时应另选可运行的项目。
+对于没有共同入口或可验证链接的本地文档集合，使用 `dui map PROJECT --html-dir DIR`。`DIR` 是项目相对目录或 `.`。此模式选择独立的 UTF-8 `.html` 和 `.htm` 文件：文件须有 doctype 或 `html` 标签、标题，以及正文内容或浏览器会运行的脚本。跳过隐藏路径、依赖目录和符号链接。不符合条件的文件，以及通过元刷新跳转到其他页面的文件也不会被选入。超过 1 MiB 的文件同样不会被选入，并注明其大小。诊断 `static-html-left-out` 会按原因列出前五个此类文件；如果没有任何页面，生成会以同样的文字失败。路径段可包含字母、数字、点、下划线和连字符。上限为 16,384 个目录项和全部 HTML 共 16 MiB。超出任一上限则生成失败。路由和资源路径均以 `PROJECT` 为根。显式链接可连接所选文档，但不会扩大选择范围。归档记录 `sourceEntries` 和 `screenDiscovery.htmlDirectory` 以便重新加载。文件路径不能证明公开 URL 或执行成功。此模式不会获取远程样式表或把任意页面的字体应用到全部文档。样式表序列不同时，共享级联保持未验证状态。使用 `--capture` 时应另选可运行的项目。
 
 使用 `dui map PROJECT --html-dir DIR --direct-only` 可仅选择该目录直属的独立文档。选择文档时跳过子目录，对所选层级应用相同的限制。链接的资源仍以原项目为基准解析。若未选中任何文档则操作失败，不会扩大搜索范围。归档将 `screenDiscovery.htmlDirectoryScope` 记录为 `direct`，重新加载时会纳入同一目录中新增的文档并排除子目录中的文档。未记录范围的旧目录归档保留递归选择。遇到未知范围时停止重新加载。选择范围外的文件仍未评估。
 
@@ -548,6 +548,10 @@ TypeScript 适配器可以用确定性的示例数据初始化查询槽位。它
 
 ## 6. 样式
 
+TypeScript 适配器静态读取构建后的单条 CSS 声明时，使用与展开阶段相同的属性数据解释 `initial` 和 `unset`。如果这些数据不足以确定初始值，或模型无法表示该值，初始值就保持未解析。单条声明无法确定 `revert` 和 `revert-layer` 的值，因此两者都保持未解析并注明原因。对于模型中的每个属性，五个 CSS 全局关键字都必须产生模型接受的值，其中也包括未解析的值。
+
+如果模型验证失败，TypeScript 适配器会将已确定类型但取值不符合对应属性要求的声明移到元素的 `unmodeledStyle` 列表中，然后重新验证。这样就不会仅因一个值被拒绝而将整个组件替换为占位符。
+
 可继承的 `textShadow` 在字形和文本装饰后面绘制阴影，不改变字形前进宽度、换行或盒子几何。`textShadows` 值的 `layers` 按从后到前的顺序存放，最多 32 层。空列表清除阴影。每层包含带符号的长度 `x` 和 `y`、非负长度 `blur`（高斯标准差的两倍）以及可选的 `#rrggbb` 或 `#rrggbbaa` 格式的 `color`。长度不接受百分比。省略颜色时使用绘制时的当前文字颜色。展开阶段在声明元素上解析相对字体的偏移量，然后再继承。任一层无法解析时，整条声明保持未解析。参见[平台转换](platform-inventory.md)。
 
 当无浏览器 HTML 布局只使用估算的字形前进宽度时，编译后唯一胜出的 `font-optical-sizing: auto | none`、`text-spacing-trim: space-all`、`text-autospace: no-autospace`、`font-synthesis: style | weight | none` 或标准 `text-rendering` 关键字不会给估算增加不确定性。使用归档字形前进宽度时，这些声明仍未得到验证。正常词间距不增加额外宽度。对于 `hyphens: none | manual`，还必须确认整个子树的文本已知且不含软连字符 (U+00AD)。后代元素的覆盖声明单独检查。自动断字和可能出现的列表标记仍未得到验证。原始声明会保留。这些测量不能验证浏览器像素。
@@ -578,7 +582,7 @@ v1 架构接受 `backgroundClip` 和最多 512 个字符的可选字符串 `unmo
 
 遇到 `display: contents` 包装元素时，在实际盒树中检查兄弟顺序。如果两条分支通过已证实不生成盒的包装元素到达同一普通水平块容器，后面的块不会移动前面的常规流块。浮动、脱离常规流的兄弟、多栏、flex、grid 以及未完全扁平化的情形仍保留依赖。
 
-共享布局在允许换行的行内文本中，对相邻的 ASCII 字母和数字应用 `word-break: break-all`（CSS Text 3 §5.1）。这些换行机会可以利用当前行的剩余空间，缩小最小内容宽度。后代元素可用 `normal` 恢复默认行为。`white-space: pre` 和 `nowrap` 不会增加此类换行机会。标点遵循原有规则。非 ASCII 字符的 `break-all` 换行和其他 `word-break` 值仍未确定。逐字测量可能影响字距调整和连字。Web 渲染器和画布将模型中的关键字传给 CSS，由渲染引擎使用自身的字体度量和换行规则。这些结果与共享布局的估算分开记录。
+共享布局在允许换行的行内文本中，对相邻的 ASCII 字母和数字应用 `word-break: break-all`（CSS Text 3 §5.1）。这些换行机会可以利用当前行的剩余空间，缩小最小内容宽度。后代元素可用 `normal` 恢复默认行为。`white-space: pre` 和 `nowrap` 不会增加此类换行机会。标点遵循原有规则。非 ASCII 字符的 `break-all` 换行和其他 `word-break` 值仍未确定。逐字测量可能影响字距调整和连字。
 
 验证 `overflow-wrap: break-word` 时，查看器会根据源节点 ID 检查每个非空白文本节点对应的行片段，包括匿名块和合并到父行的行内文本。缺少片段或无法解释的溢出会使测量值保持未知。确定性的 ASCII 字符宽度只需遍历一次即可累计。超过归档字体排版上限的单词会对整词及所有前缀采用相同的估算方式。
 
@@ -680,7 +684,7 @@ JSON Schema 检查形状、枚举、模式和必填字段。Rust 读取器（`So
 
 版本 1 只通过新增来变化。旧读取器可以忽略的新可选字段、新样式属性、新枚举值或新节点种类仍属于版本 1。删除或重命名字段、枚举值或种类，把可选字段改为必填，或改变已有值的含义，都会产生带有新 schema 文件的 `schemaVersion` 2，此后版本 1 的文件和读取器不再改变。`npm run check:source-model-additive` 将版本 1 schema 与拉取请求的基准分支比较，出现删除或重命名即失败。读取器拒绝它不认识的版本。
 
-**已停用的样式。** 没有任何具名画面显示、也没有应用使用的样式可以停用。`dui-core` 的 `RETIRED_STYLES` 列出这些样式，转换器、布局、渲染器、单元格和支持矩阵都不再包含它们。名称保留在版本 1 schema 中，因此以前保存的地图仍能打开，非初始值会报告为未应用。在新页面上，对应的 CSS 属性按模型之外的属性处理。实际取值记录在 `unmodeledStyle` 中并在其元素上报告，该元素的其他样式照常绘制。初始值、`initial`，以及结果为初始值的 `unset`、`revert` 或 `inherit` 不留下记录。`revert-layer` 和含 `var()` 的值会报告，因为该属性已没有取值规则。
+**已停用的样式。** 没有任何具名画面显示、也没有应用使用的样式可以停用。`dui-core` 的 `RETIRED_STYLES` 列出这些样式，转换器、布局、渲染器、单元格和支持矩阵都不再包含它们。名称保留在版本 1 schema 中，因此以前保存的地图仍能打开，非初始值会报告为未应用。在新页面上，对应的 CSS 属性按模型之外的属性处理。实际取值记录在 `unmodeledStyle` 中并在其元素上报告，该元素的其他样式照常绘制。初始值、`initial`，以及结果为初始值的 `unset`、`revert` 或 `inherit` 不留下记录。`revert-layer` 和含 `var()` 的值会报告，因为该属性已没有取值规则。`RETIRED_KEYWORDS` 列出其他样式中的个别取值，处理方式相同：在新页面上，该值记录为未解析，元素在没有该值的情况下绘制。
 
 装饰线保留完整长度。非默认的 `text-decoration-inset` 会报告为不支持。
 
@@ -689,6 +693,8 @@ JSON Schema 检查形状、枚举、模式和必填字段。Rust 读取器（`So
 字体使用默认调色板和大小。不支持 `font-synthesis-small-caps` 开关。保留默认的小型大写字母合成和 `@font-face` 的 `size-adjust` 描述符。
 
 ## 10. 绘制模型
+
+设置 `DUI_GRADLE` 和 `JAVA_HOME`（JDK 21）后，运行 `cargo run --locked -p dui-native-map --example compose-drawing` 比较四张 Compose 位图。加上 `-- --write` 可记录结果，使用 `-- --stored` 可离线输出转换后的调用和已保存的差异像素数。
 
 渲染器读取 `dui-core` 中的 `SourceModel`。`dui-core` 没有 I/O，并且可以构建为 `wasm32-unknown-unknown`，因此桌面查看器和网页画布共用同一个读取器。所有属性都映射到 flexbox 引擎。参考目标 [GPUI](roadmap.md#default-pipeline) 的映射如下。以这种方式绘制的卡片标注为近似。
 

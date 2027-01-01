@@ -232,7 +232,7 @@ impl Input {
             start = self.i;
         }
         append(parts, self.part(start));
-        builtins::method(parts, "join", &[text("")]).ok()
+        builtins::joined(parts).ok()
     }
     fn parse(&mut self) -> Option<Js> {
         let root = array();
@@ -267,9 +267,7 @@ impl Input {
     }
 }
 pub(super) fn read(value: Js) -> Js {
-    let unit = |i| builtins::method(value, "charCodeAt", &[numeric(f64::from(i))]);
-    let units = (0..length(value)).map(|i| Ok(as_number(unit(i)?) as u16));
-    let Ok(units) = units.collect::<Result<_, Js>>() else {
+    let Ok(units) = builtins::units(value) else {
         return NONE;
     };
     Input { value, units, i: 0 }.parse().unwrap_or(NONE)
