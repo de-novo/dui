@@ -154,7 +154,8 @@ function clear(type: string, name?: unknown) {
 }
 
 export function installPerformance() {
-  const target = Object.create(window.Performance.prototype);
+  // The window's own object: the document takes its event listeners (HR-Time 3 §7).
+  const target = window.performance;
   const members = {
     now: () => virtualNow(),
     timeOrigin: fixedNow,

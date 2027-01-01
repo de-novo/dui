@@ -51,4 +51,14 @@ export function includeIndex(
   return rules.dui_dom_index(measuring, Boolean(boundary), position, emitted);
 }
 
+// The HTML parser's document mode for a document, or null when jsdom does not expose it.
+export function documentParsingMode(document: Document) {
+  try {
+    const mode = idlUtils.implForWrapper(document)?._mode;
+    return mode === "quirks" || mode === "limited-quirks" || mode === "no-quirks" ? mode : null;
+  } catch {
+    return null;
+  }
+}
+
 export { dom };

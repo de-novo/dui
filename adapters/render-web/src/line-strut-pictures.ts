@@ -1,8 +1,7 @@
 // Pictures of the line strut (Flutter `StrutStyle`): every line box starts with a strut of its
-// own font and line height, the least height of each line, or its exact height. Chrome draws
-// them as the CSS strut of the block with the text in a span of its own font
-// (src/line-strut-css.ts). CSS cannot make a line ignore its text: a span with a line height
-// of 0 still puts a point halfway up its glyphs, so the exact strut is one that reaches it.
+// own font and line height, the least height of each line, or its exact height. The exact strut
+// here reaches the point halfway up the glyphs, the most that CSS can draw as well: a span with
+// a line height of 0 still puts that point on the line.
 import type { Json } from "./cells.js";
 import type { PictureKit } from "./scroll-anchor-pictures.js";
 

@@ -7,6 +7,7 @@ use super::{
         sizing_proof::{
             container_axis_input_independent, container_dimension_proven,
             container_display_supports_size_containment, container_type_establishes,
+            scroller_holds_contents,
         },
     },
     inline::items::InlineItem,
@@ -101,6 +102,7 @@ fn record_facts(
             record.display.as_deref(),
         ) && container_dimension_proven(record, ContainerAxis::Inline)
             && container_axis_input_independent(builder, indices, index, ContainerAxis::Inline, 0),
+        scroller_holds_contents: scroller_holds_contents(builder, indices, index),
         query_container: sized_container(builder, indices, index),
         textarea_style: if record.tag.as_deref() == Some("textarea") {
             builder
@@ -148,6 +150,7 @@ fn item_facts(item: &InlineItem) -> NodeLayoutFacts {
         layout_contained: false,
         capped_column_minimum: false,
         inline_size_input_proven: false,
+        scroller_holds_contents: false,
         textarea_style: None,
         query_container: None,
         turning: TurningFacts::default(),

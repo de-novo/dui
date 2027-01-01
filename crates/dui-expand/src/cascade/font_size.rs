@@ -120,16 +120,8 @@ pub(super) fn initial(env: FontInheritanceEnv) -> Option<FontSizeState> {
 
 /// Whether an inherited value has to be left to layout: it counts in container-query units,
 /// whose base is only known there. A descendant would compute a different value,
-/// and layout passes the computed value down. The same goes for `font-size: math`, which
-/// scales by the script sizes of the parent's font, and for a `math-depth` that is a step from
-/// the parent's.
-pub(super) fn computed_by_layout(property: sm::StyleProperty, value: &sm::StyleValue) -> bool {
-    if property == sm::StyleProperty::MathDepth {
-        return keyword(value, 0).is_some();
-    }
-    if property == sm::StyleProperty::FontSize && keyword(value, 0) == Some("math") {
-        return true;
-    }
+/// and layout passes the computed value down.
+pub(super) fn computed_by_layout(value: &sm::StyleValue) -> bool {
     has_container_unit(value, 0)
 }
 

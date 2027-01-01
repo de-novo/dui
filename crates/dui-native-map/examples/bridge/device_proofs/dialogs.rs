@@ -189,7 +189,7 @@ fn nel_is_part_of_a_family_while_bom_and_nbsp_separate_words() {
     let rows = run(batch);
     assert_eq!(rows[0], json!({"family":name,"style":""}));
     assert_eq!(rows[1]["answer"], false);
-    for pair in rows[2..].chunks_exact(2) {
+    for pair in rows[2..].as_chunks::<2>().0 {
         assert_eq!(pair[0], json!({"family":"Gothic","style":"Heavy","size":0}));
         assert_eq!(names(&pair[1]), ["Gothic Heavy"]);
         assert_eq!(pair[1]["found"]["slots"], json!({"size":["0"]}));

@@ -55,10 +55,7 @@ fn easing_of(curve: Js) -> Outcome {
     } else {
         curve
     };
-    motion::apply("curveOf", [text("flutter"), source, NONE, NONE, NONE]).map_err(|error| {
-        let error = error.field("error");
-        missing(error.field("message"))
-    })
+    motion::curve("flutter", source)
 }
 fn six(n: f64) -> Js {
     numeric(dui_native_map::foundation::number::six_decimals(n))

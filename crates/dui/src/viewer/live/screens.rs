@@ -384,6 +384,12 @@ impl Screens {
             .unwrap_or_default()
     }
 
+    /// The complete picture of `name`.
+    pub(super) fn drawn(&self, name: &str) -> Option<(Arc<[u8]>, Value)> {
+        let picture = self.known.get(name)?.picture.as_ref()?;
+        Some((Arc::clone(&picture.model), picture.times.clone()))
+    }
+
     pub(super) fn is_loading(&self, name: &str) -> bool {
         self.known
             .get(name)
@@ -635,17 +641,25 @@ impl Screens {
         }
     }
 
-    /// What each address answered when a screen loaded it.
-    pub(super) fn recorded(&self) -> Recorded {
-        let screens = self.known.values();
-        let inputs =
-            screens.flat_map(|screen| screen.inputs.iter().chain(screen.failed.iter().flatten()));
+    /// Skip checked inputs per screen so other screens keep their own answers.
+    pub(super) fn recorded(&self, skip: impl Fn(&str, &ServedInput) -> bool) -> Recorded {
         let mut recorded = Recorded::new();
-        for (input, answer) in inputs {
-            let answers = recorded.entry(input.clone()).or_default();
-            answers.insert(answer.clone());
+        for (name, screen) in &self.known {
+            for (input, answer) in screen.inputs.iter().chain(screen.failed.iter().flatten()) {
+                if !skip(name, input) {
+                    recorded
+                        .entry(input.clone())
+                        .or_default()
+                        .insert(answer.clone());
+                }
+            }
         }
         recorded
+    }
+
+    pub(super) fn has_failed(&self, name: &str) -> bool {
+        let screen = self.known.get(name);
+        screen.is_some_and(|screen| matches!(screen.condition, Condition::Failed(_)))
     }
 
     /// Nobody knows any more whether the pictures are what the source says.

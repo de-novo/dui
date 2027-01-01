@@ -1,7 +1,11 @@
 //! Writes the fixtures of every cell and the web column `rules/render/web.json`.
-//!
-//! The scenes of the cells are still written in TypeScript: `dist/generate.js` reads the
-//! plan on stdin and answers with one line of model, spec and mapping for each cell it draws.
+//! Rust draws nested layers, motion and placeholders. The remaining scenes still use dist/generate.js.
+mod fixture;
+mod motion;
+mod node;
+mod placeholder;
+mod rows;
+mod scroll;
 use crate::{
     Result, adapter_root,
     cells::{self, Cell, Derived},
@@ -19,6 +23,9 @@ use std::{
     path::Path,
     process::{Command, Stdio},
 };
+
+/// How `gpui-pictures cells` checks every cell that has a fixture.
+const MAPPING: &str = "dui's picture of the cell's model is compared with Chrome's picture of the cell's reference page";
 
 /// The first line a command prints, or why it printed none.
 fn output(command: &str, args: &[&str]) -> Result<String> {
@@ -131,8 +138,7 @@ fn plan(derived: &mut Derived, cells: &[Cell], drawn: &[&Cell]) -> Value {
     json!({ "cells": drawn, "acceptance": acceptance })
 }
 
-/// Runs the TypeScript scenes and hands each drawn cell to `store`.
-fn draw(plan: &Value, mut store: impl FnMut(Value) -> Result<()>) -> Result<()> {
+fn typescript(request: &Value) -> Result<std::process::Child> {
     let mut child = Command::new("node")
         .arg(adapter_root().join("dist/generate.js"))
         .stdin(Stdio::piped())
@@ -144,10 +150,52 @@ fn draw(plan: &Value, mut store: impl FnMut(Value) -> Result<()>) -> Result<()> 
         .stdin
         .take()
         .ok_or("the scenes have no input")?
-        .write_all(plan.to_string().as_bytes())?;
+        .write_all(request.to_string().as_bytes())?;
+    Ok(child)
+}
+
+/// Send only the remaining scenes to TypeScript and interleave replies in plan order.
+fn draw(plan: &Value, mut store: impl FnMut(Value) -> Result<()>) -> Result<()> {
+    let cells = plan["cells"].as_array().ok_or("missing cells")?;
+    let native = |cell: &Value| {
+        matches!(
+            cell["group"].as_str(),
+            Some("node" | "motion.trigger" | "motion.easing")
+        ) || placeholder::handles(cell)
+            || scroll::handles(cell)
+            || rows::handles(cell)
+    };
+    let pending: Vec<_> = cells.iter().filter(|cell| !native(cell)).collect();
+    let request = json!({"cells":pending,"acceptance":plan["acceptance"]});
+    let mut child = typescript(&request)?;
     let lines = BufReader::new(child.stdout.take().ok_or("the scenes have no output")?);
-    for line in lines.lines() {
-        store(serde_json::from_str(&line?)?)?;
+    let mut lines = lines.lines();
+    for cell in cells {
+        let id = cell["id"].as_str().ok_or("missing cell id")?;
+        if native(cell) {
+            let row = if cell["group"] == "node" {
+                node::draw(id)
+            } else if placeholder::handles(cell) {
+                placeholder::draw(cell)?
+            } else if scroll::handles(cell) {
+                scroll::draw(cell)?
+            } else if rows::handles(cell) {
+                rows::draw(cell)?
+            } else {
+                motion::draw(id)?
+            };
+            store(row)?;
+        } else {
+            let line = lines.next().ok_or_else(|| format!("no reply for {id}"))??;
+            let row: Value = serde_json::from_str(&line)?;
+            if row["cell"] != id {
+                return Err(format!("expected {id}, got {}", row["cell"]).into());
+            }
+            store(row)?;
+        }
+    }
+    if lines.next().is_some() {
+        return Err("unexpected extra scene".into());
     }
     let status = child.wait()?;
     if !status.success() {
@@ -211,7 +259,7 @@ pub fn run(args: &[String]) -> Result<()> {
         .collect();
 
     let mut fixtures = FixtureWriter::open()?;
-    let mut proofs: HashMap<String, (Value, String)> = HashMap::new();
+    let mut proofs: HashMap<String, String> = HashMap::new();
     // The scenes of `shown.rs` come first. TypeScript draws the rest.
     let mut ours = Vec::new();
     let mut rest = Vec::new();
@@ -227,7 +275,7 @@ pub fn run(args: &[String]) -> Result<()> {
             .ok_or("a drawn cell has no name")?
             .to_owned();
         let reference = fixtures.write(&id, built["model"].take(), built["spec"].take())?;
-        proofs.insert(id, (built["mapping"].take(), reference));
+        proofs.insert(id, reference);
         Ok(())
     };
     for built in ours {
@@ -257,8 +305,8 @@ pub fn run(args: &[String]) -> Result<()> {
             } else if let Some(detail) = pictures.cannot_show(cell) {
                 row["detail"] = json!(detail);
             }
-            if let Some((mapping, fixture)) = proofs.remove(&cell.id) {
-                row["mapping"] = mapping;
+            if let Some(fixture) = proofs.remove(&cell.id) {
+                row["mapping"] = json!(MAPPING);
                 row["fixture"] = json!(fixture);
                 row["check"] = json!(format!(
                     "cargo run --locked --release -q -p dui-check --example gpui-pictures -- \
@@ -311,4 +359,72 @@ pub fn derived_cells() -> Result<Value> {
         })
         .collect();
     Ok(json!({ "ok": true, "cells": ids, "unparsedByChrome": unparsed }))
+}
+
+// Keep comparing against the independent TypeScript generator where it still has a scene.
+// The render-web job also checks every generated file against git after generation.
+#[test]
+fn mixed_rows_match_the_reference_and_saved_fixtures() -> Result<()> {
+    let column = read_json(&repo_root().join("rules/render/web.json"))?;
+    let rows = column["cells"].as_array().ok_or("missing column")?;
+    let order: Vec<_> = rows
+        .iter()
+        .map(|row| row["cell"].as_str().expect("cell id").to_owned())
+        .collect();
+    let mut derived = cells::derive()?;
+    let cells = column_cells(std::mem::take(&mut derived.cells), &order, &[])?;
+    let drawn: Vec<_> = cells
+        .iter()
+        .zip(rows)
+        .filter(|(_, row)| row.get("fixture").is_some())
+        .map(|(cell, _)| cell)
+        .collect();
+    assert_eq!(cells.len(), rows.len());
+    let request = plan(&mut derived, &cells, &drawn);
+    let saved = |cell: &Value| rows::rust_only(cell) || scroll::handles(cell);
+    let mut reference = request.clone();
+    reference["cells"]
+        .as_array_mut()
+        .expect("plan")
+        .retain(|c| !saved(c));
+    let mut old = typescript(&reference)?;
+    let mut lines = BufReader::new(old.stdout.take().ok_or("missing generator output")?).lines();
+    let mut sets = HashMap::new();
+    let mut count = 0;
+    let mut from_disk = 0;
+    draw(&request, |actual| {
+        let id = drawn[count].id.as_str();
+        assert_eq!(actual["cell"], id);
+        if saved(&request["cells"][count]) {
+            let name = crate::store::cell_set_name(id);
+            let set = match sets.entry(name) {
+                std::collections::hash_map::Entry::Occupied(entry) => entry.into_mut(),
+                std::collections::hash_map::Entry::Vacant(entry) => {
+                    let path = adapter_root().join("fixtures/cell-sets").join(entry.key());
+                    entry.insert(read_json(&path)?)
+                }
+            };
+            for field in ["model", "spec"] {
+                assert_eq!(
+                    serde_json::to_string(&actual[field])?,
+                    serde_json::to_string(&set["cells"][id][field])?,
+                    "{id} {field}"
+                );
+            }
+            from_disk += 1;
+        } else {
+            let expected: Value =
+                serde_json::from_str(&lines.next().ok_or("missing original row")??)?;
+            assert_eq!(actual, expected, "{id}");
+        }
+        count += 1;
+        Ok(())
+    })?;
+    assert!(lines.next().is_none());
+    assert!(old.wait()?.success());
+    assert_eq!(count, drawn.len());
+    let ids: Vec<_> = drawn.iter().map(|cell| cell.id.as_str()).collect();
+    FixtureWriter::open()?.check_coverage(&ids)?;
+    eprintln!("{count} matching rows, {from_disk} from saved fixtures");
+    Ok(())
 }

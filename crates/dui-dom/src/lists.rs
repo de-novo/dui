@@ -428,7 +428,7 @@ pub fn named(id: u32, name: &str) -> Answer {
 }
 impl Dom {
     /// An element that a script finds by its name alone (HTML standard, section 7.2.2.3).
-    fn global_named(&self, name: &str) -> Answer {
+    fn global_named(&mut self, name: &str) -> Answer {
         if name
             .parse::<usize>()
             .is_ok_and(|at| self.frames().nth(at).is_some())
@@ -439,22 +439,34 @@ impl Dom {
         if !self.called.contains(name) {
             return Ok(Value::Undefined);
         }
+        // A library that writes styles asks for its element before each rule and writes a text
+        // after it. That moves no element.
+        let now = self.version - self.texts;
+        if let Some((then, own, found)) = &self.found
+            && *then == now
+            && own == name
+        {
+            return Ok(found.clone());
+        }
         let own = |id: u32, attribute| {
             self.attribute(id, attribute)
                 .is_ok_and(|own| own == Some(name))
         };
-        let mut found = self.elements_below(super::DOCUMENT).filter(|id| {
+        let mut all = self.elements_below(super::DOCUMENT).filter(|id| {
             let Ok(element) = self.element(*id) else {
                 return false;
             };
             let has_name = ["embed", "form", "img", "object"].contains(&element.name.as_str());
             own(*id, "id") || element.is_html() && has_name && own(*id, "name")
         });
-        let first = found.next();
-        if first.is_some() && found.next().is_some() {
+        let first = all.next();
+        if first.is_some() && all.next().is_some() {
             return super::missing("collection of elements by a name of the window");
         }
-        Ok(first.map_or(Value::Undefined, Value::Object))
+        drop(all);
+        let found = first.map_or(Value::Undefined, Value::Object);
+        self.found = Some((now, name.to_owned(), found.clone()));
+        Ok(found)
     }
     /// Whether an element goes by this name in a collection.
     fn has_name(&self, id: u32, name: &str) -> bool {
