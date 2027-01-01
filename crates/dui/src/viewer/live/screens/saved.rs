@@ -4,7 +4,7 @@
 use super::{Screen, Screens};
 use crate::{
     served_changes::{Loaded, Varied},
-    served_inputs::ServedInputs,
+    served_inputs::{Reach, ServedInputs, reach},
     served_words::Variation,
     silent_save::Saved,
     viewer::live::Condition,
@@ -23,17 +23,27 @@ pub(super) const UNSURE: &str = "A file was saved. The server writes this page a
 pub(super) const TOLD: &str =
     "The server sends another text now. dui cannot tell whether a file changed.";
 
-/// What became of a screen whose document changed although dui saw no save. A file that git ignores
-/// can have changed, or a clock in the page went on.
+/// Why a screen is to be loaded again although no digest says so: its document can have changed with
+/// a save, or it changed although dui saw none. Then a file that git ignores can have changed, or a
+/// clock in the page went on.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
-pub(super) struct Unsaved {
-    /// It is to be drawn again for that, and no look at the server's answers takes this back while
-    /// they stay different. How many loads began for it so far.
-    due: Option<usize>,
-    /// It was drawn again for that. This happens once until the next save.
+pub(super) struct Redraw {
+    /// It is to be loaded for that. Neither a look at the server's answers nor another stylesheet for
+    /// the old document takes this back.
+    due: Option<Due>,
+    /// The delayed comparison must confirm the document before the card can be current.
+    pub(super) checking: bool,
+    /// It was drawn again without a save. This happens once until the next save.
     is_drawn: bool,
     /// The document changed once more, and the picture stays.
     pub(super) is_told: bool,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+struct Due {
+    is_saved: bool,
+    /// How many loads began for it so far.
+    loads: usize,
 }
 
 /// What is known of such documents, and of the last save.
@@ -49,7 +59,7 @@ struct Save {
     answered: Option<Instant>,
 }
 
-impl Unsaved {
+impl Redraw {
     /// How many loads may begin for one redraw. A change that comes again and again ends each.
     const LOADS: usize = 3;
 
@@ -59,12 +69,21 @@ impl Unsaved {
 
     /// A load of the screen begins.
     pub(super) fn begin(&mut self) {
-        self.due = self.due.map(|loads| loads + 1);
+        if let Some(due) = &mut self.due {
+            due.loads += 1;
+        }
+    }
+
+    fn begin_again(&mut self) {
+        if let Some(due) = &mut self.due {
+            due.loads = 0;
+        }
     }
 
     /// The screen has another picture, which came from the server just now.
     pub(super) fn drawn(&mut self) {
-        self.is_drawn |= self.is_due();
+        self.is_drawn |= self.due.is_some_and(|due| !due.is_saved);
+        self.checking = false;
         self.due = None;
         self.is_told = false;
     }
@@ -109,38 +128,72 @@ impl Screen {
     /// Gives the screen its turn when a save can have changed its document.
     pub(super) fn suspect(&mut self, doubts: &Doubts) {
         let inputs = match (&self.condition, &self.failed) {
-            (Condition::Current, _) => &self.inputs,
+            // Its stylesheet may be all that it waits for.
+            (Condition::Current | Condition::Loading, _) => &self.inputs,
             (Condition::Failed(_), Some(failed)) => failed,
-            (Condition::Failed(_), None) | (Condition::Loading, _) => return,
+            (Condition::Failed(_), None) => return,
         };
         let Some(variation) = self.began.and_then(|began| doubts.of(inputs, began)) else {
             return;
         };
+        self.redraw.checking = false;
+        if self.redraw.due.is_none_or(|due| !due.is_saved) {
+            self.redraw.due = Some(Due {
+                is_saved: true,
+                loads: 0,
+            });
+        }
+        if self.condition == Condition::Loading {
+            return;
+        }
         self.is_unsure = variation == Variation::Unknown && self.failed.is_none();
         self.condition = Condition::Loading;
     }
 
     /// Takes the notice and the turn back when the server sends the text of the picture again.
-    pub(super) fn recall(&mut self, doubts: &Doubts) {
+    /// Returns whether the document still differs.
+    pub(super) fn recall(&mut self, doubts: &Doubts) -> bool {
         let is_changed = doubts.changed(&self.inputs).next().is_some();
-        self.unsaved.is_told &= is_changed;
-        self.unsaved.due = self.unsaved.due.filter(|_| is_changed);
+        self.redraw.is_told &= is_changed;
+        let stays = |due: &Due| due.is_saved || is_changed;
+        self.redraw.due = self.redraw.due.filter(stays);
+        is_changed
     }
 
     /// Keeps the turn that the screen has until it was drawn: another look can come before that.
-    /// When no load came to a picture, it only says that it can be old.
-    pub(super) fn keep_turn(&mut self) {
-        let Some(loads) = self.unsaved.due else {
+    /// When no load came to a picture, it only says that it can be old. After a save it says why the
+    /// last one failed, which was its condition `before`.
+    pub(super) fn keep_turn(&mut self, before: &Condition, now: &ServedInputs) {
+        let Some(due) = self.redraw.due else {
             return;
         };
-        if self.condition != Condition::Current {
+        let is_over = due.loads >= Redraw::LOADS;
+        // The same document can still look old while the server settles.
+        // Neither that doubt nor pending styles earn another load.
+        let can_stop = if due.is_saved {
+            matches!(before, Condition::Failed(_))
+        } else {
+            !self.waiting.is_empty()
+        };
+        let exhausted_load = is_over
+            && can_stop
+            && self.condition == Condition::Loading
+            && !self.is_late
+            && reach(&self.inputs, now) == Reach::Same;
+        if self.condition != Condition::Current && !exhausted_load {
             return;
         }
-        if loads < Unsaved::LOADS {
-            self.condition = Condition::Loading;
-        } else {
-            self.unsaved.due = None;
-            self.unsaved.is_told = true;
+        match before {
+            Condition::Failed(_) if is_over && due.is_saved => self.condition = before.clone(),
+            Condition::Failed(_) | Condition::Loading | Condition::Current
+                if is_over && !due.is_saved =>
+            {
+                self.redraw.due = None;
+                self.redraw.is_told = true;
+            }
+            Condition::Failed(_) | Condition::Loading | Condition::Current => {
+                self.condition = Condition::Loading;
+            }
         }
     }
 }
@@ -157,7 +210,9 @@ impl Screens {
         self.doubts.save = Some(Save { saved, answered });
         for (name, screen) in &mut self.known {
             let before = screen.condition.clone();
-            screen.unsaved.is_drawn = false;
+            screen.redraw.is_drawn = false;
+            // What failed before this save can work now.
+            screen.redraw.begin_again();
             if name != shown {
                 screen.suspect(&self.doubts);
             }
@@ -167,39 +222,74 @@ impl Screens {
         }
     }
 
-    /// The documents of current pictures that changed without a save. The `shown` screen hears of its
-    /// changes itself.
+    /// A lost or superseded comparison cannot confirm a retained document.
+    pub(in crate::viewer::live) fn abandon_checks(&mut self, revision: u64) {
+        for screen in self.known.values_mut() {
+            if std::mem::take(&mut screen.redraw.checking) {
+                screen.redraw.is_told = true;
+                screen.revision = revision;
+            }
+        }
+    }
+
+    /// Current pictures and pending styles whose documents changed without a save.
+    /// The `shown` screen hears of its changes itself.
     pub(in crate::viewer::live) fn changed_unsaved(&self, shown: &str) -> BTreeSet<Loaded> {
         let screens = self.known.iter().filter(|(name, screen)| {
-            let is_current = screen.condition == Condition::Current && !screen.unsaved.is_told;
-            *name != shown && is_current
+            let is_current = screen.condition == Condition::Current && !screen.redraw.is_told;
+            *name != shown && (is_current || screen.redraw.checking)
         });
         screens
             .flat_map(|(_, screen)| self.doubts.changed(&screen.inputs))
             .collect()
     }
 
-    /// Draws the screens of these `changed` documents again. One that was drawn again for that
-    /// since the last save only says that it can be old.
+    /// Draw a screen once for a confirmed change without a save. If the server could not
+    /// confirm a retained document, its new stylesheet alone cannot make it current.
     pub(in crate::viewer::live) fn draw_unsaved(
         &mut self,
         shown: &str,
-        changed: &BTreeSet<Loaded>,
+        later: &Varied,
         revision: u64,
     ) {
         for (name, screen) in &mut self.known {
-            let mut documents = self.doubts.changed(&screen.inputs);
+            let checking = std::mem::take(&mut screen.redraw.checking);
+            if checking && screen.condition == Condition::Current {
+                // Even a clock-only change releases the notice in the viewer.
+                screen.revision = revision;
+            }
             if name == shown
-                || screen.condition != Condition::Current
-                || screen.unsaved.is_told
-                || !documents.any(|document| changed.contains(&document))
+                || (!checking && screen.condition != Condition::Current)
+                || screen.redraw.is_told
             {
                 continue;
             }
-            if screen.unsaved.is_drawn {
-                screen.unsaved.is_told = true;
+            let mut unresolved = false;
+            let changed =
+                self.doubts
+                    .changed(&screen.inputs)
+                    .any(|document| match later.get(&document) {
+                        Some(Variation::Source) => true,
+                        Some(Variation::Request) => false,
+                        Some(Variation::Unknown) | None => {
+                            unresolved = true;
+                            false
+                        }
+                    });
+            if !changed {
+                if checking && unresolved {
+                    screen.redraw.is_told = true;
+                    screen.revision = revision;
+                }
+                continue;
+            }
+            if screen.redraw.is_drawn {
+                screen.redraw.is_told = true;
             } else {
-                screen.unsaved.due = Some(0);
+                screen.redraw.due = Some(Due {
+                    is_saved: false,
+                    loads: 0,
+                });
                 screen.condition = Condition::Loading;
             }
             screen.revision = revision;

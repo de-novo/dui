@@ -329,7 +329,11 @@ impl Server {
             "text/html"
         } else if text.starts_with("<svg") {
             "image/svg+xml"
-        } else if path.ends_with(".css") {
+        } else if path
+            .split('?')
+            .next()
+            .is_some_and(|path| path.ends_with(".css"))
+        {
             "text/css"
         } else {
             "text/javascript"

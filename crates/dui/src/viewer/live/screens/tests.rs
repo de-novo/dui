@@ -8,7 +8,7 @@ use crate::{
     viewer::hot_reload::ScreenMap,
 };
 use dui_ports::FollowEnd;
-use std::{collections::BTreeSet, time::Duration};
+use std::time::Duration;
 
 fn inputs(answers: &[(&str, Option<&str>)]) -> ServedInputs {
     let list: Vec<Value> = answers
@@ -1004,9 +1004,14 @@ fn a_document_that_changes_without_a_save_draws_its_screen_once_and_then_says_so
         .map(|(input, _)| input.url.as_str())
         .collect();
     assert_eq!(urls, ["/a"], "nobody can compare the other one");
-    screens.draw_unsaved("c", &BTreeSet::new(), 4);
+    let clock = changed
+        .iter()
+        .cloned()
+        .map(|key| (key, Variation::Request))
+        .collect();
+    screens.draw_unsaved("c", &clock, 4);
     assert_eq!(said(&screens, "a"), "current", "it was a clock");
-    screens.draw_unsaved("c", &changed, 5);
+    screens.draw_unsaved("c", &answers.varied, 5);
     assert_eq!(said(&screens, "a"), "loading");
     // Another look comes before the screen has its turn, and then its load fails.
     screens.compare("c", &answers, 5);
@@ -1018,7 +1023,7 @@ fn a_document_that_changes_without_a_save_draws_its_screen_once_and_then_says_so
     screens.compare("c", &ServedAnswers::default(), 5);
     assert_eq!(said(&screens, "a"), "current");
     screens.compare("c", &answers, 5);
-    screens.draw_unsaved("c", &changed, 5);
+    screens.draw_unsaved("c", &answers.varied, 5);
     assert_eq!(said(&screens, "a"), "loading", "nothing was drawn yet");
 
     let draw = |screens: &mut Screens| {
@@ -1031,7 +1036,7 @@ fn a_document_that_changes_without_a_save_draws_its_screen_once_and_then_says_so
     };
     draw(&mut screens);
     screens.compare("c", &answers, 7);
-    screens.draw_unsaved("c", &changed, 8);
+    screens.draw_unsaved("c", &answers.varied, 8);
     assert_eq!(said(&screens, "a"), "unbuilt");
     screens.compare("c", &answers, 9);
     assert_eq!(said(&screens, "a"), "unbuilt");
@@ -1055,7 +1060,7 @@ fn a_document_that_changes_without_a_save_draws_its_screen_once_and_then_says_so
     };
     screens.saved("c", saved, None, 11);
     screens.compare("c", &answers, 12);
-    screens.draw_unsaved("c", &changed, 13);
+    screens.draw_unsaved("c", &answers.varied, 13);
     assert_eq!(said(&screens, "a"), "loading");
 }
 
@@ -1063,8 +1068,7 @@ fn a_document_that_changes_without_a_save_draws_its_screen_once_and_then_says_so
 fn a_redraw_without_a_save_whose_loads_all_end_early_ends_with_the_notice() {
     let (mut screens, answers) = varied(Variation::Source, Variation::Unknown);
     screens.compare("c", &answers, 3);
-    let changed = screens.changed_unsaved("c");
-    screens.draw_unsaved("c", &changed, 4);
+    screens.draw_unsaved("c", &answers.varied, 4);
     for load in 1..=3 {
         assert_eq!(said(&screens, "a"), "loading", "load {load}");
         screens.tries("a", load, 0);
@@ -1073,6 +1077,378 @@ fn a_redraw_without_a_save_whose_loads_all_end_early_ends_with_the_notice() {
     }
     assert_eq!(said(&screens, "a"), "unbuilt");
     screens.compare("c", &answers, 6);
-    screens.draw_unsaved("c", &changed, 7);
+    screens.draw_unsaved("c", &answers.varied, 7);
     assert_eq!(said(&screens, "a"), "unbuilt");
+}
+
+/// The screen `b` waits for a new stylesheet, and the answers of a save that changed its document.
+fn doubted() -> (Screens, ServedAnswers) {
+    let mut screens = styled(false);
+    let document = ServedInput {
+        url: "/b".to_owned(),
+        destination: "document".to_owned(),
+    };
+    let mut drawn = outcome(Ok(()), &[("/css", Some("1"))]);
+    drawn.inputs.insert(document.clone(), Some("1".to_owned()));
+    drawn.kept = Some(Arc::new(Page("x", false)));
+    screens.finish("b", drawn, 5);
+    let mut answers = saved("1", "2", ".x{color:red}", ".x{color:blue}");
+    answers
+        .varied
+        .insert((document, "1".to_owned()), Variation::Source);
+    (screens, answers)
+}
+
+fn save_now(screens: &mut Screens, revision: u64) {
+    let now = Instant::now();
+    let saved = Saved {
+        after: now,
+        before: now,
+    };
+    screens.saved("a", saved, None, revision);
+}
+
+#[test]
+fn a_changed_document_is_not_current_while_the_save_watcher_catches_up() {
+    let (mut screens, answers) = doubted();
+    // The server announces both changes before the independent file watch ticks.
+    screens.compare("a", &answers, 6);
+    assert_eq!(condition(&screens, "b"), Condition::Loading);
+    if next(&screens, "a", &[]) == Some(("b".to_owned(), false)) {
+        screens.restyled("b", picture("old document with new style"), 7);
+    }
+    let between = condition(&screens, "b");
+    save_now(&mut screens, 8);
+    assert_eq!(condition(&screens, "b"), Condition::Loading);
+    assert_eq!(next(&screens, "a", &[]), Some(("b".to_owned(), true)));
+    screens.finish("b", outcome(Ok(()), &[("/css", Some("2"))]), 9);
+    assert_eq!(condition(&screens, "b"), Condition::Current);
+    assert_ne!(between, Condition::Current, "old document after restyle");
+}
+
+#[test]
+fn a_changed_document_loads_although_its_page_waits_for_a_stylesheet() {
+    let (mut screens, answers) = doubted();
+    save_now(&mut screens, 6);
+    screens.compare("a", &answers, 7);
+    assert_eq!(next(&screens, "a", &[]), Some(("b".to_owned(), true)));
+    screens.finish("b", outcome(Ok(()), &[("/css", Some("2"))]), 8);
+    assert_eq!(condition(&screens, "b"), Condition::Current);
+    assert_eq!(next(&screens, "a", &[]), None);
+}
+
+#[test]
+fn a_document_that_changes_while_its_page_gets_a_stylesheet_is_not_called_current() {
+    let (mut screens, mut answers) = doubted();
+    let varied = std::mem::take(&mut answers.varied);
+    screens.compare("a", &answers, 6);
+    assert_eq!(next(&screens, "a", &[]), Some(("b".to_owned(), false)));
+    // Meanwhile a save changes the document.
+    save_now(&mut screens, 7);
+    answers.varied = varied;
+    screens.compare("a", &answers, 7);
+    screens.restyled("b", picture("blue"), 8);
+    assert_eq!(screens.model(8).as_deref(), Some(&b"blue"[..]));
+    assert_eq!(condition(&screens, "b"), Condition::Loading);
+    assert_eq!(next(&screens, "a", &[]), Some(("b".to_owned(), true)));
+    screens.finish("b", outcome(Ok(()), &[("/css", Some("2"))]), 9);
+    assert_eq!(condition(&screens, "b"), Condition::Current);
+}
+
+#[test]
+fn a_pending_stylesheet_does_not_restart_a_failed_saved_redraw() {
+    three_failed_redraws(true);
+}
+
+#[test]
+fn a_document_that_still_differs_does_not_restart_a_failed_saved_redraw() {
+    three_failed_redraws(false);
+}
+
+fn three_failed_redraws(sheet_changed: bool) {
+    let (mut screens, mut observed) = doubted();
+    let css = if sheet_changed {
+        "2"
+    } else {
+        let mut same = answers(&[("/css", Some("1"))]);
+        same.varied = observed.varied;
+        observed = same;
+        "1"
+    };
+    let start = screens.known["b"].began.expect("the first load");
+    let at = |seconds| start + Duration::from_secs(seconds);
+    let save = |screens: &mut Screens, seconds, revision| {
+        let saved = Saved {
+            after: at(seconds),
+            before: at(seconds + 1),
+        };
+        screens.saved("a", saved, None, revision);
+        screens.compare("a", &observed, revision + 1);
+    };
+    save(&mut screens, 1, 6);
+    assert_eq!(screens.known["b"].waiting.is_empty(), !sheet_changed);
+    for load in 1..=3 {
+        assert_eq!(next(&screens, "a", &[]), Some(("b".to_owned(), true)));
+        screens.tries("b", 1, load);
+        let mut failed = outcome(Err("broken"), &[("/css", Some(css))]);
+        failed.began = at(2 + load);
+        screens.finish("b", failed, 6 + 2 * load);
+        assert!(!screens.is_any_loading());
+        screens.compare("a", &observed, 7 + 2 * load);
+    }
+    for revision in 14..=15 {
+        assert_eq!(
+            condition(&screens, "b"),
+            Condition::Failed("broken".to_owned())
+        );
+        assert_eq!(next(&screens, "a", &[]), None);
+        assert!(screens.known["b"].picture.is_some());
+        assert_eq!(screens.known["b"].waiting.is_empty(), !sheet_changed);
+        screens.compare("a", &observed, revision);
+    }
+
+    save(&mut screens, 6, 16);
+    assert_eq!(next(&screens, "a", &[]), Some(("b".to_owned(), true)));
+    screens.tries("b", 2, 4);
+    let mut drawn = outcome(Ok(()), &[("/css", Some(css))]);
+    drawn.began = at(8);
+    screens.finish("b", drawn, 18);
+    screens.compare("a", &observed, 19);
+    assert_eq!(condition(&screens, "b"), Condition::Current);
+    assert_eq!(next(&screens, "a", &[]), None);
+}
+
+#[test]
+fn a_shared_stylesheet_changes_before_the_watch_sees_a_save() {
+    use super::super::{LiveState, Openness};
+    use dui_ports::Words;
+
+    let style = |url: &str| ServedInput {
+        url: url.to_owned(),
+        destination: "style".to_owned(),
+    };
+    let document = ServedInput {
+        url: "/report".to_owned(),
+        destination: "document".to_owned(),
+    };
+    let page = |digest: &str| {
+        let mut page = outcome(Ok(()), &[]);
+        page.inputs.insert(style("/app.css"), Some("1".into()));
+        page.inputs
+            .insert(style("/app.css?t=2"), Some(digest.into()));
+        page
+    };
+    for changes_document in [false, true] {
+        let mut state = LiveState::new(vec!["a".into(), "b".into(), "c".into()], 1);
+        state.shown = "a".into();
+        state.page = Openness::Listening;
+        state.turns.see_saves();
+        let mut first = page("1");
+        first.inputs.remove(&style("/app.css?t=2"));
+        state.screens.finish("a", first, 2);
+        let mut report = outcome(Ok(()), &[]);
+        report.kept = Some(Arc::new(Page("x", false)));
+        report.inputs.insert(style("/app.css"), Some("1".into()));
+        report.inputs.insert(document.clone(), Some("old".into()));
+        state.screens.finish("b", report, 3);
+        state
+            .screens
+            .finish("c", outcome(Ok(()), &[("/other", Some("1"))]), 4);
+
+        // A new address with the old content is still just an echo.
+        state.server_heard(Words::New, true);
+        assert!(state.finish_selected("a", page("1"), true).is_none());
+        state.page_settled(false);
+        assert_eq!(said(&state.screens, "b"), "current");
+        assert!(state.turns.asked().is_none());
+
+        // A later notification also overlapped our own request, but the response changed.
+        state.revision = 6;
+        state.server_heard(Words::New, true);
+        assert!(state.turns.waits_for_one_look());
+        let mut updated = page("2");
+        updated.inputs.remove(&style("/app.css?t=2"));
+        updated
+            .inputs
+            .insert(style("/app.css?t=3"), Some("2".into()));
+        assert!(state.finish_selected("a", updated, true).is_none());
+        state.page_settled(false);
+        assert_eq!(said(&state.screens, "b"), "loading");
+        assert_eq!(said(&state.screens, "c"), "current");
+        let words = state.turns.asked().expect("a look for the new stylesheet");
+        assert!(!state.turns.covers_loads(words - 1));
+        assert!(!state.turns.are_free(Instant::now()));
+
+        let now = ServedInputs::from([(style("/app.css"), Some("2".into()))]);
+        let change = Restyle::new(&Arc::from(".x{color:red}"), &Arc::from(".x{color:blue}"));
+        let mut answers = ServedAnswers::of(now).restyled(style("/app.css"), "1", Arc::new(change));
+        let variation = if changes_document {
+            Variation::Source
+        } else {
+            Variation::Request
+        };
+        answers
+            .varied
+            .insert((document.clone(), "old".into()), variation);
+        save_now(&mut state.screens, 7);
+        state.screens.compare("a", &answers, 8);
+        assert_eq!(
+            next(&state.screens, "a", &[]),
+            Some(("b".into(), changes_document))
+        );
+    }
+}
+
+#[test]
+fn a_new_rule_outside_the_old_document_waits_for_the_document_check() {
+    for later in [
+        Some(Variation::Source),
+        Some(Variation::Request),
+        Some(Variation::Unknown),
+        None,
+    ] {
+        let (mut screens, previous) = doubted();
+        // The shown page has already received the new sheet. The report
+        // still has only .x, so the new .y rule gives it no restyle job.
+        assert!(screens.doubt("b", 6));
+        let mut answers = saved("1", "2", ".y{color:red}", ".y{color:blue}");
+        answers.varied = previous.varied;
+        for revision in [7, 8] {
+            screens.compare("a", &answers, revision);
+            assert_eq!(screens.changed_unsaved("a").len(), 1);
+            assert_eq!(said(&screens, "b"), "loading");
+            assert_eq!(next(&screens, "a", &["c"]), None);
+        }
+        if let Some(difference) = later {
+            for value in answers.varied.values_mut() {
+                *value = difference;
+            }
+            screens.draw_unsaved("a", &answers.varied, 9);
+        } else {
+            screens.abandon_checks(9);
+        }
+        let updates = screens.report(Some(8));
+        let report = updates
+            .iter()
+            .find(|card| card["screen"] == "b")
+            .expect("report");
+        match later {
+            Some(Variation::Source) => {
+                assert_eq!(report["condition"], "loading");
+                assert_eq!(next(&screens, "a", &["c"]), Some(("b".into(), true)));
+            }
+            Some(Variation::Request) => {
+                assert_eq!(report["condition"], "current");
+                assert_eq!(next(&screens, "a", &["c"]), None);
+            }
+            Some(Variation::Unknown) | None => {
+                assert_eq!(report["condition"], "unbuilt");
+                assert_eq!(next(&screens, "a", &["c"]), None);
+            }
+        }
+    }
+}
+
+#[test]
+fn request_ids_do_not_delay_a_stylesheet() {
+    let (mut screens, mut answers) = doubted();
+    for variation in answers.varied.values_mut() {
+        *variation = Variation::Request;
+    }
+    screens.compare("a", &answers, 6);
+    assert!(screens.changed_unsaved("a").is_empty());
+    assert_eq!(next(&screens, "a", &[]), Some(("b".to_owned(), false)));
+    screens.restyled("b", picture("blue"), 7);
+    save_now(&mut screens, 8);
+    assert_eq!(said(&screens, "b"), "current");
+    assert_eq!(next(&screens, "a", &[]), None);
+}
+
+#[test]
+fn a_clock_leaves_only_the_stylesheet_to_draw() {
+    let (mut screens, answers) = doubted();
+    screens.compare("a", &answers, 6);
+    assert_eq!(next(&screens, "a", &[]), None);
+    assert_eq!(screens.changed_unsaved("a").len(), 1);
+    let clock = answers
+        .varied
+        .into_keys()
+        .map(|key| (key, Variation::Request))
+        .collect();
+    screens.draw_unsaved("a", &clock, 7);
+    assert_eq!(next(&screens, "a", &[]), Some(("b".to_owned(), false)));
+    screens.restyled("b", picture("blue"), 8);
+    assert_eq!(said(&screens, "b"), "current");
+    assert_eq!(next(&screens, "a", &[]), None);
+}
+
+#[test]
+fn the_same_picture_from_an_earlier_restyle_cannot_confirm_a_changed_document() {
+    let (mut screens, mut answers) = doubted();
+    let varied = std::mem::take(&mut answers.varied);
+    screens.compare("a", &answers, 6);
+    assert_eq!(next(&screens, "a", &[]), Some(("b".to_owned(), false)));
+    answers.varied = varied;
+    screens.compare("a", &answers, 7);
+    screens.restyled("b", picture("{}"), 8);
+    assert_eq!(said(&screens, "b"), "loading");
+    screens.draw_unsaved("a", &answers.varied, 9);
+    assert_eq!(next(&screens, "a", &[]), Some(("b".to_owned(), true)));
+    screens.finish("b", outcome(Ok(()), &[("/css", Some("2"))]), 10);
+    assert_eq!(said(&screens, "b"), "current");
+    assert_eq!(next(&screens, "a", &[]), None);
+}
+
+#[test]
+fn an_inconclusive_reply_cannot_confirm_the_document_of_a_new_stylesheet() {
+    let (mut screens, mut answers) = doubted();
+    screens.compare("a", &answers, 6);
+    assert_eq!(next(&screens, "a", &[]), None);
+    for difference in answers.varied.values_mut() {
+        *difference = Variation::Unknown;
+    }
+    screens.draw_unsaved("a", &answers.varied, 7);
+    assert_eq!(next(&screens, "a", &[]), Some(("b".to_owned(), false)));
+    screens.restyled("b", picture("blue"), 8);
+    assert_eq!(said(&screens, "b"), "unbuilt");
+    assert_eq!(next(&screens, "a", &[]), None);
+    save_now(&mut screens, 9);
+    assert_eq!(next(&screens, "a", &[]), Some(("b".to_owned(), true)));
+}
+
+#[test]
+fn a_lost_document_check_releases_the_stylesheet_with_a_notice() {
+    let (mut screens, answers) = doubted();
+    screens.compare("a", &answers, 6);
+    screens.abandon_checks(7);
+    assert_eq!(next(&screens, "a", &[]), Some(("b".to_owned(), false)));
+    screens.restyled("b", picture("blue"), 8);
+    assert_eq!(said(&screens, "b"), "unbuilt");
+    assert_eq!(next(&screens, "a", &[]), None);
+    save_now(&mut screens, 9);
+    assert_eq!(next(&screens, "a", &[]), Some(("b".to_owned(), true)));
+}
+
+#[test]
+fn a_pending_stylesheet_cannot_extend_an_unsaved_redraw() {
+    let (mut screens, answers) = doubted();
+    screens.compare("a", &answers, 6);
+    screens.draw_unsaved("a", &answers.varied, 7);
+    // A declined reservation has not begun a load.
+    assert_eq!(next(&screens, "a", &[]), Some(("b".to_owned(), true)));
+    screens.compare("a", &answers, 8);
+    for load in 1..=3 {
+        assert_eq!(next(&screens, "a", &[]), Some(("b".to_owned(), true)));
+        screens.tries("b", 1, load);
+        screens.finish(
+            "b",
+            outcome(Err("broken"), &[("/css", Some("2"))]),
+            8 + 2 * load,
+        );
+        screens.compare("a", &answers, 9 + 2 * load);
+    }
+    assert_eq!(next(&screens, "a", &[]), Some(("b".to_owned(), false)));
+    screens.restyled("b", picture("blue"), 16);
+    assert_eq!(said(&screens, "b"), "unbuilt");
+    assert_eq!(next(&screens, "a", &[]), None);
 }

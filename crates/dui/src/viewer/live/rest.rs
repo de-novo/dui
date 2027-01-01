@@ -230,18 +230,6 @@ fn recorded(state: &LiveState, words: u64) -> Option<(Instant, Recorded)> {
     Some((Instant::now(), inputs))
 }
 
-/// False when the work ended before `time`.
-fn wait_until(time: Instant, cancel: &AtomicBool) -> bool {
-    while !ended(cancel) {
-        let left = time.saturating_duration_since(Instant::now());
-        if left.is_zero() {
-            return true;
-        }
-        thread::sleep(left.min(CANCELLATION_CHECK));
-    }
-    false
-}
-
 /// When the reader took the inputs and whether any answers changed. If a
 /// selection overtook the reader, return None so the next check can start.
 fn look_at_all(
@@ -250,16 +238,17 @@ fn look_at_all(
     changes: &mut ServedChanges<'_>,
     words: u64,
 ) -> Option<(Instant, bool)> {
-    let (selection, started, recorded, sheets, before, saves, reading) = {
+    let generation = |state: &LiveState| (state.save_count, state.saves, state.turns.news());
+    let (selection, snapshot, started, recorded, sheets, before, reading) = {
         let mut state = inner.lock()?;
         let (started, recorded) = recorded(&state, words)?;
         (
             Selection(state.foreground.clone()),
+            generation(&state),
             started,
             recorded,
             state.sheets.clone(),
             state.answers.clone(),
-            state.save_count,
             state.looks.reading(),
         )
     };
@@ -275,52 +264,72 @@ fn look_at_all(
         }
     };
     let origin = &inner.common.origin;
-    let answers = changes.look(origin, &recorded, &sheets, make_room);
-    let first = answers.as_ref().map(|answers| answers.first.clone());
+    let mut answers = changes.look(origin, &recorded, &sheets, make_room);
+    let first = answers
+        .as_mut()
+        .map(|reply| std::mem::take(&mut reply.first));
+    let applies = |state: &LiveState| {
+        !state.paused
+            && selection.0.ptr_eq(&state.foreground)
+            && generation(state) == snapshot
+            && state.turns.covers_loads(words)
+    };
     let mut unsaved = BTreeSet::new();
     let mut result = None;
     inner.change(cancel, |state| {
         // Wake a page waiting in before_stop even when we discard the reply.
         drop(reading);
         result = selection.finish(state, answers, words);
-        if result.is_some() && first.is_some() && state.turns.covers_loads(words) {
+        if first.is_some() && applies(state) {
             unsaved = state.screens.changed_unsaved(&state.shown);
+        } else {
+            state.screens.abandon_checks(state.revision);
         }
     });
     let found_news = result?;
-    let current = |state: &LiveState| {
-        selection.0.ptr_eq(&state.foreground)
-            && state.save_count == saves
-            && state.turns.covers_loads(words)
-    };
     if let Some(first) = first
         && !unsaved.is_empty()
         && wait_until(answered + CLOCK_MOVES, cancel)
     {
-        // A page stopping during the pause need not wait for a future read.
-        let reading = {
-            let mut state = inner.lock()?;
-            if !current(&state) {
-                return None;
+        // Only ask for documents still needed by a background screen.
+        {
+            let state = inner.lock()?;
+            if applies(&state) {
+                let current = state.screens.changed_unsaved(&state.shown);
+                unsaved.retain(|document| current.contains(document));
+            } else {
+                unsaved.clear();
             }
-            state.looks.reading()
-        };
-        let changed = changes.still_changed(origin, unsaved, &first);
-        let mut accepted = false;
+        }
+        let changed = (!unsaved.is_empty())
+            .then(|| changes.still_changed(origin, unsaved, &first))
+            .flatten();
         inner.change(cancel, |state| {
-            drop(reading);
-            accepted = current(state);
-            if accepted && let Some(changed) = changed {
+            if let Some(changed) = changed.filter(|_| applies(state)) {
                 state
                     .screens
                     .draw_unsaved(&state.shown, &changed, state.revision);
+            } else {
+                state.screens.abandon_checks(state.revision);
             }
         });
-        if !accepted {
+        if !selection.0.ptr_eq(&inner.lock()?.foreground) {
             return None;
         }
     }
     Some((started, found_news))
+}
+
+/// False when the work ended before `time`.
+fn wait_until(time: Instant, cancel: &AtomicBool) -> bool {
+    while !ended(cancel) {
+        let left = time.saturating_duration_since(Instant::now());
+        if left.is_zero() {
+            return true;
+        }
+        thread::sleep(left.min(CANCELLATION_CHECK));
+    }
+    false
 }
 
 /// The same screen can be selected again while the server answers. Each opening
@@ -740,8 +749,7 @@ mod tests {
             .varied
             .insert((document, "1".into()), Variation::Source);
         state.screens.compare("home", &answers, 3);
-        let changed = state.screens.changed_unsaved("home");
-        state.screens.draw_unsaved("home", &changed, 4);
+        state.screens.draw_unsaved("home", &answers.varied, 4);
 
         // The final file check declines the reservation before page::load.
         let declined = super::take_turn(&mut state).expect("reserved redraw");

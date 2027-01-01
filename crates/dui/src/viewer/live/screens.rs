@@ -12,7 +12,7 @@ pub(in crate::viewer) use self::source::ScreenSource;
 use self::{
     mistakes::Mistakes,
     places::Places,
-    saved::{Doubts, TOLD, UNSURE, Unsaved},
+    saved::{Doubts, Redraw, TOLD, UNSURE},
 };
 use super::{
     Condition, Outcome,
@@ -84,7 +84,7 @@ struct Screen {
     is_unsure: bool,
     /// It failed because the server did not give its page.
     is_refused: bool,
-    unsaved: Unsaved,
+    redraw: Redraw,
     /// The last execution asked the server for everything after this.
     began: Option<Instant>,
     /// What to say about a file that was saved after the picture, without a word of the server.
@@ -151,7 +151,7 @@ impl Screen {
             condition: Condition::Loading,
             is_unsure: false,
             is_refused: false,
-            unsaved: Unsaved::default(),
+            redraw: Redraw::default(),
             began: None,
             silence: None,
             computes: false,
@@ -250,7 +250,7 @@ impl Screen {
         match &self.kept {
             Some(page)
                 if !self.waiting.is_empty()
-                    && !self.unsaved.is_due()
+                    && !self.redraw.is_due()
                     && reach(&self.inputs, now) == Reach::Same =>
             {
                 Job::Restyle(Arc::clone(page), self.swaps.clone())
@@ -392,7 +392,8 @@ impl Screens {
                     (Condition::Loading, _) if screen.is_unsure => ("unbuilt", Some(UNSURE)),
                     (Condition::Loading, _) => ("loading", None),
                     (Condition::Failed(reason), _) => ("failed", Some(reason.as_str())),
-                    (Condition::Current, _) if screen.unsaved.is_told => ("unbuilt", Some(TOLD)),
+                    (Condition::Current, _) if screen.redraw.checking => ("loading", None),
+                    (Condition::Current, _) if screen.redraw.is_told => ("unbuilt", Some(TOLD)),
                     (Condition::Current, _) if screen.computes => ("computing", None),
                     (Condition::Current, Some(Note::Opening(note))) => {
                         ("opening", Some(note.as_str()))
@@ -485,9 +486,9 @@ impl Screens {
         if let Some(screen) = self.known.get_mut(name)
             && screen.condition == Condition::Current
         {
-            let before = screen.unsaved;
-            screen.unsaved.drawn();
-            if screen.unsaved != before {
+            let before = screen.redraw;
+            screen.redraw.drawn();
+            if screen.redraw != before {
                 screen.revision = revision;
             }
         }
@@ -525,6 +526,54 @@ impl Screens {
             screen.condition = condition;
             screen.revision = revision;
         }
+    }
+
+    /// The page took in a new stylesheet during one of our own requests. A saved
+    /// document can change with it. Wait only on cards that used the same sheet.
+    pub(super) fn wait_for_shared_sheet(
+        &mut self,
+        shown: &str,
+        now: &ServedInputs,
+        revision: u64,
+    ) -> bool {
+        let Some(page) = self.known.get(shown) else {
+            return false;
+        };
+        let loaded = |(input, digest): (&ServedInput, &Option<String>)| {
+            input.destination == "style" && digest.is_some()
+        };
+        let previous: std::collections::BTreeSet<_> = page
+            .inputs
+            .iter()
+            .filter(|pair| loaded(*pair))
+            .map(|(_, hash)| hash)
+            .collect();
+        // A cache-busting address alone does not give the other screens work.
+        if previous.is_empty()
+            || !now
+                .iter()
+                .any(|pair| loaded(pair) && !previous.contains(pair.1))
+        {
+            return false;
+        }
+        let shared = |(input, digest): (&ServedInput, &Option<String>)| {
+            loaded((input, digest)) && page.inputs.get(input) == Some(digest)
+        };
+        let wait: Vec<_> = self
+            .known
+            .iter()
+            .filter(|(name, screen)| {
+                *name != shown
+                    && screen.condition == Condition::Current
+                    && screen.inputs.keys().any(ServedInput::is_document)
+                    && screen.inputs.iter().any(shared)
+            })
+            .map(|(name, _)| name.clone())
+            .collect();
+        for name in &wait {
+            self.doubt(name, revision);
+        }
+        !wait.is_empty()
     }
 
     /// The server announced a save, and only a look at all screens tells which ones it changes. Until
@@ -653,7 +702,7 @@ impl Screens {
         match picture {
             Ok((model, times)) => {
                 screen.show(model, times, revision);
-                screen.unsaved.drawn();
+                screen.redraw.drawn();
                 screen.inputs = outcome.inputs;
                 screen.failed = None;
                 screen.kept = outcome.kept;
@@ -704,12 +753,20 @@ impl Screens {
         let Some(screen) = self.known.get_mut(name) else {
             return;
         };
+        // A comparison overtook this work. Keep the swaps until the document is settled.
+        if screen.redraw.checking {
+            return;
+        }
         let Some(page) = screen.kept.take() else {
             return;
         };
         if let Ok((model, times)) = picture {
             screen.revision = revision;
             screen.show(model, times, revision);
+            if screen.redraw.is_due() {
+                // Its document is an old one.
+                screen.condition = Condition::Loading;
+            }
             screen.waiting.clear();
             screen.unconfirmed |= page.is_refuted();
             screen.kept = Some(page);
@@ -764,7 +821,7 @@ impl Screens {
         let over = self.mistakes.compare(&answers.now);
         self.doubts.learn(&answers.varied);
         for (name, screen) in &mut self.known {
-            let before = (screen.condition.clone(), screen.is_unsure, screen.unsaved);
+            let before = (screen.condition.clone(), screen.is_unsure, screen.redraw);
             let condition = if name == shown {
                 discard_replaced(&mut screen.replaced, &mut screen.inputs, &answers.now);
                 self.mistakes.after(screen, &answers.now)
@@ -783,11 +840,27 @@ impl Screens {
             if name != shown {
                 screen.suspect(&self.doubts);
             }
-            screen.recall(&self.doubts);
+            let changed = screen.recall(&self.doubts);
+            screen.redraw.checking = false;
             if name != shown {
-                screen.keep_turn();
+                screen.keep_turn(&before.0, &answers.now);
+                // The rule can target only the new document. In that case
+                // the old picture needs no restyle, but a card already waiting
+                // for this comparison must not be called current in between.
+                screen.redraw.checking = changed
+                    && !screen.redraw.is_due()
+                    && !screen.redraw.is_told
+                    && match screen.condition {
+                        Condition::Current => before.0 == Condition::Loading || before.2.checking,
+                        Condition::Loading => {
+                            screen.kept.is_some()
+                                && !screen.waiting.is_empty()
+                                && reach(&screen.inputs, &answers.now) == Reach::Same
+                        }
+                        Condition::Failed(_) => false,
+                    };
             }
-            if (screen.condition.clone(), screen.is_unsure, screen.unsaved) != before {
+            if (screen.condition.clone(), screen.is_unsure, screen.redraw) != before {
                 screen.revision = revision;
             }
         }
@@ -816,7 +889,7 @@ impl Screens {
                 true => screen.tries + 1,
                 false => 0,
             };
-            screen.unsaved.begin();
+            screen.redraw.begin();
             screen.tried = news;
             screen.tried_after = answers;
         }
