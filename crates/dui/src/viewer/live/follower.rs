@@ -631,7 +631,8 @@ impl<'a> Follower<'a> {
                     &mut outcome.inputs,
                     &state.answers,
                 );
-                let lost = state.screens.finish(self.screen, *outcome, state.revision);
+                let lost =
+                    state.finish_selected(self.screen, *outcome, self.has_opened && self.listens);
                 self.found.lost = lost.filter(|_| first);
                 if self.found.lost.is_none() {
                     self.found.drew_later |= self.draws_later;
@@ -644,6 +645,33 @@ impl<'a> Follower<'a> {
         } else {
             state.page_settled(is_newer);
         }
+    }
+}
+
+impl LiveState {
+    pub(super) fn finish_selected(
+        &mut self,
+        screen: &str,
+        outcome: Outcome,
+        listening: bool,
+    ) -> Option<ServedInput> {
+        // A save can arrive while dui is asking for another screen.
+        // The page has applied it, so the other first loads need not
+        // wait for the full pause reserved for echoes.
+        let check_now = listening
+            && self.page == Openness::Listening
+            && self.turns.waits_for_one_look()
+            && !self.turns.hears_only_repeats()
+            && outcome.picture.is_ok()
+            && outcome.failed.is_empty()
+            && outcome.refused.is_empty()
+            && super::rest::others_load(self)
+            && self.screens.replaced_script(screen, &outcome.inputs);
+        let lost = self.screens.finish(screen, outcome, self.revision);
+        if check_now && lost.is_none() {
+            self.turns.confirm_load();
+        }
+        lost
     }
 }
 

@@ -31,7 +31,10 @@ fn taken(names: &[&str]) -> BTreeMap<String, Cancel> {
 
 /// The name of the screen to draw next, and whether it loads.
 fn next(screens: &Screens, shown: &str, names: &[&str]) -> Option<(String, bool)> {
-    let (name, job) = screens.next(shown, &ServedInputs::new(), &taken(names), false)?;
+    let room = Room::All {
+        first_pictures: false,
+    };
+    let (name, job) = screens.next(shown, &ServedInputs::new(), &taken(names), room)?;
     Some((name, matches!(job, Job::Load)))
 }
 
@@ -649,7 +652,7 @@ fn the_screens_follow_the_sources_and_a_new_one_is_drawn_first() {
         "nothing loads beside it"
     );
     let busy = |screens: &Screens| {
-        let next = screens.next("a", &ServedInputs::new(), &BTreeMap::new(), true);
+        let next = screens.next("a", &ServedInputs::new(), &BTreeMap::new(), Room::Added);
         next.map(|(name, _)| name)
     };
     assert_eq!(busy(&screens), Some("new".to_owned()));

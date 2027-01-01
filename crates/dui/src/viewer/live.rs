@@ -135,6 +135,7 @@ struct LiveState {
     paused: bool,
     checking_routes: bool,
     taken: rest::Taken,
+    first_pictures: bool,
     map: Map,
     /// Why the list of the routes may be old.
     routes: Option<Value>,
@@ -424,6 +425,7 @@ impl LiveState {
             paused: false,
             checking_routes: false,
             taken: rest::Taken::default(),
+            first_pictures: false,
             map: Map::default(),
             routes: None,
             turns: Turns::default(),
@@ -484,8 +486,8 @@ impl LiveState {
     fn begin_selection(&mut self, screen: &str) {
         let reading = self.looks.is_reading() && !self.shown.is_empty() && self.shown != screen;
         self.shown = screen.to_owned();
-        self.stop_hearing();
         self.turns.select(Instant::now(), reading);
+        self.stop_hearing();
         let revision = self.revision;
         self.screens.set_computing(None, revision);
         self.page = Openness::Opening;
@@ -521,8 +523,10 @@ impl LiveState {
         if is_echo {
             self.turns.end_echo(now);
         } else {
-            self.turns.rest();
+            // Queue the comparison before ending the page update. The
+            // other screens have had no chance to load between the two.
             self.turns.ask();
+            self.turns.rest();
         }
         self.take_as_word(now, !is_echo, is_answer);
     }

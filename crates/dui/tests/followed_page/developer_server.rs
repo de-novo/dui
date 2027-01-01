@@ -39,9 +39,10 @@ pub struct Server {
     /// How often each path was asked for.
     pub asked: Arc<Mutex<BTreeMap<String, usize>>>,
     worker_requests: Arc<Mutex<BTreeMap<String, usize>>>,
+    comparisons: Arc<Mutex<BTreeMap<String, usize>>>,
     listening: Arc<Mutex<Vec<SocketAddr>>>,
     replying: Arc<AtomicUsize>,
-    held: Arc<(Mutex<BTreeSet<String>>, Condvar)>,
+    held: Arc<(Mutex<HeldFiles>, Condvar)>,
     /// The documents and files that it has rendered and does not render now, the latest one last.
     /// It tells all open pages of each change, when it does that at all.
     rendered: Arc<Mutex<Option<Vec<String>>>>,
@@ -57,6 +58,12 @@ pub struct Server {
     kept: Arc<Mutex<Kept>>,
     /// What it keeps as `next dev`, when it is one.
     next: Arc<Mutex<Option<Next>>>,
+}
+
+#[derive(Default)]
+struct HeldFiles {
+    all: BTreeSet<String>,
+    first_workers: BTreeSet<String>,
 }
 
 struct Comparison {
@@ -220,16 +227,22 @@ impl Server {
             return;
         }
         let is_page = !(identity && close);
-        if is_page {
+        let first_worker = if is_page {
             let mut loads = self.worker_requests.lock().expect("script loads");
-            *loads.entry(path.clone()).or_default() += 1;
-        }
+            let count = loads.entry(path.clone()).or_default();
+            *count += 1;
+            *count == 1
+        } else {
+            let mut comparisons = self.comparisons.lock().expect("comparisons");
+            *comparisons.entry(path.clone()).or_default() += 1;
+            false
+        };
         let mut asked = self.asked.lock().expect("asked");
         let number = asked.entry(path.clone()).or_default();
         *number += 1;
         let number = *number;
         drop(asked);
-        self.wait_for_release(&path);
+        self.wait_for_release(&path, first_worker);
         let delay = self.delays.lock().expect("delays").get(&path).copied();
         if path != "/events" {
             self.name_rendered(|rendered| rendered.retain(|it| *it != path));
@@ -457,7 +470,13 @@ impl Server {
     /// Lets everyone who asks for one of `paths` wait for the answer.
     pub fn hold(&self, paths: &[&str]) {
         let held = paths.iter().map(|path| (*path).to_owned());
-        self.held.0.lock().expect("held files").extend(held);
+        self.held.0.lock().expect("held files").all.extend(held);
+    }
+
+    /// Hold only the first application request per path. Comparisons and retries can finish.
+    pub(super) fn hold_first_workers(&self, paths: &[String]) {
+        let mut held = self.held.0.lock().expect("held files");
+        held.first_workers.extend(paths.iter().cloned());
     }
 
     pub(super) fn hold_comparison(&self, path: &str) -> HeldReply {
@@ -497,19 +516,30 @@ impl Server {
     }
 
     pub fn release(&self, path: &str) {
-        self.held.0.lock().expect("held files").remove(path);
+        let mut held = self.held.0.lock().expect("held files");
+        held.all.remove(path);
+        held.first_workers.remove(path);
+        drop(held);
         self.held.1.notify_all();
     }
 
-    fn wait_for_release(&self, path: &str) {
+    fn wait_for_release(&self, path: &str, first_worker: bool) {
         let held = self.held.0.lock().expect("held files");
-        let waited = self.held.1.wait_while(held, |held| held.contains(path));
+        let waited = self.held.1.wait_while(held, |held| {
+            held.all.contains(path) || (first_worker && held.first_workers.contains(path))
+        });
         drop(waited.expect("held files"));
     }
 
     pub fn worker_requests(&self, path: &str) -> usize {
         let loads = self.worker_requests.lock().expect("script loads");
         loads.get(path).copied().unwrap_or_default()
+    }
+
+    /// Count comparisons directly so a concurrent worker cannot skew the result.
+    pub(super) fn comparisons(&self, path: &str) -> usize {
+        let comparisons = self.comparisons.lock().expect("comparisons");
+        comparisons.get(path).copied().unwrap_or_default()
     }
 
     /// How often `path` was asked for.

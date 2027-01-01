@@ -10,6 +10,7 @@ mod burst;
 mod developer_server;
 mod echoes;
 mod ended;
+mod filling_map;
 mod first_picture;
 mod fonts_built_later;
 mod greeting;

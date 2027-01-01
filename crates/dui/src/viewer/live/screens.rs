@@ -25,6 +25,7 @@ use crate::{
     served_inputs::{Reach, ServedInput, ServedInputs, lost, reach, refusal, replaced},
 };
 use dui_render_browserless::budget::used_up_budget_of;
+pub(super) use order::Room;
 use serde_json::{Value, json};
 use std::{
     collections::BTreeMap,
@@ -374,6 +375,13 @@ impl Screens {
         pictures
             .find(|picture| picture.number == number)
             .map(|picture| Arc::clone(&picture.model))
+    }
+
+    /// Only a previous picture can tell that this is a replacement.
+    pub(super) fn replaced_script(&self, name: &str, now: &ServedInputs) -> bool {
+        self.known.get(name).is_some_and(|screen| {
+            screen.picture.is_some() && crate::served_inputs::took_in_script(&screen.inputs, now)
+        })
     }
 
     /// What the picture of `name` was made of.
