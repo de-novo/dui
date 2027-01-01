@@ -7,6 +7,7 @@ use super::{
         action_replay,
         backend_requests::{MOCKED_ANSWERS, REQUEST_STATES, offered_states},
         evidence_values::record_evidence,
+        loaded_fonts::{drawn_fonts, has_font_sheets, has_other_fonts},
         page_errors::{has_failed, page_error_first, threw},
         probe::{converted_output, execute_probe_detailed, execution_job},
         probe_context::{ProbeContext, ProbeFailure, clock_of},
@@ -234,6 +235,8 @@ impl<'a> ServedDocument<'a> {
         let folder = tempfile::tempdir().map_err(|error| error.to_string())?;
         let given = self.given(folder.path())?;
         let mut is_opening = true;
+        // What the page last came to while it does not hear the server yet, when that has fonts.
+        let mut unheard = None;
         let mut refuted = false;
         let mut replay_again = false;
         let mut observation = None;
@@ -250,7 +253,7 @@ impl<'a> ServedDocument<'a> {
         let job = execution_job(active, given);
         let end = dui_render_browserless::BrowserlessRenderer::new()
             .follow_browserless(&job, layout.as_mut().map(|it| it as _), &mut |step| {
-                let opening = is_opening;
+                let opening = is_opening || matches!(step, FollowStep::Listens(_));
                 let mut settled = |result: BrowserlessExecutionOutput, revision: FollowRevision| {
                     // A page that failed takes in the repair only while it stays open. What it
                     // draws until then has other sizes.
@@ -309,12 +312,32 @@ impl<'a> ServedDocument<'a> {
                                 &result.output,
                             );
                         let facts = ServedFacts::of(&result.output);
+                        unheard = has_font_sheets(&result.output).then(|| result.clone());
                         (is_drawn || settled(result, revision.clone()))
                             && take(ServedStep::Opened(Some(Box::new(facts)), revision))
                     }
-                    FollowStep::Settled(result, revision) => settled(result, revision),
+                    FollowStep::Settled(result, revision) => {
+                        if unheard.is_some() {
+                            unheard = Some(result.clone());
+                        }
+                        settled(result, revision)
+                    }
                     FollowStep::Heard(words) => take(ServedStep::Heard(words)),
-                    FollowStep::Listens(revision) => take(ServedStep::Listens(revision)),
+                    FollowStep::Listens(revision) => {
+                        // The page does not ask the server for these fonts, so nothing else tells
+                        // of one that came before this.
+                        let other = unheard.take().filter(|result| {
+                            has_other_fonts(
+                                self.model,
+                                &result.output,
+                                &active.app_root,
+                                active.known_stylesheets.as_deref(),
+                                &self.known().fonts,
+                            )
+                        });
+                        other.is_none_or(|result| settled(result, revision.clone()))
+                            && take(ServedStep::Listens(revision))
+                    }
                     FollowStep::Quiet => take(ServedStep::Quiet),
                     FollowStep::Unchanged(revision) => {
                         // It is told what the opening page was told.
@@ -536,7 +559,8 @@ impl<'a> ServedDocument<'a> {
             let early = early.as_mut().map(|early| early as TakeEarly<'_>);
             let expanded = bridge.settle(&mut run, self.recovered, early);
             layout = bridge.take_layout();
-            let (known, steps) = bridge.into_known();
+            let (mut known, steps) = bridge.into_known();
+            known.fonts = drawn_fonts(&run.model);
             *self.known() = known;
             times["steps"] = json!(steps);
             expanded

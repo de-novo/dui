@@ -1,6 +1,6 @@
 // The parts every table of `src/cell-rows` is written with: the row type, a short way to
 // write a scene, and the reference CSS helpers. The reference is written from the CSS
-// specifications on its own; nothing here reads the adapter (`src/browser/`).
+// specifications on its own; nothing here reads dui's renderer.
 import type { Json } from "../cells.js";
 import { scalarCss, type SceneDecl, type SceneNode, type View } from "../fixturelib.js";
 
@@ -25,7 +25,6 @@ export type CellRow = {
   percentScene?: { scene: () => SceneNode; minDifferentPixels: number };
   /** The browser-native CSS that draws a value, written from the specification. */
   css: ReferenceCss;
-  mapping: string;
   /** The amounts of the number cell and its contrast, where `2` and `3.25` do not fit. */
   numbers?: [test: number, contrast: number];
   /** The amount of the length cell of a unit, where the shared example does not fit. */
@@ -183,15 +182,14 @@ export function plain(name: string, words: Record<string, string> = {}): Referen
   };
 }
 
-export type RowSpec = Omit<CellRow, "value" | "contrast" | "mapping" | "keywordContrast"> & {
+export type RowSpec = Omit<CellRow, "value" | "contrast" | "keywordContrast"> & {
   value: Json | string | number;
   contrast: Json | string | number;
   keywordContrast?: Record<string, Json | string | number>;
-  mapping?: string;
 };
 
 /** A row whose CSS is one property of the same meaning. */
-export function row(spec: RowSpec, cssName?: string): CellRow {
+export function row(spec: RowSpec): CellRow {
   return {
     ...spec,
     value: value(spec.value),
@@ -201,9 +199,6 @@ export function row(spec: RowSpec, cssName?: string): CellRow {
       Object.fromEntries(
         Object.entries(spec.keywordContrast).map(([word, own]) => [word, value(own)]),
       ),
-    mapping:
-      spec.mapping ??
-      `adapter writes the model value as the CSS ${cssName ?? "construction"} of the same meaning`,
   };
 }
 
@@ -213,5 +208,5 @@ export function simple(
   spec: Omit<RowSpec, "css"> & { words?: Record<string, string> },
 ): CellRow {
   const { words, ...rest } = spec;
-  return row({ ...rest, css: plain(cssName, words) }, cssName);
+  return row({ ...rest, css: plain(cssName, words) });
 }

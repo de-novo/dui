@@ -51,6 +51,9 @@ fn start() -> Host {
 
 /// The replies of one batch, in the order of its calls.
 pub(crate) fn batch(calls: Vec<V>) -> Vec<V> {
+    if let Some(made) = crate::plain::steps::batch(&calls) {
+        return crate::plain::steps::replies(&made);
+    }
     let mut slot = HOST.lock().unwrap_or_else(PoisonError::into_inner);
     let mut host = slot.take().unwrap_or_else(start);
     let mut line = serde_json::to_vec(&calls).expect("calls");

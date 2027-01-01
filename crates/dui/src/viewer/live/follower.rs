@@ -6,6 +6,7 @@ use super::{
     missed::missed_answers,
     page::PageStep,
     repair::{Ended, is_overtaken},
+    rest::differs,
 };
 use crate::{
     browserless_expand::Unconfirmed,
@@ -42,6 +43,10 @@ pub(super) struct Found {
     pub(super) was_open: bool,
     /// Why it could not stay open.
     pub(super) refused: Option<String>,
+    /// What does not fit in its last picture.
+    pub(super) refuted: Option<String>,
+    /// A later picture than the one that it opened with was shown.
+    pub(super) drew_later: bool,
     /// The picture, when its sizes are the reason.
     pub(super) unconfirmed: Option<Unconfirmed>,
     /// The page that the server does not have, with this one in its place.
@@ -175,6 +180,8 @@ pub(super) struct Follower<'a> {
     /// Set as soon as the page is open.
     at_rest: &'a AtomicBool,
     started: Instant,
+    /// How many saves were seen until then.
+    saves: u64,
     /// It said something already.
     has_begun: bool,
     /// What the page that stays open loaded, also since it is open.
@@ -196,6 +203,8 @@ pub(super) struct Follower<'a> {
     /// Where the words of the server arrive while this is busy.
     words: Option<FollowRevision>,
     has_opened: bool,
+    /// The last picture came after the one that it opened with.
+    draws_later: bool,
     pub(super) found: Found,
 }
 
@@ -215,6 +224,7 @@ impl<'a> Follower<'a> {
             cancel,
             at_rest,
             started: Instant::now(),
+            saves: inner.save_count(),
             has_begun: false,
             loaded: ServedInputs::new(),
             pending: None,
@@ -226,6 +236,7 @@ impl<'a> Follower<'a> {
             hears: false,
             words: None,
             has_opened: false,
+            draws_later: false,
             found: Found::default(),
         }
     }
@@ -256,6 +267,10 @@ impl<'a> Follower<'a> {
         }
         if let PageStep::Settled(outcome, ..) = &step {
             self.inner.learn(&outcome.inputs);
+            let picture = outcome.picture.as_ref().ok();
+            let refuted = picture.and_then(|(_, times)| times["layoutRefutes"].as_str());
+            self.found.refuted = refuted.map(str::to_owned);
+            self.draws_later = self.has_opened;
         }
         if let PageStep::Settled(_, _, Some(revision))
         | PageStep::Opened(_, revision)
@@ -282,6 +297,13 @@ impl<'a> Follower<'a> {
                 self.inner.quiet.hear(said);
                 let is_kept = self.inner.quiet.applies();
                 let dui_asks = self.inner.common.asking.is_recent(said);
+                let common = &self.inner.common;
+                let heard = match (words == Words::New, dui_asks) {
+                    (true, false) => &common.news,
+                    (true, true) => &common.unsure,
+                    (false, _) => &common.repeated,
+                };
+                heard.fetch_add(1, Ordering::SeqCst);
                 self.change(|state| {
                     state.server_heard(words, dui_asks);
                     if is_kept && state.turns.asked().is_some() {
@@ -338,6 +360,9 @@ impl<'a> Follower<'a> {
                 })
             }
             PageStep::Pending => true,
+            PageStep::Closed => self.change(|state| {
+                state.page_ended();
+            }),
             PageStep::Computing { inputs, over } => {
                 let screen = self.screen;
                 self.change(|state| state.screens.set_computing(Some(screen), state.revision));
@@ -464,7 +489,7 @@ impl<'a> Follower<'a> {
     /// Shows the picture of a page that came to it after a newer save, as an old one. A failure is
     /// not worth it: the newer save can be the repair.
     fn show_behind(&mut self, outcome: Outcome) -> bool {
-        self.found.last = Some(Ended::of(&outcome));
+        self.found.last = Some(Ended::of(&outcome, self.saves));
         let start = self.start.take().unwrap_or_default();
         let origin = &self.inner.common.origin;
         let may_ask = self.until_quiet();
@@ -565,6 +590,17 @@ impl<'a> Follower<'a> {
     }
 
     fn accept(&mut self, state: &mut LiveState, update: Update) {
+        // A server can write each document anew, which says nothing about the others.
+        let is_newer = match &update {
+            Update::Picture(outcome, _) => Some(&outcome.inputs),
+            Update::Confirm(facts) => facts.as_ref().map(|facts| &facts.inputs),
+            Update::Unchanged => None,
+        }
+        .is_some_and(|loaded| {
+            let mut loaded = loaded.clone();
+            loaded.retain(|input, _| !input.is_document());
+            differs(&state.answers, &loaded)
+        });
         match update {
             Update::Unchanged if state.turns.hears_only_repeats() => {
                 state.server_repeated();
@@ -587,7 +623,7 @@ impl<'a> Follower<'a> {
                 if let Some(document) = outcome.document.take() {
                     self.inner.texts.keep_loaded(document);
                 }
-                self.found.last = Some(Ended::of(&outcome));
+                self.found.last = Some(Ended::of(&outcome, self.saves));
                 self.loaded.extend(outcome.inputs.clone());
                 if outcome.picture.is_ok() {
                     state.read_after = Some(self.started);
@@ -603,11 +639,16 @@ impl<'a> Follower<'a> {
                 let lost = state.screens.finish(self.screen, *outcome, state.revision);
                 self.found.lost = lost.filter(|_| first);
                 if self.found.lost.is_none() {
+                    self.found.drew_later |= self.draws_later;
                     state.sheets = sheets;
                 }
             }
         }
-        state.server_spoke();
+        if self.has_opened && !self.listens {
+            state.opening_settled(is_newer);
+        } else {
+            state.page_settled(is_newer);
+        }
     }
 }
 

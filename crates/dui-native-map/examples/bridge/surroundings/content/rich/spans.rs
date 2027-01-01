@@ -105,7 +105,7 @@ pub(super) fn act(name: &str, found: Js, value: Js, context: Js) -> Outcome {
                 NONE
             };
             let part = if is_string(value) {
-                builtins::method(value, "slice", &[start, end])?
+                builtins::cut(value, start, end)?
             } else if node(value) && equal(start, numeric(0.)) && end == NONE {
                 value
             } else {

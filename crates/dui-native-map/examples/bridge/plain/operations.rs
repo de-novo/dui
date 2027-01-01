@@ -15,6 +15,10 @@ pub(crate) enum Operation {
     ClassName { platform: Value },
     /// A step of the rules around an element, with what it holds.
     Around { step: String, held: Value },
+    /// An operation of the converters by its name, with the values that it holds.
+    Bound { name: String, held: Vec<Value> },
+    /// A callback of a test.
+    Logged(super::steps::Logged),
     /// An operation of the words, with the values that it holds.
     Words { speech: Speech, held: Vec<Value> },
 }
@@ -26,10 +30,24 @@ impl Operation {
     pub(crate) fn words(speech: Speech, held: Vec<Value>) -> Rc<Self> {
         Rc::new(Self::Words { speech, held })
     }
+    /// Whether this is the operation of this name.
+    pub(crate) fn is_bound(&self, wanted: &str) -> bool {
+        matches!(self, Self::Bound { name, .. } if name == wanted)
+    }
     pub(crate) fn run(&self, args: &[Js]) -> Result<Value, String> {
         match self {
             Self::Around { step, held } => {
                 let made = super::around::run(step, hold(held.clone()), list(args));
+                made.map(value).map_err(string_value)
+            }
+            Self::Logged(logged) => logged.run(args).map(value).map_err(string_value),
+            Self::Bound { name, held } => {
+                let all = held.iter().cloned().map(hold);
+                let all: Vec<_> = all.chain(args.iter().copied()).collect();
+                let made = match name.strip_prefix("steps.") {
+                    Some(name) => super::steps::host(name, &all),
+                    None => super::operation(name, &all),
+                };
                 made.map(value).map_err(string_value)
             }
             Self::Words { speech, held } => {

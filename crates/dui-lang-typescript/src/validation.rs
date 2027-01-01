@@ -20,10 +20,65 @@ fn collect_node_ids(node: &m::Node, out: &mut BTreeSet<String>) {
     }
 }
 
+/// Moves the style values that the model does not accept for their property out of the typed
+/// style, so that one of them does not cost its component. They stay on the element as
+/// declarations without a model value.
+fn set_aside_rejected_styles(node: &mut m::Node) {
+    if let m::Node::Element(element) = node {
+        let (accepted, rejected) = std::mem::take(&mut element.style)
+            .into_iter()
+            .partition::<Vec<_>, _>(|declaration| {
+                takes_style_value(declaration.property, &declaration.value)
+            });
+        element.style = accepted;
+        element
+            .unmodeled_style
+            .extend(rejected.into_iter().map(unmodeled));
+    }
+    for child in node.children_mut() {
+        set_aside_rejected_styles(child);
+    }
+}
+
+/// Whether the model takes this value for the property, read as `m::validate` reads it: a token
+/// by what it resolves to, an unresolved value by its refinement.
+pub(crate) fn takes_style_value(property: m::StyleProperty, value: &m::StyleValue) -> bool {
+    match value {
+        m::StyleValue::Token { resolved, .. } => resolved.as_deref(),
+        m::StyleValue::Unresolved { refinement, .. } => refinement.as_deref(),
+        value => Some(value),
+    }
+    .is_none_or(|value| m::accepts_style_value(property, value))
+}
+
+fn unmodeled(declaration: m::StyleDeclaration) -> m::UnmodeledStyle {
+    let from = declaration.from;
+    let css_property = dui_css::css_property(declaration.property)
+        .or_else(|| Some(from.text.split_once(':')?.0.trim()))
+        .unwrap_or(&from.text)
+        .to_owned();
+    let effect = dui_css::property_effects::classify(&css_property);
+    m::UnmodeledStyle {
+        substituted_value: None,
+        css_property,
+        syntax: from.syntax,
+        text: from.text,
+        affects_paint: effect.affects_paint,
+        affects_layout: effect.affects_layout,
+        location: from.location,
+    }
+}
+
 pub fn validate_or_degrade_components(
     model: &mut m::SourceModel,
     label: &str,
 ) -> Result<(), String> {
+    if m::validate(model).is_ok() {
+        return Ok(());
+    }
+    for component in &mut model.components {
+        set_aside_rejected_styles(&mut component.root);
+    }
     let max_rounds = model.components.len().saturating_add(1);
     let mut degraded = BTreeSet::new();
     for _ in 0..max_rounds {

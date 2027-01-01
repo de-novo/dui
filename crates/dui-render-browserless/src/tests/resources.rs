@@ -538,3 +538,60 @@ fetch("data:text/plain,hidden",{method:"POST"});
     }
     assert!(!ledger.to_string().contains("hidden"));
 }
+
+// The page of a build can stand beside `dist/`, with its files only in there.
+#[test]
+fn a_file_only_below_dist_answers_and_the_root_comes_first() {
+    let output = run_built_document(
+        r#"<!doctype html><html><head><link rel="stylesheet" href="/only.css"></head><body><script type="module">
+const read = async (path) => {
+  const response = await fetch(path);
+  return `${response.status} ${(await response.text()).trim()}`;
+};
+document.body.dataset.shown = [await read("/only.txt"), await read("/both.txt")].join();
+</script></body></html>"#,
+        "https://dui.local/",
+        (800, 600),
+        serde_json::json!({}),
+        &[
+            ("dist/only.css", b"p { color: red; }"),
+            ("dist/only.txt", b"below dist"),
+            ("dist/both.txt", b"below dist"),
+            ("both.txt", b"root"),
+        ],
+        None,
+        None,
+    );
+    let html = output["html"].as_str().expect("html");
+    assert!(
+        html.contains(r#"data-shown="200 below dist,200 root""#),
+        "{html}"
+    );
+    let sheet = &output["stylesheets"][0];
+    assert_eq!(sheet["status"], "readable", "{sheet}");
+    assert_eq!(sheet["cssText"], "p { color: red; }", "{sheet}");
+}
+
+#[test]
+fn a_recorded_sheet_answers_an_address_with_a_fragment() {
+    let output = run_built_document(
+        r#"<!doctype html><html><head><link rel="stylesheet" href="https://cdn.example/a.css?v=%23#x"></head><body></body></html>"#,
+        "https://dui.local/",
+        (800, 600),
+        serde_json::json!({"environment": {"remoteResources": {
+            "https://cdn.example/a.css?v=%23": {
+                "status": "fetched",
+                "body": "p { color: red; }",
+                "contentType": "text/css",
+                "finalUrl": "https://cdn.example/a.css?v=%23",
+                "sha256": "00",
+            },
+        }}}),
+        &[],
+        None,
+        None,
+    );
+    let sheet = &output["stylesheets"][0];
+    assert_eq!(sheet["status"], "readable", "{sheet}");
+    assert_eq!(sheet["cssText"], "p { color: red; }", "{sheet}");
+}
