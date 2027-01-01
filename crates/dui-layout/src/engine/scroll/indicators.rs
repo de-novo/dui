@@ -236,7 +236,11 @@ fn thumb(
 fn cross(across: Across, thickness: f64) -> (f64, f64) {
     match across {
         Across::Auto => (4.0, 8.0),
-        Across::Thin => (((thickness - 6.0) / 2.0).ceil(), 6.0),
+        Across::Thin => {
+            let width = thickness.min(6.0);
+            let space = thickness - width;
+            ((space / 2.0).ceil().min(space), width)
+        }
         Across::Whole => (0.0, thickness),
     }
 }
