@@ -17,7 +17,7 @@ fn mentions(v: Js, depth: u32) -> bool {
         && (is_string(v.field("api")) || v.fields().any(|k| mentions(get(v, k), depth + 1)))
 }
 fn well_formed(v: Js) -> Result<bool, Js> {
-    Ok(truth(builtins::method(v, "isWellFormed", &[])?))
+    builtins::well_formed(v)
 }
 fn readable(v: Js, depth: u32) -> Result<bool, Js> {
     if !is_object(v) {
@@ -65,7 +65,7 @@ fn problem(fact: Js) -> Outcome {
     Ok(NONE)
 }
 fn only(v: Js, names: &[Js]) -> Result<bool, Js> {
-    content::readers::names::only(v, list(names))
+    readers::names::only(v, list(names))
 }
 fn arg(item: Js, platform: Js, env: Js, depth: u32) -> Outcome {
     let v = item.field("value");
@@ -99,7 +99,7 @@ fn resolve(v: Js, platform: Js, env: Js, depth: u32) -> Outcome {
         for i in 0..length(v) {
             let key = numeric(f64::from(i));
             if has(v, key) {
-                set(out, key, inner(at(v, i), platform, env, depth + 1)?)
+                define(out, key, inner(at(v, i), platform, env, depth + 1)?)
             }
         }
         for item in entries(out) {
@@ -170,7 +170,7 @@ fn named(value: Js, platform: Js, env: Js, depth: u32) -> Outcome {
         }
         return Ok(object([("value", v), ("unit", unit)]));
     }
-    let given = single(builtins::global("Object").field("create"), builtins::nil())?;
+    let given = builtins::bare()?;
     for (i, (name, item)) in fields.into_iter().enumerate() {
         if equal(numeric(i as f64), result.field("invalid")) {
             return issue(add(text("Unreadable arguments of "), result.field("api")));
@@ -240,7 +240,7 @@ pub(super) fn apply(op: &str, v: Js, edges: Js) -> Outcome {
         "problem" => problem(v),
         "clear" => {
             let given = object([("by", v), ("edges", edges)]);
-            content::actions::prepared_value(text("clear"), given)
+            actions::prepared_value(text("clear"), given)
         }
         "resolve" => {
             let out = array();
@@ -248,12 +248,12 @@ pub(super) fn apply(op: &str, v: Js, edges: Js) -> Outcome {
             for i in 0..length(v) {
                 let key = numeric(f64::from(i));
                 if has(v, key) {
-                    set(out, key, fact(at(v, i))?)
+                    define(out, key, fact(at(v, i))?)
                 }
             }
             Ok(out)
         }
-        _ => Err(content::actions::unknown(op)),
+        _ => Err(actions::unknown(op)),
     }
 }
 

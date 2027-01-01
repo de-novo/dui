@@ -28,7 +28,11 @@ fn fails() -> Rc<Operation> {
 fn calls(operation: &Operation) -> Vec<Json> {
     match operation {
         Operation::Recorded { calls, .. } => calls.take(),
-        Operation::Around { .. } | Operation::ClassName { .. } | Operation::Words { .. } => {
+        Operation::Around { .. }
+        | Operation::Bound { .. }
+        | Operation::ClassName { .. }
+        | Operation::Logged(_)
+        | Operation::Words { .. } => {
             panic!("no recorded operation")
         }
     }
@@ -203,7 +207,12 @@ fn a_failure_names_what_is_not_known() {
         (
             "weekStartOf",
             json!(["bad_locale"]),
-            "the region of bad_locale is not recorded",
+            "RangeError: Incorrect locale information provided",
+        ),
+        (
+            "weekStartOf",
+            json!(["tlh"]),
+            "the region of tlh is not recorded",
         ),
         (
             "weekStartOf",

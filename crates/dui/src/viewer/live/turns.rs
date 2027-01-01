@@ -67,12 +67,57 @@ pub(super) struct Turns {
     /// Whether saved files are noticed. Without that a save can only be known by a word, which can
     /// hide behind an answer.
     sees_saves: bool,
+    /// A check of an opening picture waiting for the next scan of the project.
+    opening: Option<Instant>,
+    /// A switch interrupted an earlier comparison. The new page can still
+    /// add its first message and opening inputs to the next one.
+    selecting: Option<Instant>,
 }
 
 impl Turns {
+    pub(super) fn sees_saves(&self) -> bool {
+        self.sees_saves
+    }
+
     /// From now on each saved file is told as well.
     pub(super) fn see_saves(&mut self) {
         self.sees_saves = true;
+    }
+
+    /// Preserve the first deadline across successive selections. A page
+    /// that never opens must not stop comparisons on the other screens.
+    pub(super) fn select(&mut self, now: Instant, reading: bool) {
+        self.ask();
+        if reading && self.sees_saves {
+            self.selecting.get_or_insert(now);
+        }
+    }
+
+    pub(super) fn end_selection(&mut self) {
+        self.selecting = None;
+    }
+
+    pub(super) fn waits_for_selection(&self, now: Instant) -> bool {
+        self.selecting
+            .is_some_and(|started| now.duration_since(started) < PATIENCE)
+    }
+
+    /// A build output can reach an opening page before the file watcher sees it.
+    /// Give that pending check one ordinary scan to take the save in as well.
+    pub(super) fn wait_for_files(&mut self, now: Instant) {
+        if self.sees_saves && (self.asked().is_some() || self.echoed.is_some()) {
+            self.opening = Some(now);
+        }
+    }
+
+    /// An opening can overtake a check between its selection and its read.
+    pub(super) fn waits_for_files(&self) -> bool {
+        self.opening.is_some()
+    }
+
+    /// A scan already in progress may have passed the changed file.
+    pub(super) fn checked_files(&mut self, since: Instant) -> bool {
+        self.opening.take_if(|opening| since > *opening).is_some()
     }
 
     /// The shown page heard something from the server and takes it in from now on. When that can be
@@ -157,17 +202,18 @@ impl Turns {
         self.taking_in.is_some() && self.is_own
     }
 
-    /// A file was `saved`, and the server `is_heard` to have said something new after that. Otherwise
+    /// A file was `saved`. The server `is_heard` if it spoke since the previous scan. Otherwise
     /// what was taken for an answer to dui can have been about it. This gives when that came.
     pub(super) fn save(&mut self, saved: Saved, is_heard: bool) -> Option<Instant> {
         self.saved = Some(saved.before);
-        if is_heard {
-            return None;
-        }
-        let answered = self.answered.filter(|answered| *answered >= saved.after);
-        if answered.is_some() {
+        let answered = self
+            .answered
+            .filter(|time| !is_heard && *time >= saved.after);
+        if answered.is_some() && self.opening.is_none() {
             self.ask();
         } else {
+            // Even an earlier word can have caused a check before the edit. A
+            // pending opening check can cover it, but only after its own scan.
             self.echo(saved.before);
         }
         answered
@@ -231,6 +277,7 @@ impl Turns {
 
     /// The same because of what dui did itself.
     pub(super) fn look_again(&mut self) {
+        self.opening = None;
         self.words += 1;
     }
 
@@ -260,6 +307,11 @@ impl Turns {
     /// The same, or all words when an echo is old enough. While `others_load`, the server answers
     /// each load, and few looks are enough for these answers.
     pub(super) fn due(&self, now: Instant, others_load: bool) -> Option<u64> {
+        // Elapsed time says nothing about which files the watcher has seen.
+        // A new request supersedes this one in look_again.
+        if self.waits_for_files() {
+            return None;
+        }
         let is_due = |echoed: &[Instant; 2]| {
             let [first, _] = *echoed;
             let waited = now.duration_since(first);
@@ -288,6 +340,11 @@ impl Turns {
         self.is_confirming = self.asked().is_none() && self.echoed.is_some_and(are_answers);
     }
 
+    /// Whether this look is only the later one after what dui did itself.
+    pub(super) fn is_confirming(&self) -> bool {
+        self.is_confirming
+    }
+
     /// Another screen loads, which can make the server speak as well.
     pub(super) fn begin_load(&mut self) {
         self.is_confirming = false;
@@ -296,6 +353,8 @@ impl Turns {
     /// All screens were looked at for so many `words`, from `started` on.
     pub(super) fn look(&mut self, words: u64, started: Instant) {
         self.looked = words;
+        // The inputs may have been copied before the page opened. Only a
+        // fresh scan or a new request can release that wait.
         let later = self.echoed.filter(|[_, last]| *last >= started);
         // What came from outside waits no longer because an answer came after it.
         let outside = self.outside.filter(|outside| *outside >= started);
@@ -305,7 +364,11 @@ impl Turns {
     /// Whether a screen may load that nobody waits for: what the server says now can make another
     /// one more important, or this one needless.
     pub(super) fn are_free(&self, now: Instant) -> bool {
-        self.asked().is_none() && !self.takes_in(now)
+        // A slow scan must not hold up unrelated loads or route analysis.
+        let waited = self
+            .opening
+            .is_some_and(|since| now.duration_since(since) >= PATIENCE);
+        (self.asked().is_none() || waited) && !self.takes_in(now)
     }
 
     /// Whether the shown page takes something in, and not for too long.
@@ -318,6 +381,27 @@ impl Turns {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::silent_save::LOOK;
+
+    #[test]
+    fn a_switch_never_restarts_the_wait_for_a_stuck_page() {
+        let mut turns = Turns::default();
+        let start = Instant::now();
+        turns.select(start, true);
+        assert!(!turns.waits_for_selection(start), "no watcher");
+        turns.see_saves();
+        turns.select(start, false);
+        assert!(!turns.waits_for_selection(start), "no active read");
+        turns.select(start, true);
+        let next = start + PATIENCE / 2;
+        turns.select(next, true);
+        assert!(turns.waits_for_selection(next));
+        assert!(!turns.waits_for_selection(start + PATIENCE));
+        turns.wait_for_files(next);
+        assert_eq!(turns.due(start + PATIENCE, false), None, "no scan yet");
+        assert!(turns.checked_files(start + PATIENCE));
+        assert_eq!(turns.due(start + PATIENCE, false), Some(4));
+    }
 
     #[test]
     fn others_load_after_the_shown_page_and_a_look_at_all_screens() {
@@ -562,6 +646,140 @@ mod tests {
             assert!(!turns.hears_nothing());
             assert!(!turns.hears_only_repeats());
             assert!(turns.asked().is_some());
+        }
+    }
+    /// A scan already in progress passed the font before it changed, but found a
+    /// different edit. Neither that edit nor an older message completes the scan
+    /// needed by the opening page.
+    #[test]
+    fn a_report_from_an_older_scan_does_not_release_the_opening_check() {
+        let start = Instant::now();
+        let opened = start + LOOK / 2;
+        let first = opened + LOOK / 4;
+        let second = first + LOOK;
+        for (heard, answered) in [(false, false), (true, false), (false, true)] {
+            let mut turns = Turns::default();
+            turns.see_saves();
+            if answered {
+                turns.hear(start, false, false, true);
+                turns.end_echo(start);
+            }
+            turns.ask();
+            turns.wait_for_files(opened);
+            turns.save(
+                Saved {
+                    after: start - LOOK,
+                    before: first,
+                },
+                heard,
+            );
+            assert!(!turns.checked_files(start));
+            assert_eq!(
+                turns.due(first, false),
+                None,
+                "the font may still be unseen"
+            );
+            turns.save(
+                Saved {
+                    after: start,
+                    before: second,
+                },
+                false,
+            );
+            assert!(turns.checked_files(first + LOOK / 2));
+            let words = turns.due(second, false).expect("one opening check");
+            turns.begin_look();
+            turns.look(words, second + Duration::from_millis(1));
+            assert_eq!(turns.due(second + ECHO_WAIT * 2, false), None);
+        }
+    }
+
+    #[test]
+    fn one_scan_can_cover_the_request_from_opening_and_the_save() {
+        let start = Instant::now();
+        let mut turns = Turns::default();
+        turns.see_saves();
+        turns.ask();
+        turns.wait_for_files(start);
+        let asking = start + LOOK / 3;
+        assert_eq!(turns.asked(), Some(1), "other screens still wait");
+        assert_eq!(turns.due(asking, false), None);
+        assert!(!turns.checked_files(start - LOOK));
+        assert!(!turns.checked_files(start));
+        assert_eq!(turns.due(asking, false), None);
+        let before = start + LOOK;
+        turns.save(
+            Saved {
+                after: start - LOOK,
+                before,
+            },
+            false,
+        );
+        // Only the completed scan can say that it saw every file after opening.
+        assert_eq!(turns.due(before, false), None);
+        assert!(turns.checked_files(asking));
+        assert!(!turns.checked_files(before));
+        let words = turns
+            .due(before, false)
+            .expect("the opening and save together");
+        assert_eq!(words, 1);
+        turns.begin_look();
+        turns.look(words, before + Duration::from_millis(1));
+        assert_eq!(turns.due(before + ECHO_WAIT * 2, false), None);
+        assert_eq!(turns.news(), 2);
+    }
+
+    #[test]
+    fn only_the_request_left_by_the_opening_can_wait_for_files() {
+        let start = Instant::now();
+        let mut turns = Turns::default();
+        turns.ask();
+        turns.wait_for_files(start);
+        assert_eq!(turns.due(start, true), Some(1), "no watcher");
+        turns.see_saves();
+        turns.wait_for_files(start);
+        assert_eq!(turns.due(start, true), None);
+        turns.wait_for_files(start + LOOK);
+        assert_eq!(turns.due(start + LOOK * 2, true), None, "no scan yet");
+        let later = start + LOOK + PATIENCE;
+        assert!(turns.are_free(later), "other work can continue");
+        assert_eq!(turns.due(later, true), None, "time alone is not a scan");
+        turns.ask();
+        assert_eq!(turns.due(start, true), Some(2), "a new selection");
+        turns.wait_for_files(start);
+        turns.confirm_load();
+        assert_eq!(turns.due(start, false), Some(3), "a new load");
+        turns.wait_for_files(start);
+        turns.hear(start, false, false, false);
+        assert_eq!(turns.due(start, false), Some(4), "a new word");
+    }
+
+    #[test]
+    fn the_opening_does_not_claim_a_save_during_or_after_its_check() {
+        let start = Instant::now();
+        for during in [true, false] {
+            let mut turns = Turns::default();
+            turns.see_saves();
+            turns.ask();
+            turns.wait_for_files(start);
+            let checked = start + LOOK;
+            assert!(turns.checked_files(checked));
+            let words = turns.due(checked, false).expect("the opening");
+            turns.begin_look();
+            if !during {
+                turns.look(words, checked);
+            }
+            for step in 1..=2 {
+                let after = checked + LOOK * (step - 1);
+                let before = after + LOOK;
+                turns.save(Saved { after, before }, false);
+                assert!(!turns.checked_files(before));
+            }
+            if during {
+                turns.look(words, checked);
+            }
+            assert!(turns.due(checked + LOOK * 2 + ECHO_WAIT, true).is_some());
+            assert_eq!(turns.news(), 3);
         }
     }
 }

@@ -364,3 +364,48 @@ export default function App() {
     assert_eq!(loc.file, "App.tsx");
     assert!(loc.line > 0);
 }
+
+#[test]
+fn a_style_value_the_model_rejects_keeps_its_component() {
+    let dir = tempfile::tempdir().expect("fixture");
+    write(
+        dir.path(),
+        "App.tsx",
+        r#"export default function App() { return <main><p style={{ color: "red" }}>Text</p></main>; }"#,
+    );
+    let mut model = extract(dir.path(), Path::new("App.tsx")).expect("extract");
+    let m::Node::Element(main) = &mut model.components[0].root else {
+        panic!("root is an element");
+    };
+    let m::Node::Element(paragraph) = &mut main.children[0] else {
+        panic!("child is an element");
+    };
+    let mut rejected = paragraph.style[0].clone();
+    rejected.property = m::StyleProperty::ScrollbarWidth;
+    rejected.value = m::StyleValue::Keyword {
+        value: "initial".into(),
+    };
+    rejected.from.text = "scrollbar-width: initial".into();
+    paragraph.style.push(rejected);
+    assert!(m::validate(&model).is_err(), "the value is rejected");
+
+    validate_or_degrade_components(&mut model, "invalid source model").expect("valid");
+    let m::Node::Element(main) = &model.components[0].root else {
+        panic!("the component stays: {:?}", model.components[0].root);
+    };
+    let m::Node::Element(paragraph) = &main.children[0] else {
+        panic!("the element stays");
+    };
+    assert_eq!(paragraph.style.len(), 1, "the other declaration stays");
+    let [set_aside] = &paragraph.unmodeled_style[..] else {
+        panic!("one declaration set aside: {:?}", paragraph.unmodeled_style);
+    };
+    assert_eq!(set_aside.css_property, "scrollbar-width");
+    assert_eq!(set_aside.text, "scrollbar-width: initial");
+    assert!(
+        model
+            .diagnostics
+            .iter()
+            .all(|d| d.code != "invalid-component-model")
+    );
+}

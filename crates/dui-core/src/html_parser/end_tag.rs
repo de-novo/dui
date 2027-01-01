@@ -9,12 +9,14 @@ use super::foreign::Namespace;
 use super::tree::Parser;
 
 impl Parser {
-    // In body, a stray paragraph end creates an empty paragraph. Limit
-    // recovery to a sibling block that just closed an explicit paragraph.
+    // In body, a stray paragraph end creates an empty paragraph. A fragment
+    // directly inside a paragraph has no open paragraph to close.
     // Never infer scope through a table, template or foreign integration point.
     fn recover_paragraph_end(&mut self, at: usize) -> bool {
         let parent = self.current_parent();
-        if self.holds_ended_paragraph(parent) && self.allows_implied_paragraph() {
+        if (self.at_fragment_context("p") || self.holds_ended_paragraph(parent))
+            && self.allows_implied_paragraph()
+        {
             self.insert_synthetic_html_element("p", parent, at, false);
             self.note_recovery(at, HtmlRecovery::ImpliedParagraph);
             return true;
@@ -146,7 +148,7 @@ impl Parser {
         }
 
         let mut match_pos = None;
-        for index in (0..self.stack.len()).rev() {
+        for index in (self.fragment_depth..self.stack.len()).rev() {
             if self.stack[index].tag.to_ascii_lowercase() == tag {
                 match_pos = Some(index);
                 break;
