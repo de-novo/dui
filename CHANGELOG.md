@@ -7,6 +7,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased] — v0.0.1
 
+- `dui map --html-dir` no longer stops at one HTML file over 1 MiB, such as a bundle report beside the page. It maps the other pages and names the file with its size and the limit. (#3322)
 - With `--server`, a page no longer stays without its font when the font file is written while dui opens the page once more to keep it open. (#3347)
 - With `--server`, the pages of an Astro 7.5 project no longer end with an error. The toolbar of its development server listens for events of `performance`, which dui refused. (#3379)
 - `all: initial`, `all: unset` and the like in a style sheet now also reset an inherited style that only a `style` attribute sets, such as `word-spacing` or `text-shadow`. Before, the outer value was drawn. (#3308)
