@@ -108,6 +108,12 @@ impl DuiDesktopView {
         .detach_and_log_err(cx);
     }
 
+    /// Whether the pages of `run` come from the developer's own server.
+    pub(super) fn has_server(&self, run: &RunItem) -> bool {
+        let live = self.live.as_ref().filter(|live| live.is_for(run));
+        live.is_some_and(|live| live.entry.has_server())
+    }
+
     /// What the server has for a screen at a width, and the screen's name in the model.
     fn live_screen(
         &self,
@@ -253,10 +259,9 @@ impl DuiDesktopView {
         live.screens.notice(&name)
     }
 
-    /// Whether the pages of `run` come from the developer's own server.
-    pub(super) fn has_server(&self, run: &RunItem) -> bool {
-        let live = self.live.as_ref().filter(|live| live.is_for(run));
-        live.is_some_and(|live| live.entry.has_server())
+    pub(super) fn can_try_again(&self, run: &RunItem, screen: &ScreenItem, width: u32) -> bool {
+        let live = self.live_screen(run, screen, width);
+        live.is_some_and(|(live, name)| live.screens.can_try_again(&name))
     }
 
     pub(super) fn try_again(&mut self) {

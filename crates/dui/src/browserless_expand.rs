@@ -40,6 +40,7 @@ mod execution_dependencies;
 mod execution_evidence;
 mod expansion_cache;
 mod font_faces;
+mod font_rule;
 mod grid_preview;
 mod hashing;
 mod html_scripts;

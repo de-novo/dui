@@ -74,6 +74,8 @@ pub enum LiveCondition {
     Silent(String),
     /// The shown picture is not what the source says, and why.
     Failed(String),
+    /// The same, because the server did not give the page. It can do so at another time.
+    Refused(String),
     /// The same, because the page used up its processor time.
     TimeLimit {
         seconds: u64,
@@ -98,6 +100,7 @@ impl LiveCondition {
                     seconds: limit.div_ceil(1000),
                     reason: reason(),
                 },
+                None if answer["refused"] == true => Self::Refused(reason()),
                 None => Self::Failed(reason()),
             }),
             "unbuilt" => Some(Self::Unbuilt(reason())),
@@ -113,7 +116,7 @@ impl LiveCondition {
             Self::Opening(_) => "opening",
             Self::Computing => "computing",
             Self::Silent(_) => "silent",
-            Self::Failed(_) | Self::TimeLimit { .. } => "failed",
+            Self::Failed(_) | Self::Refused(_) | Self::TimeLimit { .. } => "failed",
             Self::Unbuilt(_) => "unbuilt",
         }
     }
@@ -391,7 +394,7 @@ impl Viewer {
     }
 
     pub(super) fn can_try_again(&self, card: &Card) -> bool {
-        matches!(self.notice_on(card), Some(LiveNotice::TimeLimit { .. }))
+        self.live.can_try_again(card.id())
     }
 
     /// Where the sources have the page of `card`. Its picture can be older than they are.

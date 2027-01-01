@@ -24,6 +24,15 @@ pub(super) enum RootWidthSpace {
     MaxContent,
 }
 
+/// What the outermost layout takes the page to be in.
+#[derive(Clone, Copy, Default)]
+pub(super) struct PageState {
+    /// Where the page is scrolled to.
+    pub(super) scroll: ScrollPosition,
+    /// No box has a vertical scrollbar whose presence waits for its contents.
+    pub(super) no_open_bars: bool,
+}
+
 #[derive(Clone, Copy)]
 pub(super) struct RootSizing<'a> {
     /// The layout covers one inline box of an outer layout, which applies the transforms.
@@ -35,8 +44,8 @@ pub(super) struct RootSizing<'a> {
     pub(super) line_marks: bool,
     /// The definite width of the root was worked out from its contents.
     pub(super) width_from_contents: bool,
-    /// Where the page is scrolled to. Only the outermost layout has a page.
-    pub(super) page_scroll: ScrollPosition,
+    /// Only the outermost layout has a page.
+    pub(super) page: PageState,
     /// The layouts of atomic inline boxes that the layout around this one keeps. Only a layout
     /// with the same text measurer may hand them down.
     pub(super) known: Option<&'a KnownLayouts>,
@@ -55,7 +64,7 @@ impl RootSizing<'_> {
             },
             line_marks: false,
             width_from_contents: false,
-            page_scroll: ScrollPosition::default(),
+            page: PageState::default(),
             known: None,
         }
     }

@@ -278,7 +278,10 @@ impl LiveScreens {
         for update in news {
             if matches!(
                 update.condition,
-                LiveCondition::Loading | LiveCondition::Failed(_) | LiveCondition::Unbuilt(_)
+                LiveCondition::Loading
+                    | LiveCondition::Failed(_)
+                    | LiveCondition::Refused(_)
+                    | LiveCondition::Unbuilt(_)
             ) && let Some(before) = self.0.remove(&update.screen)
             {
                 restore(&update.screen);
@@ -296,7 +299,9 @@ impl LiveScreens {
             live.number.is_none()
                 && matches!(
                     live.condition(),
-                    LiveCondition::Failed(_) | LiveCondition::Unbuilt(_)
+                    LiveCondition::Failed(_)
+                        | LiveCondition::Refused(_)
+                        | LiveCondition::Unbuilt(_)
                 )
         })
     }
@@ -429,10 +434,22 @@ impl LiveScreens {
                 true
             }
             LiveCondition::Failed(_)
+            | LiveCondition::Refused(_)
             | LiveCondition::TimeLimit { .. }
             | LiveCondition::Unbuilt(_) => false,
         };
         live.number.map(|number| (number, current))
+    }
+
+    /// Whether the page of `screen` can do better at another time although nothing was saved.
+    pub fn can_try_again(&self, screen: &str) -> bool {
+        let live = self.0.get(screen);
+        live.is_some_and(|live| {
+            matches!(
+                live.said,
+                LiveCondition::Refused(_) | LiveCondition::TimeLimit { .. }
+            )
+        })
     }
 
     /// The addresses that the page of `screen` asked the running server for while it applied an
@@ -482,6 +499,7 @@ impl LiveScreen {
             }
             LiveCondition::Loading
             | LiveCondition::Failed(_)
+            | LiveCondition::Refused(_)
             | LiveCondition::TimeLimit { .. }
             | LiveCondition::Unbuilt(_) => self.said.clone(),
         }
@@ -561,6 +579,7 @@ impl LiveScreen {
         let condition = self.condition();
         let reason = match &condition {
             LiveCondition::Failed(reason)
+            | LiveCondition::Refused(reason)
             | LiveCondition::Incomplete(reason)
             | LiveCondition::TimeLimit { reason, .. }
             | LiveCondition::Opening(reason)
@@ -615,8 +634,12 @@ impl LiveScreen {
                 };
                 Some(LiveNotice::time_limit(seconds, picture))
             }
-            LiveCondition::Failed(reason) if any => Some(LiveNotice::Old(lines(&reason))),
-            LiveCondition::Failed(reason) => Some(LiveNotice::NotShown(lines(&reason))),
+            LiveCondition::Failed(reason) | LiveCondition::Refused(reason) if any => {
+                Some(LiveNotice::Old(lines(&reason)))
+            }
+            LiveCondition::Failed(reason) | LiveCondition::Refused(reason) => {
+                Some(LiveNotice::NotShown(lines(&reason)))
+            }
             LiveCondition::Unbuilt(reason) => Some(LiveNotice::Unbuilt(lines(&reason))),
         }
     }
@@ -636,6 +659,7 @@ fn not_final(condition: LiveCondition) -> LiveNotice {
         LiveCondition::Opening(reason)
         | LiveCondition::Silent(reason)
         | LiveCondition::Failed(reason)
+        | LiveCondition::Refused(reason)
         | LiveCondition::Unbuilt(reason) => LiveNotice::Partial(lines(&reason)),
     }
 }
@@ -810,6 +834,20 @@ mod tests {
         assert_eq!(said.title(), "Over time limit: try again");
         assert_eq!(said.reason()[0], "Not final: a part is missing.");
         assert_eq!(said.short_title(), Some("Not final"));
+        assert!(screens.can_try_again("home"));
+
+        let refused = json!({"condition": "failed", "refused": true, "reason": "/ answered 500"});
+        let refused = LiveCondition::parse(&refused).expect("a condition");
+        hear(&mut screens, refused, false);
+        let reason = vec!["/ answered 500".to_owned()];
+        assert_eq!(screens.notice("home"), Some(LiveNotice::Partial(reason)));
+        assert!(screens.can_try_again("home"));
+        hear(
+            &mut screens,
+            LiveCondition::Failed("a.js".to_owned()),
+            false,
+        );
+        assert!(!screens.can_try_again("home"), "only a save can repair it");
 
         // Nothing else that the server says about the page hides that, on a card of any width.
         let saved = || "a.css was saved".to_owned();
