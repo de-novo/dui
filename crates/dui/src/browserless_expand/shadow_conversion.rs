@@ -231,6 +231,14 @@ fn attach_shadow_roots(
 ) -> Result<(), String> {
     if in_shadow {
         strip_shadow_source_provenance(converted);
+        if converter.styles_parts && !converted["props"]["part"].is_null() {
+            converted["unresolvedStyle"] = json!([{
+                "syntax": "stylesheet",
+                "text": "::part()",
+                "reason": "rules of the page for the parts of a shadow tree are not applied",
+                "location": converted["location"],
+            }]);
+        }
     }
     if raw.get("kind").and_then(Value::as_str) != Some("element") {
         return Ok(());

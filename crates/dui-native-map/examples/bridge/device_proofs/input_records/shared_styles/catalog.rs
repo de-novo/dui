@@ -33,7 +33,7 @@ fn registered_writes_and_unconverted_reasons() {
     }
     let mut requests: Vec<_> = entries
         .iter()
-        .map(|e| json!(["inputWrites", [name(e)]]))
+        .map(|e| json!(["@styles.inputWrites", [name(e)]]))
         .collect();
     let gap = &gaps[0];
     requests.push(convert(vec![fact(name(gap), json!(1), None)]));

@@ -180,6 +180,8 @@ struct Loader {
     loading: Option<(String, u64)>,
     /// Nobody waits for this download any more: it failed or takes long.
     late: bool,
+    /// Replacing a pending download of the same screen does not restart its wait.
+    limit: Option<Task<()>>,
     task: Option<Task<()>>,
 }
 
@@ -283,8 +285,16 @@ impl Heard {
         if loader.loading == next {
             return false;
         }
+        let replaces_pending = loader.limit.is_some()
+            && matches!(
+                (&loader.loading, &next),
+                (Some((old, _)), Some((new, _))) if old == new
+            );
+        if !replaces_pending {
+            loader.limit = None;
+            loader.late = false;
+        }
         loader.loading = next;
-        loader.late = false;
         self.release(queue);
         true
     }
@@ -415,17 +425,25 @@ impl<V: LiveView, S: LiveSource<Picture = V::Picture>> Run<V, S> {
             };
             let (query, source) = (current.query.clone(), Rc::clone(&current.source));
             let times = current.heard.borrow().awaited[&screen].times.clone();
+            if current.heard.borrow().loader(queue).limit.is_none() {
+                let late = run.clone();
+                let limit = cx.spawn(async move |cx| {
+                    cx.background_executor().timer(DOWNLOAD).await;
+                    let download = late
+                        .upgrade()
+                        .and_then(|run| run.heard.borrow().loader(queue).loading.clone());
+                    if let Some(download) = download {
+                        Self::wait_no_longer(&late, queue, &download, cx);
+                    }
+                });
+                current.heard.borrow_mut().loader_mut(queue).limit = Some(limit);
+            }
             drop(current);
-            let (late, download) = (run.clone(), (screen.clone(), number));
-            let limit = cx.spawn(async move |cx| {
-                cx.background_executor().timer(DOWNLOAD).await;
-                Self::wait_no_longer(&late, queue, &download, cx);
-            });
             let loaded = load(&*source, &query, number, times).await;
-            drop(limit);
             let Some(current) = run.upgrade() else {
                 return;
             };
+            current.heard.borrow_mut().loader_mut(queue).limit = None;
             let shown = current.is_shown(cx);
             drop(current);
             match loaded {

@@ -15,7 +15,6 @@ use std::process::Command;
 use std::time::Duration;
 
 const PROBE_GLOBAL: &str = "__duiFrameworkRouteProbe";
-const PROBE: &str = include_str!(concat!(env!("OUT_DIR"), "/route-inventory/probe.mjs"));
 const BUNDLE: &str = include_str!(concat!(env!("OUT_DIR"), "/route-inventory/bundle.mjs"));
 
 type Step<T> = Result<T, (u8, Value)>;
@@ -139,7 +138,10 @@ pub(super) fn observe(
 ) -> Step<Observation> {
     let html = work.join("index.html");
     fs::write(&html, "<!doctype html><html><body></body></html>").map_err(io)?;
-    let call = format!("{PROBE}\nawait observe({evidence}, {PROBE_GLOBAL:?});\n");
+    // Only JavaScript has the dynamic import expression.
+    let bridge = crate::executed_routes::route_bridge().map_err(failed)?;
+    let import = "module => import(module)";
+    let call = format!("{bridge}await observeTable({evidence}, {PROBE_GLOBAL:?}, {import});\n");
     fs::write(artifact.join("probe-entry.js"), call).map_err(io)?;
     let mut output = execute_browserless_probe(
         artifact.to_path_buf(),

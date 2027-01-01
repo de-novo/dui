@@ -195,7 +195,6 @@ pub fn draw(cell: &Cell) -> Result<Option<Value>> {
         "cell": cell.id,
         "model": model,
         "spec": spec(&cell.id, &html(&shown), &html(&baseline)),
-        "mapping": scenes::mapping(property),
     })))
 }
 

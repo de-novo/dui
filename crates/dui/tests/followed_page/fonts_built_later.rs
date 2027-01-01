@@ -174,7 +174,11 @@ fn widths_beside_a_new_font(script: &str) -> [u32; 2] {
         viewer.asset_bytes(&font) == REGULAR,
         "another file as {font}"
     );
-    assert_at_rest(&server);
+    if width == 0 {
+        assert_redraw_at_rest(&server);
+    } else {
+        assert_at_rest(&server);
+    }
     assert_eq!(viewer.card(), card, "the same picture");
     let runs = server.worker_requests(GATE) - before;
     // Executed without the size, with it, and once more to stay open. A page that asks for no size
@@ -232,6 +236,109 @@ fn until_held(
         thread::sleep(Duration::from_millis(20));
     }
     card
+}
+
+const INPUTS: [&str; 4] = ["/", "/app.css", "/main.js", GATE];
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+struct Redraw {
+    requests: [usize; 4],
+    total: usize,
+    worker: [usize; 4],
+    openings: usize,
+    pages: Vec<usize>,
+}
+
+impl Redraw {
+    fn read(server: &Server) -> Self {
+        let asked = server.asked.lock().expect("asked");
+        Self {
+            requests: INPUTS.map(|path| asked.get(path).copied().unwrap_or_default()),
+            total: asked.values().sum(),
+            worker: INPUTS.map(|path| server.worker_requests(path)),
+            openings: server.openings(),
+            pages: server.pages(),
+        }
+    }
+
+    fn validated(&self) -> Self {
+        Self {
+            requests: self.requests.map(|count| count + 1),
+            total: self.total + INPUTS.len(),
+            ..self.clone()
+        }
+    }
+}
+
+/// A redraw without a message can cause one delayed validation (Turns::due).
+/// Only that exact batch can restart the two quiet intervals, and only once.
+fn assert_redraw_at_rest(server: &Server) {
+    let before = Redraw::read(server);
+    assert_eq!(before.pages.len(), 1, "{before:?}");
+    quiet_after_redraw(before, || {
+        thread::sleep(Duration::from_secs(3));
+        Redraw::read(server)
+    })
+    .expect("unexpected work after the redraw");
+}
+
+fn quiet_after_redraw(
+    mut before: Redraw,
+    mut sample: impl FnMut() -> Redraw,
+) -> Result<(), Redraw> {
+    let mut validation = Some(before.validated());
+    let mut quiet = 0;
+    while quiet < 2 {
+        let after = sample();
+        if after == before {
+            quiet += 1;
+        } else if validation.take().as_ref() == Some(&after) {
+            before = after;
+            quiet = 0;
+        } else {
+            return Err(after);
+        }
+    }
+    Ok(())
+}
+
+#[test]
+fn a_script_load_or_reconnection_is_not_a_redraw_validation() {
+    let before = Redraw {
+        requests: [5, 4, 4, 4],
+        total: 19,
+        worker: [2; 4],
+        openings: 2,
+        pages: vec![1],
+    };
+    let batch = Redraw {
+        requests: [6, 5, 5, 5],
+        total: 23,
+        ..before.clone()
+    };
+    let check = |samples: &[&Redraw]| {
+        let mut samples = samples.iter();
+        let result = quiet_after_redraw(before.clone(), || {
+            (*samples.next().expect("unexpected retry")).clone()
+        });
+        assert_eq!(samples.len(), 0, "stopped too soon");
+        result
+    };
+    assert!(check(&[&before, &before]).is_ok());
+    assert!(check(&[&before, &batch, &batch, &batch]).is_ok());
+    assert!(check(&[&before, &batch, &batch.validated()]).is_err());
+    let mut extra = batch.clone();
+    extra.worker[2] += 1;
+    assert!(check(&[&before, &extra]).is_err());
+    extra = batch.clone();
+    extra.pages.clear();
+    assert!(check(&[&before, &extra]).is_err());
+    extra = batch.clone();
+    extra.requests = [6, 5, 4, 6];
+    assert!(check(&[&before, &extra]).is_err());
+    extra = batch.clone();
+    extra.total += 1;
+    assert!(check(&[&before, &extra]).is_err());
 }
 
 /// dui asks the server for nothing any more, so it opens no further page either.

@@ -3,7 +3,7 @@
 // into a bitmap (GraphicsLayer.toImageBitmap) and a picture file decoded (decodeToImageBitmap).
 // `java … DrawnBitmapsKt COMMANDS OUT` draws each case twice on a surface 48 by 32: with the
 // application's own calls, and by replaying the drawing commands that dui converted them to
-// (COMMANDS, written by scripts/platforms/compose-drawing.mjs), into OUT/<case>-own.png and
+// (COMMANDS, written by the compose-drawing Rust example), into OUT/<case>-own.png and
 // OUT/<case>-replayed.png. COMMANDS has a block for each case, its name on the first line, and
 // one command a line: `fill AARRGGBB` with path tokens paints a path, `image x y width height
 // drawingWidth drawingHeight pixelsPerUnit` … `end` draws a nested drawing into that rectangle,

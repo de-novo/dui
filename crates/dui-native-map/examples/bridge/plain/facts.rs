@@ -15,6 +15,8 @@ pub(super) fn fact_of(value: &Value) -> F {
         Value::Number(_) => F::Null,
         Value::Text(text) => F::Text(text.to_string()),
         Value::Instant(time) => iso_text(*time).map_or(F::Null, F::Text),
+        // Nothing of a set is in its JSON.
+        Value::List(_) if is_set(hold(value.clone())) => F::Record(Vec::new()),
         Value::List(_) => F::List(value.items().iter().map(fact_of).collect()),
         Value::Record(_) => F::Record(
             value

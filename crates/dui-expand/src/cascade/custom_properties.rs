@@ -19,6 +19,8 @@ use super::value_text::{
     CustomEnvironmentValue, custom_declaration_raw_text, style_value_css_text,
 };
 use dui_core::source_model as sm;
+pub(super) use dui_css::evaluation::find_var_call;
+use dui_css::evaluation::{push_css_piece, var_arguments};
 use std::cell::RefCell;
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -693,48 +695,6 @@ fn validate_registered_length(
     }
 }
 
-pub(super) fn find_var_call(text: &str) -> Option<usize> {
-    text.as_bytes()
-        .windows(4)
-        .position(|window| window.eq_ignore_ascii_case(b"var("))
-}
-
-/// The content of a call from `content_start` up to the bracket that closes it, over nested
-/// brackets, strings and escapes.
-fn call_content(text: &str, content_start: usize) -> Option<&str> {
-    let mut depth = 1usize;
-    let mut quote = None;
-    let mut escaped = false;
-    for (offset, character) in text[content_start..].char_indices() {
-        if escaped {
-            escaped = false;
-            continue;
-        }
-        if character == '\\' {
-            escaped = true;
-            continue;
-        }
-        if let Some(mark) = quote {
-            if character == mark {
-                quote = None;
-            }
-            continue;
-        }
-        match character {
-            '"' | '\'' => quote = Some(character),
-            '(' => depth += 1,
-            ')' => {
-                depth -= 1;
-                if depth == 0 {
-                    return Some(&text[content_start..content_start + offset]);
-                }
-            }
-            _ => {}
-        }
-    }
-    None
-}
-
 pub(super) fn substitute_vars(
     text: &str,
     ctx: ElementCascadeCtx<'_>,
@@ -752,11 +712,10 @@ pub(super) fn substitute_vars(
     let mut first_replacement: Option<String> = None;
     let mut standalone = true;
     while let Some(start) = find_var_call(rest) {
-        out.push_str(&rest[..start]);
-        let Some(content) = call_content(rest, start + 4) else {
+        push_css_piece(&mut out, &rest[..start]);
+        let Some((content, after)) = var_arguments(&rest[start..]) else {
             return Substitution::Unknown;
         };
-        let after = &rest[start + 4 + content.len() + 1..];
         let (replacement, typed) = match substitute_call(content, ctx, active, depth) {
             Substitution::Value {
                 text,
@@ -775,10 +734,10 @@ pub(super) fn substitute_vars(
                 exact_typed = typed;
             }
         }
-        out.push_str(&replacement);
+        push_css_piece(&mut out, &replacement);
         rest = after;
     }
-    out.push_str(rest);
+    push_css_piece(&mut out, rest);
     let unchanged = out.trim() == whole_trimmed && !is_call;
     if unchanged || first_replacement.is_some_and(|replacement| out.trim() != replacement) {
         exact_typed = None;

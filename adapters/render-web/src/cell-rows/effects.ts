@@ -1,6 +1,6 @@
 // Paint effects and images: blending, filters, masks, foreground layers, image sampling,
 // orientation, cropping and slicing, control accents, and the native compositing rules
-// the adapter writes as plain CSS (CSS Compositing 1, Filter Effects 1, CSS Masking 1,
+// that plain CSS can draw (CSS Compositing 1, Filter Effects 1, CSS Masking 1,
 // CSS Images 3/4, CSS UI 4).
 import type { Json } from "../cells.js";
 import { clipShapeCss, type View } from "../fixturelib.js";
@@ -117,27 +117,21 @@ function paintRows(): Record<string, CellRow> {
       contrast: "normal",
       scene: stripes({}),
     }),
-    filter: row(
-      {
-        value: { kind: "filters", operations: [{ kind: "grayscale", amount: 1 }] },
-        contrast: { kind: "filters", operations: [{ kind: "hueRotate", degrees: 120 }] },
-        scene: stripes({ background: "#ff4080" }),
-        css: filterCss,
+    filter: row({
+      value: { kind: "filters", operations: [{ kind: "grayscale", amount: 1 }] },
+      contrast: { kind: "filters", operations: [{ kind: "hueRotate", degrees: 120 }] },
+      scene: stripes({ background: "#ff4080" }),
+      css: filterCss,
+    }),
+    maskLayers: row({
+      value: layers(gradient(90, "#000000", "#00000000")),
+      contrast: layers(gradient(180, "#000000", "#00000040")),
+      scene: stripes({ background: "#0040ff" }),
+      css: (input) => {
+        const images = layerImages(input);
+        return images === undefined ? [] : [`mask-image: ${images}`];
       },
-      "filter",
-    ),
-    maskLayers: row(
-      {
-        value: layers(gradient(90, "#000000", "#00000000")),
-        contrast: layers(gradient(180, "#000000", "#00000040")),
-        scene: stripes({ background: "#0040ff" }),
-        css: (input) => {
-          const images = layerImages(input);
-          return images === undefined ? [] : [`mask-image: ${images}`];
-        },
-      },
-      "mask-image",
-    ),
+    }),
     // The adapter draws the layers in a box over the content; so does the reference.
     foregroundLayers: row({
       value: layers(gradient(90, "#ff000080", "#0000ff80")),
@@ -156,8 +150,6 @@ function paintRows(): Record<string, CellRow> {
         if (!images || images === "none") return "";
         return `<div style="position: absolute; inset: 0; pointer-events: none; background-image: ${images}"></div>`;
       },
-      mapping:
-        "adapter paints the foreground layers as background layers of a box over the content",
     }),
   };
 }
@@ -211,30 +203,24 @@ function imageRows(): Record<string, CellRow> {
       }),
       input: IMAGE_INPUT,
     },
-    imageOrientation: row(
-      {
-        value: "none",
-        contrast: "from-image",
-        scene: turned,
-        input: IMAGE_INPUT,
-        css: (input) => turnedCss(String(input.value)),
+    imageOrientation: row({
+      value: "none",
+      contrast: "from-image",
+      scene: turned,
+      input: IMAGE_INPUT,
+      css: (input) => turnedCss(String(input.value)),
+    }),
+    imageCrop: row({
+      value: inset(10),
+      contrast: inset(3),
+      scene: cropped,
+      input: IMAGE_INPUT,
+      css: (input, view) => {
+        if (input.kind === "keyword") return [`object-view-box: ${input.value}`];
+        const shape = clipShapeCss(input, view);
+        return shape ? [`object-view-box: ${shape}`] : [];
       },
-      "image-orientation",
-    ),
-    imageCrop: row(
-      {
-        value: inset(10),
-        contrast: inset(3),
-        scene: cropped,
-        input: IMAGE_INPUT,
-        css: (input, view) => {
-          if (input.kind === "keyword") return [`object-view-box: ${input.value}`];
-          const shape = clipShapeCss(input, view);
-          return shape ? [`object-view-box: ${shape}`] : [];
-        },
-      },
-      "object-view-box",
-    ),
+    }),
     imageSlice: row({
       value: {
         kind: "imageSlice",
@@ -271,7 +257,6 @@ function imageRows(): Record<string, CellRow> {
           "object-position: 100000px 0",
         ];
       },
-      mapping: "adapter draws the sliced content image as the img's own filled border image",
       input: IMAGE_INPUT,
     }),
     // The element's scheme picks the colors the browser draws its controls in.
@@ -351,8 +336,6 @@ function nativeRows(): Record<string, CellRow> {
           ].flatMap(([css, color]) => (color ? [`${css}: ${faded(color, share)}`] : [])),
         ];
       },
-      mapping:
-        "per-draw fades each color separately. Group opacity fades the whole box. This scene has no overflow or shadow",
     }),
     // Android `Drawable.isAutoMirrored()`: an image in a right-to-left element is mirrored.
     contentMirroring: row({
@@ -379,7 +362,6 @@ function nativeRows(): Record<string, CellRow> {
               values.writingDirection.value === "rtl"
             ? ["scale: -1 1"]
             : ["scale: none"],
-      mapping: "adapter mirrors the image box about its center in a right-to-left element",
       input: IMAGE_INPUT,
     }),
     // Flutter `FittedBox` with `applyBoxFit`: the one child is scaled into the box, centred.
@@ -400,8 +382,6 @@ function nativeRows(): Record<string, CellRow> {
       css: (input) =>
         input.kind === "keyword" && input.value !== "normal" ? ["overflow: visible"] : [],
       childCss: (input, parent, child) => fittedChildCss(input, parent, child),
-      mapping:
-        "adapter scales the one child into the box with a transform from the declared pixel sizes",
     }),
     // `auto` first: every other value here (`opacity`, `contain`, ...) makes a stacking context.
     willChange: simple("will-change", {

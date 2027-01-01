@@ -48,8 +48,7 @@ pub(super) fn draw(id: &str) -> Value {
         &[region_equal()],
         &[],
     );
-    json!({"cell":id,"model":model(root),"spec":spec,
- "mapping":"adapter renders nested layer nodes as nested boxes in model order"})
+    json!({"cell":id,"model":model(root),"spec":spec})
 }
 
 #[test]

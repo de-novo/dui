@@ -32,7 +32,7 @@ fn item_limits_images_and_opaque_overlays() {
         ),
     ]);
     let r = run(cases);
-    for pair in r[..6].chunks_exact(2) {
+    for pair in r[..6].as_chunks::<2>().0 {
         assert_eq!(words(&pair[0]), ["One", "Two"]);
         assert_eq!(words(&pair[1]), ["One", "Two", "Three"]);
     }
@@ -92,7 +92,7 @@ fn controllers_tree_rows_and_builder_replacements() {
         ),
     ]);
     let r = run(cases);
-    for pair in r[..4].chunks_exact(2) {
+    for pair in r[..4].as_chunks::<2>().0 {
         assert_eq!(words(&pair[0]), ["Under", "Over"]);
         assert_eq!(words(&pair[1]), ["Under"]);
     }

@@ -245,3 +245,34 @@ fn other_work_does_not_wait_for_a_picture_that_never_comes() {
         }
     }
 }
+
+#[test]
+fn replacing_a_pending_download_does_not_restart_the_wait() {
+    let server = Server::default();
+    server.silent.set(true);
+    server.say(answer(1, "current", 1));
+    let (cx, _opening) = shown(&server, None);
+    cx.run_until_parked();
+    assert!(server.awaited.get());
+
+    cx.advance_clock(Duration::from_millis(600));
+    server.say(answer(2, "current", 2));
+    cx.run_until_parked();
+    assert!(server.awaited.get());
+    cx.advance_clock(Duration::from_millis(500));
+    cx.run_until_parked();
+    assert!(!server.awaited.get(), "the first wait has elapsed");
+
+    server.say(answer(3, "current", 3));
+    cx.run_until_parked();
+    assert!(!server.awaited.get(), "still no completed download");
+
+    server.silent.set(false);
+    server.say(answer(4, "current", 4));
+    cx.run_until_parked();
+    assert!(server.log.borrow().iter().any(|line| line == "end"));
+    server.silent.set(true);
+    server.say(answer(5, "current", 5));
+    cx.run_until_parked();
+    assert!(server.awaited.get(), "a fresh download gets its own wait");
+}

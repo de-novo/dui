@@ -4,7 +4,7 @@
 //
 //   node scripts/platforms/uikit-motion.mjs            all fixtures
 //   node scripts/platforms/uikit-motion.mjs layers     one of them
-import { convertMotion } from "./convert-motion.mts";
+import { convertMotion } from "../../adapters/native-map/offline-styles.mts";
 import { clock, path, read, shownBy, sourcesOf, writeRows } from "./motion-host.mjs";
 import { build, toolchain } from "./uikit-controls.mjs";
 

@@ -44,9 +44,7 @@ fn declare(action: &str, value: Js, shadow: bool) -> Outcome {
         ("value", value),
     ]);
     if shadow {
-        // An absent part of a shadow is `null` on the wire, not a missing key.
-        let encode = builtins::bound("styles.shadowField", &[]);
-        return pair(builtins::host("call"), request, encode);
+        return builtins::wire_with_nulls(request);
     }
     builtins::wire(request)
 }
