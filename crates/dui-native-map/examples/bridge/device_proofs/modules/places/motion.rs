@@ -11,7 +11,7 @@ fn convert(facts: Vec<V>) -> V {
         .map(|fact| with(&json!({"platform":"iOS","from":from()}), fact))
         .collect();
     call(
-        "platforms/convert-motion.convertMotion",
+        "offline-styles.convertMotion",
         json!([facts,{"target":"card"}]),
     )
 }
