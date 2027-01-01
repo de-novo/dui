@@ -1,4 +1,4 @@
-//! Scroll snap scenes from src/cell-rows/scroll.ts. The target is either the
+//! Scroll snap scenes. The target is either the
 //! scroll port or the area below a display:contents wrapper.
 use super::fixture::{
     color, decl, keyword, location, model, px, region_equal, source, stage, standard_spec,

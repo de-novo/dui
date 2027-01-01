@@ -234,19 +234,45 @@ pub fn set_inner(this: u32, a: &[Value]) -> Answer {
         let owner = dom.node(this)?.owner;
         // Markup of a shadow tree is read as markup of its host.
         let element = dom.host(this).unwrap_or(this);
-        let fragment = if dom.element(element)?.is_html() {
-            let context = dom.context(element)?;
-            dom.fragment(a[0].text(), &context, owner)?
-        } else {
-            dom.foreign_fragment(this, a[0].text(), owner)?
-        };
+        let fragment = dom.fragment_inside(element, a[0].text(), owner)?;
         let own = dom.element(this).ok();
         let target = own.and_then(|own| own.content).unwrap_or(this);
         dom.replace_all(target, Some(fragment))?;
         Ok(Value::Undefined)
     })
 }
+/// HTML standard, "createContextualFragment": the element around the start decides how markup is
+/// read. A script in it runs when the page inserts the fragment, as every inserted script here.
+fn contextual_fragment(this: u32, a: &[Value]) -> Answer {
+    dom(|dom| {
+        let node = dom.range_start(this)?;
+        let around = match dom.node(node)?.kind {
+            Kind::Text(_) | Kind::Comment(_) => dom.parent(node),
+            Kind::Element(_)
+            | Kind::Document(_)
+            | Kind::Doctype(_)
+            | Kind::Fragment
+            | Kind::Shadow(_) => Some(node),
+        };
+        let is_around = |id: &u32| dom.element(*id).is_ok_and(|element| !element.is("html"));
+        let owner = dom.node(node)?.owner;
+        let fragment = match around.filter(is_around) {
+            Some(element) => dom.fragment_inside(element, a[0].text(), owner)?,
+            None => dom.fragment(a[0].text(), "body", owner)?,
+        };
+        Ok(Value::Object(fragment))
+    })
+}
 impl Dom {
+    /// The nodes of markup that is read inside `element`, in a new fragment.
+    fn fragment_inside(&mut self, element: u32, text: &str, owner: u32) -> Answer<u32> {
+        if self.element(element)?.is_html() {
+            let context = self.context(element)?;
+            self.fragment(text, &context, owner)
+        } else {
+            self.foreign_fragment(element, text, owner)
+        }
+    }
     /// Markup inside an SVG or MathML element: the parser reads it inside the root of that kind.
     fn foreign_fragment(&mut self, id: u32, text: &str, owner: u32) -> Answer<u32> {
         let root = match self.element(id)?.namespace.as_str() {
@@ -326,4 +352,5 @@ pub const MEMBERS: &[Member] = &[
     Member("Element", "outerHTML", "", Get, |this, _| dom(|dom| { let mut out = String::new(); dom.write(this, &mut out)?; Ok(out.into()) })),
     Member("Element", "outerHTML", "z", Set, set_outer),
     Member("Element", "insertAdjacentHTML", "ss", Call, insert_html),
+    Member("Range", "createContextualFragment", "s", Call, contextual_fragment),
 ];

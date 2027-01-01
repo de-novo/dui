@@ -140,6 +140,10 @@ impl Dom {
         }
         Ok((start.0, start.1, end.1))
     }
+    /// The node where a range starts.
+    pub fn range_start(&mut self, id: u32) -> Answer<u32> {
+        Ok(self.text_range(id)?.start.0)
+    }
     /// How far an end can be in a node.
     fn last_offset(&self, node: u32) -> Answer<usize> {
         Ok(match &self.node(node)?.kind {
