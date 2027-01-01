@@ -2,7 +2,7 @@
 
 use crate::{
     browserless_expand::ExecuteOptions,
-    loopback::{self, Server},
+    loopback::{self, Failure, Server},
 };
 use dui_ports::TimeZone;
 use serde_json::{Value, json};
@@ -47,7 +47,7 @@ impl MissingPage {
 
 impl ServedPage {
     /// A live route can be superseded before the server sends any HTML.
-    pub(crate) fn open(origin: &Url, route: &str, cancel: &AtomicBool) -> Result<Self, String> {
+    pub(crate) fn open(origin: &Url, route: &str, cancel: &AtomicBool) -> Result<Self, Failure> {
         Self::read(origin, route, None, Some(cancel))
     }
 
@@ -56,7 +56,7 @@ impl ServedPage {
         route: &str,
         limits: Option<loopback::Limits>,
     ) -> Result<Self, String> {
-        Self::read(origin, route, limits, None)
+        Self::read(origin, route, limits, None).map_err(|failure| failure.to_string())
     }
 
     fn read(
@@ -64,23 +64,23 @@ impl ServedPage {
         route: &str,
         limits: Option<loopback::Limits>,
         cancel: Option<&AtomicBool>,
-    ) -> Result<Self, String> {
-        let url = origin.join(route).map_err(|error| error.to_string())?;
+    ) -> Result<Self, Failure> {
+        let url = origin.join(route).map_err(refusal)?;
         if limits.is_some() && (!url.username().is_empty() || url.password().is_some()) {
-            return Err("a replay server must have no embedded credentials".into());
+            return Err(refusal("a replay server must have no embedded credentials"));
         }
         if url.origin() != origin.origin() {
-            return Err(format!("{route} is not a page of {origin}"));
+            return Err(refusal(format!("{route} is not a page of {origin}")));
         }
         let (body, answer) = ask(&url, limits, cancel)?;
-        let directory = tempfile::tempdir().map_err(|error| error.to_string())?;
+        let directory = tempfile::tempdir().map_err(refusal)?;
         let page = Self {
             html: directory.path().join("index.html"),
             directory,
             url,
             answer,
         };
-        page.keep(&body, &page.answer)?;
+        page.keep(&body, &page.answer).map_err(Failure::Refused)?;
         Ok(page)
     }
 
@@ -117,7 +117,8 @@ impl ServedPage {
 
     /// Gives the document that the server has by now. The same one keeps the time that it has.
     pub(crate) fn renew(&self, cancel: &AtomicBool) -> Result<(), String> {
-        let (body, mut answer) = ask(&self.url, None, Some(cancel))?;
+        let (body, mut answer) =
+            ask(&self.url, None, Some(cancel)).map_err(|failure| failure.to_string())?;
         if self.text().as_ref() == Some(&body) {
             // A server can return identical HTML before and after a route becomes available.
             let file = self.origin();
@@ -147,21 +148,25 @@ impl ServedPage {
     }
 }
 
+fn refusal(reason: impl ToString) -> Failure {
+    Failure::Refused(reason.to_string())
+}
+
 /// The document at `url`, and how the server answered: its status, where the document came from
 /// after redirects, its type, the `Date` and when that was here. The worker writes the same.
 fn ask(
     url: &Url,
     limits: Option<loopback::Limits>,
     cancel: Option<&AtomicBool>,
-) -> Result<(Vec<u8>, Value), String> {
+) -> Result<(Vec<u8>, Value), Failure> {
     let target = &url[Position::BeforePath..Position::AfterQuery];
-    let server = server_at(url).ok_or("no server on this computer")?;
+    let server = server_at(url).ok_or_else(|| refusal("no server on this computer"))?;
     let page = match limits {
         Some(_) => loopback::get_with_limits(server, target, "document", limits),
         None => loopback::get_page(server, target, cancel),
     };
-    let page = page.map_err(|error| error.to_string())?;
-    let address = url.join(&page.path).map_err(|error| error.to_string())?;
+    let page = page?;
+    let address = url.join(&page.path).map_err(refusal)?;
     let received_at = SystemTime::now()
         .duration_since(SystemTime::UNIX_EPOCH)
         .map_or(0, |time| time.as_millis());
@@ -200,7 +205,7 @@ mod tests {
     fn a_route_never_leaves_the_server() {
         let origin = local_origin("http://127.0.0.1:9").expect("local");
         let page = ServedPage::open(&origin, "//example.org/settings", &AtomicBool::new(false));
-        assert!(page.is_err_and(|reason| reason.contains("is not a page of")));
+        assert!(page.is_err_and(|reason| reason.to_string().contains("is not a page of")));
     }
 
     #[test]

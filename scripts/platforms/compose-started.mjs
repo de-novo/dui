@@ -11,7 +11,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import * as compose from "./compose-controls.mjs";
-import { convertMotion } from "./convert-motion.mts";
+import { convertMotion } from "../../adapters/native-map/offline-styles.mts";
 
 const path = (relative) => fileURLToPath(new URL("../../" + relative, import.meta.url));
 const OUTPUT = path("fixtures/native-motion/compose-started.json");

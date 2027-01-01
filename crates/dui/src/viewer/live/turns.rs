@@ -39,6 +39,8 @@ pub(super) struct Turns {
     echoed: Option<[Instant; 2]>,
     /// Since when the shown page takes something in.
     taking_in: Option<Instant>,
+    /// The start of one uninterrupted wait, even when no server word arrives.
+    busy_since: Option<Instant>,
     /// Whether that can be an echo.
     is_unclear: bool,
     /// Whether the server had said all of it before.
@@ -120,6 +122,10 @@ impl Turns {
         self.opening.take_if(|opening| since > *opening).is_some()
     }
 
+    pub(super) fn last_save(&self) -> Option<Instant> {
+        self.saved
+    }
+
     /// The shown page heard something from the server and takes it in from now on. When that can be
     /// an echo, it is known only then what was said. What the server says while dui itself asks is
     /// most likely an answer: `next dev` names each page that somebody opens. One more look is enough
@@ -132,6 +138,7 @@ impl Turns {
         is_repeated: bool,
         dui_asks: bool,
     ) {
+        self.busy_since.get_or_insert(now);
         // What follows nothing is the first word.
         let is_first = self.taking_in.is_none() || self.is_nothing;
         self.is_nothing = false;
@@ -209,7 +216,14 @@ impl Turns {
         let answered = self
             .answered
             .filter(|time| !is_heard && *time >= saved.after);
-        if answered.is_some() && self.opening.is_none() {
+        // A file save can arrive without a server word while the check for a
+        // first picture is reading its inputs. Those answers predate the save.
+        if self.awaits_confirmation() {
+            // Keep the first deadline across saves. An opening still needs a
+            // complete scan, even if a previous comparison already started.
+            self.busy_since.get_or_insert(saved.before);
+            self.request_comparison();
+        } else if answered.is_some() && self.opening.is_none() {
             self.ask();
         } else {
             // Even an earlier word can have caused a check before the edit. A
@@ -266,13 +280,31 @@ impl Turns {
 
     /// The shown page is at rest again, or no longer there. Whether it was taking something in.
     pub(super) fn rest(&mut self) -> bool {
-        self.taking_in.take().is_some()
+        let took_in = self.taking_in.take().is_some();
+        self.end_wait_if_idle();
+        took_in
+    }
+
+    fn end_wait_if_idle(&mut self) {
+        if self.taking_in.is_none() && self.asked().is_none() {
+            self.busy_since = None;
+        }
     }
 
     /// All screens have to be looked at again: something came from outside.
     pub(super) fn ask(&mut self) {
+        self.opening = None;
+        self.request_comparison();
+    }
+
+    fn request_comparison(&mut self) {
         self.news += 1;
-        self.look_again();
+        self.words += 1;
+        // A check that was already reading the earlier save must not
+        // certify a provisional picture after a newer one arrived.
+        if self.awaits_confirmation() {
+            self.confirm_after = self.words;
+        }
     }
 
     /// The same because of what dui did itself.
@@ -293,6 +325,12 @@ impl Turns {
     pub(super) fn confirm_load(&mut self) {
         self.look_again();
         self.confirm_after = self.words;
+    }
+
+    /// A script replacement on the shown page can precede a save notification.
+    /// A first picture is provisional until a look includes that change.
+    pub(super) fn awaits_confirmation(&self) -> bool {
+        self.looked < self.confirm_after
     }
 
     pub(super) fn covers_loads(&self, words: u64) -> bool {
@@ -353,6 +391,7 @@ impl Turns {
     /// All screens were looked at for so many `words`, from `started` on.
     pub(super) fn look(&mut self, words: u64, started: Instant) {
         self.looked = words;
+        self.end_wait_if_idle();
         // The inputs may have been copied before the page opened. Only a
         // fresh scan or a new request can release that wait.
         let later = self.echoed.filter(|[_, last]| *last >= started);
@@ -369,6 +408,11 @@ impl Turns {
             .opening
             .is_some_and(|since| now.duration_since(since) >= PATIENCE);
         (self.asked().is_none() || waited) && !self.takes_in(now)
+    }
+
+    pub(super) fn are_kept_waiting(&self, now: Instant) -> bool {
+        self.busy_since
+            .is_some_and(|since| now.duration_since(since) >= PATIENCE)
     }
 
     /// Whether the shown page takes something in, and not for too long.

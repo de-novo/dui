@@ -253,6 +253,27 @@ pub(crate) fn confirmed(loaded: &ServedInputs, now: &ServedInputs) -> bool {
         .all(|(input, answer)| now.get(input) == Some(answer))
 }
 
+/// The shown page has taken in new bytes of a script it had before.
+/// A new dependency alone can be the result of an ordinary first load.
+/// A different revision with the same bytes says nothing about a save.
+pub(crate) fn took_in_script(before: &ServedInputs, now: &ServedInputs) -> bool {
+    let mut known = BTreeMap::<_, BTreeSet<_>>::new();
+    for (file, answer) in before {
+        if file.is_script()
+            && let Some(digest) = answer
+        {
+            known.entry(file.script_name()).or_default().insert(digest);
+        }
+    }
+    now.iter().any(|(file, answer)| {
+        let Some(digest) = answer else { return false };
+        file.is_script()
+            && known
+                .get(file.script_name())
+                .is_some_and(|seen| !seen.contains(digest))
+    })
+}
+
 /// Both addresses must have been loaded and checked together. Retire an
 /// older script only if it changed to the bytes of a later revision and
 /// the server still gives that revision the bytes the page received.
@@ -419,6 +440,48 @@ mod tests {
                 (input, sha256.map(str::to_owned))
             })
             .collect()
+    }
+
+    #[test]
+    fn a_page_can_load_a_new_version_without_new_script_bytes() {
+        let loaded = inputs(&[
+            ("/a.js", Some("first")),
+            ("/a.js?t=2", Some("second")),
+            ("/bad.js", None),
+        ]);
+        for (url, hash, changed) in [
+            ("/a.js", Some("third"), true),
+            ("/a.js?t=3", Some("third"), true),
+            ("/a.js?v=3", Some("third"), true),
+            ("/a.js?t=3", Some("first"), false),
+            ("/a.js?v=3", Some("second"), false),
+            ("/b.js?t=3", Some("third"), false),
+            ("/a.js?t=3", None, false),
+            ("/a.js?t=3&lang=fr", Some("third"), false),
+            ("/a.js?t=x", Some("third"), false),
+            ("/a.js?t=3#next", Some("third"), false),
+            ("/bad.js", Some("third"), false),
+        ] {
+            let applied = inputs(&[(url, hash)]);
+            assert_eq!(
+                took_in_script(&loaded, &applied),
+                changed,
+                "{url}: {hash:?}"
+            );
+        }
+        assert!(!took_in_script(&ServedInputs::new(), &loaded));
+        assert!(!took_in_script(&loaded, &loaded));
+        let mixed = inputs(&[("/a.js", Some("first")), ("/a.js?t=4", Some("fourth"))]);
+        assert!(took_in_script(&loaded, &mixed));
+        for destination in ["document", "style", "image"] {
+            let key = ServedInput {
+                url: "/a.js".into(),
+                destination: destination.into(),
+            };
+            let other = ServedInputs::from([(key, Some("third".into()))]);
+            assert!(!took_in_script(&loaded, &other));
+            assert!(!took_in_script(&other, &loaded));
+        }
     }
 
     #[test]
