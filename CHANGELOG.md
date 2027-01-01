@@ -7,6 +7,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased] — v0.0.1
 
+- The text of an element that keeps it in a shadow tree, such as the date in a `<relative-time>`, is now drawn. The tree must contain only text and plain `<span>` elements, without a slot or a style sheet of its own. (#3149)
 - `dui map --html-dir` no longer stops at one HTML file over 1 MiB, such as a bundle report beside the page. It maps the other pages and names the file with its size and the limit. (#3322)
 - With `--server`, a page no longer stays without its font when the font file is written while dui opens the page once more to keep it open. (#3347)
 - With `--server`, the pages of an Astro 7.5 project no longer end with an error. The toolbar of its development server listens for events of `performance`, which dui refused. (#3379)
@@ -18,6 +19,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - With `--server`, a picture from runs that did not agree on the sizes that the page asked for is no longer called current. It is shown with `Not final` and the reason, until a picture comes whose sizes agree. (#3260)
 - A card no longer shows a saved preview or a blank page without a word while the first picture of the page is on its way. It says "Saved preview" or "Waiting to be drawn" until that picture is drawn, also when dui already counts the page as `current`. A picture that is drawn at once shows no such words. (#3237)
 - The map of an app with many links no longer blocks the browser viewer on a computer without a graphics card. Links that lie on the same line are now drawn as one line, so they look thinner. (#3129)
+- When a style sheet puts two CSS variables next to each other without a space, as in `padding:var(--s)var(--t)`, dui now keeps the values separate. Before, padding, margins or borders could disappear. (#3358)
 - With `--server`, the open screen of a page that dui shows in another state, for example its error state because its backend does not answer, no longer fails with `it came to another page` although its picture is right. (#3265)
 - A list that a page scrolls by itself with `scrollTo` while it opens is now drawn where the page left it, when dui knows its size. Before, it was drawn at its start. Other cases still are, such as rows with text in a font of the system. (#3233)
 - With `--server`, a page whose own WebSocket cannot connect, for example because its backend is not running, no longer keeps the other screens of the map waiting. (#3104)

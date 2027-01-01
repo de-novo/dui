@@ -265,7 +265,7 @@ impl Converter<'_> {
         let mut fact = obj! { "from" => from(), "platform" => "Android" };
         fact.extend(&facts);
         let options = obj! { "target" => "vector" };
-        let convert = "scripts/platforms/convert-motion.mts#convertMotion";
+        let convert = "adapters/native-map/offline-styles.mts#convertMotion";
         let answers = self
             .native
             .batch(vec![call(convert, [Json::Arr(vec![fact]), options])])?;

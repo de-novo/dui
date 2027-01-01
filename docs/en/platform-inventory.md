@@ -205,7 +205,7 @@ Source links, layout comparisons and picture comparisons answer different questi
 
 ```sh
 node scripts/platforms/android.mjs res/layout/main.xml < res/layout/main.xml
-node scripts/platforms/convert.mjs < facts.json
+node adapters/native-map/offline-styles.mts < facts.json
 ```
 
 The Android command reads UTF-8 layout XML and retains hierarchy, unmatched attributes and literal source ranges. Resource references for registered fields stay unresolved. The second command accepts one element’s ordered facts. Each fact provides platform, qualified path, value, optional unit and a [style source](source-model.md) named `from`. Supply lengths with proven model units and colors as four RGBA bytes. Unknown inputs retain their source and reason. Both commands validate declaration fragments against the schema. They do not run on the default map path or establish native layout, cascade or rendering.
@@ -565,7 +565,7 @@ Concepts without a model property include a size that comes from both the conten
 
 ### Motion
 
-A motion fact becomes items of the model's [`animations`](source-model.md#animations). `scripts/platforms/convert-motion.mts` reads `{"target": NODE, "facts": [...]}` from standard input. A fact has a `platform`, its source in `from` and one `motion`:
+A motion fact becomes items of the model's [`animations`](source-model.md#animations). `node adapters/native-map/offline-styles.mts --motion` reads `{"target": NODE, "facts": [...]}` from standard input. A fact has a `platform`, its source in `from` and one `motion`:
 
 | `motion` | Meaning |
 | --- | --- |
@@ -733,7 +733,7 @@ The host also answers what the constants alone do not:
 A platform control such as `Switch(checked = true)` becomes the [`control`](source-model.md#platform-controls) of an element. [`rules/controls/bindings.v1.json`](../../rules/controls/bindings.v1.json) says which SDK class is which control, which look draws it, and what its arguments mean. The arguments that decide the kind are read first, in the order of the table, because another argument can mean something else for each kind: `state` of an `NSButton` is `checked` for a checkbox and `expanded` for a disclosure button. It binds the classes of the visible controls in the SDK snapshots: Android views 44, Material Components for Android 37 and 29 in its design before Material 3, Compose 89, Flutter 165, GTK 90, WinUI 112, iOS 115, macOS 101, Qt Quick 4.
 
 ```sh
-echo '{"platform": "compose", "type": "Switch", "arguments": {"checked": true}, "location": {"file": "A.kt", "line": 1, "column": 1, "start": 0, "end": 22}}' | node scripts/platforms/convert.mjs
+echo '{"platform": "compose", "type": "Switch", "arguments": {"checked": true}, "location": {"file": "A.kt", "line": 1, "column": 1, "start": 0, "end": 22}}' | node adapters/native-map/offline-styles.mts
 ```
 
 A JSON object on standard input is a tree of widgets. A JSON list stays the facts of one element. Each widget has `platform`, `type`, `arguments`, `facts` (its own style), `children` and `location`. Children inherit the platform and the location. An argument is a literal, a text, or another widget. The output is a source-model element. Arguments that the binding does not know go to `unresolvedStyle` with a reason. The Android layout reader adds `control` to each element whose class has a binding, and `controlTexts` for the literal texts of its slots.
@@ -1556,7 +1556,7 @@ GTK shows some widgets by a property of their own (`gtk-shown.v1.json`):
 
 A `ShareLink` whose fact says `isPresented` shows the share sheet with its `SharePreview` ([`pictures.rs`](../../crates/dui-native-map/examples/bridge/surroundings/windows/pictures.rs)). Measured on an iPhone 17 Pro with iOS 26.5 (simulator): the image fills the card of 64 points and is cut to it. An icon stands in the center with 32 points and corners of about 1.4, or fills the card when it is 64 points wide or more; its height does not matter. Beside an image the icon does not show. The converter needs the width of the icon in the fact (`size`). A preview without a picture has the application's own icon on the card, so it stays open.
 
-A range of selected text becomes the `textSelection` of the screen's state ([`selection.rs`](../../crates/dui-native-map/src/content/widgets/selection.rs)). `NSRange` counts UTF-16 units and the model counts UTF-8 bytes, so a range that ends inside a character is reported. So are several ranges and a second field with a selection, because the model has one. `convert.mjs --state` prints it beside the tree. Measured on an iPhone 17 Pro with iOS 26.5 (simulator) and on macOS 26.5:
+A range of selected text becomes the `textSelection` of the screen's state ([`selection.rs`](../../crates/dui-native-map/src/content/widgets/selection.rs)). `NSRange` counts UTF-16 units and the model counts UTF-8 bytes, so a range that ends inside a character is reported. So are several ranges and a second field with a selection, because the model has one. `node adapters/native-map/offline-styles.mts --state` prints it beside the tree. Measured on an iPhone 17 Pro with iOS 26.5 (simulator) and on macOS 26.5:
 
 - iOS shows a selection only while the field has the keyboard. It lies under the text, which keeps its color: the tint of the view with 0.2 of alpha in light mode and 0.35 in dark mode, and `#0054a6` where the application sets no tint. A handle in the tint stands at each end; no look draws the handles.
 - A text view of AppKit always shows its selection: `#b3d7ff` and in dark mode `#3f638b` (`selectedTextBackgroundColor`), and `#dcdcdc` and `#464646` while its window is not in use. In dark mode the selected text turns white, whatever color it has; in light mode it keeps its color.
