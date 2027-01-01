@@ -6,6 +6,7 @@
 //! filter are exact for it. Colour filters that never clamp are exact for any subtree
 //! (see `color_filter`). Everything else is reported with the reason it cannot be drawn.
 use crate::color_filter::{self, Matrix, Step};
+use crate::model_nodes::shown_children;
 use crate::paint_order::Effect;
 use crate::raster::{self, Pixel, Raster};
 use crate::{RValue, RenderEnv, blend, shared};
@@ -257,15 +258,11 @@ pub(crate) fn background_only(values: &Values, content: bool) -> bool {
 /// The nodes drawn inside an element: its children and its generated boxes.
 pub(crate) fn drawn_children(node: &Value) -> impl Iterator<Item = &Value> {
     let generated = node.get("generatedBoxes");
-    node.get("children")
-        .and_then(Value::as_array)
-        .into_iter()
-        .flatten()
-        .chain(
-            ["before", "after", "firstLetter", "firstLine"]
-                .into_iter()
-                .filter_map(move |side| generated?.get(side)),
-        )
+    shown_children(node).chain(
+        ["before", "after", "firstLetter", "firstLine"]
+            .into_iter()
+            .filter_map(move |side| generated?.get(side)),
+    )
 }
 
 /// Model elements whose content is drawn by something other than their background.

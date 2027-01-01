@@ -104,72 +104,90 @@ pub fn resolve_embedded_var_parts(
         return EmbeddedVarResolution::Unknown;
     }
     let mut out = String::new();
-    let mut pos = 0usize;
-    let mut quote = None;
-    let mut escaped = false;
-    while let Some(c) = raw[pos..].chars().next() {
-        if let Some(mark) = quote {
-            if escaped {
-                escaped = false;
-            } else if c == '\\' {
-                escaped = true;
-            } else if c == mark {
-                quote = None;
+    let mut rest = raw;
+    loop {
+        let Ok(start) = next_var(rest) else {
+            return EmbeddedVarResolution::Unknown;
+        };
+        let Some(start) = start else {
+            push_css_piece(&mut out, rest);
+            return EmbeddedVarResolution::Value(out);
+        };
+        push_css_piece(&mut out, &rest[..start]);
+        let Some((inner, after)) = var_arguments(&rest[start..]) else {
+            return EmbeddedVarResolution::Unknown;
+        };
+        match embedded_var(inner, vars, depth) {
+            EmbeddedVarResolution::Value(value) => push_css_piece(&mut out, &value),
+            missing @ (EmbeddedVarResolution::Missing | EmbeddedVarResolution::Unknown) => {
+                return missing;
             }
-        } else if let Some(inner) = raw[pos..].strip_prefix("var(") {
-            let Some(end) = closing_parenthesis(inner) else {
-                return EmbeddedVarResolution::Unknown;
-            };
-            match embedded_var(&inner[..end], vars, depth) {
-                EmbeddedVarResolution::Value(replacement) => out.push_str(&replacement),
-                missing @ (EmbeddedVarResolution::Missing | EmbeddedVarResolution::Unknown) => {
-                    return missing;
-                }
-            }
-            pos += "var(".len() + end + 1;
-            continue;
-        } else if matches!(c, '"' | '\'') {
-            quote = Some(c);
         }
-        out.push(c);
-        pos += c.len_utf8();
-    }
-    if quote.is_some() {
-        EmbeddedVarResolution::Unknown
-    } else {
-        EmbeddedVarResolution::Value(out)
+        rest = after;
     }
 }
 
-/// The index of the `)` that closes a parenthesis opened before `text`.
-fn closing_parenthesis(text: &str) -> Option<usize> {
-    let mut nesting = 1usize;
-    let mut quote = None;
-    let mut escaped = false;
-    for (index, c) in text.char_indices() {
-        if escaped {
-            escaped = false;
+/// Find a variable function outside strings, comments and URL tokens.
+pub fn find_var_call(text: &str) -> Option<usize> {
+    next_var(text).ok().flatten()
+}
+
+/// Split a function found by `find_var_call` into its arguments and the following text.
+pub fn var_arguments(call: &str) -> Option<(&str, &str)> {
+    if !call.get(..4)?.eq_ignore_ascii_case("var(") {
+        return None;
+    }
+    let end = crate::syntax::consume_content_function(call, 3)?;
+    Some((&call[4..end - 1], &call[end..]))
+}
+
+fn next_var(text: &str) -> Result<Option<usize>, ()> {
+    use crate::syntax::{
+        consume_content_function, consume_content_string, consume_css_escape, is_css_ident_char,
+    };
+    let mut pos = 0;
+    while let Some(c) = text[pos..].chars().next() {
+        let tail = &text[pos..];
+        if matches!(c, '"' | '\'') {
+            pos = consume_content_string(text, pos).ok_or(())?;
+        } else if let Some(comment) = tail.strip_prefix("/*") {
+            pos += comment.find("*/").ok_or(())? + 4;
         } else if c == '\\' {
-            escaped = true;
-        } else if let Some(mark) = quote {
-            if c == mark {
-                quote = None;
-            }
+            pos = consume_css_escape(text, pos).ok_or(())?;
+        } else if let Some(prefix) = tail.get(..4)
+            && prefix.eq_ignore_ascii_case("var(")
+            && !text[..pos].ends_with(is_css_ident_char)
+        {
+            return Ok(Some(pos));
+        } else if tail
+            .get(..4)
+            .is_some_and(|s| s.eq_ignore_ascii_case("url("))
+            && !text[..pos].ends_with(is_css_ident_char)
+        {
+            pos = consume_content_function(text, pos + 3).ok_or(())?;
         } else {
-            match c {
-                '"' | '\'' => quote = Some(c),
-                '(' => nesting += 1,
-                ')' => {
-                    nesting -= 1;
-                    if nesting == 0 {
-                        return Some(index);
-                    }
-                }
-                _ => {}
-            }
+            pos += c.len_utf8();
         }
     }
-    None
+    Ok(None)
+}
+
+/// CSS Variables §3 substitutes tokens. Keep adjacent values apart when
+/// serializing them for the property parser, including a number and its apparent unit.
+pub fn push_css_piece(out: &mut String, piece: &str) {
+    use crate::syntax::is_css_ident_char;
+    if let (Some(left), Some(right)) = (out.chars().next_back(), piece.chars().next())
+        && ((is_css_ident_char(left) && (is_css_ident_char(right) || matches!(right, '(' | '\\')))
+            || (left.is_ascii_digit() && matches!(right, '%' | '.'))
+            // Shorthand parsers split on whitespace even after a complete percentage.
+            || (left == '%' && crate::css_text::scan_number(piece, &mut 0).is_some())
+            || (matches!(left, '.' | '+') && right.is_ascii_digit())
+            || (matches!(left, '#' | '@') && is_css_ident_char(right))
+            || (left == '/' && right == '*'))
+    {
+        out.push(' ');
+    }
+    out.push_str(piece);
 }
 
 /// The value of one `var()` with the arguments `inner`, or of its fallback.
@@ -204,5 +222,35 @@ pub fn resolve_embedded_vars(
     match resolve_embedded_var_parts(raw, vars, depth) {
         EmbeddedVarResolution::Value(value) => Some(value),
         EmbeddedVarResolution::Missing | EmbeddedVarResolution::Unknown => None,
+    }
+}
+
+#[test]
+fn adjacent_variable_tokens_remain_separate() {
+    let vars = BTreeMap::from([
+        ("--s", Some("10px")),
+        ("--t", Some("40px")),
+        ("--n", Some("1")),
+    ]);
+    for (raw, expected) in [
+        ("var(--s)var(--t)", "10px 40px"),
+        ("var(--s)solid red", "10px solid red"),
+        ("var(--n)px", "1 px"),
+        ("var(--s)40px", "10px 40px"),
+        ("var(--p,10%)var(--q,.5%)", "10% .5%"),
+        ("calc(var(--p,10%)+ 2px)", "calc(10%+ 2px)"),
+        (r#""10%40px"var(--t)"#, r#""10%40px"40px"#),
+        ("var(--d,.15s)var(--e,ease)", ".15s ease"),
+        ("url(data:var(--s))", "url(data:var(--s))"),
+        ("myvar(--s)", "myvar(--s)"),
+        (r"var(--missing,a\)b)", r"a\)b"),
+        (r#""var(--s)"var(--s)"#, r#""var(--s)"10px"#),
+        ("url('var(--s)')", "url('var(--s)')"),
+        ("var(--s),var(--t)", "10px,40px"),
+    ] {
+        assert_eq!(
+            resolve_embedded_vars(raw, &vars, 0).as_deref(),
+            Some(expected)
+        );
     }
 }

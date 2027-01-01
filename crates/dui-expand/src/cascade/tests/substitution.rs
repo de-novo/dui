@@ -199,6 +199,72 @@ fn animation_cascade_dominance_drops_superseded_rules_and_keeps_active_ones() {
 }
 
 #[test]
+fn adjacent_variable_tokens_in_shorthands() {
+    use sm::StyleProperty as P;
+    let css = ".test { --s:10px; --t:40px; padding:var(--s)var(--t);
+        margin:var(--s)var(--t); border:var(--s)solid red }
+        .plain { padding:10px 40px; margin:10px 40px; border:10px solid red }";
+    let root = elem(
+        "root",
+        "div",
+        vec![],
+        vec![class_elem("test", "test"), class_elem("plain", "plain")],
+    );
+    let node = expand_tree_with_css(root, css);
+    for prop in [
+        P::PaddingTop,
+        P::PaddingEnd,
+        P::MarginTop,
+        P::MarginEnd,
+        P::BorderTopWidth,
+    ] {
+        let value = |id: &str| {
+            find_by_id(&node, id)
+                .style
+                .iter()
+                .find(|d| d.property == prop)
+                .map(|d| d.value.clone())
+        };
+        assert!(value("plain").is_some(), "{prop:?}");
+        assert_eq!(value("test"), value("plain"), "{prop:?}");
+    }
+}
+
+#[test]
+fn adjacent_percentage_padding_matches_spaced_values() {
+    use sm::StyleProperty as P;
+    for second in ["40px", "40%"] {
+        let css = format!(
+            ".test {{ --s:10%; --t:{second}; padding:var(--s)var(--t) }}
+             .plain {{ padding:10% {second} }}"
+        );
+        let root = elem(
+            "root",
+            "div",
+            vec![],
+            vec![class_elem("test", "test"), class_elem("plain", "plain")],
+        );
+        let node = expand_tree_with_css(root, &css);
+        for prop in [
+            P::PaddingTop,
+            P::PaddingEnd,
+            P::PaddingBottom,
+            P::PaddingStart,
+        ] {
+            let value = |id: &str| {
+                find_by_id(&node, id)
+                    .style
+                    .iter()
+                    .find(|d| d.property == prop)
+                    .map(|d| d.value.clone())
+            };
+            assert!(value("plain").is_some(), "{second} {prop:?}");
+            assert_eq!(value("test"), value("plain"), "{second} {prop:?}");
+        }
+    }
+}
+
+#[test]
 fn slash_before_a_function_resolves_opacity_in_the_built_palette() {
     use sm::StyleProperty as P;
     for (rule, property, expected) in [
