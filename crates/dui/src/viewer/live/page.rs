@@ -54,6 +54,8 @@ pub(super) enum PageStep {
     Early(Arc<[u8]>, Value),
     Opened(Option<Box<ServedFacts>>, FollowRevision),
     Listens(FollowRevision),
+    /// A missing page stopped listening while its address is still being checked.
+    Closed,
     /// Nothing to show or to say yet.
     Pending,
     /// It has loaded `inputs`, computes for long already and takes in nothing more until `over` is
@@ -578,10 +580,7 @@ impl Page {
                 }
             });
             let end = self.run(&mut |step| !ended(&is_old) && take(step));
-            if matches!(end, Ok(FollowEnd::Closed)) {
-                inner.change(&cancel, |state| {
-                    state.page_ended();
-                });
+            if matches!(end, Ok(FollowEnd::Closed)) && take(PageStep::Closed) {
                 closed_with.get_or_init(|| inner.news());
                 while !ended(&attempt) {
                     thread::sleep(CANCEL_CHECK);

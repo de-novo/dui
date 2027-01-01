@@ -157,6 +157,33 @@ impl Server {
 }
 
 #[test]
+fn a_late_close_of_a_repair_cannot_end_the_new_selection() {
+    use super::super::super::Openness;
+    for (replaced, stopped) in [(true, false), (false, true), (false, false)] {
+        let inner = Server::start().viewed();
+        let generation = AtomicBool::new(replaced);
+        let attempt = AtomicBool::new(stopped);
+        let at_rest = AtomicBool::new(false);
+        let refused = Refused::default();
+        let mut page = Follower::new(&inner, SCREEN, &generation, &attempt, &at_rest, &refused);
+        let start = Instant::now();
+        {
+            let mut state = inner.lock().expect("viewer");
+            state.turns.see_saves();
+            state.turns.select(start, true);
+            state.page = Openness::Opening;
+            state.server_heard(Words::New, false);
+        }
+        let current = !replaced && !stopped;
+        assert_eq!(takes(&mut page, PageStep::Closed), current);
+        let state = inner.lock().expect("viewer");
+        assert_eq!(state.turns.waits_for_selection(start), !current);
+        assert_eq!(state.page, Openness::Opening);
+        assert_eq!(state.turns.takes_in(Instant::now()), !current);
+    }
+}
+
+#[test]
 fn a_cancelled_stop_cannot_claim_the_next_pages_check() {
     use super::super::super::rest::{Checked, before_stop};
 
