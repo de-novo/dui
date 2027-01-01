@@ -13,7 +13,7 @@ fn load(look: Js) -> Outcome {
             "rules/controls/{}.v1.json",
             string_value(js_string(current))
         );
-        let value = builtins::parse(builtins::file(&path)?)?;
+        let value = builtins::data(&path)?;
         let query = object([("op", text("register")), ("look", current)]);
         let parent = builtins::wire(object([("palette", query), ("value", value)]))?;
         pending.push(current);
@@ -75,7 +75,7 @@ pub(super) fn run(op: Js, look: Js, input: Js, extra: Js) -> Outcome {
     };
     let result = builtins::wire(object([("palette", query)]))?;
     if tokens {
-        let live = builtins::construct(builtins::global("Set"), &[result])?;
+        let live = builtins::set_of(result)?;
         define(sets, key, live);
         Ok(live)
     } else {

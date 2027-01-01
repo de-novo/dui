@@ -53,7 +53,7 @@ pub(super) fn dimensions(facts: Js, conflicts: Js) -> Outcome {
         let conflict = if is_array(conflicts) {
             includes(conflicts, index)
         } else {
-            !equal(conflicts, NONE) && truth(builtins::method(conflicts, "has", &[index])?)
+            !equal(conflicts, NONE) && builtins::holds(conflicts, index)?
         };
         Ok(object([
             ("platform", fact.field("platform")),
@@ -110,13 +110,7 @@ pub(super) fn names(elements: Js, ids: Js) -> Outcome {
     }
     let edits = plan(
         "constraintNames",
-        object([
-            (
-                "ids",
-                builtins::method(builtins::global("Array"), "from", &[ids])?,
-            ),
-            ("rules", rules),
-        ]),
+        object([("ids", builtins::listed(ids)?), ("rules", rules)]),
     )?;
     for (i, (element, one)) in bindings.into_iter().enumerate() {
         let edit = at(edits, i as u32);

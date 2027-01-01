@@ -13,7 +13,6 @@ pub(super) fn sin_cos(t: f64) -> (f64, f64) {
 #[cfg(target_arch = "wasm32")]
 #[link(wasm_import_module = "math")]
 unsafe extern "C" {
-    pub(super) safe fn platform_exp(x: f64) -> f64;
     safe fn platform_pow(x: f64, y: f64) -> f64;
 }
 #[cfg(not(target_arch = "wasm32"))]

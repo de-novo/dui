@@ -236,6 +236,7 @@ pub fn parse_without_scripting(src: &str) -> HtmlDocument {
 pub fn parse_fragment(src: &str, context: &str) -> (HtmlDocument, usize) {
     let mut parser = Parser::new(src);
     let context = parser.open_fragment(context);
+    parser.fragment_depth = parser.stack.len();
     (parser.run().0, context)
 }
 

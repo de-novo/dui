@@ -1,14 +1,12 @@
 // The style sheets of the document as evidence: text, media, source and refusals.
-import { remoteStylesheetDecision } from '../remote-rules.mjs';
 import { xpath } from '../host/paths.mts';
-import { html, readArtifact } from '../host/artifacts.mjs';
+import { html } from '../host/artifacts.mjs';
 import { isElement } from '../host/node-type.mts';
 import { baseUrl } from '../host/options.mts';
 import { dom, window } from '../host/sandbox.mjs';
 import { initialSheetOwners, styleSourceRanges } from './style-blocks.mts';
-import {
-  documentBaseUrl, remoteResourceEntry, resolveLocal, resourceEntry, stylesheetResponseDecision,
-} from '../network/served-resources.mts';
+import { linkedSheetText, sheetHasChanged } from '../host/page-objects.mts';
+import { documentBaseUrl } from '../network/served-resources.mts';
 import { cssomModifiedSheets, ruleText } from './cssom-writes.mjs';
 
 const initialStylesheetOwners = initialSheetOwners(
@@ -49,19 +47,17 @@ export function stylesheetMedia(sheet, owner) {
 }
 
 export function cssomStylesheetText(sheet) {
-  if (!sheet) return { status: 'unreadable', reason: 'jsdom did not expose a CSSStyleSheet object' };
   let rules;
   try {
     rules = sheet.cssRules;
   } catch (error) {
+    // CSSOM refuses the rules of a sheet of another origin. The present document marks no sheet so.
     return { status: 'unreadable', reason: `cssRules is unavailable: ${error instanceof Error ? error.message : String(error)}` };
   }
-  if (!rules) return { status: 'unreadable', reason: 'cssRules is null' };
   try {
-    const parts = [...rules].map(ruleText);
     // `@import` rules stay in the serialized text; expansion resolves them against the
     // remote stylesheet input or keeps the sheet unknown.
-    return { status: 'readable', cssText: parts.join('\n') };
+    return { status: 'readable', cssText: [...rules].map(ruleText).join('\n') };
   } catch (error) {
     return { status: 'unreadable', reason: `cssRules could not be serialized: ${error instanceof Error ? error.message : String(error)}` };
   }
@@ -71,22 +67,11 @@ export function cssomStylesheetText(sheet) {
 // CSS properties. A style element's own text is the lossless source of its rules unless
 // the sheet was changed through CSSOM (cssomModifiedSheets). SVG style elements are
 // stylesheets even where jsdom exposes no CSSStyleSheet object for them.
-function styleElementText(node) {
-  let text;
-  try {
-    text = node.textContent;
-  } catch (error) {
-    return { status: 'unreadable', reason: `style element text could not be observed: ${error instanceof Error ? error.message : String(error)}` };
-  }
-  if (typeof text !== 'string') return { status: 'unreadable', reason: 'style element textContent is not observable text' };
-  return { status: 'readable', cssText: text };
-}
-
 export function styleElementEvidence(node, sheet) {
-  const text = styleElementText(node);
-  if (text.status !== 'readable') return text;
   // Writing out the rules of a sheet takes long, and nobody reads them while it is unchanged.
-  if (!sheet || !cssomModifiedSheets.has(sheet)) return { ...text, source: 'element-text' };
+  if (!sheet || !cssomModifiedSheets.has(sheet)) {
+    return { status: 'readable', cssText: node.textContent, source: 'element-text' };
+  }
   const evidence = cssomStylesheetText(sheet);
   if (evidence.status === 'readable') return evidence;
   return {
@@ -95,74 +80,8 @@ export function styleElementEvidence(node, sheet) {
   };
 }
 
-function declaredStylesheetText(href) {
-  if (!href) return null;
-  for (const candidate of [href, new URL(href, baseUrl).href]) {
-    const entry = resourceEntry(candidate);
-    if (entry && typeof entry === 'object' && typeof entry.body === 'string') return entry.body;
-  }
-  return null;
-}
-
 export function linkedStylesheetEvidence(node, sheet) {
-  if (cssomModifiedSheets.has(sheet)) return cssomStylesheetText(sheet);
-  const href = node.getAttribute('href') ?? '';
-  const file = href ? resolveLocal(href, false, 'style') : null;
-  if (file) {
-    const decision = stylesheetResponseDecision(file, new URL(href, documentBaseUrl()).href, node.ownerDocument);
-    if (decision.outcome === 'refused') {
-      return { status: 'failed', source: 'local-file', file, contentType: decision.contentType, reason: decision.reason };
-    }
-    if (decision.outcome === 'unknown') {
-      return { status: 'unreadable', source: 'local-file', file, contentType: decision.contentType, reason: decision.reason };
-    }
-    try {
-      return {
-        status: 'readable', source: 'local-file', file, contentType: decision.contentType,
-        cssText: readArtifact(file, 'utf8'),
-      };
-    } catch (error) {
-      return { status: 'unreadable', source: 'local-file', file, reason: `local stylesheet could not be read: ${error instanceof Error ? error.message : String(error)}` };
-    }
-  }
-  const declared = declaredStylesheetText(href);
-  if (declared !== null) return { status: 'readable', source: 'declared-resource', cssText: declared };
-  const exact = resourceEntry(href) ?? resourceEntry(new URL(href, baseUrl).href);
-  if (exact === 'failed') return { status: 'failed', source: 'declared-resource', reason: 'declared stylesheet resource failed' };
-  const remote = href ? remoteResourceEntry(href) : undefined;
-  if (remote) {
-    const absolute = new URL(href, baseUrl).href;
-    const decision = remoteStylesheetDecision(remote, absolute);
-    if (decision.outcome === 'accepted') {
-      return {
-        status: 'readable', source: 'remote-resource', contentType: decision.contentType,
-        finalUrl: remote.finalUrl, sha256: remote.sha256, cssText: remote.body,
-      };
-    }
-    if (decision.outcome === 'refused') {
-      return { status: 'failed', source: 'remote-resource', contentType: decision.contentType, reason: decision.reason };
-    }
-    return {
-      status: 'unreadable', source: 'remote-resource',
-      ...(decision.contentType !== undefined ? { contentType: decision.contentType } : {}),
-      reason: decision.reason,
-    };
-  }
-  let remoteHref = false;
-  try {
-    const url = new URL(href, baseUrl);
-    remoteHref = (url.protocol === 'http:' || url.protocol === 'https:') && url.origin !== new URL(baseUrl).origin;
-  } catch { /* an invalid href is reported below */ }
-  if (remoteHref) {
-    return {
-      status: 'unreadable', source: sheet ? 'cssom' : 'unavailable-resource',
-      reason: 'remote stylesheet link was not read: dui reads the remote stylesheets that the initial document links or imports',
-    };
-  }
-  return {
-    status: 'unreadable', source: sheet ? 'cssom' : 'unavailable-resource',
-    reason: 'stylesheet link does not resolve to a readable local artifact or declared resource',
-  };
+  return cssomModifiedSheets.has(sheet) ? cssomStylesheetText(sheet) : linkedSheetText(node, sheet);
 }
 
 export function collectStylesheets() {
@@ -176,11 +95,10 @@ export function collectStylesheets() {
     const original = initialStylesheetOwners.get(node);
     const initial = original !== undefined;
     const disabled = Boolean(sheet?.disabled ?? node.disabled);
-    const runtimeModified = Boolean(initial && (
-      cssomModifiedSheets.has(sheet)
-      || original.disabled !== disabled
-      || (kind === 'style' && initialEvidence && initialEvidence.cssText !== evidence.cssText)
-    ));
+    const runtimeModified = sheetHasChanged(
+      original, cssomModifiedSheets.has(sheet), disabled,
+      kind === 'style' ? initialEvidence : undefined, evidence,
+    );
     out.push({
       order: index,
       kind,
@@ -203,18 +121,7 @@ export function collectStylesheets() {
       ...evidence,
     });
   });
-  let adopted = [];
-  try {
-    adopted = Array.from(window.document.adoptedStyleSheets ?? []);
-  } catch (error) {
-    out.push({
-      order: owners.length,
-      kind: 'adopted',
-      status: 'unreadable',
-      reason: `adoptedStyleSheets is unreadable: ${error instanceof Error ? error.message : String(error)}`,
-    });
-    return out;
-  }
+  const adopted = [...(window.document.adoptedStyleSheets ?? [])];
   adopted.forEach((sheet, index) => {
     const evidence = cssomStylesheetText(sheet);
     out.push({

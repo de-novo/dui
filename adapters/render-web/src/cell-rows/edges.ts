@@ -151,8 +151,6 @@ const notched = (style: Style) => () =>
     ),
   ]);
 
-const MAPPING = "notch of the cut circle and its fillets, as the box's border shape";
-
 export function edgeRows(): Record<string, CellRow> {
   const length = (
     target: number,
@@ -167,29 +165,23 @@ export function edgeRows(): Record<string, CellRow> {
     css: none,
   });
   return {
-    edgeCutoutEdge: row(
-      {
-        value: "top",
-        contrast: "none",
-        keywordContrast: { none: "top" },
-        scene: notched({}),
-        css: notchCss,
-      },
-      MAPPING,
-    ),
+    edgeCutoutEdge: row({
+      value: "top",
+      contrast: "none",
+      keywordContrast: { none: "top" },
+      scene: notched({}),
+      css: notchCss,
+    }),
     // A centre in a viewport or container unit is 25 to 94 pixels in the narrow and wide
     // views, so that the notch stays on the edge at its value and its contrast in both.
-    edgeCutoutCenter: row(
-      {
-        ...length(40, 0.8, notched({})),
-        lengthAmount: (unit) => (/^([sld]?v|cq)/.test(unit) ? 6.5 : about(40)(unit)),
-      },
-      MAPPING,
-    ),
-    edgeCutoutRadius: row(length(12, 2, notched({})), MAPPING),
-    edgeCutoutMargin: row(length(6, 3, notched({})), MAPPING),
-    edgeCutoutFilletRadius: row(length(8, 4, notched({ edgeCutoutCenter: "60px" })), MAPPING),
+    edgeCutoutCenter: row({
+      ...length(40, 0.8, notched({})),
+      lengthAmount: (unit) => (/^([sld]?v|cq)/.test(unit) ? 6.5 : about(40)(unit)),
+    }),
+    edgeCutoutRadius: row(length(12, 2, notched({}))),
+    edgeCutoutMargin: row(length(6, 3, notched({}))),
+    edgeCutoutFilletRadius: row(length(8, 4, notched({ edgeCutoutCenter: "60px" }))),
     // A cut circle of 30px, so that the shared clamp cell's 24px still cuts the edge.
-    edgeCutoutOffset: row(length(6, 2, notched({ edgeCutoutRadius: "26px" })), MAPPING),
+    edgeCutoutOffset: row(length(6, 2, notched({ edgeCutoutRadius: "26px" }))),
   };
 }
