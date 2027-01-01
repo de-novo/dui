@@ -249,7 +249,7 @@ pub struct Styled {
 #[derive(Default)]
 pub struct Styles {
     /// Script registrations take precedence over sheet rules and survive sheet changes.
-    pub lengths: BTreeMap<String, Registered>,
+    pub registrations: BTreeMap<String, (super::css::Syntax, Registered)>,
     /// Constructed sheets have a constructor document instead of an owner element.
     pub constructed: BTreeMap<u32, super::rules::Constructed>,
     pub adopted: BTreeMap<u32, Vec<u32>>,
@@ -447,7 +447,7 @@ impl Dom {
             return Ok(Resolved::Text(String::new()));
         };
         if name.starts_with("--") {
-            if !self.styles.lengths.contains_key(&name)
+            if !self.styles.registrations.contains_key(&name)
                 && self
                     .rules()?
                     .registered
@@ -798,8 +798,11 @@ impl Dom {
         }
         let matched = self.matched(own)?;
         let rules = self.rules()?;
-        let script = self.styles.lengths.get(name);
-        let registered = script.or_else(|| rules.registered.get(name)).cloned();
+        let script = self.styles.registrations.get(name);
+        let registered = script
+            .map(|(_, rule)| rule)
+            .or_else(|| rules.registered.get(name))
+            .cloned();
         let registered = registered.unwrap_or(Registered {
             any: true,
             inherits: true,
@@ -830,11 +833,11 @@ impl Dom {
             open.push(name.to_owned());
             let text = self.replaced(own, &found.text, open)?;
             open.pop();
-            if script.is_some() {
+            if let Some((kind, _)) = script {
                 if let Some(value) = text
-                    && let Some(px) = super::css::pixels(&value)?
+                    && let Some(parsed) = kind.parse(&value)?
                 {
-                    return Ok(Some(px));
+                    return Ok(Some(parsed));
                 }
                 break;
             }
@@ -925,7 +928,24 @@ impl Dom {
         if let Some(known) = self.styles.seen.borrow().values.get(&key) {
             return known.clone();
         }
-        let value = self.work_out(own, name, false);
+        let value = self.work_out(own, name, false).and_then(|value| {
+            // CSS Overflow §3. Resolve both cascades before adjusting either
+            // axis. Asking for the other computed value here would cycle.
+            let other = match name {
+                "overflow-x" => "overflow-y",
+                "overflow-y" => "overflow-x",
+                _ => return Ok(value),
+            };
+            let adjusted = match value.as_str() {
+                "visible" => "auto",
+                "clip" => "hidden",
+                _ => return Ok(value),
+            };
+            match self.work_out(own, other, false)?.as_str() {
+                "visible" | "clip" => Ok(value),
+                _ => Ok(adjusted.into()),
+            }
+        });
         self.styles
             .seen
             .borrow_mut()
@@ -1281,18 +1301,6 @@ impl Dom {
             "float" if ["absolute", "fixed"].contains(&of("position")?.as_str()) => {
                 return Ok("none".into());
             }
-            "overflow-x" | "overflow-y" => {
-                let other = if name == "overflow-x" {
-                    "overflow-y"
-                } else {
-                    "overflow-x"
-                };
-                let scrolls = |value: &str| !["visible", "clip"].contains(&value);
-                if !scrolls(&lower) && scrolls(&self.declared(own, other)?) {
-                    let new = if lower == "clip" { "hidden" } else { "auto" };
-                    return Ok(new.into());
-                }
-            }
             "text-align" if lower == "match-parent" => {
                 let right =
                     |own: &Styled| Ok::<_, String>(self.computed(own, "direction")? == "rtl");
@@ -1387,18 +1395,6 @@ impl Dom {
                 lower
             }),
             _ => refuse(name, text.unwrap_or("a value without a rule")),
-        }
-    }
-    /// The declared keyword of the other axis, which depends on this one when it is worked out.
-    fn declared(&self, own: &Styled, name: &str) -> Answer<String> {
-        let matched = self.matched(own)?;
-        let first = self.candidates(&matched, name).into_iter().next();
-        match first.map(|found| (&found.part, &found.unknown)) {
-            None => Ok("visible".into()),
-            Some((Part::Value(m::StyleValue::Keyword { value }, _), None)) => {
-                Ok(value.to_ascii_lowercase())
-            }
-            Some(_) => refuse(name, "a value that both axes depend on"),
         }
     }
     /// The width of a border line: whole pixels, and at least one unless it is zero.

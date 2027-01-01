@@ -1,10 +1,7 @@
 //! Values that the element itself owns. A rule names its siblings, and the
 //! caller resolves them in table order before the declaration is read.
 use super::*;
-use dui_native_map::{
-    drawing::groups::GROUPS,
-    inputs::{self, AREA, placement},
-};
+use dui_native_map::inputs::{self, AREA, placement};
 use serde_json::Value as V;
 use std::sync::LazyLock;
 static FRAMES: LazyLock<Option<V>> = LazyLock::new(inputs::frame_inputs);
@@ -93,11 +90,7 @@ pub(in super::super) fn shape(kind: Js, value: Js, unit: Js, options: Js, bindin
         value
     };
     let context = element(&name, options, options)?;
-    set(
-        context,
-        text("sdkType"),
-        single(builtins::host("typeOf"), subject)?,
-    );
+    set(context, text("sdkType"), builtins::type_of(subject)?);
     let request = object([
         ("reader", declaration("write")),
         (
@@ -116,14 +109,11 @@ pub(in super::super) fn shape(kind: Js, value: Js, unit: Js, options: Js, bindin
             ),
         ),
     ]);
-    let encode = match name.as_str() {
-        "shapePath" | "outlineClip" | "outlineBox" => builtins::host("withTypes"),
-        _ => NONE,
+    let reply = match name.as_str() {
+        "shapePath" | "outlineClip" | "outlineBox" => builtins::wire_with_types(request)?,
+        _ => ask(request)?,
     };
-    Ok(fallback(
-        pair(builtins::host("call"), request, encode)?,
-        || NONE,
-    ))
+    Ok(fallback(reply, || NONE))
 }
 pub(in super::super) fn declaration(action: &str) -> Js {
     object([("op", text("declaration")), ("action", text(action))])
@@ -145,45 +135,13 @@ pub(super) fn combine(kind: Js, items: Js) -> Outcome {
     ]))
 }
 /// A group is its combining callback and the reason when it has no result.
-fn add_group(out: Js, name: &str, combine: Js, unresolved: &str) {
+pub(in super::super) fn add_group(out: Js, name: &str, combine: Js, unresolved: &str) {
     define(out, text(name), list(&[combine, text(unresolved)]))
 }
-pub(super) fn input_groups() -> Outcome {
+pub(in super::super) fn input_groups() -> Outcome {
     let out = fresh();
     for group in AREA.groups {
         let combine = builtins::bound("readers.inputGroup", &[text(group.name)]);
-        add_group(out, group.name, combine, group.unresolved)
-    }
-    Ok(out)
-}
-pub(in super::super) fn style_groups() -> Outcome {
-    let out = input_groups()?;
-    // Use the same projections for a resolved drawable and its separate fields.
-    let background = text("Android/R.attr.background");
-    let writes = entries(styles::registry()?)
-        .find(|rule| equal(rule.field("input"), background))
-        .unwrap_or(NONE)
-        .field("writes");
-    add_group(
-        out,
-        "androidDrawable",
-        builtins::bound("readers.androidDrawable", &[writes]),
-        "The drawable needs its owning shape, resolved fields and compatible geometry",
-    );
-    add_group(
-        out,
-        "layerTransform",
-        builtins::bound("readers.layerTransform", &[]),
-        "Native transform parts are invalid or compose in an undocumented order",
-    );
-    add_group(
-        out,
-        "siblingEdges",
-        builtins::bound("geometry.siblingEdges", &[]),
-        "The other child of the layout, or a margin, is not known",
-    );
-    for group in GROUPS {
-        let combine = builtins::bound("readers.drawingGroup", &[text(group.name)]);
         add_group(out, group.name, combine, group.unresolved)
     }
     Ok(out)
@@ -196,7 +154,7 @@ pub(in super::super) fn outline_gap(record: Js, size: Js) -> Outcome {
             append(
                 types,
                 if truth(value) {
-                    single(builtins::host("typeOf"), value)?
+                    builtins::type_of(value)?
                 } else {
                     value
                 },

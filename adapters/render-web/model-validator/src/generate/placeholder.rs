@@ -142,22 +142,16 @@ pub(super) fn draw(cell: &Value) -> Result<Value> {
     let property = cell["property"]
         .as_str()
         .ok_or("missing placeholder property")?;
-    let (value, mapping) = if cell["value"]["kind"] == "unresolved" {
-        (
-            unresolved(property, &cell["value"])?,
-            "adapter draws an explicit labelled unresolved placeholder",
-        )
+    let value = if cell["value"]["kind"] == "unresolved" {
+        unresolved(property, &cell["value"])?
     } else {
-        (
-            StyleValue::Length {
-                value: 30.,
-                unit: LengthUnit::Percent,
-            },
-            "adapter reports a percentage the property has no base for and draws a labelled placeholder",
-        )
+        StyleValue::Length {
+            value: 30.,
+            unit: LengthUnit::Percent,
+        }
     };
     let model = scene(property, decl(property, value));
     let assertions = ["#d97706", "#fff7ed"].map(|color| json!({"type":"rectColor","color":color}));
     let spec = standard_spec(id, "", "", &assertions, &[]);
-    Ok(json!({"cell":id,"model":model,"spec":spec,"mapping":mapping}))
+    Ok(json!({"cell":id,"model":model,"spec":spec}))
 }

@@ -184,7 +184,7 @@ fn inside(platform: Js, theme: Js, around: Js) -> Outcome {
     };
     let defaults = tokens(rules.field("look"), members(rules.field("takes")), NONE)?;
     let result = companion(platform, data, around, defaults)?;
-    let unread = projected("theme_unread", &[data, result.field("read")])?;
+    let unread = unread(data, result.field("read"));
     Ok(object([
         ("theme", data),
         ("looks", result.field("looks")),
@@ -253,9 +253,44 @@ pub(super) fn readers(platform: Js) -> Outcome {
         ("outside", bound("outside")),
     ]))
 }
+/// The theme beside the one around when it is for the look of the control.
+fn source(control: Js, around: Js) -> Js {
+    let beside = around.field("beside");
+    if equal(beside.field("look"), control.field("look")) {
+        beside
+    } else {
+        around
+    }
+}
+fn themed_control(control: Js, theme: Js, names: Js) -> Js {
+    let scheme = fallback(control.field("scheme"), || theme.field("scheme"));
+    let result = copy(control);
+    if truth(scheme) {
+        set(result, text("scheme"), scheme)
+    }
+    if length(names) > 0 {
+        let selected = fresh();
+        let colors = theme.field("colors");
+        for name in entries(names) {
+            set(selected, name, get(colors, name))
+        }
+        set(result, text("colors"), selected);
+    }
+    result
+}
+/// The members of a theme that nothing read.
+fn unread(data: Js, read: Js) -> Js {
+    let unread = array();
+    for key in data.fields() {
+        if !entries(read).any(|used| equal(key, used)) {
+            append(unread, key)
+        }
+    }
+    unread
+}
 /// A control with the colors of the theme around it.
 pub(super) fn applied(control: Js, around: Js) -> Outcome {
-    let theme = projected("theme_source", &[control, around])?;
+    let theme = source(control, around);
     if !truth(theme) {
         return Ok(control);
     }
@@ -270,7 +305,7 @@ pub(super) fn applied(control: Js, around: Js) -> Outcome {
         ),
     ]);
     let names = resolved(text("used"), request)?;
-    projected("theme_result", &[control, theme, names])
+    Ok(themed_control(control, theme, names))
 }
 pub(super) fn apply(op: &str, [a, b, c, d, _]: [Js; 5]) -> Outcome {
     match op {

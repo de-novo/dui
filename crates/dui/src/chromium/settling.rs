@@ -1,6 +1,6 @@
 //! Owns waiting until a screen no longer changes.
 
-use super::{Result, connection::Browser};
+use super::{Result, connection::Browser, screen_reads};
 use dui_core::settle::{DEFAULT_TIMEOUT_MS, Settle};
 use serde_json::{Value, json};
 use std::time::{Duration, Instant};
@@ -8,11 +8,11 @@ use std::time::{Duration, Instant};
 /// How long a mount point may stay empty before the screen is taken as it is.
 const EMPTY_MOUNT_WAIT: Duration = Duration::from_secs(2);
 
-/// The page expressions that read the screen.
+/// Reads the screen that a spec describes.
 pub(super) struct ScreenReader {
-    pub(super) now: String,
-    /// Waits between samples in the page, so the CDP loop keeps serving intercepted requests.
-    delayed: String,
+    selector: String,
+    /// The source fact that proves the screen, or `null`.
+    assertion: Value,
 }
 
 impl ScreenReader {
@@ -20,19 +20,33 @@ impl ScreenReader {
         let selector = spec["readySelector"]
             .as_str()
             .ok_or("missing DOM assertion")?;
-        let selector = serde_json::to_string(selector)?;
-        let assertion = if spec["screenAssertion"].is_object() {
-            serde_json::to_string(&spec["screenAssertion"])?
-        } else {
-            "null".to_owned()
-        };
-        let read = |delayed: bool| {
-            format!("globalThis.__duiRuntime?.observe({selector},{delayed},{assertion})")
-        };
         Ok(Self {
-            now: read(false),
-            delayed: read(true),
+            selector: serde_json::to_string(selector)?,
+            assertion: Some(&spec["screenAssertion"])
+                .filter(|assertion| assertion.is_object())
+                .cloned()
+                .unwrap_or_default(),
         })
+    }
+
+    /// `delayed` waits between samples in the page, so the CDP loop keeps serving intercepted
+    /// requests.
+    pub(super) fn read(
+        &self,
+        browser: &mut Browser,
+        session: &str,
+        delayed: bool,
+    ) -> Result<Value> {
+        let Self {
+            selector,
+            assertion,
+        } = self;
+        let fact = &assertion["fact"];
+        let reading = browser.evaluate_async(
+            session,
+            &format!("globalThis.__duiRuntime?.observe({selector},{delayed},{fact})"),
+        )?;
+        Ok(screen_reads::observation(reading, assertion))
     }
 }
 
@@ -88,12 +102,7 @@ impl Browser {
         };
         let mut empty_since = None;
         loop {
-            let read = if screen.polls == 0 {
-                &reader.now
-            } else {
-                &reader.delayed
-            };
-            screen.observation = self.evaluate_async(session, read)?;
+            screen.observation = reader.read(self, session, screen.polls > 0)?;
             screen.polls += 1;
             let stable = screen.settle.sample(&screen.observation, width);
             if screen.observation["emptyMount"] == true {

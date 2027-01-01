@@ -14,7 +14,9 @@ use super::{
     rules::{CustomVars, Rule},
     sheet::Sheet,
 };
+use crate::validation::takes_style_value;
 use dui_core::source_model as m;
+use dui_css::css_wide::{Meaning, css_wide_keyword, initial_value, meaning};
 use dui_css::evaluation::{
     font_family_value, font_size_token, length_operand, model_length, parse_box_shadow,
     parse_font_shorthand, resolve_embedded_vars, text_shadow,
@@ -140,7 +142,54 @@ fn takes_length(property: P) -> bool {
 }
 
 impl<'a> Sheet<'a> {
+    /// The value a declaration gives the property. One that the model has no field for stays
+    /// unresolved, with its reason.
     pub(super) fn value(&self, property: P, rule: &Rule<'_>, vars: &CustomVars<'_>) -> Option<V> {
+        let keyword = substituted(rule.value, vars).and_then(|raw| css_wide_keyword(&raw));
+        let value = match keyword {
+            Some(keyword) => self.css_wide_value(property, rule, keyword),
+            None => self.declared_value(property, rule, vars)?,
+        };
+        Some(if takes_style_value(property, &value) {
+            value
+        } else {
+            rule.unresolved("The model has no value for this CSS value", None)
+        })
+    }
+
+    /// A CSS-wide keyword as the property's definition reads it: the initial value takes the
+    /// same way as one that the sheet writes out.
+    fn css_wide_value(&self, property: P, rule: &Rule<'_>, keyword: &str) -> V {
+        let name = dui_css::css_property(property).unwrap_or(rule.name);
+        match meaning(name, keyword) {
+            Ok(Meaning::Inherit) => V::Keyword {
+                value: "inherit".into(),
+            },
+            Ok(Meaning::Initial(raw)) => {
+                let vars = CustomVars::new();
+                self.substituted_value(&Declared {
+                    property,
+                    name,
+                    raw,
+                    vars: &vars,
+                })
+                .filter(|value| {
+                    !matches!(value, V::Unresolved { refinement: None, .. })
+                        && takes_style_value(property, value)
+                })
+                .or_else(|| initial_value(property, name, raw))
+                .unwrap_or_else(|| {
+                    let reason = format!(
+                        "CSS-wide keyword {keyword} resolves to the spec initial value `{raw}` for `{name}`, which the model has no value for"
+                    );
+                    rule.unresolved(&reason, None)
+                })
+            }
+            Err(reason) => rule.unresolved(&reason, None),
+        }
+    }
+
+    fn declared_value(&self, property: P, rule: &Rule<'_>, vars: &CustomVars<'_>) -> Option<V> {
         match (rule.name, property) {
             (name, P::FontFamily) if name != "font" => {
                 return font_family_value(rule.value, vars);
@@ -167,9 +216,6 @@ impl<'a> Sheet<'a> {
             _ => {}
         }
         let raw = substituted(rule.value, vars)?;
-        if raw == "inherit" {
-            return Some(V::Keyword { value: raw.into() });
-        }
         let declared = Declared {
             property,
             name: rule.name,
@@ -334,7 +380,82 @@ pub(super) fn final_typed_value(value: V) -> Option<Box<V>> {
 
 #[cfg(test)]
 mod tests {
+    use super::{P, V, takes_style_value};
     use crate::style::built::test_support::{apply_built, length_declaration};
+
+    #[test]
+    fn css_wide_keywords_give_every_property_a_value_of_the_model() {
+        let table: serde_json::Value =
+            serde_json::from_str(dui_css::property_values::CSS_PROPERTY_VALUES_JSON)
+                .expect("property values");
+        let names = table["properties"].as_object().expect("properties");
+        let mut rejected = Vec::new();
+        for name in names.keys() {
+            for keyword in ["initial", "inherit", "unset", "revert", "revert-layer"] {
+                let el = apply_built(
+                    &format!(".x{{{name}:{keyword}}}"),
+                    r#"export function A() { return <div className="x" />; }"#,
+                    "div",
+                    Some("x"),
+                );
+                for declaration in &el.style {
+                    if !takes_style_value(declaration.property, &declaration.value) {
+                        rejected.push((declaration.property, keyword));
+                    }
+                }
+            }
+        }
+        assert!(rejected.is_empty(), "{rejected:?}");
+    }
+
+    #[test]
+    fn css_wide_keywords_take_the_definition_of_the_property() {
+        let read = |css: &str, property| {
+            let el = apply_built(
+                &format!(".x{{{css}}}"),
+                r#"export function A() { return <div className="x" />; }"#,
+                "div",
+                Some("x"),
+            );
+            length_declaration(&el, property).expect(css)
+        };
+        let keyword = |value: &str| V::Keyword {
+            value: value.into(),
+        };
+        for (css, property, expected) in [
+            (
+                "scrollbar-width:initial",
+                P::ScrollbarWidth,
+                keyword("auto"),
+            ),
+            ("scrollbar-width:unset", P::ScrollbarWidth, keyword("auto")),
+            (
+                "scrollbar-color:INITIAL",
+                P::ScrollbarColor,
+                keyword("auto"),
+            ),
+            (
+                "scrollbar-color:unset",
+                P::ScrollbarColor,
+                keyword("inherit"),
+            ),
+            ("text-align:initial", P::TextAlign, keyword("start")),
+            ("overflow-wrap:unset", P::OverflowWrap, keyword("inherit")),
+            (
+                "font-weight:initial",
+                P::FontWeight,
+                V::Number { value: 400.0 },
+            ),
+        ] {
+            assert_eq!(read(css, property), expected, "{css}");
+        }
+        for css in ["scrollbar-width:revert", "scrollbar-width:revert-layer"] {
+            assert!(
+                matches!(read(css, P::ScrollbarWidth), V::Unresolved { reason, .. } if reason.contains("does not state")),
+                "{css}"
+            );
+        }
+    }
 
     #[test]
     fn implicit_grid_longhands_use_built_css() {

@@ -1,6 +1,6 @@
 //! Owns pressing keys in the page and walking its focus order.
 
-use super::{Result, connection::Browser};
+use super::{Result, connection::Browser, page_reads};
 use serde_json::{Value, json};
 
 #[derive(Clone, Copy)]
@@ -40,6 +40,7 @@ impl Browser {
         let targets = self
             .evaluate(session, "globalThis.__duiRuntime?.keyboardTargets()")
             .ok()?;
+        let targets = page_reads::keyboard_targets(&targets);
         let mut stops: Vec<Value> = Vec::new();
         let mut complete = false;
         for _ in 0..MAX_STOPS {
@@ -47,6 +48,7 @@ impl Browser {
             let stop = self
                 .evaluate(session, "globalThis.__duiRuntime.focusStop()")
                 .ok()?;
+            let stop = page_reads::focus_stop(&stop);
             if stop.is_null() {
                 // Focus left the document: the walk wrapped around.
                 if stops.is_empty() {
