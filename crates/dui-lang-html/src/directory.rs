@@ -172,6 +172,33 @@ fn has_script(dom: &Dom, html: &DomNode) -> bool {
     false
 }
 
+enum Document {
+    Bytes(Vec<u8>),
+    TooLarge(u64),
+}
+
+fn read_document(file: &fs::File, remaining: &mut u64) -> Result<Document, String> {
+    let size = file.metadata().map_err(|e| e.to_string())?.len();
+    if size > declared::DOCUMENT_LIMIT {
+        return Ok(Document::TooLarge(size));
+    }
+    // The file can grow after the size check. Read at most one byte beyond
+    // the tighter limit and charge every byte we actually read.
+    let mut bytes = Vec::new();
+    file.take(declared::DOCUMENT_LIMIT.min(*remaining) + 1)
+        .read_to_end(&mut bytes)
+        .map_err(|e| e.to_string())?;
+    let read = bytes.len() as u64;
+    *remaining = remaining
+        .checked_sub(read)
+        .ok_or("static site document byte limit exceeded")?;
+    if read > declared::DOCUMENT_LIMIT {
+        let size = file.metadata().map_err(|e| e.to_string())?.len();
+        return Ok(Document::TooLarge(size.max(read)));
+    }
+    Ok(Document::Bytes(bytes))
+}
+
 pub(super) fn documents(
     root: &Path,
     directory: &Path,
@@ -205,21 +232,15 @@ pub(super) fn documents(
     let mut skipped = BTreeMap::<LeftOut, Vec<String>>::new();
     let mut routes = BTreeSet::new();
     for path in paths {
-        let mut bytes = Vec::new();
-        let mut file = fs::File::open(root.join(&path)).map_err(|e| e.to_string())?;
-        (&mut file)
-            .take(declared::DOCUMENT_LIMIT + 1)
-            .read_to_end(&mut bytes)
-            .map_err(|e| e.to_string())?;
-        if bytes.len() as u64 > declared::DOCUMENT_LIMIT {
-            let size = file.metadata().map_err(|e| e.to_string())?.len();
-            let named = format!("{path} with {size} bytes");
-            skipped.entry(LeftOut::TooLarge).or_default().push(named);
-            continue;
-        }
-        remaining = remaining
-            .checked_sub(bytes.len() as u64)
-            .ok_or("static site document byte limit exceeded")?;
+        let file = fs::File::open(root.join(&path)).map_err(|e| e.to_string())?;
+        let bytes = match read_document(&file, &mut remaining)? {
+            Document::Bytes(bytes) => bytes,
+            Document::TooLarge(size) => {
+                let named = format!("{path} with {size} bytes");
+                skipped.entry(LeftOut::TooLarge).or_default().push(named);
+                continue;
+            }
+        };
         let src = String::from_utf8(bytes).map_err(|_| format!("expected UTF-8 HTML in {path}"))?;
         let dom = parse_html_in_site(&path, &path, src)?;
         if let Some(reason) = left_out(&dom) {
@@ -429,6 +450,60 @@ mod tests {
             nothing.contains(&reason.replace("stats", "index")),
             "{nothing}"
         );
+    }
+
+    #[test]
+    fn oversized_reports_do_not_read_past_the_folder_budget() {
+        use std::io::Seek;
+
+        let mut file = tempfile::tempfile().expect("report");
+        let size = declared::DOCUMENT_LIMIT + 1;
+        file.set_len(size).expect("large report");
+        let mut remaining = 0;
+        assert!(matches!(
+            read_document(&file, &mut remaining),
+            Ok(Document::TooLarge(n)) if n == size
+        ));
+        assert_eq!(file.stream_position().expect("report offset"), 0);
+        assert_eq!(remaining, 0);
+
+        file.set_len(declared::DOCUMENT_LIMIT).expect("exact limit");
+        remaining = 3;
+        assert_eq!(
+            read_document(&file, &mut remaining).err().as_deref(),
+            Some("static site document byte limit exceeded")
+        );
+        assert!(file.stream_position().expect("page offset") <= 4);
+    }
+
+    #[test]
+    fn skipped_reports_leave_the_full_budget_for_pages_in_both_scopes() {
+        let dir = tempfile::tempdir().expect("fixture");
+        let root = dir.path();
+        let mut html = b"<!doctype html><title>Page</title><p>Body</p>".to_vec();
+        html.resize(declared::DOCUMENT_LIMIT as usize, b' ');
+        let count = declared::TOTAL_LIMIT / declared::DOCUMENT_LIMIT;
+        for index in 0..count {
+            fs::write(root.join(format!("page{index}.html")), &html).expect("page at limit");
+        }
+        for name in ["a.html", "z.htm"] {
+            fs::File::create(root.join(name))
+                .expect("report")
+                .set_len(declared::DOCUMENT_LIMIT + 1)
+                .expect("report size");
+        }
+        for scope in [DirectoryScope::Direct, DirectoryScope::Recursive] {
+            let selected = documents(root, Path::new("."), scope).expect("exact total");
+            assert_eq!(selected.documents.len() as u64, count);
+            assert_eq!(selected.left_out[&LeftOut::TooLarge].len(), 2);
+        }
+        fs::write(root.join("extra.html"), b"x").expect("one extra byte");
+        for scope in [DirectoryScope::Direct, DirectoryScope::Recursive] {
+            assert_eq!(
+                documents(root, Path::new("."), scope).err().as_deref(),
+                Some("static site document byte limit exceeded")
+            );
+        }
     }
 
     #[test]
