@@ -24,6 +24,13 @@ pub(super) fn missed_answers(
     })
 }
 
+/// A changing response can finish this check without providing a stable
+/// digest for later comparisons. An unanswered request does neither.
+pub(super) struct Unchanged {
+    pub(super) stable: ServedInputs,
+    pub(super) checked: BTreeSet<ServedInput>,
+}
+
 /// The answers for all that was `loaded`, when the server still has the same of everything. A text
 /// that is another one for each question belongs to the question and is left out. Nothing when there
 /// was a change.
@@ -31,7 +38,7 @@ pub(super) fn unchanged(
     origin: &Url,
     loaded: &ServedInputs,
     may_ask: MayAsk<'_>,
-) -> Option<ServedInputs> {
+) -> Option<Unchanged> {
     same(loaded, |wanted| {
         ask_again(wanted, |wanted| {
             ask_some(origin, wanted, may_ask, |_, body| digest(&body))
@@ -39,13 +46,14 @@ pub(super) fn unchanged(
     })
 }
 
-fn same(
+pub(super) fn same(
     loaded: &ServedInputs,
     mut ask: impl FnMut(BTreeSet<ServedInput>) -> ServedInputs,
-) -> Option<ServedInputs> {
+) -> Option<Unchanged> {
     let mut now = ask(loaded.keys().cloned().collect());
     let mut other = other_than(loaded, now.clone());
     other.retain(|input, answer| !has_version(loaded, input, answer.as_ref()));
+    let mut checked = BTreeSet::new();
     if !other.is_empty() {
         let again = ask(other.keys().cloned().collect());
         if again
@@ -54,9 +62,16 @@ fn same(
         {
             return None;
         }
+        // A missing second answer is still outstanding, even if the first
+        // answer differed. Only two actual replies establish variation.
+        checked.extend(again.into_keys().filter(|key| other.contains_key(key)));
         now.retain(|input, _| !other.contains_key(input));
     }
-    Some(now)
+    checked.extend(now.keys().cloned());
+    Some(Unchanged {
+        stable: now,
+        checked,
+    })
 }
 
 /// Asks once more for what a busy server did not answer: this is the only look at these files, and
@@ -156,6 +171,7 @@ mod tests {
                 now.retain(|input, _| wanted.contains(input));
                 now
             })
+            .map(|answer| answer.stable)
         };
         let all: &[_] = &[("/a", Some("1")), ("/b", Some("1")), ("/bad", None)];
         assert_eq!(same_after([all, &[]]), Some(loaded.clone()));

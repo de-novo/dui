@@ -138,6 +138,7 @@ struct LiveState {
     /// Why the list of the routes may be old.
     routes: Option<Value>,
     turns: Turns,
+    looks: rest::Looks,
     /// How far the page of the shown screen is.
     page: Openness,
     /// When the shown page took in something from the server last, or had everything of it.
@@ -388,13 +389,7 @@ impl Drawn {
         if !state.screens.contains(screen) || state.shown == screen && !(again && ran_out) {
             return;
         }
-        state.shown = screen.to_owned();
-        state.stop_hearing();
-        state.turns.ask();
-        let revision = state.revision;
-        state.screens.set_computing(None, revision);
-        state.page = Openness::Opening;
-        state.read_after = None;
+        state.begin_selection(screen);
         // The old page ends here; its screen is one of the others now.
         self.page = Cancel::new();
         let cancel = Arc::clone(&self.page.0);
@@ -431,6 +426,7 @@ impl LiveState {
             map: Map::default(),
             routes: None,
             turns: Turns::default(),
+            looks: rest::Looks::default(),
             page: Openness::Opening,
             last_word: None,
             last_news: None,
@@ -473,6 +469,7 @@ impl LiveState {
             flag.store(true, Ordering::SeqCst);
         }
         self.shown.clear();
+        self.turns.end_selection();
         self.turns.rest();
         self.last_word = None;
         self.last_news = None;
@@ -481,6 +478,17 @@ impl LiveState {
         self.silence = None;
         self.sheets.clear();
         self.page = Openness::Opening;
+    }
+
+    fn begin_selection(&mut self, screen: &str) {
+        let reading = self.looks.is_reading() && !self.shown.is_empty() && self.shown != screen;
+        self.shown = screen.to_owned();
+        self.stop_hearing();
+        self.turns.select(Instant::now(), reading);
+        let revision = self.revision;
+        self.screens.set_computing(None, revision);
+        self.page = Openness::Opening;
+        self.read_after = None;
     }
 
     /// The shown page heard the server. What that changes is known when it took it in, and what it
@@ -531,6 +539,13 @@ impl LiveState {
         }
     }
 
+    /// A local font can change the opening picture without changing any HTTP
+    /// input. The reader must see the new picture and its wait under one lock.
+    fn opening_settled(&mut self, is_newer: bool) {
+        self.page_settled(is_newer);
+        self.turns.wait_for_files(Instant::now());
+    }
+
     /// The server said only what it had said before, and the page is the same. The next question to
     /// the server would make it say that again, so this asks for no other one at once.
     fn server_repeated(&mut self) {
@@ -561,6 +576,7 @@ impl LiveState {
     /// that it loaded, and it is looked after whether the server has something else. Whether it
     /// was taking something in.
     fn page_ended(&mut self) -> bool {
+        self.turns.end_selection();
         let took_in = self.stop_hearing();
         if self.page == Openness::Listening {
             self.page = Openness::Open;
@@ -597,7 +613,10 @@ impl LiveState {
     /// The page listens from now on, or opens again for a save. What was saved before that, nobody
     /// may have heard.
     fn listen_afresh(&mut self) {
-        let now = Some(Instant::now());
+        self.turns.end_selection();
+        let now = Instant::now();
+        self.turns.wait_for_files(now);
+        let now = Some(now);
         self.last_word = now;
         self.last_news = now;
         self.listens_since = now;
@@ -664,8 +683,13 @@ impl Inner {
 
     /// Says from now on what the shown page did not hear. Only something else is news for the
     /// viewer.
-    fn note(&self, cancel: &AtomicBool, silence: Option<(String, Note)>) {
-        if self.lock().is_some_and(|state| state.silence != silence) {
+    fn note(&self, cancel: &AtomicBool, silence: Option<(String, Note)>, since: Instant) {
+        if self.lock().is_some_and(|mut state| {
+            if state.turns.checked_files(since) {
+                self.changed.notify_all();
+            }
+            state.silence != silence
+        }) {
             self.change(cancel, |state| {
                 state.screens.note(silence.as_ref(), state.revision);
                 state.silence = silence;

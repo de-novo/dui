@@ -635,16 +635,18 @@ impl Screens {
         }
     }
 
-    /// What each address answered when a screen other than the `stopped` one loaded it.
-    pub(super) fn recorded(&self, stopped: Option<&str>) -> Recorded {
+    /// Skip checked inputs per screen so other screens keep their own answers.
+    pub(super) fn recorded(&self, skip: impl Fn(&str, &ServedInput) -> bool) -> Recorded {
         let mut recorded = Recorded::new();
-        let screens = self.known.iter();
-        let inputs = screens
-            .filter(|(name, _)| stopped != Some(name.as_str()))
-            .flat_map(|(_, screen)| screen.inputs.iter().chain(screen.failed.iter().flatten()));
-        for (input, answer) in inputs {
-            let answers = recorded.entry(input.clone()).or_default();
-            answers.insert(answer.clone());
+        for (name, screen) in &self.known {
+            for (input, answer) in screen.inputs.iter().chain(screen.failed.iter().flatten()) {
+                if !skip(name, input) {
+                    recorded
+                        .entry(input.clone())
+                        .or_default()
+                        .insert(answer.clone());
+                }
+            }
         }
         recorded
     }

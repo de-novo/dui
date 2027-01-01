@@ -1,4 +1,4 @@
-//! Row inputs from src/cell-rows/{boxes,motion,depth,vector,edges}.ts. Each named scene holds the children
+//! Each table pairs style properties with named scenes. Each scene holds the children
 //! of the common stage, before adding the parent, contrast or tested declaration.
 use super::fixture::{
     color, keyword, location, model, px, region_equal, source, stage, standard_spec, text,
@@ -16,6 +16,10 @@ static BOXES: LazyLock<Value> =
 static MOTION: LazyLock<Value> =
     LazyLock::new(|| serde_json::from_str(include_str!("motion.json")).expect("motion row inputs"));
 
+// The fallback scene fits below and to the right only after flipping both axes.
+// The order scene fits to the left first, but has the most height below.
+static ANCHOR: LazyLock<Value> =
+    LazyLock::new(|| serde_json::from_str(include_str!("anchor.json")).expect("anchor row inputs"));
 static DEPTH: LazyLock<Value> =
     LazyLock::new(|| serde_json::from_str(include_str!("depth.json")).expect("depth row inputs"));
 #[path = "vector.rs"]
@@ -27,7 +31,7 @@ mod edges;
 static EDGES: LazyLock<Value> =
     LazyLock::new(|| serde_json::from_str(include_str!("edges.json")).expect("edge row inputs"));
 fn table(p: &str) -> Option<&'static Value> {
-    [&*BOXES, &*MOTION, &*DEPTH, &*VECTOR, &*EDGES]
+    [&*BOXES, &*MOTION, &*DEPTH, &*VECTOR, &*EDGES, &*ANCHOR]
         .into_iter()
         .find(|table| table["rows"].get(p).is_some())
 }
@@ -36,6 +40,13 @@ const TOKEN: &str = "src/Fixture.tsx#cellToken";
 pub(super) fn handles(cell: &Value) -> bool {
     cell["property"].as_str().and_then(table).is_some()
 }
+#[cfg(test)]
+pub(super) fn rust_only(cell: &Value) -> bool {
+    cell["property"]
+        .as_str()
+        .is_some_and(|p| ANCHOR["rows"].get(p).is_some() || DEPTH["rows"].get(p).is_some())
+}
+
 fn word(v: &Value) -> &str {
     v.as_str().expect("fixture word")
 }
@@ -214,7 +225,9 @@ impl Scene<'_> {
         }
         let mut declarations = vec![];
         for (p, v) in pairs {
-            if EDGES["rows"].get(p).is_some() {
+            if let Some(row) = ANCHOR["rows"].get(p) {
+                declarations.push(format!("{}: {}", word(&row["css"]), css(v)?));
+            } else if EDGES["rows"].get(p).is_some() {
                 if p == "edgeCutoutEdge" {
                     edges::write(&values, &mut declarations)?;
                 }
@@ -289,13 +302,7 @@ pub(super) fn draw(cell: &Value) -> Result<Value> {
     if input["kind"] == "token" {
         model["tokens"] = json!([{"id":TOKEN,"name":"cellToken","group":"other","value":scene.sample,"syntax":"theme","location":location()}]);
     }
-    let css = word(&row["css"]);
-    let mapping = if css.starts_with("adapter ") {
-        css.to_owned()
-    } else {
-        format!("adapter writes the model value as the CSS {css} of the same meaning")
-    };
-    Ok(json!({"cell":id,"model":model,"spec":spec,"mapping":mapping}))
+    Ok(json!({"cell":id,"model":model,"spec":spec}))
 }
 
 // The path and distance follow the declaration. Rotation and paired axes are
