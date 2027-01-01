@@ -1163,6 +1163,87 @@ fn three_failed_redraws(sheet_changed: bool) {
 }
 
 #[test]
+fn a_shared_stylesheet_changes_before_the_watch_sees_a_save() {
+    use super::super::{LiveState, Openness};
+    use dui_ports::Words;
+
+    let style = |url: &str| ServedInput {
+        url: url.to_owned(),
+        destination: "style".to_owned(),
+    };
+    let document = ServedInput {
+        url: "/report".to_owned(),
+        destination: "document".to_owned(),
+    };
+    let page = |digest: &str| {
+        let mut page = outcome(Ok(()), &[]);
+        page.inputs.insert(style("/app.css"), Some("1".into()));
+        page.inputs
+            .insert(style("/app.css?t=2"), Some(digest.into()));
+        page
+    };
+    for changes_document in [false, true] {
+        let mut state = LiveState::new(vec!["a".into(), "b".into(), "c".into()], 1);
+        state.shown = "a".into();
+        state.page = Openness::Listening;
+        state.turns.see_saves();
+        let mut first = page("1");
+        first.inputs.remove(&style("/app.css?t=2"));
+        state.screens.finish("a", first, 2);
+        let mut report = outcome(Ok(()), &[]);
+        report.kept = Some(Arc::new(Page("x", false)));
+        report.inputs.insert(style("/app.css"), Some("1".into()));
+        report.inputs.insert(document.clone(), Some("old".into()));
+        state.screens.finish("b", report, 3);
+        state
+            .screens
+            .finish("c", outcome(Ok(()), &[("/other", Some("1"))]), 4);
+
+        // A new address with the old content is still just an echo.
+        state.server_heard(Words::New, true);
+        assert!(state.finish_selected("a", page("1"), true).is_none());
+        state.page_settled(false);
+        assert_eq!(said(&state.screens, "b"), "current");
+        assert!(state.turns.asked().is_none());
+
+        // A later notification also overlapped our own request, but the response changed.
+        state.revision = 6;
+        state.server_heard(Words::New, true);
+        assert!(state.turns.waits_for_one_look());
+        let mut updated = page("2");
+        updated.inputs.remove(&style("/app.css?t=2"));
+        updated
+            .inputs
+            .insert(style("/app.css?t=3"), Some("2".into()));
+        assert!(state.finish_selected("a", updated, true).is_none());
+        state.page_settled(false);
+        assert_eq!(said(&state.screens, "b"), "loading");
+        assert_eq!(said(&state.screens, "c"), "current");
+        let words = state.turns.asked().expect("a look for the new stylesheet");
+        assert!(!state.turns.covers_loads(words - 1));
+        assert!(!state.turns.are_free(Instant::now()));
+
+        let now = ServedInputs::from([(style("/app.css"), Some("2".into()))]);
+        let change = Restyle::new(&Arc::from(".x{color:red}"), &Arc::from(".x{color:blue}"));
+        let mut answers = ServedAnswers::of(now).restyled(style("/app.css"), "1", Arc::new(change));
+        let variation = if changes_document {
+            Variation::Source
+        } else {
+            Variation::Request
+        };
+        answers
+            .varied
+            .insert((document.clone(), "old".into()), variation);
+        save_now(&mut state.screens, 7);
+        state.screens.compare("a", &answers, 8);
+        assert_eq!(
+            next(&state.screens, "a", &[]),
+            Some(("b".into(), changes_document))
+        );
+    }
+}
+
+#[test]
 fn request_ids_do_not_delay_a_stylesheet() {
     let (mut screens, mut answers) = doubted();
     for variation in answers.varied.values_mut() {

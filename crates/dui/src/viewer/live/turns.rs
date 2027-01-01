@@ -327,8 +327,8 @@ impl Turns {
         self.confirm_after = self.words;
     }
 
-    /// A script replacement on the shown page can precede a save notification.
-    /// A first picture is provisional until a look includes that change.
+    /// The shown page may replace a script or stylesheet before the save notification.
+    /// A picture that relied on it needs a comparison that includes that change.
     pub(super) fn awaits_confirmation(&self) -> bool {
         self.looked < self.confirm_after
     }

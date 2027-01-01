@@ -656,17 +656,22 @@ impl LiveState {
         listening: bool,
     ) -> Option<ServedInput> {
         // A save can arrive while dui is asking for another screen.
-        // The page has applied it, so the other first loads need not
-        // wait for the full pause reserved for echoes.
-        let check_now = listening
+        // The page has applied it, so neither older cards using a changed
+        // sheet nor first loads using a replaced script can be confirmed yet.
+        let could_be_save = listening
             && self.page == Openness::Listening
             && self.turns.waits_for_one_look()
             && !self.turns.hears_only_repeats()
             && outcome.picture.is_ok()
             && outcome.failed.is_empty()
-            && outcome.refused.is_empty()
-            && super::rest::others_load(self)
-            && self.screens.replaced_script(screen, &outcome.inputs);
+            && outcome.refused.is_empty();
+        let check_now = could_be_save
+            && ((!self.turns.waits_for_files()
+                && self
+                    .screens
+                    .wait_for_shared_sheet(screen, &outcome.inputs, self.revision))
+                || (super::rest::others_load(self)
+                    && self.screens.replaced_script(screen, &outcome.inputs)));
         let lost = self.screens.finish(screen, outcome, self.revision);
         if check_now && lost.is_none() {
             self.turns.confirm_load();

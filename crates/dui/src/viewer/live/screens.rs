@@ -506,6 +506,54 @@ impl Screens {
         }
     }
 
+    /// The page took in a new stylesheet during one of our own requests. A saved
+    /// document can change with it. Wait only on cards that used the same sheet.
+    pub(super) fn wait_for_shared_sheet(
+        &mut self,
+        shown: &str,
+        now: &ServedInputs,
+        revision: u64,
+    ) -> bool {
+        let Some(page) = self.known.get(shown) else {
+            return false;
+        };
+        let loaded = |(input, digest): (&ServedInput, &Option<String>)| {
+            input.destination == "style" && digest.is_some()
+        };
+        let previous: std::collections::BTreeSet<_> = page
+            .inputs
+            .iter()
+            .filter(|pair| loaded(*pair))
+            .map(|(_, hash)| hash)
+            .collect();
+        // A cache-busting address alone does not give the other screens work.
+        if previous.is_empty()
+            || !now
+                .iter()
+                .any(|pair| loaded(pair) && !previous.contains(pair.1))
+        {
+            return false;
+        }
+        let shared = |(input, digest): (&ServedInput, &Option<String>)| {
+            loaded((input, digest)) && page.inputs.get(input) == Some(digest)
+        };
+        let wait: Vec<_> = self
+            .known
+            .iter()
+            .filter(|(name, screen)| {
+                *name != shown
+                    && screen.condition == Condition::Current
+                    && screen.inputs.keys().any(ServedInput::is_document)
+                    && screen.inputs.iter().any(shared)
+            })
+            .map(|(name, _)| name.clone())
+            .collect();
+        for name in &wait {
+            self.doubt(name, revision);
+        }
+        !wait.is_empty()
+    }
+
     /// The server announced a save, and only a look at all screens tells which ones it changes. Until
     /// then none but the `shown` one, which hears of it itself, is called current.
     pub(super) fn wait_for_look(&mut self, shown: &str, revision: u64) {
