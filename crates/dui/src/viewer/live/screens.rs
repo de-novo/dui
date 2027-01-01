@@ -61,6 +61,8 @@ struct Screen {
     condition: Condition,
     /// It is loading because nobody can tell whether the picture is old.
     is_unsure: bool,
+    /// It failed because the server did not give its page.
+    is_refused: bool,
     /// The last execution asked the server for everything after this.
     began: Option<Instant>,
     /// What to say about a file that was saved after the picture, without a word of the server.
@@ -107,6 +109,10 @@ fn discard_replaced(confirmed: &mut ServedInputs, inputs: &mut ServedInputs, now
 }
 
 impl Screen {
+    fn is_refused(&self) -> bool {
+        self.is_refused && matches!(self.condition, Condition::Failed(_))
+    }
+
     /// Something can be newer than the picture. False when it was not called current anyway.
     fn doubt(&mut self, revision: u64) -> bool {
         let is_current = self.condition == Condition::Current;
@@ -122,6 +128,7 @@ impl Screen {
             revision,
             condition: Condition::Loading,
             is_unsure: false,
+            is_refused: false,
             began: None,
             silence: None,
             computes: false,
@@ -351,6 +358,7 @@ impl Screens {
                     "condition": condition,
                     "reason": reason,
                     "timeLimitMs": reason.and_then(used_up_budget_of),
+                    "refused": screen.is_refused(),
                     "place": self.places.of(name),
                     "picture": screen.shown().map(|picture| json!({
                         "number": picture.number,
@@ -439,6 +447,7 @@ impl Screens {
             && screen.condition != condition
         {
             screen.is_unsure = false;
+            screen.is_refused = false;
             screen.condition = condition;
             screen.revision = revision;
         }
@@ -460,9 +469,26 @@ impl Screens {
         screen.is_some_and(|screen| screen.doubt(revision))
     }
 
+    /// The server did not give the page of `name`, for this `reason`.
+    pub(super) fn refuse(&mut self, name: &str, reason: String, revision: u64) {
+        self.set_condition(name, Condition::Failed(reason), revision);
+        if let Some(screen) = self.known.get_mut(name)
+            && !screen.is_refused
+        {
+            screen.is_refused = true;
+            screen.revision = revision;
+        }
+    }
+
+    /// Whether the same page can do better at another time although nothing was saved.
+    pub(super) fn can_try_again(&self, name: &str) -> bool {
+        let is_refused = self.known.get(name).is_some_and(Screen::is_refused);
+        is_refused || self.ran_out_of_time(name)
+    }
+
     /// Whether the page of `name` used up its processor time. When its scripts do end, the same page
     /// can do better while the computer has less to do.
-    pub(super) fn ran_out_of_time(&self, name: &str) -> bool {
+    fn ran_out_of_time(&self, name: &str) -> bool {
         let screen = self.known.get(name);
         screen.is_some_and(|screen| match &screen.condition {
             Condition::Failed(reason) => used_up_budget_of(reason).is_some(),
@@ -526,6 +552,7 @@ impl Screens {
         let screen = self.known.get_mut(name)?;
         screen.loaded = true;
         screen.is_unsure = false;
+        screen.is_refused = outcome.picture.is_err() && outcome.inputs.is_empty();
         screen.began = Some(outcome.began);
         screen.is_too_late = outcome.picture.is_err() && outcome.began.elapsed() >= LATE;
         let lost = lost(&outcome.refused, &screen.inputs).cloned();

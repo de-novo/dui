@@ -23,6 +23,7 @@ mod order_of_work;
 mod pictures_on_request;
 mod plain_site;
 mod public_files;
+mod refused_page;
 mod request_ids;
 mod routes;
 mod same_end;

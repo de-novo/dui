@@ -120,6 +120,10 @@ impl Turns {
         self.opening.take_if(|opening| since > *opening).is_some()
     }
 
+    pub(super) fn last_save(&self) -> Option<Instant> {
+        self.saved
+    }
+
     /// The shown page heard something from the server and takes it in from now on. When that can be
     /// an echo, it is known only then what was said. What the server says while dui itself asks is
     /// most likely an answer: `next dev` names each page that somebody opens. One more look is enough

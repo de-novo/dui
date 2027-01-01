@@ -9,6 +9,7 @@ mod map;
 mod missed;
 mod page;
 mod quiet;
+mod refused;
 mod repair;
 mod rest;
 mod same_end;
@@ -372,8 +373,8 @@ impl Drawn {
         }
     }
 
-    /// Opens the page of `screen`, also when it is the shown one if it used up its processor time and
-    /// somebody wants to try `again`.
+    /// Opens the page of `screen`, also when it is the shown one if that can do better at another time
+    /// and somebody wants to try `again`.
     fn show(&mut self, screen: &str, again: bool) {
         let Some(mut state) = self.inner.lock() else {
             return;
@@ -385,8 +386,8 @@ impl Drawn {
         }
         // The viewer can keep the last id in the query while the map has
         // no routes. Cancel its page and remain subscribed to source edits.
-        let ran_out = state.screens.ran_out_of_time(screen);
-        if !state.screens.contains(screen) || state.shown == screen && !(again && ran_out) {
+        let can_try = state.screens.can_try_again(screen);
+        if !state.screens.contains(screen) || state.shown == screen && !(again && can_try) {
             return;
         }
         state.begin_selection(screen);
@@ -394,7 +395,7 @@ impl Drawn {
         self.page = Cancel::new();
         let cancel = Arc::clone(&self.page.0);
         state.foreground = Arc::downgrade(&cancel);
-        if ran_out {
+        if can_try {
             self.inner.commit(&mut state, |state| {
                 state.screens.forget_failure(screen, state.revision);
             });
