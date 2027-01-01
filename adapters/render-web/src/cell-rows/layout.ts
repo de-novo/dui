@@ -192,7 +192,6 @@ function interactiveRows(): Record<string, CellRow> {
         if (size === undefined) return [];
         return [`margin-block: max(0px, calc((${size} - ${height(values)}px) / 2))`];
       },
-      mapping: "construction of a centering flex frame of at least the size around the control",
     }),
   };
 }

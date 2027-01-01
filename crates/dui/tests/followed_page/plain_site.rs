@@ -1,6 +1,13 @@
 //! The cards of a site of plain HTML files, which a server gives as they are.
 
-use super::developer_server::{Card, Server, Viewer, is_current, next};
+use super::{
+    developer_server::{Card, PATIENCE, Server, Viewer, is_current, next},
+    routes::wait_until,
+};
+use std::{
+    thread,
+    time::{Duration, Instant},
+};
 
 const SCRIPT: &str = "const note = document.createElement('p');
 note.textContent = `note of ${document.title}`;
@@ -151,6 +158,53 @@ box.textContent = 'Measured width ' + box.getBoundingClientRect().width;
     let shown = viewer.picture(&edited);
     assert!(shown.contains("Measured width 240"), "{shown}");
     assert!(!shown.contains("Measured width 160"));
+}
+
+/// On a slow computer the page that stays open connects late. The server says "saved" once, to the
+/// pages that listen, and this one has the old script by then.
+#[test]
+fn a_save_that_the_first_open_page_cannot_hear_is_drawn() {
+    const EVENTS: &str = "/events";
+    let script = |width: u32| {
+        format!(
+            r#"
+new EventSource('/events').onmessage = () => location.reload();
+const box = document.createElement('div');
+document.querySelector('main').appendChild(box);
+box.style.width = '{width}px';
+box.style.height = '24px';
+box.textContent = 'Measured width ' + box.getBoundingClientRect().width;
+"#
+        )
+    };
+    let page = "<!doctype html><html><head><title>Size</title></head><body><main></main>\
+        <script type=\"module\" src=\"/main.js\"></script></body></html>";
+    let server = Server::default();
+    server.give("/", Some(page.into()));
+    server.give("/main.js", Some(script(160)));
+    server.set_gate(Some(EVENTS));
+    let viewer = Viewer::over(&server, &[("index.html", page), ("main.js", &script(160))]);
+    // The pages that measure go through. The one that comes after the first picture stays open.
+    let started = Instant::now();
+    let first = loop {
+        assert!(started.elapsed() < PATIENCE, "{}", server.gate_report());
+        thread::sleep(Duration::from_millis(5));
+        // Nothing is opened until somebody looks at the card.
+        let is_waiting = server.has_one_waiting();
+        let card = viewer.card();
+        if is_waiting {
+            if is_current(&card) {
+                break card;
+            }
+            server.let_one_through();
+        }
+    };
+    assert!(viewer.picture(&first).contains("Measured width 160"));
+    wait_until("nobody listens", || server.pages().is_empty());
+    server.save(Some(script(240)));
+    server.set_gate(None);
+    let shown = next(&viewer, "the save that nobody heard", &first);
+    assert!(viewer.picture(&shown).contains("Measured width 240"));
 }
 
 /// The card of a page of the running server with `style` and `body`.

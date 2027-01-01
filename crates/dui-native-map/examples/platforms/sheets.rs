@@ -93,8 +93,7 @@ fn outline_of(corners: &V, size: &V) -> Vec<Point> {
         json!({"x": radius, "y": radius})
     });
     let area = json!({"left": 0, "top": 0, "right": size["width"], "bottom": size["height"]});
-    let name = "adapters/native-map/rust.mts#superellipseSegments";
-    points_of(&call(name, json!([area, radii])))
+    points_of(&crate::ask(&json!({"value": area, "superellipse": radii})))
 }
 fn distance([x, y]: Point, [ax, ay]: Point, [bx, by]: Point) -> f64 {
     let (dx, dy) = (bx - ax, by - ay);

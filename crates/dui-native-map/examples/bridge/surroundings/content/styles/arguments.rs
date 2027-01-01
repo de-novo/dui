@@ -65,7 +65,7 @@ fn other_input(fact: Js, args: &[Js]) -> Outcome {
     if absent(ask) {
         return Ok(NONE);
     }
-    builtins::apply(ask, fact, list(args))
+    builtins::called_on(ask, fact, args)
 }
 fn bind(rule: Js, fact: Js) -> Outcome {
     let value = fact.field("value");
@@ -176,7 +176,9 @@ fn argument(plan: Js, args: Js) -> Js {
     }
     wrap(values)
 }
-pub(super) fn compound(rule: Js, fact: Js) -> Outcome {
+/// The writes of a rule and the names of those that have no value. Nothing when one of them
+/// cannot be read.
+pub(super) fn compound(rule: Js, fact: Js) -> Result<Option<(Js, Js)>, Js> {
     let input = rule.field("input");
     if rule.yes("list") && is_array(fact.field("value")) {
         let options = rule.field("list");
@@ -188,16 +190,11 @@ pub(super) fn compound(rule: Js, fact: Js) -> Outcome {
             object([("input", input), ("list", boolean(true))]),
             NONE,
         )?;
-        if !truth(result) {
-            return Ok(result);
-        }
-        let out = list(&[result]);
-        set(out, text("missing"), array());
-        return Ok(out);
+        return Ok(truth(result).then(|| (list(&[result]), array())));
     }
     let args = bind(rule, fact)?;
     if args == NONE {
-        return Ok(NONE);
+        return Ok(None);
     }
     let observed = values(args)?;
     let results = array();
@@ -216,7 +213,7 @@ pub(super) fn compound(rule: Js, fact: Js) -> Outcome {
         );
         let plan = declare("bind", request, false)?;
         if !truth(plan) {
-            return Ok(NONE);
+            return Ok(None);
         }
         if plan.yes("step") {
             append(steps, plan.field("step"));
@@ -264,7 +261,7 @@ pub(super) fn compound(rule: Js, fact: Js) -> Outcome {
                 false,
             )?;
             if !truth(missed) {
-                return Ok(NONE);
+                return Ok(None);
             }
             append(steps, missed)
         }
@@ -275,7 +272,7 @@ pub(super) fn compound(rule: Js, fact: Js) -> Outcome {
         false,
     )?;
     if !truth(plan) {
-        return Ok(NONE);
+        return Ok(None);
     }
     let kept = mapped(plan.field("kept"), |_, item| {
         let result = get(results, item.field("index"));
@@ -291,6 +288,5 @@ pub(super) fn compound(rule: Js, fact: Js) -> Outcome {
         }
         Ok(result)
     })?;
-    set(kept, text("missing"), plan.field("missing"));
-    Ok(kept)
+    Ok(Some((kept, plan.field("missing"))))
 }

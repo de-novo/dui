@@ -42,7 +42,7 @@ func viewOf(_ node: Node) throws -> UIView {
   return view
 }
 
-/// The pictures of the cases, from the folder that value-cases.mjs writes.
+/// The pictures of the cases, from the folder that `gpui-pictures values` writes.
 func pictureNamed(_ name: String) throws -> UIImage {
   let file = output.appendingPathComponent("given/\(name).png").path
   guard let image = UIImage(contentsOfFile: file) else { throw HostError("no picture \(file)") }
