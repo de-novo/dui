@@ -407,6 +407,72 @@ fn a_save_without_a_word_of_the_server_stands_over_the_shown_screen_only() {
 }
 
 #[test]
+fn the_same_model_gets_a_new_picture_number_when_the_refuted_size_changes() {
+    let mut screens = Screens::new(vec!["a".to_owned()], 1);
+    let first = "told clientWidth 10.0";
+    let next = "told clientWidth 20.0";
+    for (revision, refuted, number) in [
+        (2, Some(first), 2),
+        (3, Some(next), 3),
+        (4, Some(next), 3),
+        (5, None, 5),
+        (6, None, 5),
+    ] {
+        let times = json!({
+            "partial": true, "layoutAgrees": false, "layoutRefutes": refuted, "atMs": revision
+        });
+        let result = Outcome {
+            picture: Ok((Arc::from(&b"{}"[..]), times)),
+            ..outcome(Ok(()), &[("/a", Some("1"))])
+        };
+        screens.finish("a", result, revision);
+        let said = &screens.report(Some(revision - 1))[0];
+        assert_eq!(said["condition"], "failed");
+        assert_eq!(said["picture"]["number"], number);
+        assert_eq!(said["picture"]["times"]["layoutRefutes"], json!(refuted));
+        let reason = said["reason"].as_str().expect("a reason");
+        assert_eq!(reason.contains(first), refuted == Some(first));
+        assert_eq!(reason.contains(next), refuted == Some(next));
+    }
+}
+
+#[test]
+fn a_picture_whose_sizes_did_not_agree_is_shown_and_never_called_current() {
+    let picture = |times: Value| Outcome {
+        picture: Ok((Arc::from(&b"{}"[..]), times)),
+        ..outcome(Ok(()), &[("/a", Some("1"))])
+    };
+    let said = |screens: &Screens| {
+        let said = screens.report(None).swap_remove(0);
+        (said["condition"].clone(), said["picture"]["number"].clone())
+    };
+    let open = json!({"partial": true, "layoutRefutes": "told clientWidth 10.0"});
+    let mut screens = Screens::new(vec!["a".to_owned()], 1);
+    screens.finish("a", picture(open.clone()), 2);
+    assert_eq!(said(&screens), (json!("failed"), json!(2)));
+    let reason = screens.report(None)[0]["reason"].clone();
+    let reason = reason.as_str().expect("a reason");
+    assert!(reason.contains("did not agree"), "{reason}");
+    let short = "Its scripts read other sizes.\nIt stays until the next save.\n";
+    assert!(reason.starts_with(short), "{reason}");
+    assert!(reason.contains("told clientWidth 10.0"), "{reason}");
+    // An open page and the same files say nothing about its sizes.
+    screens.set_condition("a", Condition::Loading, 3);
+    assert_eq!(said(&screens), (json!("loading"), json!(2)));
+    screens.confirm("a", 4);
+    screens.compare("b", &answers(&[("/a", Some("1"))]), 5);
+    assert_eq!(said(&screens), (json!("failed"), json!(2)));
+
+    // The same picture is final once its sizes agreed. A viewer asks again for another number.
+    screens.finish("a", picture(json!({})), 6);
+    assert_eq!(said(&screens), (json!("current"), json!(6)));
+    screens.finish("a", picture(json!({})), 7);
+    assert_eq!(said(&screens), (json!("current"), json!(6)));
+    screens.finish("a", picture(open), 8);
+    assert_eq!(said(&screens), (json!("failed"), json!(8)));
+}
+
+#[test]
 fn a_page_without_its_sizes_stands_there_only_until_the_first_picture() {
     let early = || (Arc::from(&b"early"[..]), json!({"partial": true}));
     let said = |screens: &Screens| {
@@ -476,7 +542,8 @@ fn a_picture_without_the_content_of_an_element_is_not_called_current() {
     // The viewers get the styles of a model in tables.
     let sent = super::super::sent_model(model).expect("sent model");
     assert!(String::from_utf8_lossy(&sent).contains("sharedStyles"));
-    drawn.picture = Ok((sent.into(), Value::Null));
+    let sent: Arc<[u8]> = sent.into();
+    drawn.picture = Ok((Arc::clone(&sent), Value::Null));
     screens.finish("b", drawn, 5);
     let said = |screens: &Screens, since| screens.report(Some(since)).swap_remove(0);
     assert_eq!(said(&screens, 4)["condition"], "incomplete");
@@ -484,6 +551,19 @@ fn a_picture_without_the_content_of_an_element_is_not_called_current() {
     screens.finish("b", outcome(Ok(()), &[("/b", Some("3"))]), 6);
     assert_eq!(said(&screens, 5)["condition"], "current");
     assert_eq!(said(&screens, 5)["reason"], Value::Null);
+
+    // Sizes that did not agree matter more: the picture is not final. The viewer adds what is
+    // missing in it.
+    let mut open = outcome(Ok(()), &[("/b", Some("4"))]);
+    open.picture = Ok((sent, json!({"partial": true})));
+    screens.finish("b", open, 7);
+    assert_eq!(said(&screens, 6)["condition"], "failed");
+    let reason = said(&screens, 6)["reason"].clone();
+    assert!(
+        reason
+            .as_str()
+            .is_some_and(|reason| reason.contains("did not agree"))
+    );
 }
 
 #[test]

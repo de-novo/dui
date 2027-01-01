@@ -47,6 +47,26 @@ pub(super) struct Picture {
     undrawn: Option<String>,
 }
 
+impl Picture {
+    /// Why this is not what the page comes to, when the sizes that its scripts were told are not
+    /// those that it has with them.
+    fn unsettled(&self) -> Option<String> {
+        is_partial(&self.times).then(|| {
+            let differs = self.times["layoutRefutes"].as_str();
+            let differs = differs.map_or_else(String::new, |differs| format!("\n{differs}"));
+            // A narrow card shows one or two lines of about thirty letters.
+            format!(
+                "Its scripts read other sizes.\nIt stays until the next save.\nThe sizes that its \
+                 scripts asked for did not agree with its layout.{differs}"
+            )
+        })
+    }
+}
+
+fn is_partial(times: &Value) -> bool {
+    times["partial"] == true
+}
+
 /// What to say about a saved file that the page of a screen did not hear of.
 #[derive(Clone, Debug, PartialEq)]
 pub(super) enum Note {
@@ -245,7 +265,12 @@ impl Screen {
     fn draw(&mut self, model: Arc<[u8]>, times: Value, revision: u64) -> bool {
         self.early = None;
         match &mut self.picture {
-            Some(known) if known.model == model => {
+            // A viewer fetches finality and the reason for a disputed size by picture number.
+            Some(known)
+                if known.model == model
+                    && is_partial(&known.times) == is_partial(&times)
+                    && known.times["layoutRefutes"].as_str() == times["layoutRefutes"].as_str() =>
+            {
                 // It shows a later save as well.
                 if let Some(updates) = times.get("updates") {
                     known.times["updates"] = updates.clone();
@@ -334,6 +359,7 @@ impl Screens {
             .iter()
             .filter(|(_, screen)| since.is_none_or(|since| screen.revision > since))
             .map(|(name, screen)| {
+                let unsettled = screen.picture.as_ref().and_then(Picture::unsettled);
                 let (condition, reason) = match (&screen.condition, &screen.silence) {
                     // Both say already that the picture is old.
                     (Condition::Loading, _) if screen.is_unsure => ("unbuilt", Some(UNSURE)),
@@ -348,9 +374,12 @@ impl Screens {
                     }
                     (Condition::Current, None) => {
                         let picture = screen.picture.as_ref();
-                        match picture.and_then(|picture| picture.undrawn.as_deref()) {
-                            Some(undrawn) => ("incomplete", Some(undrawn)),
-                            None => ("current", None),
+                        let undrawn = picture.and_then(|picture| picture.undrawn.as_deref());
+                        // The viewers name what is missing in the picture below any other reason.
+                        match (unsettled.as_deref(), undrawn) {
+                            (Some(reason), _) => ("failed", Some(reason)),
+                            (None, Some(undrawn)) => ("incomplete", Some(undrawn)),
+                            (None, None) => ("current", None),
                         }
                     }
                 };

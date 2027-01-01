@@ -35,4 +35,5 @@ mod slow_opening;
 mod state_that_draws;
 mod stuck;
 mod two_sizes;
+mod unsettled;
 mod word_while_opening;
