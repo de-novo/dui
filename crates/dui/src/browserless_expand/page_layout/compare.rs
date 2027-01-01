@@ -117,6 +117,7 @@ fn compare_layouts() {
                 &model,
                 input.clone(),
                 index.inline_containment.clone(),
+                OpenBars::Open,
             )
             .expect(file)
         };
