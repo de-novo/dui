@@ -1,7 +1,9 @@
 //! What a screen loaded from the running local server, and whether the server still answers the
 //! same. This tells which screens a change reaches, without running them.
 
-use crate::{loopback, served_documents::Link, served_page::server_at};
+use crate::{
+    browserless_expand::has_failed, loopback, served_documents::Link, served_page::server_at,
+};
 use serde::Deserialize;
 use serde_json::Value;
 use sha2::{Digest as _, Sha256};
@@ -122,6 +124,8 @@ pub struct ServedFacts {
     pub(crate) sheets: Vec<Arc<str>>,
     /// Requests of the page itself that the server answered while it applied an update.
     pub(crate) asked: Vec<String>,
+    /// Whether something of the page failed, caught or not.
+    pub(crate) has_errors: bool,
 }
 
 impl ServedFacts {
@@ -151,6 +155,7 @@ impl ServedFacts {
         let refused = refused.map(|answer| answer.input.clone()).collect();
         Self {
             changed: Vec::new(),
+            has_errors: has_failed(output),
             refused,
             failed,
             message: output["served"]["message"].as_str().map(str::to_owned),

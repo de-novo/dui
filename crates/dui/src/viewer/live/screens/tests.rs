@@ -407,6 +407,40 @@ fn a_save_without_a_word_of_the_server_stands_over_the_shown_screen_only() {
 }
 
 #[test]
+fn a_new_clock_reuses_only_a_picture_with_the_same_finality_and_reason() {
+    let mut screens = Screens::new(vec!["a".to_owned()], 1);
+    for (revision, partial, reason, number) in [
+        (2, false, None, 2),
+        (3, false, None, 2),
+        (4, true, None, 4),
+        (5, true, Some("width 10"), 5),
+        (6, true, Some("width 10"), 5),
+        (7, true, Some("width 20"), 7),
+        (8, true, None, 8),
+        (9, false, None, 9),
+    ] {
+        let now = 1_798_686_306_000_u64 + revision;
+        let model = json!({"determinism": {"fixedNow": now}, "text": "same"});
+        let times = json!({
+            "partial": partial, "layoutRefutes": reason, "updates": {"newer": revision}
+        });
+        let mut page = outcome(Ok(()), &[]);
+        page.picture = Ok((model.to_string().into_bytes().into(), times));
+        screens.finish("a", page, revision);
+        let card = &screens.report(Some(revision - 1))[0];
+        assert_eq!(
+            card["condition"],
+            if partial { "failed" } else { "current" }
+        );
+        assert_eq!(card["picture"]["number"], number);
+        let times = &card["picture"]["times"];
+        assert_eq!(times["partial"], partial);
+        assert_eq!(times["layoutRefutes"], json!(reason));
+        assert_eq!(times["updates"]["newer"], revision);
+    }
+}
+
+#[test]
 fn the_same_model_gets_a_new_picture_number_when_the_refuted_size_changes() {
     let mut screens = Screens::new(vec!["a".to_owned()], 1);
     let first = "told clientWidth 10.0";
@@ -905,6 +939,28 @@ fn a_page_that_nobody_can_compare_is_drawn_once_after_the_first_word_of_the_serv
         "the server can have had the old text"
     );
     assert_eq!(read_at(5), "current");
+}
+
+#[test]
+fn a_model_that_only_names_another_time_is_the_same_picture() {
+    let model = |now: u64, text: &str| {
+        json!({"determinism": {"clockReads": 1, "fixedNow": now, "seed": 7}, "text": text})
+            .to_string()
+            .into_bytes()
+    };
+    let known = model(1_798_686_306_000, "at 12:05");
+    let same = |other: Vec<u8>| is_same_picture(&known, &other);
+    assert!(same(model(1_798_686_306_000, "at 12:05")));
+    assert!(same(model(1_798_686_912_345, "at 12:05")));
+    assert!(!same(model(1_798_686_912_345, "at 12:15")));
+    assert!(!same(model(1_798_686_306_000, "at 12:15")));
+    assert!(!same(model(798_686_306_000, "at 12:05")));
+    // The page shows such a number itself.
+    let shown = |now: u64| json!({"text": now.to_string()}).to_string().into_bytes();
+    assert!(!is_same_picture(
+        &shown(1_798_686_306_000),
+        &shown(1_798_686_912_345)
+    ));
 }
 
 #[test]

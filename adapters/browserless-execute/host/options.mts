@@ -29,7 +29,8 @@ export const out = path.resolve(argument(key.out) ?? documentOptions.out);
 export const baseUrl = argument(key.url) ?? documentOptions.url;
 export const width = numeric(key.width);
 export const height = numeric(key.height);
-export const fixedNow = numeric(key.now, defaultNow);
+const namesNow = argument(key.now) !== undefined;
+export let fixedNow = numeric(key.now, defaultNow);
 export const seed = numeric(key.seed, defaultSeed);
 export const statePath = argument(key.state);
 export const entryOverride = argument(key.module);
@@ -44,6 +45,13 @@ export const callerProcess = numeric(key.caller, process.ppid);
 export const followMode = flag(key.follow);
 export const openedWithPath = argument(key.opened);
 export const shellClassicScriptsMode = flag(key.classic);
+/** The page of a running server has the time of the answer that brought its document, as a browser
+ * has when it loads the page, unless the caller names another one. */
+export function clockStandsAt(date: string | null, receivedAt: number) {
+  if (namesNow) return;
+  const sentAt = Date.parse(date ?? "");
+  fixedNow = Number.isNaN(sentAt) ? receivedAt : sentAt;
+}
 const project = argument(key.project);
 export const projectRoot = project ? path.resolve(project) : null;
 export const started = wallClockNow();

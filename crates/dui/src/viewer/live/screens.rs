@@ -273,7 +273,7 @@ impl Screen {
         match &mut self.picture {
             // A viewer fetches finality and the reason for a disputed size by picture number.
             Some(known)
-                if known.model == model
+                if is_same_picture(&known.model, &model)
                     && is_partial(&known.times) == is_partial(&times)
                     && known.times["layoutRefutes"].as_str() == times["layoutRefutes"].as_str() =>
             {
@@ -298,6 +298,27 @@ impl Screen {
     fn shown(&self) -> Option<&Picture> {
         self.picture.as_ref().or(self.early.as_ref())
     }
+}
+
+/// Whether two models show the same. A page that is loaded again can have another time, which is no
+/// other picture as long as the page does not show it: the model only names it.
+fn is_same_picture(known: &[u8], new: &[u8]) -> bool {
+    const CLOCK: &[u8] = br#""fixedNow":"#;
+    if known.len() != new.len() {
+        return false;
+    }
+    let is_other = |(known, new): (&u8, &u8)| known != new;
+    let Some(first) = known.iter().zip(new).position(is_other) else {
+        return true;
+    };
+    let digits = |from: &[u8]| from.iter().take_while(|it| it.is_ascii_digit()).count();
+    let before = &known[..first];
+    let start = before.iter().rposition(|it| !it.is_ascii_digit());
+    let start = start.map_or(0, |at| at + 1);
+    let end = first + digits(&known[first..]);
+    before[..start].ends_with(CLOCK)
+        && end == first + digits(&new[first..])
+        && known[end..] == new[end..]
 }
 
 /// The digests of the changed answers, when each of them needs no execution, and what they

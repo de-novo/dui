@@ -68,6 +68,8 @@ pub struct ExecuteOptions {
     /// The address of that server, which can be named `localhost`.
     pub served_address: Option<IpAddr>,
     pub time_zone: dui_ports::TimeZone,
+    /// The time at which the clock stands, when an earlier run is repeated.
+    pub fixed_now: Option<i64>,
     pub module: Option<String>,
     pub virtual_clock: bool,
     pub bootstrap_js: Option<PathBuf>,
