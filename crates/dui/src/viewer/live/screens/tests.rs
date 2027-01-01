@@ -8,7 +8,7 @@ use crate::{
     viewer::hot_reload::ScreenMap,
 };
 use dui_ports::FollowEnd;
-use std::time::Duration;
+use std::{collections::BTreeSet, time::Duration};
 
 fn inputs(answers: &[(&str, Option<&str>)]) -> ServedInputs {
     let list: Vec<Value> = answers
@@ -407,6 +407,106 @@ fn a_save_without_a_word_of_the_server_stands_over_the_shown_screen_only() {
 }
 
 #[test]
+fn a_new_clock_reuses_only_a_picture_with_the_same_finality_and_reason() {
+    let mut screens = Screens::new(vec!["a".to_owned()], 1);
+    for (revision, partial, reason, number) in [
+        (2, false, None, 2),
+        (3, false, None, 2),
+        (4, true, None, 4),
+        (5, true, Some("width 10"), 5),
+        (6, true, Some("width 10"), 5),
+        (7, true, Some("width 20"), 7),
+        (8, true, None, 8),
+        (9, false, None, 9),
+    ] {
+        let now = 1_798_686_306_000_u64 + revision;
+        let model = json!({"determinism": {"fixedNow": now}, "text": "same"});
+        let times = json!({
+            "partial": partial, "layoutRefutes": reason, "updates": {"newer": revision}
+        });
+        let mut page = outcome(Ok(()), &[]);
+        page.picture = Ok((model.to_string().into_bytes().into(), times));
+        screens.finish("a", page, revision);
+        let card = &screens.report(Some(revision - 1))[0];
+        assert_eq!(
+            card["condition"],
+            if partial { "failed" } else { "current" }
+        );
+        assert_eq!(card["picture"]["number"], number);
+        let times = &card["picture"]["times"];
+        assert_eq!(times["partial"], partial);
+        assert_eq!(times["layoutRefutes"], json!(reason));
+        assert_eq!(times["updates"]["newer"], revision);
+    }
+}
+
+#[test]
+fn the_same_model_gets_a_new_picture_number_when_the_refuted_size_changes() {
+    let mut screens = Screens::new(vec!["a".to_owned()], 1);
+    let first = "told clientWidth 10.0";
+    let next = "told clientWidth 20.0";
+    for (revision, refuted, number) in [
+        (2, Some(first), 2),
+        (3, Some(next), 3),
+        (4, Some(next), 3),
+        (5, None, 5),
+        (6, None, 5),
+    ] {
+        let times = json!({
+            "partial": true, "layoutAgrees": false, "layoutRefutes": refuted, "atMs": revision
+        });
+        let result = Outcome {
+            picture: Ok((Arc::from(&b"{}"[..]), times)),
+            ..outcome(Ok(()), &[("/a", Some("1"))])
+        };
+        screens.finish("a", result, revision);
+        let said = &screens.report(Some(revision - 1))[0];
+        assert_eq!(said["condition"], "failed");
+        assert_eq!(said["picture"]["number"], number);
+        assert_eq!(said["picture"]["times"]["layoutRefutes"], json!(refuted));
+        let reason = said["reason"].as_str().expect("a reason");
+        assert_eq!(reason.contains(first), refuted == Some(first));
+        assert_eq!(reason.contains(next), refuted == Some(next));
+    }
+}
+
+#[test]
+fn a_picture_whose_sizes_did_not_agree_is_shown_and_never_called_current() {
+    let picture = |times: Value| Outcome {
+        picture: Ok((Arc::from(&b"{}"[..]), times)),
+        ..outcome(Ok(()), &[("/a", Some("1"))])
+    };
+    let said = |screens: &Screens| {
+        let said = screens.report(None).swap_remove(0);
+        (said["condition"].clone(), said["picture"]["number"].clone())
+    };
+    let open = json!({"partial": true, "layoutRefutes": "told clientWidth 10.0"});
+    let mut screens = Screens::new(vec!["a".to_owned()], 1);
+    screens.finish("a", picture(open.clone()), 2);
+    assert_eq!(said(&screens), (json!("failed"), json!(2)));
+    let reason = screens.report(None)[0]["reason"].clone();
+    let reason = reason.as_str().expect("a reason");
+    assert!(reason.contains("did not agree"), "{reason}");
+    let short = "Its scripts read other sizes.\nIt stays until the next save.\n";
+    assert!(reason.starts_with(short), "{reason}");
+    assert!(reason.contains("told clientWidth 10.0"), "{reason}");
+    // An open page and the same files say nothing about its sizes.
+    screens.set_condition("a", Condition::Loading, 3);
+    assert_eq!(said(&screens), (json!("loading"), json!(2)));
+    screens.confirm("a", 4);
+    screens.compare("b", &answers(&[("/a", Some("1"))]), 5);
+    assert_eq!(said(&screens), (json!("failed"), json!(2)));
+
+    // The same picture is final once its sizes agreed. A viewer asks again for another number.
+    screens.finish("a", picture(json!({})), 6);
+    assert_eq!(said(&screens), (json!("current"), json!(6)));
+    screens.finish("a", picture(json!({})), 7);
+    assert_eq!(said(&screens), (json!("current"), json!(6)));
+    screens.finish("a", picture(open), 8);
+    assert_eq!(said(&screens), (json!("failed"), json!(8)));
+}
+
+#[test]
 fn a_page_without_its_sizes_stands_there_only_until_the_first_picture() {
     let early = || (Arc::from(&b"early"[..]), json!({"partial": true}));
     let said = |screens: &Screens| {
@@ -476,7 +576,8 @@ fn a_picture_without_the_content_of_an_element_is_not_called_current() {
     // The viewers get the styles of a model in tables.
     let sent = super::super::sent_model(model).expect("sent model");
     assert!(String::from_utf8_lossy(&sent).contains("sharedStyles"));
-    drawn.picture = Ok((sent.into(), Value::Null));
+    let sent: Arc<[u8]> = sent.into();
+    drawn.picture = Ok((Arc::clone(&sent), Value::Null));
     screens.finish("b", drawn, 5);
     let said = |screens: &Screens, since| screens.report(Some(since)).swap_remove(0);
     assert_eq!(said(&screens, 4)["condition"], "incomplete");
@@ -484,6 +585,19 @@ fn a_picture_without_the_content_of_an_element_is_not_called_current() {
     screens.finish("b", outcome(Ok(()), &[("/b", Some("3"))]), 6);
     assert_eq!(said(&screens, 5)["condition"], "current");
     assert_eq!(said(&screens, 5)["reason"], Value::Null);
+
+    // Sizes that did not agree matter more: the picture is not final. The viewer adds what is
+    // missing in it.
+    let mut open = outcome(Ok(()), &[("/b", Some("4"))]);
+    open.picture = Ok((sent, json!({"partial": true})));
+    screens.finish("b", open, 7);
+    assert_eq!(said(&screens, 6)["condition"], "failed");
+    let reason = said(&screens, 6)["reason"].clone();
+    assert!(
+        reason
+            .as_str()
+            .is_some_and(|reason| reason.contains("did not agree"))
+    );
 }
 
 #[test]
@@ -878,4 +992,87 @@ fn a_page_that_read_the_old_text_during_a_long_build_is_drawn_again() {
     assert_eq!(read_at(12, None), "current");
     assert_eq!(read_at(12, Some(15)), "loading");
     assert_eq!(read_at(26, None), "current", "it differs by itself");
+}
+
+#[test]
+fn a_document_that_changes_without_a_save_draws_its_screen_once_and_then_says_so() {
+    let (mut screens, answers) = varied(Variation::Source, Variation::Unknown);
+    screens.compare("c", &answers, 3);
+    let changed = screens.changed_unsaved("c");
+    let urls: Vec<_> = changed
+        .iter()
+        .map(|(input, _)| input.url.as_str())
+        .collect();
+    assert_eq!(urls, ["/a"], "nobody can compare the other one");
+    screens.draw_unsaved("c", &BTreeSet::new(), 4);
+    assert_eq!(said(&screens, "a"), "current", "it was a clock");
+    screens.draw_unsaved("c", &changed, 5);
+    assert_eq!(said(&screens, "a"), "loading");
+    // Another look comes before the screen has its turn, and then its load fails.
+    screens.compare("c", &answers, 5);
+    assert_eq!(said(&screens, "a"), "loading");
+    screens.finish("a", outcome(Err("broken"), &[]), 5);
+    screens.compare("c", &answers, 5);
+    assert_eq!(said(&screens, "a"), "loading");
+    // The text of the picture is back before the turn came.
+    screens.compare("c", &ServedAnswers::default(), 5);
+    assert_eq!(said(&screens, "a"), "current");
+    screens.compare("c", &answers, 5);
+    screens.draw_unsaved("c", &changed, 5);
+    assert_eq!(said(&screens, "a"), "loading", "nothing was drawn yet");
+
+    let draw = |screens: &mut Screens| {
+        let mut drawn = outcome(Ok(()), &[]);
+        drawn.inputs = changed
+            .iter()
+            .map(|(input, before)| (input.clone(), Some(before.clone())))
+            .collect();
+        screens.finish("a", drawn, 6);
+    };
+    draw(&mut screens);
+    screens.compare("c", &answers, 7);
+    screens.draw_unsaved("c", &changed, 8);
+    assert_eq!(said(&screens, "a"), "unbuilt");
+    screens.compare("c", &answers, 9);
+    assert_eq!(said(&screens, "a"), "unbuilt");
+    assert!(
+        screens.changed_unsaved("c").is_empty(),
+        "it is said already"
+    );
+
+    // The server sends the text of the picture again.
+    screens.compare("c", &ServedAnswers::default(), 10);
+    assert_eq!(said(&screens, "a"), "current");
+    assert_eq!(screens.report(Some(9)).len(), 1);
+
+    // A save starts it anew, also when it is too long ago to be the reason.
+    let long_ago = Instant::now()
+        .checked_sub(Duration::from_secs(60))
+        .expect("a time before");
+    let saved = Saved {
+        after: long_ago,
+        before: long_ago,
+    };
+    screens.saved("c", saved, None, 11);
+    screens.compare("c", &answers, 12);
+    screens.draw_unsaved("c", &changed, 13);
+    assert_eq!(said(&screens, "a"), "loading");
+}
+
+#[test]
+fn a_redraw_without_a_save_whose_loads_all_end_early_ends_with_the_notice() {
+    let (mut screens, answers) = varied(Variation::Source, Variation::Unknown);
+    screens.compare("c", &answers, 3);
+    let changed = screens.changed_unsaved("c");
+    screens.draw_unsaved("c", &changed, 4);
+    for load in 1..=3 {
+        assert_eq!(said(&screens, "a"), "loading", "load {load}");
+        screens.tries("a", load, 0);
+        // A look ends it.
+        screens.compare("c", &answers, 5);
+    }
+    assert_eq!(said(&screens, "a"), "unbuilt");
+    screens.compare("c", &answers, 6);
+    screens.draw_unsaved("c", &changed, 7);
+    assert_eq!(said(&screens, "a"), "unbuilt");
 }

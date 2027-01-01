@@ -566,8 +566,14 @@ impl<'a> ServedDocument<'a> {
             expanded
         });
         times["expandMs"] = json!(milliseconds(started));
-        times["layoutAgrees"] = run.output["layoutBridge"]["converged"].clone();
-        times["layoutRefutes"] = json!(self.known().refuted.as_ref().map(|it| &it.reason));
+        let agrees = run.output["layoutBridge"]["converged"].clone();
+        // A size that was asked for before the page changed it differs from the last layout, and
+        // is no reason against a picture whose runs agreed.
+        let known = self.known();
+        let refuted = known.refuted.as_ref().filter(|_| agrees != true);
+        times["layoutRefutes"] = json!(refuted.map(|it| &it.reason));
+        drop(known);
+        times["layoutAgrees"] = agrees;
         let expanded = match expanded.transpose() {
             Ok(expanded) => expanded.flatten(),
             Err(stop) => {

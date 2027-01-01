@@ -105,7 +105,7 @@ fn stop_the_page(server: &Server, viewer: &Viewer) -> Card {
 }
 
 fn is_stopped(card: &Card) -> bool {
-    card.condition == "failed"
+    card.condition == "failed" && card.reason.contains("cannot be kept open")
 }
 
 fn stopped(id: &str, open: Open) -> (Server, Viewer, Card) {

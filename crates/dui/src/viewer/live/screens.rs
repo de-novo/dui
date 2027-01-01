@@ -12,7 +12,7 @@ pub(in crate::viewer) use self::source::ScreenSource;
 use self::{
     mistakes::Mistakes,
     places::Places,
-    saved::{Doubts, UNSURE},
+    saved::{Doubts, TOLD, UNSURE, Unsaved},
 };
 use super::{
     Condition, Outcome,
@@ -47,6 +47,26 @@ pub(super) struct Picture {
     undrawn: Option<String>,
 }
 
+impl Picture {
+    /// Why this is not what the page comes to, when the sizes that its scripts were told are not
+    /// those that it has with them.
+    fn unsettled(&self) -> Option<String> {
+        is_partial(&self.times).then(|| {
+            let differs = self.times["layoutRefutes"].as_str();
+            let differs = differs.map_or_else(String::new, |differs| format!("\n{differs}"));
+            // A narrow card shows one or two lines of about thirty letters.
+            format!(
+                "Its scripts read other sizes.\nIt stays until the next save.\nThe sizes that its \
+                 scripts asked for did not agree with its layout.{differs}"
+            )
+        })
+    }
+}
+
+fn is_partial(times: &Value) -> bool {
+    times["partial"] == true
+}
+
 /// What to say about a saved file that the page of a screen did not hear of.
 #[derive(Clone, Debug, PartialEq)]
 pub(super) enum Note {
@@ -64,6 +84,7 @@ struct Screen {
     is_unsure: bool,
     /// It failed because the server did not give its page.
     is_refused: bool,
+    unsaved: Unsaved,
     /// The last execution asked the server for everything after this.
     began: Option<Instant>,
     /// What to say about a file that was saved after the picture, without a word of the server.
@@ -130,6 +151,7 @@ impl Screen {
             condition: Condition::Loading,
             is_unsure: false,
             is_refused: false,
+            unsaved: Unsaved::default(),
             began: None,
             silence: None,
             computes: false,
@@ -226,7 +248,11 @@ impl Screen {
 
     fn job(&self, now: &ServedInputs) -> Job {
         match &self.kept {
-            Some(page) if !self.waiting.is_empty() && reach(&self.inputs, now) == Reach::Same => {
+            Some(page)
+                if !self.waiting.is_empty()
+                    && !self.unsaved.is_due()
+                    && reach(&self.inputs, now) == Reach::Same =>
+            {
                 Job::Restyle(Arc::clone(page), self.swaps.clone())
             }
             Some(_) | None => Job::Load,
@@ -245,7 +271,12 @@ impl Screen {
     fn draw(&mut self, model: Arc<[u8]>, times: Value, revision: u64) -> bool {
         self.early = None;
         match &mut self.picture {
-            Some(known) if is_same_picture(&known.model, &model) => {
+            // A viewer fetches finality and the reason for a disputed size by picture number.
+            Some(known)
+                if is_same_picture(&known.model, &model)
+                    && is_partial(&known.times) == is_partial(&times)
+                    && known.times["layoutRefutes"].as_str() == times["layoutRefutes"].as_str() =>
+            {
                 // It shows a later save as well.
                 if let Some(updates) = times.get("updates") {
                     known.times["updates"] = updates.clone();
@@ -355,11 +386,13 @@ impl Screens {
             .iter()
             .filter(|(_, screen)| since.is_none_or(|since| screen.revision > since))
             .map(|(name, screen)| {
+                let unsettled = screen.picture.as_ref().and_then(Picture::unsettled);
                 let (condition, reason) = match (&screen.condition, &screen.silence) {
                     // Both say already that the picture is old.
                     (Condition::Loading, _) if screen.is_unsure => ("unbuilt", Some(UNSURE)),
                     (Condition::Loading, _) => ("loading", None),
                     (Condition::Failed(reason), _) => ("failed", Some(reason.as_str())),
+                    (Condition::Current, _) if screen.unsaved.is_told => ("unbuilt", Some(TOLD)),
                     (Condition::Current, _) if screen.computes => ("computing", None),
                     (Condition::Current, Some(Note::Opening(note))) => {
                         ("opening", Some(note.as_str()))
@@ -369,9 +402,12 @@ impl Screens {
                     }
                     (Condition::Current, None) => {
                         let picture = screen.picture.as_ref();
-                        match picture.and_then(|picture| picture.undrawn.as_deref()) {
-                            Some(undrawn) => ("incomplete", Some(undrawn)),
-                            None => ("current", None),
+                        let undrawn = picture.and_then(|picture| picture.undrawn.as_deref());
+                        // The viewers name what is missing in the picture below any other reason.
+                        match (unsettled.as_deref(), undrawn) {
+                            (Some(reason), _) => ("failed", Some(reason)),
+                            (None, Some(undrawn)) => ("incomplete", Some(undrawn)),
+                            (None, None) => ("current", None),
                         }
                     }
                 };
@@ -445,6 +481,15 @@ impl Screens {
             screen.condition == Condition::Loading && screen.picture.is_some() && !screen.is_late
         }) {
             self.set_condition(name, Condition::Current, revision);
+        }
+        if let Some(screen) = self.known.get_mut(name)
+            && screen.condition == Condition::Current
+        {
+            let before = screen.unsaved;
+            screen.unsaved.drawn();
+            if screen.unsaved != before {
+                screen.revision = revision;
+            }
         }
     }
 
@@ -608,6 +653,7 @@ impl Screens {
         match picture {
             Ok((model, times)) => {
                 screen.show(model, times, revision);
+                screen.unsaved.drawn();
                 screen.inputs = outcome.inputs;
                 screen.failed = None;
                 screen.kept = outcome.kept;
@@ -718,7 +764,7 @@ impl Screens {
         let over = self.mistakes.compare(&answers.now);
         self.doubts.learn(&answers.varied);
         for (name, screen) in &mut self.known {
-            let before = (screen.condition.clone(), screen.is_unsure);
+            let before = (screen.condition.clone(), screen.is_unsure, screen.unsaved);
             let condition = if name == shown {
                 discard_replaced(&mut screen.replaced, &mut screen.inputs, &answers.now);
                 self.mistakes.after(screen, &answers.now)
@@ -737,7 +783,11 @@ impl Screens {
             if name != shown {
                 screen.suspect(&self.doubts);
             }
-            if (screen.condition.clone(), screen.is_unsure) != before {
+            screen.recall(&self.doubts);
+            if name != shown {
+                screen.keep_turn();
+            }
+            if (screen.condition.clone(), screen.is_unsure, screen.unsaved) != before {
                 screen.revision = revision;
             }
         }
@@ -766,6 +816,7 @@ impl Screens {
                 true => screen.tries + 1,
                 false => 0,
             };
+            screen.unsaved.begin();
             screen.tried = news;
             screen.tried_after = answers;
         }
