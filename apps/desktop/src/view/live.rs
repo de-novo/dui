@@ -276,16 +276,31 @@ impl DuiDesktopView {
         self.error_message.clone()
     }
 
+    /// Only the completed paint of the still-installed selection identifies a height.
+    fn shown_picture(&self) -> Option<(&Live, String, std::rc::Rc<PaintedCard>)> {
+        let visible = self.live.as_ref()?.visible.borrow();
+        let shown = visible.as_ref()?;
+        let card = shown.card.upgrade()?;
+        let (live, _, name) = self.selected_picture(&card)?;
+        (shown.screen == name).then_some((live, name, card))
+    }
+
     pub fn live_report(&self) -> Value {
         let live = self.live.as_ref();
         live.map_or(Value::Null, |live| {
+            let shown = self.shown_picture();
             live.screens.report(|screen| {
+                if let Some((_, name, card)) = &shown
+                    && name == screen
+                {
+                    return card.card.undrawn();
+                }
                 let picture = live.pictures.get(screen);
                 let mut cards = picture
                     .into_iter()
                     .flat_map(|picture| picture.cards.values());
                 let undrawn = cards.find_map(|card| match card {
-                    CardModel::Painted(painted) => Some(painted.card.undrawn().to_vec()),
+                    CardModel::Painted(painted) => Some(painted.card.undrawn()),
                     CardModel::Unrenderable(_) => None,
                 });
                 undrawn.unwrap_or_default()
@@ -296,13 +311,7 @@ impl DuiDesktopView {
     /// The renderer's report for the completed paint in the snapshot frame.
     /// The saved run's summary can still describe the earlier preview.
     pub fn live_card_report(&self, rows: &Value) -> Option<Value> {
-        let visible = self.live.as_ref()?.visible.borrow();
-        let shown = visible.as_ref()?;
-        let card = shown.card.upgrade()?;
-        let (live, _, name) = self.selected_picture(&card)?;
-        if shown.screen != name {
-            return None;
-        }
+        let (live, name, card) = self.shown_picture()?;
         let (number, _) = live.screens.settled(&name)?;
         let row = rows.as_array()?.iter().find(|row| {
             row["screen"] == name && row["number"] == number && row["painted"] == number
@@ -463,6 +472,7 @@ mod tests {
     /// Gives its answers one after another, an error for `null`, then waits for more.
     #[derive(Clone)]
     struct Script {
+        published: Option<Rc<str>>,
         answers: Rc<RefCell<VecDeque<Value>>>,
         waits: Rc<RefCell<Option<Waker>>>,
         asked: Rc<RefCell<Vec<String>>>,
@@ -475,10 +485,44 @@ mod tests {
         async fn text(&self, path: &str) -> Result<String, String> {
             if let Some(number) = path.strip_prefix("/api/live/model?number=") {
                 self.loaded.borrow_mut().push(number.to_owned());
+                if let Some(text) = &self.published {
+                    return Ok(text.to_string());
+                }
                 if number == STUCK.to_string() {
                     return future::pending().await;
                 }
                 let mut live = model(&format!("picture {number}"));
+                if number == "44" {
+                    live["screens"][0]["id"] = json!("screen-other");
+                }
+                if matches!(number, "42" | "43") {
+                    let limit = if number == "42" {
+                        "minWidth"
+                    } else {
+                        "maxWidth"
+                    };
+                    live["executedDocument"] = json!({"url":"http://localhost/", "servedRoot":"."});
+                    let root = &mut live["components"][0]["root"];
+                    let at = root["location"].clone();
+                    root["tag"] = json!("div");
+                    root["children"]
+                        .as_array_mut()
+                        .expect("children")
+                        .push(json!({
+                            "kind":"element", "id":"drawing", "tag":"svg", "location":at,
+                            "props":{
+                                "width":{"kind":"literal","value":32},
+                                "height":{"kind":"literal","value":16},
+                                "xlink:title":{"kind":"literal","value":"t"}
+                            },
+                            "style":[{
+                                "property":"display", "value":{"kind":"keyword","value":"none"},
+                                "when":{(limit):{"value":180,"unit":"vh"}},
+                                "from":{"syntax":"inline","text":"display:none","location":at}
+                            }],
+                            "children":[]
+                        }));
+                }
                 live["documentStyle"] = json!({
                     "rootFontSize": {"value": 19, "unit": "px"}, "colorScheme": "light"
                 });
@@ -499,6 +543,17 @@ mod tests {
         }
 
         async fn picture(&self, _: &LiveQuery, model: &str) -> Result<RunModel, String> {
+            if self.published.is_some() {
+                let (screens, document) =
+                    dui_render_gpui::viewer::Archive::read_live_document(model, async |_, _| None)
+                        .await?;
+                return Ok(RunModel {
+                    expanded: ModelLoad::Loaded(
+                        model_card::RunDocument::from_document(&screens, document).into(),
+                    ),
+                    ..RunModel::missing()
+                });
+            }
             if model.contains("picture 9") {
                 return Err("too many styles".to_owned());
             }
@@ -519,8 +574,14 @@ mod tests {
         }
     }
 
-    fn saved_run(dir: &Path) -> RunItem {
-        fs::write(dir.join("source-model.json"), model("archived").to_string()).expect("model");
+    fn saved_run(dir: &Path, published: Option<&str>) -> RunItem {
+        fs::write(
+            dir.join("source-model.json"),
+            published
+                .map(str::to_owned)
+                .unwrap_or_else(|| model("archived").to_string()),
+        )
+        .expect("model");
         RunItem {
             id: "run-1".into(),
             project_id: "shop".into(),
@@ -561,6 +622,14 @@ mod tests {
     }
 
     fn follow_run(answers: impl Into<VecDeque<Value>>, runs: &Value) -> Followed {
+        follow_models(answers, runs, None)
+    }
+
+    fn follow_models(
+        answers: impl Into<VecDeque<Value>>,
+        runs: &Value,
+        published: Option<Rc<str>>,
+    ) -> Followed {
         let home = tempfile::tempdir().expect("home");
         let mut cx = snapshot::undrawn_app();
         let opts = LaunchOptions {
@@ -569,6 +638,7 @@ mod tests {
         };
         let (handle, view) = snapshot::open_offscreen(&mut cx, opts).expect("window");
         let script = Script {
+            published: published.clone(),
             answers: Rc::new(RefCell::new(answers.into())),
             waits: Rc::default(),
             asked: Rc::default(),
@@ -578,7 +648,7 @@ mod tests {
         let source = script.clone();
         cx.update_window(handle, |_, window, cx| {
             view.update(cx, |view, cx| {
-                view.workspace.runs = vec![saved_run(home.path())];
+                view.workspace.runs = vec![saved_run(home.path(), published.as_deref())];
                 view.live = Some(Live::new(runs.remove(0)));
                 live::follow(source, window, cx);
             });
@@ -633,6 +703,153 @@ mod tests {
             "screen": name, "condition": condition, "reason": "missing bracket",
             "picture": {"number": number, "times": {}},
         })
+    }
+
+    fn at_both_heights(number: u64) -> Followed {
+        let mut followed = follow([json!({
+            "revision":1, "screens":[screen("screen-home", "current", number)]
+        })]);
+        followed.frame(|view| {
+            let screen = &mut view.workspace.runs[0].screens[0];
+            screen.cells.push(crate::store::CellItem {
+                id: "wide".into(),
+                state_id: "default".into(),
+                width_px: 1280,
+                locale: None,
+                status_kind: "verified".into(),
+                reason: None,
+                screen_evidence: None,
+                observed_path: None,
+                http_errors: vec![],
+                blob_id: Some("wide".into()),
+                blob_path: Some("wide.png".into()),
+                image_width: Some(1280),
+                image_height: Some(640),
+            });
+            view.view_mode = ViewMode::Detail;
+            view.full_1x_detail = false;
+            view.fit_map();
+        });
+        followed.frame(|view| view.full_1x_detail = true);
+        followed
+    }
+
+    #[test]
+    fn a_map_warning_does_not_follow_a_clean_visible_card() {
+        let mut followed = at_both_heights(43);
+        followed.cx.read_entity(&followed.view, |view, _| {
+            let live = view.live.as_ref().expect("following");
+            let cards = &live.pictures["screen-home"].cards;
+            let (CardModel::Painted(map), CardModel::Painted(full)) = (&cards[&640], &cards[&800])
+            else {
+                panic!("both heights must lay out");
+            };
+            assert!(map.card.undrawn().join("\n").contains("xlink:title"));
+            assert!(full.card.undrawn().is_empty());
+        });
+        let rows = report(&mut followed);
+        assert_eq!(rows[0]["painted"], 43);
+        assert_eq!(rows[0]["condition"], "current", "{rows}");
+        assert!(rows[0]["reason"].is_null());
+        assert_eq!(followed.shown_card()["condition"], "current");
+    }
+
+    #[test]
+    fn only_the_matching_visible_screen_overrides_the_cached_warning() {
+        let mut followed = at_both_heights(42);
+        followed.view.update(&mut followed.cx, |view, _| {
+            let fallback = |view: &DuiDesktopView| {
+                let rows = view.live_report();
+                assert_eq!(rows[0]["condition"], "current", "{rows}");
+                assert!(view.live_card_report(&rows).is_none());
+            };
+            assert_eq!(view.live_report()[0]["condition"], "incomplete");
+            view.show_capture_evidence = true;
+            fallback(view);
+            view.show_capture_evidence = false;
+            let live = view.live.as_ref().expect("following");
+            let mut shown = live.visible.take().expect("painted");
+            fallback(view);
+            shown.screen = "another-screen".into();
+            live.visible.replace(Some(shown));
+            fallback(view);
+            let live = view.live.as_mut().expect("following");
+            live.visible.borrow_mut().as_mut().expect("painted").screen = "screen-home".into();
+            // Keep the old card alive after eviction so pointer validation matters.
+            let _retired = live
+                .pictures
+                .get_mut("screen-home")
+                .expect("picture")
+                .cards
+                .remove(&800)
+                .expect("full card");
+            fallback(view);
+            // A newly installed card has not completed the retired card's paint.
+            let live = view.live.as_ref().expect("following");
+            let replacement = model_card::card_for_screen(
+                &live.pictures["screen-home"].model,
+                "screen-home",
+                "",
+                (1280, 800),
+                view.card_scale,
+                view.card_text.clone(),
+            );
+            let CardModel::Painted(new) = &replacement else {
+                panic!("replacement must lay out");
+            };
+            let new = new.clone();
+            let live = view.live.as_mut().expect("following");
+            live.pictures
+                .get_mut("screen-home")
+                .expect("picture")
+                .cards
+                .insert(800, replacement);
+            assert!(view.selected_picture(&new).is_some());
+            assert!(view.shown_picture().is_none());
+            fallback(view);
+        });
+    }
+
+    #[test]
+    fn the_visible_height_supplies_the_live_drawing_warning() {
+        let mut followed = at_both_heights(42);
+        let rows = report(&mut followed);
+        let reason = followed.cx.read_entity(&followed.view, |view, _| {
+            let live = view.live.as_ref().expect("following");
+            let cards = &live.pictures["screen-home"].cards;
+            let (CardModel::Painted(map), CardModel::Painted(full)) = (&cards[&640], &cards[&800])
+            else {
+                panic!("both heights must lay out");
+            };
+            assert!(view.selected_picture(map).is_none());
+            assert!(view.selected_picture(full).is_some());
+            // At 640px, 180vh is 1152px. At 800px it is 1440px.
+            assert!(map.card.undrawn().is_empty());
+            let reason = full.card.undrawn().join("\n");
+            assert!(reason.contains("xlink:title"), "{reason}");
+            reason
+        });
+        let shown = followed.shown_card();
+        assert_eq!(shown["viewport"], json!([1280, 800]), "{shown}");
+        assert_eq!(rows[0]["painted"], 42);
+        assert_eq!(rows[0]["condition"], "incomplete", "{rows}");
+        assert_eq!(rows[0]["reason"], reason);
+        assert_eq!(shown["condition"], "incomplete", "{shown}");
+    }
+
+    #[test]
+    fn a_visible_drawing_warning_stays_on_its_own_screen() {
+        let mut followed = follow([json!({"revision":1, "screens":[
+            screen("screen-home", "current", 42),
+            screen("screen-other", "current", 44)
+        ]})]);
+        let rows = followed.frame(|_| {});
+        assert_eq!(rows[0]["painted"], 42, "{rows}");
+        assert_eq!(rows[0]["condition"], "incomplete", "{rows}");
+        assert_eq!(rows[1]["screen"], "screen-other");
+        assert_eq!(rows[1]["number"], 44, "{rows}");
+        assert_eq!(rows[1]["condition"], "current", "{rows}");
+        assert!(rows[1]["reason"].is_null());
     }
 
     fn has_home_card(followed: &mut Followed) -> bool {
@@ -894,7 +1111,7 @@ mod tests {
                     };
                     // Clearing the card cache may retain the same execution number.
                     live.forget_cards();
-                    assert!(live.screens.report()[0]["painted"].is_null());
+                    assert!(live.screens.report(|_| Vec::new())[0]["painted"].is_null());
                     assert!(view.selected_picture(&new).is_none());
                 });
             })
@@ -980,7 +1197,7 @@ mod tests {
                 _ => {
                     let live = view.live.as_mut().expect("live");
                     live.forget_cards();
-                    assert!(live.screens.report()[0]["painted"].is_null());
+                    assert!(live.screens.report(|_| Vec::new())[0]["painted"].is_null());
                     view.show_capture_evidence = true;
                 }
             });
@@ -1154,5 +1371,58 @@ mod tests {
             followed.cx.run_until_parked();
         }
         assert_eq!(*followed.script.loaded.borrow(), ["1"]);
+    }
+
+    mod marker_fixture {
+        include!(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../../fixtures/marker-notices/read.rs"
+        ));
+    }
+
+    #[test]
+    #[ignore = "requires the models published by built_marker_notices"]
+    fn desktop_marker_notices_from_built_models() {
+        marker_fixture::cases(|raw, id, width, height, missing| {
+            let mut followed = follow_models(
+                [
+                    json!({"revision":1,"screens":[{"screen":id,"condition":"current",
+                    "picture":{"number":1,"modelRevision":1,"times":{}}}]}),
+                ],
+                &json!([{"key":"k","version":"run-1","followsServer":true,"builtExecution":true}]),
+                Some(Rc::from(raw)),
+            );
+            let rows = report(&mut followed);
+            marker_fixture::check_report(&rows, id, missing);
+            followed.cx.read_entity(&followed.view, |view, _| {
+                let live = view.live.as_ref().expect("live");
+                let picture = live.pictures.get(id).expect("published picture");
+                let painted = picture
+                    .cards
+                    .values()
+                    .find_map(|card| match card {
+                        CardModel::Painted(value) => Some(value),
+                        CardModel::Unrenderable(_) => None,
+                    })
+                    .expect("painted card");
+                let notice = LiveNotice::over(None, &painted.card);
+                let exact = model_card::card_for_screen(
+                    &picture.model,
+                    id,
+                    "",
+                    (width, height),
+                    view.card_scale,
+                    view.card_text.clone(),
+                );
+                let CardModel::Painted(exact) = exact else {
+                    panic!("unrenderable at {width}x{height}")
+                };
+                assert_eq!(exact.card.undrawn(), painted.card.undrawn());
+                assert_eq!(
+                    notice.as_ref().map(LiveNotice::title),
+                    missing.then_some("Incomplete: not all is drawn")
+                );
+            });
+        });
     }
 }

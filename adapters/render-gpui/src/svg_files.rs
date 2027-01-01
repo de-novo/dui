@@ -279,7 +279,7 @@ pub(crate) fn serialize_svg_node(
         out.push_str("/>");
     } else {
         out.push('>');
-        let mut child_scope = scope.child(node, tag).seen_as(node, &declarations);
+        let mut child_scope = scope.child(node, tag).seen_as(node, &declarations, env);
         child_scope.anchor = anchor;
         child_scope.aligned = aligned;
         child_scope.marked = marked;
@@ -474,6 +474,49 @@ const REFERENCES: [&str; 8] = [
     "marker-end",
 ];
 
+/// Resource links for failed-copy notices. A refused unrelated attribute must
+/// not prevent inspection of a copied subtree. Keep the first spelling of
+/// each link, then apply the same local style links and marker winners as SVG.
+pub(crate) fn notice_links(
+    node: &Value,
+    declarations: &[&Value],
+    font_size: f64,
+    env: &RenderEnv,
+) -> BTreeMap<String, String> {
+    let mut attrs = BTreeMap::new();
+    for (name, expr) in node["props"].as_object().into_iter().flatten() {
+        let Some(attr) = svg_attr_name(name) else {
+            continue;
+        };
+        if REFERENCES.contains(&attr.as_str())
+            && !attrs.contains_key(&attr)
+            && let Some(Value::String(text)) = eval_expr(expr)
+        {
+            attrs.insert(attr, text);
+        }
+    }
+    // Invalid style links already refuse serialization. Keep only valid links
+    // processed before a refusal when examining the failed copy itself.
+    let _ = style_references(node, &mut attrs);
+    let markers: Vec<_> = declarations
+        .iter()
+        .copied()
+        .filter(|d| {
+            matches!(
+                d["property"].as_str(),
+                Some("pathMarkerStart" | "pathMarkerMid" | "pathMarkerEnd")
+            )
+        })
+        .collect();
+    if !markers.is_empty() {
+        let tag = node["tag"].as_str().unwrap_or_default();
+        declared_attributes(node, (tag, 1), (&markers, font_size), env, &mut attrs);
+    }
+    attrs.remove("fill");
+    attrs.remove("stroke");
+    attrs
+}
+
 /// The typed declarations as attributes, over the element's own.
 fn declared_attributes(
     node: &Value,
@@ -644,10 +687,15 @@ fn copies(
         let mut part = String::new();
         match serialize_svg_node(element, &mut part, 1, env, false, color, walk, scope) {
             Ok(()) => out.push_str(&part),
-            // The drawing uses it, so its absence is seen.
             Err(error) => {
                 let dropped = format!("an element of another drawing: {error}");
-                walk.dropped_in_sight.push(dropped.clone());
+                if scope.tokens.is_some()
+                    && let Some(id) = svg_dom_id(element)
+                {
+                    walk.failed_copies.insert(id, dropped.clone());
+                } else {
+                    walk.dropped_in_sight.push(dropped.clone());
+                }
                 walk.dropped.push(dropped);
             }
         }
@@ -737,6 +785,7 @@ pub(crate) fn serialize_svg_with(
     walk: &mut inline_svg::SvgWalk,
 ) -> Result<(), String> {
     let scope = inline_svg::SvgScope {
+        tokens: None,
         droppable: true,
         unseen: false,
         invisible: false,

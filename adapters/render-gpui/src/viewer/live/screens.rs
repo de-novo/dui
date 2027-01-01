@@ -767,6 +767,11 @@ mod tests {
         let report = screen.report("home", &[]);
         assert_eq!(report["condition"], "incomplete");
         assert_eq!(report["reason"], undrawn[0]);
+        let svg = "<svg>: a part of it is missing (foreignObject)".to_owned();
+        let reasons = [undrawn[0].clone(), svg];
+        let combined = screen.report("home", &reasons);
+        assert_eq!(combined["condition"], "incomplete");
+        assert_eq!(combined["reason"], reasons.join("\n"));
         // The server does not know what the viewer cannot draw.
         let current = LiveScreen {
             said: LiveCondition::Current,
@@ -1035,7 +1040,7 @@ mod tests {
             assert_eq!(said_of_home(&screens), preview, "{condition:?}");
             screens.painted("home", Some(true));
             assert_eq!(said_of_home(&screens), preview, "{condition:?}");
-            assert_eq!(screens.report()[0]["condition"], "loading");
+            assert_eq!(screens.report(no_gaps)[0]["condition"], "loading");
         }
         // A saved build that says it again does not begin to wait again.
         let mut screens = LiveScreens::default();
@@ -1062,7 +1067,7 @@ mod tests {
         screens.stands_blank("home");
         let waits = [None, Some("Waiting to be drawn")];
         assert_eq!(said_of_home(&screens), waits);
-        assert_eq!(screens.report()[0]["condition"], "current");
+        assert_eq!(screens.report(no_gaps)[0]["condition"], "current");
         // The saved preview still stands there while the picture is being painted.
         screens.painted("home", Some(false));
         assert_eq!(said_of_home(&screens), [None, Some("Saved preview")]);
@@ -1213,5 +1218,77 @@ mod tests {
         assert_eq!(notice.reason(), reason);
         let short = LiveNotice::NotShown(lines("it draws nothing"));
         assert_eq!(short.reason_on_card(), short.reason());
+    }
+
+    mod marker_fixture {
+        include!(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../../fixtures/marker-notices/read.rs"
+        ));
+    }
+
+    #[test]
+    #[ignore = "requires the models published by built_marker_notices"]
+    fn web_marker_notices_from_built_models() {
+        use crate::viewer::{Archive, Surface};
+        use gpui::{PlatformTextSystem, TextSystem, WindowTextSystem};
+        use std::{borrow::Cow, rc::Rc, sync::Arc};
+
+        crate::installed_fonts::WEB_TEST.set(true);
+        let platform =
+            gpui_renderer_wgpu::CosmicTextSystem::new_without_system_fonts("IBM Plex Sans");
+        platform
+            .add_fonts(crate::web_faces().map(Cow::Borrowed).into())
+            .expect("faces");
+        let text = WindowTextSystem::new(Arc::new(TextSystem::new(Arc::new(platform))));
+        let surface = Surface {
+            device_scale: 1.,
+            text: Rc::new(text),
+        };
+        marker_fixture::cases(|raw, id, width, height, missing| {
+            let mut archive = Archive::read(raw).expect("Web live archive");
+            assert_eq!(archive.cards.len(), 1);
+            assert_eq!(archive.cards[0].id(), id);
+            let env = crate::RenderEnv {
+                width: width as f32,
+                height: height as f32,
+                ..Default::default()
+            };
+            let mut screens = LiveScreens::default();
+            screens.hear(vec![LiveNews {
+                screen: id.into(),
+                condition: LiveCondition::Current,
+                awaited: true,
+                place: None,
+            }]);
+            screens.take(
+                LivePicture {
+                    screen: id.into(),
+                    number: 1,
+                    picture: Ok(()),
+                    times: json!({}),
+                },
+                || 0.,
+                |_, ()| {
+                    archive.lay_out(&env, &surface, Some(0));
+                    archive.cards[0]
+                        .frame
+                        .as_ref()
+                        .map(|_| ())
+                        .map_err(Clone::clone)
+                },
+            );
+            let frame = archive.cards[0].frame.as_ref().expect("laid out");
+            let rows = screens.report(|screen| {
+                assert_eq!(screen, id);
+                frame.undrawn()
+            });
+            marker_fixture::check_report(&rows, id, missing);
+            let notice = LiveNotice::over(None, frame);
+            assert_eq!(
+                notice.as_ref().map(LiveNotice::title),
+                missing.then_some("Incomplete: not all is drawn")
+            );
+        });
     }
 }
