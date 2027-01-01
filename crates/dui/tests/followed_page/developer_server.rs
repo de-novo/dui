@@ -14,6 +14,7 @@ use std::{
     sync::{
         Arc, Condvar, Mutex,
         atomic::{AtomicBool, AtomicUsize, Ordering},
+        mpsc,
     },
     thread,
     time::{Duration, Instant},
@@ -47,6 +48,8 @@ pub struct Server {
     /// How long the answers for some paths take.
     delays: Arc<Mutex<BTreeMap<String, Duration>>>,
     gate: Arc<(Mutex<Gate>, Condvar)>,
+    /// A single comparison whose reply is already fixed, independent of later edits.
+    comparison: Arc<Mutex<Option<Comparison>>>,
     /// What it says to each page as soon as that listens.
     pub greeting: Arc<Mutex<Vec<String>>>,
     /// The updates that it keeps for the open pages. It drops them when anybody asks for a
@@ -54,6 +57,36 @@ pub struct Server {
     kept: Arc<Mutex<Kept>>,
     /// What it keeps as `next dev`, when it is one.
     next: Arc<Mutex<Option<Next>>>,
+}
+
+struct Comparison {
+    path: String,
+    ready: mpsc::Sender<()>,
+    go: mpsc::Receiver<()>,
+    sent: mpsc::Sender<bool>,
+}
+
+pub(super) struct HeldReply {
+    ready: mpsc::Receiver<()>,
+    go: mpsc::Sender<()>,
+    sent: mpsc::Receiver<bool>,
+}
+
+impl HeldReply {
+    pub(super) fn await_request(&self) {
+        self.ready
+            .recv_timeout(PATIENCE)
+            .expect("the old body is ready");
+    }
+
+    pub(super) fn release(self) {
+        self.go.send(()).expect("allow the old reply");
+        assert!(
+            self.sent
+                .recv_timeout(PATIENCE)
+                .expect("the old reply was sent")
+        );
+    }
 }
 
 /// The connections of hot reload, and the documents that have their debug data already.
@@ -262,7 +295,23 @@ impl Server {
         let answer = format!(
             "HTTP/1.1 {status}\r\ncontent-type: {kind}\r\ncontent-length: {length}\r\nconnection: close\r\n\r\n{text}"
         );
-        stream.write_all(answer.as_bytes()).unwrap_or_default();
+        // Only a comparison pauses. Snapshot the body before the next save and
+        // release the server locks before waiting for the test.
+        let comparison = (!is_page)
+            .then(|| {
+                self.comparison
+                    .lock()
+                    .expect("comparison")
+                    .take_if(|reply| reply.path == path)
+            })
+            .flatten();
+        if let Some(reply) = comparison {
+            let _ = reply.ready.send(());
+            let _ = reply.go.recv_timeout(PATIENCE);
+            let _ = reply.sent.send(stream.write_all(answer.as_bytes()).is_ok());
+        } else {
+            stream.write_all(answer.as_bytes()).unwrap_or_default();
+        }
         if is_gated {
             self.gate.0.lock().expect("gate").answered += 1;
         }
@@ -398,6 +447,21 @@ impl Server {
     pub fn hold(&self, paths: &[&str]) {
         let held = paths.iter().map(|path| (*path).to_owned());
         self.held.0.lock().expect("held files").extend(held);
+    }
+
+    pub(super) fn hold_comparison(&self, path: &str) -> HeldReply {
+        let (start, ready) = mpsc::channel();
+        let (go, wait) = mpsc::channel();
+        let (done, sent) = mpsc::channel();
+        let reply = Comparison {
+            path: path.to_owned(),
+            ready: start,
+            go: wait,
+            sent: done,
+        };
+        let old = self.comparison.lock().expect("comparison").replace(reply);
+        assert!(old.is_none());
+        HeldReply { ready, go, sent }
     }
 
     /// Tells all open pages from now on what is rendered.

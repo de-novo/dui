@@ -353,6 +353,9 @@ impl<'a> Follower<'a> {
                 })
             }
             PageStep::Pending => true,
+            PageStep::Closed => self.change(|state| {
+                state.page_ended();
+            }),
             PageStep::Computing { inputs, over } => {
                 let screen = self.screen;
                 self.change(|state| state.screens.set_computing(Some(screen), state.revision));
@@ -634,7 +637,11 @@ impl<'a> Follower<'a> {
                 }
             }
         }
-        state.page_settled(is_newer);
+        if self.has_opened && !self.listens {
+            state.opening_settled(is_newer);
+        } else {
+            state.page_settled(is_newer);
+        }
     }
 }
 
