@@ -7,6 +7,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased] — v0.0.1
 
+- The text of an element that keeps it in a shadow tree, such as the date in a `<relative-time>`, is now drawn. The tree must contain only text and plain `<span>` elements, without a slot or a style sheet of its own. (#3149)
 - `dui map --html-dir` no longer stops at one HTML file over 1 MiB, such as a bundle report beside the page. It maps the other pages and names the file with its size and the limit. (#3322)
 - With `--server`, a page no longer stays without its font when the font file is written while dui opens the page once more to keep it open. (#3347)
 - With `--server`, the pages of an Astro 7.5 project no longer end with an error. The toolbar of its development server listens for events of `performance`, which dui refused. (#3379)
