@@ -671,7 +671,7 @@ fn explicit_hyphen_reset_absence_and_suppression() {
         ));
     }
     let results = run(requests);
-    for (path, rows) in paths.into_iter().zip(results.chunks_exact(9)) {
+    for (path, rows) in paths.into_iter().zip(results.as_chunks::<9>().0) {
         let mut source = origin();
         source["text"] = json!(path);
         for row in &rows[..2] {

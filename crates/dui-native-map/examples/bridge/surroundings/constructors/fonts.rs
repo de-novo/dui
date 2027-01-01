@@ -38,7 +38,7 @@ fn traits(args: Js, attr: Js) -> Outcome {
         let item = values.field(name);
         let v = item.field("value");
         if is_array(v) || (is_number(v) && !finite(v)) {
-            let n = single(builtins::global("Number"), v)?;
+            let n = builtins::number(v)?;
             let change = spread(item, wrap(if finite(n) { n } else { NONE }));
             values = spread(values, object([(name, change)]))
         }

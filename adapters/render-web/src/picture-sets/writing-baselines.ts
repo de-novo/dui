@@ -90,8 +90,7 @@ export function writingBaselinePictures(): void {
   }
 
   {
-    // Native text rules. The web renderer writes each as the plain CSS that draws it by the
-    // platform's documented definition (src/native-text.ts).
+    // Native text rules.
     const lines = (style: Style, extra: Style = {}) => [
       div({ width: "150px", background: "#ddddff", ...extra, ...style }, "Two lines of some text"),
     ];
@@ -262,7 +261,7 @@ export function writingBaselinePictures(): void {
       false,
     );
     // Material `BottomAppBar` cradle, Flutter `BottomAppBar.notchMargin`: a round notch with
-    // tangent fillets in one edge of the box (src/edge-cutout.ts).
+    // tangent fillets in one edge of the box.
     const notched = (style: Style, children: SceneNode[] = []) => [
       div(
         {

@@ -6,7 +6,7 @@
 import { assetPrefix, state } from "../host/artifacts.mjs";
 import type { RequestFacts } from "../network/request-facts.mts";
 import { executedOrigin } from "../network/served-resources.mts";
-import { isWrittenAnswer } from "../network/declared-answer.mts";
+import { isWrittenAnswer } from "../host/page-objects.mts";
 import { network } from "../network/ledger.mts";
 import { answerValues, MADE_UP, namesValue, NO_FILE } from "./address-values.mts";
 

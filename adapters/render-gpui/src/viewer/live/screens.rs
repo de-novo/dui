@@ -83,7 +83,7 @@ pub enum LiveNotice {
     Measuring,
     /// The same picture, and why no final one came.
     Partial(Vec<String>),
-    /// The picture is what the page has now, without the content of these elements.
+    /// The picture is what the page has now, without what these lines name.
     Incomplete(Vec<String>),
     /// The page of the screen is not open yet, so a saved file does not show.
     Opening(Vec<String>),
@@ -148,7 +148,7 @@ impl LiveNotice {
         if let Some(reason) = needs {
             return Some(Self::NoSource(lines(reason)));
         }
-        Self::with_undrawn(live.or_else(|| Self::no_component(card)), card.undrawn())
+        Self::with_undrawn(live.or_else(|| Self::no_component(card)), &card.undrawn())
     }
 
     /// What to say over a card without any picture, about which the server says `live`. The card
@@ -206,7 +206,7 @@ impl LiveNotice {
             Self::Loading => "Old, loading the change",
             Self::Measuring => "Not final, still measuring",
             Self::Partial(_) => "Not final: a part is missing",
-            Self::Incomplete(_) => "Incomplete: content missing",
+            Self::Incomplete(_) => "Incomplete: not all is drawn",
             Self::Opening(_) => "Still opening",
             Self::Computing => "Still computing, maybe old",
             Self::Silent(_) => "Maybe old: server silent",

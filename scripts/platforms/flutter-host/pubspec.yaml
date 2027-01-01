@@ -1,5 +1,5 @@
 # The Flutter reference host: draws Material 3 and Cupertino widgets with `flutter test`,
-# headless and without a device. scripts/platforms/flutter-controls.mjs copies this package
+# headless and without a device. The flutter-records example of crates/dui-native-map copies this package
 # into target/flutter-host and runs it there, so no build output lands in the repository.
 name: dui_flutter_host
 description: Draws Flutter widgets in their states and records what Flutter answers.

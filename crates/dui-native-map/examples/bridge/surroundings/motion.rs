@@ -246,6 +246,11 @@ fn native(facts: Js, options: Js) -> Outcome {
     }
 }
 
+/// The easing that a curve of the platform is. What is not decided is a fact that nobody gave.
+pub(super) fn curve(platform: &str, curve: Js) -> Outcome {
+    let made = apply("curveOf", [text(platform), curve, NONE, NONE, NONE]);
+    made.map_err(|failed| builtins::missing(failed.field("error").field("message")))
+}
 /// One answer about motion that another converter asks for, or the gap that it leaves.
 pub(super) fn apply(name: &str, [first, second, third, ..]: [Js; 5]) -> Outcome {
     match name {

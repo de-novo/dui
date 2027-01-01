@@ -24,7 +24,10 @@ fn pango_preserves_nested_text_and_rejects_partial_markup() {
         "&nope;",
         "&#x110000;",
     ];
-    let rows = run(text.iter().map(|s| json!(["pangoMarkup", [s]])).collect());
+    let rows = run(text
+        .iter()
+        .map(|s| json!(["@texts.pangoMarkup", [s]]))
+        .collect());
     let bold = &rows[0][1];
     assert_eq!(rows[0][0], "Save ");
     assert_eq!(rows[0][2], " files");
@@ -70,17 +73,17 @@ fn overlapping_ranges_count_utf16_and_keep_source_order() {
 #[test]
 fn icon_families_follow_the_table_and_platform() {
     let rows = run(vec![
-        json!(["iconSymbol",["flutter","Icons.adaptive.share",{"apple":true}]]),
-        json!(["iconSymbol",["flutter","Icons.adaptive.share",{"apple":false}]]),
-        json!(["iconSymbol", ["flutter", "Icons.adaptive.share"]]),
-        json!(["iconSymbol", ["flutter", "CupertinoIcons.add"]]),
+        json!(["@icons.iconSymbol",["flutter","Icons.adaptive.share",{"apple":true}]]),
+        json!(["@icons.iconSymbol",["flutter","Icons.adaptive.share",{"apple":false}]]),
+        json!(["@icons.iconSymbol", ["flutter", "Icons.adaptive.share"]]),
+        json!(["@icons.iconSymbol", ["flutter", "CupertinoIcons.add"]]),
         json!([
-            "iconSymbol",
+            "@icons.iconSymbol",
             ["compose", "Icons.AutoMirrored.Outlined.ArrowBack"]
         ]),
-        json!(["iconSymbol",["flutter","AnimatedIcons.menu_close",{"progress":0.5}]]),
-        json!(["iconSymbol", ["sf-symbols", "arrow.up"]]),
-        json!(["iconSymbol", ["freedesktop", "not/an/icon"]]),
+        json!(["@icons.iconSymbol",["flutter","AnimatedIcons.menu_close",{"progress":0.5}]]),
+        json!(["@icons.iconSymbol", ["sf-symbols", "arrow.up"]]),
+        json!(["@icons.iconSymbol", ["freedesktop", "not/an/icon"]]),
     ]);
     assert_eq!(rows[0]["symbol"]["name"], "ios_share");
     assert_eq!(rows[1]["symbol"]["name"], "share");
@@ -100,20 +103,27 @@ fn icon_families_follow_the_table_and_platform() {
 }
 #[test]
 fn tag_pairs_are_shared_but_inline_declarations_are_fresh() {
-    let mut queries = Vec::new();
-    for tag in ["b", "i", "s", "u", "tt", "big", "small"] {
-        let input = format!("<{tag}>x</{tag}>");
-        queries.push(json!(["markupReferences", [input, input]]));
-    }
-    queries.push(json!([
-        "markupReferences",
-        ["<big>x</big>", "<span size='larger'>x</span>"]
-    ]));
-    queries.push(json!([
-        "markupReferences",
-        ["<small>x</small>", "<span size='smaller'>x</span>"]
-    ]));
-    for (i, row) in run(queries).into_iter().enumerate() {
-        assert_eq!(row, json!([false, i < 7, true]))
+    let tagged = |tag: &str| format!("<{tag}>x</{tag}>");
+    let mut pairs: Vec<_> = ["b", "i", "s", "u", "tt", "big", "small"]
+        .map(|tag| [tagged(tag), tagged(tag)])
+        .into();
+    pairs.push(["<big>x</big>", "<span size='larger'>x</span>"].map(Into::into));
+    pairs.push(["<small>x</small>", "<span size='smaller'>x</span>"].map(Into::into));
+    for (i, pair) in pairs.into_iter().enumerate() {
+        let [first, second] = pair;
+        let read = |name: &str, markup: String| json!(["$call", [name, {"$export":"@texts.pangoMarkup"}, [markup]]]);
+        let shared = |place: &str| {
+            let [a, b] =
+                ["a", "b"].map(|name| json!({"$ref":format!("{name}.0.declares.{place}")}));
+            json!(["$same", [a, b]])
+        };
+        let rows = run(vec![
+            read("a", first),
+            read("b", second),
+            shared("0"),
+            shared("1"),
+            shared("1.1"),
+        ]);
+        assert_eq!(rows[2..], [json!(false), json!(i < 7), json!(true)]);
     }
 }

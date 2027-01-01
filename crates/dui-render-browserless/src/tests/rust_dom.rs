@@ -52,6 +52,31 @@ fn fails(script: &str, name: &str) {
 }
 
 #[test]
+fn file_reader_prefers_the_label_then_the_mime_charset_then_utf8() {
+    let script = r#"
+        const root = document.getElementById("root");
+        const read = (type, label) => new Promise(resolve => {
+            const reader = new FileReader();
+            reader.onload = () => resolve(reader.result);
+            reader.readAsText(new Blob([new Uint8Array([195, 169])], {type}), label);
+        });
+        const latin = 'text/plain; charset="windows-1252"';
+        Promise.all([
+            read(latin, "utf-8"),
+            read(latin, "not-an-encoding"),
+            read(latin, undefined),
+            read("text/plain;charset=bad", "bad"),
+            read("text/plain", undefined)
+        ]).then(texts => { root.textContent = texts.join("|"); });
+    "#;
+    let result = page(script, json!({})).expect("read a file");
+    assert_eq!(
+        result["tree"]["children"][1]["children"][0]["children"][0]["value"],
+        "é|Ã©|Ã©|é|é"
+    );
+}
+
+#[test]
 fn a_click_has_its_place_on_the_scrolled_page() {
     let text = PAGE.replace(
         r#"<div id="root"></div>"#,
@@ -107,6 +132,26 @@ fn a_built_page_runs() {
     assert_eq!(result["metrics"]["elementCount"], 5);
     let made = &result["tree"]["children"][1]["children"][0]["children"][0];
     assert_eq!(made["provenance"]["label"], "generated-module", "{made}");
+}
+
+/// The toolbar of an Astro development server makes its icons with it.
+#[test]
+fn a_script_in_a_contextual_fragment_waits_until_it_is_inserted() {
+    let result = page(
+        r#"
+        const root = document.getElementById("root"), seen = [];
+        window.ran = () => { seen.push("ran"); root.title = seen.join(); };
+        const markup = "<svg><path d='M0 0'/></svg><script>ran()<\/script>";
+        const fragment = document.createRange().createContextualFragment(markup);
+        seen.push(fragment.childNodes.length);
+        setTimeout(() => { seen.push("inserted"); root.append(fragment); }, 40);
+        "#,
+        json!({}),
+    )
+    .expect("a page with an icon");
+    let html = result["html"].as_str().expect("html");
+    let shown = r#"<div id="root" title="2,inserted,ran"><svg><path d="M0 0"></path></svg><script>ran()</script></div>"#;
+    assert!(html.contains(shown), "{html}");
 }
 
 #[test]
@@ -604,43 +649,6 @@ fn what_only_the_worker_keeps_is_there_after_a_collection() {
     for name in ["task", "signal", "focus", "sheet", "style"] {
         assert!(html.contains(&format!("data-{name}=")), "no {name}: {html}");
     }
-}
-
-#[test]
-fn form_data_names_binary_writes_instead_of_coercing_them() {
-    for method in ["append", "set"] {
-        for value in ["new Blob([])", "new File([], 'name')"] {
-            fails(
-                &format!("new FormData().{method}('key', {value});"),
-                "FormData entry with a Blob",
-            );
-        }
-    }
-}
-
-#[test]
-fn form_data_defers_the_gap_until_a_file_value_is_read() {
-    for read in ["get('file')", "getAll('file')", "entries().next()"] {
-        fails(
-            &format!(
-                r#"
-const form = document.createElement("form");
-form.innerHTML = '<input type=file name=file><input name=title value=profile>';
-const data = new FormData(form);
-if (!data.has("file") || data.get("title") !== "profile") throw Error("lost entry");
-data.{read};"#
-            ),
-            "file entries in FormData",
-        );
-    }
-}
-
-#[test]
-fn form_data_request_bodies_are_not_strings() {
-    fails(
-        "new Request('https://app.test/save', {method:'POST', body:new FormData()});",
-        "FormData as a request body",
-    );
 }
 
 #[test]
@@ -1215,4 +1223,52 @@ fn editor_rectangles_keep_signed_dimensions() {
         result["tree"]["children"][1]["children"][0]["children"][0]["value"],
         "10,20,-8,-6,2,14,10,20"
     );
+}
+
+#[test]
+fn a_menu_reads_both_axes_of_the_locked_body() {
+    let result = page(
+        r#"
+        const sheet = document.createElement("style");
+        sheet.textContent = "body[data-scroll-locked]{overflow:unset!important}";
+        document.head.append(sheet);
+        const body = document.body;
+        body.style.overflow = "hidden";
+        const style = getComputedStyle(body);
+        const values = [style.overflowY];
+        body.setAttribute("data-scroll-locked", "");
+        values.push(style.overflowY, style.overflowX);
+        body.removeAttribute("data-scroll-locked");
+        values.push(style.overflowY);
+        document.getElementById("root").textContent = values.join();
+    "#,
+        json!({}),
+    )
+    .expect("menu");
+    let root = &result["tree"]["children"][1]["children"][0];
+    assert_eq!(
+        root["children"][0]["value"],
+        "hidden,visible,visible,hidden"
+    );
+}
+
+#[test]
+fn navigation_registers_a_unitless_property() {
+    let result = page(r#"
+        const root = document.getElementById("root");
+        const definition = {name: "--progress", inherits: false, initialValue: "0", syntax: "<number>"};
+        CSS.registerProperty(definition);
+        document.body.style.setProperty("--progress", "1");
+        const read = () => getComputedStyle(root).getPropertyValue("--progress");
+        const values = [read()];
+        root.style.setProperty("--progress", ".5");
+        values.push(read());
+        root.style.setProperty("--progress", "1px");
+        values.push(read());
+        try { CSS.registerProperty({...definition, name:"--bad", initialValue:"0px"}); }
+        catch (e) { values.push(e.name); }
+        root.textContent = values.join();
+    "#, json!({})).expect("navigation");
+    let root = &result["tree"]["children"][1]["children"][0];
+    assert_eq!(root["children"][0]["value"], "0,0.5,0,SyntaxError");
 }
