@@ -31,7 +31,10 @@ fn taken(names: &[&str]) -> BTreeMap<String, Cancel> {
 
 /// The name of the screen to draw next, and whether it loads.
 fn next(screens: &Screens, shown: &str, names: &[&str]) -> Option<(String, bool)> {
-    let (name, job) = screens.next(shown, &ServedInputs::new(), &taken(names), false)?;
+    let room = Room::All {
+        first_pictures: false,
+    };
+    let (name, job) = screens.next(shown, &ServedInputs::new(), &taken(names), room)?;
     Some((name, matches!(job, Job::Load)))
 }
 
@@ -649,7 +652,7 @@ fn the_screens_follow_the_sources_and_a_new_one_is_drawn_first() {
         "nothing loads beside it"
     );
     let busy = |screens: &Screens| {
-        let next = screens.next("a", &ServedInputs::new(), &BTreeMap::new(), true);
+        let next = screens.next("a", &ServedInputs::new(), &BTreeMap::new(), Room::Added);
         next.map(|(name, _)| name)
     };
     assert_eq!(busy(&screens), Some("new".to_owned()));
@@ -992,4 +995,67 @@ fn a_document_that_changes_while_its_page_gets_a_stylesheet_is_not_called_curren
     assert_eq!(next(&screens, "a", &[]), Some(("b".to_owned(), true)));
     screens.finish("b", outcome(Ok(()), &[("/css", Some("2"))]), 9);
     assert_eq!(condition(&screens, "b"), Condition::Current);
+}
+
+#[test]
+fn a_pending_stylesheet_does_not_restart_a_failed_saved_redraw() {
+    three_failed_redraws(true);
+}
+
+#[test]
+fn a_document_that_still_differs_does_not_restart_a_failed_saved_redraw() {
+    three_failed_redraws(false);
+}
+
+fn three_failed_redraws(sheet_changed: bool) {
+    let (mut screens, mut observed) = doubted();
+    let css = if sheet_changed {
+        "2"
+    } else {
+        let mut same = answers(&[("/css", Some("1"))]);
+        same.varied = observed.varied;
+        observed = same;
+        "1"
+    };
+    let start = screens.known["b"].began.expect("the first load");
+    let at = |seconds| start + Duration::from_secs(seconds);
+    let save = |screens: &mut Screens, seconds, revision| {
+        let saved = Saved {
+            after: at(seconds),
+            before: at(seconds + 1),
+        };
+        screens.saved("a", saved, None, revision);
+        screens.compare("a", &observed, revision + 1);
+    };
+    save(&mut screens, 1, 6);
+    assert_eq!(screens.known["b"].waiting.is_empty(), !sheet_changed);
+    for load in 1..=3 {
+        assert_eq!(next(&screens, "a", &[]), Some(("b".to_owned(), true)));
+        screens.tries("b", 1, load);
+        let mut failed = outcome(Err("broken"), &[("/css", Some(css))]);
+        failed.began = at(2 + load);
+        screens.finish("b", failed, 6 + 2 * load);
+        assert!(!screens.is_any_loading());
+        screens.compare("a", &observed, 7 + 2 * load);
+    }
+    for revision in 14..=15 {
+        assert_eq!(
+            condition(&screens, "b"),
+            Condition::Failed("broken".to_owned())
+        );
+        assert_eq!(next(&screens, "a", &[]), None);
+        assert!(screens.known["b"].picture.is_some());
+        assert_eq!(screens.known["b"].waiting.is_empty(), !sheet_changed);
+        screens.compare("a", &observed, revision);
+    }
+
+    save(&mut screens, 6, 16);
+    assert_eq!(next(&screens, "a", &[]), Some(("b".to_owned(), true)));
+    screens.tries("b", 2, 4);
+    let mut drawn = outcome(Ok(()), &[("/css", Some(css))]);
+    drawn.began = at(8);
+    screens.finish("b", drawn, 18);
+    screens.compare("a", &observed, 19);
+    assert_eq!(condition(&screens, "b"), Condition::Current);
+    assert_eq!(next(&screens, "a", &[]), None);
 }

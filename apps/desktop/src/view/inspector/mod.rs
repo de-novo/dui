@@ -16,10 +16,7 @@ use crate::{
     tokens::Palette,
 };
 use dui_core::source_model::NoElement;
-use dui_render_gpui::viewer::{
-    links::{Destination, Evidence, Link},
-    live::LiveNotice,
-};
+use dui_render_gpui::viewer::links::{Destination, Evidence, Link};
 use gpui_kit::{
     Context, Div, MouseButton, Stateful, TestSupportExt,
     base::StyledExt,
@@ -116,7 +113,7 @@ impl DuiDesktopView {
         let reason = self.lang.live_reason(&notice).into_iter();
         let title = small(self.lang.live_notice(&notice), p.removed);
         let lines = reason.map(|line| small(line, p.foreground));
-        let again = matches!(notice, LiveNotice::TimeLimit { .. }).then(|| {
+        let again = self.can_try_again(run, screen, width).then(|| {
             Button::new("try-again")
                 .label(i18n::strings(self.lang).try_again)
                 .outline()

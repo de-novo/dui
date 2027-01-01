@@ -4,7 +4,7 @@
 use super::{Screen, Screens};
 use crate::{
     served_changes::{Loaded, Varied},
-    served_inputs::ServedInputs,
+    served_inputs::{Reach, ServedInputs, reach},
     served_words::Variation,
     silent_save::Saved,
     viewer::live::Condition,
@@ -157,14 +157,22 @@ impl Screen {
     /// Keeps the turn that the screen has until it was drawn: another look can come before that.
     /// When no load came to a picture, it only says that it can be old. After a save it says why the
     /// last one failed, which was its condition `before`.
-    pub(super) fn keep_turn(&mut self, before: &Condition) {
+    pub(super) fn keep_turn(&mut self, before: &Condition, now: &ServedInputs) {
         let Some(due) = self.redraw.due else {
             return;
         };
-        if self.condition != Condition::Current {
+        let is_over = due.loads >= Redraw::LOADS;
+        // The same document can still look old while the server settles.
+        // Neither that doubt nor pending styles earn another load.
+        let exhausted_saved_load = due.is_saved
+            && is_over
+            && matches!(before, Condition::Failed(_))
+            && self.condition == Condition::Loading
+            && !self.is_late
+            && reach(&self.inputs, now) == Reach::Same;
+        if self.condition != Condition::Current && !exhausted_saved_load {
             return;
         }
-        let is_over = due.loads >= Redraw::LOADS;
         match before {
             Condition::Failed(_) if is_over && due.is_saved => self.condition = before.clone(),
             Condition::Failed(_) | Condition::Loading | Condition::Current
