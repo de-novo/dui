@@ -74,6 +74,106 @@ fn vite_js(groups: &[&[usize]], table: &[&str]) -> String {
 }
 
 #[test]
+fn css_wide_regressions_keep_the_component_and_declaration() {
+    use m::StyleProperty as P;
+    for (declaration, property) in [
+        ("scrollbar-width:initial", P::ScrollbarWidth),
+        ("scrollbar-width:unset", P::ScrollbarWidth),
+        ("scrollbar-width:revert", P::ScrollbarWidth),
+        ("scrollbar-color:initial", P::ScrollbarColor),
+        ("accent-color:initial", P::AccentColor),
+        ("caret-color:initial", P::CaretColor),
+        ("grid-row-start:initial", P::GridRowStart),
+    ] {
+        let dir = tempfile::tempdir().expect("fixture");
+        write(
+            dir.path(),
+            "dist/assets/only.css",
+            &format!(".card{{{declaration}}}"),
+        );
+        let model = extract_fixture(dir.path());
+        m::validate(&model).expect(declaration);
+        assert!(
+            model
+                .diagnostics
+                .iter()
+                .all(|d| d.code != "invalid-component-model"),
+            "{declaration}: {:?}",
+            model.diagnostics
+        );
+        let root = root_element(&model);
+        let value = &root
+            .style
+            .iter()
+            .find(|d| d.property == property)
+            .expect(declaration)
+            .value;
+        if property == P::GridRowStart {
+            assert!(
+                matches!(value, V::Keyword { value } if value == "auto"),
+                "{value:?}"
+            );
+        }
+    }
+}
+
+#[test]
+fn css_wide_direct_properties_keep_valid_component_models() {
+    let dir = tempfile::tempdir().expect("fixture");
+    write(
+        dir.path(),
+        "src/App.tsx",
+        r#"export default function App() { return <body className="card">Card</body>; }"#,
+    );
+    let names = dui_css::properties::direct()
+        .map(|(name, _)| name)
+        .collect::<std::collections::BTreeSet<_>>();
+    assert!(names.contains("grid-row-start"));
+    for name in names {
+        // The replay cascade omits names outside the pinned browser vocabulary.
+        // The static model still records their declarations.
+        let accepted = dui_css::supports::known_declaration_property(name);
+        // A name may produce multiple declarations. Only direct properties
+        // affected by this name are read at this stage of the cascade.
+        let affected = dui_css::properties::affected(name);
+        let expected: Vec<_> = dui_css::properties::direct()
+            .filter(|(css, property)| *css == name && affected.contains(property))
+            .map(|(_, property)| property)
+            .collect();
+        assert!(!expected.is_empty(), "{name}");
+        for keyword in ["initial", "inherit", "unset", "revert", "revert-layer"] {
+            let css = format!(".card{{{name}:{keyword}}}");
+            write(dir.path(), "dist/assets/only.css", &css);
+            let model = extract(dir.path(), Path::new("src/App.tsx")).expect(&css);
+            m::validate(&model).expect(&css);
+            assert!(
+                model
+                    .diagnostics
+                    .iter()
+                    .all(|d| d.code != "invalid-component-model"),
+                "{css}: {:?}",
+                model.diagnostics
+            );
+            let root = root_element(&model);
+            assert_eq!(root.tag, "body", "{css}");
+            assert_eq!(
+                model.built_css_cascade.as_ref().expect(&css).rules.len(),
+                usize::from(accepted),
+                "{css}"
+            );
+            for property in &expected {
+                let Some(declaration) = root.style.iter().find(|d| d.property == *property) else {
+                    panic!("{css}: missing {property:?}");
+                };
+                if let V::Unresolved { reason, .. } = &declaration.value {
+                    assert!(!reason.is_empty(), "{css}: no reason for {property:?}");
+                }
+            }
+        }
+    }
+}
+
+#[test]
 fn one_built_css_file_is_used() {
     let dir = tempfile::tempdir().expect("temp");
     write(dir.path(), "dist/assets/only.css", ".card{color:#00ff00}\n");
