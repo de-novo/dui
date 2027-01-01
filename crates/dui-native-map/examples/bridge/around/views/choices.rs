@@ -67,7 +67,7 @@ fn shape_style(input: Js) -> Outcome {
         } else if out.is("ask", "prominence") {
             let key = rule.field("prominence");
             let value = if out.yes("optional") {
-                single(around.field("ifGiven"), key)?
+                single(if_given(around), key)?
             } else {
                 pair(around, key, reason)?
             };
@@ -81,7 +81,7 @@ fn shape_style(input: Js) -> Outcome {
 /// `Color.primary` and `Color.secondary`, which only a prominent background changes.
 fn label_on_ground(input: Js) -> Outcome {
     let rule = input.field("rule");
-    let given = input.field("around").field("ifGiven");
+    let given = if_given(input.field("around"));
     let api = api_of(single(given, rule.field("prominence"))?);
     Ok(written::label(rule, ask("label", [("api", api)])?))
 }

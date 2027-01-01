@@ -54,6 +54,8 @@ pub(super) enum PageStep {
     Early(Arc<[u8]>, Value),
     Opened(Option<Box<ServedFacts>>, FollowRevision),
     Listens(FollowRevision),
+    /// A missing page stopped listening while its address is still being checked.
+    Closed,
     /// Nothing to show or to say yet.
     Pending,
     /// It has loaded `inputs`, computes for long already and takes in nothing more until `over` is
@@ -187,7 +189,11 @@ pub(super) fn follow(inner: &Inner, screen: &str, cancel: &Arc<AtomicBool>) {
             }
             // A new page may do better, but not twice with the same files.
             Ok(FollowEnd::Stuck) => {
-                let same = |page: &Ended| before.is_some_and(|it| it.loaded == page.loaded);
+                let same = |page: &Ended| {
+                    before.is_some_and(|it| {
+                        it.is_at_the_limit() && page.is_at_the_limit() || it.loaded == page.loaded
+                    })
+                };
                 stuck = found.last.filter(|page| {
                     !same(page) || !has_changed(inner, screen, page, &|| !ended(cancel))
                 });
@@ -574,10 +580,7 @@ impl Page {
                 }
             });
             let end = self.run(&mut |step| !ended(&is_old) && take(step));
-            if matches!(end, Ok(FollowEnd::Closed)) {
-                inner.change(&cancel, |state| {
-                    state.page_ended();
-                });
+            if matches!(end, Ok(FollowEnd::Closed)) && take(PageStep::Closed) {
                 closed_with.get_or_init(|| inner.news());
                 while !ended(&attempt) {
                     thread::sleep(CANCEL_CHECK);

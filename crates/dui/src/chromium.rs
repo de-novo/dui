@@ -16,8 +16,11 @@ mod network;
 mod observation;
 #[cfg(test)]
 mod open_trace;
+mod overlay_reads;
 mod overlays;
+mod page_reads;
 mod render_back;
+mod render_tree;
 #[cfg(test)]
 mod replay_reference;
 
@@ -44,6 +47,8 @@ fn replay_project_saves() -> Result<()> {
 
 mod request_policy;
 mod responses;
+mod reveal;
+mod screen_reads;
 mod settling;
 mod startup;
 mod traffic;
@@ -55,6 +60,7 @@ pub use dui_chromium::{executable, missing_detail, version_tag};
 pub(crate) use fidelity::snapshot_render_back;
 pub use login::capture_login_session;
 pub(crate) use render_back::render_back_in;
+pub(crate) use render_tree::render_tree;
 pub(crate) use startup::{BROWSER_LAUNCHES, browser_startup_report};
 
 type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;

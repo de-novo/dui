@@ -19,6 +19,11 @@ fn color(values: &Values) -> Option<u32> {
     }
 }
 
+/// Whether the box fills its corners.
+pub(super) fn applies(values: &Values) -> bool {
+    color(values).is_some()
+}
+
 /// The box around the rounded box, and the hole in it. The hole is a device pixel smaller
 /// than the rounded box, whose smoothed edge then lies over the color.
 fn corners(rect: Rect, radii: EllipticalRadii, device: f32) -> [Vec<Point<Pixels>>; 2] {

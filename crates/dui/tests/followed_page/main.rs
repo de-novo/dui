@@ -3,6 +3,7 @@
 mod action_replay;
 mod addresses;
 mod angular;
+mod at_the_limit;
 mod broken_while_running;
 mod build;
 mod burst;
@@ -16,6 +17,7 @@ mod just_selected;
 mod map_of_routes;
 mod measured_again;
 mod measured_texts;
+mod next_client;
 mod next_server;
 mod order_of_work;
 mod pictures_on_request;

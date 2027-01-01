@@ -12,7 +12,7 @@ fn value_for(args: Js, key: Js, root: Js) -> Js {
 }
 fn color(rules: Js, method: &str, items: &[Js]) -> Outcome {
     let colors = rules.field("colors");
-    builtins::apply(colors.field(method), colors, list(items))
+    builtins::called_on(colors.field(method), colors, items)
 }
 fn beside(rules: Js, root: Js, args: Js, scope: Js) -> Outcome {
     let key = root.field("data");
@@ -99,8 +99,7 @@ pub(super) fn enter(rules: Js, root: Js, args: Js, scope: Js) -> Outcome {
         let both = list(&[]);
         extend_array(both, names);
         extend_array(both, fallback(at(more, 0).field("read"), array));
-        let same =
-            crate::views::live::collection::deep_equal(without(theme, both), without(other, both));
+        let same = deep_equal(without(theme, both), without(other, both));
         extend_array(looks, more);
         same
     } else {

@@ -58,6 +58,45 @@ export const appConfig = { providers: [provideRouter(routes)] };
     );
 }
 
+/// A route table is live code: reading one entry of it can fail like any other call.
+#[test]
+fn a_route_table_that_breaks_while_it_is_read_says_so() {
+    let fixtures =
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("../../target/framework-route-inventory-tests");
+    fs::create_dir_all(&fixtures).expect("fixture parent");
+    let project = tempfile::Builder::new()
+        .prefix("broken-")
+        .tempdir_in(fixtures)
+        .expect("fixture directory");
+    fs::create_dir_all(project.path().join("src/app")).expect("project src");
+    for (path, text) in [
+        (
+            "package.json",
+            r#"{"private":true,"type":"module","dependencies":{"@angular/router":"0.0.0"}}"#,
+        ),
+        (
+            "src/app/app.config.ts",
+            r#"import { routes } from "./app.routes";
+declare function provideRouter(input: unknown): unknown;
+export const appConfig = { providers: [provideRouter(routes)] };
+"#,
+        ),
+        (
+            "src/app/app.routes.ts",
+            r#"export const routes = [{ path: "first" }];
+Object.defineProperty(routes, 1, { get() { throw new Error("no second route"); } });
+"#,
+        ),
+    ] {
+        fs::write(project.path().join(path), text).expect("project file");
+    }
+    let (code, body) = extract(project.path(), probe_budget()).expect_err("a broken table");
+    assert_eq!(code, 3);
+    let reason = "framework route inventory failed: \
+                  framework route inventory execution failed: no second route";
+    assert_eq!(body["reason"], reason, "{body}");
+}
+
 #[test]
 fn package_declares_framework_matches_stacks_metadata() {
     let cases = [
