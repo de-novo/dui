@@ -50,6 +50,7 @@ mod nodes;
 mod number;
 mod page_styles;
 mod particles;
+pub mod parts;
 mod property;
 mod reader;
 mod ripple;
@@ -168,7 +169,7 @@ pub use particles::{
     Particle, ParticleCell, ParticleOrder, ParticleOrigin, ParticlePicture, ParticlePlace,
     ParticleView, Particles,
 };
-pub use property::{RETIRED_STYLES, StyleProperty};
+pub use property::{RETIRED_KEYWORDS, RETIRED_STYLES, StyleProperty, retired_keyword};
 pub use reader::{ReaderCapabilities, ReaderFeature};
 pub use ripple::{Ripple, RippleGlitter};
 pub use role::{ElementRole, ElementRoleProvenance};
@@ -183,7 +184,7 @@ pub use shared_styles::{share_styles, shares_styles, unshare_styles, unshared_te
 pub use simple::{
     PLACEMENT_AREA, PLACEMENT_TACTICS, SIMPLE_STYLES, SNAP_ALIGNMENTS, ShapeKind, SimpleInitial,
     SimpleStyle, SimpleValue, WILL_CHANGE, element_reference_id, layout_pending,
-    layout_pending_style, level_step,
+    layout_pending_style,
 };
 pub use slot::{
     FetchRead, Measurement, MeasurementKind, SessionRead, SessionReadMechanism, SessionShapeProof,
@@ -225,9 +226,10 @@ pub use value::{
 pub use viewport_gutter::{AskedGutter, ViewportGutter, scrollbar_space};
 
 /// Returns whether a typed style value is representable for a model property.
-/// Expansion uses this before replacing an unresolved cascade declaration.
+/// Expansion uses this before replacing an unresolved cascade declaration. A map may still hold
+/// a [retired word](RETIRED_KEYWORDS), but nothing new writes one.
 pub fn accepts_style_value(property: StyleProperty, value: &StyleValue) -> bool {
-    validate::accepts(property, value)
+    !retired_keyword(property, value) && validate::accepts(property, value)
 }
 
 /// The only schema version this module reads and writes.

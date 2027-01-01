@@ -156,31 +156,6 @@ export function typesettingRows(): Record<string, CellRow> {
         span({}, "yy"),
       ]),
     ]);
-  // A formula in a face with a MATH table of its own (cell-math.ttf), whose superscript
-  // shifts differ by 0.4em between normal and cramped, whatever fonts the machine has.
-  // The parts carry what the user agent sheet of MathML Core declares for them.
-  const part = { fontSize: "math", mathStyle: "compact" };
-  const formula = (inner: "mfrac" | "msup") => () => ({
-    ...stage([
-      target(
-        el("math", { fontSize: "28px", fontFamily: "DuiCellMath", mathDepth: 0 }, [
-          el(inner, { fontSize: "math" }, [
-            el("mn", inner === "mfrac" ? { ...part, mathDepth: "auto-add" } : {}, "1"),
-            el("mn", { ...part, mathDepth: inner === "mfrac" ? "auto-add" : "add(1)" }, "2"),
-          ]),
-        ]),
-      ),
-    ]),
-    fonts: [cellFont("cell-math.ttf", "DuiCellMath")],
-  });
-  const level = () => ({
-    ...stage([
-      el("math", { ...part, fontSize: "28px", fontFamily: "DuiCellMath", mathDepth: 0 }, [
-        el("msup", { fontSize: "math" }, [el("mn", {}, "1"), target(el("mn", part, "2"))]),
-      ]),
-    ]),
-    fonts: [cellFont("cell-math.ttf", "DuiCellMath")],
-  });
   const fitted = (fit: string, wide: boolean) => () =>
     stage([
       target(
@@ -206,71 +181,38 @@ export function typesettingRows(): Record<string, CellRow> {
       keywordContrast: { spaces: "auto" },
       scene: annotated,
     }),
-    // Compact formulas set the parts of a fraction one script level smaller.
-    mathStyle: simple("math-style", {
-      value: "normal",
-      contrast: "compact",
-      scene: formula("mfrac"),
-    }),
-    // Every level deeper is smaller by the scale of the font.
-    mathDepth: simple("math-depth", {
-      value: "add(2)",
-      contrast: 0,
-      scene: level,
-    }),
-    // Compact superscripts are raised by the font's cramped shift.
-    mathShift: simple("math-shift", {
-      value: "compact",
-      contrast: "normal",
-      scene: formula("msup"),
-    }),
     // The first letter sinks into as many lines as its size, or as its sink when one is given.
-    initialLetterSize: row(
-      {
-        value: 3,
-        contrast: 2,
-        numbers: [3, 2],
-        keywordContrast: { normal: { kind: "number", value: 2 } },
-        scene: dropCap({}),
-        css: (_input, _view, values) => initialLetterCss(values),
-      },
-      "initial-letter",
-    ),
-    initialLetterSink: row(
-      {
-        value: 2,
-        contrast: 1,
-        numbers: [2, 1],
-        scene: dropCap({ initialLetterSize: 3 }),
-        css: (_input, _view, values) => initialLetterCss(values),
-      },
-      "initial-letter",
-    ),
-    textFit: row(
-      { value: "grow", contrast: "none", scene: fitted("grow", true), css: fitCss },
-      "text-fit",
-    ),
-    textFitMaximumSize: row(
-      {
-        value: "150%",
-        contrast: "120%",
-        lengthAmount: (unit) => fitAmount(unit, 1.5),
-        lengthContrast: (amount) => amount * 0.8,
-        scene: fitted("grow", true),
-        css: fitCss,
-      },
-      "text-fit",
-    ),
-    textFitMinimumSize: row(
-      {
-        value: "80%",
-        contrast: "50%",
-        lengthAmount: (unit) => fitAmount(unit, 0.8),
-        lengthContrast: (amount) => amount * 0.6,
-        scene: fitted("shrink", false),
-        css: fitCss,
-      },
-      "text-fit",
-    ),
+    initialLetterSize: row({
+      value: 3,
+      contrast: 2,
+      numbers: [3, 2],
+      keywordContrast: { normal: { kind: "number", value: 2 } },
+      scene: dropCap({}),
+      css: (_input, _view, values) => initialLetterCss(values),
+    }),
+    initialLetterSink: row({
+      value: 2,
+      contrast: 1,
+      numbers: [2, 1],
+      scene: dropCap({ initialLetterSize: 3 }),
+      css: (_input, _view, values) => initialLetterCss(values),
+    }),
+    textFit: row({ value: "grow", contrast: "none", scene: fitted("grow", true), css: fitCss }),
+    textFitMaximumSize: row({
+      value: "150%",
+      contrast: "120%",
+      lengthAmount: (unit) => fitAmount(unit, 1.5),
+      lengthContrast: (amount) => amount * 0.8,
+      scene: fitted("grow", true),
+      css: fitCss,
+    }),
+    textFitMinimumSize: row({
+      value: "80%",
+      contrast: "50%",
+      lengthAmount: (unit) => fitAmount(unit, 0.8),
+      lengthContrast: (amount) => amount * 0.6,
+      scene: fitted("shrink", false),
+      css: fitCss,
+    }),
   };
 }

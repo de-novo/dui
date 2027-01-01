@@ -103,12 +103,31 @@ fn written(name: &str, value: &str) -> String {
             }
         }
         _ if is_length => lengths(value, 0),
+        // A number alone is the growth: the other two parts have the values of the short form.
+        "flex" => match plain_number(value) {
+            Some(grow) => format!("{grow} 1 0%"),
+            None => value.to_owned(),
+        },
+        // Before the size, a word for an initial value says nothing.
+        "font" => {
+            let mut rest = value;
+            while let Some(next) = rest.strip_prefix("normal ") {
+                rest = next.trim_ascii_start();
+            }
+            rest.to_owned()
+        }
         // An integer has 32 bits.
         "z-index" if value.parse::<f64>().is_ok_and(|n| n > f64::from(i32::MAX)) => {
             i32::MAX.to_string()
         }
         _ => value.to_owned(),
     }
+}
+/// A text that is one number from zero up, as CSSOM writes it.
+fn plain_number(value: &str) -> Option<String> {
+    let mut end = 0;
+    let read = dui_css::css_text::scan_number(value, &mut end)?;
+    (end == value.len() && read >= 0.0).then(|| number(read))
 }
 /// A single URL token with no CSS escapes, as in a reference to an SVG paint server.
 fn url_text(value: &str) -> Option<String> {
@@ -162,6 +181,39 @@ fn transform_text(value: &str) -> Option<String> {
         }
     }
     Some(format!("{function}({})", args.join(", ")))
+}
+
+/// The text that a page reads of a transform or an opacity: its numbers have six digits. The style
+/// itself keeps every digit: a computed matrix multiplies them, and rounded ones give another.
+fn shown(name: &str, value: &str) -> String {
+    // A value that is not a plain number, such as a calculation, stays as it is.
+    let short = |text: &str, units: bool| {
+        let mut end = 0;
+        let value = dui_css::css_text::scan_number(text, &mut end)?;
+        let unit = &text[end..];
+        let is_unit = units && (unit == "%" || unit.bytes().all(|c| c.is_ascii_alphabetic()));
+        (unit.is_empty() || is_unit).then(|| match value {
+            0.0 => text.to_owned(),
+            _ => number(value) + unit,
+        })
+    };
+    let function = |text: &str| {
+        let (name, inner) = text.strip_suffix(')')?.split_once('(')?;
+        let args = dui_css::css_text::split_top_level_commas(inner)?;
+        let args = args.into_iter().map(|arg| short(arg.trim_ascii(), true));
+        Some(format!(
+            "{name}({})",
+            args.collect::<Option<Vec<_>>>()?.join(", ")
+        ))
+    };
+    let new = match name {
+        "opacity" => short(value, false),
+        "transform" => dui_css::value::css_components(value)
+            .and_then(|all| all.into_iter().map(function).collect::<Option<Vec<_>>>())
+            .map(|all| all.join(" ")),
+        _ => None,
+    };
+    new.unwrap_or_else(|| value.to_owned())
 }
 
 /// CSSOM keeps both terms of a ratio, even when the denominator was implicit.
@@ -503,7 +555,8 @@ impl Dom {
         if let Some(Object::Computed(own)) = self.object(style) {
             return self.resolved(own, name);
         }
-        value(&self.declarations(self.styled(style)?)?, name).map(computed::Resolved::Text)
+        let text = value(&self.declarations(self.styled(style)?)?, name)?;
+        Ok(computed::Resolved::Text(shown(name, &text)))
     }
     /// The sheet of a style element or a link, which it has in the document.
     pub fn sheet(&mut self, id: u32) -> Answer<Option<u32>> {
@@ -889,7 +942,7 @@ pub const MEMBERS: &[Member] = &[
     Member("HTMLElement", "offsetParent", "", Get, |this, _| dom(|dom| dom.offset_parent(this).map(Value::from))),
     Member("HTMLElement|SVGElement", "style", "", Get, |this, _| inline(this)),
     Member("HTMLElement|SVGElement", "style", "s", Set, |this, a| set_text(this, a[0].text())),
-    Member(STYLE, "cssText", "", Get, |this, _| dom(|dom| { if matches!(dom.object(this), Some(Object::Computed(_))) { return Ok("".into()); } let element = dom.styled(this)?; Ok(text(&dom.declarations(element)?).into()) })),
+    Member(STYLE, "cssText", "", Get, |this, _| dom(|dom| { if matches!(dom.object(this), Some(Object::Computed(_))) { return Ok("".into()); } let element = dom.styled(this)?; let mut all = dom.declarations(element)?; for (name, (value, _)) in &mut all { *value = shown(name, value); } Ok(text(&all).into()) })),
     Member(STYLE, "cssText", "z", Set, |this, a| set_text(dom(|dom| dom.styled(this))?, a[0].text())),
     Member(STYLE, "cssFloat", "", Get, |this, _| read(this, "cssFloat")),
     Member(STYLE, "cssFloat", "z", Set, |this, a| write(this, "cssFloat", a[0].text())),
@@ -916,10 +969,22 @@ pub const MEMBERS: &[Member] = &[
         let name = property(a[0].text());
         let old = value(&dom.declarations(element)?, &name)?;
         dom.declare(element, &name, "", false)?;
-        Ok(old.into())
+        Ok(shown(&name, &old).into())
     })),
     Member("Window", "getComputedStyle", "oN", Call, computed),
     Member("HTMLStyleElement|HTMLLinkElement", "sheet", "", Get, |this, _| dom(|dom| Ok(dom.sheet(this)?.into()))),
+    // The element passes both on to its sheet, and without one there is nothing to switch.
+    Member("HTMLStyleElement", "disabled", "", Get, |this, _| match dom(|dom| dom.sheet(this))? {
+        Some(sheet) => state(sheet, |sheet| sheet.disabled.into()),
+        None => Ok(false.into()),
+    }),
+    Member("HTMLStyleElement", "disabled", "b", Set, |this, a| {
+        if let Some(sheet) = dom(|dom| dom.sheet(this))? {
+            state(sheet, |sheet| sheet.disabled = a[0].is_true())?;
+            dom(|dom| dom.version += 1);
+        }
+        Ok(Value::Undefined)
+    }),
     Member("StyleSheet", "disabled", "", Get, |this, _| state(this, |sheet| sheet.disabled.into())),
     Member("StyleSheet", "disabled", "b", Set, |this, a| {
         state(this, |sheet| sheet.disabled = a[0].is_true())?;
@@ -1063,6 +1128,30 @@ fn mail_groups_flex_parts_with_the_same_priority() {
         written("font-family", r#"system-ui,"A,B",Roboto"#),
         r#"system-ui, "A,B", Roboto"#
     );
+}
+
+#[test]
+fn an_admin_dashboard_reads_flex_and_font_back_as_chrome_writes_them() {
+    for (given, expected) in [
+        ("flex: 1", "flex: 1 1 0%;"),
+        ("flex: 0.5", "flex: 0.5 1 0%;"),
+        ("flex: 1 1 auto", "flex: 1 1 auto;"),
+        ("flex: 100px", "flex: 100px;"),
+        ("flex: none", "flex: none;"),
+        ("flex: var(--grow)", "flex: var(--grow);"),
+        (
+            "font: normal normal 12px sans-serif",
+            "font: 12px sans-serif;",
+        ),
+        (
+            "font: normal bold 12px sans-serif",
+            "font: bold 12px sans-serif;",
+        ),
+        ("font: 12px sans-serif", "font: 12px sans-serif;"),
+        ("font: inherit", "font: inherit;"),
+    ] {
+        assert_eq!(text(&parse(given)), expected);
+    }
 }
 
 #[test]

@@ -1,10 +1,13 @@
 //! Executes the page that the server has for a screen, once or as long as the screen is shown.
 
 use super::{
-    Condition, Inner, LiveState, News, Openness, Outcome, ended,
+    Condition, Inner, LiveState, News, Openness, Outcome,
+    dev_elements::leave_dev_elements_out,
+    ended,
     follower::{Follower, Found, Refused},
     kept::Restylable,
     repair::{Ended, has_changed, unless_repaired, wait_for_repair},
+    same_end::{SameEnd, cannot_stay_open},
 };
 use crate::{
     browserless_expand::{
@@ -51,6 +54,8 @@ pub(super) enum PageStep {
     Early(Arc<[u8]>, Value),
     Opened(Option<Box<ServedFacts>>, FollowRevision),
     Listens(FollowRevision),
+    /// A missing page stopped listening while its address is still being checked.
+    Closed,
     /// Nothing to show or to say yet.
     Pending,
     /// It has loaded `inputs`, computes for long already and takes in nothing more until `over` is
@@ -82,9 +87,12 @@ pub(super) fn follow(inner: &Inner, screen: &str, cancel: &Arc<AtomicBool>) {
     // `run_to_the_end`.
     let mut overtaken: Option<ServedInputs> = None;
     let mut refusals = Refusals::default();
+    // The open page before this one, when it could not stay open.
+    let mut same_end: Option<SameEnd> = None;
     while !ended(cancel) {
         inner.change(cancel, |state| state.page = Openness::Opening);
         let before = stuck.take();
+        let last_end = same_end.take();
         let opening = Opening {
             generation: cancel,
             opened_with,
@@ -108,7 +116,7 @@ pub(super) fn follow(inner: &Inner, screen: &str, cancel: &Arc<AtomicBool>) {
         if is_overtaken || found.is_whole {
             overtaken = found.overtaken.take();
         }
-        if let Some(script) = found.lost {
+        if let Some(script) = found.lost.take() {
             wait_for_repair(origin, &script, cancel);
             continue;
         }
@@ -118,7 +126,7 @@ pub(super) fn follow(inner: &Inner, screen: &str, cancel: &Arc<AtomicBool>) {
             inner.change(cancel, |state| state.server_spoke());
             continue;
         }
-        if let Some(newly_missed) = found.missed {
+        if let Some(newly_missed) = found.missed.take() {
             is_kept_right = true;
             missed.extend(newly_missed);
             say(Condition::Loading);
@@ -133,10 +141,8 @@ pub(super) fn follow(inner: &Inner, screen: &str, cancel: &Arc<AtomicBool>) {
                 let reason = found
                     .refused
                     .as_deref()
-                    .unwrap_or("it came to another page");
-                say(Condition::Failed(format!(
-                    "the page cannot be kept open: {reason}; it is opened again after a change"
-                )));
+                    .unwrap_or_else(|| ended_early(&end));
+                say(Condition::Failed(cannot_stay_open(reason)));
                 match &found.missing {
                     Some(missing) => wait_for_page(inner, missing, cancel),
                     None => {
@@ -151,6 +157,13 @@ pub(super) fn follow(inner: &Inner, screen: &str, cancel: &Arc<AtomicBool>) {
                 refusals = Refusals::default();
                 continue;
             }
+        }
+        same_end = SameEnd::of(inner, screen, &found, &end);
+        if let Some(end) = &same_end
+            && end.stops(inner, screen, last_end, cancel)
+        {
+            same_end = None;
+            continue;
         }
         match end {
             Ok(FollowEnd::Stopped) => return,
@@ -176,7 +189,11 @@ pub(super) fn follow(inner: &Inner, screen: &str, cancel: &Arc<AtomicBool>) {
             }
             // A new page may do better, but not twice with the same files.
             Ok(FollowEnd::Stuck) => {
-                let same = |page: &Ended| before.is_some_and(|it| it.loaded == page.loaded);
+                let same = |page: &Ended| {
+                    before.is_some_and(|it| {
+                        it.is_at_the_limit() && page.is_at_the_limit() || it.loaded == page.loaded
+                    })
+                };
                 stuck = found.last.filter(|page| {
                     !same(page) || !has_changed(inner, screen, page, &|| !ended(cancel))
                 });
@@ -197,6 +214,15 @@ fn is_refusal(found: &Found, end: &Result<FollowEnd, String>) -> bool {
         && matches!(end, Ok(FollowEnd::Renewed | FollowEnd::Reload))
 }
 
+/// Why a page that says nothing about it is given up. It went to another address or was to be
+/// loaded again, which are one to its worker, or something else ended it.
+fn ended_early(end: &Result<FollowEnd, String>) -> &'static str {
+    match end {
+        Ok(FollowEnd::Reload) => "it asks for a new page load before it is open",
+        _ => "it ended each time before it was open",
+    }
+}
+
 /// Waits until the server has the page or there is news.
 fn wait_for_page(inner: &Inner, missing: &MissingPage, cancel: &AtomicBool) {
     let known = inner.news();
@@ -207,7 +233,7 @@ fn wait_for_page(inner: &Inner, missing: &MissingPage, cancel: &AtomicBool) {
 }
 
 /// When a server is asked again for a page that it did not have.
-struct Retries {
+pub(super) struct Retries {
     /// Since the page was opened, or since the last news.
     since: Instant,
     asked: Instant,
@@ -215,7 +241,7 @@ struct Retries {
 }
 
 impl Retries {
-    fn new(now: Instant, news: News) -> Self {
+    pub(super) fn new(now: Instant, news: News) -> Self {
         Self {
             since: now,
             asked: now,
@@ -224,7 +250,12 @@ impl Retries {
     }
 
     /// Asks when it is time to, and says whether the server has the page now.
-    fn find(&mut self, inner: &Inner, missing: &MissingPage, cancel: &AtomicBool) -> bool {
+    pub(super) fn find(
+        &mut self,
+        inner: &Inner,
+        missing: &MissingPage,
+        cancel: &AtomicBool,
+    ) -> bool {
         let now = Instant::now();
         self.hear(now, inner.news());
         // What the server says to this question is no news, or the questions would never end.
@@ -273,7 +304,7 @@ impl Refusals {
     }
 }
 
-fn say(inner: &Inner, screen: &str, condition: Condition, cancel: &AtomicBool) {
+pub(super) fn say(inner: &Inner, screen: &str, condition: Condition, cancel: &AtomicBool) {
     inner.change(cancel, |state| {
         let revision = state.revision;
         state.screens.set_condition(screen, condition, revision);
@@ -549,10 +580,7 @@ impl Page {
                 }
             });
             let end = self.run(&mut |step| !ended(&is_old) && take(step));
-            if matches!(end, Ok(FollowEnd::Closed)) {
-                inner.change(&cancel, |state| {
-                    state.page_ended();
-                });
+            if matches!(end, Ok(FollowEnd::Closed)) && take(PageStep::Closed) {
                 closed_with.get_or_init(|| inner.news());
                 while !ended(&attempt) {
                     thread::sleep(CANCEL_CHECK);
@@ -656,7 +684,7 @@ impl Page {
             Some(reason) => Err(reason),
             None => {
                 let started = Instant::now();
-                leave_rules_out(&mut prepared);
+                leave_out(&mut prepared);
                 executed_card(
                     *prepared,
                     &self.model_path,
@@ -686,9 +714,11 @@ impl Page {
 }
 
 /// The rules of all sheets are what the styles were made of; a picture needs only the styles.
-fn leave_rules_out(prepared: &mut ExecutionPreparation<'_>) {
+/// And it shows the app, not the tools of its server.
+fn leave_out(prepared: &mut ExecutionPreparation<'_>) {
     if let Some(PreparedExpansion::Expanded(expanded)) = &mut prepared.expanded {
         expanded.model.built_css_cascade = None;
+        leave_dev_elements_out(&mut expanded.model);
     }
 }
 
@@ -711,7 +741,7 @@ fn epoch_ms() -> f64 {
 mod tests {
     use super::{
         super::{Openness, asking::Asking},
-        LiveState, Refusals, Retries, is_refusal,
+        LiveState, Refusals, Retries, ended_early, is_refusal,
     };
     use crate::{
         served_inputs::{ServedInput, ServedInputs},
@@ -745,6 +775,12 @@ mod tests {
         assert!(!is_refusal(&found, &Ok(FollowEnd::Closed)));
         found.is_answered = true;
         assert!(!is_refusal(&found, &Ok(FollowEnd::Reload)));
+    }
+
+    #[test]
+    fn only_a_page_that_asks_for_a_load_is_said_to() {
+        assert!(ended_early(&Ok(FollowEnd::Reload)).contains("a new page load"));
+        assert!(ended_early(&Ok(FollowEnd::Renewed)).starts_with("it ended each time"));
     }
 
     #[test]

@@ -140,7 +140,7 @@ Web 项目的每个视口都可以声明包含 `state`、`screenId`、`expandedM
 
 静态落地页（`site/src/pages/index.astro`）展示真实 GPUI 截图，并通过 `./demo/` 链接到 [GPUI 演示](https://dui.sh/demo/)。演示运行单线程 GPUI WebAssembly 查看器（`adapters/render-gpui`），读取 `./archive/runs.json` 并默认打开 Workspace。可用 `?project=dispatch` 或既有的 `?run=dispatch` 链接按键选择项目。加上 `?view=compare`（例如 `?run=workspace&view=compare`）会在 Diff 标签页打开第一个界面。演示为只读模式，不发送任何 `/api` 请求，也不会轮询（[深层链接](render-gpui.md#deep-links-and-live-comments)）。项目列表较长时，项目栏会切换为 Previous 和 Next。按 `P` 切换项目，按 `/` 搜索，用方向键选择界面，按 `1`、`2` 或 `3` 查看界面、diff 或评论。
 
-[Pages 构建](../../scripts/build-pages-demo.mts)映射 TSX Workspace、HTML Dispatch、固定的 Web 展示仓库以及站点源码，并同时导出两份模型文件（`source-model.json` 和 `expanded-model.json`）与图数据。Workspace 还包含已声明的输入。两个示例使用经审查的 diff 与评论夹具。同时捕获浏览器证据的运行将其独立捕获 ID 保存在 `capture.json`，模型图保存在 `graph.json`。站点 diff 根据捕获结果计算。仅供对比的包（`comparisonOnly: true`）以及缺少 v1 源模型的仅捕获归档（`captureOnly: true`）会保留供静态画廊使用的归档文件，但会在 GPUI 项目切换器中跳过。非活动清单项目在选中时按需加载。没有匹配模型的界面会显示 `unverified · not-rendered`。捕获 PNG 永不用于填充 GPUI 卡片。参见[归档选择与构建命令](render-gpui.md#pages-and-local-archives)。
+[Pages 构建](../../tools/check/examples/showcase/pages/build.rs)映射 TSX Workspace、HTML Dispatch、固定的 Web 展示仓库以及站点源码，并同时导出两份模型文件（`source-model.json` 和 `expanded-model.json`）与图数据。Workspace 还包含已声明的输入。两个示例使用经审查的 diff 与评论夹具。同时捕获浏览器证据的运行将其独立捕获 ID 保存在 `capture.json`，模型图保存在 `graph.json`。站点 diff 根据捕获结果计算。仅供对比的包（`comparisonOnly: true`）以及缺少 v1 源模型的仅捕获归档（`captureOnly: true`）会保留供静态画廊使用的归档文件，但会在 GPUI 项目切换器中跳过。非活动清单项目在选中时按需加载。没有匹配模型的界面会显示 `unverified · not-rendered`。捕获 PNG 永不用于填充 GPUI 卡片。参见[归档选择与构建命令](render-gpui.md#pages-and-local-archives)。
 
 <a id="local-viewer"></a>
 ### 本地查看器
@@ -151,7 +151,7 @@ Web 项目的每个视口都可以声明包含 `state`、`screenId`、`expandedM
 
 在桌面端，`dui desktop`（`apps/desktop`）使用共享 `dui-layout` 多根几何与 GPUI 绘制器渲染 `expanded-model.json`，缺少展开模型时回退到 `source-model.json`。只构建窗口内的卡片。窗口在读取已保存的地图之前就会打开。地图在另一个线程中读取，随后卡片以短步骤逐个绘制，先绘制所选卡片，再按地图顺序绘制。在此之前，卡片为灰色，并说明正在读取保存的地图还是在等待绘制。许多卡片太小，放不下文字，因此窗口顶部有一行文字说明所有卡片的情况。`--snapshot-out` 会等待窗口内的所有卡片；如果某张卡片在两分钟内未绘制完成，则以包含该画面名称的错误结束。捕获 PNG 仅作为可选验证证据保留。
 
-**打开本地 Web 构建。** 构建应用后运行 `dui map "$PROJECT"`。用 `dui serve "$RUN_DIR"` 或 `dui open "$RUN_DIR"` 打开保存的运行记录。要在桌面端打开同一条记录，请用 `dui desktop --run "$RUN_ID"`。查看器先显示保存的预览。如果记录仍与原本地 HTML 或 TypeScript 项目关联，查看器会按当前尺寸请求选中的屏幕。执行服务离线运行构建后的客户端，无需启动开发服务器。WebAssembly 查看器允许选择声明的状态，包括只提供执行输入的状态。桌面端请求保存的默认状态。GPUI 在共享布局给出的位置绘制结果模型。
+**打开本地 Web 构建。** 构建应用后运行 `dui map "$PROJECT"`。用 `dui serve "$RUN_DIR"` 或 `dui open "$RUN_DIR"` 打开保存的运行记录。要在桌面端打开同一条记录，请用 `dui desktop --run "$RUN_ID"`。查看器先显示保存的预览。使用 `--server` 时也一样：0.25 秒后仍显示该预览的卡片会标明“已保存的预览”，直到页面的第一个画面绘制完成。原本会空白的卡片会说明正在等待绘制。放不下这些文字的窄卡片会显示更短的说明。dui 已计为 `current` 的页面也是如此。如果记录仍与原本地 HTML 或 TypeScript 项目关联，查看器会按当前尺寸请求选中的屏幕。执行服务离线运行构建后的客户端，无需启动开发服务器。WebAssembly 查看器允许选择声明的状态，包括只提供执行输入的状态。桌面端请求保存的默认状态。GPUI 在共享布局给出的位置绘制结果模型。
 
 本地清单为仍有关联的记录设置 `builtExecution`。`/api/live` 报告加载、失败、构建过期或带编号的结果。`/api/live/model` 检查结果是否仍属于当前代次，以及输入和构建文件是否保持不变。更换状态或视口，或重新打开缓存的项目时，从保存的预览开始。本地修改槽位或列表控件后会保留该预览。对于关联的 Git 工作树，dui 会读取生成该记录的工作树中的构建。执行失败、构建过期或工作目录断开连接时，两个查看器都会恢复保存的预览，显示原因并清除上一次执行编号。输入恢复有效后，查看器可以显示下一次执行结果。重新构建后请再次运行 `dui map`。脱离原项目的副本无法启动本地执行。三个查看器命令都可用 `--no-execute` 仅显示静态预览。与 `--server` 同时使用会返回退出码 2。
 
@@ -163,11 +163,15 @@ Web 项目的每个视口都可以声明包含 `state`、`screenId`、`expandedM
 
 **服务器为每个请求重新写出的文档**，例如包含 id 或时间的文档。dui 会请求两次发生变化的文档。如果两个回答的结构相同，其中不同的词就属于请求，其余的词会与屏幕加载过的文档比较。保存之后，只要其中有一个词不同，未打开的屏幕就会重新绘制。如果两个回答的结构不同，或属于请求的位置上出现了另一类词，卡片会显示 `Maybe old: source is newer` 及原因，并且该屏幕会重新绘制一次。没有保存时，这类文档中的差异不会引起任何绘制。如果内联脚本中与请求所属的词并列的数字变大了，并且在所有这类文档中名称和值都相同，那么它是服务器的计数，不算变化。`next dev` 就这样为保存计数。有两种情况无法发现：源码中的词恰好在服务器为每个请求写入自己的词的位置上，被换成了同一类的词；以及源码中变大的数字只出现在所有页面的内联脚本中，例如客户端组件在点击之后才显示的值。dui 通过项目 git 仓库中的文件得知保存，因此没有仓库的项目会保留旧画面。
 
-**没有变化时。** 所有卡片都静止后，在服务器发来消息、源文件被保存或你选择“Try again”之前，dui 不向服务器发送任何请求。只有一个例外：如果打开的页面已经结束且无法保留，dui 会每秒询问服务器是否有其他版本。页面被服务器拒绝的卡片也遵守这条规则。每条消息或每次保存都会让这张卡片再试一次。服务器拒绝页面的连接不算消息。有些服务器会对每个请求重复同一条消息。在 git 仓库中，dui 自己能看到文件保存，因此在 dui 请求期间或之后一秒内，如果消息只是重复以前的内容，dui 只会再查看一次各个画面。在其他项目中，这样的消息也可能是一次保存，dui 会再次查看各个画面。
+**页面打开期间文件发生变化。** 在 dui 发现文件变化之前，页面可能已经显示了新构建的字体。监视项目文件夹时，dui 可以等到页面打开后开始的下一次例行文件扫描结束，再核对其他画面。图片保持可见，扫描次数不会增加。新的请求可以优先处理。如果文件可能在核对期间或之后保存过，dui 会再次核对。仅凭较早的服务器消息无法排除后续保存。核对期间切换画面时，dui 会丢弃上一次核对中迟到的响应，并可在下一次核对时一并处理新页面的第一条消息。监视文件时，dui 最多等待 10 秒，让新页面开始监听或结束。其他正在加载的画面可以先处理。
+
+**没有变化时。** 所有卡片都静止后，在服务器发来消息、源文件被保存或你选择“Try again”之前，dui 不向服务器发送任何请求。只有一个例外：如果打开的页面已经结束且无法保留，dui 会每秒询问服务器是否有其他版本。页面被服务器拒绝的卡片也遵守这条规则。每条消息或每次保存都会让这张卡片再试一次。服务器拒绝页面的连接不算消息。有些服务器会对每个请求重复同一条消息。在 git 仓库中，dui 自己能看到文件保存，因此在 dui 请求期间或之后一秒内到达的消息都算作回答。在第一个回答至少五秒之后，并且没有其他屏幕在等待画面时，dui 会为所有这些回答再查看一次各个画面。如果其他屏幕仍在等待，则在 30 秒后查看。git 忽略的文件（例如生成的文件）发生的更改可能被这样的回答掩盖。相应的卡片会一直带着旧画面显示 `current`，直到那次查看。如果只有服务器为每个请求重新生成的文档发生了变化，那次查看也没有帮助：dui 没有看到保存时，卡片会一直显示 `current`。如果每次查看都带来含有新内容的消息，之后的查看会越等越久：10 秒、20 秒，依此类推，最长约 10 分钟。打开的页面在没有消息的情况下重新绘制时也一样，例如带有时钟的页面：dui 会再次查看，每次都等得更久。例如，在地图填充期间，`next dev` 会说出每个首次打开的页面。文件保存后十秒内带有新内容的消息可能与该文件有关，因此 dui 会立即查看。在其他项目中，任何消息都可能是一次保存，dui 会再次查看各个画面。
 
 **只短暂保留更新的服务器。** `ng serve` 只在有人请求文档之前保留已保存组件的新模板，此后返回空内容。这样开发者的浏览器也会错过这次保存。因此，只要项目文件夹或其上级文件夹中有 `angular.json`，或者页面加载过 `/@ng/component` 地址，dui 就会等服务器安静一秒后才请求文档。从源文件保存到服务器的下一条消息之间，dui 也不请求文档，最多等待 10 秒，更长的构建不受保护。此时页面进程不会自己请求文档，而是使用 dui 刚读取的文档。在此期间其他画面显示 `loading`，之后再更新。如果服务器通知了一次保存，而打开的页面没有变化，更新可能已经丢失。此时画面显示 `loading`，dui 会再打开一次页面，以确认服务器现在的内容。
 
-**超过时间限制的屏幕。**所跟随屏幕的页面最多可用 10 秒处理器时间。在较慢或繁忙的电脑上，页面可能需要更多时间；永不结束的脚本则总会超过限制。dui 无法区分这两种情况。此时卡片显示 `Over time limit: try again` 并列出这两种原因。最后一张图片或已保存的预览会保留，原因的第一行说明是哪一种：`Old picture, from an earlier run.` 或 `Saved preview, not the running page.`如果当时只有尚未包含全部尺寸的图片，这一行则是 `Not final: a part is missing.`屏幕详情中的 `Try again` 按钮会以相同的限制再打开一次页面。选择另一个达到限制的屏幕也会重新打开它。`/api/live` 用 `timeLimitMs` 给出失败屏幕达到的限制。查询中的 `tries=N` 比之前加一，即表示再试一次。
+**超过时间限制的屏幕。**所跟随屏幕的页面最多可用 10 秒处理器时间。在较慢或繁忙的电脑上，页面可能需要更多时间；永不结束的脚本则总会超过限制。dui 无法区分这两种情况。此时卡片显示 `Over time limit: try again` 并列出这两种原因。最后一张图片或已保存的预览会保留，原因的第一行说明是哪一种：`Old picture, from an earlier run.` 或 `Saved preview, not the running page.`如果当时只有尚未包含全部尺寸的图片，这一行则是 `Not final: a part is missing.`屏幕详情中的 `Try again` 按钮会以相同的限制再打开一次页面。选择另一个达到限制的屏幕也会重新打开它。`/api/live` 用 `timeLimitMs` 给出失败屏幕达到的限制。查询中的 `tries=N` 比之前加一，即表示再试一次。没有保存时，dui 不会自行再次打开这样的页面，超过内存限制的页面也是如此。项目文件被保存，或者服务器上有页面所加载脚本或样式表的另一个版本时，dui 才会再次打开它。仅仅文档文字不同不算理由，因为许多开发服务器会在每个文档中写入新的内容。
+
+**无法保持打开的页面。** 打开的页面可能要求超过一条服务器消息所允许的布局次数，或绘制出与它得到的尺寸不符的内容。这时 dui 会重新打开页面。如果新页面因同样的原因结束，而服务器上的文件仍然相同，dui 不会打开第三个页面。卡片保留最后一张完整的画面，标为旧画面，并说明原因："the page cannot be kept open: …; it is opened again after a change"。服务器每次回答都不同的文本（例如带有新 id 的文档）不算另一个文件。此后 dui 不向服务器发送任何请求，因为有些服务器会把每次请求都通知给开发者打开的页面。只有服务器没有的页面例外：与其他缺少的页面一样，dui 会在约一分钟内以逐渐拉长的间隔再次请求它。项目中有文件被保存，或另一个窗口中打开的页面从服务器听到新消息时，会再次打开页面。dui 自己向服务器发送请求期间听到的消息，也可能是对 dui 的回应。这时 dui 会再次查看页面的文件，如果其中有文件改变，就打开页面。如果每次查看都让服务器发出新消息，下一次查看前的间隔会从 1 秒起逐次加倍，最长 16 秒。在 git 仓库之外，dui 看不到保存的文件，这时只请求页面的脚本和样式表，间隔逐渐变长，从不请求文档。在仓库之内，git 不显示的改变（例如被忽略的生成文件）只有在另一个窗口中打开的页面听到消息时，才会再次打开页面。
 
 **地址中带参数的屏幕。**使用 `--server` 时，dui 按所选状态给出的地址打开这样的屏幕。如果没有给出地址，则用 `mock` 填充每个参数：`/tag/:tag` 会以 `/tag/mock` 打开。此时浏览器查看器的标题会显示 `mock data`，其 Inspect 标签页会列出该地址。在 `dui desktop` 中，卡片上的徽标会显示 `模拟数据`。如果地址末尾的段数不定且至少需要一段，dui 会填入一个 `mock` 段：`/docs` 下的 Next.js 页面 `[...slug]` 会以 `/docs/mock` 打开。如果这一部分可以为空，dui 会省略它，此时没有模拟数据；但如果这个较短的地址属于另一个屏幕，则仍填入 `mock`。
 
@@ -180,6 +184,8 @@ Web 项目的每个视口都可以声明包含 `state`、`screenId`、`expandedM
 **时区。** 使用 `--server` 时，页面与其服务器和浏览器一样采用计算机的时区，结果会记录该时区。打开的页面保持启动时的时区。更改计算机的时区后，请重新启动 `dui`。不使用 `--server` 时，页面以 UTC 运行。
 
 **没有构建的 Next.js。** 使用 `--server` 时，每个页面都只来自正在运行的服务器，因此应用不需要生产构建。只运行 `next dev` 的 Next.js 应用会显示其屏幕，带有旧构建的应用则显示服务器当前的内容。不使用 `--server` 时，dui 绘制 `next build` 的产物。
+
+**在 `dui map` 之后才构建的字体。** 开发服务器可能在有人请求页面时才写出应用的字体文件，因此已保存的运行中没有这些文件的副本，其模型也可能没有列出这些字体。使用 `--server` 时，页面的字体来自该页面已加载的构建后样式表。dui 按 SHA-256 在构建文件夹中找到这些样式表，因此不会使用先前构建留下的文件。dui 按样式表所写的路径从项目中读取字体，并检查其大小和 SHA-256。dui 用它测量页面文字，并把文件提供给两个查看器。已保存的运行不会改变。如果字体不在项目的任何文件中，只有服务器才有，则不会读取。当 dui 保持打开的页面开始接收服务器的消息时，dui 会在磁盘上查看一次项目中该页面的字体是否已与图片所用的不同，如果不同就再次打开页面。这次查看不会向服务器发送请求。
 
 两个查看器都为每个跟踪的屏幕记录 `paintSequence`。首次完整绘制的画面计为 1。此后每完整绘制一个不同编号的画面，计数就加 1，包括切回旧编号的情况。同一编号的画面移出窗口后重新绘制，计数不变。清除屏幕的实时记录时，计数归零。将计数与 `painted` 及对应编号的模型对照，即可发现两次采样之间显示过的其他画面。
 
@@ -194,6 +200,8 @@ Web 项目的每个视口都可以声明包含 `state`、`screenId`、`expandedM
 切换视口时，新画面绘制完成前可能仍显示旧画面。演示检查会等到 `selection.waiting` 为 `false` 才计入所选屏幕。[内存测试](../../adapters/render-gpui/tests/plain_memory.rs)将重新打开的各个布局与从头读取归档的结果进行比较。
 
 GPUI 客户端读取 `/archive/runs.json` 数组。每个条目包含稳定的运行键、项目名、版本以及指向 `<key>/graph.json` 的相对 `archive` 路径。图中的 `expandedModel`、`sourceModel` 和可选 `sourceInputs` 在 `/archive/<key>/` 下解析。既有的 `?run=<key>` 与 `/archive/r/<key>/` 归档路由仍然可用。
+
+一次运行把所有屏幕的展开模型保存在同一个 `expanded-model.json` 中。在 dui 服务器发送的图中，每个屏幕节点改为指向自己的模型 `screen-model-<n>.json`。服务器读取一次已保存的文件，找出每个组件的起始位置。收到请求时，它只读取该屏幕的组件，去掉样式表的规则和指向这些规则的引用，并且每条重复的样式声明只写一次。写在源码同一位置的其他页面的链接会保留。磁盘上的文件不变，`expanded-model.json` 也仍可整体获取。查看器先请求可见的屏幕，再请求附近的屏幕。在此之前，卡片显示 `Waiting for its saved page`。如果某个屏幕的模型无法读取，则尝试 `source-model.json`。有两种情况仍会读取整个文件：没有 dui 服务器的静态主机，以及指定了 `viewportModels` 的运行（[#3129](https://github.com/de-novo/dui/issues/3129)）。
 
 为保持初始归档加载轻量化，`dui open` 会在所提供的 `graph.json` 的 `cells[]` 中省略体积较大的内联 `renderTree` 数组，将链接锚点几何信息（`href` 与 `rect`）以内联 `linkAnchors` 保留，并在包含渲染树的每个格子上记录 `renderTreePath`（`render-trees/<index>.json`）和 `renderTreeCount`。服务器通过 `/archive/<key>/render-trees/<index>.json`, `/archive/r/<key>/render-trees/<index>.json`, `/archive/render-trees/<index>.json` 提供每个格子的渲染树。显式指定运行键时可使用不可变缓存。默认运行可能改变，因此其别名使用 `Cache-Control: no-store`。GPUI 尚未获取这些渲染树，首张卡片的显示时间也尚未测量。当客户端在 `Accept-Encoding` 中声明支持 `gzip`（且未以 `q=0` 拒绝）时，查看器会对至少 512 字节的 JSON、HTML、JavaScript、CSS、WebAssembly 和 SVG 响应启用压缩，并返回 `Content-Encoding: gzip` 与 `Vary: Accept-Encoding`。仍保留内联 `renderTree` 的静态 Pages 归档继续保持兼容。
 
@@ -299,7 +307,7 @@ SvelteKit 的服务清单可能省略已生成静态 HTML 的页面。对于 `pr
 
 地址必须与地图中的路由匹配。相对地址以卡片的路由为基准解析。查看器先比较完整地址，再去掉片段比较，最后去掉查询比较。忽略末尾斜杠，区分大小写。基路径保留在地址中，不读取 `<base href>`，所有绝对 URL 均视为外部地址。查看器不匹配路由模式：如果地图只有 `/orders/:id`，指向 `/orders/1` 的链接保持未解析。如果多个屏幕具有同一地址，则使用地图顺序中的第一个，底栏显示 `first of <N> screens`。如果模型的边与元素的地址不一致，以边为准，**Inspect** 同时显示两者。
 
-**卡片上的提示。** 当图片已过时、仍在计算或缺失时，卡片上会显示说明以及最多八行原因。提示位于卡片顶部。如果顶部会遮挡内容，而底部同样大小的空间空闲，提示就放在底部，因此短页面仍然可见。在较小的卡片上，如果页面旁只放得下部分行，就只显示这些行。选中的链接始终可见。**Inspect** 选项卡和 `dui desktop` 的面板会完整显示全部原因。在窄窗口的 Web 查看器中，先轻触卡片，再轻触 **Inspect**，或按 Enter 和 `i`。`Current page not drawn` 表示没有服务器当前页面的图片，原因文本会说明为什么。 如果页面的脚本询问尚未确定的尺寸（例如图表），页面会在尺寸确定后再次运行。首次打开时，卡片先显示此前的页面，并标注 `Not final, still measuring`。最终图片会自动取代它。如果没有得到最终图片，提示会变为 `Not final: a part is missing` 并附上原因。卡片过窄、放不下这两种提示时，会用更小的字显示 `Not final`；连这也放不下时，只保留提示的彩色线条。保存之后，上一张完整图片会保留到下一张完整图片就绪。如果打开的页面重新绘制自己时没有得到某个尺寸的回答，它也会保留并标为旧图片，随后会打开一个新页面。此类图片的 `times` 带有 `partial: true`，状态绝不会是 `current`。无论页面还有什么其他提示（例如计算时间较长），卡片都会显示 `Not final`。`Incomplete: content missing` 表示 dui 没有绘制某些元素的内容，原因中会列出这些元素的名称。这些元素的内容位于 dui 尚不能绘制的影子树中。页面的其余部分照常显示。此类图片的状态是 `incomplete`，绝不会是 `current`。过窄的卡片只显示 `Incomplete`；如果卡片上有其他提示，则在其末尾列出同样的元素。
+**卡片上的提示。** 当图片已过时、仍在计算或缺失时，卡片上会显示说明以及最多八行原因。提示位于卡片顶部。如果顶部会遮挡内容，而底部同样大小的空间空闲，提示就放在底部，因此短页面仍然可见。在较小的卡片上，如果页面旁只放得下部分行，就只显示这些行。选中的链接始终可见。**Inspect** 选项卡和 `dui desktop` 的面板会完整显示全部原因。在窄窗口的 Web 查看器中，先轻触卡片，再轻触 **Inspect**，或按 Enter 和 `i`。`Current page not drawn` 表示没有服务器当前页面的图片，原因文本会说明为什么。 如果页面的脚本询问尚未确定的尺寸（例如图表），页面会在尺寸确定后再次运行。首次打开时，卡片先显示此前的页面，并标注 `Not final, still measuring`。最终图片会自动取代它。如果没有得到最终图片，提示会变为 `Not final: a part is missing` 并附上原因。卡片过窄、放不下这两种提示时，会用更小的字显示 `Not final`；连这也放不下时，只保留提示的彩色线条。保存之后，上一张完整图片会保留到下一张完整图片就绪。如果打开的页面重新绘制自己时没有得到某个尺寸的回答，它也会保留并标为旧图片，随后会打开一个新页面。此类图片的 `times` 带有 `partial: true`，状态绝不会是 `current`。无论页面还有什么其他提示（例如计算时间较长），卡片都会显示 `Not final`。`Incomplete: not all is drawn` 表示 dui 没有绘制某些元素的内容，原因中会列出这些元素的名称。这些元素的内容位于 dui 尚不能绘制的影子树中。Astro 开发服务器在每个页面中加入的工具栏（`astro-dev-toolbar`）不属于应用，因此 dui 不绘制它，也不把它计入。`next dev` 的指示器（`nextjs-portal`）也是如此。Next.js 还会把错误消息放在这个元素中。如果页面抛出了错误，或者覆盖页面的文字可能是这样的消息，dui 会保留该元素并在原因中列出它，因此这样的页面绝不会是 `current`。页面的其余部分照常显示。此类图片的状态是 `incomplete`，绝不会是 `current`。过窄的卡片只显示 `Incomplete`；如果卡片上有其他提示，则在其末尾列出同样的元素。 当遮挡文本或图片的模糊或遮罩无法绘制时，卡片上也会显示同样的标题：`A blur or mask is not drawn: covered content is readable`。如果其下没有文本或图片，这行文字到 `not drawn` 为止。面板背后的模糊缺失时，只有该面板背后有文本或图片才会提示。查看器在绘制卡片时才得知这一点，因此服务器给出的状态保持不变。
 
 回放中[离开屏幕的步骤](state-machine.md#replay-departure)优先于模型的边和元素的地址，在卡片所显示的状态中看到时标为已观测。查看器从该屏幕的已执行模型中读取它，或从包含所有屏幕的已保存地图的 [`departures`](state-machine.md#saved-departures) 中读取。在其他状态中看到的步骤不改变该链接，详细信息会给出那个状态的名称。在有此列表之前保存的地图只有诊断，因此其链接为 `Discovered`。目标为树地址（`scoped`）的步骤不关联任何元素。在较窄的 `dui desktop` 窗口中，检查器会遮住地图，直到选择或跟随某个链接。轻触卡片上链接以外的位置会重新打开检查器。屏幕阅读器不会读出底栏的文字。
 
@@ -626,7 +634,7 @@ dui layout-boxes expanded.json --component COMPONENT --width PX --height PX \
 
 指定 `--scroll-x` 或 `--scroll-y` 时，`--out` 中的盒子位于滚动后页面显示它们的位置，并已应用变换，与 `getBoundingClientRect()` 的结果一致。不指定时，盒子保持布局坐标。固定盒子留在原处，粘性盒子保持在视口内，滚动位置止于内容末尾。这些选项仅用于此比较。查看器自行移动页面。
 
-这些盒子缺少的信息从模型读取：不确定的位置、适用性未知的字体和占位符。只有当模型中有已解析的纯色时才比较背景。图像、渐变、未解析的值以及浏览器为控件提供的背景，在报告中均列为不可比较并注明原因。与 Web 渲染器的盒子仍有以下差异：
+这些盒子缺少的信息从模型读取：不确定的位置、适用性未知的字体和占位符。只有当模型中有已解析的纯色时才比较背景。图像、渐变、未解析的值以及浏览器为控件提供的背景，在报告中均列为不可比较并注明原因。仍有以下限制：
 
 - 行内级盒子中的滚动容器所隐藏的内容仍计入页面长度。
 - 单独布局的行内级盒子中的固定盒子或粘性盒子随该盒子移动。
@@ -650,7 +658,7 @@ cargo run --locked -p dui-check --example capture-chrome-reference -- --capture 
 
 只有 `matched` 表示上述字段一致。将行变化归因于回归前，先检查参考的有效性及现有验证排除项。对于 `inconsistent` 或 `insufficient`，原始行仅供探索。查看 `conflicts` 和 `missing`，再重新采集兼容的证据。缺少 `provenance` 的旧报告也仅供探索。
 
-显式采集 Chrome 几何数据时，先构建 Web 渲染器，从 `adapters/render-web/dist/style-animations.js` 导入 `settleStyleAnimations`。页面稳定后，在测量前执行 `dump.settle.styleAnimations = await page.evaluate(settleStyleAnimations)`。渲染器使用同一函数。它会结束正在运行的有限 CSS 动画和过渡，将无限 CSS 动画固定在时间 0，保留滚动时间线和脚本动画。参考模式不会为所属元素添加属性。
+显式采集 Chrome 几何数据时，请在页面稳定后、测量前让 CSS 动画停止。结束正在运行的有限 CSS 动画和过渡，将无限 CSS 动画固定在时间 0，保留滚动时间线和脚本动画。在 `dump.settle.styleAnimations` 中记录 `mode` `finish-finite-hold-infinite-at-zero` 以及 `finishedTransitions`、`finishedAnimations`、`heldAtStart`、`failed` 和 `running` 的数量。参考模式不会为所属元素添加属性。
 
 两份报告均在 `provenance.chrome.styleAnimations` 中保留模式与计数。检查 `failed` 和 `running` 是否均为 0。固定的循环动画没有稳定的结束状态。缩放为 0 时可能没有可见框，因此除了误差数量还需检查比较总数。旧数据缺少此证据。动画时间信息不改变来源判定、排除或计分规则。
 
@@ -886,7 +894,6 @@ cargo run --locked -p dui-check --example showcase -- reconstruct --capture --pr
 cargo run --locked -p dui-check --example showcase -- pack --projects "$work/projects" --input "$work" --out fixtures/showcase --only "$key"
 cargo run --locked -p dui-check --example showcase -- site
 cargo test --locked -p dui-check --example showcase
-node --test scripts/*showcase*.test.mts
 cargo run --locked -p dui-check --example showcase -- site --check
 ```
 
@@ -915,4 +922,4 @@ dui map "$build"
 dui expand "$run/source-model.json" --component 'index.html#document' --execute --execute-route / --width 390 --height 844 --out expanded.json --execution-report execution.json
 ```
 
-使用映射结果中的 `output` 作为 `$run`。用 `--execute-base-url` 提供观测到的源，用 `--inputs` 提供已确认的资源响应。没有响应的请求会继续等待。仅当选定状态已确认请求失败时才声明 `failed`。检查报告中的 `missingBrowserApis` 和 `measurementReads`。旧版文档编辑命令没有执行后端。元素的 `scroll`、`scrollTo` 和 `scrollBy` 使用测得的滚动区域和可视区域尺寸。位置变化时，将该元素的滚动事件加入队列。平滑滚动、不支持的情形和缺少几何数据都会使完成信号保持待定。与 `scrollIntoView` 一样，每个无法确定结果的请求都会使 `unresolvedScrolls` 递增。实际移动时会设置 `elementScrollMoved`。Web 渲染器和不可交互的画布卡片仅在布局后两个轴的滚动范围都一致时才恢复测得的位置。范围发生变化或上下文不受支持时，位置保持未验证状态。两种情况都会将屏幕标记为 `layout-read-unknown`。页面即使已挂载也可能仍未验证。
+使用映射结果中的 `output` 作为 `$run`。用 `--execute-base-url` 提供观测到的源，用 `--inputs` 提供已确认的资源响应。没有响应的请求会继续等待。仅当选定状态已确认请求失败时才声明 `failed`。检查报告中的 `missingBrowserApis` 和 `measurementReads`。旧版文档编辑命令没有执行后端。元素的 `scroll`、`scrollTo` 和 `scrollBy` 使用测得的滚动区域和可视区域尺寸。位置变化时，将该元素的滚动事件加入队列。平滑滚动、不支持的情形和缺少几何数据都会使完成信号保持待定。与 `scrollIntoView` 一样，每个无法确定结果的请求都会使 `unresolvedScrolls` 递增。实际移动时会设置 `elementScrollMoved`。两种情况都会将屏幕标记为 `layout-read-unknown`。页面即使已挂载也可能仍未验证。

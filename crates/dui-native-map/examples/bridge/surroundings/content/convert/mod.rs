@@ -1,6 +1,5 @@
 //! Resolve offline style facts per element, keeping original references
 //! through group callbacks, ordered overrides and part selection.
-use super::super::constructors;
 use super::*;
 mod filters;
 mod order;
@@ -33,7 +32,7 @@ fn place(facts: Js, around: Js) -> Outcome {
             || string_value(platform).contains('/')
             || !is_string(path)
             || !truth(path)
-            || !truth(single(port("source"), from)?)
+            || !truth(single(wanted("source")?, from)?)
             || as_number(at.field("end")) < as_number(at.field("start"))
             || ["on", "state"].iter().any(|k| {
                 let v = fact.field(k);
@@ -47,7 +46,7 @@ fn place(facts: Js, around: Js) -> Outcome {
         styles::arguments::optional(sdk("checked", f, NONE)?)
     })?;
     pair(
-        port("withSurroundings"),
+        wanted("withSurroundings")?,
         geometry::apply("alignmentDimensions", checked, NONE, NONE)?,
         around,
     )
@@ -107,13 +106,13 @@ fn target(all: Js, row: Js, join: Js, unordered: Js) -> Outcome {
     let styles = styles::groups::many(facts, join, outer)?;
     let mut results = order::overrides(styles, unordered)?;
     if !truth(unordered) {
-        let arranged = pair(port("arrangeModifiers"), results, facts)?;
+        let arranged = pair(wanted("arrangeModifiers")?, results, facts)?;
         results = arranged.field("results");
         facts = arranged.field("facts")
     }
     results = order::sizing(results, facts)?;
     if !truth(unordered) {
-        results = single(port("composeModifiers"), results)?
+        results = single(wanted("composeModifiers")?, results)?
     }
     results = order::order(results, facts, truth(unordered))?;
     let out = fresh();
@@ -128,7 +127,7 @@ fn target(all: Js, row: Js, join: Js, unordered: Js) -> Outcome {
         for key in ["style", "unresolvedStyle"] {
             let value = result.field(key);
             if truth(value) {
-                pair(port("validate"), text(key), value)?;
+                pair(wanted("validate")?, text(key), value)?;
                 append(out.field(key), value)
             }
         }
@@ -171,50 +170,16 @@ pub(super) fn apply(op: &str, a: Js) -> Outcome {
         _ => Err(actions::unknown(op)),
     }
 }
-// Keep the caller's live style converter and validate each animation before
-// returning the result. The native motion reader parses path segments itself.
-fn motion(facts: Js, options: Js) -> Outcome {
-    let defaults = object([("convert", port("convertElement"))]);
-    let result = actions::call("motion.native", &[facts, spread(defaults, options)])?;
-    for animation in entries(result.field("animations")) {
-        pair(port("validate"), text("animation"), animation)?;
-    }
-    Ok(result)
-}
-
-fn dispatch() -> Outcome {
-    let (action, a, b, options) = (Js(1), Js(2), Js(3), Js(4));
-    if equal(action, text("motion")) {
-        return motion(a, b);
-    }
-    if equal(action, text("motion-input")) {
-        let options = builtins::without(a, list(&[text("facts")]))?;
-        return motion(a.field("facts"), options);
-    }
-    if equal(action, text("cli")) {
-        let tree = if is_array(a) {
-            object([("node", single(port("convertElement"), a)?)])
-        } else {
-            actions::call("screen.screen", &[a, port("convertElement")])?
-        };
-        return Ok(if truth(b) { tree } else { tree.field("node") });
-    }
-    let single_element = equal(action, text("one"));
-    let elements = if single_element { list(&[a]) } else { a };
+/// Convert the facts of each element.
+pub(super) fn elements(elements: Js, join: Js, options: Js) -> Outcome {
     let input = mapped(elements, |_, row| place(row, options.field("around")))?;
     let rows = readers::wire::elements(
         input,
         options.field("values"),
         builtins::bound("convert.declared", &[]),
     )?;
-    let result = mapped(rows, |_, row| placed(row, b, options))?;
-    Ok(if single_element {
-        at(result, 0)
-    } else {
-        result
-    })
+    mapped(rows, |_, row| placed(row, join, options))
 }
-#[unsafe(no_mangle)]
-pub extern "C" fn offline_styles() -> u32 {
-    reply(dispatch())
+pub(super) fn element(facts: Js, join: Js, options: Js) -> Outcome {
+    Ok(at(elements(list(&[facts]), join, options)?, 0))
 }
