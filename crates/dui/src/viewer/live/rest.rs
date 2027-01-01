@@ -42,9 +42,9 @@ pub(super) fn start(inner: &Arc<Inner>, cancel: &Arc<AtomicBool>) {
             if !inner.quiet.may_ask() {
                 continue;
             }
-            let started = Instant::now();
             let _asking = inner.common.asking.begin();
-            let Some(found_news) = look_at_all(&inner, &cancel, &mut changes, words) else {
+            let Some((started, found_news)) = look_at_all(&inner, &cancel, &mut changes, words)
+            else {
                 pause = Duration::ZERO;
                 continue;
             };
@@ -97,8 +97,19 @@ fn next_words(inner: &Inner, cancel: &AtomicBool, earliest: Instant) -> Option<u
 
 /// The same at `now`, also before the server may be asked.
 fn due(state: &LiveState, now: Instant) -> Option<u64> {
+    if waits_for_selection(state, now) {
+        return None;
+    }
     let others_load = !state.taken.is_empty() || state.screens.is_other_loading(&state.shown);
     state.turns.due(now, others_load)
+}
+
+/// When a background load becomes the shown page, its result will be ignored.
+/// Only work for a different screen can need this check before the page listens.
+fn waits_for_selection(state: &LiveState, now: Instant) -> bool {
+    state.turns.waits_for_selection(now)
+        && !state.taken.keys().any(|name| name != &state.shown)
+        && !state.screens.is_other_loading(&state.shown)
 }
 
 /// Ends the loading of one screen when somebody waits for a new one and none is free to load it.
@@ -147,6 +158,10 @@ pub(super) struct Looks {
 }
 
 impl Looks {
+    pub(super) fn is_reading(&self) -> bool {
+        self.reading.strong_count() != 0
+    }
+
     fn reading(&mut self) -> Arc<()> {
         let ticket = Arc::new(());
         self.reading = Arc::downgrade(&ticket);
@@ -181,9 +196,14 @@ pub(super) fn before_stop(
 /// Recheck the selection under the lock that protects the input snapshot.
 /// An overtaken reader must return to selection without acknowledging a word
 /// or delaying the next check.
-fn recorded(state: &LiveState, words: u64) -> Option<Recorded> {
+/// Date the check with the copy. A new scan can cover a save while the
+/// selected reader is still waiting for the lock.
+fn recorded(state: &LiveState, words: u64) -> Option<(Instant, Recorded)> {
     let asked = state.turns.asked();
-    if asked.is_some_and(|latest| latest != words) {
+    if state.turns.waits_for_files()
+        || asked.is_some_and(|latest| latest != words)
+        || waits_for_selection(state, Instant::now())
+    {
         return None;
     }
     let checked = state
@@ -194,28 +214,30 @@ fn recorded(state: &LiveState, words: u64) -> Option<Recorded> {
     let confirming = state.page != Openness::Listening
         && state.screens.has_failed(&state.shown)
         && state.turns.is_confirming();
-    Some(state.screens.recorded(|name, input| {
+    let inputs = state.screens.recorded(|name, input| {
         name == state.shown
             && (confirming
                 || checked
                     .as_ref()
                     .is_some_and(|last| last.inputs.contains(input)))
-    }))
+    });
+    Some((Instant::now(), inputs))
 }
 
-/// Whether any answers changed. An overtaken selection returns None before
-/// copying inputs, so the caller immediately selects again.
+/// When the reader took the inputs and whether any answers changed. If a
+/// selection overtook the reader, return None so the next check can start.
 fn look_at_all(
     inner: &Inner,
     cancel: &AtomicBool,
     changes: &mut ServedChanges<'_>,
     words: u64,
-) -> Option<bool> {
-    let (shown, recorded, sheets, before, _reading) = {
+) -> Option<(Instant, bool)> {
+    let (selection, started, recorded, sheets, before, reading) = {
         let mut state = inner.lock()?;
-        let recorded = recorded(&state, words)?;
+        let (started, recorded) = recorded(&state, words)?;
         (
-            state.shown.clone(),
+            Selection(state.foreground.clone()),
+            started,
             recorded,
             state.sheets.clone(),
             state.answers.clone(),
@@ -228,28 +250,54 @@ fn look_at_all(
         if differs(&before, now)
             && let Some(mut state) = inner.lock()
         {
-            let state = &mut *state;
+            selection.make_room(&mut state);
+        }
+    };
+    let origin = &inner.common.origin;
+    let answers = changes.look(origin, &recorded, &sheets, make_room);
+    let mut result = None;
+    inner.change(cancel, |state| {
+        // Wake a page waiting in before_stop even when we discard the reply.
+        drop(reading);
+        result = selection.finish(state, answers, words);
+    });
+    result.map(|found_news| (started, found_news))
+}
+
+/// The same screen can be selected again while the server answers. Each opening
+/// has its own cancellation flag. Keeping a weak reference identifies the opening
+/// without keeping it alive. A switch already requested a fresh comparison.
+struct Selection(Weak<AtomicBool>);
+
+impl Selection {
+    fn make_room(&self, state: &mut LiveState) {
+        if self.0.ptr_eq(&state.foreground) {
             state
                 .taken
                 .retain(|name, _| state.screens.first_load(name).is_some());
         }
-    };
-    let origin = &inner.common.origin;
-    let Some(answers) = changes.look(origin, &recorded, &sheets, make_room) else {
-        inner.change(cancel, |state| state.screens.server_gone(state.revision));
-        // It can come back at any time.
-        return Some(true);
-    };
-    let mut found_news = false;
-    inner.change(cancel, |state| {
-        found_news = take_answers(state, &shown, answers, words);
-    });
-    Some(found_news)
+    }
+
+    fn finish(
+        &self,
+        state: &mut LiveState,
+        answers: Option<ServedAnswers>,
+        words: u64,
+    ) -> Option<bool> {
+        if !self.0.ptr_eq(&state.foreground) {
+            return None;
+        }
+        let Some(answers) = answers else {
+            state.screens.server_gone(state.revision);
+            return Some(true);
+        };
+        Some(take_answers(state, answers, words))
+    }
 }
 
 /// Takes in what the server `answers` for all screens. Whether some of it is another answer than at
 /// the last look, or the look did not cover all.
-fn take_answers(state: &mut LiveState, shown: &str, answers: ServedAnswers, words: u64) -> bool {
+fn take_answers(state: &mut LiveState, answers: ServedAnswers, words: u64) -> bool {
     // The next check includes the newly recorded inputs. Applying an
     // earlier partial result could declare a stale first picture current.
     if !state.turns.covers_loads(words) {
@@ -259,6 +307,7 @@ fn take_answers(state: &mut LiveState, shown: &str, answers: ServedAnswers, word
     let found_news = differs(&state.answers, &answers.now);
     let news = state.turns.news();
     let given = state.turns.answers();
+    let shown = &state.shown;
     state.screens.try_again(shown, news, given, state.revision);
     state.screens.compare(shown, &answers, state.revision);
     state.answers = answers.now;
@@ -539,7 +588,7 @@ mod tests {
                         answers.varied.extend(varied);
                     }
                 }
-                take_answers(state, "shown", answers, words);
+                take_answers(state, answers, words);
                 state.turns.look(words, started);
                 asked.looks += 1;
             } else if let Some(turn) = take_turn(state) {
@@ -694,7 +743,7 @@ mod tests {
                 let started = Instant::now();
                 state.server_heard(Words::Repeated, true);
                 state.server_repeated();
-                take_answers(&mut state, &names[0], ServedAnswers::of(answers), words);
+                take_answers(&mut state, ServedAnswers::of(answers), words);
                 state.turns.look(words, started);
             } else if let Some(turn) = take_turn(&mut state) {
                 loads += 1;
@@ -808,7 +857,7 @@ mod tests {
         );
         assert_eq!(due(&state, Instant::now()), Some(pending.words));
         state.turns.begin_look();
-        let latest = recorded(&state, pending.words).expect("latest look");
+        let (_, latest) = recorded(&state, pending.words).expect("latest look");
         assert!(document.keys().all(|key| !latest.contains_key(key)));
         assert!(
             all.keys()
@@ -816,7 +865,7 @@ mod tests {
                 .all(|key| latest.contains_key(key))
         );
         save(&mut state);
-        let after = recorded(&state, pending.words).expect("save leaves the request pending");
+        let (_, after) = recorded(&state, pending.words).expect("save leaves the request pending");
         assert_eq!(after, all);
     }
 
@@ -875,7 +924,7 @@ mod tests {
                 .screens
                 .set_condition("shown", Condition::Failed(BROKEN.to_owned()), 2);
             state.turns.begin_look();
-            let latest = recorded(&state, words).expect("latest look");
+            let (_, latest) = recorded(&state, words).expect("latest look");
             assert_eq!(
                 latest.contains_key(key),
                 retry,
@@ -904,7 +953,7 @@ mod tests {
     }
 
     fn includes_page(state: &LiveState, words: u64) -> bool {
-        let asked = recorded(state, words).expect("current look");
+        let (_, asked) = recorded(state, words).expect("current look");
         asked.keys().any(|input| input.url == "/shown.js")
     }
 
@@ -937,7 +986,7 @@ mod tests {
             inputs: checked.into_keys().collect(),
         });
         state.looks.checked(Some(&pending));
-        let asked = recorded(&state, pending.words).expect("pending look");
+        let (_, asked) = recorded(&state, pending.words).expect("pending look");
         assert!(retained.inputs.iter().all(|key| asked.contains_key(key)));
         assert!(shared.keys().all(|key| asked.contains_key(key)));
         assert!(asked.keys().any(|key| key.url == "/unchecked.js"));
@@ -1015,7 +1064,7 @@ mod tests {
             let later = Instant::now() + Duration::from_secs(5);
             let words = due(&state, later).expect("the others are looked at");
             state.turns.begin_look();
-            let recorded = recorded(&state, words).expect("current look");
+            let (_, recorded) = recorded(&state, words).expect("current look");
             assert!(shared.keys().all(|it| recorded.contains_key(it)));
             let asked = own.keys().filter(|it| recorded.contains_key(it)).count();
             assert!(asked == 0 || asked == own.len());
@@ -1062,6 +1111,360 @@ mod tests {
         }
     }
 
+    #[test]
+    fn a_selected_check_waits_if_the_page_connects_before_its_inputs_are_copied() {
+        let mut state = at_rest();
+        state.turns.see_saves();
+        state.turns.ask();
+        let selected = due(&state, Instant::now()).expect("before the connection");
+        state.turns.begin_look();
+        state.listen_afresh();
+        assert_eq!(state.turns.asked(), Some(selected));
+        assert!(recorded(&state, selected).is_none(), "no inputs copied yet");
+        let scan = Instant::now() + Duration::from_millis(1);
+        assert!(state.turns.checked_files(scan));
+        assert_eq!(due(&state, scan), Some(selected));
+        state.turns.begin_look();
+        assert!(recorded(&state, selected).is_some());
+    }
+
+    #[test]
+    fn a_check_that_copies_inputs_after_the_opening_scan_covers_the_save() {
+        let mut state = at_rest();
+        state.turns.see_saves();
+        state.turns.ask();
+        // The reader selected the check but has yet to acquire the input lock.
+        let selected = Instant::now() - Duration::from_secs(4);
+        let words = due(&state, selected).expect("selected check");
+        state.turns.begin_look();
+        state
+            .turns
+            .wait_for_files(selected + Duration::from_secs(1));
+        let scan = selected + Duration::from_secs(2);
+        let before = selected + Duration::from_secs(3);
+        state.file_saved(Saved {
+            after: selected,
+            before,
+        });
+        assert!(state.turns.checked_files(scan));
+        let (started, _) = recorded(&state, words).expect("the check is still due");
+        state.turns.look(words, started);
+        assert_eq!(
+            due(&state, before + Duration::from_secs(30)),
+            None,
+            "the inputs already include the save"
+        );
+    }
+
+    #[test]
+    fn a_failed_page_without_inputs_recovers_in_either_save_order() {
+        for save_first in [false, true] {
+            let mut state = at_rest();
+            state.turns.see_saves();
+            let after = Instant::now();
+            let message = |state: &mut LiveState| {
+                state.server_heard(Words::New, false);
+                state.server_spoke();
+            };
+            let file = |state: &mut LiveState| {
+                state.file_saved(Saved {
+                    after,
+                    before: Instant::now(),
+                });
+            };
+            if save_first {
+                file(&mut state);
+            } else {
+                message(&mut state);
+            }
+            let refused = until_rest(&mut state, Some("broken"), |_| {});
+            assert_eq!(
+                refused
+                    .loads
+                    .iter()
+                    .filter(|name| *name == "broken")
+                    .count(),
+                1,
+                "{refused:?}"
+            );
+            // The next event can describe a later edit, even in the same scan interval.
+            if save_first {
+                message(&mut state);
+            } else {
+                file(&mut state);
+            }
+            let restored = until_rest(&mut state, None, |_| {});
+            assert_eq!(
+                restored
+                    .loads
+                    .iter()
+                    .filter(|name| *name == "broken")
+                    .count(),
+                1,
+                "{restored:?}"
+            );
+            assert!(!state.screens.is_loading("broken"));
+            assert_eq!(until_rest(&mut state, None, |_| {}), Asked::default());
+        }
+    }
+
+    #[test]
+    fn a_comparison_cannot_outlive_its_selection_even_if_the_screen_returns() {
+        let mut state = at_rest();
+        let page = Cancel::new();
+        state.foreground = Arc::downgrade(&page.0);
+        let old = Selection(state.foreground.clone());
+        state.turns.ask();
+        let words = state.turns.asked().expect("a comparison");
+        let before = state.answers.clone();
+        // The name comes back but the selection has changed.
+        state.begin_selection("other");
+        state.foreground = Arc::downgrade(&Cancel::new().0);
+        drop(page);
+        state.begin_selection("shown");
+        let reopened = Cancel::new();
+        state.foreground = Arc::downgrade(&reopened.0);
+        let latest = state.turns.asked().expect("recheck the selection");
+        assert!(latest > words);
+        let load = Cancel::new();
+        let flag = Arc::clone(&load.0);
+        state.taken.insert("other".to_owned(), load);
+        old.make_room(&mut state);
+        assert!(!ended(&flag));
+        let changed = ServedAnswers::of(inputs("/other.js", Some("2")));
+        assert_eq!(old.finish(&mut state, Some(changed), words), None);
+        assert_eq!(old.finish(&mut state, None, words), None);
+        assert_eq!(state.answers, before);
+        assert!(!state.screens.has_failed("shown"));
+        assert!(!state.screens.is_loading("other"));
+        assert_eq!(state.turns.asked(), Some(latest));
+        let current = Selection(state.foreground.clone());
+        current.make_room(&mut state);
+        assert!(ended(&flag));
+        assert_eq!(current.finish(&mut state, None, latest), Some(true));
+        assert!(state.screens.has_failed("shown"));
+    }
+
+    #[test]
+    fn a_switch_during_a_read_checks_once_after_the_new_page_listens() {
+        let names = ["shown", "other"].map(str::to_owned).to_vec();
+        let mut state = LiveState::new(names, 1);
+        state.shown = "shown".to_owned();
+        state.page = Openness::Listening;
+        state.screens.set_condition("shown", Condition::Current, 1);
+        let first = until_rest(&mut state, None, |_| {});
+        assert_eq!(first.loads, ["other"]);
+        state.turns.see_saves();
+        state.turns.ask();
+        let start = Instant::now();
+        let held = due(&state, start).expect("the held comparison");
+        state.turns.begin_look();
+        let ticket = state.looks.reading();
+        state.begin_selection("other");
+        let selection = state.turns.asked().expect("selection");
+        assert!(selection > held);
+        drop(ticket);
+        state.turns.look(held, start);
+        state.file_saved(Saved {
+            after: start,
+            before: Instant::now(),
+        });
+        assert!(waits_for_selection(&state, Instant::now()));
+        assert_eq!(due(&state, Instant::now()), None);
+        assert!(recorded(&state, selection).is_none());
+        state.server_heard(Words::New, false);
+        let message = state.turns.asked().expect("first message");
+        assert!(message > selection);
+        assert_eq!(due(&state, Instant::now()), None);
+        assert!(recorded(&state, message).is_none());
+        state.page = Openness::Open;
+        state.opening_settled(false);
+        let latest = state.turns.asked().expect("opened");
+        let scan = Instant::now() + Duration::from_millis(1);
+        assert!(state.turns.checked_files(scan));
+        assert_eq!(due(&state, scan), None, "the listener is not ready");
+        state.page = Openness::Listening;
+        state.listen_afresh();
+        assert_eq!(due(&state, scan), None, "a fresh file scan is still needed");
+        let fresh = Instant::now() + Duration::from_millis(2);
+        assert!(state.turns.checked_files(fresh));
+        assert_eq!(due(&state, fresh), Some(latest));
+        assert!(recorded(&state, selection).is_none());
+        let (started, _) = recorded(&state, latest).expect("fresh inputs");
+        let later = started + Duration::from_millis(1);
+        state.file_saved(Saved {
+            after: started,
+            before: later,
+        });
+        state.turns.look(latest, started);
+        assert_eq!(
+            due(&state, later + Duration::from_secs(6)),
+            Some(latest),
+            "one more save after the snapshot needs a comparison"
+        );
+    }
+
+    #[test]
+    fn only_a_load_for_a_different_screen_can_interrupt_the_wait() {
+        let mut state = at_rest();
+        state.turns.see_saves();
+        state.taken.insert("other".to_owned(), Cancel::new());
+        let ticket = state.looks.reading();
+        state.begin_selection("other");
+        drop(ticket);
+        let words = state.turns.asked().expect("selection");
+        let now = Instant::now();
+        assert_eq!(due(&state, now), None);
+        assert!(recorded(&state, words).is_none());
+        state.taken.insert("shown".to_owned(), Cancel::new());
+        assert_eq!(due(&state, now), Some(words));
+        assert!(recorded(&state, words).is_some());
+        state.taken.remove("shown");
+        assert!(recorded(&state, words).is_none());
+        assert_eq!(due(&state, now + Duration::from_secs(10)), Some(words));
+    }
+
+    #[test]
+    fn a_page_that_ends_or_another_loading_card_releases_the_check() {
+        let mut state = at_rest();
+        state.turns.see_saves();
+        let ticket = state.looks.reading();
+        state.begin_selection("other");
+        drop(ticket);
+        let now = Instant::now();
+        let selected = state.turns.asked().expect("selection");
+        assert!(recorded(&state, selected).is_none());
+        save(&mut state);
+        assert!(state.screens.is_loading("unsure"));
+        assert_eq!(due(&state, now), Some(selected));
+        assert!(recorded(&state, selected).is_some());
+        state
+            .screens
+            .set_condition("unsure", Condition::Current, state.revision);
+        assert!(recorded(&state, selected).is_none());
+        state.page_ended();
+        assert_eq!(due(&state, now), Some(selected));
+        assert!(recorded(&state, selected).is_some());
+    }
+
+    #[test]
+    fn the_picture_can_change_before_the_page_says_it_listens() {
+        let mut state = at_rest();
+        state.turns.see_saves();
+        state.page = Openness::Open;
+        state.opening_settled(true);
+        let words = state.turns.asked().expect("updated picture");
+        let now = Instant::now();
+        assert_eq!(due(&state, now), None, "before Listens");
+        state.page = Openness::Listening;
+        state.listen_afresh();
+        let scan = now + Duration::from_secs(1);
+        assert!(state.turns.checked_files(scan));
+        assert_eq!(due(&state, scan), Some(words));
+    }
+
+    #[test]
+    fn an_opening_redraw_can_have_new_local_files_and_unchanged_http_inputs() {
+        for copied in [false, true] {
+            let mut state = at_rest();
+            state.turns.see_saves();
+            state.page = Openness::Open;
+            let after = Instant::now();
+            let pending = copied.then(|| {
+                state.turns.ask();
+                let words = due(&state, after).expect("before the redraw");
+                state.turns.begin_look();
+                assert!(recorded(&state, words).is_some());
+                words
+            });
+            state.opening_settled(false);
+            assert!(state.turns.waits_for_files(), "even before Listens");
+            state.page = Openness::Listening;
+            state.listen_afresh();
+            if let Some(words) = pending {
+                state.turns.look(words, after);
+            }
+            let scan = Instant::now() + Duration::from_millis(1);
+            let before = scan + Duration::from_secs(7);
+            assert_eq!(
+                due(&state, before),
+                None,
+                "the scan has not ended, copied={copied}"
+            );
+            state.file_saved(Saved { after, before });
+            assert!(state.turns.checked_files(scan));
+            let started = before + Duration::from_secs(1);
+            let words = due(&state, started).expect("one delayed check");
+            state.turns.begin_look();
+            state.turns.look(words, started);
+            assert!(due(&state, started + Duration::from_secs(30)).is_none());
+        }
+    }
+
+    #[test]
+    fn a_slow_regular_scan_still_leaves_one_check_after_the_redraw() {
+        let mut state = at_rest();
+        state.turns.see_saves();
+        let after = Instant::now();
+        state.turns.ask();
+        state.listen_afresh();
+        let now = after + Duration::from_secs(3);
+        let mut checks = 0;
+        if let Some(words) = due(&state, now) {
+            state.turns.begin_look();
+            state.turns.look(words, now);
+            checks += 1;
+        }
+        let before = now + Duration::from_secs(1);
+        state.file_saved(Saved { after, before });
+        state.turns.checked_files(now);
+        for seconds in [1, 6, 12] {
+            let started = before + Duration::from_secs(seconds);
+            if let Some(words) = due(&state, started) {
+                state.turns.begin_look();
+                state.turns.look(words, started);
+                checks += 1;
+            }
+        }
+        assert_eq!(checks, 1, "one opening check covers the saved font");
+        let after = before + Duration::from_secs(13);
+        let before = after + Duration::from_secs(1);
+        state.file_saved(Saved { after, before });
+        assert!(due(&state, before + Duration::from_secs(5)).is_some());
+    }
+
+    /// A previous message is inside the watcher's interval. Its comparison has already
+    /// read the old content when a second, silent edit lands.
+    #[test]
+    fn a_look_before_the_last_possible_save_does_not_settle_that_save() {
+        for during in [false, true] {
+            let mut state = at_rest();
+            state.turns.see_saves();
+            state.listen_afresh();
+            let after = Instant::now();
+            state.server_heard(Words::New, false);
+            state.server_spoke();
+            let words = state.turns.asked().expect("the earlier message");
+            state.turns.begin_look();
+            let started = Instant::now();
+            if !during {
+                state.turns.look(words, started);
+            }
+            let before = started + Duration::from_millis(1);
+            state.file_saved(Saved { after, before });
+            if during {
+                state.turns.look(words, started);
+            }
+            let retry = before + Duration::from_secs(5);
+            let pending = due(&state, retry).unwrap_or_else(|| {
+                panic!("the later edit needs a comparison, earlier comparison active: {during}")
+            });
+            state.turns.begin_look();
+            state.turns.look(pending, retry);
+            assert_eq!(due(&state, retry + Duration::from_secs(40)), None);
+        }
+    }
+
     /// The page listens since a moment, which is no word about the save.
     #[test]
     fn a_save_right_after_the_page_listens_asks_for_a_look_while_others_load() {
@@ -1097,12 +1500,7 @@ mod tests {
             let words = due(state, Instant::now() + Duration::from_secs(3600));
             let words = words.expect("a look");
             state.turns.begin_look();
-            take_answers(
-                state,
-                "shown",
-                ServedAnswers::of(ServedInputs::new()),
-                words,
-            );
+            take_answers(state, ServedAnswers::of(ServedInputs::new()), words);
             state.turns.look(words, Instant::now());
             let Some(turn) = take_turn(state) else {
                 return false;
