@@ -98,6 +98,7 @@ impl Screens {
         self.distances(shown)
             .filter(|(_, name, _)| *name != shown && !taken.contains_key(*name))
             .filter(|(_, _, screen)| !only_new || screen.waits_new())
+            .filter(|(_, _, screen)| !screen.redraw.checking)
             .filter(|(_, _, screen)| room != Room::FirstPictures || screen.picture.is_none())
             .filter(|(_, _, screen)| {
                 screen.condition == Condition::Loading || (nothing_waits && screen.unconfirmed)

@@ -282,6 +282,8 @@ fn look_at_all(
         result = selection.finish(state, answers, words);
         if first.is_some() && applies(state) {
             unsaved = state.screens.changed_unsaved(&state.shown);
+        } else {
+            state.screens.abandon_checks(state.revision);
         }
     });
     let found_news = result?;
@@ -292,26 +294,25 @@ fn look_at_all(
         // Only ask for documents still needed by a background screen.
         {
             let state = inner.lock()?;
-            if !selection.0.ptr_eq(&state.foreground) {
-                return None;
+            if applies(&state) {
+                let current = state.screens.changed_unsaved(&state.shown);
+                unsaved.retain(|document| current.contains(document));
+            } else {
+                unsaved.clear();
             }
-            if !applies(&state) {
-                return Some((started, found_news));
+        }
+        let changed = (!unsaved.is_empty())
+            .then(|| changes.still_changed(origin, unsaved, &first))
+            .flatten();
+        inner.change(cancel, |state| {
+            if let Some(changed) = changed.filter(|_| applies(state)) {
+                state
+                    .screens
+                    .draw_unsaved(&state.shown, &changed, state.revision);
+            } else {
+                state.screens.abandon_checks(state.revision);
             }
-            let current = state.screens.changed_unsaved(&state.shown);
-            unsaved.retain(|document| current.contains(document));
-        }
-        if !unsaved.is_empty()
-            && let Some(changed) = changes.still_changed(origin, unsaved, &first)
-        {
-            inner.change(cancel, |state| {
-                if applies(state) {
-                    state
-                        .screens
-                        .draw_unsaved(&state.shown, &changed, state.revision);
-                }
-            });
-        }
+        });
         if !selection.0.ptr_eq(&inner.lock()?.foreground) {
             return None;
         }
@@ -748,8 +749,7 @@ mod tests {
             .varied
             .insert((document, "1".into()), Variation::Source);
         state.screens.compare("home", &answers, 3);
-        let changed = state.screens.changed_unsaved("home");
-        state.screens.draw_unsaved("home", &changed, 4);
+        state.screens.draw_unsaved("home", &answers.varied, 4);
 
         // The final file check declines the reservation before page::load.
         let declined = super::take_turn(&mut state).expect("reserved redraw");

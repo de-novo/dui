@@ -31,6 +31,8 @@ pub(super) struct Redraw {
     /// It is to be loaded for that. Neither a look at the server's answers nor another stylesheet for
     /// the old document takes this back.
     due: Option<Due>,
+    /// A retained page waits for the delayed document comparison before taking new styles.
+    pub(super) checking: bool,
     /// It was drawn again without a save. This happens once until the next save.
     is_drawn: bool,
     /// The document changed once more, and the picture stays.
@@ -81,6 +83,7 @@ impl Redraw {
     /// The screen has another picture, which came from the server just now.
     pub(super) fn drawn(&mut self) {
         self.is_drawn |= self.due.is_some_and(|due| !due.is_saved);
+        self.checking = false;
         self.due = None;
         self.is_told = false;
     }
@@ -133,6 +136,7 @@ impl Screen {
         let Some(variation) = self.began.and_then(|began| doubts.of(inputs, began)) else {
             return;
         };
+        self.redraw.checking = false;
         if self.redraw.due.is_none_or(|due| !due.is_saved) {
             self.redraw.due = Some(Due {
                 is_saved: true,
@@ -147,11 +151,13 @@ impl Screen {
     }
 
     /// Takes the notice and the turn back when the server sends the text of the picture again.
-    pub(super) fn recall(&mut self, doubts: &Doubts) {
+    /// Returns whether the document still differs.
+    pub(super) fn recall(&mut self, doubts: &Doubts) -> bool {
         let is_changed = doubts.changed(&self.inputs).next().is_some();
         self.redraw.is_told &= is_changed;
         let stays = |due: &Due| due.is_saved || is_changed;
         self.redraw.due = self.redraw.due.filter(stays);
+        is_changed
     }
 
     /// Keeps the turn that the screen has until it was drawn: another look can come before that.
@@ -164,13 +170,17 @@ impl Screen {
         let is_over = due.loads >= Redraw::LOADS;
         // The same document can still look old while the server settles.
         // Neither that doubt nor pending styles earn another load.
-        let exhausted_saved_load = due.is_saved
-            && is_over
-            && matches!(before, Condition::Failed(_))
+        let can_stop = if due.is_saved {
+            matches!(before, Condition::Failed(_))
+        } else {
+            !self.waiting.is_empty()
+        };
+        let exhausted_load = is_over
+            && can_stop
             && self.condition == Condition::Loading
             && !self.is_late
             && reach(&self.inputs, now) == Reach::Same;
-        if self.condition != Condition::Current && !exhausted_saved_load {
+        if self.condition != Condition::Current && !exhausted_load {
             return;
         }
         match before {
@@ -212,33 +222,61 @@ impl Screens {
         }
     }
 
-    /// The documents of current pictures that changed without a save. The `shown` screen hears of its
-    /// changes itself.
+    /// A lost or superseded comparison cannot confirm a retained document.
+    pub(in crate::viewer::live) fn abandon_checks(&mut self, revision: u64) {
+        for screen in self.known.values_mut() {
+            if std::mem::take(&mut screen.redraw.checking) {
+                screen.redraw.is_told = true;
+                screen.revision = revision;
+            }
+        }
+    }
+
+    /// Current pictures and pending styles whose documents changed without a save.
+    /// The `shown` screen hears of its changes itself.
     pub(in crate::viewer::live) fn changed_unsaved(&self, shown: &str) -> BTreeSet<Loaded> {
         let screens = self.known.iter().filter(|(name, screen)| {
             let is_current = screen.condition == Condition::Current && !screen.redraw.is_told;
-            *name != shown && is_current
+            *name != shown && (is_current || screen.redraw.checking)
         });
         screens
             .flat_map(|(_, screen)| self.doubts.changed(&screen.inputs))
             .collect()
     }
 
-    /// Draws the screens of these `changed` documents again. One that was drawn again for that
-    /// since the last save only says that it can be old.
+    /// Draw a screen once for a confirmed change without a save. If the server could not
+    /// confirm a retained document, its new stylesheet alone cannot make it current.
     pub(in crate::viewer::live) fn draw_unsaved(
         &mut self,
         shown: &str,
-        changed: &BTreeSet<Loaded>,
+        later: &Varied,
         revision: u64,
     ) {
         for (name, screen) in &mut self.known {
-            let mut documents = self.doubts.changed(&screen.inputs);
+            let checking = std::mem::take(&mut screen.redraw.checking);
             if name == shown
-                || screen.condition != Condition::Current
+                || (!checking && screen.condition != Condition::Current)
                 || screen.redraw.is_told
-                || !documents.any(|document| changed.contains(&document))
             {
+                continue;
+            }
+            let mut unresolved = false;
+            let changed =
+                self.doubts
+                    .changed(&screen.inputs)
+                    .any(|document| match later.get(&document) {
+                        Some(Variation::Source) => true,
+                        Some(Variation::Request) => false,
+                        Some(Variation::Unknown) | None => {
+                            unresolved = true;
+                            false
+                        }
+                    });
+            if !changed {
+                if checking && unresolved {
+                    screen.redraw.is_told = true;
+                    screen.revision = revision;
+                }
                 continue;
             }
             if screen.redraw.is_drawn {

@@ -218,33 +218,35 @@ impl<'a> ServedChanges<'a> {
         varied
     }
 
-    /// Asks for the `loaded` documents once more, and gives those that still differ in more than what
-    /// changes with each request. The last look got the `first` answers so long ago that a clock in
-    /// a page shows another time by now.
+    /// Compares the `loaded` documents once a clock can have moved since the `first` answers.
+    /// A refusal or missing text leaves just that comparison unknown.
     pub(crate) fn still_changed(
         &mut self,
         origin: &Url,
         loaded: BTreeSet<Loaded>,
         first: &ServedInputs,
-    ) -> Option<BTreeSet<Loaded>> {
+    ) -> Option<Varied> {
         let wanted = loaded.iter().map(|(input, _)| input.clone()).collect();
         let later = self.answers(origin, wanted)?;
         let texts = self.texts.lock();
         let text = |answers: &ServedInputs, input: &ServedInput| {
             texts.text(answers.get(input)?.as_deref()?)
         };
-        let is_changed = |(input, before): &Loaded| {
+        let variation = |(input, before): &Loaded| {
             let (first, later) = (text(first, input)?, text(&later, input)?);
             let comparison = compare(&texts.text(before)?, &first, &later);
             // The look has found already that such a number is no count of the server.
-            let is_changed = comparison.variation == Variation::Source
-                || comparison.variation == Variation::Request && !comparison.counts.is_empty();
-            Some(is_changed)
+            if comparison.variation == Variation::Request && !comparison.counts.is_empty() {
+                return Some(Variation::Source);
+            }
+            Some(comparison.variation)
         };
-        let changed = loaded
-            .into_iter()
-            .filter(|loaded| is_changed(loaded) == Some(true));
-        Some(changed.collect())
+        let mut result = Varied::new();
+        for key in loaded {
+            let difference = variation(&key).unwrap_or(Variation::Unknown);
+            result.insert(key, difference);
+        }
+        Some(result)
     }
 
     /// Which of the `changed` answers are another program than the one that the page `loaded`. A
