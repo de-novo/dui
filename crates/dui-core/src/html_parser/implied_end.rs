@@ -38,7 +38,7 @@ impl Parser {
 
     /// §13.2.6.4.7: many start tags close a `p` element in button scope.
     pub(super) fn end_paragraph(&mut self, at: usize) {
-        for position in (0..self.stack.len()).rev() {
+        for position in (self.fragment_depth..self.stack.len()).rev() {
             let open = &self.stack[position];
             if open.namespace != Namespace::Html || limits_scope(&open.tag) || open.tag == "button"
             {
@@ -61,7 +61,7 @@ impl Parser {
     /// The same section: `li`, and `dd` or `dt`, end an open one. The search goes on through
     /// `address`, `div` and `p`, and stops at the other elements of the special category.
     pub(super) fn end_item(&mut self, items: &[&str], at: usize) {
-        for position in (0..self.stack.len()).rev() {
+        for position in (self.fragment_depth..self.stack.len()).rev() {
             let open = &self.stack[position];
             if open.namespace != Namespace::Html {
                 return;
@@ -79,7 +79,7 @@ impl Parser {
     /// §13.2.6.4.15: a part of a table that starts inside a cell ends the cell. That also
     /// forgets the formatting elements in it.
     pub(super) fn end_cell(&mut self, at: usize) {
-        for position in (0..self.stack.len()).rev() {
+        for position in (self.fragment_depth..self.stack.len()).rev() {
             match self.stack[position].tag.as_str() {
                 _ if self.stack[position].namespace != Namespace::Html => {}
                 "td" | "th" => {

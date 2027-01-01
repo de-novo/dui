@@ -233,7 +233,7 @@ flowchart LR
 
 **해당하는 검사** — [아키텍처 §6.2](../en/architecture.md#62-automated-checks-ci-fails-on-any-violation)의 CI 검사: 워크스페이스 lint, 코어 순수성, `npm run check:deps`, `npm run check:licenses`, `npm run support:matrix -- --check` 최신 여부, 픽스처. crate 소스, Cargo 매니페스트 또는 Rust 빌드와 테스트가 읽는 다른 입력이 바뀌면 `Rust workspace tests` 워크플로가 `cargo test --locked --workspace`를 실행한다. 이 실행은 건드린 crate의 테스트와 `insta` 스냅샷, 그리고 모든 `dui` 통합 테스트 target을 포함한다. 문서만 바꾼 PR은 CI가 필요 없고, 작성자가 링크가 이어지는지와 세 언어 구조가 같은지 확인한다(아래). 검사가 실패하면 검사를 느슨하게 하지 않고 코드를 고친다.
 
-**draft PR은 검사 일부만 실행한다**. draft에서는 `Source style`이 `style-source`만 실행하고, `Rust workspace tests`는 바뀐 crate만 `browserless_expand_cli` 없이 테스트한다. draft를 해제하면 같은 커밋에서 모든 검사를 실행하므로, 전체 검사를 받을 준비가 되면 바로 해제한다. draft에는 `cargo test --locked --workspace`, `style`, `render-web`라는 이름의 검사가 없다. push와 draft 해제가 몇 초 사이에 겹치면 GitHub가 이벤트를 빠뜨릴 수 있다. 이 이름들이 나타나지 않으면 PR을 draft로 바꿨다가 다시 해제한다.
+**draft PR은 검사 일부만 실행한다**. draft에서는 `Source style`이 `style-source`만 실행하고, `Rust workspace tests`는 바뀐 crate만 `browserless_expand_cli` 없이 테스트한다. draft를 해제하면 같은 커밋에서 모든 검사를 실행하므로, 전체 검사를 받을 준비가 되면 바로 해제한다. draft에는 `cargo test --locked --workspace`, `style`, `render-web`, `pictures`라는 이름의 검사가 없다. push와 draft 해제가 몇 초 사이에 겹치면 GitHub가 이벤트를 빠뜨릴 수 있다. 이 이름들이 나타나지 않으면 PR을 draft로 바꿨다가 다시 해제한다.
 
 **로컬에서 PR 캡처 비교하기**. 변경 사항이 없는 기준 체크아웃에서 `dui`를 빌드합니다. 비교할 체크아웃에서 `cargo run --locked -p dui-check --example pr-captures -- DUI BASE_DIR HEAD_DIR BASE_SHA HEAD_SHA`를 실행합니다. 기준 실행 파일, 두 체크아웃 경로와 두 커밋의 전체 ID를 순서대로 전달합니다. 이 검증을 선택해 실행할 때 `DUI_CHROMIUM`을 설정합니다. Rust 도구는 양쪽에 같은 실행 파일을 사용하고 Git 인덱스에 있는 파일로 Workspace를 빌드하며 각 아카이브를 별도의 새 홈 디렉터리에서 확인합니다. 종료 코드 `0`은 새 회귀 없음, `2`는 판정 불가, `5`는 회귀를 뜻합니다. 한쪽에만 있는 프로젝트는 따로 표시합니다. 오프라인 사례는 `cargo test --locked -p dui-check --example pr-captures`로 확인합니다.
 
@@ -270,7 +270,7 @@ flowchart LR
 2. `main`과 충돌이 없다.
 3. 풀리지 않은 리뷰 차단 사항이 없다.
 
-첫째 조건에서는 `cargo test --locked --workspace`, `style`, `render-web`가 정확한 head 커밋에서 각각 초록이어야 한다. 없거나 건너뛰었거나 취소된 검사는 통과가 아니므로 다시 실행한다. `cargo test --locked --workspace`는 PR이 `Rust workspace tests`를 시작하는 파일을 하나도 바꾸지 않았을 때만 없어도 된다.
+첫째 조건에서는 `cargo test --locked --workspace`, `style`, `render-web`, `pictures`가 정확한 head 커밋에서 각각 초록이어야 한다. 없거나 건너뛰었거나 취소된 검사는 통과가 아니므로 다시 실행한다. `cargo test --locked --workspace`는 PR이 `Rust workspace tests`를 시작하는 파일을 하나도 바꾸지 않았을 때만 없어도 된다.
 
 그러면 리드(메인테이너 또는 레포를 맡은 에이전트)가 추가 승인 없이 머지할 수 있다. PR 하나에 목적 하나.
 

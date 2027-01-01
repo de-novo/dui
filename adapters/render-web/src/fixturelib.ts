@@ -1,5 +1,5 @@
-// The fixture library: scenes, their models and the independent reference the adapter is
-// compared with, split by family in src/fixture/ as the renderer is in src/browser/.
+// The fixture library: scenes, their models and the independent reference dui's picture is
+// compared with, split by family in src/fixture/.
 export { baseModel } from "./fixture/model.js";
 export { referenceCssFor } from "./fixture/reference-css.js";
 export { sceneHtml } from "./fixture/reference-html.js";

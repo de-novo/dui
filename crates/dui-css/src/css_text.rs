@@ -214,7 +214,7 @@ pub fn split_top_level_commas(text: &str) -> Option<Vec<&str>> {
     }
 }
 
-pub(crate) fn css_wide_keyword(raw: &str) -> Option<&'static str> {
+pub fn css_wide_keyword(raw: &str) -> Option<&'static str> {
     match raw.trim().to_ascii_lowercase().as_str() {
         "initial" => Some("initial"),
         "inherit" => Some("inherit"),

@@ -126,7 +126,7 @@ fn effects(context: Js) -> Outcome {
 fn screen_edges(context: Js) -> Outcome {
     let rule = context.field("rule");
     let read = context.field("read");
-    let given = context.field("around").field("ifGiven");
+    let given = if_given(context.field("around"));
     let keyboard = single(given, rule.field("keyboard"))?.field("height");
     let keyboard = or(keyboard, numeric(0.));
     let height = as_number(or(keyboard.field("value"), keyboard));
@@ -146,7 +146,7 @@ fn hidden_in_stack(context: Js) -> Outcome {
     let read = context.field("read");
     let hidden = equal(member(last(read), "value")?, boolean(true));
     let keeps = hidden && {
-        let given = context.field("around").field("ifGiven");
+        let given = if_given(context.field("around"));
         equal(single(given, rule.field("leaves"))?, boolean(false))
     };
     let fields = [("hidden", boolean(hidden)), ("keeps", boolean(keeps))];

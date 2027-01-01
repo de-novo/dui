@@ -59,41 +59,6 @@ impl Replay {
     }
 }
 
-#[derive(Debug, PartialEq, Eq)]
-pub enum Abort<Id> {
-    Reject(Id),
-    KeepLatest { forget: Option<Id> },
-}
-
-#[derive(Default)]
-pub struct DeferredAborts<Id>(BTreeMap<(String, String, String), Id>);
-
-impl<Id: Copy + Eq> DeferredAborts<Id> {
-    /// Id is an opaque identity supplied by the realm. The host removes
-    /// only its last identical entry, never another request to the same URL.
-    pub fn abort(
-        &mut self,
-        deferred: bool,
-        id: Id,
-        kind: &str,
-        method: Option<&str>,
-        url: &str,
-    ) -> Abort<Id> {
-        if !deferred {
-            return Abort::Reject(id);
-        }
-        let key = (
-            kind.to_owned(),
-            method.unwrap_or_default().to_owned(),
-            url.to_owned(),
-        );
-        let earlier = self.0.insert(key, id);
-        Abort::KeepLatest {
-            forget: earlier.filter(|previous| *previous != id),
-        }
-    }
-}
-
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ServedInput {
     pub destination: Rc<str>,
@@ -174,35 +139,6 @@ mod tests {
         replay.advance();
         assert!(replay.snapshot().is_empty());
         assert_eq!(rows.len(), 5);
-    }
-
-    #[test]
-    fn late_aborts_forget_only_the_previous_identity_in_the_same_group() {
-        let mut deferred = DeferredAborts::default();
-        let keep = Abort::KeepLatest { forget: None };
-        for (id, kind, method, url) in [
-            (1, "fetch", Some("GET"), "/a"),
-            (2, "fetch", Some("POST"), "/a"),
-            (3, "XMLHttpRequest", Some("GET"), "/a"),
-            (4, "fetch", Some("GET"), "/b"),
-            (5, "fetch", None, "/a"),
-            (1, "fetch", Some("GET"), "/a"),
-        ] {
-            assert_eq!(deferred.abort(true, id, kind, method, url), keep);
-        }
-        assert_eq!(
-            deferred.abort(false, 6, "fetch", Some("GET"), "/a"),
-            Abort::Reject(6)
-        );
-        assert_eq!(
-            deferred.abort(true, 7, "fetch", Some("GET"), "/a"),
-            Abort::KeepLatest { forget: Some(1) }
-        );
-        assert_eq!(
-            deferred.abort(true, 8, "fetch", Some(""), "/a"),
-            Abort::KeepLatest { forget: Some(5) }
-        );
-        assert_eq!(deferred.0.len(), 5);
     }
 
     #[test]
