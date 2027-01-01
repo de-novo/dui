@@ -121,7 +121,7 @@ fn summarize(cells: Vec<Cell>) -> Result<Summary> {
             t.placeholder += 1
         } else if proof && note.starts_with("Chrome cannot draw") {
             t.no_web_form += 1
-        } else if proof && note.starts_with("the web renderer") {
+        } else if proof && note.starts_with("the reference page") {
             t.reference_cannot_draw += 1
         } else {
             t.total += 1;
@@ -399,7 +399,7 @@ mod tests {
             {"cell":"style.a=y","status":"unsupported","reason":"assertion-failed"},
             {"cell":"style.a=b","status":"unsupported","reason":"placeholder-only"},
             {"cell":"style.a=c","status":"unsupported","reason":"no-official-renderer-proof","detail":"Chrome cannot draw x"},
-            {"cell":"style.a=d","status":"unsupported","reason":"no-official-renderer-proof","detail":"the web renderer cannot draw x"},
+            {"cell":"style.a=d","status":"unsupported","reason":"no-official-renderer-proof","detail":"the reference page cannot draw x"},
             {"cell":"other","status":"supported"}
         ]))?)?;
         assert_eq!(r.styles["a"].total, 5);

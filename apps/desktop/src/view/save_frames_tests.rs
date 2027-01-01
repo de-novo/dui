@@ -199,8 +199,10 @@ fn saved(map: &mut Map, number: u64, page: &str, old: (Colors, Said)) -> (Colors
         }
         assert_eq!(said.painted, old.1.painted, "frame {frame}");
         assert_eq!(colors.below, old.0.below, "frame {frame}");
-        let marked = colors.top != old.0.top;
-        assert_eq!(marked, old.1.painted.is_some(), "frame {frame}");
+        // A saved preview is named too, but only after a while.
+        if old.1.painted.is_some() {
+            assert_ne!(colors.top, old.0.top, "frame {frame}");
+        }
     }
     // The new picture took more than one frame, so there was something to wait for.
     assert!(shown.iter().any(|(_, said)| said.inexact > 0));

@@ -71,6 +71,14 @@ impl Unread {
 }
 
 impl Archive {
+    /// What stands in place of a screen that has no picture for this reason.
+    pub(in crate::viewer) fn reason_shown<'a>(&self, index: usize, reason: &'a str) -> &'a str {
+        if reason == super::WAITING && self.unread.has(index) {
+            return super::UNREAD;
+        }
+        reason
+    }
+
     pub(in crate::viewer) fn awaiting_preview(&self, index: usize) -> bool {
         let Some(card) = self.cards.get(index) else {
             return false;
@@ -249,10 +257,13 @@ mod tests {
         assert!(asked.borrow().is_empty());
         assert!(archive.cards.iter().all(|card| card.waits));
         assert_eq!(archive.cards[7].frame.as_ref().err().unwrap(), WAITING);
+        assert_eq!(archive.reason_shown(7, WAITING), super::super::UNREAD);
+        assert_eq!(archive.reason_shown(7, NO_ROOM), NO_ROOM);
         archive.show(vec![7]);
         assert!(archive.awaiting_preview(7));
         assert!(read(&mut archive, &[8]));
         assert!(archive.awaiting_preview(7), "read but not yet drawn");
+        assert_eq!(archive.reason_shown(7, WAITING), WAITING);
         assert_eq!(*asked.borrow(), ["7.json"]);
         assert!(archive.cards[7].has_model());
         assert!(

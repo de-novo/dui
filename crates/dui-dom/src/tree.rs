@@ -62,6 +62,8 @@ pub struct Element {
     pub control: super::controls::Control,
     /// Element-local offsets. Geometry and the viewport belong to the worker.
     pub scroll: [f64; 2],
+    /// Whether a media element is silent, once the parser or the page decided it.
+    pub muted: Option<bool>,
     /// The content of a `template`.
     pub content: Option<u32>,
     pub custom: super::custom::State,
@@ -106,6 +108,7 @@ impl Node {
             custom: _,
             internals,
             scroll: _,
+            muted: _,
         } = &**element;
         names.objects.extend(internals);
         names
@@ -333,6 +336,9 @@ impl Dom {
             None => self.last(parent),
         };
         let owner = self.node(parent)?.owner;
+        if let Some(before) = before {
+            self.ranges_grow(parent, before, nodes.len());
+        }
         for &node in &nodes {
             self.link(parent, node, before)?;
             self.own(node, owner)?;
@@ -581,6 +587,7 @@ impl Dom {
                 place: None,
                 control: element.control.clone(),
                 scroll: [0.0; 2],
+                muted: None,
                 content: None,
                 custom: super::custom::State::default(),
                 internals: None,
@@ -620,6 +627,7 @@ impl Dom {
             self.renew_sheet(parent);
         }
         self.version += 1;
+        self.texts += 1;
         self.record(Change::data(id, old))
     }
     pub fn data(&self, id: u32) -> Answer<&str> {

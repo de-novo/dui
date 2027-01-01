@@ -54,7 +54,7 @@ fn display_outside(token: &str) -> bool {
 fn display_inside(token: &str) -> bool {
     matches!(
         token,
-        "flow" | "flow-root" | "table" | "flex" | "grid" | "ruby" | "math"
+        "flow" | "flow-root" | "table" | "flex" | "grid" | "ruby"
     )
 }
 
@@ -72,7 +72,6 @@ fn canonical_display_pair(outside: &str, inside: &str) -> String {
         ("block", "table") => "table".into(),
         ("inline", "table") => "inline-table".into(),
         ("inline", "ruby") => "ruby".into(),
-        ("inline", "math") => "math".into(),
         _ => format!("{outside} {inside}"),
     }
 }
@@ -182,11 +181,7 @@ fn display_keyword(raw: &str) -> Option<String> {
         (Some(outside), Some(inside), 2) => Some(canonical_display_pair(outside, inside)),
         (Some(outside), None, 1) => Some(canonical_display_pair(outside, "flow")),
         (None, Some(inside), 1) => {
-            let outside = if matches!(inside, "ruby" | "math") {
-                "inline"
-            } else {
-                "block"
-            };
+            let outside = if inside == "ruby" { "inline" } else { "block" };
             Some(canonical_display_pair(outside, inside))
         }
         _ => None,

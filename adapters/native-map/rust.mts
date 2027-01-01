@@ -51,11 +51,7 @@ function load() {
           const expanded = handles[a];
           return expanded.includes(handles[b]);
         },
-        parse_float: (a: number) => hold(Number.parseFloat(handles[a])),
-        fixed: (a: number, b: number) => hold(handles[a].toFixed(handles[b])),
         js_string: (a: number) => hold(String(handles[a])),
-        url_host: (a: number) => hold(URL.canParse(handles[a]) ? new URL(handles[a]).host : ""),
-        apply_one: (a: number, b: number) => hold((0, handles[a])(handles[b])),
         is_number: (a: number) => typeof handles[a] === "number",
         invoke: (f: number, args: number) => {
           try {
@@ -78,7 +74,6 @@ function load() {
         },
         is_string: (a: number) => typeof handles[a] === "string",
         as_number: (a: number) => +handles[a],
-        clone_value: (a: number) => hold(structuredClone(handles[a])),
         extend: (a: number, b: number) => handles[a].push(...handles[b]),
         assign: (a: number, b: number) => Object.assign(handles[a], handles[b]),
         slice: (a: number, start: number, end: number) => hold(handles[a].slice(start, end)),
@@ -92,7 +87,6 @@ function load() {
         // What the host itself has, and what must last between two calls.
         globals: () => hold(globalThis),
         kept: () => hold(kept),
-        entry: () => hold(project),
         type_name: (a: number) => hold(typeof handles[a]),
         later: (operation: number, first: number) => {
           const [name, before] = [handles[operation], handles[first]];
@@ -126,39 +120,18 @@ type Projection =
   | "case_dp"
   | "case_rect"
   | "case_view"
-  | "content_item"
-  | "inner_modifiers"
-  | "outer_modifiers"
-  | "painted_facts"
-  | "mask_facts"
   | "content_proofs"
   | "offline_styles"
   | "case_layer"
   | "case_colors"
   | "value_inputs"
-  | "theme_source"
-  | "theme_result"
-  | "theme_unread"
-  | "frame_sources"
-  | "frame_observations"
-  | "collection_columns"
-  | "grid_observations"
-  | "collection_items"
-  | "layout_args"
-  | "grid_layout"
-  | "apply_layout"
-  | "ordered_views"
-  | "cell_rows"
-  | "live_actions"
-  | "item_action";
+  | "live_actions";
 const wasm = load().exports as Record<Projection, () => number> & {
   memory: WebAssembly.Memory;
   __stack_pointer: WebAssembly.Global;
   reserve(length: number): number;
   convert_value(): number;
   result(): number;
-  stretch_reference(distance: number, speed: number, length: number): number;
-  stretch_index(time: number): number;
 };
 // Rust keeps its live tables, caches and formatters here, by name. The codec of
 // inputs.mts is here too, because Rust asks for it.
@@ -198,48 +171,11 @@ export function call(input: object, encode?: Transfer, decode?: Transfer) {
   return JSON.parse(reply, decode);
 }
 
-const kinds = new Set<string>(call({ kind: "$names" }));
-export const registeredValue = (kind: string) => kinds.has(kind);
 export const color = (value: unknown): string | undefined =>
   call({ kind: "$color", value }) ?? undefined;
 
-// false delegates to the remaining JS converter, undefined means an unresolved value.
-export function rustValue(
-  kind: string,
-  value: unknown,
-  unit: unknown,
-  values: unknown,
-  options: Record<string, unknown> = {},
-) {
-  if (!kinds.has(kind) && !values) return false;
-  const { units, signed, factor, add, plus, range, then: keyword, constant } = options;
-  return (
-    call({
-      kind,
-      value,
-      unit,
-      values,
-      units,
-      signed,
-      factor,
-      add,
-      plus,
-      range,
-      keyword,
-      constant,
-      space: options.space,
-      aspect: options.aspect,
-      yAxis: options.yAxis,
-      coordinates: options.coordinates,
-    }) ?? undefined
-  );
-}
-
 export const composeMesh = (value: unknown) => call({ kind: "$mesh", value }) ?? undefined;
 export const pathDataSegments = (value: unknown) => call({ kind: "$segments", value });
-
-export const superellipseSegments = (value: unknown, superellipse: unknown) =>
-  call({ value, superellipse });
 
 /** The model drawing of recorded calls, or the reason why there is none as an error. */
 export function convertDrawing(
@@ -249,13 +185,6 @@ export function convertDrawing(
   const reply = call({ calls: { facts, width, height, source } });
   if (typeof reply === "string") throw new Error(reply);
   return reply;
-}
-
-// Each comparison holds its own independent reference across all samples.
-export function stretchReference(distance: number, speed: number, length: number) {
-  const address = wasm.stretch_reference(distance, speed, length);
-  const samples = new Float64Array(wasm.memory.buffer, address, 20_000).slice();
-  return (time: number) => samples[wasm.stretch_index(time)];
 }
 
 // Reserve handle 0 for undefined. Save the prior table in case an SDK getter
@@ -282,7 +211,7 @@ export function project(operation: Projection, ...args: unknown[]) {
 
 // Return from Wasm before rethrowing a callback failure so Rust can restore its stack.
 export function checkedProject(
-  operation: "content_proofs" | "offline_styles" | "live_actions" | "item_action",
+  operation: "content_proofs" | "offline_styles" | "live_actions",
   ...args: unknown[]
 ) {
   const reply = project(operation, ...args);

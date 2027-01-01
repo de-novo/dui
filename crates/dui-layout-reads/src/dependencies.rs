@@ -212,9 +212,20 @@ impl<'a> Context<'a> {
     /// subtree (their static-position dependencies still apply when they are the read,
     /// because dependency direction is evaluated towards that read).
     pub(super) fn unknown_affects_read(&self, unknown: &str, read: &str, taint: Taint) -> bool {
+        if self.held_apart(unknown, read) {
+            return false;
+        }
         self.unknown_affects_size(unknown, read, taint)
             || !matches!(taint, Taint::None | Taint::Subtree | Taint::OwnWidth)
                 && self.unknown_shifts(unknown, read)
+    }
+
+    fn held_apart(&self, unknown: &str, read: &str) -> bool {
+        let ancestry = self.ancestry();
+        ancestry
+            .place(unknown)
+            .zip(ancestry.place(read))
+            .is_some_and(|(unknown, read)| self.held_away_from(unknown, read))
     }
 
     /// The same without what only moves the read together with everything around it.
@@ -263,6 +274,9 @@ impl<'a> Context<'a> {
         else {
             return false;
         };
+        if self.held_away_from(unknown_place, read_place) {
+            return false;
+        }
         if matches!(taint, Taint::Subtree | Taint::OwnWidth) {
             return ancestry.holds(unknown_place, read_place);
         }

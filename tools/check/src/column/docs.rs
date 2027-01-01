@@ -9,8 +9,7 @@ struct Counts {
     host_proven: usize,
     failed: usize,
     chrome: usize,
-    web_not_drawn: usize,
-    web_unproven: usize,
+    reference_unproven: usize,
     placeholder: usize,
     properties: BTreeMap<String, usize>,
 }
@@ -50,11 +49,8 @@ fn counts(cells: &[Value]) -> Result<Counts> {
                     .or_default() += 1;
             }
             (_, Some(super::NO_PROOF)) if detail.starts_with("Chrome cannot draw") => c.chrome += 1,
-            (_, Some(super::NO_PROOF)) if detail.starts_with("the web renderer does not draw") => {
-                c.web_not_drawn += 1
-            }
-            (_, Some(super::NO_PROOF)) if detail.starts_with("the web renderer's picture") => {
-                c.web_unproven += 1
+            (_, Some(super::NO_PROOF)) if detail.starts_with("the reference page") => {
+                c.reference_unproven += 1
             }
             (_, Some("placeholder-only")) => c.placeholder += 1,
             _ => return Err("a GPUI column row has a result the docs do not name".into()),
@@ -86,13 +82,12 @@ pub fn update(check: bool) -> Result {
         host_proven,
         failed,
         chrome,
-        web_not_drawn,
-        web_unproven,
+        reference_unproven,
         placeholder,
         properties,
     } = counts(cells)?;
     let all_proven = proven + host_proven;
-    let not_proven = chrome + web_not_drawn + web_unproven;
+    let not_proven = chrome + reference_unproven;
     let mut props = properties.into_iter().collect::<Vec<_>>();
     props.sort_by_key(|(_, n)| std::cmp::Reverse(*n));
     let rows = props
@@ -121,8 +116,7 @@ pub fn update(check: bool) -> Result {
                     not_proven = not_proven,
                     placeholder = placeholder,
                     chrome = chrome,
-                    web_not_drawn = web_not_drawn,
-                    web_unproven = web_unproven,
+                    reference_unproven = reference_unproven,
                     differences = differences.trim_end()
                 ),
             )

@@ -2,12 +2,12 @@
 //! boxes and nested groups that the CPU drawer does not draw.
 
 use super::{
-    super::box_shadow,
+    super::{box_shadow, corner_fill, text_background},
     Ramp,
     behind::Behind,
     isolation,
     masks::{mask_border, reflection},
-    plan::{clipped, head, inline_decorated, layered, own, px_value, step_area},
+    plan::{clipped, head, layered, own, px_value, step_area},
 };
 use crate::{
     RValue, effects,
@@ -28,9 +28,6 @@ use gpui::px;
 
 /// The deepest nesting of groups inside one group.
 const MAX_DEPTH: usize = 12;
-
-pub(super) const INLINE_DECORATION: &str =
-    "inline box decorations inside an effect group are not drawn on the CPU";
 
 const CONTROL: &str =
     "native form controls and embedded content are not drawn by the CPU group raster";
@@ -176,15 +173,23 @@ fn inline_refusal(painter: &SharedPainter<'_>, node: &BoxNode) -> Option<&'stati
     if hidden(values) {
         return None;
     }
-    inline_decorated(node, values).then_some(INLINE_DECORATION)
+    if text_background::applies(node, values) {
+        return Some(
+            "a joined or spread text background inside an effect group is not drawn on the CPU",
+        );
+    }
+    if painter.drawing_around(node).is_some() {
+        return Some("drawings inside an effect group are not drawn on the CPU");
+    }
+    if corner_fill::applies(values) {
+        return Some("filled corners of an inline box in an effect group are not drawn on the CPU");
+    }
+    decoration_refusal(painter, node)
 }
 
 /// Why the inline boxes of `parent` that its text pass draws cannot be drawn.
 fn inline_boxes_refusal(painter: &SharedPainter<'_>, parent: &BoxNode) -> Option<&'static str> {
-    parent.children.iter().find_map(|child| {
-        if child.inline_fragments.is_empty() || painter.raised.borrow().contains(&child.id) {
-            return None;
-        }
+    painter.inline_boxes(parent).find_map(|child| {
         inline_refusal(painter, child).or_else(|| inline_boxes_refusal(painter, child))
     })
 }
@@ -247,11 +252,6 @@ fn step_refusal(
             if !(node.inline_ellipses.iter()).all(|mark| ellipsis_is_line(node, mark)) {
                 return Some(
                     "text overflow ellipses inside an effect group are not drawn on the CPU",
-                );
-            }
-            if !node.formula_lines.is_empty() {
-                return Some(
-                    "the lines of a formula inside an effect group are not drawn on the CPU",
                 );
             }
             if node.inline_fragments.is_empty()

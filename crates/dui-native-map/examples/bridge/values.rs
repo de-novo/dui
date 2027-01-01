@@ -47,12 +47,22 @@ thread_local! {
     static LIVING: Cell<usize> = const { Cell::new(0) };
 }
 
+/// What the SDK readers note about one list or record: the type that a constructor gave it, or
+/// why it could not be read. The note belongs to that very value, so a copy has none.
+#[derive(Clone, Default)]
+struct Note {
+    kind: Option<Rc<str>>,
+    problem: Option<Rc<str>>,
+    /// The list stands for a set, whose items no JSON has.
+    is_set: bool,
+}
+
 /// A list or a record in memory. The count shows what a run leaves behind.
-pub(crate) struct Shared<T>(RefCell<T>);
+pub(crate) struct Shared<T>(RefCell<T>, RefCell<Note>);
 impl<T> Shared<T> {
     fn new(value: T) -> Rc<Self> {
         LIVING.set(LIVING.get() + 1);
-        Rc::new(Self(RefCell::new(value)))
+        Rc::new(Self(RefCell::new(value), RefCell::default()))
     }
 }
 impl<T> Drop for Shared<T> {
@@ -282,23 +292,26 @@ pub(crate) fn keys(v: Js) -> Js {
     hold(Value::list(names.into_iter().map(Value::Text).collect()))
 }
 /// Write a member of a record. No converter writes into any other value by a name.
-/// Only [`define`] writes into a list, at a place that it has.
+/// Only [`define`] writes into a list.
 pub(crate) fn set(v: Js, name: Js, item: Js) {
     if let Value::Record(fields) = value(v) {
         let (name, item) = (value(name).name(), value(item));
         put(&mut fields.0.borrow_mut(), &name, item)
     }
 }
-/// Write a member of a record, or an item at a place of a list.
+/// Write a member of a record, or an item at a place of a list. Behind its end the list grows, and
+/// what lies between is missing.
 pub(crate) fn define(v: Js, name: Js, item: Js) {
     let Value::List(items) = value(v) else {
         return set(v, name, item);
     };
     let (place, item) = (index(&string_value(name)), value(item));
     let mut items = items.0.borrow_mut();
-    if let Some(known) = place.and_then(|place| items.get_mut(place)) {
-        *known = item
+    let Some(place) = place else { return };
+    if place >= items.len() {
+        items.resize(place + 1, Value::Missing)
     }
+    items[place] = item
 }
 /// Give a list this number of items. The new ones are missing.
 pub(crate) fn resize(v: Js, count: u32) {
@@ -317,6 +330,64 @@ pub(crate) fn append(v: Js, item: Js) {
     if let Value::List(items) = value(v) {
         items.0.borrow_mut().push(item)
     }
+}
+
+/// Put these items before those of a list.
+pub(crate) fn put_first(v: Js, more: Js) {
+    let more = value(more).items();
+    if let Value::List(items) = value(v) {
+        items.0.borrow_mut().splice(..0, more);
+    }
+}
+
+fn note<R>(v: &Value, read: impl FnOnce(&RefCell<Note>) -> R) -> Option<R> {
+    match v {
+        Value::List(items) => Some(read(&items.1)),
+        Value::Record(fields) => Some(read(&fields.1)),
+        Value::Missing
+        | Value::Null
+        | Value::Bool(_)
+        | Value::Number(_)
+        | Value::Text(_)
+        | Value::Instant(_)
+        | Value::Operation(_) => None,
+    }
+}
+fn noted(v: Js, pick: impl FnOnce(&Note) -> &Option<Rc<str>>) -> Js {
+    let found = note(&value(v), |note| pick(&note.borrow()).clone());
+    found.flatten().map_or(NONE, |found| text(&found))
+}
+/// The SDK type of a value, and nothing for a value that no constructor made.
+pub(crate) fn type_of(v: Js) -> Js {
+    noted(v, |note| &note.kind)
+}
+/// Why a value could not be read.
+pub(crate) fn problem_of(v: Js) -> Js {
+    noted(v, |note| &note.problem)
+}
+pub(crate) fn set_type(v: Js, kind: Js) {
+    let kind = string_value(kind).as_str().into();
+    let _plain = note(&value(v), |note| note.borrow_mut().kind = Some(kind));
+}
+pub(crate) fn set_problem(v: Js, reason: Js) {
+    let reason = string_value(reason).as_str().into();
+    let _plain = note(&value(v), |note| note.borrow_mut().problem = Some(reason));
+}
+/// Let a list stand for a set.
+pub(crate) fn mark_set(v: Js) -> Js {
+    let _plain = note(&value(v), |note| note.borrow_mut().is_set = true);
+    v
+}
+pub(crate) fn is_set(v: Js) -> bool {
+    note(&value(v), |note| note.borrow().is_set).unwrap_or(false)
+}
+/// Whether a value must stay the same one on its way through the shipped crate.
+pub(crate) fn has_note(v: &Value) -> bool {
+    let known = |note: &RefCell<Note>| {
+        let note = note.borrow();
+        note.kind.is_some() || note.problem.is_some()
+    };
+    note(v, known).unwrap_or(false)
 }
 
 /// Whether two values are the same: one shared list, record or operation, or equal plain values. Missing
@@ -413,7 +484,25 @@ pub(crate) fn iso_text(time: f64) -> Option<String> {
     ))
 }
 fn parsed(text: &str) -> f64 {
-    let text = text.trim();
+    let space = |c: char| c == '\u{feff}' || c != '\u{85}' && c.is_whitespace();
+    let text = text.trim_matches(space);
+    let based = |start: [&str; 2], base| {
+        Some((
+            text.strip_prefix(start[0])
+                .or(text.strip_prefix(start[1]))?,
+            base,
+        ))
+    };
+    let based = based(["0b", "0B"], 2)
+        .or_else(|| based(["0o", "0O"], 8))
+        .or_else(|| based(["0x", "0X"], 16));
+    if let Some((digits, base)) = based.filter(|(digits, _)| !digits.is_empty()) {
+        // Exact up to 2^53.
+        let read = digits.chars().try_fold(0., |sum, digit| {
+            Some(sum * f64::from(base) + f64::from(digit.to_digit(base)?))
+        });
+        return read.unwrap_or(f64::NAN);
+    }
     let digits = text.strip_prefix(['+', '-']).unwrap_or(text);
     match digits {
         "" if text.is_empty() => 0.,
