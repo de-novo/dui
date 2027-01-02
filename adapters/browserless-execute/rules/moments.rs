@@ -7,6 +7,7 @@ use std::cell::RefCell;
 pub const QUIET_MS: u32 = 500;
 pub const MAX_STATES: usize = 8;
 pub const HORIZON_MS: u32 = 10_000;
+const FIRST_PICTURE_MS: u32 = 3_000;
 const LIMIT: usize = MAX_STATES - 1; // Settle occupies the first choice.
 
 #[derive(Default)]
@@ -169,8 +170,9 @@ pub extern "C" fn dui_time_picture(shown: bool) {
 
 pub(super) fn picture_deadline() -> f64 {
     TIMES.with_borrow(|s| {
-        s.shown_from.map_or(f64::INFINITY, |start| {
-            s.settled.unwrap_or(start) + f64::from(HORIZON_MS)
+        s.shown_from.map_or(f64::INFINITY, |start| match s.settled {
+            Some(at) => at + f64::from(HORIZON_MS),
+            None => start + f64::from(FIRST_PICTURE_MS),
         })
     })
 }

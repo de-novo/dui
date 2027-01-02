@@ -235,21 +235,21 @@ fn the_first_unbounded_link_blocks_later_deadlines_across_passes() {
 #[test]
 fn the_picture_deadline_spans_passes_but_resets_for_a_new_step() {
     moments::dui_time_picture(true);
-    instants::dui_clock_advance(9999.);
+    instants::dui_clock_advance(2999.);
     instants::dui_clock_changed();
     let id = bindings::dui_task_add(true, 2., 2., true, false, false, false, false, false, false);
     assert!(instants::dui_focus_schedule(1));
     for recurring in [512, 64, 512] {
         bindings::dui_task_pass(recurring, 8192);
         assert_eq!(bindings::next(), bindings::Next::Blocked);
-        assert_eq!(instants::dui_clock_now(), 10000.);
+        assert_eq!(instants::dui_clock_now(), 3000.);
         assert_eq!(bindings::dui_task_count(), 2);
         assert!(moments::settlement().is_none());
         assert!(moments::dui_time_beyond());
     }
     moments::dui_time_reset(true);
     assert_eq!(bindings::next(), bindings::Next::Blocked);
-    assert_eq!(instants::dui_clock_now(), 10000.);
+    assert_eq!(instants::dui_clock_now(), 3000.);
     moments::dui_time_reset(false);
     assert!(!moments::dui_time_beyond());
     assert_eq!(bindings::next(), bindings::Next::Callback(id));

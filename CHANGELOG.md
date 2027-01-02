@@ -7,7 +7,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased] — v0.0.1
 
-- The default picture of a page with a continuously updating timer now stops at ten seconds of virtual time across all passes. A page that settles keeps its usual window for later changes. (#3311)
+- The default picture of a page with a continuously updating timer now stops at three seconds of virtual time across all passes. A page that settles keeps its usual window for later changes. (#3311)
 - When a chart asks for the size of a label only after it knows its own width, it now gets that size in the same run of the page. Before, dui ran the page once more for it.
 - The text of an element that keeps it in a shadow tree, such as the date in a `<relative-time>`, is now drawn. The tree must contain only text and plain `<span>` elements, without a slot or a style sheet of its own. (#3149)
 - `dui map --html-dir` no longer stops at one HTML file over 1 MiB, such as a bundle report beside the page. It maps the other pages and names the file with its size and the limit. (#3322)
