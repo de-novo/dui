@@ -2,6 +2,7 @@
 // member does is decided in `crates/dui-dom`: this file passes values both ways.
 import { types } from "node:util";
 import vm from "node:vm";
+import { realmFor } from "../browserless-execute/host/observer-realm.mts";
 import { compileHandler } from "../browserless-execute/dom/compile-handler.mts";
 import type { HostRecord } from "../browserless-execute/host/observers.mts";
 
@@ -10,7 +11,7 @@ type Rust = { memory: WebAssembly.Memory } & Record<string, (...values: number[]
 /** What the document asks from the worker. */
 export type Worker = {
   /** A listener of the page threw. */
-  report(error: unknown): void;
+  report(error: unknown, target?: object): void;
   /** Calls `part`, and `end` in a later turn. No script may run at that moment. */
   collect(): void;
   /** Runs a task of the document after those of the page that are due already. */
@@ -224,7 +225,19 @@ export function createDocument(
   const parents = new Map<string, string>();
   /** The interfaces whose objects are proxies, with whether they have names. */
   const lists = new Map<number, boolean>();
+  // The callback's realm determines the records array and the destination of a thrown error.
+  type Delivery = { local: Intrinsics; target: object };
+  const functions = new WeakMap<object, Delivery>();
+  const roots = new WeakMap<object, Delivery>();
+  const deliveries = new WeakMap<object, Delivery>();
+  const top = { local: page, target: global };
+  functions.set(page.Function, top);
+  roots.set(page.Object, top);
+  function remember(observer: object, callback: MutationCallback, fallback: Delivery) {
+    deliveries.set(observer, realmFor(callback, fallback, functions, roots));
+  }
   let thrown: unknown;
+  let errorTarget: object | undefined;
   // A full stack can stop even the call to refused. Keep the first failure until
   // the callback unwinds, before reporting an event could enter the broken DOM.
   let fatal: Error | undefined;
@@ -244,12 +257,13 @@ export function createDocument(
     return place;
   }
   /** Runs a script of the page, or keeps what it throws. */
-  function guarded(run: () => unknown) {
+  function guarded(run: () => unknown, target?: object) {
     let value;
     try {
       value = run();
     } catch (error) {
       thrown = error;
+      errorTarget = target;
       start();
       put(0, "thrown", 0);
       slots[0] = FAILED;
@@ -269,7 +283,10 @@ export function createDocument(
       call(fn: number, handle: number, count: number) {
         // An import gets its numbers with a sign.
         const self = handle >>> 0;
-        const values = Array.from({ length: count }, (_, slot) => read(slot));
+        const delivery = count === 2 && self !== NOTHING ? deliveries.get(object(self)) : undefined;
+        const values = Array.from({ length: count }, (_, slot) =>
+          readIn(delivery?.local ?? page, slot),
+        );
         const target = heldAt(fn) as Realm;
         guarded(() => {
           if (typeof target === "function") {
@@ -279,7 +296,7 @@ export function createDocument(
           const run = target[name];
           if (typeof run !== "function") throw new page.TypeError(`${name} is not a function`);
           return Reflect.apply(run, target, values);
-        });
+        }, delivery?.target);
       },
       construct: (fn: number) =>
         guarded(() => Reflect.construct(heldAt(fn) as new () => object, [])),
@@ -305,7 +322,11 @@ export function createDocument(
           return all;
         });
       },
-      report: () => worker.report(thrown),
+      report: () => {
+        const target = errorTarget;
+        errorTarget = undefined;
+        worker.report(thrown, target);
+      },
       microtask: (own: number) => queueMicrotask(() => void ask(() => rust.notify(own))),
       leave(replace: number) {
         const to = read() as string;
@@ -856,6 +877,7 @@ export function createDocument(
         }
         const given = form === "T" ? [new.target] : values;
         const made = invoke(index, NOTHING, form, given, name) as object;
+        if (name === "MutationObserver") remember(made, values[0] as MutationCallback, top);
         if ((new.target as unknown) !== make) {
           // The engine read `prototype` for `this`. A page may count or answer each read.
           const own = Object.getPrototypeOf(this) as object;
@@ -1197,6 +1219,9 @@ export function createDocument(
   function frameWindow(handle: number) {
     const child = vm.createContext(vm.constants.DONT_CONTEXTIFY);
     const local: Intrinsics = { Array: child.Array, TypeError: child.TypeError };
+    const delivery = { local, target: child };
+    functions.set(child.Function.prototype, delivery);
+    roots.set(child.Object.prototype, delivery);
     Object.setPrototypeOf(child, namedWindow(handle));
     Object.defineProperties(child, frameMembers);
     const call = (name: string, receiver: object, ...args: unknown[]) => {
@@ -1204,7 +1229,9 @@ export function createDocument(
         throw new local.TypeError("Illegal invocation");
       const id = name ? handleOf(receiver) : NOTHING;
       const index = memberIndex("MutationObserver", name);
-      return askIn(local, (count) => rust.invoke(index, id, count), args);
+      const result = askIn(local, (count) => rust.invoke(index, id, count), args);
+      if (!name) remember(result, args[0] as MutationCallback, delivery);
+      return result;
     };
     // Create the interface in the child itself. The bridge is lexical and never a global.
     const make = vm.runInContext(
@@ -1226,6 +1253,11 @@ export function createDocument(
       child,
     );
     const observer = make(call, (value: unknown) => isKind(value, "Node"), local.TypeError);
+    const prototype = observer.prototype;
+    for (const method of ["observe", "disconnect", "takeRecords"]) {
+      Object.defineProperty(prototype, method, { enumerable: true });
+    }
+    define(prototype, Symbol.toStringTag, { value: "MutationObserver", enumerable: false });
     define(child, "MutationObserver", { value: observer, writable: true, enumerable: false });
     return child;
   }

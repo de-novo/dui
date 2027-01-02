@@ -40,7 +40,7 @@ export class JSDOM {
     this.#source = Buffer.from(html);
     this.#realm = vm.createContext(vm.constants.DONT_CONTEXTIFY);
     const page = createDocument(compiled, this.#realm, {
-      report: (error) => reportException(this.window, error),
+      report: (error, target) => reportException(target ?? this.window, error),
       refused: end,
       collect,
       later: (run) => hooks.later(run),
