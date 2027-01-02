@@ -47,6 +47,8 @@ fn invalid_access(message: &str) -> JsValue {
 }
 
 pub fn install() -> Output<()> {
+    #[cfg(feature = "dom")]
+    blob::watch()?;
     let window = host::window();
     let events = function(&window, "EventTarget")?;
     let target = Interface::new("XMLHttpRequestEventTarget", &events, &events, |_| Ok(()))?;

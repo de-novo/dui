@@ -26,6 +26,8 @@ pub mod observers;
 mod popover;
 mod reader;
 mod reflect;
+mod revoked;
+pub use revoked::RevokedUrls;
 mod rules;
 mod selection;
 mod selector;

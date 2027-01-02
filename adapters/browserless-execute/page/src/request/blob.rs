@@ -17,10 +17,36 @@ use wasm_bindgen::prelude::*;
 
 #[wasm_bindgen(raw_module = "../network/blob-urls/handles.mts")]
 extern "C" {
+    #[wasm_bindgen(js_name = watchXhrRevocations, catch)]
+    fn watch_revocations(scope: &JsValue, removed: JsValue) -> Result<(), JsValue>;
     #[wasm_bindgen(js_name = acquireXhrBlob, catch)]
     fn acquire_blob(scope: &JsValue, href: &JsString) -> Result<JsValue, JsValue>;
     #[wasm_bindgen(js_name = readXhrBlob, catch)]
     fn read_blob(scope: &JsValue, read: &JsValue, input: &str) -> Result<JsValue, JsValue>;
+}
+
+thread_local! {
+    static REVOKED: std::cell::RefCell<dui_dom::RevokedUrls> = Default::default();
+}
+
+pub(super) fn watch() -> Output<()> {
+    let removed = Closure::<dyn Fn(String)>::new(|name| {
+        REVOKED.with_borrow_mut(|urls| urls.removed(name));
+    });
+    watch_revocations(&host::window(), removed.into_js_value())
+}
+
+pub(super) fn revoked(url: &JsString, facts: &Facts) -> Output<Option<Answer>> {
+    if !REVOKED.with_borrow(|urls| urls.contains(&String::from(url.clone()))) {
+        return Ok(None);
+    }
+    let fields = [
+        ("source", fixed("blob")),
+        ("method", facts.method.clone().into()),
+        ("reason", fixed("revoked blob URL")),
+    ];
+    record::failed(&record(&kind(), url, &fields)?)?;
+    Ok(Some(Answer::NetworkError))
 }
 
 // The URL record belongs to this opening, even if the page revokes the name before send.

@@ -90,6 +90,10 @@ pub fn find(
         if let Some(entry) = request.blob.borrow().clone() {
             return super::blob::blob(url, facts, request, &entry);
         }
+        #[cfg(feature = "dom")]
+        if let Some(error) = super::blob::revoked(url, facts)? {
+            return Ok(error);
+        }
         return waits("blob URL unavailable for XMLHttpRequest");
     }
     if record::has_credentials(&kind(), url)? {
