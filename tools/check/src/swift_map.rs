@@ -56,7 +56,7 @@ fn check(
         report.push('\n');
     }
 
-    // The workflow publishes the original graph even when discovery fails a check.
+    // Keep the private diagnostic copy even when discovery fails a check.
     output.write_all(report.as_bytes())?;
     fs::OpenOptions::new()
         .create(true)
