@@ -125,6 +125,7 @@ fn indicator_style(
     };
     indicators::IndicatorStyle {
         bars: [bar(P::OverflowY), bar(P::OverflowX)],
+        always: [P::OverflowY, P::OverflowX].map(|axis| keyword(values, axis) == Some("scroll")),
         across: if super::scrollbar_layout::own_thickness(values, env, font_size).is_some() {
             indicators::Across::Whole
         } else if keyword(values, P::ScrollbarWidth) == Some("thin") {
@@ -132,6 +133,7 @@ fn indicator_style(
         } else {
             indicators::Across::Auto
         },
+        vertical_left: super::scrollbar_placement::Sides::of(values, rtl).vertical_left,
         rtl,
         insets: [
             inset(P::ScrollbarInsetTop),
