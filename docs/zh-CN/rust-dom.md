@@ -29,7 +29,7 @@
 
 ## 2. 替换与删除
 
-worker 自己的文件按模块路径导入 jsdom。开发构建用 `adapters/rust-dom/engine` 中的小入口应答这些路径，`crates/dui-render-browserless/build.rs` 列出每个被替换的文件。这就是替换的全部接口：**worker 的任何文件都不询问自己运行在哪个文档上。** 在切换之前，jsdom 构建逐字节不变。
+worker 自己的文件按模块路径导入 jsdom。开发构建用 `adapters/rust-dom/engine` 中的小入口应答这些路径，`crates/dui-render-browserless/build.rs` 列出每个被替换的文件。这就是替换的全部接口：**worker 的任何文件都不询问自己运行在哪个文档上。** 在切换之前，jsdom 构建的结果保持不变。
 
 切换分三个拉取请求进行：
 
@@ -44,16 +44,16 @@ worker 自己的文件按模块路径导入 jsdom。开发构建用 `adapters/ru
 | `run/{replay-gesture,navigation}.mts` | 2 | 652 |
 | `time/{opacity,instant-host,focus-host}.mts` | 3 | 601 |
 | `document/{shadow-trees.mjs,control-handles,mutation-handles,address-reads}` | 4 | 907 |
-| `dedicated/{serialization,worker,scope,rejections,messages,events}.mts` | 6 | 1,433 |
+| `dedicated/events.mts` | 1 | 127 |
 | `host/`：表单数据、观察器、range 和 email 输入、沙箱、参数、错误、框架、接口、反射、媒体区间、节点类型、硬件 | 15 | 1,955 |
 | `network/{served-resources,bodies,links,blob-urls}.mts`, `network/blob-urls/signals.mts` | 5 | 589 |
 | `fonts/font-descriptors.mts`, `dom/{inner-text,blob-streams}.mjs`, `style/style-blocks.mts`, `style/viewport.mjs`, `style/window-facts/*`（五个文件） | 10 | 841 |
-| **worker 文件** | **51** | 28,698 中的 **8,844** |
+| **worker 文件** | **46** | 28,698 中的 **7,538** |
 | `adapters/rust-dom`: `replaced.mts`, `engine/{utils,interfaces,hooks,implementation,environment,reactions}.mts` | 7 | 344 |
 
 - `network/served-resources.mts` 先在 #2930 下移到 Rust。之后它从本列表中去掉。
-- **保留的部分：** 约 19,850 行。在 `a43a4d2ee` 时为 16,268 行宿主代码和 3,602 行逻辑。宿主代码中最多 5,793 行读取或更改元素，文档进入 Rust 后可以跟进。6,075 行是页面调用的类和回调，2,937 行使用 Node、`vm` 或 V8 的内存，1,463 行只把值传给 Rust 规则（[列表](https://github.com/de-novo/dui/issues/2930#issuecomment-8204841069)）。
-- **#2930 负责** 整个 `XMLHttpRequest`（546 行）和 `fetch`，以及两个文档都调用的约 475 行逻辑。对定时器和时钟，它没有发现收益。因此 19,850 行中的大部分在切换后保留，后续需要逐部分决定。
+- **保留的部分：** 约 21,150 行。在 `a43a4d2ee` 时为 16,268 行宿主代码和 3,602 行逻辑。宿主代码中最多 5,793 行读取或更改元素，文档进入 Rust 后可以跟进。6,075 行是页面调用的类和回调，2,937 行使用 Node、`vm` 或 V8 的内存，1,463 行只把值传给 Rust 规则（[列表](https://github.com/de-novo/dui/issues/2930#issuecomment-8204841069)）。
+- **#2930 负责** 整个 `XMLHttpRequest`（546 行）和 `fetch`，以及两个文档都调用的约 475 行逻辑。对定时器和时钟，它没有发现收益。因此 21,150 行中的大部分在切换后保留，后续需要逐部分决定。
 - npm 包 jsdom 连同只有它需要的一切一起删除。打包后的 worker 带 jsdom 为 9.0 MB，不带为 7.2 MB。
 - `adapters/browserless-execute/rules` 中只被已删除文件调用的 Rust 规则也删除，除非 `dui-dom` 调用它。
 
@@ -163,7 +163,7 @@ worker 自己的文件按模块路径导入 jsdom。开发构建用 `adapters/ru
 |---|---|---|
 | 切换时 | 对 `blob:` 地址的 `XMLHttpRequest`、`import` 和脚本。`Blob`、`File` 和 `FileReader` 已实现 | [#2936](https://github.com/de-novo/dui/issues/2936) |
 | 切换时 | `onformdata` 属性，以及其他窗口的表单。含文件的 `FormData` 和请求正文已实现 | [#2937](https://github.com/de-novo/dui/issues/2937) |
-| 切换时 | 由文件或 `Blob` 创建的 `Worker` | [#2938](https://github.com/de-novo/dui/issues/2938) |
+| 切换时 | 由 `Blob` 创建的 `Worker`，以及框架中的 worker。由文件创建的 `Worker` 已完成 | [#2938](https://github.com/de-novo/dui/issues/2938) |
 | 切换时 | `input.files` | [#3325](https://github.com/de-novo/dui/issues/3325) |
 | 切换时 | 框架的 window 和文档 | [#3326](https://github.com/de-novo/dui/issues/3326) |
 | 切换时 | 跨多个节点的 `Range` 和 `Selection`。可以设置、比较和跟踪两个端点。`createContextualFragment` 按范围起点的上下文解析标记。跨节点读取文本、在影子树中选择以及折叠到一个节点仍会停止并说明原因。 | [#3329](https://github.com/de-novo/dui/issues/3329) |
@@ -177,7 +177,7 @@ worker 自己的文件按模块路径导入 jsdom。开发构建用 `adapters/ru
 | v0.0.1 之前 | 组件影子树中的文本 | [#3144](https://github.com/de-novo/dui/issues/3144), [#3149](https://github.com/de-novo/dui/issues/3149) |
 | v0.0.1 之前 | worker 中的 `OffscreenCanvas`，以及使用 WebGL 的地图 | [#2161](https://github.com/de-novo/dui/issues/2161), [#3337](https://github.com/de-novo/dui/issues/3337) |
 
-`Worker` 和框架共用一份设计，因为两者都需要在一个引擎中有多个文档或 realm。在该设计得到答复之前不写代码。
+每个 worker 都有自己的文档实例，它们之间只传递克隆的消息。一个页面的所有窗口共用一个实例（[设计](https://github.com/de-novo/dui/issues/2938#issuecomment-8247243678)）。
 
 ## 7. 限制
 

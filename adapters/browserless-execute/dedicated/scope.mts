@@ -26,6 +26,7 @@ import { installTimers } from "../time/timer-arguments.mts";
 import { fixedNow } from "../host/options.mts";
 import { virtualNow } from "../time/instant-host.mts";
 import { attribute, clone, receiver, type Globals, type Transfer } from "./messages.mts";
+import { reportScope } from "./events.mts";
 import { scripts, NoScript, Unavailable, importFailure } from "./scripts.mts";
 import { installWorkerRejections } from "./rejections.mts";
 import { globalBindings } from "./global.mts";
@@ -106,6 +107,7 @@ export function createScope(entry: URL, name: string, module: boolean, job: Call
   // this realm's Error. Its native stringifier and brand depend on it.
   Object.setPrototypeOf(Exception.prototype, g.Error.prototype);
   routeErrors(g, job.error);
+  reportScope(g, job.error);
   const View = g.Uint8Array;
   define(
     "TextEncoder",
