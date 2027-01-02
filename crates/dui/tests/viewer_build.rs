@@ -30,6 +30,36 @@ fn rpc(root: &Path, method: &str, params: Value) -> Value {
 }
 
 #[test]
+fn mapping_a_vite_project_without_node_reports_the_required_version() {
+    let dir = tempfile::tempdir().expect("project");
+    let root = dir.path();
+    std::fs::create_dir_all(root.join("node_modules/vite")).expect("vite");
+    for (file, contents) in [
+        ("dui.json", "{}"),
+        ("main.tsx", "export default 1"),
+        ("package.json", r#"{"dependencies":{"vite":"8.3.8"}}"#),
+        (
+            "node_modules/vite/package.json",
+            r#"{"name":"vite","version":"8.3.8"}"#,
+        ),
+    ] {
+        std::fs::write(root.join(file), contents).expect("fixture");
+    }
+    let result = cli(root)
+        .env("PATH", root)
+        .args(["map", "."])
+        .output()
+        .expect("map");
+    assert!(!result.status.success());
+    let reply: Value = serde_json::from_slice(&result.stdout).expect("map JSON");
+    let reason = reply["reason"].as_str().expect("reason");
+    assert!(
+        reason.contains(dui_render_browserless::node::REQUIRED),
+        "{reason}"
+    );
+}
+
+#[test]
 fn version_help_and_tool_discovery_match_the_build() {
     let dir = tempfile::tempdir().expect("temp");
     let root = dir.path();

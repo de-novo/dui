@@ -66,17 +66,19 @@ prepare_viewer() {
         return 0
     fi
     if [ -z "${DUI_GPUI_WEB_DIR:-}" ]; then
-        wasm_lib=$(rustc --print target-libdir --target wasm32-unknown-unknown 2>/dev/null || true)
-        set -- "$wasm_lib"/libstd-*.rlib
-        if ! command -v trunk >/dev/null 2>&1 || [ -z "$wasm_lib" ] || [ ! -f "$1" ]; then
-            if [ -f apps/canvas/package.json ]; then
-                # Older release tags still ship the React Canvas viewer.
-                printf '%s\n' 'dui: building with the Canvas fallback. For GPUI install Trunk and the wasm32-unknown-unknown Rust target, or set DUI_GPUI_WEB_DIR.' >&2
-            else
-                printf '%s\n' 'dui: building without an embedded viewer. To embed the GPUI WebAssembly viewer, install Trunk and the wasm32-unknown-unknown Rust target, or set DUI_GPUI_WEB_DIR to a built GPUI web bundle.' >&2
+        if [ -f tools/check/src/gpui_web_build/prepare.rs ]; then
+            cargo run --locked -p dui-check -- gpui-web-build --prepare-viewer "$work/tools" ||
+                fail "could not prepare the GPUI viewer. Set DUI_GPUI_WEB_DIR to a built viewer and retry."
+            export PATH="$work/tools/bin:$PATH"
+        elif [ -f apps/canvas/package.json ]; then
+            # Older release tags still ship the React Canvas viewer.
+            wasm_lib=$(rustc --print target-libdir --target wasm32-unknown-unknown 2>/dev/null || true)
+            set -- "$wasm_lib"/libstd-*.rlib
+            if ! command -v trunk >/dev/null 2>&1 || [ -z "$wasm_lib" ] || [ ! -f "$1" ]; then
+                printf '%s\n' 'dui: building with the Canvas fallback.' >&2
+                unset DUI_EMBED_GPUI_WASM
+                return
             fi
-            unset DUI_EMBED_GPUI_WASM
-            return
         fi
         if [ -f tools/check/src/gpui_web_build.rs ]; then
             cargo run --locked -p dui-check -- gpui-web-build --viewer

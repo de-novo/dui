@@ -254,6 +254,55 @@ cp "${3##*/}" "$2""#,
 
 #[cfg(unix)]
 #[test]
+fn local_installer_checks_the_archive_before_replacing_either_binary() -> Result {
+    let d = tempdir()?;
+    let root = d.path();
+    let name = "dui-0.2.1-aarch64-apple-darwin";
+    let archive = format!("{name}.tar.gz");
+    fs::create_dir(root.join(name))?;
+    for bin in ["dui", "dui-desktop"] {
+        fs::write(root.join(name).join(bin), bin)?;
+    }
+    run(Command::new("tar")
+        .current_dir(root)
+        .args(["-czf", &archive, name]))?;
+    fs::write(
+        root.join(format!("{archive}.sha256")),
+        format!(
+            "{:x}  {archive}\n",
+            Sha256::digest(fs::read(root.join(&archive))?)
+        ),
+    )?;
+    fs::write(root.join("install.sh"), installer("0.2.1", "v0.2.1")?)?;
+    stand_in(
+        &root.join("uname"),
+        r#"if [ "$1" = -m ]; then echo arm64; else echo Darwin; fi"#,
+    )?;
+    let home = tempdir()?;
+    let mut install = Command::new("sh");
+    install
+        .current_dir(home.path())
+        .env_clear()
+        .env("HOME", home.path())
+        .env("PATH", format!("{}:{}", root.display(), env::var("PATH")?))
+        .env("DUI_NO_MODIFY_PATH", "1")
+        .arg(root.join("install.sh"));
+    run(&mut install)?;
+    fs::write(root.join(&archive), "changed")?;
+    let failed = install.output()?;
+    assert!(!failed.status.success());
+    assert!(String::from_utf8(failed.stderr)?.contains("checksum mismatch"));
+    for bin in ["dui", "dui-desktop"] {
+        assert_eq!(
+            fs::read_to_string(home.path().join(".local/bin").join(bin))?,
+            bin
+        );
+    }
+    Ok(())
+}
+
+#[cfg(unix)]
+#[test]
 fn installer_preserves_existing_binary_and_selects_viewer_dependencies() -> Result {
     let d = tempdir()?;
     let root = d.path();
@@ -288,6 +337,10 @@ fn installer_preserves_existing_binary_and_selects_viewer_dependencies() -> Resu
         };
     let regular = r#"{"name":"dui"}"#;
     fs::write(root.join("dui"), "original")?;
+    let failed = install("0", regular, &[("TEST_PREPARE_FAILURE", "1")])?;
+    assert!(!failed.status.success());
+    assert!(String::from_utf8(failed.stderr)?.contains("DUI_GPUI_WEB_DIR"));
+    assert_eq!(read("dui")?, "original");
     for version in [
         regular,
         r#"{"name":"dui","sourceEdit":true}"#,
@@ -313,7 +366,7 @@ fn installer_preserves_existing_binary_and_selects_viewer_dependencies() -> Resu
     for (flags, embed, extra) in [
         (vec![web], true, false),
         (vec![web, canvas], true, false),
-        (vec![], false, false),
+        (vec![], true, false),
         (vec![legacy, web], true, false),
         (vec![legacy, web, canvas], true, true),
         (vec![legacy], false, true),
@@ -335,19 +388,7 @@ fn installer_preserves_existing_binary_and_selects_viewer_dependencies() -> Resu
         if flags == [web] {
             assert!(!stderr.contains("Canvas"))
         }
-        if !embed {
-            assert_eq!(stderr.contains("Canvas fallback"), extra);
-            if !extra {
-                for word in [
-                    "GPUI WebAssembly viewer",
-                    "Trunk",
-                    "wasm32-unknown-unknown",
-                    "DUI_GPUI_WEB_DIR",
-                ] {
-                    assert!(stderr.contains(word))
-                }
-            }
-        }
+        assert_eq!(stderr.contains("Canvas fallback"), !embed);
     }
     Ok(())
 }

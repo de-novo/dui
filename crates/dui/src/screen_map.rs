@@ -505,7 +505,11 @@ fn vite_discovery(project: &Path) -> Reply {
     .map_err(io)?;
     let tools = crate::vite_routes::Toolchain {
         binding: work.path(),
-        vite: &|app| crate::vite_package::find(app).map(|vite| vite.manifest),
+        vite: &|app| {
+            let vite = crate::vite_package::find(app)?;
+            dui_render_browserless::node::check(Path::new("node"))?;
+            Ok(vite.manifest)
+        },
         typescript: &|app, sources| crate::vite_typescript::parse(app, project, sources),
     };
     let mut routed =
