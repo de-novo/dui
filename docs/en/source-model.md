@@ -502,6 +502,7 @@ When the fourth round ends without a fixed point, `layoutBridge.stopReason` is `
 <a id="kept-layout-answers"></a>
 **After a save (decided 2026-12-25).** A page that reads its own layout needs at least two runs: one without answers, and one that starts with the answers of the first layout. dui keeps the answers that the last execution of a screen agreed with, under `~/.dui/cache/layout-answers`, for one request and window size. The next execution starts with them.
 
+- **Live rectangle requests.** Each execution round can measure six new documents, or twelve on eligible compact retries. An identical cached reply uses no slot. Each round reports the number measured, requests refused by the host and time spent measuring in microseconds under `liveRectangleLayouts` (`measured`, `refused`, `micros`). Worker limits are reported separately.
 - **When one run is enough.** The new page must make the same box lookups in the same order, and its own layout must confirm every answer that the page used. `layoutBridge.startingAnswers` is then `confirmed`.
 - **Otherwise** it names the first answer that the new layout does not confirm, or says that the page asked for something else, and the usual rounds go on. When these end without a fixed point, the page runs again from the beginning without the kept answers, so that they cannot decide the result.
 - **What is not kept.** Answers of a page that reads nothing, that loads fonts at run time, or that still waits for a rectangle at an earlier time.
