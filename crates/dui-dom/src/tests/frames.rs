@@ -116,6 +116,34 @@ fn navigation_does_not_expose_a_blank_document() {
 }
 
 #[test]
+fn only_page_getters_name_the_refused_frame_api() {
+    start("<iframe></iframe>");
+    let frame = query("iframe");
+    let window = member(frame, "contentWindow", "G", 3);
+    let document = member(frame, "contentDocument", "G", 3);
+    for getter in [window, document] {
+        assert_eq!(
+            members::invoke_page(getter, frame, &[]),
+            members::invoke(getter, frame, &[])
+        );
+    }
+    set(frame, "src", "https://video.test/1".into());
+    let reason = "the Rust DOM has no frame navigation or sandbox";
+    for (getter, name) in [(window, "contentWindow"), (document, "contentDocument")] {
+        assert_eq!(members::invoke(getter, frame, &[]), Err(reason.into()));
+        assert_eq!(
+            members::invoke_page(getter, frame, &[]),
+            Err(format!("the Rust DOM has no HTMLIFrameElement.{name}"))
+        );
+        assert_eq!(
+            members::invoke_page(getter, DOCUMENT, &[]),
+            Err("TypeError: Illegal invocation".into())
+        );
+    }
+    assert_eq!(lists::named(WINDOW, "0"), Err(reason.into()));
+}
+
+#[test]
 fn the_window_and_document_live_with_the_frame() {
     start("<iframe></iframe>");
     let frame = query("iframe");
