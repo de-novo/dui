@@ -2,6 +2,7 @@
 //! went on after, and a text that may not be the application's.
 
 use super::card::Card;
+use crate::viewer::unproven_size::{UNPROVEN_SIZE, unproven_sizes};
 use serde_json::Value;
 
 /// The codes of the notes that list them: those that nobody caught, and those that the page
@@ -18,7 +19,7 @@ const NOT_FOUND: &str = "page-not-found";
 pub(super) fn notes(metadata: &Value) -> impl Iterator<Item = &Value> {
     let diagnostics = metadata["diagnostics"].as_array().into_iter().flatten();
     diagnostics.filter(|note| {
-        [RAISED, LOGGED, UNPROVEN, NOT_FOUND]
+        [RAISED, LOGGED, UNPROVEN, UNPROVEN_SIZE, NOT_FOUND]
             .iter()
             .any(|code| note["code"] == *code)
     })
@@ -33,6 +34,11 @@ impl Card {
     /// Why the picture may show something else than the application.
     pub fn unverified(&self) -> Vec<&str> {
         self.messages(|code| code == UNPROVEN)
+    }
+
+    /// Why the picture may show less or too much: a size or a place in the page is not proven.
+    pub fn unproven_sizes(&self) -> Vec<&str> {
+        unproven_sizes(self.drawn_metadata(), self.id())
     }
 
     /// That the server has no page at the address of the card.
@@ -67,6 +73,7 @@ mod tests {
             {"code": "page-errors", "message": raised},
             {"code": "page-logged-errors", "message": "caught"},
             {"code": "server-message-unproven", "message": "whose?"},
+            {"code": "unproven-size", "message": "how wide?"},
         ]);
         let sent = dui_core::source_model::share_styles(model).to_string();
         let mut archive = Archive::read(&sent).expect("model");
@@ -77,5 +84,6 @@ mod tests {
         assert_eq!(card.page_errors(), [raised, "caught"]);
         assert!(card.raised_an_error());
         assert_eq!(card.unverified(), ["whose?"]);
+        assert_eq!(card.unproven_sizes(), ["how wide?"]);
     }
 }

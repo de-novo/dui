@@ -21,7 +21,7 @@ use dui_core::{
     action_replay::ReplayEvidence,
     source_model::{Edge, Screen, SourceModel, parts::ModelParts},
 };
-use dui_render_gpui::viewer::links::ModelLinks;
+use dui_render_gpui::viewer::{links::ModelLinks, unproven_size::unproven_sizes};
 use dui_render_gpui::{
     Card, RenderEnv, RenderReport, Unfinished, UnfinishedReport, card_env, screen_model_owned,
 };
@@ -366,6 +366,8 @@ pub struct PaintedCard {
     pub state: String,
     /// What the renderer could not resolve or draw, and how the model was chosen.
     pub unverified: Vec<String>,
+    /// Why the picture may show less or too much.
+    pub incomplete: Vec<String>,
     /// The address of the page, when dui made up a value in it.
     pub made_up_address: Option<String>,
     /// That the server has no page at the address and sent this one in its place.
@@ -377,6 +379,11 @@ impl PaintedCard {
     pub fn badge(&self, words: &Strings) -> Option<String> {
         let mock = self.made_up_address.is_some();
         let mock = mock.then(|| words.mock_data.to_owned());
+        if !self.incomplete.is_empty() {
+            // First, because a narrow card cuts the end.
+            let parts = [Some(words.may_be_incomplete.to_owned()), mock];
+            return Some(parts.into_iter().flatten().collect::<Vec<_>>().join(" · "));
+        }
         let gaps = self.unverified.len();
         let gaps = (gaps > 0).then(|| format!("{} · {gaps}", words.unverified));
         let not_found = self.not_found.is_some();
@@ -553,6 +560,7 @@ pub fn read_screen(
 pub struct BegunCard {
     chosen: ChosenScreen,
     state: String,
+    incomplete: Vec<String>,
     made_up_address: Option<String>,
     not_found: Option<String>,
     step: Step,
@@ -577,7 +585,9 @@ impl BegunCard {
             device_scale,
             ..card_env(&model, width as f32, height as f32, read.dir)
         };
+        let incomplete = unproven_sizes(&model, &read.chosen.screen.id).into_iter();
         Self {
+            incomplete: incomplete.map(str::to_owned).collect(),
             chosen: read.chosen,
             state: read.state,
             made_up_address: made_up_address(&model),
@@ -620,6 +630,7 @@ impl BegunCard {
             screen: self.chosen.screen.id.clone(),
             state: self.state.clone(),
             unverified: self.chosen.notes.iter().cloned().chain(issues).collect(),
+            incomplete: self.incomplete.clone(),
             made_up_address: self.made_up_address.clone(),
             not_found: self.not_found.clone(),
         }
@@ -1171,6 +1182,33 @@ mod tests {
         );
         let wide = card_for_screen(&run, "screen-home", "/", (1440, 920), 1.0, text);
         assert!(matches!(wide, CardModel::Painted(card) if card.card.env.width == 1440.0));
+    }
+
+    #[gpui_kit::test]
+    fn a_card_keeps_why_its_page_may_be_incomplete(cx: &mut gpui_kit::TestAppContext) {
+        let window = cx.add_empty_window();
+        let text = window.update(|window, _| window.text_system().clone());
+        let reasons = |notes: Value| {
+            let dir = tempfile::tempdir().expect("test fixture");
+            let mut model = sample_model(vec![button()]);
+            model["diagnostics"] = notes;
+            model["mockValues"] = json!([{"expression": "execution.url", "value": "/tag/mock", "provenance": "mock"}]);
+            write_run(dir.path(), &model);
+            let run = load_run_model(Some(dir.path()));
+            let card = card_for_screen(&run, "screen-home", "/", (390, 844), 1.0, text.clone());
+            let CardModel::Painted(painted) = card else {
+                panic!("a valid source model must paint");
+            };
+            let badge = painted.badge(crate::i18n::strings(UiLang::En));
+            (painted.incomplete.clone(), badge.unwrap_or_default())
+        };
+        let note = json!([{"code": "unproven-size", "message": "how wide?"}]);
+        let (why, badge) = reasons(note);
+        assert_eq!(why, ["how wide?"]);
+        assert_eq!(badge, "Page may be incomplete · Mock data");
+        let (why, badge) = reasons(json!([]));
+        assert!(why.is_empty());
+        assert!(!badge.contains("incomplete"), "{badge}");
     }
 
     /// A glyph of the test font is 0.6 of the font size wide, 8.4px at 14px: 8px in whole

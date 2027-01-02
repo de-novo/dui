@@ -11,6 +11,7 @@ use super::{
 };
 use crate::{
     i18n::{self, Strings},
+    model_card::CardModel,
     options::ViewMode,
     store::{CellItem, EdgeItem, RunItem, ScreenItem},
     tokens::Palette,
@@ -56,13 +57,14 @@ fn line(id: String, p: &Palette) -> Seen<Div> {
 
 impl DuiDesktopView {
     pub(super) fn render_floating_inspector(
-        &self,
+        &mut self,
         run: &RunItem,
         screen: &ScreenItem,
         cx: &mut Context<Self>,
     ) -> Stateful<Div> {
         let p = self.pal();
         let tr = i18n::strings(self.lang);
+        let incomplete = self.incomplete_box(run, screen);
         let comments = self.screen_comments(run, screen);
         let comments_title = format!("{} ({})", tr.review_comments, comments.len());
         let error = self.error_message.clone();
@@ -80,6 +82,7 @@ impl DuiDesktopView {
                 self.inspector_widths(panel, screen, cx)
             })
             .children(self.notice_box(run, screen, cx))
+            .children(incomplete)
             .children(self.not_found_box(run, screen))
             .children(self.change_box(screen))
             .children(self.evidence_box(screen))
@@ -126,6 +129,21 @@ impl DuiDesktopView {
                 .children(lines)
                 .children(again),
         )
+    }
+
+    /// Why the page may show less or too much, when its card says so.
+    fn incomplete_box(&mut self, run: &RunItem, screen: &ScreenItem) -> Option<Div> {
+        let p = self.pal();
+        let width = self.card_viewport_width(screen);
+        let height = crate::layout::viewport_height(width);
+        let Ok(CardModel::Painted(painted)) = self.model_card(run, screen, width, height) else {
+            return None;
+        };
+        let title = i18n::strings(self.lang).may_be_incomplete;
+        let lines = painted.incomplete.iter();
+        let lines = lines.map(|line| small(line.clone(), p.foreground));
+        let title = small(title, p.removed);
+        (!painted.incomplete.is_empty()).then(|| column().gap_1().child(title).children(lines))
     }
 
     fn not_found_box(&self, run: &RunItem, screen: &ScreenItem) -> Option<Div> {

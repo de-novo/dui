@@ -15,6 +15,7 @@ use super::{
             runtime_fonts,
             step_times::Step,
             time_diagnostics::forget_late_changes,
+            unproven_size::unproven_size_diagnostic,
         },
         answers::{Refuted, refuted_answer, told_at_the_opening},
         bridge_report::round_evidence,
@@ -22,7 +23,9 @@ use super::{
         kept_answers::{KeptAnswers, confirms, targets_are_measured},
         limits::MAX_ROUNDS,
         measurement_schedule::MeasuredRound,
-        round_expansion::{RoundExpansion, RoundInput, has_pending_observer},
+        round_expansion::{
+            RoundExpansion, RoundInput, has_pending_observer, layout_with_container_widths,
+        },
     },
     GivenMeasurements, LayoutBridge, TakeEarly, give_early,
 };
@@ -326,7 +329,14 @@ impl LayoutBridge<'_> {
             model_path: self.model_path,
             options: &self.options,
         };
-        expansion.publish(&input, late)
+        let proven = expansion.fixed_point.proven_container_inline_sizes.clone();
+        let mut expanded = expansion.publish(&input, late)?;
+        let shown = self.finished.as_ref();
+        let note = unproven_size_diagnostic(&expanded, self.component, shown, |widths| {
+            layout_with_container_widths(&input, &proven, widths)
+        });
+        expanded.model.diagnostics.extend(note);
+        Ok(expanded)
     }
 
     /// Requests or measures the rectangle of one read. True when the next run can use it.

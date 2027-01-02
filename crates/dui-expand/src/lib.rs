@@ -44,7 +44,8 @@ mod viewport;
 mod viewport_reads;
 
 pub use cascade::{
-    BuiltCssCascadeReport, BuiltCssUndecidedContainerRule, is_misspelled_svg_presentation_attribute,
+    BuiltCssCascadeReport, BuiltCssUndecidedContainerRule, UNPROVEN_CONTAINER_WIDTH,
+    is_misspelled_svg_presentation_attribute,
 };
 pub use container_places::{sizes_by_place, sizes_of_places_in};
 pub use environment::safe_area_input;

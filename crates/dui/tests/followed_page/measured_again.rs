@@ -216,3 +216,37 @@ fn a_fresh_page_measures_the_width_of_the_update() {
         assert!(shown.contains("Measured 240x24 after 0 updates"), "{shown}");
     }
 }
+
+/// The page draws in its box only once it knows the size of that. No proof holds inside
+/// `content-visibility: auto`, and the save takes it away.
+#[test]
+fn a_page_is_no_longer_said_to_be_incomplete_once_a_save_makes_its_size_provable() {
+    const DRAWS: &str = "
+const title = document.createElement('h1');
+title.textContent = 'Report';
+const box = document.createElement('div');
+box.className = 'chart';
+document.querySelector('main').append(title, box);
+const draw = () => {
+  box.textContent = box.getBoundingClientRect().width > 0 ? 'Sales' : '';
+};
+draw();
+globalThis.update = (css) => {
+  document.querySelector('style').textContent = css;
+  draw();
+};
+new EventSource('/events').onmessage = ({ data }) => import(data);
+";
+    let size = ".chart{width:300px;height:100px}";
+    let unproven = format!("<style>{size}.chart{{content-visibility:auto}}</style>");
+    let (server, viewer) = opened(&unproven, DRAWS);
+    let card = viewer.until("the page opens", is_current);
+    let shown = viewer.picture(&card);
+    assert!(shown.contains("unproven-size"), "{shown}");
+    server.wait_for_the_open_page();
+    server.update("/update.js?1", &format!("update('{size}');"));
+    let card = next(&viewer, "the save shows", &card);
+    let shown = viewer.picture(&card);
+    assert!(shown.contains("Sales"), "{shown}");
+    assert!(!shown.contains("unproven-size"), "{shown}");
+}

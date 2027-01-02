@@ -3,14 +3,15 @@
 use super::super::{
     container_fixed_point::{
         BarSearch, ContainerFixedPointExpansion, expand_container_query_fixed_point_with,
-        expand_without_bars,
+        expand_without_bars, layout_proven_container_sizes,
     },
+    page_layout::OpenBars,
     step_times::Step,
 };
 use crate::{archive_text::FontSession, failure};
 use dui_core::source_model::{Component, SourceModel};
 use dui_expand::{ExpandError, ExpandOptions, ExpandedModel};
-use dui_layout::BoxTree;
+use dui_layout::{BoxTree, LayoutInput};
 use serde_json::Value;
 use std::{collections::BTreeMap, path::Path};
 
@@ -122,6 +123,42 @@ impl RoundExpansion {
         .map(|fixed_point| fixed_point.expanded)
         .map_err(|error| failure(3, &error.to_string()))
     }
+}
+
+/// The layout of the page if its query containers had these content widths besides the `proven`
+/// ones.
+pub(super) fn layout_with_container_widths(
+    input: &RoundInput<'_>,
+    proven: &BTreeMap<String, f64>,
+    widths: BTreeMap<String, f64>,
+) -> Option<BoxTree> {
+    let mut options = input.options.clone();
+    options.proven_container_inline_sizes = proven.clone();
+    options.proven_container_inline_sizes.extend(widths);
+    let viewport = options.viewport?;
+    let mut expanded = dui_expand::expand_model(input.model, &options).ok()?;
+    crate::expand_image_assets::annotate_intrinsic_dimensions(
+        &mut expanded.model,
+        input.model_path,
+    );
+    let mut fonts = FontSession::executing(input.model_path);
+    let (_, layout) = layout_proven_container_sizes(
+        &mut fonts,
+        &expanded.model,
+        LayoutInput {
+            component: options.component.clone(),
+            width: viewport.width,
+            height: viewport.height?,
+            root_font_size: options.root_font_size,
+            font_scale: None,
+            zoom: None,
+            color_scheme: None,
+        },
+        Some(&expanded.report.built_css_cascade),
+        OpenBars::Open,
+    )
+    .ok()?;
+    Some(layout.tree)
 }
 
 #[cfg(test)]

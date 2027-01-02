@@ -1,6 +1,9 @@
 //! The words under a card.
 
-use super::archive::{Card, DataMark};
+use super::{
+    archive::{Card, DataMark},
+    unproven_size::MAY_BE_INCOMPLETE,
+};
 
 /// What a caption says beside the name of a card.
 #[derive(Clone, Copy, Default)]
@@ -10,15 +13,18 @@ pub(super) struct Beside<'a> {
     /// The state that is shown because the default one draws nothing.
     state: Option<&'a str>,
     data: Option<DataMark>,
-    /// That it is a page in place of the asked one, that the page raised errors, or that nothing proves the picture to be the application's.
-    note: Option<&'static str>,
+    /// That it is a page in place of the asked one, that the page raised errors, that nothing proves
+    /// the picture to be the application's, or that it may show less or too much. From the fullest
+    /// wording to the shortest.
+    note: &'static [&'static str],
 }
 
 /// How a caption says that the page raised errors.
-const PAGE_ERROR: &str = "page error";
+const PAGE_ERROR: &[&str] = &["page error"];
 /// How a caption says that this is the server's page for an address that it does not have.
-const NOT_FOUND: &str = "not found";
-const UNVERIFIED: &str = "unverified";
+const NOT_FOUND: &[&str] = &["not found"];
+const UNVERIFIED: &[&str] = &["unverified"];
+const INCOMPLETE: &[&str] = &[MAY_BE_INCOMPLETE, "may be incomplete"];
 
 impl<'a> Beside<'a> {
     pub(super) fn of(card: &'a Card) -> Self {
@@ -27,11 +33,15 @@ impl<'a> Beside<'a> {
             state: card.shown_state().map(|state| state.name.as_str()),
             data: card.data_mark(),
             note: if !card.not_found().is_empty() {
-                Some(NOT_FOUND)
+                NOT_FOUND
             } else if card.raised_an_error() {
-                Some(PAGE_ERROR)
+                PAGE_ERROR
+            } else if !card.unverified().is_empty() {
+                UNVERIFIED
+            } else if !card.unproven_sizes().is_empty() {
+                INCOMPLETE
             } else {
-                (!card.unverified().is_empty()).then_some(UNVERIFIED)
+                &[]
             },
         }
     }
@@ -48,13 +58,14 @@ impl<'a> Beside<'a> {
 }
 
 /// The caption of a card with a picture: its name, where the application went, where the data is
-/// from, and whether the page was not found, raised errors or is not verified. A card that ends elsewhere keeps its own name first, so that the two stay apart.
+/// from, and whether the page was not found, raised errors, is not verified or may be incomplete. A
+/// card that ends elsewhere keeps its own name first, so that the two stay apart.
 pub(super) fn caption_text(name: &str, beside: &Beside<'_>, max: usize) -> String {
     let origins = beside.origins();
     let whole = captioned(name, &marks(beside, &origins), max);
     match beside
         .ends_at
-        .filter(|_| origins.is_empty() && beside.note.is_none())
+        .filter(|_| origins.is_empty() && beside.note.is_empty())
     {
         Some(route) if !whole.starts_with(name) || whole.contains('…') => {
             cut(&format!("{name} → {route}"), max)
@@ -66,9 +77,9 @@ pub(super) fn caption_text(name: &str, beside: &Beside<'_>, max: usize) -> Strin
 /// What a caption says beside the name, from the fullest wording to the shortest.
 fn marks(beside: &Beside<'_>, origins: &[&str]) -> Vec<String> {
     let end = beside.ends_at.map(|route| format!("ends at {route}"));
-    let error = beside.note;
+    let note = beside.note.first().copied();
     let joined = |end: Option<&str>, origin: Option<&str>| {
-        let parts: Vec<&str> = [end, origin, error].into_iter().flatten().collect();
+        let parts: Vec<&str> = [end, origin, note].into_iter().flatten().collect();
         parts.join(" · ")
     };
     let mut marks: Vec<String> = match origins {
@@ -78,11 +89,11 @@ fn marks(beside: &Beside<'_>, origins: &[&str]) -> Vec<String> {
             .map(|words| joined(end.as_deref(), Some(words)))
             .collect(),
     };
-    // An error matters most when there is no room for all, then where the picture is from.
-    if origins.last().is_some() || beside.note.is_some() {
+    // A note matters most when there is no room for all, then where the picture is from.
+    if origins.last().is_some() || !beside.note.is_empty() {
         marks.push(joined(None, origins.last().copied()));
     }
-    marks.extend(error.map(str::to_owned));
+    marks.extend(beside.note.iter().map(|words| (*words).to_owned()));
     marks.retain(|words| !words.is_empty());
     marks
 }
@@ -109,7 +120,7 @@ pub(super) fn cut(text: &str, max: usize) -> String {
 
 #[cfg(test)]
 mod tests {
-    use super::{Beside, PAGE_ERROR, caption_text};
+    use super::{Beside, INCOMPLETE, PAGE_ERROR, caption_text};
     use crate::viewer::archive::{Archive, DataMark, test_support::interactive_fixture_json};
     use serde_json::{Value, json};
 
@@ -165,7 +176,7 @@ mod tests {
                 ends_at,
                 state: Some("default@error"),
                 data: Some(DataMark::Mocked),
-                note: None,
+                note: &[],
             };
             caption_text("/start", &beside, max)
         };
@@ -182,7 +193,7 @@ mod tests {
             let beside = Beside {
                 ends_at,
                 data,
-                note: Some(PAGE_ERROR),
+                note: PAGE_ERROR,
                 ..Beside::default()
             };
             caption_text("/start", &beside, max)
@@ -198,6 +209,25 @@ mod tests {
         );
         assert_eq!(caption(Some("/home"), None, 20), "/start · page error");
         assert_eq!(caption(Some("/home"), mocked, 10), "page error");
+    }
+
+    #[test]
+    fn a_caption_says_that_the_page_may_be_incomplete() {
+        let caption = |data, max| {
+            let beside = Beside {
+                data,
+                note: INCOMPLETE,
+                ..Beside::default()
+            };
+            caption_text("/tasks", &beside, max)
+        };
+        assert_eq!(caption(None, 40), "/tasks · Page may be incomplete");
+        assert_eq!(caption(None, 23), "/t… · may be incomplete");
+        assert_eq!(caption(None, 17), "may be incomplete");
+        let mocked = Some(DataMark::Mocked);
+        let both = "/tasks · mock data · Page may be incomplete";
+        assert_eq!(caption(mocked, 50), both);
+        assert_eq!(caption(mocked, 32), "/tasks · Page may be incomplete");
     }
 
     #[test]

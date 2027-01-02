@@ -10,6 +10,7 @@ use crate::{
         Action, Viewer,
         archive::{Card, Choice, Frame, ListControl, MockedData, SourceInputTruncation, location},
         paint::find,
+        unproven_size::MAY_BE_INCOMPLETE,
         value_sets::{ListCount, SavedValueSet},
     },
 };
@@ -134,6 +135,8 @@ impl Viewer {
         }
         body = body.children(notes_section("Not found", &card.not_found(), &p));
         body = body.children(notes_section("Unverified", &card.unverified(), &p));
+        let doubts = card.unproven_sizes();
+        body = body.children(notes_section(MAY_BE_INCOMPLETE, &doubts, &p));
         body = body.children(notes_section("Page errors", &card.page_errors(), &p));
         body = body.children(mocked_section(&card.mocked_data(), &p));
         if !card.states.is_empty() {

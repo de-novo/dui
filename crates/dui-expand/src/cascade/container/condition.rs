@@ -275,6 +275,10 @@ fn unmeasurable_box(container: ElementCascadeCtx<'_>) -> Option<&'static str> {
     (!contains_size).then_some("inline-size containment cannot apply to the query container box")
 }
 
+/// The reason of a value that waits for the width of a query container.
+pub const UNPROVEN_CONTAINER_WIDTH: &str =
+    "query container content-box inline size is not compile-time proven";
+
 fn container_width_state(
     condition: &sm::BuiltCssContainerCondition,
     ctx: ElementCascadeCtx<'_>,
@@ -285,9 +289,7 @@ fn container_width_state(
     let Some(width) =
         measured.or_else(|| proven_container_content_width(ctx.at(container), root_font_size))
     else {
-        let mut waiting = ContainerConditionEvidence::undecided(
-            "query container content-box inline size is not compile-time proven",
-        );
+        let mut waiting = ContainerConditionEvidence::undecided(UNPROVEN_CONTAINER_WIDTH);
         waiting.waiting_containers.insert(container);
         return waiting;
     };
