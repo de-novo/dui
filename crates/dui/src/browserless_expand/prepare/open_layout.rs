@@ -131,6 +131,15 @@ impl OpenLayout for OpenDocument<'_> {
     }
 
     fn measure(&mut self, snapshot: &Value) -> Option<Value> {
+        let bytes = if snapshot["sameTextPage"].is_string() {
+            serde_json::to_vec(snapshot).map_or(usize::MAX, |bytes| bytes.len())
+        } else {
+            usize::MAX
+        };
+        self.measure_frame(snapshot, bytes)
+    }
+
+    fn measure_frame(&mut self, snapshot: &Value, bytes: usize) -> Option<Value> {
         if let Some(repeated) = self.repeated.get_mut() {
             if !self.has_heard {
                 return repeated.known(snapshot);
@@ -144,7 +153,6 @@ impl OpenLayout for OpenDocument<'_> {
                 return Some(answer);
             }
         }
-        let bytes = serde_json::to_vec(snapshot).map_or(usize::MAX, |bytes| bytes.len());
         let is_text = is_further_text(snapshot, bytes);
         if let Some(limit) = self.work.limit(self.context.is_cancelled(), is_text) {
             self.work.refused = Some(limit);

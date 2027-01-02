@@ -30,6 +30,14 @@ pub trait OpenLayout: Send {
     /// The boxes of `snapshot`, the document at the moment of the read. Nothing leaves the read
     /// without an answer.
     fn measure(&mut self, snapshot: &serde_json::Value) -> Option<serde_json::Value>;
+    /// Measures a request with its original payload length, before decoding.
+    fn measure_frame(
+        &mut self,
+        snapshot: &serde_json::Value,
+        _bytes: usize,
+    ) -> Option<serde_json::Value> {
+        self.measure(snapshot)
+    }
     /// What the layouts since `begin` came to. Nothing when the page asked for none.
     fn report(&self) -> Option<serde_json::Value>;
 }
