@@ -249,20 +249,26 @@ function accepts(target: Window, name: string) {
   return effect === op.QUEUE;
 }
 
-export function installPostMessage(target: Window & typeof globalThis) {
+// Initial blank Rust DOM frames inherit the page origin and share its event factory.
+// Recheck their backing view on delivery, including removal during structured clone.
+export function installPostMessage(
+  target: Page,
+  blank?: { MessageEvent: typeof MessageEvent; detached: () => boolean },
+) {
   define(
     "postMessage",
     (message: unknown, options: unknown, transfer: unknown) => {
       const [name, input] = targetOptions(options, transfer);
-      if (!accepts(target, name)) return;
-      const event = new target.MessageEvent("message", {
+      if (!accepts(blank ? window : target, name) || blank?.detached()) return;
+      const Message = blank ? blank.MessageEvent : target.MessageEvent;
+      const event = new Message("message", {
         data: cloneMessagePayload(message, transfers(input)),
         origin: window.location.origin,
         source: window,
         ports: [],
         lastEventId: "",
       });
-      enqueuePostedMessage(target, event, { owner: target });
+      enqueuePostedMessage(target, event, { owner: target, isCancelled: blank?.detached });
     },
     target,
   );

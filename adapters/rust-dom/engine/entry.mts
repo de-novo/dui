@@ -44,6 +44,7 @@ export class JSDOM {
       refused: end,
       collect,
       later: (run) => hooks.later(run),
+      prepareFrame: (child, detached) => hooks.prepareFrame(child, detached),
       activate(element, event) {
         const inner = implForWrapper(element);
         if (inner._activationBehavior) inner._activationBehavior(event);

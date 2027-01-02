@@ -16,6 +16,7 @@ export type Worker = {
   collect(): void;
   /** Runs a task of the document after those of the page that are due already. */
   later(run: () => void): void;
+  prepareFrame?(child: Window & typeof globalThis, detached: () => boolean): void;
   /** The page used an API that is not built. It can catch the error and go on. */
   refused(error: Error): void;
   /** Does what a click on this element does. */
@@ -1259,6 +1260,8 @@ export function createDocument(
     }
     define(prototype, Symbol.toStringTag, { value: "MutationObserver", enumerable: false });
     define(child, "MutationObserver", { value: observer, writable: true, enumerable: false });
+    const frameElement = frameMembers.frameElement.get!;
+    worker.prepareFrame?.(child as Window & typeof globalThis, () => !frameElement.call(child));
     return child;
   }
   function defineWindow() {

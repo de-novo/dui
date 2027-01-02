@@ -6,6 +6,7 @@ import { window } from "../browserless-execute/host/sandbox.mjs";
 import { readRange } from "../browserless-execute/fonts/font-handles.mts";
 import type { Source } from "../browserless-execute/fonts/font-descriptors.mts";
 import { fontGrammars, geometry, observers, rules } from "../browserless-execute/worker-rules.mts";
+import { installPostMessage } from "../browserless-execute/time/broadcast-channel.mts";
 import { enqueueVirtualTask } from "../browserless-execute/time/timer-arguments.mts";
 import type { SelectedMedia } from "../browserless-execute/style/window-facts/media-answers.mts";
 import {
@@ -105,6 +106,11 @@ export const runFocusFixup = () => void current().call("fix_focus", []);
 /** Frame nodes share prototypes with the page. Follow the live owner after adoption. */
 export function installFrames() {
   bindParameters(window);
+  const MessageEvent = window.MessageEvent;
+  hooks.prepareFrame = (child, detached) => {
+    installPostMessage(child, { MessageEvent, detached });
+    Object.setPrototypeOf(child.postMessage, child.Function.prototype);
+  };
   const page = window.document;
   const view = Object.getOwnPropertyDescriptor(window.Document.prototype, "defaultView")!.get!;
   function inFrame(element: Element) {
