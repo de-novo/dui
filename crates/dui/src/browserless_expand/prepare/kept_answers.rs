@@ -110,7 +110,13 @@ pub(super) fn keep(place: &PathBuf, answers: Option<&KeptAnswers>) {
 
 /// The place of the answers for a request. They hold for one size of the window.
 pub(super) fn place(request: &PrepareModelRequest<'_>, plan: &ExecutionPlan) -> Option<PathBuf> {
-    cache_file::place(FOLDER, &window_key(request, plan)?)
+    let key = answers_key(window_key(request, plan)?, env!("DUI_VERSION"));
+    cache_file::place(FOLDER, &key)
+}
+
+fn answers_key(mut window: Value, build: &str) -> Value {
+    window["dui"] = Value::from(build);
+    window
 }
 
 /// The answers that an execution starts with, and what its live layouts need beside them.
@@ -430,6 +436,17 @@ mod tests {
         assert!(!holds(&now(41.0)));
         assert!(!holds(&now(40.0)));
         assert!(holds(&told["boxes"]));
+    }
+
+    #[test]
+    fn the_same_window_has_separate_answers_for_each_build() {
+        let window = json!({"window":[1440,920],"project":"example"});
+        let first = answers_key(window.clone(), "0.0.1-dev+aaaa");
+        let next = answers_key(window.clone(), "0.0.1-dev+bbbb");
+        assert_ne!(first, next);
+        assert_ne!(first, window);
+        assert_eq!(first["window"], window["window"]);
+        assert_eq!(first, answers_key(window, "0.0.1-dev+aaaa"));
     }
 
     #[test]
