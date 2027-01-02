@@ -308,6 +308,7 @@ pub(crate) fn served_address(
     screens: &[sm::Screen],
     inputs: Option<&Value>,
     state: Option<&str>,
+    unread: Option<&str>,
 ) -> Result<(String, bool), String> {
     if let Some(route) = &screen.route {
         return Ok((route.clone(), false));
@@ -321,9 +322,10 @@ pub(crate) fn served_address(
         .filter(|url| {
             route_from_url(url.as_str()).is_some_and(|route| screen_matches_route(screen, &route))
         });
-    match declared {
-        Some(url) => Ok((url[url::Position::BeforePath..].to_owned(), false)),
-        None => address_of_template(screen, screens).ok_or_else(|| needs_inputs(template)),
+    match (declared, unread) {
+        (Some(url), _) => Ok((url[url::Position::BeforePath..].to_owned(), false)),
+        (None, Some(reason)) => Err(reason.to_owned()),
+        (None, None) => address_of_template(screen, screens).ok_or_else(|| needs_inputs(template)),
     }
 }
 
@@ -448,7 +450,7 @@ mod tests {
         let screen = &mut model.screens[0];
         let address = |screen: &sm::Screen, inputs: Option<&Value>| {
             let screens = std::slice::from_ref(screen);
-            served_address(screen, screens, inputs, None).expect("address")
+            served_address(screen, screens, inputs, None, None).expect("address")
         };
         assert_eq!(address(screen, None), ("/tag/x".into(), false));
         screen.route = None;
@@ -468,7 +470,7 @@ mod tests {
         assert_eq!(address(screen, Some(&named)), own);
         for template in ["/docs/v[number]", "/docs/v[number]/:id"] {
             screen.route_template = Some(template.into());
-            let missing = served_address(screen, &[], None, None).expect_err("no value");
+            let missing = served_address(screen, &[], None, None, None).expect_err("no value");
             assert!(missing.contains(template), "{missing}");
         }
     }

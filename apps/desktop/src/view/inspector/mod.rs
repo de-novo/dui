@@ -81,6 +81,10 @@ impl DuiDesktopView {
             })
             .children(self.notice_box(run, screen, cx))
             .children(self.not_found_box(run, screen))
+            .children(
+                self.linked_address(run, screen, self.card_viewport_width(screen))
+                    .map(|address| small(address.to_owned(), self.pal().foreground)),
+            )
             .children(self.change_box(screen))
             .children(self.evidence_box(screen))
             .children(self.element_box(screen, cx))
