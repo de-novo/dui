@@ -63,7 +63,10 @@ async function linkedModule(script: Element, acquired?: vm.Module): Promise<vm.M
 }
 
 /** Runs an inserted module script. A graph that could not be had is a failed fetch, as in a browser. */
-export async function runInsertedModule(script: Element, acquired?: vm.Module): Promise<ScriptOutcome> {
+export async function runInsertedModule(
+  script: Element,
+  acquired?: vm.Module,
+): Promise<ScriptOutcome> {
   const report = (error: unknown) => errors.push(serializeError(error, { type: "module-error" }));
   let mod: vm.Module;
   try {
