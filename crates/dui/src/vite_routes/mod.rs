@@ -238,6 +238,7 @@ fn parse(app: &Path, sources: &[Source], tools: &Toolchain) -> Result<Reply, Str
     let reply = binding.join("routes-reply.json");
     let body = json!({"app": app, "vite": (tools.vite)(app)?, "sources": sources});
     fs::write(&request, body.to_string()).map_err(|e| e.to_string())?;
+    dui_render_browserless::node::check(Path::new("node"))?;
     let output = Command::new("node")
         .arg(binding.join("discover.mjs"))
         .args([&request, &reply])

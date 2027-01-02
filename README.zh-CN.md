@@ -8,13 +8,15 @@ dui 从构建产物或运行中的本地服务器生成界面状态图。网页�
 
 ## 安装
 
-[安装脚本](scripts/install)在 macOS（Apple silicon 或 Intel）和 Linux（使用 glibc 的 x86_64）上通过 curl 下载最新发布的稳定版本，验证压缩包的 SHA-256 校验和后再安装。如果没有发布版安装脚本或目标平台不受支持，则使用 Git 和 C 工具链从最新稳定标签或 `main` 构建。源码构建可临时下载 Rust 和 Node.js 26 工具链。通过 `DUI_INSTALL_DIR` 可更改默认安装目录 `~/.local/bin`。
+[安装脚本](scripts/install)在 macOS（Apple silicon 或 Intel）和 Linux（使用 glibc 2.39 或更高版本的 x86_64）上通过 curl 下载最新发布的稳定版本，验证压缩包的 SHA-256 校验和后再安装。如果没有发布版安装脚本或目标平台不受支持，则使用 Git 和 C 工具链从最新稳定标签或 `main` 构建。源码构建可临时下载 Rust 和 Node.js 26 工具链。通过 `DUI_INSTALL_DIR` 可更改默认安装目录 `~/.local/bin`。
 
 ```sh
 curl -fsSL https://dui.sh/install | sh
 ```
 
-预构建发行包已包含浏览器查看器所需的 GPUI WebAssembly 资源包。从源码构建时，请在安装前准备好 Trunk 和 Rust 的 `wasm32-unknown-unknown` 目标以嵌入资源包，或将 `DUI_GPUI_WEB_DIR` 指向[本地构建](docs/zh-CN/render-gpui.md#serve-a-saved-run)。如需禁用源码编辑，在仓库中运行 `DUI_VIEWER_ONLY=1 sh scripts/install`。
+在 Web 项目中运行 `dui map .` 时，`PATH` 中需要有 Node.js 26。安装脚本会在完成后删除临时下载的工具链。
+
+安装脚本会嵌入 `dui open --no-open` 所需的 GPUI WebAssembly 查看器。从源码构建时，脚本会按需通过 rustup 为当前 Rust 工具链添加 `wasm32-unknown-unknown` 目标，并临时构建 Trunk 0.22.2。要复用已有资源包，请将`DUI_GPUI_WEB_DIR` 指向[本地构建](docs/zh-CN/render-gpui.md#serve-a-saved-run)。如需禁用源码编辑，在仓库中运行 `DUI_VIEWER_ONLY=1 sh scripts/install`。
 
 <a id="first-run"></a>
 

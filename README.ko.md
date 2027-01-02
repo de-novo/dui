@@ -8,13 +8,15 @@ dui는 빌드 결과나 실행 중인 로컬 서버에서 화면과 상태를 �
 
 ## 설치
 
-[설치기](scripts/install)는 macOS(Apple silicon 또는 Intel)와 Linux(glibc 기반 x86_64)에서 curl로 최신 정식 릴리스를 내려받고 압축 파일의 SHA-256 체크섬을 검증한 뒤 설치한다. 릴리스 설치기가 없거나 지원하지 않는 대상이면 Git과 C 도구 모음으로 최신 안정 태그 또는 `main`에서 빌드한다. 소스 빌드는 필요한 경우 Rust와 Node.js 26을 임시로 내려받는다. 기본 설치 위치 `~/.local/bin`은 `DUI_INSTALL_DIR`로 변경할 수 있다.
+[설치기](scripts/install)는 macOS(Apple silicon 또는 Intel)와 Linux(glibc 2.39 이상 기반 x86_64)에서 curl로 최신 정식 릴리스를 내려받고 압축 파일의 SHA-256 체크섬을 검증한 뒤 설치한다. 릴리스 설치기가 없거나 지원하지 않는 대상이면 Git과 C 도구 모음으로 최신 안정 태그 또는 `main`에서 빌드한다. 소스 빌드는 필요한 경우 Rust와 Node.js 26을 임시로 내려받는다. 기본 설치 위치 `~/.local/bin`은 `DUI_INSTALL_DIR`로 변경할 수 있다.
 
 ```sh
 curl -fsSL https://dui.sh/install | sh
 ```
 
-사전 빌드 릴리스에는 브라우저 뷰어용 GPUI WebAssembly 번들이 포함된다. 소스에서 빌드할 때는 설치 전에 Trunk와 Rust의 `wasm32-unknown-unknown` 타깃을 준비해 번들을 내장하거나 `DUI_GPUI_WEB_DIR`에 [로컬 빌드](docs/ko/render-gpui.md#serve-a-saved-run) 경로를 지정한다. 소스 편집 기능 없이 설치하려면 저장소에서 `DUI_VIEWER_ONLY=1 sh scripts/install`을 실행한다.
+웹 프로젝트에서 `dui map .`을 실행하려면 Node.js 26이 `PATH`에 있어야 한다. 설치 스크립트가 임시로 내려받은 도구는 설치가 끝나면 삭제된다.
+
+설치 스크립트는 `dui open --no-open`에 필요한 GPUI WebAssembly 뷰어를 내장한다. 소스 빌드에 필요한 경우 rustup으로 현재 Rust 도구 모음에 `wasm32-unknown-unknown` 타깃을 추가하고 임시로 Trunk 0.22.2를 빌드한다. 기존 번들을 사용하려면 `DUI_GPUI_WEB_DIR`에 [로컬 빌드](docs/ko/render-gpui.md#serve-a-saved-run) 경로를 지정한다. 소스 편집 기능 없이 설치하려면 저장소에서 `DUI_VIEWER_ONLY=1 sh scripts/install`을 실행한다.
 
 <a id="first-run"></a>
 
