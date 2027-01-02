@@ -205,6 +205,8 @@ Web 项目的每个视口都可以声明包含 `state`、`screenId`、`expandedM
 
 切换视口时，新画面绘制完成前可能仍显示旧画面。演示检查会等到 `selection.waiting` 为 `false` 才计入所选屏幕。[内存测试](../../adapters/render-gpui/tests/plain_memory.rs)将重新打开的各个布局与从头读取归档的结果进行比较。
 
+本地查看器在读取正文前检查每个请求。`Host` 必须与监听地址匹配，或使用端口相同的 `localhost`。主机不同或缺失，或请求带有 `Sec-Fetch-Site: cross-site` 时，服务器返回 HTTP 403。原生客户端可以省略浏览器元数据。快照资源保留 `Access-Control-Allow-Origin: *`，以便从不透明源加载字体。
+
 GPUI 客户端读取 `/archive/runs.json` 数组。每个条目包含稳定的运行键、项目名、版本以及指向 `<key>/graph.json` 的相对 `archive` 路径。图中的 `expandedModel`、`sourceModel` 和可选 `sourceInputs` 在 `/archive/<key>/` 下解析。既有的 `?run=<key>` 与 `/archive/r/<key>/` 归档路由仍然可用。
 
 一次运行把所有屏幕的展开模型保存在同一个 `expanded-model.json` 中。在 dui 服务器发送的图中，每个屏幕节点改为指向自己的模型 `screen-model-<n>.json`。服务器读取一次已保存的文件，找出每个组件的起始位置。收到请求时，它只读取该屏幕的组件，去掉样式表的规则和指向这些规则的引用，并且每条重复的样式声明只写一次。写在源码同一位置的其他页面的链接会保留。磁盘上的文件不变，`expanded-model.json` 也仍可整体获取。查看器先请求可见的屏幕，再请求附近的屏幕。在此之前，卡片显示 `Waiting for its saved page`。如果某个屏幕的模型无法读取，则尝试 `source-model.json`。有两种情况仍会读取整个文件：没有 dui 服务器的静态主机，以及指定了 `viewportModels` 的运行（[#3129](https://github.com/de-novo/dui/issues/3129)）。

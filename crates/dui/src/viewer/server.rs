@@ -30,8 +30,10 @@ pub(super) fn handle_connection(mut stream: TcpStream, state: SharedState, asset
     let Some(mut request) = read_request_head(&mut reader) else {
         return;
     };
-    request.local_addr = stream.local_addr().ok();
-    let response = match read_body(&mut reader, &request.headers) {
+    let body = request
+        .require_local(stream.local_addr().ok())
+        .and_then(|()| read_body(&mut reader, &request.headers));
+    let response = match body {
         Ok(body) => {
             request.body = body;
             answer(&request, &state, &assets)
@@ -143,7 +145,7 @@ mod tests {
         opened_archive::open_archive,
         run_list::review_api,
         state::{SharedState, ViewerState, new_state},
-        test_support::{get, state},
+        test_support::{get, get_with_headers, request_with_headers, state},
     };
     use serde_json::{Value, json};
     use std::{
@@ -155,6 +157,52 @@ mod tests {
         sync::{Arc, Mutex},
         thread,
     };
+
+    #[test]
+    fn every_viewer_route_requires_a_local_request() {
+        let empty = tempfile::tempdir().expect("empty archive");
+        let state = state(vec![empty.path().to_owned()]);
+        let assets = ViewerAssets::EmbeddedGpui;
+        for path in [
+            "/api/source-model",
+            "/api/source-model/",
+            "/api/audit",
+            "/api/audit/",
+            "/api/comments",
+            "/api/comments/",
+            "/api/diff",
+            "/api/diff/",
+            "/api/diff/overlay",
+            "/api/glyph-fonts",
+            "/api/responsive",
+            "/api/live",
+            "/api/live/model",
+            "/archive/runs.json",
+            "/archive/r/missing/file",
+            "/",
+            "/unknown.js",
+        ] {
+            let method = if path == "/api/responsive" {
+                "POST"
+            } else {
+                "GET"
+            };
+            for (host, site) in [("other.example", "same-origin"), ("{addr}", "cross-site")] {
+                let headers = format!(
+                    "Host: {host}\r\nOrigin: http://{host}\r\nSec-Fetch-Site: {site}\r\nContent-Type: application/json\r\n"
+                );
+                let response = request_with_headers(&state, &assets, method, path, &headers);
+                assert!(
+                    response.starts_with("HTTP/1.1 403 "),
+                    "{path} {headers}: {response}"
+                );
+            }
+        }
+        for headers in ["Host: {addr}\r\n", "Host: localhost:{port}\r\n"] {
+            let response = get_with_headers(&state, &assets, "/archive/runs.json", headers);
+            assert!(response.starts_with("HTTP/1.1 200 "), "{response}");
+        }
+    }
 
     #[test]
     fn gpui_runs_manifest_resolves_graph_models_and_review_members() {
@@ -352,6 +400,8 @@ mod tests {
         let dir = tempfile::tempdir().expect("tempdir");
         let root = dir.path();
         let snapshot_name = format!("{}-1440.html", "c".repeat(64));
+        let font = format!("asset-{}.woff2", "a".repeat(64));
+        fs::write(root.join(&font), b"font").expect("snapshot font");
         let snapshot_html = format!(
             "<!doctype html><html><head><title>Snap</title></head><body>{}</body></html>",
             "<section><p>Repeated snapshot markup for compression.</p></section>".repeat(32)
@@ -408,7 +458,7 @@ mod tests {
                         "renderTree": &tree_0,
                         "htmlSnapshot": {
                             "file": &snapshot_name,
-                            "assets": [],
+                            "assets": [font],
                             "fidelity": "full",
                             "omitted": []
                         }
@@ -587,6 +637,16 @@ mod tests {
             send_test_request(&viewer.state, "/archive/render-trees/01.json", &[]).status,
             404
         );
+    }
+
+    #[test]
+    fn snapshot_fonts_allow_opaque_origins_on_local_requests() {
+        let viewer = archive_viewer();
+        let font = format!("/archive/asset-{}.woff2", "a".repeat(64));
+        let response = send_test_request(&viewer.state, &font, &[("Origin", "null")]);
+        assert_eq!(response.status, 200);
+        assert_eq!(response.headers["access-control-allow-origin"], "*");
+        assert_eq!(response.body, b"font");
     }
 
     #[test]

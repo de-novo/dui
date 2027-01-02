@@ -15,7 +15,6 @@ use serde_json::{Value, json};
 pub(super) fn answer(request: &Request, state: &SharedState) -> Result<Response, Response> {
     let host = request.header("host").unwrap_or_default();
     if request.method != "POST"
-        || !request.names_loopback()
         || request.header("origin") != Some(&format!("http://{host}"))
         || request.header("content-type") != Some("application/json")
     {

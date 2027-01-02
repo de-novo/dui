@@ -205,6 +205,8 @@ cargo test --locked -p dui-render-browserless
 
 뷰포트를 바꿀 때 새 그림을 그리는 동안 이전 그림이 보일 수 있다. 데모 검사는 `selection.waiting`이 `false`가 되어야 선택한 화면을 집계한다. [메모리 테스트](../../adapters/render-gpui/tests/plain_memory.rs)는 다시 연 각 화면의 레이아웃을 처음부터 읽어 그린 결과와 비교한다.
 
+로컬 뷰어는 본문을 읽기 전에 모든 요청을 검사한다. `Host`는 서버가 수신하는 주소 또는 같은 포트의 `localhost`여야 한다. 호스트가 다르거나 없을 때, 또는 `Sec-Fetch-Site: cross-site`가 있으면 HTTP 403을 반환한다. 네이티브 클라이언트는 브라우저 메타데이터를 생략할 수 있다. 스냅샷 자산은 불투명 출처에서 글꼴을 불러올 수 있도록 `Access-Control-Allow-Origin: *`를 유지한다.
+
 GPUI 클라이언트는 `/archive/runs.json` 배열을 읽는다. 각 항목은 안정적인 실행 키, 프로젝트, 버전, 상대 `archive` 경로(`<key>/graph.json`)를 갖는다. 그래프의 `expandedModel`, `sourceModel`, 선택적 `sourceInputs`는 `/archive/<key>/` 아래에서 해석된다. 기존 `?run=<key>`와 `/archive/r/<key>/` 아카이브 경로도 계속 사용할 수 있다.
 
 실행은 모든 화면의 확장 모델을 하나의 `expanded-model.json`에 보관한다. dui 서버가 보내는 그래프에서는 각 화면 노드가 대신 자기 모델 `screen-model-<n>.json`을 가리킨다. 서버는 저장된 파일을 한 번 읽어 각 컴포넌트가 시작하는 위치를 찾는다. 요청을 받으면 그 화면의 컴포넌트만 읽고, 스타일시트의 규칙과 그 규칙을 가리키는 참조는 빼며, 반복되는 스타일 선언은 한 번만 쓴다. 소스의 같은 위치에 작성된 다른 페이지의 링크는 남긴다. 디스크의 파일은 바뀌지 않으며 `expanded-model.json` 전체도 계속 제공한다. 뷰어는 보이는 화면을 먼저 요청하고 그다음 가까운 화면을 요청한다. 그때까지 카드에는 `Waiting for its saved page`라고 표시된다. 화면의 모델을 읽을 수 없으면 `source-model.json`을 시도한다. 두 경우에는 여전히 파일 전체를 읽는다. dui 서버가 없는 정적 호스트와 `viewportModels`를 지정한 실행이다([#3129](https://github.com/de-novo/dui/issues/3129)).

@@ -132,8 +132,6 @@ pub(super) struct Request {
     pub query: BTreeMap<String, String>,
     pub headers: BTreeMap<String, String>,
     pub body: Vec<u8>,
-    /// The address the client connected to.
-    pub local_addr: Option<SocketAddr>,
 }
 
 impl Request {
@@ -157,13 +155,22 @@ impl Request {
         }
     }
 
-    /// Whether the client named this server by its loopback address. A page of another site
-    /// whose name was pointed at this computer sends that name instead.
-    pub fn names_loopback(&self) -> bool {
+    /// Native clients send Host but no browser fetch metadata.
+    pub fn require_local(&self, listener: Option<SocketAddr>) -> Result<(), Response> {
         let host = self.header("host").unwrap_or_default();
-        self.local_addr.is_some_and(|addr| {
-            host == addr.to_string() || host == format!("localhost:{}", addr.port())
-        })
+        let local = listener.is_some_and(|addr| {
+            addr.ip().is_loopback()
+                && (host == addr.to_string()
+                    || host.eq_ignore_ascii_case(&format!("localhost:{}", addr.port())))
+        });
+        if !local
+            || self
+                .header("sec-fetch-site")
+                .is_some_and(|site| site.eq_ignore_ascii_case("cross-site"))
+        {
+            return Err(Response::error(403, "forbidden-origin"));
+        }
+        Ok(())
     }
 
     pub fn require_get(&self) -> Result<(), Response> {
@@ -191,7 +198,6 @@ pub(super) fn read_request_head(reader: &mut impl BufRead) -> Option<Request> {
         query: parse_query(raw_query),
         headers: read_headers(reader)?,
         body: Vec::new(),
-        local_addr: None,
     })
 }
 
