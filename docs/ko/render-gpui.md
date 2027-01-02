@@ -5,7 +5,7 @@
 # GPUI 렌더러
 
 <!-- gpui-column:status:start -->
-> 상태: 셀 증명 열 기준 실험 구현(8700개 셀 중 7340개가 증명됨: dui가 그중 5571개의 모델을 Chrome이 그린 참조 페이지와 같게, 1769개를 플랫폼 호스트의 툴킷과 같게 그림. 135개는 Chrome과의 비교에서 실패함. 683개는 Chrome이나 호스트의 그림으로 증명할 수 없으며, 이는 dui가 그것을 그리는지와 무관함. 542개는 placeholder로 그리는 미해결 값)이며, 출시된 GPUI WebAssembly 뷰어(`dui.sh/demo/`, `dui open`)를 제공한다.
+> 상태: 셀 증명 열 기준 실험 구현(8700개 셀 중 7343개가 증명됨: dui가 그중 5574개의 모델을 Chrome이 그린 참조 페이지와 같게, 1769개를 플랫폼 호스트의 툴킷과 같게 그림. 132개는 Chrome과의 비교에서 실패함. 683개는 Chrome이나 호스트의 그림으로 증명할 수 없으며, 이는 dui가 그것을 그리는지와 무관함. 542개는 placeholder로 그리는 미해결 값)이며, 출시된 GPUI WebAssembly 뷰어(`dui.sh/demo/`, `dui open`)를 제공한다.
 <!-- gpui-column:status:end -->
 
 GPUI 렌더러 어댑터는 [`adapters/render-gpui/`](../../adapters/render-gpui/)의 독립 Rust 크레이트입니다. 스키마 v1 소스 모델을 읽고 Zed의 공식 UI 프레임워크인 GPUI로 그립니다. 이 크레이트의 단일 스레드 WebAssembly 빌드는 `dui.sh/demo/`와 `dui open`에서 사용하는 출시된 브라우저 뷰어입니다. 셀을 증명하는 그림은 [`gpui-pictures`](../../tools/check/examples/gpui-pictures/main.rs)가 창 없이 모델을 그려 만들며, 이 도구는 기본 `dui` 렌더 경로에 포함되지 않습니다.
@@ -155,9 +155,9 @@ WASM SHA-256 `3a82b4702bfdab7991d6c03bfa9c2b8eeffe29176f74548c42cb31226e480a98`.
 
 | 결과 | 셀 |
 |---|---:|
-| 증명됨: dui가 모델을 Chrome이 그린 참조 페이지와 같게 그립니다 | 5571 |
+| 증명됨: dui가 모델을 Chrome이 그린 참조 페이지와 같게 그립니다 | 5574 |
 | 증명됨: dui가 값을 플랫폼 호스트와 같게 그립니다 | 1769 |
-| 참조 페이지를 그린 Chrome 그림과 다르거나 dui가 그리지 않는다고 보고함 (`picture-check-failed`) | 135 |
+| 참조 페이지를 그린 Chrome 그림과 다르거나 dui가 그리지 않는다고 보고함 (`picture-check-failed`) | 132 |
 | 증명 없음: Chrome이 이 값을 그릴 수 없음 (`no-official-renderer-proof`) | 636 |
 | 증명 없음: 참조 페이지의 그림이 Chrome이 직접 그린 그림과 다름 (`no-official-renderer-proof`) | 47 |
 | 미해결 값, placeholder로 그림 (`placeholder-only`) | 542 |
@@ -186,7 +186,6 @@ Chrome과의 비교에서 실패한 셀이 가장 많은 속성:
 | `style.initialLetterSize` | 4 |
 | `style.lineStrutMode` | 4 |
 | `style.scrollbarColor` | 4 |
-| `style.scrollbarGutter` | 4 |
 | `style.scrollbarWidth` | 4 |
 | `style.textAutospace` | 4 |
 | `style.glyphScaleX` | 3 |
@@ -197,6 +196,7 @@ Chrome과의 비교에서 실패한 셀이 가장 많은 속성:
 | `style.borderRightColor` | 1 |
 | `style.borderTopColor` | 1 |
 | `style.columnDividerStyle` | 1 |
+| `style.contentVisibility` | 1 |
 <!-- gpui-column:results:end -->
 
 [Mac Catalyst에서 창에 연결하지 않은 대조군](../../.github/pr-evidence/apple-arrows/README.md)은 사용자 정의 UIKit `Background`에 부호가 있는 `arrowOffset`을 직접 설정한다. 검은 바탕에 흰색 24×12 pt 삼각형을 그리는 주체는 앱이다. 390×844와 1440×920에서 각각 1×와 2×로 네 변을 모두 비교했을 때 +14 pt, −18 pt, 값 생략이 모두 일치했다. `popoverArrowOffset`의 35개 형식은 이 입력에만 해당한다. 색상과 기울기 차이, 너비·높이·변 생략을 포함해 일치하지 않은 직접 대조군 56개도 보관했다. 여백을 검증할 프레젠테이션 컨테이너가 없다. 자동 배치, 기본 팝오버, iPhone 또는 AppKit에 대한 근거로 사용할 수 없다.

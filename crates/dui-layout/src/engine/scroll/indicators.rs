@@ -1,5 +1,5 @@
 //! The classic scroll indicators of a scroll container in a still frame, as Chrome 161 on
-//! macOS draws them with overlay scrollbars off: a track in each reserved gutter, a corner
+//! macOS draws them with overlay scrollbars off: a track for each visible bar, a corner
 //! where two tracks meet, and a thumb whose length and place follow the content.
 //!
 //! Measured in Chrome 161:
@@ -84,6 +84,8 @@ pub(in crate::engine) struct IndicatorStyle {
     /// Whether it is `scroll`, which shows a bar also where nothing scrolls.
     pub(in crate::engine) always: [bool; 2],
     pub(in crate::engine) across: Across,
+    /// The chosen physical side when both inline gutters have space.
+    pub(in crate::engine) vertical_left: bool,
     pub(in crate::engine) rtl: bool,
     /// `scrollbarInset*`, top, right, bottom and left.
     pub(in crate::engine) insets: [f64; 4],
@@ -126,7 +128,7 @@ fn vertical(
     if !style.bars[0] || thickness <= 0.0 {
         return None;
     }
-    let before = gutter.left > 0.0 && (gutter.right <= 0.0 || style.rtl);
+    let before = gutter.left > 0.0 && (gutter.right <= 0.0 || style.vertical_left);
     let start = border.top + gutter.top + top;
     let track = IndicatorRect {
         x: if before {

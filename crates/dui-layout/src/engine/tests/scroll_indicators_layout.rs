@@ -231,14 +231,14 @@ fn a_horizontal_inset_bar_keeps_the_full_width_of_its_track() {
 
 #[test]
 fn a_strip_kept_free_for_a_bar_has_no_track() {
-    let bars = |height: f64, style: &[(P, &str)]| {
+    let bars = |height: f64, style: &[(P, &str)], width: &str, thin: f64| {
         let mut content = element("content", "div", Vec::new());
         content.style = vec![declaration(P::Height, px(height))];
         let mut scroller = element("s", "div", vec![sm::Node::Element(content)]);
         scroller.style = vec![
             declaration(P::Width, px(200.0)),
             declaration(P::Height, px(100.0)),
-            // Both edges are only proven where no horizontal bar can come.
+            declaration(P::ScrollbarWidth, keyword(width)),
             declaration(P::OverflowX, keyword("hidden")),
         ];
         let more = style
@@ -249,7 +249,7 @@ fn a_strip_kept_free_for_a_bar_has_no_track() {
             element("root", "div", vec![sm::Node::Element(scroller)]),
             sm::ScrollbarType::Classic,
             Some(15.0),
-            Some(10.0),
+            Some(thin),
         );
         let s = box_by_id(&tree, "s");
         let vertical = s
@@ -258,20 +258,53 @@ fn a_strip_kept_free_for_a_bar_has_no_track() {
             .and_then(|shown| shown.vertical);
         (
             (s.scrollbar.left, s.scrollbar.right),
-            vertical.map(|bar| (bar.track.x, bar.thumb.is_some())),
+            vertical.map(|bar| (bar.track.x, bar.track.width, bar.thumb.is_some())),
         )
     };
     let auto = (P::OverflowY, "auto");
     let stable = (P::ScrollbarGutter, "stable");
     let both = (P::ScrollbarGutter, "stable both-edges");
     let rtl = (P::WritingDirection, "rtl");
-    assert_eq!(bars(40.0, &[auto, stable]), ((0.0, 15.0), None));
-    assert_eq!(bars(40.0, &[auto, both]), ((15.0, 15.0), None));
-    // `scroll` shows its track also where nothing scrolls.
     let scroll = (P::OverflowY, "scroll");
-    assert_eq!(bars(40.0, &[scroll]), ((0.0, 15.0), Some((185.0, false))));
-    // Where the content scrolls, the bar is on its own side and the other strip stays free.
-    assert_eq!(bars(400.0, &[auto, stable]).1, Some((185.0, true)));
-    assert_eq!(bars(400.0, &[auto, both]).1, Some((185.0, true)));
-    assert_eq!(bars(400.0, &[auto, both, rtl]).1, Some((0.0, true)));
+    for thin in [10.0, 11.0] {
+        for (width, size) in [("auto", 15.0), ("thin", thin)] {
+            let show = |height, style: &[(P, &str)]| bars(height, style, width, thin);
+            let right = 200.0 - size;
+            assert_eq!(show(40.0, &[auto, stable]), ((0.0, size), None));
+            assert_eq!(show(40.0, &[auto, stable, rtl]), ((size, 0.0), None));
+            assert_eq!(show(40.0, &[auto, both]), ((size, size), None));
+            assert_eq!(show(40.0, &[auto, both, rtl]), ((size, size), None));
+            assert_eq!(show(40.0, &[scroll, stable]).1, Some((right, size, false)));
+            assert_eq!(show(400.0, &[auto, stable]).1, Some((right, size, true)));
+            assert_eq!(show(400.0, &[auto, both]).1, Some((right, size, true)));
+            assert_eq!(show(400.0, &[auto, both, rtl]).1, Some((0.0, size, true)));
+        }
+    }
+}
+
+#[test]
+fn both_gutters_preserve_the_selected_vertical_bar_side() {
+    for (direction, placement, x) in [
+        ("ltr", "left", 0.0),
+        ("rtl", "right", 185.0),
+        ("ltr", "start", 0.0),
+        ("rtl", "start", 185.0),
+        ("ltr", "end", 185.0),
+        ("rtl", "end", 0.0),
+    ] {
+        let tree = scroller(
+            200.0,
+            vec![
+                (P::OverflowX, keyword("hidden")),
+                (P::ScrollbarGutter, keyword("stable both-edges")),
+                (P::WritingDirection, keyword(direction)),
+                (P::ScrollbarPlacement, keyword(placement)),
+            ],
+        );
+        let s = box_by_id(&tree, "s");
+        let bars = s.scroll_indicators.as_deref().expect("indicators");
+        let bar = bars.vertical.expect("vertical");
+        assert_eq!(bar.track.x, x, "{direction} {placement}");
+        assert_eq!(bar.content_before, x > 0.0, "{direction} {placement}");
+    }
 }

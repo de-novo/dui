@@ -5,7 +5,7 @@
 # GPUI 渲染器
 
 <!-- gpui-column:status:start -->
-> 状态：单元证明列为 实验实现（8700 个单元中 7340 个已证明：其中 5571 个 dui 绘制其模型与 Chrome 绘制的参考页面相同，1769 个与平台宿主的工具包相同；135 个未通过与 Chrome 的比较；683 个无法用 Chrome 或宿主的图片证明，这与 dui 是否绘制它们无关；542 个是绘制为占位符的未解析值），同时提供已发布的 GPUI WebAssembly 查看器（`dui.sh/demo/`、`dui open`）。
+> 状态：单元证明列为 实验实现（8700 个单元中 7343 个已证明：其中 5574 个 dui 绘制其模型与 Chrome 绘制的参考页面相同，1769 个与平台宿主的工具包相同；132 个未通过与 Chrome 的比较；683 个无法用 Chrome 或宿主的图片证明，这与 dui 是否绘制它们无关；542 个是绘制为占位符的未解析值），同时提供已发布的 GPUI WebAssembly 查看器（`dui.sh/demo/`、`dui open`）。
 <!-- gpui-column:status:end -->
 
 GPUI 渲染器适配器是 [`adapters/render-gpui/`](../../adapters/render-gpui/) 中的独立 Rust crate。它读取 schema v1 源模型，并用 Zed 的官方 UI 框架 GPUI 绘制。其单线程 WebAssembly 构建是 `dui.sh/demo/` 和 `dui open` 的已发布浏览器查看器。证明单元的图片由 [`gpui-pictures`](../../tools/check/examples/gpui-pictures/main.rs) 生成，它不打开窗口即可绘制模型，也不属于默认 `dui` 渲染路径。
@@ -155,9 +155,9 @@ WASM SHA-256 `3a82b4702bfdab7991d6c03bfa9c2b8eeffe29176f74548c42cb31226e480a98`�
 
 | 结果 | 单元 |
 |---|---:|
-| 已证明：dui 绘制模型与 Chrome 绘制的参考页面相同 | 5571 |
+| 已证明：dui 绘制模型与 Chrome 绘制的参考页面相同 | 5574 |
 | 已证明：dui 的绘制结果与平台宿主相同 | 1769 |
-| 与 Chrome 绘制的参考页面不同，或 dui 报告未绘制（`picture-check-failed`） | 135 |
+| 与 Chrome 绘制的参考页面不同，或 dui 报告未绘制（`picture-check-failed`） | 132 |
 | 未证明：Chrome 无法绘制该值（`no-official-renderer-proof`） | 636 |
 | 未证明：参考页面对该值的画面与 Chrome 自身的绘制不同（`no-official-renderer-proof`） | 47 |
 | 未解析的值，绘制为占位符（`placeholder-only`） | 542 |
@@ -186,7 +186,6 @@ WASM SHA-256 `3a82b4702bfdab7991d6c03bfa9c2b8eeffe29176f74548c42cb31226e480a98`�
 | `style.initialLetterSize` | 4 |
 | `style.lineStrutMode` | 4 |
 | `style.scrollbarColor` | 4 |
-| `style.scrollbarGutter` | 4 |
 | `style.scrollbarWidth` | 4 |
 | `style.textAutospace` | 4 |
 | `style.glyphScaleX` | 3 |
@@ -197,6 +196,7 @@ WASM SHA-256 `3a82b4702bfdab7991d6c03bfa9c2b8eeffe29176f74548c42cb31226e480a98`�
 | `style.borderRightColor` | 1 |
 | `style.borderTopColor` | 1 |
 | `style.columnDividerStyle` | 1 |
+| `style.contentVisibility` | 1 |
 <!-- gpui-column:results:end -->
 
 [未连接到窗口的 Mac Catalyst 对照样例](../../.github/pr-evidence/apple-arrows/README.md)直接在自定义 UIKit `Background` 上设置带符号的 `arrowOffset`。应用在黑色背景上绘制白色的 24×12 pt 三角形。在 390×844 和 1440×920 两种尺寸下，分别以 1× 和 2× 比较四条边，+14 pt、−18 pt 和省略值的结果均一致。35 种 `popoverArrowOffset` 形式只覆盖这一输入。存档保留了 56 个结果不同的直接对照样例，包括颜色和斜率差异以及省略宽度、高度和边的情况。验证边距所需的呈现容器缺失。这些结果不能证明自动定位、系统默认弹出框、iPhone 或 AppKit 的行为。

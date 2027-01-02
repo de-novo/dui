@@ -133,6 +133,7 @@ fn indicator_style(
         } else {
             indicators::Across::Auto
         },
+        vertical_left: super::scrollbar_placement::Sides::of(values, rtl).vertical_left,
         rtl,
         insets: [
             inset(P::ScrollbarInsetTop),
