@@ -791,3 +791,60 @@ fn element_with_literal_prop_including_shadow<'a>(
         .flatten()
         .find_map(|child| element_with_literal_prop_including_shadow(child, name, value))
 }
+
+/// Lit leaves comments in each of its roots, and they are no part of what is shown.
+#[test]
+fn a_comment_beside_or_inside_a_shadow_tree_does_not_drop_the_page() {
+    let roots = [
+        // Before, between and inside elements, and in a nested root.
+        (
+            "represented",
+            "",
+            "<!--a--><b>In<!--b--></b><!--c--><i id=\"deep\"></i><slot></slot>",
+        ),
+        // The only element of the root is a slot.
+        ("default-slot", "", "<!--a--><slot></slot>"),
+        // The comment is a child of the host.
+        (
+            "represented",
+            "main.prepend(document.createComment('light'));",
+            "<slot></slot>",
+        ),
+        // A script can also leave a processing instruction or an empty text.
+        (
+            "represented",
+            "root.append(document.createProcessingInstruction('x', 'y'), '');",
+            "<slot></slot>",
+        ),
+    ];
+    for (projection, script, markup) in roots {
+        let dir = tempfile::tempdir().expect("dir");
+        write_static_fixture(
+            dir.path(),
+            &format!(
+                "const main=document.querySelector('main');const root=main.attachShadow({{mode:'open'}});
+                root.innerHTML='{markup}';{script}
+                const deep=root.querySelector('#deep');
+                if(deep){{deep.id='';const span=document.createElement('span');deep.replaceWith(span);span.attachShadow({{mode:'open'}}).innerHTML='<!--d--><u>Deep</u>';}}"
+            ),
+            r#"<script src="./site.js"></script>"#,
+        );
+        let out = dir.path().join("out.json");
+        let report = dir.path().join("report.json");
+        let path = report.to_str().expect("path");
+        let extra = ["--execute", "--execution-report", path];
+        let (response, stderr) = run_static_expand(dir.path(), &out, &extra);
+        assert_eq!(
+            response["execution"]["status"], "executed",
+            "{markup} {script}: {response} {stderr}"
+        );
+        let raw = read_expanded(&report);
+        let main = find_element_by_tag(&raw["tree"], "main").expect("main");
+        assert_eq!(main["shadowBoundary"]["projection"], projection, "{markup}");
+        let root = expanded_root(&out, "index.html#document");
+        let main = find_element_by_tag(&root, "main").expect("expanded main");
+        let shown = main["shadowRoot"].to_string();
+        assert_eq!(shown.contains("Deep"), markup.contains("deep"), "{shown}");
+        assert!(expanded_element_by_id(&root, "tab").is_some());
+    }
+}
