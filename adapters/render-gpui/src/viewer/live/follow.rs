@@ -753,7 +753,7 @@ mod tests {
         );
         heard.finish(first);
         screens.painted("new", Some(true));
-        let report = screens.report();
+        let report = screens.report(|_| Vec::new());
         assert_eq!(report[0]["painted"], 2);
         assert_eq!(report[0]["times"]["viewport"], json!([390, 844]));
         assert!(heard.schedule(Queue::First, &shown));

@@ -9,7 +9,10 @@ use super::{
     style_values::keyword,
     tree_shift::translate_box_node,
 };
-use crate::style::{ComputedStyle, LayoutEnvironment};
+use crate::{
+    measure::TextStyle,
+    style::{ComputedStyle, LayoutEnvironment},
+};
 use dui_core::source_model as sm;
 use std::collections::BTreeMap;
 
@@ -186,6 +189,15 @@ pub(super) fn hold_strut(
     let changes =
         strut.0 > over || strut.1 > under || item.align != super::inline_align::Align::default();
     changes.then(|| strut_mark(item, index))
+}
+
+/// The mark that keeps the place of the element `id` in the line.
+pub(super) fn place_mark(id: &str, item: Option<usize>, style: TextStyle) -> InlineChar {
+    InlineChar {
+        edge: Some(0.0),
+        node_id: Some(id.into()),
+        ..InlineChar::mark(PLACEHOLDER, item, style)
+    }
 }
 
 fn strut_mark(item: &InlineItem, index: usize) -> InlineChar {

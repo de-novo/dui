@@ -6,6 +6,7 @@ use super::{
 use crate::{
     engine::{
         element_style::inherited_only,
+        float_beside_line,
         inline::{
             content::inline_content_for_parts,
             display::{element_inline_display, inline_display},
@@ -20,7 +21,7 @@ use crate::{
         reasons::{INLINE_STATIC_POSITION_UNKNOWN, push_unresolved_once},
         replaced::lengths::REPLACED_SIZE_UNKNOWN,
         static_position,
-        style_values::keyword,
+        style_values::{keyword, physical_float_side},
         text_style::{specified_font_size_of, text_style},
     },
     style::ComputedStyle,
@@ -38,6 +39,8 @@ struct Flow<'a> {
     has_inflow_child: bool,
     /// The run starts with the place of an out-of-flow box.
     leading_place: bool,
+    /// The floats met inside the run, after content.
+    run_floats: Vec<NodeId>,
 }
 
 impl<'a> Builder<'a> {
@@ -194,11 +197,30 @@ impl<'a> Builder<'a> {
         let marker = flow.marker.filter(|_| !flow.has_inflow_child);
         let parts = std::mem::take(&mut flow.inline_run);
         let first = !flow.has_inflow_child;
+        let floats = std::mem::take(&mut flow.run_floats);
         if let Some(node) = self.build_anonymous_block(&parts, flow.inherited, first, marker) {
             flow.children.push(node);
+            if !floats.is_empty() {
+                let floats = float_beside_line::FloatsInLines::new(node, floats);
+                self.floats_in_lines.push(floats);
+            }
             // A line without content is not the first line of the flow.
             flow.has_inflow_child |= marker.is_some() || inline_run_has_content(&parts, self.env);
         }
+    }
+
+    /// Whether the node is a float, or only the part of a broken inline box around floats
+    /// (see `split_inline`).
+    fn floats(&self, node: &sm::Node, inherited: &ComputedStyle) -> bool {
+        let sm::Node::Element(element) = node else {
+            return false;
+        };
+        let (style, display) = element_inline_display(element, inherited, self.env);
+        if display == "contents" {
+            let children = element.visual_children();
+            return !children.is_empty() && children.iter().all(|child| self.floats(child, &style));
+        }
+        physical_float_side(&style).is_some()
     }
 
     async fn add_flow_child<'n>(&mut self, flow: &mut Flow<'n>, child: FlowChild<'n>) {
@@ -228,6 +250,16 @@ impl<'a> Builder<'a> {
             FlowChild::Hidden(part) => {
                 let nodes = self.build_node(part.node, &part.inherited, None).await;
                 flow.children.extend(nodes);
+            }
+            FlowChild::Block { node, inherited }
+                if self.floats(node, &inherited)
+                    && inline_run_has_content(&flow.inline_run, self.env) =>
+            {
+                // CSS 2.1 §9.5: the content on both sides of a float shares its lines.
+                let nodes = self.build_node(node, &inherited, None).await;
+                flow.children.extend(&nodes);
+                flow.run_floats.extend(nodes);
+                flow.inline_run.push(FlowInlineNode { node, inherited });
             }
             FlowChild::Block { node, inherited } => {
                 if std::mem::take(&mut flow.leading_place)
@@ -260,6 +292,7 @@ impl<'a> Builder<'a> {
             inline_run: Vec::new(),
             has_inflow_child: false,
             leading_place: false,
+            run_floats: Vec::new(),
         };
         let child_items = self.child_item_context != ItemContext::Flow;
         let mut index = 0usize;

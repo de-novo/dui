@@ -78,6 +78,7 @@ pub fn card_env(model: &Value, width: f32, height: f32, asset_dir: Option<PathBu
             unresolved_labels: false,
             asset_dir,
             page_references: Default::default(),
+            executed: false,
         },
     )
 }
@@ -163,7 +164,7 @@ impl Card {
         turn().await;
         let page = fonts.page_model_in_turns(model).await;
         turn().await;
-        let layout = layout_page(&page, fonts.clone(), &env, None, text.clone()).await?;
+        let mut layout = layout_page(&page, fonts.clone(), &env, None, text.clone()).await?;
         turn().await;
         let mut context = layout
             .page_context(&page, &env)
@@ -189,6 +190,8 @@ impl Card {
             &text,
         )?;
         turn().await;
+        let missing = context.missing_drawings(&layout.tree.root);
+        layout.undrawn.extend(missing);
         Ok(Self {
             background,
             no_component,
@@ -340,4 +343,81 @@ pub fn screen_model_owned(document: &Value, component: Value) -> Value {
     model["screens"] = Value::Array(Vec::new());
     model["edges"] = Value::Array(Vec::new());
     model
+}
+
+#[cfg(test)]
+#[test]
+fn svg_and_last_paint_cover_are_reported_once() {
+    use crate::viewer::live::{LiveCondition, LiveNews, LiveNotice, LivePicture, LiveScreens};
+    use gpui::{PlatformTextSystem, TextSystem};
+    use serde_json::json;
+    let location = json!({"file":"a.html","line":1,"column":1,"start":0,"end":1});
+    let model = json!({"schemaVersion":1,"files":[],"extractor":{"name":"test","version":"1"},
+    "components":[{"id":"page","name":"page","location":location,"root":{
+        "kind":"element","id":"root","tag":"div","location":location,"children":[{
+            "kind":"element","id":"drawing","tag":"svg","location":location,"props":{
+                "width":{"kind":"literal","value":32},"height":{"kind":"literal","value":16},
+                "xlink:title":{"kind":"literal","value":"t"}
+            }
+        }]
+    }}]});
+    crate::installed_fonts::WEB_TEST.set(true);
+    let platform = gpui_renderer_wgpu::CosmicTextSystem::new_without_system_fonts("IBM Plex Sans");
+    platform
+        .add_fonts(crate::web_faces().map(Cow::Borrowed).into())
+        .expect("fonts");
+    let system = WindowTextSystem::new(Arc::new(TextSystem::new(Arc::new(platform))));
+    let env = RenderEnv {
+        executed: true,
+        ..RenderEnv::default()
+    };
+    let card = Card::lay_out(&model, &env, None, Rc::new(system)).expect("layout");
+    let gaps = card.undrawn();
+    let [svg] = gaps.as_slice() else {
+        panic!("expected one drawing warning: {gaps:?}")
+    };
+    assert!(
+        svg.starts_with("<svg>: it is missing (") && svg.contains("xlink:title"),
+        "{svg}"
+    );
+    let mut screens = LiveScreens::default();
+    screens.hear(vec![LiveNews {
+        screen: "page".into(),
+        condition: LiveCondition::Current,
+        awaited: true,
+        place: None,
+    }]);
+    screens.take(
+        LivePicture {
+            screen: "page".into(),
+            number: 1,
+            picture: Ok(()),
+            times: json!({}),
+        },
+        || 0.,
+        |_, ()| Ok(()),
+    );
+    screens.painted("page", Some(true));
+    let check = |expected: &[String]| {
+        assert_eq!(card.undrawn(), expected);
+        let notice = LiveNotice::over(screens.notice("page"), &card, true).expect("notice");
+        assert_eq!(notice.reason(), expected);
+        let rows = screens.report(|_| card.undrawn());
+        assert_eq!(rows[0]["painted"], 1);
+        assert_eq!(rows[0]["condition"], "incomplete");
+        assert_eq!(rows[0]["reason"], expected.join("\n"));
+    };
+    let shadow = ("filter", "drop-shadow");
+    let blur = (cover::PROPERTY, cover::READABLE);
+    let decorative = (cover::PROPERTY, "A blur or mask is not drawn");
+    card.note_covers(&[shadow]);
+    check(&gaps);
+    for _ in 0..2 {
+        card.note_covers(&[shadow, blur, decorative, blur]);
+        check(&[svg.clone(), cover::READABLE.into()]);
+    }
+    card.note_covers(&[decorative]);
+    check(&[svg.clone(), decorative.1.into()]);
+    card.note_covers(&[]);
+    check(&gaps);
 }

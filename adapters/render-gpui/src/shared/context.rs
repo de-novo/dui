@@ -33,6 +33,8 @@ pub struct SharedPaintContext {
     pub(super) web: bool,
     pub(crate) nodes: super::node_table::NodeTable,
     pub(super) drawings: super::drawing_copies::DrawingCopies,
+    /// What is missing in the inline drawings of a page that ran, by node id.
+    pub(super) missing_drawings: super::missing_drawings::MissingDrawings,
     pub(super) units: Rc<LengthUnitsById>,
     /// The text boxes of each element's drawing, as layout broke them into lines.
     pub(crate) drawing_text: Rc<DrawingTextLayouts>,

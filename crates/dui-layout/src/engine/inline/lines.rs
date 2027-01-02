@@ -19,8 +19,17 @@ use crate::engine::{
 };
 use std::ops::Range;
 
-fn line_slot(floats: &[FloatRect], content_width: f64, top: f64, height: f64) -> (f64, f64) {
-    if floats.is_empty() || !content_width.is_finite() {
+/// Width tolerance shared by line breaking and float placement, in CSS pixels.
+pub(in crate::engine) const FIT_EPSILON: f64 = 0.01;
+
+/// The start and the width of the room between the floats beside a line.
+pub(in crate::engine) fn line_slot<'a>(
+    floats: impl IntoIterator<Item = &'a FloatRect>,
+    content_width: f64,
+    top: f64,
+    height: f64,
+) -> (f64, f64) {
+    if !content_width.is_finite() {
         return (0.0, content_width);
     }
     let bottom = top + height.max(0.0);
@@ -67,7 +76,7 @@ fn shifted_line_slot(
     }
     for _ in 0..4096 {
         let (left, width) = line_slot(floats, content_width, top, height);
-        if width + 0.01 >= needed_width || needed_width > content_width + 0.01 {
+        if width + FIT_EPSILON >= needed_width || needed_width > content_width + FIT_EPSILON {
             return (top, left, width);
         }
         let bottom = top + height.max(0.0);
@@ -474,13 +483,15 @@ impl<'a> LineBreaker<'a> {
             self.pending.retain(|index| tokens[*index].stays());
             if let Some((area, width)) = self.exclusion() {
                 while !self.fits(&tokens[unit.clone()]) && self.next_piece(area, width) {}
-            } else if !self.space.unlimited() {
-                self.move_below_floats(&unit);
             }
         }
         self.make_room(&unit);
         if self.entries.is_empty() {
             unit = self.unit(index);
+            // A soft wrap can also leave the first unit beside a float.
+            if !self.space.unlimited() && self.exclusion().is_none() {
+                self.move_below_floats(&unit);
+            }
             self.phrases = self.space.unlimited() || self.fits(&self.tokens[unit.clone()]);
             unit = self.unit(index);
         }
@@ -506,7 +517,7 @@ impl<'a> LineBreaker<'a> {
             self.space.width.unwrap_or(f64::INFINITY),
             self.y,
             height,
-            advance_from(unit, self.x),
+            self.indent() + advance_from(unit, self.x),
         );
         self.y = y;
         (self.x, self.limit) = indented_line_slot(x, limit, self.indent());
@@ -538,7 +549,7 @@ impl<'a> LineBreaker<'a> {
         let slack = unit.last().map_or(0.0, glyph_space::end_slack);
         let keeps: f64 = unit.iter().map(|part| part.keeps).sum();
         let line = ink_width::on_line(&self.entries, self.tokens).chain(unit);
-        self.width + width + ink_width::of(line) - slack + keeps <= limit + 0.01
+        self.width + width + ink_width::of(line) - slack + keeps <= limit + FIT_EPSILON
     }
 
     /// Ends lines until the unit fits.

@@ -381,6 +381,10 @@ pub(super) fn taffy_style(
         ..Default::default()
     };
     values.set_display(&mut out, display);
+    // HTML §15.3.13: a fieldset establishes a block formatting context.
+    if tag == "fieldset" && out.display == Display::Block {
+        out.display = Display::FlowRoot;
+    }
     if out.display == Display::Grid {
         values.set_grid(&mut out, display);
     }

@@ -26,8 +26,14 @@ pub(crate) type RootText = Vec<(&'static str, String)>;
 /// State shared by one serialization of an inline SVG drawing.
 #[derive(Default)]
 pub(crate) struct SvgWalk {
+    /// Reasons for failed external copies, resolved against instances after serialization.
+    pub failed_copies: BTreeMap<String, String>,
     /// Elements left out of the drawing, with the reason.
     pub dropped: Vec<String>,
+    /// Those of them that would have been seen: not definitions that the drawing does not use.
+    pub dropped_in_sight: Vec<String>,
+    /// The ids of these elements and of what is in them.
+    pub dropped_ids: Vec<String>,
     /// Local filters whose unresolved paint would change or hide the source.
     pub omitted_filters: std::collections::BTreeSet<String>,
     /// Styles the drawing cannot show, as (model property, reason).
@@ -82,11 +88,18 @@ pub(crate) fn measure(svg: &str, walk: &mut SvgWalk) {
 
 /// Where an element sits in its drawing.
 #[derive(Clone, Copy, Default)]
-pub(crate) struct SvgScope {
+pub(crate) struct SvgScope<'a> {
+    /// Only the missing-part check reads raw declarations against the model token table.
+    pub tokens: Option<&'a BTreeMap<String, Value>>,
     /// Whether leaving out this element changes nothing but its own painting. Inside a
     /// resource (clip path, mask, marker, pattern, filter, gradient, symbol), a `switch` or
     /// text, the element shapes what other elements draw, so it is never left out.
     pub droppable: bool,
+    /// Whether nothing of the element is seen, whatever it says itself: it is in `defs`, or in
+    /// an element with `display: none` or without opacity.
+    pub unseen: bool,
+    /// Whether the element inherits `visibility: hidden`, which it can end for itself.
+    pub invisible: bool,
     /// The user-space size of the nearest viewport.
     pub viewport: Option<(f64, f64)>,
     /// Whether the element is inside the outermost drawing rather than that drawing.
@@ -101,9 +114,56 @@ pub(crate) struct SvgScope {
     pub linear_light: bool,
 }
 
-impl SvgScope {
+impl SvgScope<'_> {
+    /// The scope with what `node` says about being seen.
+    pub fn seen_as(self, node: &Value, declarations: &[&Value], env: &crate::RenderEnv) -> Self {
+        let own = |name: &str| match (last(declarations, name), self.tokens) {
+            (Some(style), Some(tokens))
+                if matches!(name, "opacity" | "visibility")
+                    && style["value"]["kind"] == "token" =>
+            {
+                // The notice walks the original nodes, including box paint that the
+                // drawing copy omits. Resolve only the values that affect sight.
+                let result = crate::resolve_style_value(
+                    &style["value"],
+                    name,
+                    &BTreeMap::new(),
+                    tokens,
+                    env,
+                    env.root_font_size,
+                    env.width,
+                    0,
+                );
+                if let ("opacity", Ok(crate::RValue::Number(value))) = (name, &result) {
+                    Value::from(*value)
+                } else if let ("visibility", Ok(crate::RValue::Keyword(value))) = (name, result) {
+                    Value::String(value)
+                } else {
+                    Value::Null
+                }
+            }
+            (Some(style), _) => resolved_value(style)
+                .map(|value| value["value"].clone())
+                .unwrap_or_default(),
+            (None, _) => crate::literal_prop(node, name).unwrap_or_default(),
+        };
+        let opacity = own("opacity");
+        let opacity = opacity
+            .as_f64()
+            .or_else(|| opacity.as_str()?.trim().parse().ok());
+        SvgScope {
+            unseen: self.unseen || own("display") == "none" || opacity == Some(0.0),
+            invisible: match own("visibility").as_str() {
+                Some("hidden" | "collapse") => true,
+                Some("visible") => false,
+                Some(_) | None => self.invisible,
+            },
+            ..self
+        }
+    }
+
     /// The scope of the children of `node`.
-    pub fn child(self, node: &Value, tag: &str) -> SvgScope {
+    pub fn child(self, node: &Value, tag: &str) -> Self {
         // A clip path, mask or filter on a group can depend on the bounding box of all its
         // children, so none of them may be left out. The outermost drawing's own clip and
         // mask use its CSS box instead.
@@ -138,7 +198,10 @@ impl SvgScope {
             _ => self.viewport,
         };
         SvgScope {
+            tokens: self.tokens,
             droppable,
+            unseen: self.unseen || tag == "defs",
+            invisible: self.invisible,
             viewport,
             nested: true,
             anchor: self.anchor,
@@ -204,50 +267,166 @@ fn number_prop(node: &Value, name: &str) -> Option<f64> {
     .filter(|value: &f64| value.is_finite() && *value > 0.0)
 }
 
-/// Elements that never paint: metadata, scripts, SMIL animation elements and empty style
-/// sheets. A style sheet with rules may style its siblings, and a sheet that reaches the
-/// renderer is one the cascade has not read, so it is not inert.
-pub(crate) fn inert_node(node: &Value, tag: &str) -> bool {
+fn blank_text(child: &Value) -> bool {
+    child["kind"] == "text" && crate::text_content(child).is_ok_and(|text| text.trim().is_empty())
+}
+
+fn inert_content(child: &Value, env: &crate::RenderEnv) -> bool {
+    let tag = child["tag"].as_str().unwrap_or_default();
+    blank_text(child) || matches!(tag, "style" | "script") && inert_node(child, tag, env)
+}
+
+/// Elements that never paint: metadata, scripts, SMIL animation elements, elements of other
+/// namespaces, style sheets that the cascade has read, and a `foreignObject` around nothing
+/// else. The page that ran gave the cascade its style sheets, also those inside a drawing. In
+/// other models a sheet with rules may style its siblings, so it is not inert.
+pub(crate) fn inert_node(node: &Value, tag: &str, env: &crate::RenderEnv) -> bool {
+    let children = || node["children"].as_array().into_iter().flatten();
     match tag {
         "metadata" | "script" => true,
         // SMIL's animation elements draw nothing; what they change is an animation of the model
         // (dui-expand's motion/smil.rs), or a note that says why not.
         "animate" | "set" | "animateTransform" | "animateMotion" | "mpath" => true,
-        "style" => node["children"]
-            .as_array()
-            .into_iter()
-            .flatten()
-            .all(|child| {
-                child["kind"] == "text"
-                    && crate::text_content(child).is_ok_and(|text| text.trim().is_empty())
-            }),
-        _ => false,
+        "style" => env.executed || children().all(blank_text),
+        "foreignObject" => !paints_a_box(node) && children().all(|child| inert_content(child, env)),
+        _ => crate::svg_files::has_foreign_prefix(tag),
     }
 }
 
-/// Whether `node` or a descendant has an id another element could reference.
-fn has_id(node: &Value) -> bool {
-    crate::literal_prop(node, "id").is_some()
-        || node["children"]
-            .as_array()
-            .into_iter()
-            .flatten()
-            .any(has_id)
+/// Whether an element without content may still show something of its own box.
+fn paints_a_box(node: &Value) -> bool {
+    let mut zero_sides = [false; 4];
+    let mut zero_width = false;
+    let mut border = false;
+    let sides = [
+        "borderTopWidth",
+        "borderRightWidth",
+        "borderBottomWidth",
+        "borderLeftWidth",
+    ];
+    for style in node["style"].as_array().into_iter().flatten() {
+        let Some(name) = style["property"].as_str() else {
+            continue;
+        };
+        let value = &style["value"];
+        if name == "borderSpacing"
+            || name == "borderImage" && value["kind"] == "keyword" && value["value"] == "none"
+        {
+            continue;
+        }
+        if name.starts_with("border") {
+            // A reset can specify a solid border and a colour on every side without
+            // giving any side a width. Keep uncertain widths and images visible.
+            border = true;
+            if name == "borderWidth" || sides.contains(&name) {
+                if value["kind"] != "length" || value["value"].as_f64() != Some(0.) {
+                    return true;
+                }
+                if let Some(side) = sides.iter().position(|side| *side == name) {
+                    zero_sides[side] = true;
+                } else {
+                    zero_width = true;
+                }
+            } else if !name.ends_with("Color") && !name.ends_with("Style") {
+                return true;
+            }
+        } else if ["background", "outline", "boxShadow", "shadow"]
+            .iter()
+            .any(|part| name.starts_with(part))
+        {
+            return true;
+        }
+    }
+    border && !zero_width && !zero_sides.iter().all(|zero| *zero)
+}
+
+/// Adds the ids of `node` and of what is in it, by which another element could name them.
+fn ids_in(node: &Value, ids: &mut Vec<String>) {
+    if let Some(id) = crate::literal_prop(node, "id").and_then(|id| Some(id.as_str()?.to_owned())) {
+        ids.push(id);
+    }
+    for child in node["children"].as_array().into_iter().flatten() {
+        ids_in(child, ids);
+    }
 }
 
 /// Whether a child that cannot be serialized may be left out of the drawing. The rest of
-/// the drawing is then exactly what it would be with the element: SVG elements do not
-/// move one another, and nothing can reference an element without an id.
+/// the drawing is then exactly what it would be with the element, because SVG elements do not
+/// move one another, unless something names it: see [`needs_no_dropped`].
 pub(crate) fn may_drop(scope: SvgScope, child: &Value) -> bool {
-    scope.droppable && !has_id(child) && child["tag"] != "style"
+    scope.droppable && child["tag"] != "style"
 }
 
-fn typed(declaration: &Value) -> Option<sm::StyleValue> {
+/// An error when the whole drawing `svg` names an element that was left out of it.
+pub(crate) fn needs_no_dropped(svg: &str, walk: &SvgWalk) -> Result<(), String> {
+    let named = |id: &&String| {
+        let name = format!("#{}", crate::svg_files::xml_escape(id));
+        let ends = |rest: &str| rest.starts_with(['"', '\'', ')', '&', ' ']);
+        svg.match_indices(&name)
+            .any(|(at, _)| ends(&svg[at + name.len()..]))
+    };
+    match walk.dropped_ids.iter().find(named) {
+        Some(id) => Err(format!(
+            "it needs #{id}, which is left out: {}",
+            walk.dropped.join("; ")
+        )),
+        None => Ok(()),
+    }
+}
+
+#[cfg(test)]
+pub(crate) fn missing(node: &Value, env: &crate::RenderEnv) -> Option<(String, bool)> {
+    missing_with_tokens(node, env, &BTreeMap::new(), false)
+}
+
+/// Why the drawing or a part of it is missing. The second value is true for a whole drawing.
+pub(crate) fn missing_with_tokens(
+    node: &Value,
+    env: &crate::RenderEnv,
+    tokens: &BTreeMap<String, Value>,
+    root_hidden: bool,
+) -> Option<(String, bool)> {
+    let mut walk = SvgWalk::default();
+    let mut out = String::new();
+    // One pass finds all of them. Another one only measures.
+    let scope = SvgScope {
+        tokens: Some(tokens),
+        // Include visibility inherited from outside the SVG. A descendant can restore it.
+        invisible: root_hidden,
+        droppable: true,
+        ..SvgScope::default()
+    };
+    let read =
+        crate::svg_files::serialize_svg_node(node, &mut out, 0, env, false, None, &mut walk, scope);
+    if read.is_ok() && !walk.failed_copies.is_empty() {
+        let visible = page_references::visible_references(node, env, scope);
+        for (id, reason) in walk.failed_copies {
+            if visible.contains(&id) {
+                walk.dropped_in_sight.push(reason);
+            }
+        }
+    }
+    match read {
+        Err(reason) => Some((reason, true)),
+        Ok(()) if walk.dropped_in_sight.is_empty() => None,
+        Ok(()) => {
+            walk.dropped_in_sight.sort();
+            walk.dropped_in_sight.dedup();
+            Some((walk.dropped_in_sight.join("; "), false))
+        }
+    }
+}
+
+fn resolved_value(declaration: &Value) -> Option<&Value> {
     let mut value = declaration.get("value")?;
     while value["kind"] == "token" {
         value = value.get("resolved")?;
     }
-    sm::StyleValue::deserialize(value).ok()
+    Some(value)
+}
+
+fn typed(declaration: &Value) -> Option<sm::StyleValue> {
+    sm::StyleValue::deserialize(resolved_value(declaration)?).ok()
 }
 
 fn last<'a>(declarations: &[&'a Value], property: &str) -> Option<&'a Value> {
@@ -266,7 +445,7 @@ pub(crate) struct SvgElement<'a> {
     pub declarations: &'a [&'a Value],
     pub font_size: f64,
     pub env: &'a crate::RenderEnv,
-    pub scope: SvgScope,
+    pub scope: SvgScope<'a>,
     /// The id the element has in the serialized drawing.
     pub dom_id: Option<&'a str>,
 }
@@ -407,15 +586,61 @@ pub(crate) fn instance_group(
     group
 }
 
-/// Whether `tag` is a resource whose typed `display` is `none`. Markers are drawn even then.
-pub(crate) fn hidden_resource(tag: &str, declarations: &[&Value]) -> bool {
+/// Whether `tag` is one of the elements that only show something where another one uses them.
+/// Markers are drawn even with `display: none`, so they are not among these.
+fn is_resource(tag: &str) -> bool {
     matches!(
         tag,
         "clipPath" | "mask" | "linearGradient" | "radialGradient" | "pattern" | "filter" | "symbol"
-    ) && matches!(
-        last(declarations, "display").and_then(typed),
-        Some(sm::StyleValue::Keyword { value }) if value == "none"
     )
+}
+
+/// Whether the page shows `node` or something in it.
+fn is_seen(node: &Value, scope: SvgScope, env: &crate::RenderEnv) -> bool {
+    let (declarations, _) = crate::svg_files::svg_declarations(node, env);
+    let scope = scope.seen_as(node, &declarations, env);
+    if scope.unseen {
+        return false;
+    }
+    // A foreignObject can paint a box of its own. A display:contents wrapper
+    // cannot. In either case its children can restore inherited visibility.
+    let contents = last(&declarations, "display")
+        .and_then(resolved_value)
+        .is_some_and(|value| value["value"] == "contents");
+    let own = !contents && (node["tag"] != "foreignObject" || paints_a_box(node));
+    if own && !scope.invisible {
+        return true;
+    }
+    node["children"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .any(|child| !inert_content(child, env) && is_seen(child, scope, env))
+}
+
+/// Notes that `child` is left out for the reason `error`.
+pub(crate) fn drop_child(
+    child: &Value,
+    error: &str,
+    (scope, env): (SvgScope, &crate::RenderEnv),
+    walk: &mut SvgWalk,
+) {
+    let tag = child["tag"].as_str().unwrap_or("text");
+    let dropped = format!("{tag}: {error}");
+    if !is_resource(tag) && tag != "marker" && is_seen(child, scope, env) {
+        walk.dropped_in_sight.push(dropped.clone());
+    }
+    walk.dropped.push(dropped);
+    ids_in(child, &mut walk.dropped_ids);
+}
+
+/// Whether `tag` is a resource whose typed `display` is `none`.
+pub(crate) fn hidden_resource(tag: &str, declarations: &[&Value]) -> bool {
+    is_resource(tag)
+        && matches!(
+            last(declarations, "display").and_then(typed),
+            Some(sm::StyleValue::Keyword { value }) if value == "none"
+        )
 }
 
 /// The `overflow` attribute of a viewport from the typed CSS overflow on both axes. The
@@ -691,6 +916,10 @@ mod tests {
             .map(|(property, value)| json!({"property":property,"value":value}))
             .collect::<Vec<_>>();
         json!({"kind":"element","tag":tag,"props":props,"style":style,"children":children})
+    }
+
+    fn words() -> Value {
+        el("div", json!({}), json!({}), vec![])
     }
 
     /// A 32 x 16 drawing at one pixel per user unit.
@@ -1018,7 +1247,7 @@ mod tests {
                 "foreignObject",
                 json!({"width":32,"height":16}),
                 json!({}),
-                vec![],
+                vec![words()],
             ),
             el("metadata", json!({}), json!({}), vec![]),
             el("rect", json!({"width":8,"height":8}), json!({}), vec![]),
@@ -1027,26 +1256,45 @@ mod tests {
         let found = issues(&node);
         assert_eq!(found.len(), 1, "{found:?}");
         assert!(found[0].contains("foreignObject"), "{found:?}");
-        // Inside a clip path the element shapes another drawing, so nothing is drawn.
-        let clipped = drawing(vec![el(
-            "clipPath",
-            json!({"id":"c"}),
-            json!({}),
-            vec![el("foreignObject", json!({}), json!({}), vec![])],
-        )]);
+        // A clip path that lacks the element is left out. Then nothing may need it.
+        let clipped = |clip: &str| {
+            let part = el("foreignObject", json!({}), json!({}), vec![words()]);
+            let mut shape = rect(8.0, 8.0);
+            shape["props"]["clip-path"] = json!({"kind":"literal","value":clip});
+            drawing(vec![
+                el("clipPath", json!({"id":"c"}), json!({}), vec![part]),
+                shape,
+            ])
+        };
         assert!(
-            crate::serialized_inline_svg(&clipped, None, &crate::RenderEnv::default()).is_err()
+            crate::serialized_inline_svg(&clipped("url(#c)"), None, &crate::RenderEnv::default())
+                .is_err()
         );
-        // An element with an id may be referenced, so it is not left out either.
-        let referenced = drawing(vec![el(
-            "foreignObject",
-            json!({"id":"f"}),
-            json!({}),
-            vec![],
-        )]);
-        assert!(
-            crate::serialized_inline_svg(&referenced, None, &crate::RenderEnv::default()).is_err()
-        );
+        assert_eq!(issues(&clipped("none")).len(), 1);
+        assert_eq!(super::missing(&clipped("none"), &page(true)), None);
+        // An element that another one needs is not left out either.
+        let part = |id: &str| {
+            el(
+                "g",
+                json!({"id": id}),
+                json!({}),
+                vec![el(
+                    "foreignObject",
+                    json!({"id":"f"}),
+                    json!({}),
+                    vec![words()],
+                )],
+            )
+        };
+        let free = drawing(vec![part("a"), rect(8.0, 8.0)]);
+        assert_eq!(alpha(&pixels(&free), 4, 4), 255);
+        assert_eq!(issues(&free).len(), 1);
+        let needed = drawing(vec![
+            el("foreignObject", json!({"id":"f"}), json!({}), vec![words()]),
+            el("use", json!({"href":"#f"}), json!({}), vec![]),
+        ]);
+        let error = crate::serialized_inline_svg(&needed, None, &crate::RenderEnv::default());
+        assert!(error.is_err_and(|error| error.contains("#f")));
     }
 
     #[test]
@@ -1305,6 +1553,322 @@ mod tests {
         );
     }
 
+    /// A drawing with a shape in its corner, as the chart libraries write it (#3398).
+    fn chart(mut children: Vec<Value>) -> Value {
+        children.push(el(
+            "path",
+            json!({"d":"M0 0H8V8H0Z","data:pathKey":"p","data:realIndex":0}),
+            json!({}),
+            vec![el("data:note", json!({}), json!({}), vec![words()])],
+        ));
+        let mut node = drawing(children);
+        node["props"]["xmlns:data"] = json!({"kind":"literal","value":"SomeNS"});
+        node
+    }
+
+    fn page(executed: bool) -> crate::RenderEnv {
+        crate::RenderEnv {
+            executed,
+            ..crate::RenderEnv::default()
+        }
+    }
+
+    #[test]
+    fn names_of_other_namespaces_change_nothing() {
+        let node = chart(vec![]);
+        assert_eq!(super::missing(&node, &page(true)), None);
+        assert_eq!(alpha(&pixels(&node), 4, 4), 255);
+        assert_eq!(issues(&node), Vec::<String>::new());
+        // `xlink` and `xml` are of SVG.
+        let mut linked = drawing(vec![rect(8.0, 8.0)]);
+        linked["props"]["xlink:title"] = json!({"kind":"literal","value":"t"});
+        let missing = super::missing(&linked, &page(true)).expect("refused");
+        assert!(
+            missing.1 && missing.0.contains("xlink:title"),
+            "{missing:?}"
+        );
+    }
+
+    #[test]
+    fn a_style_sheet_that_the_cascade_has_read_does_not_refuse_the_drawing() {
+        let text = json!({"kind":"text","parts":[{"kind":"literal","value":".a{fill:red}"}]});
+        let sheet = || el("style", json!({}), json!({}), vec![text.clone()]);
+        let around = el("foreignObject", json!({}), json!({}), vec![sheet()]);
+        for sheets in [vec![sheet()], vec![around]] {
+            let node = drawing([sheets, vec![rect(8.0, 8.0)]].concat());
+            assert_eq!(super::missing(&node, &page(true)), None);
+            // Without a run nobody knows whether the cascade has read it.
+            assert!(super::missing(&node, &page(false)).is_some());
+        }
+    }
+
+    #[test]
+    fn a_zero_width_border_around_a_sheet_paints_nothing() {
+        let sheet = el(
+            "style",
+            json!({}),
+            json!({}),
+            vec![json!({"kind":"text","parts":[{"kind":"literal","value":".a{fill:red}"}]})],
+        );
+        let missing = |style: Value| {
+            let wrapper = el("foreignObject", json!({}), style, vec![sheet.clone()]);
+            super::missing(&drawing(vec![wrapper, rect(8., 8.)]), &page(true))
+        };
+        let reset = json!({"borderTopWidth":px(0.),"borderBottomWidth":px(0.),"borderRightWidth":px(0.),"borderLeftWidth":px(0.),"borderColor":{"kind":"color","value":"#e2e8f0"},"borderStyle":{"kind":"keyword","value":"solid"},"borderImage":{"kind":"keyword","value":"none"}});
+        assert_eq!(missing(reset.clone()), None);
+        let mut partial = reset.clone();
+        partial
+            .as_object_mut()
+            .expect("style")
+            .remove("borderLeftWidth");
+        assert!(missing(partial).is_some());
+        for width in [px(1.), json!({"kind":"token","token":"unknown"})] {
+            let mut visible = reset.clone();
+            visible["borderWidth"] = px(0.);
+            visible["borderTopWidth"] = width;
+            assert!(missing(visible).is_some());
+        }
+    }
+
+    #[test]
+    fn a_foreign_object_that_shows_something_is_named() {
+        let of = |style: Value, children: Vec<Value>| {
+            let object = el("foreignObject", json!({}), style, children);
+            super::missing(
+                &drawing(vec![object, rect(8.0, 8.0)]),
+                &crate::RenderEnv::default(),
+            )
+        };
+        assert_eq!(of(json!({}), vec![]), None);
+        let color = json!({"background": {"kind":"color","value":"#ff0000"}});
+        for missing in [of(json!({}), vec![words()]), of(color, vec![])] {
+            let (reason, all) = missing.expect("named");
+            assert!(reason.contains("foreignObject") && !all, "{reason}");
+        }
+    }
+
+    #[test]
+    fn table_tokens_control_foreign_object_notices() {
+        let token = |id: &str| json!({"kind":"token","token":id});
+        let number = |value: f64| json!({"kind":"number","value":value});
+        let word = |value: &str| json!({"kind":"keyword","value":value});
+        let mut entries = vec![
+            json!({"id":"zero","value":number(0.0)}),
+            json!({"id":"solid","value":number(1.0)}),
+            json!({"id":"hide","value":word("hidden")}),
+            json!({"id":"show","value":word("visible")}),
+            json!({"id":"loop","value":token("loop")}),
+        ];
+        // A token at depth eight can still resolve to a number. One more
+        // indirection reaches a token at depth nine, which must be refused.
+        let mut chain = token("zero");
+        for depth in 2..=10 {
+            let id = format!("chain{depth}");
+            entries.push(json!({"id":id,"value":chain}));
+            chain = token(&id);
+        }
+        let tokens = crate::collect_tokens(&json!({"tokens":entries}));
+        let check =
+            |label: &str, group: Value, style: Value, children: Vec<Value>, expected: bool| {
+                let object = el(
+                    "foreignObject",
+                    json!({"width":32,"height":16}),
+                    style,
+                    children,
+                );
+                let group = el("g", json!({}), group, vec![object]);
+                let svg = drawing(vec![group, rect(8.0, 8.0)]);
+                let result = super::missing_with_tokens(&svg, &page(true), &tokens, false);
+                if expected {
+                    assert!(
+                        matches!(&result,Some((reason,false)) if reason.contains("foreignObject")),
+                        "{label} {result:?}"
+                    );
+                } else {
+                    assert_eq!(result, None, "{label}");
+                }
+            };
+        let opacity = |id: &str| json!({"opacity":token(id)});
+        let visibility = |id: &str| json!({"visibility":token(id)});
+        for (label, group, style, expected) in [
+            ("group zero", opacity("zero"), json!({}), false),
+            ("own zero", json!({}), opacity("zero"), false),
+            ("solid", json!({}), opacity("solid"), true),
+            ("hidden", json!({}), visibility("hide"), false),
+            ("inherited hidden", visibility("hide"), json!({}), false),
+            ("restored", visibility("hide"), visibility("show"), true),
+            (
+                "zero group stays unseen",
+                opacity("zero"),
+                visibility("show"),
+                false,
+            ),
+            (
+                "resolved wins",
+                json!({}),
+                json!({"opacity":{"kind":"token","token":"zero","resolved":number(1.0)}}),
+                true,
+            ),
+            (
+                "resolved token wins",
+                json!({}),
+                json!({"visibility":{"kind":"token","token":"show","resolved":token("hide")}}),
+                false,
+            ),
+            ("missing", json!({}), opacity("absent"), true),
+            ("cycle", json!({}), opacity("loop"), true),
+            ("depth eight", json!({}), opacity("chain9"), false),
+            ("depth nine", json!({}), opacity("chain10"), true),
+        ] {
+            check(label, group, style, vec![words()], expected);
+        }
+        check("empty", json!({}), json!({}), vec![], false);
+        for style in [
+            json!({"background":{"kind":"color","value":"#ff0000"}}),
+            json!({"borderTopWidth":{"kind":"length","unit":"px","value":2},"borderTopStyle":word("solid"),"borderTopColor":{"kind":"color","value":"#ff0000"}}),
+        ] {
+            check("paint alone", json!({}), style.clone(), vec![], true);
+            check("hidden paint", visibility("hide"), style, vec![], false);
+        }
+    }
+
+    #[test]
+    fn resolved_tokens_and_direct_values_agree_on_missing_parts() {
+        let word = |value: &str| json!({"kind":"keyword","value":value});
+        let token = |value: &Value| json!({"kind":"token","token":"--v","resolved":value});
+        let named = |parent: Value, child: Value| {
+            let object = el(
+                "foreignObject",
+                json!({"width":32,"height":16}),
+                child,
+                vec![words()],
+            );
+            let group = el("g", json!({}), parent, vec![object]);
+            super::missing(&drawing(vec![group, rect(8.0, 8.0)]), &page(true))
+        };
+        let none = word("none");
+        let clear = json!({"kind":"number","value":0.0});
+        let visible = word("visible");
+        let hidden = json!({"visibility":word("hidden")});
+        let cases = [
+            ("ordinary", json!({}), json!({}), true),
+            ("display", json!({"display":none}), json!({}), false),
+            (
+                "token display",
+                json!({"display":token(&none)}),
+                json!({}),
+                false,
+            ),
+            ("opacity", json!({"opacity":clear}), json!({}), false),
+            (
+                "token opacity",
+                json!({"opacity":token(&clear)}),
+                json!({}),
+                false,
+            ),
+            ("hidden", hidden.clone(), json!({}), false),
+            (
+                "restored",
+                hidden.clone(),
+                json!({"visibility":visible}),
+                true,
+            ),
+            (
+                "token restored",
+                hidden,
+                json!({"visibility":token(&visible)}),
+                true,
+            ),
+        ];
+        let mut failures = Vec::new();
+        for (label, parent, child, expected) in cases {
+            let result = named(parent, child);
+            let partial =
+                matches!(&result, Some((reason, false)) if reason.contains("foreignObject"));
+            if (expected && !partial) || (!expected && result.is_some()) {
+                failures.push((label, result));
+            }
+        }
+        assert!(failures.is_empty(), "{failures:?}");
+    }
+
+    #[test]
+    fn a_foreign_object_with_only_hidden_content_is_not_named() {
+        let word = |value: &str| json!({"kind":"keyword","value":value});
+        let text = || json!({"kind":"text","parts":[{"kind":"literal","value":"x"}]});
+        let div = |style: Value, child: Value| el("div", json!({}), style, vec![child]);
+        let missing = |style: Value, children: Vec<Value>| {
+            let object = el(
+                "foreignObject",
+                json!({"width":32,"height":16}),
+                style,
+                children,
+            );
+            super::missing(&drawing(vec![rect(8.0, 8.0), object]), &page(true))
+        };
+        let contents = json!({"display":word("contents")});
+        let visible = || div(json!({"visibility":word("visible")}), text());
+        let hidden = json!({"visibility":word("hidden")});
+        let none = json!({"display":word("none")});
+        let clear = json!({"opacity":{"kind":"number","value":0.0}});
+        for style in [&none, &hidden, &clear] {
+            let child = div(style.clone(), text());
+            assert_eq!(missing(json!({}), vec![child.clone()]), None, "{style}");
+            assert_eq!(missing(json!({}), vec![div(contents.clone(), child)]), None);
+        }
+        for style in [none.clone(), clear] {
+            assert_eq!(missing(json!({}), vec![div(style, visible())]), None);
+        }
+        let color = json!({"background":{"kind":"color","value":"#ff0000"}});
+        for result in [
+            missing(json!({}), vec![div(hidden, visible())]),
+            missing(json!({}), vec![div(contents, text())]),
+            missing(json!({}), vec![div(none.clone(), text()), visible()]),
+            missing(color, vec![div(none, text())]),
+        ] {
+            let (reason, all) = result.expect("visible foreignObject");
+            assert!(reason.contains("foreignObject") && !all, "{reason}");
+        }
+    }
+
+    #[test]
+    fn a_part_that_the_page_hides_is_not_named() {
+        let word = |value: &str| json!({"kind":"keyword","value":value});
+        let object = |style: Value, inside: Value| {
+            let inside = vec![el("div", json!({}), inside, vec![])];
+            el("foreignObject", json!({}), style, inside)
+        };
+        let group = |attrs: Value, style: Value, part: Value| el("g", attrs, style, vec![part]);
+        let plain = || object(json!({}), json!({}));
+        let named = |part: Value| {
+            super::missing(&drawing(vec![part, rect(8.0, 8.0)]), &page(true)).is_some()
+        };
+        let none = json!({"display": word("none")});
+        let hidden = json!({"visibility": word("hidden")});
+        let shown = json!({"visibility": word("visible")});
+        let clear = json!({"opacity": {"kind":"number","value":0.0}});
+        assert!(named(plain()));
+        for style in [&none, &hidden, &clear] {
+            assert!(!named(object(style.clone(), json!({}))), "{style}");
+            assert!(!named(group(json!({}), style.clone(), plain())), "{style}");
+        }
+        for attrs in [
+            json!({"display":"none"}),
+            json!({"visibility":"hidden"}),
+            json!({"opacity":"0"}),
+        ] {
+            assert!(!named(group(attrs.clone(), json!({}), plain())), "{attrs}");
+        }
+        // Only `visibility` can be taken back further inside.
+        assert!(named(object(hidden.clone(), shown.clone())));
+        assert!(named(group(
+            json!({}),
+            hidden,
+            object(shown.clone(), json!({}))
+        )));
+        assert!(!named(group(json!({}), none, object(shown, json!({})))));
+    }
+
     /// Chrome clips the rect of an objectBoundingBox clip path against the box of every
     /// child, so a child of the group cannot be left out alone: the group is left out as a
     /// whole and reported.
@@ -1319,7 +1883,7 @@ mod tests {
                     "foreignObject",
                     json!({"width":32,"height":16}),
                     json!({}),
-                    vec![],
+                    vec![words()],
                 ),
                 rect(8.0, 8.0),
             ],
