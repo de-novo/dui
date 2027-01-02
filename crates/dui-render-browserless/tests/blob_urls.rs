@@ -635,3 +635,126 @@ fn frame_sandbox_and_cleanup_do_not_depend_on_mutable_attributes_or_close() {
         json!([[true, "TypeError", "opaque"], ["TypeError", "owner"]]),
     );
 }
+
+#[cfg(rust_dom)]
+#[test]
+fn xhr_reads_registered_blob_bytes_without_consulting_other_sources() {
+    let output = observe(
+        r#"
+const url = create("hello", "text/plain");
+const sync = new XMLHttpRequest();
+sync.open("GET", url + '#fragment', false);
+sync.send();
+record([sync.status, sync.statusText, sync.responseText, sync.responseURL === url,
+  sync.getResponseHeader("Content-Type"), sync.getResponseHeader("Content-Length")]);
+const async = new XMLHttpRequest();
+async.open("GET", url);
+async.responseType = "arraybuffer";
+async.setRequestHeader("Range", "bytes=1-3");
+async.onload = () => record([async.status, async.statusText,
+  async.getResponseHeader("Content-Range"), [...new Uint8Array(async.response)]]);
+async.send();
+URL.revokeObjectURL(url);
+record("sent");
+"#,
+        json!([
+            [200, "OK", "hello", true, "text/plain", "5"],
+            "sent",
+            [206, "Partial Content", "bytes 1-3/5", [101, 108, 108]]
+        ]),
+    );
+    let net = &output["network"];
+    assert_eq!(net["pending"], json!([]));
+    assert_eq!(net["failed"], json!([]));
+    let answers = net["answered"]
+        .as_array()
+        .expect("script and two local reads");
+    assert_eq!(answers.len(), 3);
+    for answer in &answers[1..] {
+        assert_eq!(answer["type"], "XMLHttpRequest");
+        assert_eq!(answer["source"], "blob");
+    }
+}
+
+#[cfg(rust_dom)]
+#[test]
+fn xhr_does_not_reopen_a_revoked_blob_or_reuse_a_previous_read() {
+    let output = observe(
+        r#"
+const url = create("held");
+const xhr = new XMLHttpRequest();
+xhr.open("GET", url, false);
+URL.revokeObjectURL(url);
+xhr.send();
+record(xhr.responseText);
+xhr.open("GET", url, false);
+try { xhr.send(); } catch (error) { record(error.name); }
+xhr.open("GET", url);
+xhr.onload = () => record("unexpected");
+xhr.send();
+record([xhr.readyState, xhr.status, xhr.responseText]);
+"#,
+        json!(["held", "NetworkError", [1, 0, ""]]),
+    );
+    let net = &output["network"];
+    assert_eq!(
+        net["answered"].as_array().expect("script and read").len(),
+        2
+    );
+    assert_eq!(net["pending"].as_array().expect("unavailable").len(), 2);
+    assert!(
+        net["pending"]
+            .as_array()
+            .expect("unavailable")
+            .iter()
+            .all(|entry| entry["reason"] == "blob URL unavailable for XMLHttpRequest")
+    );
+}
+
+#[cfg(rust_dom)]
+#[test]
+fn xhr_blob_rejects_invalid_methods_and_ranges_and_resets_headers() {
+    let output = observe(
+        r#"
+const url = create("abc");
+const xhr = new XMLHttpRequest();
+for (const [method, ranges] of [["POST", []], ["GET", ["bytes=4-"]], ["GET", ["bytes=0-0", "bytes=2-2"]]]) {
+  xhr.open(method, url, false);
+  for (const range of ranges) xhr.setRequestHeader("rAnGe", range);
+  try { xhr.send(); } catch (error) { record(error.name); }
+}
+xhr.open("GET", url, false);
+xhr.send();
+record([xhr.status, xhr.responseText]);
+"#,
+        json!(["NetworkError", "NetworkError", "NetworkError", [200, "abc"]]),
+    );
+    let failed = output["network"]["failed"]
+        .as_array()
+        .expect("rejected reads");
+    assert_eq!(failed.len(), 3);
+    assert!(failed.iter().all(|fact| fact["source"] == "blob"));
+    assert_eq!(output["network"]["pending"], json!([]));
+}
+
+#[cfg(not(rust_dom))]
+#[test]
+fn default_xhr_still_leaves_registered_blob_reads_unavailable() {
+    let output = observe(
+        r#"
+const url = create("held");
+const xhr = new XMLHttpRequest();
+xhr.open("GET", url, false);
+try { xhr.send(); } catch (error) { record(error.name); }
+xhr.open("GET", url);
+xhr.onload = () => record("unexpected");
+xhr.send();
+record([xhr.readyState, xhr.status, xhr.responseText]);
+URL.revokeObjectURL(url);
+"#,
+        json!(["NetworkError", [1, 0, ""]]),
+    );
+    let net = &output["network"];
+    assert_eq!(net["answered"].as_array().expect("script only").len(), 1);
+    assert_eq!(net["pending"].as_array().expect("unavailable").len(), 2);
+}
