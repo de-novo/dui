@@ -7,6 +7,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased] — v0.0.1
 
+- When a chart asks for the size of a label only after it knows its own width, it now gets that size in the same run of the page. Before, dui ran the page once more for it.
 - The text of an element that keeps it in a shadow tree, such as the date in a `<relative-time>`, is now drawn. The tree must contain only text and plain `<span>` elements, without a slot or a style sheet of its own. (#3149)
 - `dui map --html-dir` no longer stops at one HTML file over 1 MiB, such as a bundle report beside the page. It maps the other pages and names the file with its size and the limit. (#3322)
 - With `--server`, a card no longer calls an old text current when a file that git ignores, such as a generated one, changed it. The screen is drawn again once. If its text changes again without a save that dui sees, the card says that it may be old. (#3287)
@@ -24,6 +25,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - A card no longer shows a saved preview or a blank page without a word while the first picture of the page is on its way. It says "Saved preview" or "Waiting to be drawn" until that picture is drawn, also when dui already counts the page as `current`. A picture that is drawn at once shows no such words. (#3237)
 - With `--server`, dui no longer asks every second for the open page while the server refuses it. It asks after a saved file, a message of the server or its restart, and the details of the screen have a `Try again` button. (#3231)
 - The map of an app with many links no longer blocks the browser viewer on a computer without a graphics card. Links that lie on the same line are now drawn as one line, so they look thinner. (#3129)
+- Colors in minified style sheets now keep their opacity fallback when a slash directly precedes `var()`. Previously, the whole rule could be ignored, turning orange warning icons black. (#3399)
 - When a style sheet puts two CSS variables next to each other without a space, as in `padding:var(--s)var(--t)`, dui now keeps the values separate. Before, padding, margins or borders could disappear. (#3358)
 - With `--server`, the open screen of a page that dui shows in another state, for example its error state because its backend does not answer, no longer fails with `it came to another page` although its picture is right. (#3265)
 - On Linux and Windows, a box with `scrollbar-width: thin` now keeps 10 pixels free for its scroll bar, as Chrome does there. Before, it kept 11, so its content was one pixel too narrow. (#3091)

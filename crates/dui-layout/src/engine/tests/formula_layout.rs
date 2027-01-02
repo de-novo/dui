@@ -197,6 +197,27 @@ fn a_fraction_has_its_bar_on_the_axis_and_smaller_parts() {
 }
 
 #[test]
+fn a_fraction_distinguishes_an_omitted_thickness_from_zero() {
+    for (value, expected) in [
+        (None, Some(1.0)),
+        (Some("0"), None),
+        (Some("0px"), None),
+        (Some("0%"), None),
+        (Some("50%"), Some(0.5)),
+        (Some("2px"), Some(2.0)),
+    ] {
+        let mut part = fraction();
+        if let Some(value) = value {
+            part = attribute(part, "linethickness", value);
+        }
+        let tree = layout_test_tree_with_measurer(page(math(vec![part])), &mut Inked);
+        let lines = &box_by_id(&tree, "fraction").formula_lines;
+        assert_eq!(lines.len(), usize::from(expected.is_some()), "{value:?}");
+        assert_eq!(lines.first().map(|line| line.height), expected, "{value:?}");
+    }
+}
+
+#[test]
 fn scripts_are_raised_and_lowered_by_the_font() {
     let parts = vec![token("mi", "x"), script("mn", "1"), script("mn", "2")];
     let tree = layout_test_tree_with_measurer(

@@ -90,6 +90,24 @@ fn with_system(host: bool, test: impl FnOnce(Rc<WindowTextSystem>)) {
     test(Rc::new(system));
 }
 
+#[test]
+fn web_fraction_uses_the_selected_bundled_faces_underline() {
+    with_web_fonts(|system| {
+        let mut style = style("Arial, sans-serif");
+        style.font.size = 54.0;
+        let (runs, _) = select_runs(system, "x", &style, true);
+        assert_eq!(runs[0].font.family, WEB_FALLBACK);
+        let constants = super::super::formula_text::constants(system, &style, true)
+            .expect("bundled formula metrics");
+        let face = ttf_parser::Face::parse(crate::web_faces()[0], 0).expect("regular face");
+        let underline = face.underline_metrics().expect("post underline");
+        let expected = f64::from(underline.thickness) * 54.0 / f64::from(face.units_per_em());
+        assert!(expected > 0.0);
+        assert!(!constants.from_table);
+        assert_eq!(constants.fraction_rule_thickness, expected);
+    });
+}
+
 fn style(family: &str) -> TextStyle {
     TextStyle {
         font: TextFont {
