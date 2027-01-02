@@ -1,9 +1,10 @@
+import { unsupportedCall } from "./unsupported-calls.mts";
 // The host owns the DOM receivers and each Window's intrinsics. Only primitive
 // media facts and the result of JavaScript ToNumber cross the Wasm boundary.
 import exceptions from "jsdom/lib/generated/idl/DOMException.js";
 import media from "jsdom/lib/generated/idl/HTMLMediaElement.js";
 import { putNumbers, rules } from "../worker-rules.mts";
-import { define, recordMissingBrowserApi } from "./sandbox.mjs";
+import { define } from "./sandbox.mjs";
 
 // A borrowed method accepts genuine snapshots from other Windows. Neither the
 // receiver's prototype nor a page-defined length supplies the private data.
@@ -98,7 +99,7 @@ export function installMediaRanges(page: Window & typeof globalThis) {
       element.duration,
       element.paused,
     );
-    if (!known) recordMissingBrowserApi(`HTMLMediaElement.${key}`);
+    if (!known) unsupportedCall(`HTMLMediaElement.${key}`);
     const object = Object.create(prototype);
     snapshots.set(object, known ? empty : null);
     return object;

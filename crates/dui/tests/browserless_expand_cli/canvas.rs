@@ -815,6 +815,15 @@ status.textContent = `gl=${webgl === null} gl2=${webgl2 === null} unresolved=${N
                 .find(|entry| entry["id"] == "src/routes/login.tsx#LoginCard")
         })
         .expect("LoginCard component");
+    let model =
+        dui_core::source_model::SourceModel::from_document(&expanded).expect("saved canvas");
+    assert_eq!(
+        model.undrawn_content(),
+        [
+            "Not supported here: HTMLCanvasElement.getContext('webgl')",
+            "Not supported here: HTMLCanvasElement.getContext('webgl2')",
+        ]
+    );
     let gl_node = find_expanded_element(&component["root"], "gl-canvas").expect("gl canvas");
     assert_eq!(
         gl_node["props"]["data-dui-canvas-status"]["value"],

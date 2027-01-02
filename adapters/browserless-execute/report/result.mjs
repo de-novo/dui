@@ -24,6 +24,7 @@ import {
   baseUrl, documentScriptsMode, fixedNow, height, htmlPath, out, projectRoot, root, seed,
   servedMode, shellClassicScriptsMode, started, width,
 } from '../host/options.mts';
+import { unsupportedCalls } from '../host/unsupported-calls.mts';
 import { missingBrowserApis, window } from '../host/sandbox.mjs';
 import { wallClockNow } from '../host/wall-clock.mts';
 import {
@@ -172,6 +173,7 @@ export function executionResult(dialog, progress) {
     errors: currentErrors(errors),
     loggedErrors: currentErrors(loggedErrors),
     missingBrowserApis,
+    unsupportedCalls: [...unsupportedCalls],
     network: snapshot?.network ?? network,
     clipboard,
     modules: [...moduleCache.keys()],

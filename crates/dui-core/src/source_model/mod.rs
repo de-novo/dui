@@ -71,6 +71,7 @@ mod transform;
 mod tree;
 mod type_ref;
 mod undrawn;
+pub use undrawn::UNSUPPORTED_BROWSER_API;
 mod validate;
 mod value;
 mod viewport_gutter;

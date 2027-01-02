@@ -4,6 +4,10 @@ English | [简体中文](../zh-CN/web-viewer.md) | [한국어](../ko/web-viewer.
 
 ## 1. Scope and entry points
 
+The jsdom host records unsupported calls in the execution report. A card can show `Not supported here: HTMLFormElement.submit` when a page calls that method. Feature checks and window scrolling, focus, movement or resizing alone do not mark the fixed viewport incomplete. Rust DOM does not yet report these calls.
+
+Run `cargo run -p dui-check --example browser-api-marks -- MODEL.json ...` with one freshly executed model per route. The command counts each operation once per route and fails on any mark.
+
 When available, `dui expand` reports `execution.evidence.timing`. Compare `selectedMs` with `settleMs` and inspect `pendingRequests`, `scriptAnimations` and `drain` before treating a frame as final. The 8 offered times include the final deadline when all scheduled work finishes within the observation window. A capped list can still omit intermediate states. Missing resource responses and unverified animation samples remain gaps.
 
 The desktop viewer restores recorded screen links when a saved run has only an archive graph. Model cards use the 390×844 and 1440×920 viewer presets. An image request stops counting as pending when the last image using it switches sources. Missing responses stay pending unless the selected state provides an outcome. Script reads of computed opacity can sample linear replacement tracks with explicit endpoints. The last active replacement wins. A delayed track outside its fill interval leaves an earlier active value in place. For six significant digits and exact stops the comparison follows the Chromium profile. Engine differences and unsupported effects retain `script-animation-unverified`.
