@@ -41,7 +41,7 @@ impl SharedPaintContext {
             && node.height > 0.0
             // A partial notice already established visibility inside the drawing.
             // A failure of the whole drawing has no such descendant evidence.
-            && (!missing.1 || !self.styles.get(&node.id).is_some_and(|values| hidden(values)))
+            && (!missing.1 || !self.styles.get(&node.id).is_some_and(hidden))
         {
             *counts.entry(missing).or_default() += 1;
         }
