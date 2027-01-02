@@ -18,9 +18,6 @@ static INSTALLED: OnceLock<Database> = OnceLock::new();
 pub(super) fn answer(request: &Request) -> Result<Response, Response> {
     request.require_same_origin()?;
     request.require_get()?;
-    if !request.names_loopback() {
-        return Err(Response::empty(403));
-    }
     let text = request.query.get("text").filter(|text| !text.is_empty());
     let text = text.ok_or_else(|| Response::empty(400))?;
     let monospace = request.query.get("monospace").is_some_and(|on| on == "1");
