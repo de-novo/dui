@@ -47,6 +47,9 @@ mod embedded_frame;
 static EMBEDDED_FRAME: LazyLock<Value> = LazyLock::new(embedded_frame::table);
 #[path = "insets.rs"]
 pub(super) mod insets;
+#[path = "lens.rs"]
+mod lens;
+static LENS: LazyLock<Value> = LazyLock::new(lens::table);
 #[path = "math.rs"]
 mod math;
 #[path = "wrap.rs"]
@@ -70,6 +73,7 @@ fn table(p: &str) -> Option<&'static Value> {
         &*EMBEDDED_FRAME,
         &*BASELINE_SOURCE,
         &*LAYOUT_CONTROLS,
+        &*LENS,
     ]
     .into_iter()
     .find(|table| table["rows"].get(p).is_some())
@@ -92,6 +96,7 @@ pub(super) fn rust_only(cell: &Value) -> bool {
             || EMBEDDED_FRAME["rows"].get(p).is_some()
             || BASELINE_SOURCE["rows"].get(p).is_some()
             || LAYOUT_CONTROLS["rows"].get(p).is_some()
+            || LENS["rows"].get(p).is_some()
     })
 }
 
@@ -310,6 +315,9 @@ impl Scene<'_> {
         }
         let mut declarations = vec![];
         for (p, v) in pairs {
+            if p == "lensMagnification" {
+                continue;
+            }
             if p == "embeddedContentSizing" {
                 declarations.push(format!("frame-sizing: {}", css(v)?));
                 if baseline && node["tag"] == "iframe" {
@@ -350,6 +358,9 @@ impl Scene<'_> {
             } else {
                 box_css::write(p, v, &values, &mut declarations)?;
             }
+        }
+        if self.p == "lensMagnification" {
+            lens::child_css(parent, &values, &mut declarations);
         }
         let tag = word(&node["tag"]);
         let mut attributes = vector::attributes(node, &values);

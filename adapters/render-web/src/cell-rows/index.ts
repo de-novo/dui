@@ -14,7 +14,6 @@ import { textWidthRows } from "./text-widths.js";
 import { shrinkRows } from "./shrink.js";
 import { decorationRows } from "./decoration.js";
 import { topLayerRows } from "./top-layer.js";
-import { lensRows } from "./lens.js";
 import { effectRows } from "./effects.js";
 import { listImageRows } from "./list-images.js";
 import { textRows } from "./text.js";
@@ -41,7 +40,6 @@ function build(): Map<string, CellRow> {
     shrinkRows(),
     decorationRows(),
     topLayerRows(),
-    lensRows(),
     listImageRows(),
   ]) {
     for (const [property, entry] of Object.entries(table)) {

@@ -148,6 +148,19 @@ fn versions_and_channels() {
 }
 
 #[test]
+fn release_notes_require_the_exact_dated_section() -> Result {
+    let notes = "## [Unreleased]\n\n## [v0.0.10] - 2027-01-01\nPreview\n### Added\n- One\n\n## [v0.0.1] - 2026-12-01\nOld\n[Unreleased]: link";
+    assert_eq!(
+        release_notes(notes, "v0.0.10")?,
+        "Preview\n### Added\n- One\n"
+    );
+    assert_eq!(release_notes(notes, "v0.0.1")?, "Old\n");
+    assert!(release_notes(notes, "v0.0.2").is_err());
+    assert!(release_notes("## [v0.0.1] - 2027-01-01\n\n## Older", "v0.0.1").is_err());
+    Ok(())
+}
+
+#[test]
 fn manual_dispatch_defaults_to_preview() -> Result {
     let d = tempdir()?;
     fs::create_dir_all(d.path().join("dist/assets"))?;
@@ -223,11 +236,17 @@ fn piped_installers_fetch_the_named_archive() -> Result {
         for (file, body) in [
             (
                 "uname",
-                r#"if [ "$1" = -m ]; then echo arm64; else echo Darwin; fi"#,
+                r#"if [ "$1" = -m ]; then echo "${CPU:-arm64}"; else echo "${OS:-Darwin}"; fi"#,
             ),
             (
                 "curl",
                 r#"while [ "$1" != -o ]; do shift; done
+if [ "$3" = -w ]; then
+    echo "$5" >> urls
+    cp installer "$2"
+    echo "${HTTP_STATUS:-200}"
+    exit 0
+fi
 echo "$3" >> urls
 cp "${3##*/}" "$2""#,
             ),
@@ -236,18 +255,71 @@ cp "${3##*/}" "$2""#,
         }
         let script = root.join("installer");
         fs::write(&script, installer(v, tag)?)?;
-        run(Command::new("sh")
+        let bootstrap = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../scripts/install");
+        let mut command = Command::new("sh");
+        command
             .current_dir(root)
             .env_clear()
             .env("PATH", format!("{}:{}", root.display(), env::var("PATH")?))
             .env("HOME", root)
-            .env("DUI_INSTALL_DIR", root)
-            .stdin(fs::File::open(script)?))?;
+            .env("DUI_INSTALL_DIR", root);
+        let latest = "https://github.com/de-novo/dui/releases/latest/download/install.sh";
+        let prefix = if kind == "stable" {
+            command.arg(&bootstrap);
+            format!("{latest}\n")
+        } else {
+            command.stdin(fs::File::open(script)?);
+            String::new()
+        };
+        run(&mut command)?;
         assert_eq!(
             fs::read_to_string(root.join("urls"))?,
-            format!("{url}.sha256\n{url}\n")
+            format!("{prefix}{url}.sha256\n{url}\n")
         );
         assert_eq!(fs::read_to_string(root.join("dui"))?, "fixture");
+        if kind == "stable" {
+            stand_in(&root.join("git"), "echo source >> urls; exit 1")?;
+            fs::write(root.join(&archive), "changed")?;
+            let failed = command.output()?;
+            assert!(!failed.status.success());
+            assert!(String::from_utf8(failed.stderr)?.contains("checksum mismatch"));
+            assert_eq!(fs::read_to_string(root.join("dui"))?, "fixture");
+            assert!(!fs::read_to_string(root.join("urls"))?.contains("source"));
+            stand_in(&root.join("getconf"), r#"echo "$LIBC""#)?;
+            for (libc, expected) in [
+                ("glibc 2.38", "source\n"),
+                ("musl", "source\n"),
+                ("glibc 2.39", latest),
+                ("glibc 2.40", latest),
+            ] {
+                fs::write(root.join("urls"), "")?;
+                let result = command
+                    .env("OS", "Linux")
+                    .env("CPU", "x86_64")
+                    .env("LIBC", libc)
+                    .env("HTTP_STATUS", "503")
+                    .output()?;
+                assert!(!result.status.success());
+                assert_eq!(
+                    fs::read_to_string(root.join("urls"))?.trim(),
+                    expected.trim()
+                );
+            }
+            command.env_remove("OS");
+            for (cpu, status, expected) in [
+                ("arm64", "404", format!("{latest}\nsource\n")),
+                ("arm64", "503", format!("{latest}\n")),
+                ("unsupported", "200", "source\n".to_owned()),
+            ] {
+                fs::write(root.join("urls"), "")?;
+                let result = command
+                    .env("CPU", cpu)
+                    .env("HTTP_STATUS", status)
+                    .output()?;
+                assert!(!result.status.success());
+                assert_eq!(fs::read_to_string(root.join("urls"))?, expected);
+            }
+        }
     }
     Ok(())
 }

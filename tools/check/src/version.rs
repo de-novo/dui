@@ -3,6 +3,7 @@ use regex::Regex;
 use serde::Serialize;
 use std::{fs, process::Command};
 
+const STABLE: &str = r"^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$";
 const NOTES: [&str; 3] = [
     "CHANGELOG.md",
     "docs/ko/changelog.md",
@@ -16,7 +17,7 @@ pub fn check(published: bool) -> Result {
         .find(|p| p.name == "dui")
         .ok_or("missing dui")?
         .version;
-    let stable = Regex::new(r"^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$")?;
+    let stable = Regex::new(STABLE)?;
     if !stable.is_match(version) {
         return Err(format!("expected a stable version, got {version}").into());
     }
@@ -93,6 +94,11 @@ fn check_package(version: &str, file: &str, lock: &str, pkg: &Package) -> Result
     Ok(())
 }
 
+// Stable components have no leading zeros, so length then digits gives numeric order.
+fn components(version: &str) -> impl Iterator<Item = (usize, &str)> {
+    version.split('.').map(|part| (part.len(), part))
+}
+
 fn check_notes(
     file: &str,
     version: &str,
@@ -136,8 +142,16 @@ fn check_notes(
     {
         return Err(format!("{file}: Unreleased comparison").into());
     }
+    let awaiting_tag = |tag: &str| {
+        release[1..] == *version
+            && (tag == "main"
+                || tag.strip_prefix('v').is_some_and(|remote| {
+                    stable.is_match(remote) && components(remote).lt(components(version))
+                }))
+    };
     if let Some(tag) = latest
         && tag != release
+        && !awaiting_tag(tag)
         && !(pending && tag == format!("v{version}"))
     {
         return Err(format!("{file}: latest install ref {tag} disagrees with {release}").into());
@@ -181,4 +195,37 @@ fn wrong_workspace_version() {
         error.to_string(),
         "CHANGELOG.md: workspace version must match the pending or released version"
     );
+}
+
+#[test]
+fn dated_workspace_release_can_await_its_tag() {
+    let stable = Regex::new(STABLE).expect("valid");
+    let check = |version: &str, heading: &str, tag: &str| {
+        check_notes(
+            "CHANGELOG.md",
+            version,
+            "[Unreleased]: https://github.com/de-novo/dui/compare/v1.10.9...HEAD",
+            &[heading, "## [v1.10.9] - 2027-01-03"],
+            Some(tag),
+            &stable,
+        )
+    };
+    for tag in ["main", "v0.99.99", "v1.9.99", "v1.10.8", "v1.10.9"] {
+        assert!(check("1.10.9", "## [Unreleased]", tag).is_ok(), "{tag}");
+    }
+    for tag in [
+        "v1.10.10",
+        "v1.11.0",
+        "v2.0.0",
+        "v1.09.0",
+        "v1.9.0-rc.1",
+        "other",
+    ] {
+        assert!(check("1.10.9", "## [Unreleased]", tag).is_err(), "{tag}");
+    }
+    let pending = "## [Unreleased] — v1.11.0";
+    for tag in ["main", "v1.9.0", "v1.12.0"] {
+        assert!(check("1.11.0", pending, tag).is_err(), "{tag}");
+    }
+    assert!(check("1.11.0", pending, "v1.10.9").is_ok());
 }

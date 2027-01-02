@@ -1,5 +1,5 @@
 #!/bin/sh
-# Build dui from the latest SemVer release tag (vX.Y.Z) on the installing machine.
+# Prefer the latest published binary. Explicit source selections keep the source build.
 set -eu
 
 fail() { printf 'dui: %s\n' "$*" >&2; exit 1; }
@@ -184,11 +184,50 @@ ensure_on_path() {
     fi
 }
 
+# The generated installer pins both archive and checksum to its own release tag.
+try_release() {
+    case "$(uname -s)-$(uname -m)" in
+        Darwin-arm64|Darwin-aarch64|Darwin-x86_64|Darwin-amd64) ;;
+        Linux-x86_64|Linux-amd64)
+            # Linux archives are built on Ubuntu 24.04.
+            libc=$(getconf GNU_LIBC_VERSION 2>/dev/null) || return 1
+            printf '%s\n' "$libc" | awk -F '[ .]' '
+                NR == 1 && /^glibc [0-9]+[.][0-9]+$/ {
+                    ok = ($2 > 2 || ($2 == 2 && $3 >= 39))
+                }
+                END { exit !(NR == 1 && ok) }
+            ' || return 1 ;;
+        *) return 1 ;;
+    esac
+    work=$(mktemp -d "${TMPDIR:-/tmp}/dui-release.XXXXXXXX") || fail "cannot create release directory"
+    trap 'rm -rf "$work"' EXIT
+    status=$(curl -q --proto '=https' --proto-redir '=https' -sSL --retry 2 \
+        -o "$work/install.sh" -w '%{http_code}' \
+        https://github.com/de-novo/dui/releases/latest/download/install.sh) ||
+        fail "could not download the release installer"
+    case $status in
+        200)
+            [ -s "$work/install.sh" ] || fail "empty release installer"
+            sh < "$work/install.sh" || fail "release installation failed"
+            return 0 ;;
+        404)
+            rm -rf "$work"
+            trap - EXIT
+            return 1 ;;
+        *) fail "release lookup returned HTTP $status" ;;
+    esac
+}
+
 main() {
     repo_url=${DUI_REPO_URL:-"https://github.com/de-novo/dui.git"}
     if [ "${1:-}" = --print-ref ]; then resolve_latest_tag "$repo_url"; return; fi
     case $(uname -s) in Darwin|Linux) ;; *) fail "source installation supports macOS and Linux" ;; esac
-    for tool in git curl cc; do
+    command -v curl >/dev/null 2>&1 || fail "install curl before running the installer"
+    if [ -z "${DUI_REPO_URL:-}${DUI_TAG:-}${1:-}${DUI_GPUI_WEB_DIR:-}" ] &&
+        [ "${DUI_VIEWER_ONLY:-0}" = 0 ] && try_release; then
+        return 0
+    fi
+    for tool in git cc; do
         command -v "$tool" >/dev/null 2>&1 || fail "install $tool before running the installer"
     done
     dest=${DUI_INSTALL_DIR:-"$HOME/.local/bin"}
