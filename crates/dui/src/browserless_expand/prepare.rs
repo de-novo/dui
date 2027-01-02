@@ -45,6 +45,7 @@ mod kept_answers;
 mod kept_containers;
 mod last_layout;
 mod layout_bridge;
+mod limits;
 mod live_replies;
 mod measurement_schedule;
 mod more_questions;
@@ -65,7 +66,7 @@ mod shown_opening;
 mod stop;
 mod worker_settings;
 
-pub use follow::ServedStep;
+pub use follow::{ServedStep, Unconfirmed};
 pub use kept::KeptDocument;
 pub(crate) use kept::StaysOpen;
 pub(super) use kept_answers::StartingAnswers;

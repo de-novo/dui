@@ -67,12 +67,13 @@ pub(super) fn projected_model(
 }
 
 fn has_html_map(model: &SourceModel, entries: &[PathBuf]) -> bool {
-    html_entry(entries).is_some() && model.extractor.name != "dui-astro-static"
+    html_entry(entries).is_some() && !crate::astro_map::is_astro_model(model)
 }
 
 /// The map of `model`, with what the archive knows beside it.
 pub(super) fn projected_state(
     inner: &Inner,
+    previous: &SourceModel,
     model: &SourceModel,
     entries: &[PathBuf],
     discovery: &Value,
@@ -81,9 +82,29 @@ pub(super) fn projected_state(
     if has_html_map(model, entries) || matches!(html_directory(model, discovery), Ok(Some(_))) {
         return projection;
     }
+    let mut nodes = state_nodes(inner);
+    let mut edges = state_edges(inner);
+    let from_pages = discovery["kind"] == "astro-source" && crate::astro_map::is_astro_model(model);
+    if from_pages {
+        // The archive can also contain screens outside the model. Retire only pages
+        // the previous model owned, including templates replaced by a completed build.
+        let mut removed: std::collections::BTreeSet<_> =
+            previous.screens.iter().map(|s| s.id.as_str()).collect();
+        for screen in &model.screens {
+            removed.remove(screen.id.as_str());
+        }
+        let kept = |id: &Value| id.as_str().is_none_or(|id| !removed.contains(id));
+        nodes.retain(|node| kept(&node["id"]));
+        edges.retain(|edge| kept(&edge["source"]) && kept(&edge["target"]));
+    }
     (projection.nodes, projection.edges) =
-        crate::nextjs::merge_projected_graph(&state_nodes(inner), &state_edges(inner), model);
-    if model.extractor.name == "dui-astro-static" {
+        crate::nextjs::merge_projected_graph(&nodes, &edges, model);
+    if from_pages {
+        crate::astro_map::describe_pages(model, &mut projection.discovery);
+        if let Some(member) = discovery.get("sourceWorkspaceMember") {
+            projection.discovery["sourceWorkspaceMember"] = member.clone();
+        }
+    } else if crate::astro_map::is_astro_model(model) {
         projection.discovery = state_discovery(inner);
     }
     projection

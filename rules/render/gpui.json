@@ -6,7 +6,7 @@
     "version": "gpui 0.3.0; zed source revision 531fd5df2f7fb9c6f8406f885c5254dfa5755ba9",
     "environment": "font scale fixture input, default 1.0; pictures drawn without a window by tools/draw-models; compared on Linux with Google Chrome drawing the reference page of each cell; values Chrome cannot draw are compared with the pictures of the platform hosts in fixtures/platform-verdicts.json, on macOS 26.5.2 (25F84), Xcode 26.6 (17F113), Apple M1 Pro Metal 4, rustc 1.100.1, cargo 1.100.1"
   },
-  "sourceModelCommit": "27f22778fe8d5eb63b9d20d964a0b078923b739a",
+  "sourceModelCommit": "0752df3d156b171ae5206ce55487ab8fffa98306",
   "cells": [
     {
       "cell": "style.display=none",
@@ -6691,18 +6691,18 @@
       "check": "cargo run --locked --release -q -p dui-check --example gpui-pictures -- cells --cell style.fontSize=clamp"
     },
     {
-      "cell": "style.fontSize=medium",
-      "status": "supported",
-      "mapping": "dui paints the cell's model as Chrome paints the cell's reference page",
-      "fixture": "adapters/render-web/fixtures/cells/style.fontSize--medium.json",
-      "check": "cargo run --locked --release -q -p dui-check --example gpui-pictures -- cells --cell style.fontSize=medium"
-    },
-    {
       "cell": "style.fontSize=math",
       "status": "supported",
       "mapping": "dui paints the cell's model as Chrome paints the cell's reference page",
       "fixture": "adapters/render-web/fixtures/cell-sets/style.font.json#style.fontSize=math",
       "check": "cargo run --locked --release -q -p dui-check --example gpui-pictures -- cells --cell style.fontSize=math"
+    },
+    {
+      "cell": "style.fontSize=medium",
+      "status": "supported",
+      "mapping": "dui paints the cell's model as Chrome paints the cell's reference page",
+      "fixture": "adapters/render-web/fixtures/cells/style.fontSize--medium.json",
+      "check": "cargo run --locked --release -q -p dui-check --example gpui-pictures -- cells --cell style.fontSize=medium"
     },
     {
       "cell": "style.fontSize=xx-small",
@@ -18138,25 +18138,25 @@
       "cell": "style.scrollbarWidth=auto",
       "status": "unsupported",
       "reason": "picture-check-failed",
-      "detail": "dui paints classic scrollbars without arrow buttons and the reserved strip almost white. Chrome on Linux paints arrows, and the strip in the color of the box. See #3041."
+      "detail": "dui paints classic scrollbars without arrow buttons. Chrome on Linux paints arrows. See #3041."
     },
     {
       "cell": "style.scrollbarWidth=thin",
       "status": "unsupported",
       "reason": "picture-check-failed",
-      "detail": "dui paints classic scrollbars without arrow buttons and the reserved strip almost white. Chrome on Linux paints arrows, and the strip in the color of the box. See #3041."
+      "detail": "dui paints classic scrollbars without arrow buttons. Chrome on Linux paints arrows. See #3041."
     },
     {
       "cell": "style.scrollbarWidth=inherit",
       "status": "unsupported",
       "reason": "picture-check-failed",
-      "detail": "dui paints classic scrollbars without arrow buttons and the reserved strip almost white. Chrome on Linux paints arrows, and the strip in the color of the box. See #3041."
+      "detail": "dui paints classic scrollbars without arrow buttons. Chrome on Linux paints arrows. See #3041."
     },
     {
       "cell": "style.scrollbarWidth=token",
       "status": "unsupported",
       "reason": "picture-check-failed",
-      "detail": "dui paints classic scrollbars without arrow buttons and the reserved strip almost white. Chrome on Linux paints arrows, and the strip in the color of the box. See #3041."
+      "detail": "dui paints classic scrollbars without arrow buttons. Chrome on Linux paints arrows. See #3041."
     },
     {
       "cell": "style.scrollbarWidth=unresolved",
@@ -18168,25 +18168,25 @@
       "cell": "style.scrollbarColor=scrollbarColor",
       "status": "unsupported",
       "reason": "picture-check-failed",
-      "detail": "dui paints classic scrollbars without arrow buttons and the reserved strip almost white. Chrome on Linux paints arrows, and the strip in the color of the box. See #3041."
+      "detail": "dui paints classic scrollbars without arrow buttons. Chrome on Linux paints arrows. See #3041."
     },
     {
       "cell": "style.scrollbarColor=auto",
       "status": "unsupported",
       "reason": "picture-check-failed",
-      "detail": "dui paints classic scrollbars without arrow buttons and the reserved strip almost white. Chrome on Linux paints arrows, and the strip in the color of the box. See #3041."
+      "detail": "dui paints classic scrollbars without arrow buttons. Chrome on Linux paints arrows. See #3041."
     },
     {
       "cell": "style.scrollbarColor=inherit",
       "status": "unsupported",
       "reason": "picture-check-failed",
-      "detail": "dui paints classic scrollbars without arrow buttons and the reserved strip almost white. Chrome on Linux paints arrows, and the strip in the color of the box. See #3041."
+      "detail": "dui paints classic scrollbars without arrow buttons. Chrome on Linux paints arrows. See #3041."
     },
     {
       "cell": "style.scrollbarColor=token",
       "status": "unsupported",
       "reason": "picture-check-failed",
-      "detail": "dui paints classic scrollbars without arrow buttons and the reserved strip almost white. Chrome on Linux paints arrows, and the strip in the color of the box. See #3041."
+      "detail": "dui paints classic scrollbars without arrow buttons. Chrome on Linux paints arrows. See #3041."
     },
     {
       "cell": "style.scrollbarColor=unresolved",
@@ -18203,27 +18203,30 @@
     },
     {
       "cell": "style.scrollbarGutter=stable",
-      "status": "unsupported",
-      "reason": "picture-check-failed",
-      "detail": "dui paints classic scrollbars without arrow buttons and the reserved strip almost white. Chrome on Linux paints arrows, and the strip in the color of the box. See #3041."
+      "status": "supported",
+      "mapping": "dui paints the cell's model as Chrome paints the cell's reference page",
+      "fixture": "adapters/render-web/fixtures/cells/style.scrollbarGutter--stable.json",
+      "check": "cargo run --locked --release -q -p dui-check --example gpui-pictures -- cells --cell style.scrollbarGutter=stable"
     },
     {
       "cell": "style.scrollbarGutter=stable both-edges",
       "status": "unsupported",
       "reason": "picture-check-failed",
-      "detail": "dui paints classic scrollbars without arrow buttons and the reserved strip almost white. Chrome on Linux paints arrows, and the strip in the color of the box. See #3041."
+      "detail": "With automatic overflow on both axes, dui reserves only one of the two inline gutters. The reference comparison differs by 299 pixels. See #3091."
     },
     {
       "cell": "style.scrollbarGutter=inherit",
-      "status": "unsupported",
-      "reason": "picture-check-failed",
-      "detail": "dui paints classic scrollbars without arrow buttons and the reserved strip almost white. Chrome on Linux paints arrows, and the strip in the color of the box. See #3041."
+      "status": "supported",
+      "mapping": "dui paints the cell's model as Chrome paints the cell's reference page",
+      "fixture": "adapters/render-web/fixtures/cells/style.scrollbarGutter--inherit.json",
+      "check": "cargo run --locked --release -q -p dui-check --example gpui-pictures -- cells --cell style.scrollbarGutter=inherit"
     },
     {
       "cell": "style.scrollbarGutter=token",
-      "status": "unsupported",
-      "reason": "picture-check-failed",
-      "detail": "dui paints classic scrollbars without arrow buttons and the reserved strip almost white. Chrome on Linux paints arrows, and the strip in the color of the box. See #3041."
+      "status": "supported",
+      "mapping": "dui paints the cell's model as Chrome paints the cell's reference page",
+      "fixture": "adapters/render-web/fixtures/cells/style.scrollbarGutter--token.json",
+      "check": "cargo run --locked --release -q -p dui-check --example gpui-pictures -- cells --cell style.scrollbarGutter=token"
     },
     {
       "cell": "style.scrollbarGutter=unresolved",
@@ -29941,354 +29944,6 @@
       "detail": "an unresolved value is drawn as a labelled placeholder, so there is no value to compare with Chrome"
     },
     {
-      "cell": "style.wrapShapeMargin=length:px",
-      "status": "unsupported",
-      "reason": "picture-check-failed",
-      "detail": "The previous float shape comparisons did not establish a match with Chrome. Recheck line positions beside each float. See #2931."
-    },
-    {
-      "cell": "style.wrapShapeMargin=length:rem",
-      "status": "supported",
-      "mapping": "dui paints the cell's model as Chrome paints the cell's reference page",
-      "fixture": "adapters/render-web/fixtures/cell-sets/style.wrap.json#style.wrapShapeMargin=length:rem",
-      "check": "cargo run --locked --release -q -p dui-check --example gpui-pictures -- cells --cell style.wrapShapeMargin=length:rem"
-    },
-    {
-      "cell": "style.wrapShapeMargin=length:em",
-      "status": "unsupported",
-      "reason": "picture-check-failed",
-      "detail": "The previous float shape comparisons did not establish a match with Chrome. Recheck line positions beside each float. See #2931."
-    },
-    {
-      "cell": "style.wrapShapeMargin=length:ch",
-      "status": "unsupported",
-      "reason": "picture-check-failed",
-      "detail": "The previous float shape comparisons did not establish a match with Chrome. Recheck line positions beside each float. See #2931."
-    },
-    {
-      "cell": "style.wrapShapeMargin=length:ex",
-      "status": "unsupported",
-      "reason": "picture-check-failed",
-      "detail": "The previous float shape comparisons did not establish a match with Chrome. Recheck line positions beside each float. See #2931."
-    },
-    {
-      "cell": "style.wrapShapeMargin=length:cap",
-      "status": "supported",
-      "mapping": "dui paints the cell's model as Chrome paints the cell's reference page",
-      "fixture": "adapters/render-web/fixtures/cell-sets/style.wrap.json#style.wrapShapeMargin=length:cap",
-      "check": "cargo run --locked --release -q -p dui-check --example gpui-pictures -- cells --cell style.wrapShapeMargin=length:cap"
-    },
-    {
-      "cell": "style.wrapShapeMargin=length:ic",
-      "status": "unsupported",
-      "reason": "picture-check-failed",
-      "detail": "The previous float shape comparisons did not establish a match with Chrome. Recheck line positions beside each float. See #2931."
-    },
-    {
-      "cell": "style.wrapShapeMargin=length:lh",
-      "status": "supported",
-      "mapping": "dui paints the cell's model as Chrome paints the cell's reference page",
-      "fixture": "adapters/render-web/fixtures/cell-sets/style.wrap.json#style.wrapShapeMargin=length:lh",
-      "check": "cargo run --locked --release -q -p dui-check --example gpui-pictures -- cells --cell style.wrapShapeMargin=length:lh"
-    },
-    {
-      "cell": "style.wrapShapeMargin=length:rlh",
-      "status": "unsupported",
-      "reason": "picture-check-failed",
-      "detail": "The previous float shape comparisons did not establish a match with Chrome. Recheck line positions beside each float. See #2931."
-    },
-    {
-      "cell": "style.wrapShapeMargin=length:rex",
-      "status": "unsupported",
-      "reason": "picture-check-failed",
-      "detail": "The previous float shape comparisons did not establish a match with Chrome. Recheck line positions beside each float. See #2931."
-    },
-    {
-      "cell": "style.wrapShapeMargin=length:rch",
-      "status": "unsupported",
-      "reason": "picture-check-failed",
-      "detail": "The previous float shape comparisons did not establish a match with Chrome. Recheck line positions beside each float. See #2931."
-    },
-    {
-      "cell": "style.wrapShapeMargin=length:rcap",
-      "status": "unsupported",
-      "reason": "picture-check-failed",
-      "detail": "The previous float shape comparisons did not establish a match with Chrome. Recheck line positions beside each float. See #2931."
-    },
-    {
-      "cell": "style.wrapShapeMargin=length:ric",
-      "status": "unsupported",
-      "reason": "picture-check-failed",
-      "detail": "The previous float shape comparisons did not establish a match with Chrome. Recheck line positions beside each float. See #2931."
-    },
-    {
-      "cell": "style.wrapShapeMargin=length:percent",
-      "status": "unsupported",
-      "reason": "picture-check-failed",
-      "detail": "The previous float shape comparisons did not establish a match with Chrome. Recheck line positions beside each float. See #2931."
-    },
-    {
-      "cell": "style.wrapShapeMargin=length:pt",
-      "status": "unsupported",
-      "reason": "picture-check-failed",
-      "detail": "The previous float shape comparisons did not establish a match with Chrome. Recheck line positions beside each float. See #2931."
-    },
-    {
-      "cell": "style.wrapShapeMargin=length:dp",
-      "status": "unsupported",
-      "reason": "picture-check-failed",
-      "detail": "The previous float shape comparisons did not establish a match with Chrome. Recheck line positions beside each float. See #2931."
-    },
-    {
-      "cell": "style.wrapShapeMargin=length:vw",
-      "status": "unsupported",
-      "reason": "picture-check-failed",
-      "detail": "The previous float shape comparisons did not establish a match with Chrome. Recheck line positions beside each float. See #2931."
-    },
-    {
-      "cell": "style.wrapShapeMargin=length:vh",
-      "status": "unsupported",
-      "reason": "picture-check-failed",
-      "detail": "The previous float shape comparisons did not establish a match with Chrome. Recheck line positions beside each float. See #2931."
-    },
-    {
-      "cell": "style.wrapShapeMargin=length:svw",
-      "status": "unsupported",
-      "reason": "picture-check-failed",
-      "detail": "The previous float shape comparisons did not establish a match with Chrome. Recheck line positions beside each float. See #2931."
-    },
-    {
-      "cell": "style.wrapShapeMargin=length:svh",
-      "status": "unsupported",
-      "reason": "picture-check-failed",
-      "detail": "The previous float shape comparisons did not establish a match with Chrome. Recheck line positions beside each float. See #2931."
-    },
-    {
-      "cell": "style.wrapShapeMargin=length:lvw",
-      "status": "unsupported",
-      "reason": "picture-check-failed",
-      "detail": "The previous float shape comparisons did not establish a match with Chrome. Recheck line positions beside each float. See #2931."
-    },
-    {
-      "cell": "style.wrapShapeMargin=length:lvh",
-      "status": "unsupported",
-      "reason": "picture-check-failed",
-      "detail": "The previous float shape comparisons did not establish a match with Chrome. Recheck line positions beside each float. See #2931."
-    },
-    {
-      "cell": "style.wrapShapeMargin=length:dvw",
-      "status": "unsupported",
-      "reason": "picture-check-failed",
-      "detail": "The previous float shape comparisons did not establish a match with Chrome. Recheck line positions beside each float. See #2931."
-    },
-    {
-      "cell": "style.wrapShapeMargin=length:dvh",
-      "status": "unsupported",
-      "reason": "picture-check-failed",
-      "detail": "The previous float shape comparisons did not establish a match with Chrome. Recheck line positions beside each float. See #2931."
-    },
-    {
-      "cell": "style.wrapShapeMargin=length:vmin",
-      "status": "unsupported",
-      "reason": "picture-check-failed",
-      "detail": "The previous float shape comparisons did not establish a match with Chrome. Recheck line positions beside each float. See #2931."
-    },
-    {
-      "cell": "style.wrapShapeMargin=length:vmax",
-      "status": "unsupported",
-      "reason": "picture-check-failed",
-      "detail": "The previous float shape comparisons did not establish a match with Chrome. Recheck line positions beside each float. See #2931."
-    },
-    {
-      "cell": "style.wrapShapeMargin=length:cqw",
-      "status": "unsupported",
-      "reason": "picture-check-failed",
-      "detail": "The previous float shape comparisons did not establish a match with Chrome. Recheck line positions beside each float. See #2931."
-    },
-    {
-      "cell": "style.wrapShapeMargin=length:cqh",
-      "status": "unsupported",
-      "reason": "picture-check-failed",
-      "detail": "The previous float shape comparisons did not establish a match with Chrome. Recheck line positions beside each float. See #2931."
-    },
-    {
-      "cell": "style.wrapShapeMargin=length:cqi",
-      "status": "unsupported",
-      "reason": "picture-check-failed",
-      "detail": "The previous float shape comparisons did not establish a match with Chrome. Recheck line positions beside each float. See #2931."
-    },
-    {
-      "cell": "style.wrapShapeMargin=length:cqb",
-      "status": "unsupported",
-      "reason": "picture-check-failed",
-      "detail": "The previous float shape comparisons did not establish a match with Chrome. Recheck line positions beside each float. See #2931."
-    },
-    {
-      "cell": "style.wrapShapeMargin=length:cqmin",
-      "status": "unsupported",
-      "reason": "picture-check-failed",
-      "detail": "The previous float shape comparisons did not establish a match with Chrome. Recheck line positions beside each float. See #2931."
-    },
-    {
-      "cell": "style.wrapShapeMargin=length:cqmax",
-      "status": "unsupported",
-      "reason": "picture-check-failed",
-      "detail": "The previous float shape comparisons did not establish a match with Chrome. Recheck line positions beside each float. See #2931."
-    },
-    {
-      "cell": "style.wrapShapeMargin=length:sp",
-      "status": "supported",
-      "mapping": "dui paints the cell's model as Chrome paints the cell's reference page",
-      "fixture": "adapters/render-web/fixtures/cell-sets/style.wrap.json#style.wrapShapeMargin=length:sp",
-      "check": "cargo run --locked --release -q -p dui-check --example gpui-pictures -- cells --cell style.wrapShapeMargin=length:sp"
-    },
-    {
-      "cell": "style.wrapShapeMargin=clamp",
-      "status": "unsupported",
-      "reason": "picture-check-failed",
-      "detail": "The previous float shape comparisons did not establish a match with Chrome. Recheck line positions beside each float. See #2931."
-    },
-    {
-      "cell": "style.wrapShapeMargin=inherit",
-      "status": "unsupported",
-      "reason": "picture-check-failed",
-      "detail": "The previous float shape comparisons did not establish a match with Chrome. Recheck line positions beside each float. See #2931."
-    },
-    {
-      "cell": "style.wrapShapeMargin=token",
-      "status": "unsupported",
-      "reason": "picture-check-failed",
-      "detail": "The previous float shape comparisons did not establish a match with Chrome. Recheck line positions beside each float. See #2931."
-    },
-    {
-      "cell": "style.wrapShapeMargin=unresolved",
-      "status": "unsupported",
-      "reason": "placeholder-only",
-      "detail": "an unresolved value is drawn as a labelled placeholder, so there is no value to compare with Chrome"
-    },
-    {
-      "cell": "style.wrapShapeImageThreshold=number",
-      "status": "unsupported",
-      "reason": "picture-check-failed",
-      "detail": "The previous float shape comparisons did not establish a match with Chrome. Recheck line positions beside each float. See #2931."
-    },
-    {
-      "cell": "style.wrapShapeImageThreshold=inherit",
-      "status": "unsupported",
-      "reason": "picture-check-failed",
-      "detail": "The previous float shape comparisons did not establish a match with Chrome. Recheck line positions beside each float. See #2931."
-    },
-    {
-      "cell": "style.wrapShapeImageThreshold=token",
-      "status": "unsupported",
-      "reason": "picture-check-failed",
-      "detail": "The previous float shape comparisons did not establish a match with Chrome. Recheck line positions beside each float. See #2931."
-    },
-    {
-      "cell": "style.wrapShapeImageThreshold=unresolved",
-      "status": "unsupported",
-      "reason": "placeholder-only",
-      "detail": "an unresolved value is drawn as a labelled placeholder, so there is no value to compare with Chrome"
-    },
-    {
-      "cell": "style.wrapShape=clipShape",
-      "status": "supported",
-      "mapping": "dui paints the cell's model as Chrome paints the cell's reference page",
-      "fixture": "adapters/render-web/fixtures/cell-sets/style.wrap.json#style.wrapShape=clipShape",
-      "check": "cargo run --locked --release -q -p dui-check --example gpui-pictures -- cells --cell style.wrapShape=clipShape"
-    },
-    {
-      "cell": "style.wrapShape=clipShape:inset",
-      "status": "unsupported",
-      "reason": "picture-check-failed",
-      "detail": "The previous float shape comparisons did not establish a match with Chrome. Recheck line positions beside each float. See #2931."
-    },
-    {
-      "cell": "style.wrapShape=clipShape:xywh",
-      "status": "unsupported",
-      "reason": "picture-check-failed",
-      "detail": "The previous float shape comparisons did not establish a match with Chrome. Recheck line positions beside each float. See #2931."
-    },
-    {
-      "cell": "style.wrapShape=clipShape:rect",
-      "status": "unsupported",
-      "reason": "picture-check-failed",
-      "detail": "The previous float shape comparisons did not establish a match with Chrome. Recheck line positions beside each float. See #2931."
-    },
-    {
-      "cell": "style.wrapShape=clipShape:circle",
-      "status": "unsupported",
-      "reason": "picture-check-failed",
-      "detail": "The previous float shape comparisons did not establish a match with Chrome. Recheck line positions beside each float. See #2931."
-    },
-    {
-      "cell": "style.wrapShape=clipShape:ellipse",
-      "status": "unsupported",
-      "reason": "picture-check-failed",
-      "detail": "The previous float shape comparisons did not establish a match with Chrome. Recheck line positions beside each float. See #2931."
-    },
-    {
-      "cell": "style.wrapShape=clipShape:polygon",
-      "status": "unsupported",
-      "reason": "picture-check-failed",
-      "detail": "The previous float shape comparisons did not establish a match with Chrome. Recheck line positions beside each float. See #2931."
-    },
-    {
-      "cell": "style.wrapShape=clipShape:box",
-      "status": "unsupported",
-      "reason": "picture-check-failed",
-      "detail": "The previous float shape comparisons did not establish a match with Chrome. Recheck line positions beside each float. See #2931."
-    },
-    {
-      "cell": "style.wrapShape=image:linearGradient",
-      "status": "unsupported",
-      "reason": "picture-check-failed",
-      "detail": "The previous float shape comparisons did not establish a match with Chrome. Recheck line positions beside each float. See #2931."
-    },
-    {
-      "cell": "style.wrapShape=image:radialGradient",
-      "status": "supported",
-      "mapping": "dui paints the cell's model as Chrome paints the cell's reference page",
-      "fixture": "adapters/render-web/fixtures/cell-sets/style.wrap.json#style.wrapShape=image:radialGradient",
-      "check": "cargo run --locked --release -q -p dui-check --example gpui-pictures -- cells --cell style.wrapShape=image:radialGradient"
-    },
-    {
-      "cell": "style.wrapShape=image:conicGradient",
-      "status": "unsupported",
-      "reason": "picture-check-failed",
-      "detail": "The previous float shape comparisons did not establish a match with Chrome. Recheck line positions beside each float. See #2931."
-    },
-    {
-      "cell": "style.wrapShape=image:url",
-      "status": "unsupported",
-      "reason": "picture-check-failed",
-      "detail": "The previous float shape comparisons did not establish a match with Chrome. Recheck line positions beside each float. See #2931."
-    },
-    {
-      "cell": "style.wrapShape=none",
-      "status": "unsupported",
-      "reason": "picture-check-failed",
-      "detail": "The previous float shape comparisons did not establish a match with Chrome. Recheck line positions beside each float. See #2931."
-    },
-    {
-      "cell": "style.wrapShape=inherit",
-      "status": "unsupported",
-      "reason": "picture-check-failed",
-      "detail": "The previous float shape comparisons did not establish a match with Chrome. Recheck line positions beside each float. See #2931."
-    },
-    {
-      "cell": "style.wrapShape=token",
-      "status": "unsupported",
-      "reason": "picture-check-failed",
-      "detail": "The previous float shape comparisons did not establish a match with Chrome. Recheck line positions beside each float. See #2931."
-    },
-    {
-      "cell": "style.wrapShape=unresolved",
-      "status": "unsupported",
-      "reason": "placeholder-only",
-      "detail": "an unresolved value is drawn as a labelled placeholder, so there is no value to compare with Chrome"
-    },
-    {
       "cell": "style.imageCrop=clipShape",
       "status": "supported",
       "mapping": "dui paints the cell's model as Chrome paints the cell's reference page",
@@ -30390,7 +30045,7 @@
       "mapping": "GPUI Style paints the frame border above its child and below the later sibling",
       "fixture": "rules/controls/measured/gpui-style.v1.json",
       "check": "cargo run --locked --quiet -p dui-check -- gpui-style",
-      "detail": "GPUI 0.3.0 Style on Linux at 1x, 390x844 and 1440x920: dui's picture of overlap (frame above child, below later sibling) is equal to the host's, and drawing it without the value changes it"
+      "detail": "GPUI 0.3.0 Style on macOS at 1x, 390x844 and 1440x920: dui's picture of overlap (frame above child, below later sibling) is equal to the host's, and drawing it without the value changes it"
     },
     {
       "cell": "style.foregroundLayers=inherit",

@@ -27,6 +27,12 @@ pub(crate) fn capture_target(
         return crate::astro_map::capture(&project, capture);
     }
     if target.is_none()
+        && !project.join("dui.json").exists()
+        && let Some(reason) = crate::astro_map::nothing_to_map(&project)
+    {
+        return Err(failure(3, &reason));
+    }
+    if target.is_none()
         && let Some((app, adapter)) = crate::native_map::target(&project)?
     {
         let inventory = adapter.discover(&app)?;

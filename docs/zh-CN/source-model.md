@@ -266,7 +266,7 @@ v1 可选字段 `builtCssCascade.keyframes[].unconditionalStartTranslation` 记�
 
 如果根目录的 `index.html` 没有其他竞争入口，且 `dui.json` 只包含 `sourceInputs`，dui 仍按 HTML 发现页面。可以使用内联对象或相对于项目的 JSON 路径。`dui map PROJECT` 验证输入，将 `source-inputs.json` 保存在 `source-model.json` 旁边。`graph.json` 和 `report.json` 都指向保存的输入。将 `RUN` 换成映射的输出目录，运行 `dui expand RUN/source-model.json --screen route:/ --width 390 --height 844 --execute --out expanded.json` 即可重放。首次访问只补充缺少的槽位和表达式，保留项目提供的值、来源、环境、响应和重放步骤，包括在 `default` 中声明的内容。显式主机、其他发现设置、URL 或构建目标、`--capture` 和 `--html-dir` 各自沿用原有的发现规则。
 
-对于没有共同入口或可验证链接的本地文档集合，使用 `dui map PROJECT --html-dir DIR`。`DIR` 是项目相对目录或 `.`。此模式选择独立的 UTF-8 `.html` 和 `.htm` 文件：文件须有 doctype 或 `html` 标签、标题，以及正文内容或浏览器会运行的脚本。跳过隐藏路径、依赖目录和符号链接。不符合条件的文件，以及通过元刷新跳转到其他页面的文件也不会被选入。诊断 `static-html-left-out` 会按原因列出前五个此类文件；如果没有任何页面，生成会以同样的文字失败。路径段可包含字母、数字、点、下划线和连字符。上限为 16,384 个目录项、每个文档 1 MiB、全部 HTML 共 16 MiB。超出任一上限则生成失败。路由和资源路径均以 `PROJECT` 为根。显式链接可连接所选文档，但不会扩大选择范围。归档记录 `sourceEntries` 和 `screenDiscovery.htmlDirectory` 以便重新加载。文件路径不能证明公开 URL 或执行成功。此模式不会获取远程样式表或把任意页面的字体应用到全部文档。样式表序列不同时，共享级联保持未验证状态。使用 `--capture` 时应另选可运行的项目。
+对于没有共同入口或可验证链接的本地文档集合，使用 `dui map PROJECT --html-dir DIR`。`DIR` 是项目相对目录或 `.`。此模式选择独立的 UTF-8 `.html` 和 `.htm` 文件：文件须有 doctype 或 `html` 标签、标题，以及正文内容或浏览器会运行的脚本。跳过隐藏路径、依赖目录和符号链接。不符合条件的文件，以及通过元刷新跳转到其他页面的文件也不会被选入。超过 1 MiB 的文件同样不会被选入，并注明其大小。诊断 `static-html-left-out` 会按原因列出前五个此类文件；如果没有任何页面，生成会以同样的文字失败。路径段可包含字母、数字、点、下划线和连字符。上限为 16,384 个目录项和全部 HTML 共 16 MiB。超出任一上限则生成失败。路由和资源路径均以 `PROJECT` 为根。显式链接可连接所选文档，但不会扩大选择范围。归档记录 `sourceEntries` 和 `screenDiscovery.htmlDirectory` 以便重新加载。文件路径不能证明公开 URL 或执行成功。此模式不会获取远程样式表或把任意页面的字体应用到全部文档。样式表序列不同时，共享级联保持未验证状态。使用 `--capture` 时应另选可运行的项目。
 
 使用 `dui map PROJECT --html-dir DIR --direct-only` 可仅选择该目录直属的独立文档。选择文档时跳过子目录，对所选层级应用相同的限制。链接的资源仍以原项目为基准解析。若未选中任何文档则操作失败，不会扩大搜索范围。归档将 `screenDiscovery.htmlDirectoryScope` 记录为 `direct`，重新加载时会纳入同一目录中新增的文档并排除子目录中的文档。未记录范围的旧目录归档保留递归选择。遇到未知范围时停止重新加载。选择范围外的文件仍未评估。
 
@@ -548,6 +548,10 @@ TypeScript 适配器可以用确定性的示例数据初始化查询槽位。它
 
 ## 6. 样式
 
+TypeScript 适配器静态读取构建后的单条 CSS 声明时，使用与展开阶段相同的属性数据解释 `initial` 和 `unset`。如果这些数据不足以确定初始值，或模型无法表示该值，初始值就保持未解析。单条声明无法确定 `revert` 和 `revert-layer` 的值，因此两者都保持未解析并注明原因。对于模型中的每个属性，五个 CSS 全局关键字都必须产生模型接受的值，其中也包括未解析的值。
+
+如果模型验证失败，TypeScript 适配器会将已确定类型但取值不符合对应属性要求的声明移到元素的 `unmodeledStyle` 列表中，然后重新验证。这样就不会仅因一个值被拒绝而将整个组件替换为占位符。
+
 可继承的 `textShadow` 在字形和文本装饰后面绘制阴影，不改变字形前进宽度、换行或盒子几何。`textShadows` 值的 `layers` 按从后到前的顺序存放，最多 32 层。空列表清除阴影。每层包含带符号的长度 `x` 和 `y`、非负长度 `blur`（高斯标准差的两倍）以及可选的 `#rrggbb` 或 `#rrggbbaa` 格式的 `color`。长度不接受百分比。省略颜色时使用绘制时的当前文字颜色。展开阶段在声明元素上解析相对字体的偏移量，然后再继承。任一层无法解析时，整条声明保持未解析。参见[平台转换](platform-inventory.md)。
 
 当无浏览器 HTML 布局只使用估算的字形前进宽度时，编译后唯一胜出的 `font-optical-sizing: auto | none`、`text-spacing-trim: space-all`、`text-autospace: no-autospace`、`font-synthesis: style | weight | none` 或标准 `text-rendering` 关键字不会给估算增加不确定性。使用归档字形前进宽度时，这些声明仍未得到验证。正常词间距不增加额外宽度。对于 `hyphens: none | manual`，还必须确认整个子树的文本已知且不含软连字符 (U+00AD)。后代元素的覆盖声明单独检查。自动断字和可能出现的列表标记仍未得到验证。原始声明会保留。这些测量不能验证浏览器像素。
@@ -689,6 +693,8 @@ JSON Schema 检查形状、枚举、模式和必填字段。Rust 读取器（`So
 字体使用默认调色板和大小。不支持 `font-synthesis-small-caps` 开关。保留默认的小型大写字母合成和 `@font-face` 的 `size-adjust` 描述符。
 
 ## 10. 绘制模型
+
+设置 `DUI_GRADLE` 和 `JAVA_HOME`（JDK 21）后，运行 `cargo run --locked -p dui-native-map --example compose-drawing` 比较四张 Compose 位图。加上 `-- --write` 可记录结果，使用 `-- --stored` 可离线输出转换后的调用和已保存的差异像素数。
 
 **浮动形状。** 文本行沿 `wrapShape` 排列，并留出 `wrapShapeMargin` 指定的间距。对于图像或渐变，只有透明通道值超过 `wrapShapeImageThreshold` 的像素才计入形状。浮动的 `img` 需要确定的内容区域和未经缩放的图像。如果无法确定形状，布局会报告原因并使用外边距框。
 

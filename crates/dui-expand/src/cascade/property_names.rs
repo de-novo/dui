@@ -427,6 +427,34 @@ fn cascade_model_properties_uncached(table: &sm::BuiltCssCascade) -> BTreeSet<sm
     out
 }
 
+/// The properties that `style` attributes in `root` set, for a page with a rule that has `all`:
+/// that rule resets them too, although no sheet names them.
+pub(super) fn properties_all_resets(
+    root: &sm::Node,
+    table: &sm::BuiltCssCascade,
+) -> BTreeSet<sm::StyleProperty> {
+    let mut out = BTreeSet::new();
+    let mut declarations = table.rules.iter().flat_map(|rule| &rule.declarations);
+    if declarations.any(|declaration| declaration.css_property == "all") {
+        add_set_properties(root, &mut out);
+    }
+    out
+}
+
+fn add_set_properties(node: &sm::Node, out: &mut BTreeSet<sm::StyleProperty>) {
+    if let sm::Node::Element(element) = node {
+        out.extend(element.style.iter().map(|set| set.property));
+        let shadow = element.shadow_root.as_ref();
+        let shadow = shadow.and_then(|root| root.children.as_ref());
+        for child in shadow.into_iter().flatten() {
+            add_set_properties(child, out);
+        }
+    }
+    for child in node.children() {
+        add_set_properties(child, out);
+    }
+}
+
 /// Every model property that a longhand can decide.
 fn extend_with_reachable_properties(out: &mut BTreeSet<sm::StyleProperty>, css_property: &str) {
     out.extend(model_properties_for_css_property(css_property));

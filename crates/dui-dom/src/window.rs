@@ -16,6 +16,8 @@ pub enum Task {
     Moved(Move),
     Timeout(u32),
     Toggle(super::popover::Change),
+    /// A step of the read with this number.
+    Read(u32, u32, super::reader::Step),
 }
 /// What a page hears of a move in its history.
 pub struct Move {
@@ -25,7 +27,9 @@ pub struct Move {
 impl Task {
     pub fn names(&self, names: &mut Names) {
         match self {
-            Self::Fire(target, ..) | Self::Timeout(target) => names.objects.push(*target),
+            Self::Fire(target, ..) | Self::Timeout(target) | Self::Read(target, ..) => {
+                names.objects.push(*target);
+            }
             Self::Moved(Move { state, hash: _ }) => {
                 names.value(state.as_ref().unwrap_or(&Value::Null));
             }
@@ -166,6 +170,7 @@ pub fn run(number: usize) -> Answer {
         }
         Some(Task::Moved(moved)) => tell(moved)?,
         Some(Task::Timeout(signal)) => abort::time_out(signal)?,
+        Some(Task::Read(reader, count, step)) => super::reader::run(reader, count, step)?,
         Some(Task::Toggle(change)) => {
             change.tell("toggle")?;
         }

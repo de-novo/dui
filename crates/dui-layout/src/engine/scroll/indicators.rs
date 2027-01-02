@@ -1,5 +1,5 @@
 //! The classic scroll indicators of a scroll container in a still frame, as Chrome 161 on
-//! macOS draws them with overlay scrollbars off: a track in each reserved gutter, a corner
+//! macOS draws them with overlay scrollbars off: a track for each visible bar, a corner
 //! where two tracks meet, and a thumb whose length and place follow the content.
 //!
 //! Measured in Chrome 161:
@@ -7,9 +7,14 @@
 //!   at least 20px, and moves along the track by the scrolled fraction;
 //! - it is drawn 3px shorter at each end, or less so that it stays at least 18px long, and
 //!   across the bar it is 8px wide, 4px from the bar's left or top edge on either side of
-//!   the box (6px wide, 3px from it, for `scrollbarWidth: thin`), with fully rounded ends;
+//!   the box (6px wide for `scrollbarWidth: thin`, 3px from it in the 11px bar of macOS and
+//!   2px in the 10px bar of Linux and Windows, Chrome 159), with fully rounded ends;
 //! - in right-to-left text the horizontal thumb starts at the right end;
-//! - a container that cannot scroll on an axis has a track and no thumb.
+//! - a container that cannot scroll on an axis has a track and no thumb with `overflow: scroll`,
+//!   and nothing with `auto`: the strip that `scrollbar-gutter: stable` keeps free there shows
+//!   the background of the box, also on Linux and Windows (Chrome 159) and with
+//!   `scrollbar-color`;
+//! - with `stable both-edges` the bar is on the same side as without it.
 //!
 //! A bar of a `scrollbarThickness` of its own is an Android one: the thumb fills the bar from
 //! side to side and end to end, and is at least twice as long as the bar is thick
@@ -76,7 +81,11 @@ pub(in crate::engine) enum Across {
 pub(in crate::engine) struct IndicatorStyle {
     /// Whether the vertical, then the horizontal overflow is `scroll` or `auto`.
     pub(in crate::engine) bars: [bool; 2],
+    /// Whether it is `scroll`, which shows a bar also where nothing scrolls.
+    pub(in crate::engine) always: [bool; 2],
     pub(in crate::engine) across: Across,
+    /// The chosen physical side when both inline gutters have space.
+    pub(in crate::engine) vertical_left: bool,
     pub(in crate::engine) rtl: bool,
     /// `scrollbarInset*`, top, right, bottom and left.
     pub(in crate::engine) insets: [f64; 4],
@@ -119,7 +128,7 @@ fn vertical(
     if !style.bars[0] || thickness <= 0.0 {
         return None;
     }
-    let before = gutter.left > 0.0;
+    let before = gutter.left > 0.0 && (gutter.right <= 0.0 || style.vertical_left);
     let start = border.top + gutter.top + top;
     let track = IndicatorRect {
         x: if before {
@@ -148,6 +157,9 @@ fn vertical(
             height: length,
         }
     });
+    if thumb.is_none() && !style.always[0] {
+        return None;
+    }
     Some(ScrollIndicator {
         track,
         thumb,
@@ -201,6 +213,9 @@ fn horizontal(
             height: tall,
         }
     });
+    if thumb.is_none() && !style.always[1] {
+        return None;
+    }
     Some(ScrollIndicator {
         track,
         thumb,
@@ -235,7 +250,11 @@ fn thumb(
 fn cross(across: Across, thickness: f64) -> (f64, f64) {
     match across {
         Across::Auto => (4.0, 8.0),
-        Across::Thin => (3.0, 6.0),
+        Across::Thin => {
+            let width = thickness.min(6.0);
+            let space = thickness - width;
+            ((space / 2.0).ceil().min(space), width)
+        }
         Across::Whole => (0.0, thickness),
     }
 }
@@ -257,6 +276,7 @@ mod tests {
         assert_eq!(thumb(200.0, 200.0, 0.0), None);
         assert_eq!(cross(Across::Auto, 15.0), (4.0, 8.0));
         assert_eq!(cross(Across::Thin, 11.0), (3.0, 6.0));
+        assert_eq!(cross(Across::Thin, 10.0), (2.0, 6.0));
     }
 
     #[test]

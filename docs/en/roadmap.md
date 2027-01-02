@@ -37,7 +37,7 @@ Defer standalone nonvisual behavior across platforms until after the visual work
 
 1. Read build output or follow a local server started by the developer. Use compiled CSS. Source analysis supplies locations, possible states and a labelled preview. Only official project tools supply types.
 
-2. Run built web code with fixed time, seed, controlled resources, cancellation and memory and time limits. A page of a running server uses the time zone of the computer, as the server and the browser do. The result records the zone, and a replay of a stored map uses the recorded one. Without a server the zone is UTC. The clock stays fixed. Only a successful result for the current revision may replace the preview. Keep failures visible. Never launch a browser, simulator or emulator to fill a card. Explicit verification runs separately.
+2. Run built web code with fixed time, seed, controlled resources, cancellation and memory and time limits. A page of a running server uses the time zone of the computer, as the server and the browser do. The result records the zone, and a replay of a stored map uses the recorded one. Without a server the zone is UTC. The clock stays fixed. The clock of a running server's page stands at the `Date` of the answer that brought its document, which the result records and a repeated run uses again; a build has 2025-01-01. Only a successful result for the current revision may replace the preview. Keep failures visible. Never launch a browser, simulator or emulator to fill a card. Explicit verification runs separately.
 
 <a id="swappable-renderers"></a>
 <a id="gpui-app-boundary"></a>

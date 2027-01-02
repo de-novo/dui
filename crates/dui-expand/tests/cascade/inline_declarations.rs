@@ -535,6 +535,17 @@ fn inline_text_variables_follow_inheritance_fallback_and_importance() {
 }
 
 #[test]
+fn a_quoted_family_name_keeps_the_literal_variable_text() {
+    let raw = "'var(--face)'";
+    let node = inline_variable_case("fontFamily", raw, false, vec![], false);
+    assert!(node.style.iter().any(|d| {
+        d.from.syntax == sm::StyleSyntax::Inline
+            && d.property == sm::StyleProperty::FontFamily
+            && matches!(&d.value, sm::StyleValue::Keyword { value } if value == raw)
+    }));
+}
+
+#[test]
 fn inline_text_variables_do_not_guess_invalid_or_incomplete_values() {
     for (property, raw, unknown) in [
         ("fontWeight", "var(--missing)", false),
@@ -546,7 +557,6 @@ fn inline_text_variables_do_not_guess_invalid_or_incomplete_values() {
         ("fontWeight", "var(--face)", false),
         ("fontFamily", "var(--weight)", false),
         ("fontFamily", "var(--none, inherit)", false),
-        ("fontFamily", "'var(--face)'", false),
         ("color", "var(--none, currentColor)", false),
         ("color", "var(--weight)", false),
     ] {

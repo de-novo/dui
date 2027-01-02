@@ -71,18 +71,23 @@ pub(super) fn viewer(dir: &Path) -> Result<(String, Vec<u8>)> {
             return Err(format!("missing wasm-bindgen initializer in {}", &refs[1]).into());
         }
     }
-    // An incomplete copy or a stale platform bridge breaks module loading.
+    // The viewer no longer needs a bridge snippet. Any generated snippet
+    // must still have a matching preload, and vice versa.
     let import = regex::Regex::new(r#"^import .+ from "\./(snippets/[^"]+\.js)";?$"#)?;
-    let mut bridge = false;
+    let preload = regex::Regex::new(r#"href="\./(snippets/[^"]+\.js)""#)?;
+    let mut pending = preload
+        .captures_iter(&index)
+        .map(|capture| capture[1].to_owned())
+        .collect::<std::collections::BTreeSet<_>>();
     for line in glue.lines().filter(|line| line.starts_with("import ")) {
         let snippet = import
             .captures(line)
             .ok_or("unexpected wasm-bindgen import")?;
         checked_asset(dir, &index, &snippet[1])?;
-        bridge |= snippet[1].ends_with("/bridge.js");
+        pending.remove(&snippet[1]);
     }
-    if !bridge {
-        return Err("missing GPUI bridge import".into());
+    if !pending.is_empty() {
+        return Err("unreferenced GPUI snippet preload".into());
     }
     let bytes = checked_asset(dir, &index, &refs[2])?;
     if super::wasm::has_start_export(&bytes) != Some(true) {
