@@ -17,6 +17,7 @@ pub enum What {
     Name(String),
     /// Elements of a document or a form that have one of these names, and an attribute.
     Html(&'static [&'static str], &'static str),
+    Files,
     Options,
     Selected,
     Controls,
@@ -62,6 +63,7 @@ impl List {
             What::Data => "DOMStringMap",
             What::Sheets => "StyleSheetList",
             What::Rules => "CSSRuleList",
+            What::Files => "FileList",
             What::Options => "HTMLOptionsCollection",
             What::Controls => "HTMLFormControlsCollection",
             What::Group(_) => "RadioNodeList",
@@ -187,7 +189,7 @@ impl Dom {
                 .collect::<Vec<_>>()
         };
         Ok(match what {
-            What::Fixed | What::Tokens(_) | What::Data => Vec::new(),
+            What::Fixed | What::Files | What::Tokens(_) | What::Data => Vec::new(),
             What::ChildNodes => self.children(node).collect(),
             What::Children => self.elements(node).collect(),
             What::Tag(name) if name == "*" => self.elements_below(node).collect(),
@@ -309,6 +311,7 @@ impl Dom {
                 all.map(|a| a.name.clone()).collect()
             }
             What::Fixed
+            | What::Files
             | What::ChildNodes
             | What::Name(_)
             | What::Group(_)
@@ -413,6 +416,7 @@ pub fn named(id: u32, name: &str) -> Answer {
                 Ok(own.map_or(Value::Undefined, Value::Object))
             }
             What::Fixed
+            | What::Files
             | What::ChildNodes
             | What::Name(_)
             | What::Group(_)
@@ -647,8 +651,8 @@ fn count(this: u32, _: &[Value]) -> Answer {
 
 #[rustfmt::skip]
 pub const MEMBERS: &[Member] = &[
-    Member("NodeList|HTMLCollection|NamedNodeMap|DOMTokenList|StyleSheetList|CSSRuleList|MediaList|Storage|CSSStyleDeclaration", "length", "", Get, count),
-    Member("NodeList|HTMLCollection|NamedNodeMap|DOMTokenList|StyleSheetList|CSSRuleList|MediaList", "item", "u", Call, item),
+    Member("FileList|NodeList|HTMLCollection|NamedNodeMap|DOMTokenList|StyleSheetList|CSSRuleList|MediaList|Storage|CSSStyleDeclaration", "length", "", Get, count),
+    Member("FileList|NodeList|HTMLCollection|NamedNodeMap|DOMTokenList|StyleSheetList|CSSRuleList|MediaList", "item", "u", Call, item),
     Member("HTMLCollection|HTMLFormControlsCollection", "namedItem", "s", Call, |this, a| dom(|dom| dom.item_named(this, a[0].text()))),
     Member("RadioNodeList", "value", "", Get, group_value),
     Member("RadioNodeList", "value", "s", Set, set_group_value),
