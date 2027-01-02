@@ -904,3 +904,27 @@ return [first, replaced, reset, fresh, cleared, read()];
         ])
     );
 }
+
+#[test]
+fn a_broken_formdata_handler_reports_once_and_a_replacement_skips_compilation() {
+    let observed = observe(
+        r#"
+const form = document.createElement("form");
+document.body.append(form);
+let errors = 0, calls = 0;
+window.addEventListener("error", event => { errors++; event.preventDefault(); });
+form.setAttribute("onformdata", "if (");
+const first = form.onformdata === null;
+const second = form.onformdata === null;
+form.addEventListener("formdata", () => calls++);
+new FormData(form);
+form.setAttribute("onformdata", "event.formData.append('v','recovered')");
+const values = new FormData(form).getAll("v");
+form.setAttribute("onformdata", "if (");
+form.onformdata = () => calls++;
+new FormData(form);
+return [first, second, values, errors, calls];
+"#,
+    );
+    assert_eq!(observed, json!([true, true, ["recovered"], 1, 4]));
+}
