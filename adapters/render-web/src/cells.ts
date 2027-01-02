@@ -69,6 +69,13 @@ export function askModel(command: string, input?: unknown): Json {
 
 let values: Json | undefined;
 
+/** The control for a value kind, copied so a scene may change it. */
+export function fixedContrast(kind: string): Json | undefined {
+  values ??= askModel("values");
+  const contrasts = values.contrasts;
+  return Object.hasOwn(contrasts, kind) ? structuredClone(contrasts[kind]) : undefined;
+}
+
 /** The example of one form of a clip shape or an image, a copy the caller may change. */
 export function formValue(kind: "clipShapes" | "images", form: string): Json {
   values ??= askModel("values");

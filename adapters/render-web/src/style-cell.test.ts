@@ -13,8 +13,19 @@ import {
 } from "./fixturelib.js";
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import type { Json } from "./cells.js";
+import { fixedContrast, type Json } from "./cells.js";
 import { buildStyleCell } from "./generate/style-cell.js";
+
+test("a scene can change its own contrast without changing the next scene", () => {
+  const tracks = fixedContrast("tracks");
+  assert.ok(tracks);
+  tracks.tracks[0].value = 0;
+  assert.deepEqual(fixedContrast("tracks")?.tracks, [
+    { value: 18, unit: "px" },
+    { value: 22, unit: "px" },
+  ]);
+  assert.equal(fixedContrast("number"), undefined);
+});
 
 // The reference substitutes the parent's literal. Its baseline must remove
 // only the child's declaration, with no earlier declaration left behind.
