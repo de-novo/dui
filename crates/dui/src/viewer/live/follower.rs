@@ -352,6 +352,13 @@ impl<'a> Follower<'a> {
                         return true;
                     }
                 }
+                if self.listens
+                    && outcome.picture.is_ok()
+                    && let Some(missed) = self.missed_repair(&outcome.inputs)
+                {
+                    self.found.missed = Some(missed);
+                    return false;
+                }
                 self.publish(revision, Update::Picture(Box::new(outcome), sheets))
             }
             PageStep::Early(model, times) => {
@@ -520,6 +527,16 @@ impl<'a> Follower<'a> {
             self.loaded = facts.inputs;
         }
         self.change(|state| state.page = Openness::Open)
+    }
+
+    fn missed_repair(&self, inputs: &ServedInputs) -> Option<ServedInputs> {
+        let scripts = self
+            .inner
+            .lock()?
+            .screens
+            .repair_scripts(self.screen, inputs)?;
+        // Even an answer known to the background reader can be new to this page.
+        self.missed_of(&scripts, &ServedInputs::new())
     }
 
     fn missed_programs(&self, known: &ServedInputs) -> Option<ServedInputs> {
