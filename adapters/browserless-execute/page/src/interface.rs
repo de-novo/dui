@@ -40,7 +40,12 @@ extern "C" {
 /// The page can use up the engine's stack, and then the engine throws in the middle of this module.
 /// The page gets that error, as it does from code of its own. No `RefCell` is borrowed while other
 /// code runs, so later calls work. A trap of this module is no such error: the host ends the run.
-fn enter<T>(trap: usize, run: impl FnOnce() -> Output<T>) -> Output<T> {
+// Put the local callback first so the Wasm symbols of these closures sort by
+// caller before the host-dependent crate hashes of their return types.
+fn enter<F, T>(trap: usize, run: F) -> Output<T>
+where
+    F: FnOnce() -> Output<T>,
+{
     let (depth, running) = (ENTERED.get(), RUNNING.get());
     if depth >= DEEPEST {
         return Err(range_error("Maximum call stack size exceeded"));
