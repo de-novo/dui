@@ -54,3 +54,26 @@ fn a_slice_counts_from_the_end_and_never_leaves_its_blob() {
         b"bcde"
     );
 }
+
+#[test]
+fn an_unselected_file_list_belongs_to_one_input() {
+    start("<input id=a type=file><input id=b type=file><input id=c>");
+    let input = query("#a");
+    let files = get(input, "files");
+    let list = files.object().expect("file list");
+    assert_eq!(dom(|dom| dom.interface(list)), "FileList");
+    assert_eq!(get(list, "length"), 0.0.into());
+    assert_eq!(call(list, "item", &[0.0.into()]), Ok(Value::Null));
+    assert!(dom(|dom| dom.reach(&[input])).objects.contains(&list));
+    assert_eq!(get(input, "files"), files);
+    assert_ne!(get(query("#b"), "files"), files);
+    assert_eq!(get(query("#c"), "files"), Value::Null);
+    set(input, "type", "text".into());
+    assert_eq!(get(input, "files"), Value::Null);
+    assert_eq!(get(list, "length"), 0.0.into());
+    set(input, "type", "file".into());
+    let again = get(input, "files");
+    assert_ne!(again, files);
+    assert_eq!(get(input, "files"), again);
+    assert_eq!(get(again.object().expect("new list"), "length"), 0.0.into());
+}
