@@ -796,11 +796,52 @@ fn retired_defaults_and_shorthand_resets_keep_sizes_known() {
     }
     assert!(probe(&initial, true).is_empty());
     assert_eq!(probe(&other, false), expected);
-    for shorthand in [
-        "font:16px Arial",
-        "font-synthesis:weight style small-caps position",
+    assert!(probe("font:16px Arial", true).is_empty());
+    for (value, expected) in [
+        ("none", "none"),
+        ("weight style small-caps position", "auto"),
     ] {
-        assert!(probe(shorthand, true).is_empty(), "{shorthand}");
+        let css = format!(".probe{{width:40px;height:10px;font-synthesis:{value}}}");
+        let (dir, _, report) = execute_probe_fixture(
+            &css,
+            r#"
+root.appendChild(probe);
+document.body.appendChild(root);
+const rect = probe.getBoundingClientRect();
+probe.setAttribute('data-size', [rect.width, rect.height].join(','));
+"#,
+        );
+        let reads = &report["measurementReads"];
+        assert_eq!(reads["nonFiniteAnswers"]["count"], 0, "{css}: {reads}");
+        assert_eq!(reads["reads"][0]["status"], "known", "{css}: {reads}");
+        let root = expanded_root(
+            &dir.path().join("expanded.json"),
+            "src/routes/login.tsx#LoginCard",
+        );
+        let el = find_element_by_class(&root, "probe").expect("probe");
+        assert_eq!(el["props"]["data-size"]["value"], "40,10", "{css}");
+        let caps: Vec<_> = el["style"]
+            .as_array()
+            .expect("style")
+            .iter()
+            .filter(|s| s["property"] == "fontSynthesisSmallCaps")
+            .map(|s| &s["value"])
+            .collect();
+        assert_eq!(
+            caps,
+            [&serde_json::json!({"kind":"keyword","value":expected})],
+            "{css}"
+        );
+        for key in ["unresolvedStyle", "unmodeledStyle"] {
+            assert!(
+                !el[key]
+                    .as_array()
+                    .into_iter()
+                    .flatten()
+                    .any(|e| e["cssProperty"] == "font-synthesis-small-caps"),
+                "{css}: {}",
+                el[key]
+            );
+        }
     }
-    assert!(probe("font-synthesis:none", false).contains("font-synthesis-small-caps"));
 }

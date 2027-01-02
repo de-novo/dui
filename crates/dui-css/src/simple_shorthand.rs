@@ -331,14 +331,7 @@ const OTHER: &[(&str, &[&str])] = &[
         "position-try",
         &["position-try-order", "position-try-fallbacks"],
     ),
-    (
-        "font-synthesis",
-        &[
-            "font-synthesis-weight",
-            "font-synthesis-style",
-            "font-synthesis-position",
-        ],
-    ),
+    ("font-synthesis", FONT_SYNTHESIS),
     ("offset", OFFSET),
     ("text-box", &["text-box-trim", "text-box-edge"]),
     (
@@ -475,12 +468,7 @@ pub fn expand(name: &str, value: &str) -> Option<Vec<Part>> {
             Some(all(&[a, b, c, d]))
         }
         "position-try" => Some(position_try(targets, value)),
-        "font-synthesis" => Some(
-            font_synthesis(&words)?
-                .into_iter()
-                .filter(|(name, _)| targets.contains(name))
-                .collect(),
-        ),
+        "font-synthesis" => font_synthesis(&words),
         "offset" => offset(targets, value),
         "text-box" => {
             let (trim, edge) = text_box(value, &words)?;

@@ -255,6 +255,14 @@ impl InlineWriter<'_> {
             .iter()
             .chain(&declaration.omitted_longhand_resets)
         {
+            // A font shorthand also writes the split adjustment. Preserve the
+            // original declaration for the same cascade pass as a direct value.
+            if css_key == "font" && longhand.css_property == "font-size-adjust" && !runtime_decides
+            {
+                self.record_unmodeled(&longhand.css_property, &string);
+                recorded = true;
+                continue;
+            }
             if css_key != longhand.css_property
                 && dui_css::retired::is_retired(&longhand.css_property)
             {
@@ -423,6 +431,24 @@ impl StringDeclaration<'_> {
         let (name, value) = (longhand.css_property.as_str(), &longhand.value);
         if self.runtime_decides {
             return unresolved_value(self.written, dui_css::syntax::STYLE_OBJECT_IMPORTANT_REASON);
+        }
+        if name.starts_with("font-synthesis-")
+            && let Some(keyword) = dui_css::css_wide::css_wide_keyword(self.value.trim())
+        {
+            use dui_css::css_wide::{Meaning, initial_value, meaning};
+            match meaning(name, keyword) {
+                Ok(Meaning::Initial(text)) => {
+                    if let Some(initial) = initial_value(property, name, text) {
+                        return initial;
+                    }
+                }
+                Ok(Meaning::Inherit) => {
+                    return sm::StyleValue::Keyword {
+                        value: "inherit".into(),
+                    };
+                }
+                Err(reason) => return unresolved_value(self.value, &reason),
+            }
         }
         // A logical corner names a physical one only in a proven writing mode, which a style
         // object does not give.

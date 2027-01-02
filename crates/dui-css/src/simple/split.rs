@@ -32,11 +32,12 @@ fn inherits(css_property: &str) -> bool {
 /// Whether the declaration asks for the value of the parent, which an element without any
 /// declaration of this [`SPLIT_CSS`] longhand has as well (CSS Cascade 4 §7.3).
 pub fn keeps_the_parents_value(css_property: &str, raw: &str) -> bool {
-    inherits(css_property)
-        && matches!(
-            crate::css_text::css_wide_keyword(raw.trim()),
-            Some("inherit" | "unset")
-        )
+    // No user or UA rule supplies font-size-adjust below the author origin.
+    match crate::css_text::css_wide_keyword(raw.trim()) {
+        Some("inherit" | "unset") => inherits(css_property),
+        Some("revert") => css_property == "font-size-adjust",
+        _ => false,
+    }
 }
 
 /// The model values of one [`SPLIT_CSS`] declaration. `None` when the value is outside the
