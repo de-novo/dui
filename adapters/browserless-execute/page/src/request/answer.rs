@@ -91,7 +91,7 @@ pub fn find(
             return super::blob::blob(url, facts, request, &entry);
         }
         #[cfg(feature = "dom")]
-        if let Some(error) = super::blob::revoked(url, facts)? {
+        if let Some(error) = super::blob::missing(url, facts)? {
             return Ok(error);
         }
         return waits("blob URL unavailable for XMLHttpRequest");

@@ -46,9 +46,9 @@ export function acquireXhrBlob(scope: object, href: string) {
   return realm(scope).acquire(new URL(href));
 }
 
-export function readXhrBlob(scope: object, read: Read, input: string) {
+export function readXhrBlob(scope: object, read: Read | null, input: string) {
   const owner = realm(scope);
-  return owner.job.call(op.FETCH, owner.id, read.id, 0, input);
+  return owner.job.call(op.FETCH, owner.id, read?.id ?? 0, 0, input);
 }
 
 export function watchXhrRevocations(scope: object, removed: (url: string) => void) {

@@ -36,16 +36,34 @@ pub(super) fn watch() -> Output<()> {
     watch_revocations(&host::window(), removed.into_js_value())
 }
 
-pub(super) fn revoked(url: &JsString, facts: &Facts) -> Output<Option<Answer>> {
-    if !REVOKED.with_borrow(|urls| urls.contains(&String::from(url.clone()))) {
-        return Ok(None);
+/// Even a missing entry counts against the same request limit as an ordinary fetch.
+/// A zero handle cannot name a Blob. Only the registry decides when recording stops.
+pub(super) fn missing(url: &JsString, facts: &Facts) -> Output<Option<Answer>> {
+    let reply = read_blob(
+        &host::window(),
+        &JsValue::NULL,
+        &String::from(facts.method.clone()),
+    )?;
+    let code = get(&reply, "code")?;
+    let revoked = REVOKED.with_borrow(|urls| urls.contains(&String::from(url.clone())));
+    if FAILED.with(|failed| failed == &code) {
+        if !revoked {
+            return Ok(None);
+        }
+        let fields = [
+            ("source", fixed("blob")),
+            ("method", facts.method.clone().into()),
+            ("reason", fixed("revoked blob URL")),
+        ];
+        record::failed(&record(&kind(), url, &fields)?)?;
+    } else if UNAVAILABLE.with(|limit| limit == &code) {
+        let fields = [
+            ("source", fixed("blob")),
+            ("method", facts.method.clone().into()),
+            ("reason", get(&reply, "output")?),
+        ];
+        record::pending(&record(&kind(), url, &fields)?)?;
     }
-    let fields = [
-        ("source", fixed("blob")),
-        ("method", facts.method.clone().into()),
-        ("reason", fixed("revoked blob URL")),
-    ];
-    record::failed(&record(&kind(), url, &fields)?)?;
     Ok(Some(Answer::NetworkError))
 }
 
