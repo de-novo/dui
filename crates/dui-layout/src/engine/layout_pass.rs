@@ -20,7 +20,7 @@ use super::{
     content_rows,
     document_scope::document_scope,
     facts::layout_facts,
-    fitting_alternative, flex_shares, flexible_rows,
+    fitting_alternative, flex_shares, flexible_rows, float_beside_line,
     float_lines::{float_line_constraints, floats_on_lines, update_float_line_contexts},
     float_shape,
     inline::{items::TransformStyles, truncation_line::prepare_inline_truncations},
@@ -416,6 +416,11 @@ async fn settle_float_lines(
         .collect();
     let mut wrap_problems = BTreeMap::new();
     for pass in 0..8 {
+        let moved = float_beside_line::place(builder)?;
+        if moved {
+            builder.compute_layout(root, available)?;
+            turn().await;
+        }
         let preliminary = absolute_root_box(builder, root)?;
         let preliminary_facts = layout_facts(builder);
         let (shapes, problems) = float_shape::resolve_all(&preliminary, &wrap_inputs, &|id| {
@@ -426,7 +431,7 @@ async fn settle_float_lines(
         let mut widths = BTreeMap::new();
         floats_on_lines(&preliminary, &preliminary_facts, &mut widths);
         let updated = update_float_line_contexts(builder, &constraints, &widths)?;
-        if updated.is_empty() {
+        if updated.is_empty() && !moved {
             unconverged_float_lines.clear();
             break;
         }
@@ -434,6 +439,7 @@ async fn settle_float_lines(
         turn().await;
         unconverged_float_lines = if pass == 7 { updated } else { Vec::new() };
     }
+    float_beside_line::report_unproven(builder, root, unconverged_float_lines.is_empty())?;
     for record in &mut builder.records {
         if let Some(problem) = wrap_problems.get(&record.model_id) {
             let reason = format!("{problem}; the lines wrap around the margin box");
