@@ -12,6 +12,8 @@
 
 受限工作进程使用 [Rust 规则](../../adapters/browserless-execute/rules/lib.rs)计算不透明度、选择时间点和检查 Canvas 参数。Node 宿主通过 TypeScript 传递实时 CSSOM、时钟和对象标识信息。内嵌模块不需要额外的进程或运行时下载。修改规则时请安装指定版本的编译器并重新生成模块。CI 会将模块与 Rust 源码编译出的字节进行比较。
 
+元素注册 `animationend` 监听器后，工作进程在注册时、属性变更后及派发前读取计算后的 CSS。[计时规则](../../adapters/browserless-execute/rules/css_animation.rs)将每个动画名称与时长、延迟和迭代次数配对。具有匹配关键帧且正在运行的有限动画可以在页面时钟的 10000 ms 范围内派发冒泡的 `animationend`。元素脱离文档、因 `display: none` 隐藏或无法读取计时信息时，不派发事件。工作进程仅通知动画结束，不对 CSS 关键帧进行插值。
+
 [URL 参数规则](../../adapters/browserless-execute/rules/params.rs)决定 `new URLSearchParams(input)` 的 [Web IDL 转换](https://webidl.spec.whatwg.org/#create-sequence-from-iterable)步骤。在转换全部条目后才检查[每对参数的长度](https://url.spec.whatwg.org/#urlsearchparams-initialize)。[Window 绑定](../../adapters/browserless-execute/host/parameters.mts)将迭代器、访问器和异常对象保留在 JavaScript 中。每个 Window 使用自身的内建 `TypeError`。应用抛出的值会原样传递。
 
 宿主只将转换后的字符串和有序键值对传给现有的 `whatwg-url` 绑定一次。即使访问器更换了 `window.String`，也不会改变已转换的值。Rust 规则先检查迭代结果的 `done`，再根据需要读取 `value`。在最后一次迭代的访问器测试中，WebKit 和 Firefox 遵循此顺序，Chromium 先读取了 `value`。
