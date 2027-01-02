@@ -379,6 +379,7 @@ export function bindReplay() {
         if (selectedPage && pages) pages[pages.length - 1] = selectedPage;
       };
     }
+    progress.replayed = facts.length > 0;
     return () => {
       observeReplayTime();
       finish?.();

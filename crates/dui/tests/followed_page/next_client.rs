@@ -145,6 +145,35 @@ fn a_word_that_changes_nothing_leaves_a_clicked_page_open() {
     assert!(viewer.picture(card).contains("Count 1"));
 }
 
+#[test]
+fn a_server_message_does_not_scroll_the_clicked_page_again() {
+    let server = Server::default();
+    server.speak_as_next_dev();
+    server.give("/", Some(PAGE.to_owned()));
+    let script = format!(
+        "{CLIENT}\n{}",
+        r#"const main = document.querySelector('main');
+main.style.height = '1600px';
+new IntersectionObserver(() => {}).observe(main);
+socket.addEventListener('message', ({data}) => {
+  if (typeof data === 'string' && JSON.parse(data).type === 'isrManifest') {
+    document.addEventListener('scroll', () => { main.dataset.scrolled = 'yes'; });
+  }
+});"#
+    );
+    server.give(SCRIPT, Some(script));
+    let (viewer, first) = open_on(&server, &json!([{"kind":"click","targetId":"count"}]));
+    assert!(viewer.picture(&first).contains("Count 1"));
+    assert_eq!(until_rest(&server, &viewer), std::slice::from_ref(&first));
+    for _ in 0..2 {
+        let before = server.questions("/");
+        server.tell_as_next_dev();
+        let cards = until_rest(&server, &viewer);
+        assert!(server.questions("/") > before, "the update was not checked");
+        assert_eq!(cards, std::slice::from_ref(&first));
+    }
+}
+
 fn client_with_transient_mutation() -> String {
     CLIENT.replace(
         "if (typeof data === 'string') return;",
