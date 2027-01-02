@@ -466,10 +466,16 @@ pub const SIMPLE_CSS: &[SimpleCss] = &[
         CssInput::Same,
     ),
     row(
+        "font-synthesis-small-caps",
+        P::FontSynthesisSmallCaps,
+        CssInput::Same,
+    ),
+    row(
         "font-synthesis-position",
         P::FontSynthesisPosition,
         CssInput::Same,
     ),
+    row("font-palette", P::FontPalette, CssInput::Same),
     row(
         "text-size-adjust",
         P::TextSizeAdjust,

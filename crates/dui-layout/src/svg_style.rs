@@ -44,6 +44,7 @@ pub fn activated_by(property: P) -> Option<P> {
         P::TextBoxEdge => P::TextBoxTrim,
         P::TextEmphasisColor | P::TextEmphasisPosition => P::TextEmphasisMark,
         P::InitialLetterSink => P::InitialLetterSize,
+        P::FontSizeAdjustMetric => P::FontSizeAdjust,
         P::ElevationAmbientColor
         | P::ElevationSpotColor
         | P::ElevationLight

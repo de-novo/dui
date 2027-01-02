@@ -22,6 +22,7 @@ fn split_owners_follow_the_winning_compiled_longhand() {
         ("-webkit-perspective-origin", "21px 35px"),
         ("text-decoration-inset", "3px 12%"),
         ("initial-letter", "3.5 2"),
+        ("font-size-adjust", "cap-height 0.8"),
         ("offset-path", "path('M0 0 L20 20')"),
         ("offset-rotate", "reverse 20deg"),
         ("offset-anchor", "10% 35%"),

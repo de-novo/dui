@@ -18,10 +18,6 @@ pub const RETIRED_CSS: &[(&str, P)] = &[
     ("frame-sizing", P::EmbeddedContentSizing),
     ("margin-trim", P::MarginTrim),
     ("baseline-source", P::BaselineSource),
-    ("font-palette", P::FontPalette),
-    ("font-size-adjust", P::FontSizeAdjust),
-    ("font-size-adjust", P::FontSizeAdjustMetric),
-    ("font-synthesis-small-caps", P::FontSynthesisSmallCaps),
 ];
 
 /// What one declaration of a retired property asks for.

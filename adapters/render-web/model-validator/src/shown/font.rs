@@ -28,6 +28,13 @@ pub const BOXES: Font = Font {
     reference: "DuiCellBoxesReference",
 };
 
+/// The palette face has separate light and dark color tables.
+pub const PALETTE: Font = Font {
+    file: "cell-palette.ttf",
+    family: "DuiCellPalette",
+    reference: "DuiCellPaletteReference",
+};
+
 /// The test face has distinct script scales and cramped shifts.
 pub const MATH: Font = Font {
     file: "cell-math.ttf",

@@ -116,6 +116,32 @@
         "style.textEmphasisPosition=inherit",
         "style.textEmphasisPosition=token"
       ]
+    },
+    {
+      "reason": "Restored font controls await direct viewer comparisons for #2931.",
+      "cells": [
+        "style.fontSynthesisSmallCaps=none",
+        "style.fontSynthesisSmallCaps=auto",
+        "style.fontSynthesisSmallCaps=inherit",
+        "style.fontSynthesisSmallCaps=token",
+        "style.fontPalette=normal",
+        "style.fontPalette=light",
+        "style.fontPalette=dark",
+        "style.fontPalette=inherit",
+        "style.fontPalette=token",
+        "style.fontSizeAdjust=number",
+        "style.fontSizeAdjust=none",
+        "style.fontSizeAdjust=from-font",
+        "style.fontSizeAdjust=inherit",
+        "style.fontSizeAdjust=token",
+        "style.fontSizeAdjustMetric=ex-height",
+        "style.fontSizeAdjustMetric=cap-height",
+        "style.fontSizeAdjustMetric=ch-width",
+        "style.fontSizeAdjustMetric=ic-width",
+        "style.fontSizeAdjustMetric=ic-height",
+        "style.fontSizeAdjustMetric=inherit",
+        "style.fontSizeAdjustMetric=token"
+      ]
     }
   ],
   "withoutProofProperties": [

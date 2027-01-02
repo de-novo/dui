@@ -33,6 +33,9 @@ static EDGES: LazyLock<Value> =
 #[path = "emphasis.rs"]
 mod emphasis;
 static EMPHASIS: LazyLock<Value> = LazyLock::new(emphasis::table);
+#[path = "font_controls.rs"]
+mod font_controls;
+static FONT_CONTROLS: LazyLock<Value> = LazyLock::new(font_controls::table);
 #[path = "insets.rs"]
 pub(super) mod insets;
 #[path = "math.rs"]
@@ -44,8 +47,17 @@ static WRAP: LazyLock<Value> = LazyLock::new(wrap::table);
 static MATH: LazyLock<Value> = LazyLock::new(math::table);
 fn table(p: &str) -> Option<&'static Value> {
     [
-        &*BOXES, &*MOTION, &*DEPTH, &*VECTOR, &*EDGES, &*ANCHOR, &*MATH, &*WRAP, &*INSETS,
+        &*BOXES,
+        &*MOTION,
+        &*DEPTH,
+        &*VECTOR,
+        &*EDGES,
+        &*ANCHOR,
+        &*MATH,
+        &*WRAP,
+        &*INSETS,
         &*EMPHASIS,
+        &*FONT_CONTROLS,
     ]
     .into_iter()
     .find(|table| table["rows"].get(p).is_some())
@@ -64,6 +76,7 @@ pub(super) fn rust_only(cell: &Value) -> bool {
             || WRAP["rows"].get(p).is_some()
             || insets::other(p).is_some()
             || EMPHASIS["rows"].get(p).is_some()
+            || FONT_CONTROLS["rows"].get(p).is_some()
     })
 }
 
@@ -282,7 +295,9 @@ impl Scene<'_> {
         }
         let mut declarations = vec![];
         for (p, v) in pairs {
-            if insets::other(p).is_some() {
+            if matches!(p, "fontSizeAdjust" | "fontSizeAdjustMetric") {
+                font_controls::adjust(p, v, &values, &mut declarations)?;
+            } else if insets::other(p).is_some() {
                 declarations.push(insets::declaration(&values)?);
             } else if let Some(row) = ANCHOR["rows"].get(p).or_else(|| EMPHASIS["rows"].get(p)) {
                 declarations.push(format!("{}: {}", word(&row["css"]), css(v)?));
@@ -367,8 +382,13 @@ pub(super) fn draw(cell: &Value) -> Result<Value> {
     if input["kind"] == "token" {
         model["tokens"] = json!([{"id":TOKEN,"name":"cellToken","group":"other","value":scene.sample,"syntax":"theme","location":location()}]);
     }
-    if MATH["rows"].get(p).is_some() {
-        let font = crate::shown::font::MATH;
+    let face = match p {
+        "fontPalette" => Some(crate::shown::font::PALETTE),
+        "fontSynthesisSmallCaps" => Some(crate::shown::font::BOXES),
+        _ if MATH["rows"].get(p).is_some() => Some(crate::shown::font::MATH),
+        _ => None,
+    };
+    if let Some(font) = face {
         let (face, rule) = font.rule(" format(\"truetype\")")?;
         model["documentStyle"] = face;
         for view in spec["views"].as_array_mut().ok_or("formula views")? {
