@@ -461,6 +461,10 @@ export function createDocument(
     return Buffer.from(rust.memory.buffer, at, length * 2).toString("utf16le");
   }
   function read(slot = 0): any {
+    return readIn(page, slot);
+  }
+  type Intrinsics = Pick<typeof page, "Array" | "TypeError">;
+  function readIn(local: Intrinsics, slot: number): any {
     start();
     const [tag, first, second] = slots.subarray(slot * 3, slot * 3 + 3);
     switch (tag) {
@@ -486,9 +490,9 @@ export function createDocument(
         return bytes;
       }
       case FAILED:
-        throw failed(textAt(first, second));
+        throw failed(textAt(first, second), local.TypeError);
     }
-    const all = new page.Array();
+    const all = new local.Array();
     const list = new Uint16Array(rust.memory.buffer, rust.out());
     const pair = (at: number) => list[at] | (list[at + 1] << 16);
     let at = first;
@@ -505,10 +509,10 @@ export function createDocument(
     return all;
   }
   /** The exception of the page for an answer of Rust that is none. */
-  function failed(message: string): unknown {
+  function failed(message: string, Type = page.TypeError): unknown {
     if (message === "thrown") return thrown;
     const [name, ...rest] = message.split(": ");
-    if (name === "TypeError") return new page.TypeError(rest.join(": "));
+    if (name === "TypeError") return new Type(rest.join(": "));
     if (/^[A-Za-z]+Error$/.test(name)) {
       return new global.DOMException(rest.join(": "), name) as unknown;
     }
@@ -524,11 +528,10 @@ export function createDocument(
     let known = objects.get(handle) ?? knownOf(own);
     if (known) objects.set(handle, known);
     else {
-      const target = Object.create(prototypes[kind]) as object;
-      if (names[kind] === "Window") {
-        Object.setPrototypeOf(target, namedWindow(handle));
-        Object.defineProperties(target, frameMembers);
-      }
+      const target =
+        names[kind] === "Window"
+          ? frameWindow(handle)
+          : (Object.create(prototypes[kind]) as object);
       const named = lists.get(kind);
       known = named === undefined ? target : new Proxy(target, traps(handle, kind, named));
       objects.set(handle, known);
@@ -625,6 +628,9 @@ export function createDocument(
   }
   /** Calls Rust with a few values. */
   function ask(run: (count: number) => void, ...values: unknown[]) {
+    return askIn(page, run, values);
+  }
+  function askIn(local: Intrinsics, run: (count: number) => void, values: unknown[]) {
     start();
     let at = 0;
     for (let i = 0; i < values.length; i++) at = put(i, values[i], at);
@@ -635,7 +641,7 @@ export function createDocument(
       fatal ??= error as Error;
       worker.refused(fatal);
     }
-    return read();
+    return readIn(local, 0);
   }
 
   /** What an object has beside its members: its indexes and its names. */
@@ -1186,6 +1192,43 @@ export function createDocument(
       has: (target, key) => key in target || element(key) !== undefined,
     });
   }
+  // fixRealms installs the page clock, random stream and collection hooks on new contexts.
+  // The window stays in the existing handle table. No second document instance or task queue.
+  function frameWindow(handle: number) {
+    const child = vm.createContext(vm.constants.DONT_CONTEXTIFY);
+    const local: Intrinsics = { Array: child.Array, TypeError: child.TypeError };
+    Object.setPrototypeOf(child, namedWindow(handle));
+    Object.defineProperties(child, frameMembers);
+    const call = (name: string, receiver: object, ...args: unknown[]) => {
+      if (name && !isKind(receiver, "MutationObserver"))
+        throw new local.TypeError("Illegal invocation");
+      const id = name ? handleOf(receiver) : NOTHING;
+      const index = memberIndex("MutationObserver", name);
+      return askIn(local, (count) => rust.invoke(index, id, count), args);
+    };
+    // Create the interface in the child itself. The bridge is lexical and never a global.
+    const make = vm.runInContext(
+      `(call, node, Type, setPrototype = Object.setPrototypeOf, getPrototype = Object.getPrototypeOf) => class MutationObserver {
+      constructor(callback) {
+        if (typeof callback !== "function") throw new Type("Expected a callback");
+        return setPrototype(call("", null, callback), getPrototype(this));
+      }
+      observe(target, ...rest) {
+        if (!node(target)) throw new Type("Expected a Node");
+        const options = rest[0];
+        if (options != null && typeof options !== "object" && typeof options !== "function")
+          throw new Type("Expected an options dictionary");
+        return call("observe", this, target, options ?? undefined);
+      }
+      disconnect() { return call("disconnect",this); }
+      takeRecords() { return call("takeRecords",this); }
+    }`,
+      child,
+    );
+    const observer = make(call, (value: unknown) => isKind(value, "Node"), local.TypeError);
+    define(child, "MutationObserver", { value: observer, writable: true, enumerable: false });
+    return child;
+  }
   function defineWindow() {
     Object.setPrototypeOf(prototypes[kinds.get("Window")!], namedWindow(0));
     Object.setPrototypeOf(global, prototypes[kinds.get("Window")!]);
@@ -1208,6 +1251,12 @@ export function createDocument(
   }
 
   const members = new Map<string, number>();
+  function memberIndex(owner: string, name: string) {
+    const key = `${owner}.${name}`;
+    let index = members.get(key);
+    if (index === undefined) members.set(key, (index = ask(rust.find, owner, name) as number));
+    return index;
+  }
   return {
     global,
     page,
@@ -1251,9 +1300,7 @@ export function createDocument(
       }),
     /** Calls a member without the prototypes of the page. */
     member(owner: string, name: string, handle: number, ...values: unknown[]) {
-      const key = `${owner}.${name}`;
-      let index = members.get(key);
-      if (index === undefined) members.set(key, (index = ask(rust.find, owner, name) as number));
+      const index = memberIndex(owner, name);
       return ask((count) => rust.invoke(index, handle, count), ...values);
     },
   };
