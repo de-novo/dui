@@ -2819,3 +2819,18 @@ fn a_video_says_once_that_it_was_made_silent() {
     let error = dom(|dom| dom.is_muted(late)).expect_err("a gap");
     assert!(error.contains(gap));
 }
+
+#[test]
+fn adjacent_variable_tokens_in_computed_styles() {
+    has_style(
+        concat!(
+            "#a{--s:1px;--t:2px;--pair:var(--s)var(--t);",
+            "margin:var(--pair);padding:var(--s)2px;border:var(--s)solid red;",
+            "animation:enter var(--d,.15s)var(--e,ease);",
+            "transition:opacity var(--d,.15s)var(--e,ease)}"
+        ),
+        "<div id=a>",
+        "margin padding-right border-top-width animation-name transition-duration --pair",
+        &["1px 2px", "2px", "1px", "enter", "0.15s", "1px2px"],
+    );
+}

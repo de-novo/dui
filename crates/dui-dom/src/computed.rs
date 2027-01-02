@@ -457,7 +457,7 @@ impl Dom {
                 return refuse(&name, "a registered type");
             }
             return Ok(Resolved::Text(
-                self.custom(own, &name, &mut Vec::new())?
+                self.custom(own, &name, &mut Vec::new(), false)?
                     .unwrap_or_default(),
             ));
         }
@@ -792,7 +792,13 @@ impl Dom {
         })
     }
     /// The value of a custom property. None is the value that makes a declaration invalid.
-    fn custom(&self, own: &Styled, name: &str, open: &mut Vec<String>) -> Answer<Option<String>> {
+    fn custom(
+        &self,
+        own: &Styled,
+        name: &str,
+        open: &mut Vec<String>,
+        for_parser: bool,
+    ) -> Answer<Option<String>> {
         if open.iter().any(|own| own == name) {
             return Ok(None);
         }
@@ -809,7 +815,7 @@ impl Dom {
             initial: None,
         });
         let from_above = |dom: &Self| match dom.above(own) {
-            Some(above) => dom.custom(&above, name, &mut Vec::new()),
+            Some(above) => dom.custom(&above, name, &mut Vec::new(), for_parser),
             None => Ok(registered.initial.clone()),
         };
         let mut limit: Option<(Rank, bool)> = None;
@@ -831,7 +837,7 @@ impl Dom {
                 None => {}
             }
             open.push(name.to_owned());
-            let text = self.replaced(own, &found.text, open)?;
+            let text = self.replaced(own, &found.text, open, for_parser || script.is_some())?;
             open.pop();
             if let Some((kind, _)) = script {
                 if let Some(value) = text
@@ -850,36 +856,48 @@ impl Dom {
         }
     }
     /// The text with its `var()` replaced. None if one of them has no value.
-    fn replaced(&self, own: &Styled, text: &str, open: &mut Vec<String>) -> Answer<Option<String>> {
+    fn replaced(
+        &self,
+        own: &Styled,
+        text: &str,
+        open: &mut Vec<String>,
+        for_parser: bool,
+    ) -> Answer<Option<String>> {
+        use dui_css::evaluation::{find_var_call, push_css_piece, var_arguments};
+
+        // Only a property parser needs separators. Keep the text of a direct
+        // custom property read unchanged, including nested substitutions.
+        let append = if for_parser {
+            push_css_piece
+        } else {
+            String::push_str
+        };
         let mut out = String::new();
         let mut rest = text;
-        while let Some(at) = rest.to_ascii_lowercase().find("var(") {
-            let is_name = |c: char| c.is_ascii_alphanumeric() || c == '-' || c == '_';
-            if rest[..at].ends_with(is_name) {
-                let (before, after) = rest.split_at(at + 4);
-                out.push_str(before);
-                rest = after;
-                continue;
-            }
-            out.push_str(&rest[..at]);
-            let inner = &rest[at + 4..];
-            let end = super::sheet::find(inner, ")");
-            let (name, fallback) = match inner[..end].split_once(',') {
-                Some((name, fallback)) => (name, Some(fallback)),
-                None => (&inner[..end], None),
+        while let Some(at) = find_var_call(rest) {
+            append(&mut out, &rest[..at]);
+            let Some((inner, after)) = var_arguments(&rest[at..]) else {
+                return Ok(None);
             };
-            let value = match (self.custom(own, name.trim_ascii(), open)?, fallback) {
+            let (name, fallback) = match inner.split_once(',') {
+                Some((name, fallback)) => (name, Some(fallback)),
+                None => (inner, None),
+            };
+            let value = match (
+                self.custom(own, name.trim_ascii(), open, for_parser)?,
+                fallback,
+            ) {
                 (Some(value), _) => value,
-                (None, Some(fallback)) => match self.replaced(own, fallback, open)? {
+                (None, Some(fallback)) => match self.replaced(own, fallback, open, for_parser)? {
                     Some(value) => value,
                     None => return Ok(None),
                 },
                 (None, None) => return Ok(None),
             };
-            out.push_str(value.trim_ascii());
-            rest = inner.get(end + 1..).unwrap_or_default();
+            append(&mut out, value.trim_ascii());
+            rest = after;
         }
-        out.push_str(rest);
+        append(&mut out, rest);
         Ok(Some(out.trim_ascii().to_owned()))
     }
 
@@ -988,7 +1006,7 @@ impl Dom {
             let (part, text);
             let part = match &found.part {
                 Part::Pending => {
-                    text = self.replaced(own, &found.text, &mut Vec::new())?;
+                    text = self.replaced(own, &found.text, &mut Vec::new(), true)?;
                     let parts = text.as_deref().and_then(|text| parts(&found.name, text));
                     let own = parts.into_iter().flatten().find(|(own, _)| {
                         own == name || logical(name).iter().any(|name| name == own)

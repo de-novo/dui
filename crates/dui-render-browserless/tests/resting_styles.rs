@@ -61,3 +61,17 @@ return rows;
         serde_json::json!([[0, 0], [0, 0], [-2.5, 48.25], [3, 12], [0, 0], true])
     );
 }
+
+#[test]
+fn adjacent_animation_values_keep_the_menu_animation_name() {
+    let observed = support::observe(
+        r#"
+const sheet = document.createElement("style");
+sheet.textContent = "body{--s:1px;--t:2px;margin:var(--s)var(--t);animation:enter var(--d,.15s)var(--e,ease)}";
+document.head.append(sheet);
+const style = getComputedStyle(document.body);
+return [style.margin, style.animationName];
+"#,
+    );
+    assert_eq!(observed, serde_json::json!(["1px 2px", "enter"]));
+}
