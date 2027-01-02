@@ -6,7 +6,7 @@
     "version": "gpui 0.3.0; zed source revision 531fd5df2f7fb9c6f8406f885c5254dfa5755ba9",
     "environment": "font scale fixture input, default 1.0; pictures drawn without a window by tools/draw-models; compared on Linux with Google Chrome drawing the reference page of each cell; values Chrome cannot draw are compared with the pictures of the platform hosts in fixtures/platform-verdicts.json, on macOS 26.5.2 (25F84), Xcode 26.6 (17F113), Apple M1 Pro Metal 4, rustc 1.100.1, cargo 1.100.1"
   },
-  "sourceModelCommit": "9ffbcbf3bbc45a9f17946dcbaf9fab1cb47e2cb8",
+  "sourceModelCommit": "51282089085b471d36a8db304e8e884cd927a4fa",
   "cells": [
     {
       "cell": "style.display=none",
@@ -28594,6 +28594,90 @@
       "detail": "an unresolved value is drawn as a labelled placeholder, so there is no value to compare with Chrome"
     },
     {
+      "cell": "style.verticalGlyphOrientation=mixed",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "detail": "the fixture awaits a direct picture comparison with Chrome"
+    },
+    {
+      "cell": "style.verticalGlyphOrientation=upright",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "detail": "the fixture awaits a direct picture comparison with Chrome"
+    },
+    {
+      "cell": "style.verticalGlyphOrientation=sideways",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "detail": "the fixture awaits a direct picture comparison with Chrome"
+    },
+    {
+      "cell": "style.verticalGlyphOrientation=inherit",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "detail": "the fixture awaits a direct picture comparison with Chrome"
+    },
+    {
+      "cell": "style.verticalGlyphOrientation=token",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "detail": "the fixture awaits a direct picture comparison with Chrome"
+    },
+    {
+      "cell": "style.verticalGlyphOrientation=unresolved",
+      "status": "unsupported",
+      "reason": "placeholder-only",
+      "detail": "an unresolved value is drawn as a labelled placeholder, so there is no value to compare with Chrome"
+    },
+    {
+      "cell": "style.combinedUprightText=none",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "detail": "the fixture awaits a direct picture comparison with Chrome"
+    },
+    {
+      "cell": "style.combinedUprightText=all",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "detail": "the fixture awaits a direct picture comparison with Chrome"
+    },
+    {
+      "cell": "style.combinedUprightText=digits 2",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+    },
+    {
+      "cell": "style.combinedUprightText=digits 3",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+    },
+    {
+      "cell": "style.combinedUprightText=digits 4",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+    },
+    {
+      "cell": "style.combinedUprightText=inherit",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "detail": "the fixture awaits a direct picture comparison with Chrome"
+    },
+    {
+      "cell": "style.combinedUprightText=token",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "detail": "the fixture awaits a direct picture comparison with Chrome"
+    },
+    {
+      "cell": "style.combinedUprightText=unresolved",
+      "status": "unsupported",
+      "reason": "placeholder-only",
+      "detail": "an unresolved value is drawn as a labelled placeholder, so there is no value to compare with Chrome"
+    },
+    {
       "cell": "style.bidiMode=normal",
       "status": "supported",
       "mapping": "dui paints the cell's model as Chrome paints the cell's reference page",
@@ -29326,6 +29410,30 @@
       "detail": "an unresolved value is drawn as a labelled placeholder, so there is no value to compare with Chrome"
     },
     {
+      "cell": "style.balancedLineCount=number",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "detail": "the fixture awaits a direct picture comparison with Chrome"
+    },
+    {
+      "cell": "style.balancedLineCount=inherit",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "detail": "the fixture awaits a direct picture comparison with Chrome"
+    },
+    {
+      "cell": "style.balancedLineCount=token",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "detail": "the fixture awaits a direct picture comparison with Chrome"
+    },
+    {
+      "cell": "style.balancedLineCount=unresolved",
+      "status": "unsupported",
+      "reason": "placeholder-only",
+      "detail": "an unresolved value is drawn as a labelled placeholder, so there is no value to compare with Chrome"
+    },
+    {
       "cell": "style.containment=none",
       "status": "supported",
       "mapping": "dui paints the cell's model as Chrome paints the cell's reference page",
@@ -29939,6 +30047,90 @@
     },
     {
       "cell": "style.contentVisibility=unresolved",
+      "status": "unsupported",
+      "reason": "placeholder-only",
+      "detail": "an unresolved value is drawn as a labelled placeholder, so there is no value to compare with Chrome"
+    },
+    {
+      "cell": "style.embeddedContentSizing=auto",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "detail": "the fixture awaits a direct picture comparison with Chrome"
+    },
+    {
+      "cell": "style.embeddedContentSizing=content-width",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "detail": "the fixture awaits a direct picture comparison with Chrome"
+    },
+    {
+      "cell": "style.embeddedContentSizing=content-height",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "detail": "the fixture awaits a direct picture comparison with Chrome"
+    },
+    {
+      "cell": "style.embeddedContentSizing=content-block-size",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "detail": "the fixture awaits a direct picture comparison with Chrome"
+    },
+    {
+      "cell": "style.embeddedContentSizing=content-inline-size",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "detail": "the fixture awaits a direct picture comparison with Chrome"
+    },
+    {
+      "cell": "style.embeddedContentSizing=inherit",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "detail": "the fixture awaits a direct picture comparison with Chrome"
+    },
+    {
+      "cell": "style.embeddedContentSizing=token",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "detail": "the fixture awaits a direct picture comparison with Chrome"
+    },
+    {
+      "cell": "style.embeddedContentSizing=unresolved",
+      "status": "unsupported",
+      "reason": "placeholder-only",
+      "detail": "an unresolved value is drawn as a labelled placeholder, so there is no value to compare with Chrome"
+    },
+    {
+      "cell": "style.marginTrim=none",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "detail": "the fixture awaits a direct picture comparison with Chrome"
+    },
+    {
+      "cell": "style.marginTrim=block-start",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "detail": "the fixture awaits a direct picture comparison with Chrome"
+    },
+    {
+      "cell": "style.marginTrim=block-end",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "detail": "the fixture awaits a direct picture comparison with Chrome"
+    },
+    {
+      "cell": "style.marginTrim=inherit",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "detail": "the fixture awaits a direct picture comparison with Chrome"
+    },
+    {
+      "cell": "style.marginTrim=token",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "detail": "the fixture awaits a direct picture comparison with Chrome"
+    },
+    {
+      "cell": "style.marginTrim=unresolved",
       "status": "unsupported",
       "reason": "placeholder-only",
       "detail": "an unresolved value is drawn as a labelled placeholder, so there is no value to compare with Chrome"
@@ -35313,6 +35505,36 @@
       "detail": "an unresolved value is drawn as a labelled placeholder, so there is no value to compare with Chrome"
     },
     {
+      "cell": "style.fontSynthesisSmallCaps=none",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "detail": "the fixture awaits a direct picture comparison with Chrome"
+    },
+    {
+      "cell": "style.fontSynthesisSmallCaps=auto",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "detail": "the fixture awaits a direct picture comparison with Chrome"
+    },
+    {
+      "cell": "style.fontSynthesisSmallCaps=inherit",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "detail": "the fixture awaits a direct picture comparison with Chrome"
+    },
+    {
+      "cell": "style.fontSynthesisSmallCaps=token",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "detail": "the fixture awaits a direct picture comparison with Chrome"
+    },
+    {
+      "cell": "style.fontSynthesisSmallCaps=unresolved",
+      "status": "unsupported",
+      "reason": "placeholder-only",
+      "detail": "an unresolved value is drawn as a labelled placeholder, so there is no value to compare with Chrome"
+    },
+    {
       "cell": "style.fontVariantCaps=normal",
       "status": "supported",
       "mapping": "dui paints the cell's model as Chrome paints the cell's reference page",
@@ -35404,6 +35626,126 @@
     },
     {
       "cell": "style.fontSynthesisPosition=unresolved",
+      "status": "unsupported",
+      "reason": "placeholder-only",
+      "detail": "an unresolved value is drawn as a labelled placeholder, so there is no value to compare with Chrome"
+    },
+    {
+      "cell": "style.fontPalette=normal",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "detail": "the fixture awaits a direct picture comparison with Chrome"
+    },
+    {
+      "cell": "style.fontPalette=light",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "detail": "the fixture awaits a direct picture comparison with Chrome"
+    },
+    {
+      "cell": "style.fontPalette=dark",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "detail": "the fixture awaits a direct picture comparison with Chrome"
+    },
+    {
+      "cell": "style.fontPalette=inherit",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "detail": "the fixture awaits a direct picture comparison with Chrome"
+    },
+    {
+      "cell": "style.fontPalette=token",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "detail": "the fixture awaits a direct picture comparison with Chrome"
+    },
+    {
+      "cell": "style.fontPalette=unresolved",
+      "status": "unsupported",
+      "reason": "placeholder-only",
+      "detail": "an unresolved value is drawn as a labelled placeholder, so there is no value to compare with Chrome"
+    },
+    {
+      "cell": "style.fontSizeAdjust=number",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "detail": "the fixture awaits a direct picture comparison with Chrome"
+    },
+    {
+      "cell": "style.fontSizeAdjust=none",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "detail": "the fixture awaits a direct picture comparison with Chrome"
+    },
+    {
+      "cell": "style.fontSizeAdjust=from-font",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "detail": "the fixture awaits a direct picture comparison with Chrome"
+    },
+    {
+      "cell": "style.fontSizeAdjust=inherit",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "detail": "the fixture awaits a direct picture comparison with Chrome"
+    },
+    {
+      "cell": "style.fontSizeAdjust=token",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "detail": "the fixture awaits a direct picture comparison with Chrome"
+    },
+    {
+      "cell": "style.fontSizeAdjust=unresolved",
+      "status": "unsupported",
+      "reason": "placeholder-only",
+      "detail": "an unresolved value is drawn as a labelled placeholder, so there is no value to compare with Chrome"
+    },
+    {
+      "cell": "style.fontSizeAdjustMetric=ex-height",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "detail": "the fixture awaits a direct picture comparison with Chrome"
+    },
+    {
+      "cell": "style.fontSizeAdjustMetric=cap-height",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "detail": "the fixture awaits a direct picture comparison with Chrome"
+    },
+    {
+      "cell": "style.fontSizeAdjustMetric=ch-width",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "detail": "the fixture awaits a direct picture comparison with Chrome"
+    },
+    {
+      "cell": "style.fontSizeAdjustMetric=ic-width",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "detail": "the fixture awaits a direct picture comparison with Chrome"
+    },
+    {
+      "cell": "style.fontSizeAdjustMetric=ic-height",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "detail": "the fixture awaits a direct picture comparison with Chrome"
+    },
+    {
+      "cell": "style.fontSizeAdjustMetric=inherit",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "detail": "the fixture awaits a direct picture comparison with Chrome"
+    },
+    {
+      "cell": "style.fontSizeAdjustMetric=token",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "detail": "the fixture awaits a direct picture comparison with Chrome"
+    },
+    {
+      "cell": "style.fontSizeAdjustMetric=unresolved",
       "status": "unsupported",
       "reason": "placeholder-only",
       "detail": "an unresolved value is drawn as a labelled placeholder, so there is no value to compare with Chrome"
@@ -36347,6 +36689,624 @@
       "detail": "an unresolved value is drawn as a labelled placeholder, so there is no value to compare with Chrome"
     },
     {
+      "cell": "style.textEmphasisMark=text",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "detail": "the fixture awaits a direct picture comparison with Chrome"
+    },
+    {
+      "cell": "style.textEmphasisMark=none",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "detail": "the fixture awaits a direct picture comparison with Chrome"
+    },
+    {
+      "cell": "style.textEmphasisMark=filled dot",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "detail": "the fixture awaits a direct picture comparison with Chrome"
+    },
+    {
+      "cell": "style.textEmphasisMark=filled circle",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "detail": "the fixture awaits a direct picture comparison with Chrome"
+    },
+    {
+      "cell": "style.textEmphasisMark=filled double-circle",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "detail": "the fixture awaits a direct picture comparison with Chrome"
+    },
+    {
+      "cell": "style.textEmphasisMark=filled triangle",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "detail": "the fixture awaits a direct picture comparison with Chrome"
+    },
+    {
+      "cell": "style.textEmphasisMark=filled sesame",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "detail": "the fixture awaits a direct picture comparison with Chrome"
+    },
+    {
+      "cell": "style.textEmphasisMark=open dot",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "detail": "the fixture awaits a direct picture comparison with Chrome"
+    },
+    {
+      "cell": "style.textEmphasisMark=open circle",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "detail": "the fixture awaits a direct picture comparison with Chrome"
+    },
+    {
+      "cell": "style.textEmphasisMark=open double-circle",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "detail": "the fixture awaits a direct picture comparison with Chrome"
+    },
+    {
+      "cell": "style.textEmphasisMark=open triangle",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "detail": "the fixture awaits a direct picture comparison with Chrome"
+    },
+    {
+      "cell": "style.textEmphasisMark=open sesame",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "detail": "the fixture awaits a direct picture comparison with Chrome"
+    },
+    {
+      "cell": "style.textEmphasisMark=inherit",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "detail": "the fixture awaits a direct picture comparison with Chrome"
+    },
+    {
+      "cell": "style.textEmphasisMark=token",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "detail": "the fixture awaits a direct picture comparison with Chrome"
+    },
+    {
+      "cell": "style.textEmphasisMark=unresolved",
+      "status": "unsupported",
+      "reason": "placeholder-only",
+      "detail": "an unresolved value is drawn as a labelled placeholder, so there is no value to compare with Chrome"
+    },
+    {
+      "cell": "style.textEmphasisColor=color",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "detail": "the fixture awaits a direct picture comparison with Chrome"
+    },
+    {
+      "cell": "style.textEmphasisColor=currentcolor",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "detail": "the fixture awaits a direct picture comparison with Chrome"
+    },
+    {
+      "cell": "style.textEmphasisColor=inherit",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "detail": "the fixture awaits a direct picture comparison with Chrome"
+    },
+    {
+      "cell": "style.textEmphasisColor=token",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "detail": "the fixture awaits a direct picture comparison with Chrome"
+    },
+    {
+      "cell": "style.textEmphasisColor=unresolved",
+      "status": "unsupported",
+      "reason": "placeholder-only",
+      "detail": "an unresolved value is drawn as a labelled placeholder, so there is no value to compare with Chrome"
+    },
+    {
+      "cell": "style.textEmphasisPosition=over right",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "detail": "the fixture awaits a direct picture comparison with Chrome"
+    },
+    {
+      "cell": "style.textEmphasisPosition=over left",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "detail": "the fixture awaits a direct picture comparison with Chrome"
+    },
+    {
+      "cell": "style.textEmphasisPosition=under right",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "detail": "the fixture awaits a direct picture comparison with Chrome"
+    },
+    {
+      "cell": "style.textEmphasisPosition=under left",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "detail": "the fixture awaits a direct picture comparison with Chrome"
+    },
+    {
+      "cell": "style.textEmphasisPosition=inherit",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "detail": "the fixture awaits a direct picture comparison with Chrome"
+    },
+    {
+      "cell": "style.textEmphasisPosition=token",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "detail": "the fixture awaits a direct picture comparison with Chrome"
+    },
+    {
+      "cell": "style.textEmphasisPosition=unresolved",
+      "status": "unsupported",
+      "reason": "placeholder-only",
+      "detail": "an unresolved value is drawn as a labelled placeholder, so there is no value to compare with Chrome"
+    },
+    {
+      "cell": "style.textDecorationInsetStart=length:px",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "detail": "the fixture awaits a direct picture comparison with Chrome"
+    },
+    {
+      "cell": "style.textDecorationInsetStart=length:rem",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "detail": "the fixture awaits a direct picture comparison with Chrome"
+    },
+    {
+      "cell": "style.textDecorationInsetStart=length:em",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "detail": "the fixture awaits a direct picture comparison with Chrome"
+    },
+    {
+      "cell": "style.textDecorationInsetStart=length:ch",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "detail": "the fixture awaits a direct picture comparison with Chrome"
+    },
+    {
+      "cell": "style.textDecorationInsetStart=length:ex",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "detail": "the fixture awaits a direct picture comparison with Chrome"
+    },
+    {
+      "cell": "style.textDecorationInsetStart=length:cap",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "detail": "the fixture awaits a direct picture comparison with Chrome"
+    },
+    {
+      "cell": "style.textDecorationInsetStart=length:ic",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "detail": "the fixture awaits a direct picture comparison with Chrome"
+    },
+    {
+      "cell": "style.textDecorationInsetStart=length:lh",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "detail": "the fixture awaits a direct picture comparison with Chrome"
+    },
+    {
+      "cell": "style.textDecorationInsetStart=length:rlh",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "detail": "the fixture awaits a direct picture comparison with Chrome"
+    },
+    {
+      "cell": "style.textDecorationInsetStart=length:rex",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "detail": "the fixture awaits a direct picture comparison with Chrome"
+    },
+    {
+      "cell": "style.textDecorationInsetStart=length:rch",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "detail": "the fixture awaits a direct picture comparison with Chrome"
+    },
+    {
+      "cell": "style.textDecorationInsetStart=length:rcap",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "detail": "the fixture awaits a direct picture comparison with Chrome"
+    },
+    {
+      "cell": "style.textDecorationInsetStart=length:ric",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "detail": "the fixture awaits a direct picture comparison with Chrome"
+    },
+    {
+      "cell": "style.textDecorationInsetStart=length:percent",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "detail": "the fixture awaits a direct picture comparison with Chrome"
+    },
+    {
+      "cell": "style.textDecorationInsetStart=length:pt",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "detail": "the fixture awaits a direct picture comparison with Chrome"
+    },
+    {
+      "cell": "style.textDecorationInsetStart=length:dp",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "detail": "the fixture awaits a direct picture comparison with Chrome"
+    },
+    {
+      "cell": "style.textDecorationInsetStart=length:vw",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "detail": "the fixture awaits a direct picture comparison with Chrome"
+    },
+    {
+      "cell": "style.textDecorationInsetStart=length:vh",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "detail": "the fixture awaits a direct picture comparison with Chrome"
+    },
+    {
+      "cell": "style.textDecorationInsetStart=length:svw",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "detail": "the fixture awaits a direct picture comparison with Chrome"
+    },
+    {
+      "cell": "style.textDecorationInsetStart=length:svh",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "detail": "the fixture awaits a direct picture comparison with Chrome"
+    },
+    {
+      "cell": "style.textDecorationInsetStart=length:lvw",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "detail": "the fixture awaits a direct picture comparison with Chrome"
+    },
+    {
+      "cell": "style.textDecorationInsetStart=length:lvh",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "detail": "the fixture awaits a direct picture comparison with Chrome"
+    },
+    {
+      "cell": "style.textDecorationInsetStart=length:dvw",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "detail": "the fixture awaits a direct picture comparison with Chrome"
+    },
+    {
+      "cell": "style.textDecorationInsetStart=length:dvh",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "detail": "the fixture awaits a direct picture comparison with Chrome"
+    },
+    {
+      "cell": "style.textDecorationInsetStart=length:vmin",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "detail": "the fixture awaits a direct picture comparison with Chrome"
+    },
+    {
+      "cell": "style.textDecorationInsetStart=length:vmax",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "detail": "the fixture awaits a direct picture comparison with Chrome"
+    },
+    {
+      "cell": "style.textDecorationInsetStart=length:cqw",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "detail": "the fixture awaits a direct picture comparison with Chrome"
+    },
+    {
+      "cell": "style.textDecorationInsetStart=length:cqh",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "detail": "the fixture awaits a direct picture comparison with Chrome"
+    },
+    {
+      "cell": "style.textDecorationInsetStart=length:cqi",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "detail": "the fixture awaits a direct picture comparison with Chrome"
+    },
+    {
+      "cell": "style.textDecorationInsetStart=length:cqb",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "detail": "the fixture awaits a direct picture comparison with Chrome"
+    },
+    {
+      "cell": "style.textDecorationInsetStart=length:cqmin",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "detail": "the fixture awaits a direct picture comparison with Chrome"
+    },
+    {
+      "cell": "style.textDecorationInsetStart=length:cqmax",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "detail": "the fixture awaits a direct picture comparison with Chrome"
+    },
+    {
+      "cell": "style.textDecorationInsetStart=length:sp",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "detail": "the fixture awaits a direct picture comparison with Chrome"
+    },
+    {
+      "cell": "style.textDecorationInsetStart=clamp",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "detail": "the fixture awaits a direct picture comparison with Chrome"
+    },
+    {
+      "cell": "style.textDecorationInsetStart=auto",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "detail": "the fixture awaits a direct picture comparison with Chrome"
+    },
+    {
+      "cell": "style.textDecorationInsetStart=inherit",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "detail": "the fixture awaits a direct picture comparison with Chrome"
+    },
+    {
+      "cell": "style.textDecorationInsetStart=token",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "detail": "the fixture awaits a direct picture comparison with Chrome"
+    },
+    {
+      "cell": "style.textDecorationInsetStart=unresolved",
+      "status": "unsupported",
+      "reason": "placeholder-only",
+      "detail": "an unresolved value is drawn as a labelled placeholder, so there is no value to compare with Chrome"
+    },
+    {
+      "cell": "style.textDecorationInsetEnd=length:px",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "detail": "the fixture awaits a direct picture comparison with Chrome"
+    },
+    {
+      "cell": "style.textDecorationInsetEnd=length:rem",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "detail": "the fixture awaits a direct picture comparison with Chrome"
+    },
+    {
+      "cell": "style.textDecorationInsetEnd=length:em",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "detail": "the fixture awaits a direct picture comparison with Chrome"
+    },
+    {
+      "cell": "style.textDecorationInsetEnd=length:ch",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "detail": "the fixture awaits a direct picture comparison with Chrome"
+    },
+    {
+      "cell": "style.textDecorationInsetEnd=length:ex",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "detail": "the fixture awaits a direct picture comparison with Chrome"
+    },
+    {
+      "cell": "style.textDecorationInsetEnd=length:cap",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "detail": "the fixture awaits a direct picture comparison with Chrome"
+    },
+    {
+      "cell": "style.textDecorationInsetEnd=length:ic",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "detail": "the fixture awaits a direct picture comparison with Chrome"
+    },
+    {
+      "cell": "style.textDecorationInsetEnd=length:lh",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "detail": "the fixture awaits a direct picture comparison with Chrome"
+    },
+    {
+      "cell": "style.textDecorationInsetEnd=length:rlh",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "detail": "the fixture awaits a direct picture comparison with Chrome"
+    },
+    {
+      "cell": "style.textDecorationInsetEnd=length:rex",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "detail": "the fixture awaits a direct picture comparison with Chrome"
+    },
+    {
+      "cell": "style.textDecorationInsetEnd=length:rch",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "detail": "the fixture awaits a direct picture comparison with Chrome"
+    },
+    {
+      "cell": "style.textDecorationInsetEnd=length:rcap",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "detail": "the fixture awaits a direct picture comparison with Chrome"
+    },
+    {
+      "cell": "style.textDecorationInsetEnd=length:ric",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "detail": "the fixture awaits a direct picture comparison with Chrome"
+    },
+    {
+      "cell": "style.textDecorationInsetEnd=length:percent",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "detail": "the fixture awaits a direct picture comparison with Chrome"
+    },
+    {
+      "cell": "style.textDecorationInsetEnd=length:pt",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "detail": "the fixture awaits a direct picture comparison with Chrome"
+    },
+    {
+      "cell": "style.textDecorationInsetEnd=length:dp",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "detail": "the fixture awaits a direct picture comparison with Chrome"
+    },
+    {
+      "cell": "style.textDecorationInsetEnd=length:vw",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "detail": "the fixture awaits a direct picture comparison with Chrome"
+    },
+    {
+      "cell": "style.textDecorationInsetEnd=length:vh",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "detail": "the fixture awaits a direct picture comparison with Chrome"
+    },
+    {
+      "cell": "style.textDecorationInsetEnd=length:svw",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "detail": "the fixture awaits a direct picture comparison with Chrome"
+    },
+    {
+      "cell": "style.textDecorationInsetEnd=length:svh",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "detail": "the fixture awaits a direct picture comparison with Chrome"
+    },
+    {
+      "cell": "style.textDecorationInsetEnd=length:lvw",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "detail": "the fixture awaits a direct picture comparison with Chrome"
+    },
+    {
+      "cell": "style.textDecorationInsetEnd=length:lvh",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "detail": "the fixture awaits a direct picture comparison with Chrome"
+    },
+    {
+      "cell": "style.textDecorationInsetEnd=length:dvw",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "detail": "the fixture awaits a direct picture comparison with Chrome"
+    },
+    {
+      "cell": "style.textDecorationInsetEnd=length:dvh",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "detail": "the fixture awaits a direct picture comparison with Chrome"
+    },
+    {
+      "cell": "style.textDecorationInsetEnd=length:vmin",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "detail": "the fixture awaits a direct picture comparison with Chrome"
+    },
+    {
+      "cell": "style.textDecorationInsetEnd=length:vmax",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "detail": "the fixture awaits a direct picture comparison with Chrome"
+    },
+    {
+      "cell": "style.textDecorationInsetEnd=length:cqw",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "detail": "the fixture awaits a direct picture comparison with Chrome"
+    },
+    {
+      "cell": "style.textDecorationInsetEnd=length:cqh",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "detail": "the fixture awaits a direct picture comparison with Chrome"
+    },
+    {
+      "cell": "style.textDecorationInsetEnd=length:cqi",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "detail": "the fixture awaits a direct picture comparison with Chrome"
+    },
+    {
+      "cell": "style.textDecorationInsetEnd=length:cqb",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "detail": "the fixture awaits a direct picture comparison with Chrome"
+    },
+    {
+      "cell": "style.textDecorationInsetEnd=length:cqmin",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "detail": "the fixture awaits a direct picture comparison with Chrome"
+    },
+    {
+      "cell": "style.textDecorationInsetEnd=length:cqmax",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "detail": "the fixture awaits a direct picture comparison with Chrome"
+    },
+    {
+      "cell": "style.textDecorationInsetEnd=length:sp",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "detail": "the fixture awaits a direct picture comparison with Chrome"
+    },
+    {
+      "cell": "style.textDecorationInsetEnd=clamp",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "detail": "the fixture awaits a direct picture comparison with Chrome"
+    },
+    {
+      "cell": "style.textDecorationInsetEnd=auto",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "detail": "the fixture awaits a direct picture comparison with Chrome"
+    },
+    {
+      "cell": "style.textDecorationInsetEnd=inherit",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "detail": "the fixture awaits a direct picture comparison with Chrome"
+    },
+    {
+      "cell": "style.textDecorationInsetEnd=token",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "detail": "the fixture awaits a direct picture comparison with Chrome"
+    },
+    {
+      "cell": "style.textDecorationInsetEnd=unresolved",
+      "status": "unsupported",
+      "reason": "placeholder-only",
+      "detail": "an unresolved value is drawn as a labelled placeholder, so there is no value to compare with Chrome"
+    },
+    {
       "cell": "style.textAutospace=auto",
       "status": "unsupported",
       "reason": "no-official-renderer-proof",
@@ -36558,6 +37518,42 @@
     },
     {
       "cell": "style.initialLetterSink=unresolved",
+      "status": "unsupported",
+      "reason": "placeholder-only",
+      "detail": "an unresolved value is drawn as a labelled placeholder, so there is no value to compare with Chrome"
+    },
+    {
+      "cell": "style.baselineSource=auto",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "detail": "the fixture awaits a direct picture comparison with Chrome"
+    },
+    {
+      "cell": "style.baselineSource=first",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "detail": "the fixture awaits a direct picture comparison with Chrome"
+    },
+    {
+      "cell": "style.baselineSource=last",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "detail": "the fixture awaits a direct picture comparison with Chrome"
+    },
+    {
+      "cell": "style.baselineSource=inherit",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "detail": "the fixture awaits a direct picture comparison with Chrome"
+    },
+    {
+      "cell": "style.baselineSource=token",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "detail": "the fixture awaits a direct picture comparison with Chrome"
+    },
+    {
+      "cell": "style.baselineSource=unresolved",
       "status": "unsupported",
       "reason": "placeholder-only",
       "detail": "an unresolved value is drawn as a labelled placeholder, so there is no value to compare with Chrome"
