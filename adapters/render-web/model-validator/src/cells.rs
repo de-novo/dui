@@ -245,6 +245,46 @@ fn accept(
         .collect())
 }
 
+/// Decoration lengths need small samples so the text remains visible. Leave all
+/// other amounts to their scene, which can depend on the particular row.
+fn length_cell(property: &str, unit: &str) -> Value {
+    let mut cell = json!({ "kind": "length", "unit": unit });
+    if matches!(property, "textDecorationThickness" | "textUnderlineOffset") {
+        cell["value"] = match unit {
+            "percent" => json!(10),
+            "rem" | "em" => json!(0.125),
+            "pt" | "sp" => json!(1.5),
+            "ch" | "ex" | "cap" | "ic" | "lh" | "rlh" | "rex" | "rch" | "rcap" | "ric" => {
+                json!(0.2)
+            }
+            "vw" | "vh" | "svw" | "svh" | "lvw" | "lvh" | "dvw" | "dvh" | "vmin" | "vmax"
+            | "cqw" | "cqh" | "cqi" | "cqb" | "cqmin" | "cqmax" => json!(0.5),
+            _ => json!(2),
+        };
+    }
+    cell
+}
+
+#[test]
+fn decoration_lengths_do_not_change_other_rows() {
+    for property in ["textDecorationThickness", "textUnderlineOffset"] {
+        for (unit, amount) in [
+            ("percent", 10.0),
+            ("em", 0.125),
+            ("sp", 1.5),
+            ("ric", 0.2),
+            ("cqmax", 0.5),
+            ("px", 2.0),
+        ] {
+            assert_eq!(length_cell(property, unit)["value"].as_f64(), Some(amount));
+            assert_eq!(
+                length_cell("width", unit),
+                json!({"kind":"length","unit":unit})
+            );
+        }
+    }
+}
+
 /// The cells of one style property, in the order of the column.
 fn style_cells(property: &str, accepted: &Acceptance, cells: &mut Vec<Cell>) {
     let mut add = |suffix: &str, value: Value| cells.push(Cell::style(property, suffix, value));
@@ -266,10 +306,7 @@ fn style_cells(property: &str, accepted: &Acceptance, cells: &mut Vec<Cell>) {
             .collect()
     };
     for unit in &accepted.length_units {
-        add(
-            &format!("length:{unit}"),
-            json!({ "kind": "length", "unit": unit }),
-        );
+        add(&format!("length:{unit}"), length_cell(property, unit));
     }
     for kind in [
         "clamp",

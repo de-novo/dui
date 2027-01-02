@@ -9,54 +9,16 @@ import { positionCellValue } from "./replaced.js";
 
 const DECORATION_LENGTH_PROPERTIES = new Set(["textDecorationThickness", "textUnderlineOffset"]);
 
-function decorationLengthExample(unit: string): number {
-  if (unit === "percent") return 10;
-  if (unit === "rem" || unit === "em") return 0.125;
-  if (unit === "pt") return 1.5;
-  if (unit === "sp") return 1.5;
-  if (["ch", "ex", "cap", "ic", "lh", "rlh", "rex", "rch", "rcap", "ric"].includes(unit))
-    return 0.2;
-  if (
-    [
-      "vw",
-      "vh",
-      "svw",
-      "svh",
-      "lvw",
-      "lvh",
-      "dvw",
-      "dvh",
-      "vmin",
-      "vmax",
-      "cqw",
-      "cqh",
-      "cqi",
-      "cqb",
-      "cqmin",
-      "cqmax",
-    ].includes(unit)
-  ) {
-    return 0.5;
-  }
-  return 2;
-}
-
 /** The test value of a cell of a keyword, a length, a clamp or a number. */
 function keywordLengthValue(cell: Cell, value: NonNullable<Cell["value"]>): Json | undefined {
   if (value.kind === "keyword") return keyword(value.keyword);
   if (value.kind === "length") {
-    const decoration = DECORATION_LENGTH_PROPERTIES.has(cell.property ?? "");
     const row = cellRow(cell.property ?? "");
     const own =
       row || cell.property === "lineSpacing"
         ? (row?.lengthAmount?.(value.unit) ?? ROOT_FONT_UNIT_EXAMPLES[value.unit])
         : undefined;
-    return length(
-      value.value ??
-        own ??
-        (decoration ? decorationLengthExample(value.unit) : (LENGTH_EXAMPLES[value.unit] ?? 24)),
-      value.unit,
-    );
+    return length(value.value ?? own ?? LENGTH_EXAMPLES[value.unit] ?? 24, value.unit);
   }
   if (value.kind === "clamp") {
     if (DECORATION_LENGTH_PROPERTIES.has(cell.property ?? "")) {

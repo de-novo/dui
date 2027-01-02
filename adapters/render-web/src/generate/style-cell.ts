@@ -16,7 +16,6 @@ import {
   type SceneNode,
 } from "../fixturelib.js";
 import { differentValue } from "./contrast.js";
-import { replacedPixelAssertions, replacedReferenceGeometry } from "./replaced.js";
 import {
   GRID_CHILD,
   IMPLICIT_GRID,
@@ -84,7 +83,7 @@ function assertions(property: string, cell: Cell, structured: boolean): Json[] {
       ...(percent ? { minDifferentPixels: percent.minDifferentPixels } : {}),
     });
   }
-  checks.push(...replacedPixelAssertions(property, cell));
+  if (cell.replaced) checks.push(...cell.replaced.pixels);
   return checks;
 }
 
@@ -250,7 +249,7 @@ export function buildStyleCell(
     property === "scrollbarGutter" ||
     cellRow(property)?.classicScrollbars === true;
   const stagesInTurn = cellRow(property)?.stagesInTurn === true || STAGES_IN_TURN.has(property);
-  const referenceGeometry = replacedReferenceGeometry(property, cell);
+  const referenceGeometry = cell.replaced?.geometry;
   return {
     model: first.model,
     spec: {

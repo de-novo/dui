@@ -1,8 +1,8 @@
 // The contrast of a cell: a value that draws visibly unlike the tested one.
 import { cellRow, type CellRow } from "../cell-rows/index.js";
-import type { Json, PropertyAcceptance } from "../cells.js";
-import { bareLength, clip, clipShapeCellValue } from "../clip-shape-values.js";
-import { color, keyword, length, number } from "../fixturelib.js";
+import { fixedContrast, type Json, type PropertyAcceptance } from "../cells.js";
+import { clip, clipShapeCellValue } from "../clip-shape-values.js";
+import { keyword, length, number } from "../fixturelib.js";
 import { positionCellValue } from "./replaced.js";
 import { IMPLICIT_GRID } from "./scenes.js";
 import { representativeValue } from "./test-values.js";
@@ -96,9 +96,6 @@ function propertyContrast(
 
 /** The contrast of a clamp, number, colour, font setting or grid value. */
 function kindContrast(property: string, test: Json): Json | undefined {
-  if (test.kind === "clamp") {
-    return { kind: "clamp", min: bareLength(4), preferred: bareLength(9), max: bareLength(15) };
-  }
   if (test.kind === "number" && (property === "fillOpacity" || property === "strokeOpacity")) {
     // Opacities clamp to [0, 1], so the contrast cannot simply add: it must stay inside
     // the range and still change the painted alpha.
@@ -119,36 +116,8 @@ function kindContrast(property: string, test: Json): Json | undefined {
     ]).has(property);
     return number(Number(test.value) + (integer ? 2 : 1.25));
   }
-  if (test.kind === "color") return color("#ff00aa");
-  if (test.kind === "fontFeatures") {
-    return {
-      kind: "fontFeatures",
-      settings: [
-        { tag: "kern", value: 1 },
-        { tag: "liga", value: 0 },
-      ],
-    };
-  }
-  if (test.kind === "fontVariationAxes") {
-    return {
-      kind: "fontVariationAxes",
-      axes: [
-        { tag: "opsz", value: 30, origin: "optical-sizing" },
-        { tag: "wght", value: 300, origin: "font-matching" },
-      ],
-    };
-  }
-  if (test.kind === "tracks") return { kind: "tracks", tracks: [bareLength(18), bareLength(22)] };
-  if (test.kind === "gridAreas") {
-    return {
-      kind: "gridAreas",
-      rows: [
-        ["rail", null],
-        [null, "foot"],
-      ],
-    };
-  }
-  if (test.kind === "gridLine") return { kind: "gridLine", name: "foot" };
+  const fixed = fixedContrast(test.kind);
+  if (fixed) return fixed;
   if (property === "gridTemplateAreas") {
     return {
       kind: "gridAreas",
