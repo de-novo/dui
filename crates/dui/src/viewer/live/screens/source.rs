@@ -11,17 +11,6 @@ pub(in crate::viewer) struct ScreenSource {
 }
 
 impl ScreenSource {
-    /// In the order of the map.
-    pub(in crate::viewer::live) fn names(&self) -> Vec<String> {
-        self.session
-            .execution_snapshot()
-            .map(|(_, model, _)| {
-                let screens = &model.source().screens;
-                screens.iter().map(|screen| screen.id.clone()).collect()
-            })
-            .unwrap_or_default()
-    }
-
     /// The execution of `screen`, against the model that the source has now.
     pub(in crate::viewer) fn work(
         &self,

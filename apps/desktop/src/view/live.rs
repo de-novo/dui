@@ -245,6 +245,19 @@ impl DuiDesktopView {
         })
     }
 
+    pub(super) fn linked_address(
+        &self,
+        run: &RunItem,
+        screen: &ScreenItem,
+        width: u32,
+    ) -> Option<&str> {
+        self.live_cards(run, screen, width)
+            .find_map(|card| match card {
+                CardModel::Painted(painted) => painted.linked_address.as_deref(),
+                CardModel::Unrenderable(_) => None,
+            })
+    }
+
     pub(super) fn live_notice(
         &self,
         run: &RunItem,
