@@ -1,5 +1,6 @@
 // Style and control writes that leave no mutation record.
 import { missingBrowserApis, window } from '../host/sandbox.mjs';
+import { observedRuleText } from '../host/node-type.mts';
 import { recordDimensionWrite } from '../document/mutation-handles.mts';
 import { noteStyleInputChange } from '../time/instant-host.mts';
 
@@ -43,7 +44,7 @@ function forgetRuleSource(rule) {
 }
 // The rule as its script wrote it, or its serialization when it was changed since.
 export function ruleText(rule) {
-  return ruleSources.get(rule) ?? rule.cssText;
+  return ruleSources.get(rule) ?? observedRuleText(rule);
 }
 
 function patchCssomWrites(prototype, names, sheetOf, ruleOf) {

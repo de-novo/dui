@@ -41,6 +41,9 @@ pub(super) fn handle_connection(mut stream: TcpStream, state: SharedState, asset
         Err(refusal) => refusal,
     };
     response.write(&mut stream, accepts_gzip(&request.headers));
+    // Each reply promises Connection: close. A worker started during accept
+    // can keep a copy of the socket long after this handler returns.
+    let _ = stream.shutdown(std::net::Shutdown::Write);
 }
 
 /// What `dui open` and `dui serve` were asked for.
@@ -202,6 +205,31 @@ mod tests {
             let response = get_with_headers(&state, &assets, "/archive/runs.json", headers);
             assert!(response.starts_with("HTTP/1.1 200 "), "{response}");
         }
+    }
+
+    #[test]
+    fn a_live_reply_ends_even_when_a_worker_keeps_a_copy_of_the_socket() {
+        let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).expect("listen");
+        let address = listener.local_addr().expect("address");
+        let mut client = TcpStream::connect(address).expect("connect");
+        client
+            .set_read_timeout(Some(std::time::Duration::from_secs(2)))
+            .expect("timeout");
+        write!(
+            client,
+            "GET /archive/runs.json HTTP/1.1\r\nHost: {address}\r\nConnection: close\r\n\r\n"
+        )
+        .expect("request");
+        let (stream, _) = listener.accept().expect("accept");
+        let inherited = stream.try_clone().expect("worker socket");
+        let dir = tempfile::tempdir().expect("archive");
+        let viewer = state(vec![dir.path().join("missing-run")]);
+        handle_connection(stream, viewer, ViewerAssets::EmbeddedGpui);
+        let mut response = String::new();
+        client.read_to_string(&mut response).expect("end of reply");
+        assert!(response.starts_with("HTTP/1.1 200 OK"), "{response}");
+        assert_eq!(response.split_once("\r\n\r\n").expect("body").1, "[]");
+        drop(inherited);
     }
 
     #[test]

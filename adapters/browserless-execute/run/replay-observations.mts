@@ -193,12 +193,14 @@ export async function scrollViewportThrough() {
 
 // Preserve the last completed observation if a host callback throws.
 export interface Progress {
+  replayed: boolean;
   timerDrain: { fired: number; recurringFired?: number; remaining: number; virtualNow: number };
   viewportScrollThrough: Awaited<ReturnType<typeof scrollViewportThrough>>;
 }
 
 export function settlingProgress(): Progress {
   return {
+    replayed: false,
     timerDrain: { fired: 0, remaining: 0, virtualNow: 0 },
     viewportScrollThrough: { scrolled: false, positions: 0, scrollHeight: 0 },
   };
@@ -219,9 +221,11 @@ export async function settleDocument(reached: Progress) {
       if (step === settling.operations.BOUNDARY) await hostTaskBoundary();
       else if (step === settling.operations.DRAIN)
         reached.timerDrain = await drainVirtualTimers(settling.timers);
-      else if (step === settling.operations.SWEEP)
-        reached.viewportScrollThrough = await scrollViewportThrough();
-      else if (step === settling.operations.IMAGES) loadWaitingImages();
+      else if (step === settling.operations.SWEEP) {
+        // A server message after a replay must not dispatch another scroll
+        // through the page. Real scroll handlers and timer drains still run.
+        if (!reached.replayed) reached.viewportScrollThrough = await scrollViewportThrough();
+      } else if (step === settling.operations.IMAGES) loadWaitingImages();
       else throw new Error("Unknown document step");
     }
     await drainRounds(reached, settling.afterScroll);

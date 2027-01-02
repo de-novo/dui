@@ -30,6 +30,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - The map of an app with many links no longer blocks the browser viewer on a computer without a graphics card. Links that lie on the same line are now drawn as one line, so they look thinner. (#3129)
 - Colors in minified style sheets now keep their opacity fallback when a slash directly precedes `var()`. Previously, the whole rule could be ignored, turning orange warning icons black. (#3399)
 - When a style sheet puts two CSS variables next to each other without a space, as in `padding:var(--s)var(--t)`, dui now keeps the values separate. Before, padding, margins or borders could disappear. (#3358)
+- With `--server`, a page with a saved click can stay current when the local server sends a message that changes nothing. dui checks the page and the click again before ignoring a changing request id. (#3319)
 - With `--server`, the open screen of a page that dui shows in another state, for example its error state because its backend does not answer, no longer fails with `it came to another page` although its picture is right. (#3265)
 - On Linux and Windows, a box with `scrollbar-width: thin` now keeps 10 pixels free for its scroll bar, as Chrome does there. Before, it kept 11, so its content was one pixel too narrow. (#3091)
 - A list that a page scrolls by itself with `scrollTo` while it opens is now drawn where the page left it, when dui knows its size. Before, it was drawn at its start. Other cases still are, such as rows with text in a font of the system. (#3233)

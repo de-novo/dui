@@ -1,6 +1,6 @@
 // Transfer the names before calling Rust. Traversal needs the live DOM,
 // while ordinal assignment and path serialization share one Rust rule.
-import { isElement, localName } from "./node-type.mts";
+import { isElement, localName, observedParent, observedPrevious } from "./node-type.mts";
 import { putUnits, readUnits, rules } from "../worker-rules.mts";
 
 function paths(names: string, single: boolean) {
@@ -11,9 +11,9 @@ function paths(names: string, single: boolean) {
 
 export function xpath(node: Node | null) {
   const levels: string[] = [];
-  for (let el = node; isElement(el); el = el.parentElement) {
+  for (let el = node; isElement(el); el = observedParent(el)) {
     const names = [localName(el)];
-    for (let prev = el.previousElementSibling; prev; prev = prev.previousElementSibling) {
+    for (let prev = observedPrevious(el); prev; prev = observedPrevious(prev)) {
       names.push(localName(prev));
     }
     levels.push(names.join("\0"));

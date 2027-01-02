@@ -110,6 +110,12 @@ struct Next {
     told: BTreeSet<String>,
 }
 
+/// An id of the same length for each request.
+fn id_of(number: usize) -> String {
+    let number = u64::try_from(number).expect("a number");
+    format!("{:016x}", number.wrapping_mul(0x9e37_79b9_7f4a_7c15))
+}
+
 #[derive(Default)]
 struct Kept {
     updates: BTreeSet<String>,
@@ -187,6 +193,13 @@ impl Server {
     /// Says from now on over a WebSocket what `next dev` says to each page.
     pub fn speak_as_next_dev(&self) {
         *self.next.lock().expect("next dev") = Some(Next::default());
+    }
+
+    /// Says that `next dev` rendered something, which changes nothing in an open page.
+    pub fn tell_as_next_dev(&self) {
+        if let Some(next) = &mut *self.next.lock().expect("next dev") {
+            next.sockets.iter_mut().for_each(next_dev::say_nothing_new);
+        }
     }
 
     /// Whether the page that asked for `path` with this `key` has a connection now.
@@ -312,6 +325,10 @@ impl Server {
                 let text = text.replace("{{number}}", &number.to_string());
                 let second = SystemTime::UNIX_EPOCH.elapsed().unwrap_or_default();
                 let text = text.replace("{{second}}", &second.as_secs().to_string());
+                let id = id_of(number);
+                let text = text.replace("{{id}}", &id);
+                let text =
+                    text.replace("{{varying_id}}", &format!("{}{id}", "a".repeat(number % 7)));
                 ("200 OK", text.replace("{{words}}", &"word ".repeat(number)))
             }
             Some(None) => {
@@ -639,12 +656,13 @@ impl Drop for Viewer {
     }
 }
 
-/// What the card shows: its condition, the reason and the number of its picture.
+/// The condition and picture details of one screen in a single live response.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Card {
     pub condition: String,
     pub reason: String,
     pub picture: Option<u64>,
+    pub partial: bool,
 }
 
 impl Viewer {
@@ -1069,12 +1087,13 @@ fn dui_from(root: &Path, executable: &Path) -> Command {
     command
 }
 
-fn card(screen: &Value) -> Card {
+pub(super) fn card(screen: &Value) -> Card {
     let text = |name: &str| screen[name].as_str().unwrap_or_default().to_owned();
     Card {
         condition: text("condition"),
         reason: text("reason"),
         picture: screen["picture"]["number"].as_u64(),
+        partial: screen["picture"]["times"]["partial"] == true,
     }
 }
 
