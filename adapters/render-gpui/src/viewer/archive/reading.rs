@@ -93,7 +93,8 @@ impl Archive {
         let replay = (model.executed_document.as_ref())
             .filter(|_| model.components.len() == 1)
             .and_then(|page| page.replay.as_ref());
-        let links = ModelLinks::new(&model.edges, &model.screens);
+        let links =
+            ModelLinks::new(&model.edges, &model.screens).with_redirects(&model.redirect_edges);
         let links = Rc::new(links.with_replay(replay, &model.screens));
         let item_schemas = Rc::new(
             model

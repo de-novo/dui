@@ -19,7 +19,7 @@
 use crate::i18n::{Strings, UiLang};
 use dui_core::{
     action_replay::ReplayEvidence,
-    source_model::{Edge, Screen, SourceModel, parts::ModelParts},
+    source_model::{Edge, RedirectEdge, Screen, SourceModel, parts::ModelParts},
 };
 use dui_render_gpui::viewer::links::ModelLinks;
 use dui_render_gpui::{
@@ -123,7 +123,11 @@ impl RunDocument {
         let replay = (components.len() == 1).then(|| &head["executedDocument"]["replay"]);
         let replay = replay.and_then(|replay| ReplayEvidence::deserialize(replay).ok());
         let links = ModelLinks::new(&edges.unwrap_or_default(), screens);
-        let links = links.with_replay(replay.as_ref(), screens);
+        let redirects =
+            Vec::<RedirectEdge>::deserialize(&head["redirectEdges"]).unwrap_or_default();
+        let links = links
+            .with_redirects(&redirects)
+            .with_replay(replay.as_ref(), screens);
         head["edges"] = Value::Array(Vec::new());
         let screens = screens.iter().map(ScreenRef::of).collect();
         Self {

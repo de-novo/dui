@@ -35,13 +35,9 @@ impl DuiDesktopView {
             None if self.narrow() => format!("{} {count}", tr.links),
             None => format!("{} {count} · {}", tr.links, tr.link_keys),
         };
-        let conflict = match self.chosen_link().and_then(|link| link.address) {
-            Some(Address::Conflict(address)) => Some(address),
-            Some(Address::NoScreen(_)) | None => None,
-        };
-        let label = match conflict {
-            Some(address) => format!("{label} ({} {address})", tr.link_conflict),
-            None => label,
+        let label = match self.chosen_link().and_then(|link| link.address) {
+            Some(Address::Conflict(address)) => format!("{label} ({} {address})", tr.link_conflict),
+            Some(Address::Redirect(_)) | Some(Address::NoScreen(_)) | None => label,
         };
         let click = if self.travel.inspects() {
             tr.link_click_inspects
@@ -93,6 +89,14 @@ impl DuiDesktopView {
             let screen = screens.and_then(|screens| screens.get(screen));
             screen.map_or("", |screen| screen.path.as_str())
         };
+        if let Some(Address::Redirect(chain)) = &link.address {
+            if self.narrow()
+                && let Destination::Screen { screen, .. } = &link.to
+            {
+                return format!("↪ {}", path(*screen));
+            }
+            return format!("{} {chain}", tr.link_redirect);
+        }
         match &link.to {
             Destination::Screen { screen, of } => {
                 let how = match link.evidence {

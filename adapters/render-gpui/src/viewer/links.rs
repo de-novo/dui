@@ -1,13 +1,15 @@
 //! Where an element of a screen leads, and the way back.
 //!
 //! The links come from the step that left the screen in a replay, from the model's edges and from
-//! the address on the element itself. Nothing here matches a route: an address leads to the screen
-//! that has the same one, or to none.
+//! the address on the element itself. Declared redirects can lead to another concrete address.
+//! Nothing here matches a route pattern.
 
 use super::archive::location;
 use crate::Card;
 use dui_core::action_replay::{self, ActionKind, ReplayEvidence, UnresolvedDestination};
-use dui_core::source_model::{Edge, EdgeTarget, Expr, NoElement, Screen, normalize_route};
+use dui_core::source_model::{
+    Edge, EdgeTarget, Expr, NoElement, RedirectEdge, RedirectTarget, Screen, normalize_route,
+};
 use dui_layout::{
     BoxNode,
     transform::{Homography, map_point},
@@ -101,6 +103,8 @@ pub struct Link {
 /// The address on an element whose link leads where a run or the source says.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub enum Address {
+    /// The declared chain from the link to its destination or unresolved end.
+    Redirect(String),
     /// Another screen has it.
     Conflict(String),
     /// No screen has it, so nobody can say here whether it leads to the same one. It can be an
@@ -112,6 +116,7 @@ impl Link {
     /// What the inspector says of the address on the element.
     pub fn address_note(&self) -> Option<String> {
         Some(match self.address.as_ref()? {
+            Address::Redirect(chain) => format!("Redirect: {chain}"),
             Address::Conflict(address) => {
                 format!("Its own address says {address}. The source's link decides.")
             }
@@ -133,6 +138,7 @@ enum Target {
 /// The links that one model has, by the element and by the place in the source they come from.
 #[derive(Debug, Default)]
 pub struct ModelLinks {
+    redirects: BTreeMap<String, RedirectTarget>,
     of_element: BTreeMap<String, Vec<(String, Target)>>,
     at_place: BTreeMap<String, Vec<Target>>,
     departures: Vec<Departure>,
@@ -268,6 +274,55 @@ impl ModelLinks {
         links
     }
 
+    pub fn with_redirects(mut self, edges: &[RedirectEdge]) -> Self {
+        self.redirects = edges
+            .iter()
+            .map(|edge| (normalize_route(&edge.from).to_owned(), edge.to.clone()))
+            .collect();
+        self
+    }
+
+    // The open map can include screens from more than one model. Resolve the
+    // final address against that map, without navigating to an outside URL.
+    fn redirect(&self, address: &str, screens: &Screens) -> Option<(Destination, Address)> {
+        let address = address.trim();
+        if self.redirects.is_empty()
+            || is_external(address)
+            || address.is_empty()
+            || address.starts_with(['?', '#'])
+        {
+            return None;
+        }
+        let here = screens.route_of(&Destination::Here)?;
+        let full = joined(here, address);
+        let path = |value: &str| {
+            normalize_route(value.split(['?', '#']).next().unwrap_or_default()).to_owned()
+        };
+        let mut route = path(full.as_deref().unwrap_or(address));
+        let mut chain = vec![route.clone()];
+        let mut seen = BTreeSet::new();
+        let unknown = || Destination::Unresolved(Unresolved::NoScreen(address.to_owned()));
+        let to = loop {
+            if !seen.insert(route.clone()) {
+                break unknown();
+            }
+            match self.redirects.get(&route)? {
+                RedirectTarget::Unresolved { reason } => {
+                    chain.push(reason.clone());
+                    break unknown();
+                }
+                RedirectTarget::Route { route: next } => {
+                    chain.push(next.clone());
+                    route = path(next);
+                    if is_external(next) || !self.redirects.contains_key(&route) {
+                        break find(next, screens);
+                    }
+                }
+            }
+        };
+        Some((to, Address::Redirect(chain.join(" → "))))
+    }
+
     /// Adds where a replay of the screen left it.
     pub fn with_replay(mut self, replay: Option<&ReplayEvidence>, screens: &[Screen]) -> Self {
         let left = replay.and_then(|replay| {
@@ -358,9 +413,22 @@ impl ModelLinks {
         } else {
             Evidence::Discovered
         };
-        let own = one(self.own(element).into_iter().map(|t| t.find(screens)));
-        let written = one(self.written(element).into_iter().map(|t| t.find(screens)));
-        let address = element.address.map(|address| find(address, screens));
+        let own = self.own(element);
+        let written = self.written(element);
+        let source = match (own.as_slice(), written.as_slice()) {
+            ([Target::Address(value)], _) | ([], [Target::Address(value)]) => Some(value.as_str()),
+            _ => None,
+        };
+        let redirect = element
+            .address
+            .or(source)
+            .and_then(|address| self.redirect(address, screens));
+        let own = one(own.into_iter().map(|t| t.find(screens)));
+        let written = one(written.into_iter().map(|t| t.find(screens)));
+        let address = redirect
+            .as_ref()
+            .map(|(to, _)| to.clone())
+            .or_else(|| element.address.map(|address| find(address, screens)));
         let mut other = None;
         if let (Some(sure), Some(said), Some(text)) =
             (went.as_ref().or(own.as_ref()), &address, element.address)
@@ -381,6 +449,11 @@ impl ModelLinks {
             found.iter().find(named)
         };
         let to = went.or_else(|| known.or_else(named).cloned());
+        if let Some((redirected, note)) = redirect
+            && to.as_ref() == Some(&redirected)
+        {
+            other = Some(note);
+        }
         Link {
             element: element.id.to_owned(),
             to: to.unwrap_or(Destination::Unresolved(Unresolved::Computed)),
