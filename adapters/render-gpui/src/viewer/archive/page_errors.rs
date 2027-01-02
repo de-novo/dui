@@ -14,11 +14,14 @@ const UNPROVEN: &str = "server-message-unproven";
 /// The code of the note that the server has no page at the address and sent this one in its place.
 const NOT_FOUND: &str = "page-not-found";
 
+/// The address was taken from a link on an already loaded page.
+const LINKED: &str = "linked-route-address";
+
 /// These notes among the diagnostics of a model.
 pub(super) fn notes(metadata: &Value) -> impl Iterator<Item = &Value> {
     let diagnostics = metadata["diagnostics"].as_array().into_iter().flatten();
     diagnostics.filter(|note| {
-        [RAISED, LOGGED, UNPROVEN, NOT_FOUND]
+        [RAISED, LOGGED, UNPROVEN, NOT_FOUND, LINKED]
             .iter()
             .any(|code| note["code"] == *code)
     })
@@ -38,6 +41,11 @@ impl Card {
     /// That the server has no page at the address of the card.
     pub fn not_found(&self) -> Vec<&str> {
         self.messages(|code| code == NOT_FOUND)
+    }
+
+    /// The address chosen from a page that the server already sent.
+    pub fn linked_address(&self) -> Vec<&str> {
+        self.messages(|code| code == LINKED)
     }
 
     fn messages(&self, wanted: impl Fn(&str) -> bool) -> Vec<&str> {
@@ -64,6 +72,7 @@ mod tests {
         let raised = "The page raised 1 error(s) and went on. The first: Error: late (src/a.tsx:7)";
         model["diagnostics"] = json!([
             {"code": "unsupported", "message": "something else"},
+            {"code": "linked-route-address", "message": "/tag/z from a link on /"},
             {"code": "page-errors", "message": raised},
             {"code": "page-logged-errors", "message": "caught"},
             {"code": "server-message-unproven", "message": "whose?"},
@@ -76,6 +85,7 @@ mod tests {
         assert!(card.component["root"].is_null());
         assert_eq!(card.page_errors(), [raised, "caught"]);
         assert!(card.raised_an_error());
+        assert_eq!(card.linked_address(), ["/tag/z from a link on /"]);
         assert_eq!(card.unverified(), ["whose?"]);
     }
 }

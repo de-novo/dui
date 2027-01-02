@@ -529,6 +529,7 @@ impl Restylable for KeptPage {
 
 /// The page that the server has for a screen, with everything that its execution needs.
 struct Page {
+    linked: Option<super::linked::Linked>,
     work: ExecutionWork,
     model_path: PathBuf,
     inputs: Option<Value>,
@@ -577,14 +578,15 @@ impl Page {
             screens,
             inputs.as_ref(),
             work.state.as_deref(),
+            crate::astro_map::unread_addresses(work.model.source(), screen),
         );
-        let unread = crate::astro_map::unread_addresses(work.model.source(), screen);
-        let (address, is_made_up) = match (known, unread) {
-            // The server has no page at an address that dui made up.
-            (Ok((_, true)) | Err(_), Some(reason)) => {
-                return Err(Failure::Refused(reason.to_owned()));
-            }
-            (known, _) => known.map_err(Failure::Refused)?,
+        let linked = match &known {
+            Ok((_, false)) => None,
+            _ => super::linked::find(inner, screen, screens),
+        };
+        let (address, is_made_up) = match &linked {
+            Some(link) => (link.address.clone(), false),
+            None => known.map_err(Failure::Refused)?,
         };
         // Right before the question: a save can come at any time.
         inner.wait_for_quiet(&|| !ended(cancel));
@@ -604,6 +606,7 @@ impl Page {
         };
         served.select(&mut execute);
         Ok(Self {
+            linked,
             model_path: work.archive_root.join("source-model.json"),
             work,
             inputs,
@@ -785,7 +788,20 @@ impl Page {
                     &self.work.asset_root,
                     &self.expand,
                 )
-                .and_then(|card| sent_model(card.model))
+                .and_then(|mut card| {
+                    if let Some(link) = &self.linked {
+                        let note = json!({
+                            "code": "linked-route-address",
+                            "message": format!("{} from a link on {}", link.address, link.from),
+                        });
+                        if let Some(notes) = card.model["diagnostics"].as_array_mut() {
+                            notes.push(note);
+                        } else {
+                            card.model["diagnostics"] = json!([note]);
+                        }
+                    }
+                    sent_model(card.model)
+                })
                 .map(|model| {
                     if times["layoutAgrees"] == false {
                         times["partial"] = json!(true);

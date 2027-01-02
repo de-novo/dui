@@ -5,6 +5,7 @@ mod asking;
 mod dev_elements;
 mod follower;
 mod kept;
+mod linked;
 mod map;
 mod missed;
 mod page;
@@ -341,7 +342,21 @@ impl LiveServer {
 
 impl Drawn {
     fn new(common: &Arc<Common>, frame: Frame, source: ScreenSource) -> Self {
-        let state = LiveState::new(source.names(), common.next_revision());
+        let revision = common.next_revision();
+        let state = match source.session.execution_snapshot() {
+            Some((_, model, _)) => {
+                let names = model
+                    .source()
+                    .screens
+                    .iter()
+                    .map(|s| s.id.clone())
+                    .collect();
+                let mut state = LiveState::new(names, revision);
+                state.screens.templates_of(model.source());
+                state
+            }
+            None => LiveState::new(Vec::new(), revision),
+        };
         let session = &source.session;
         let quiet = Quiet::expecting(session.project(), &session.source_root());
         let inner = Arc::new(Inner {

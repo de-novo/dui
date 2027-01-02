@@ -43,6 +43,7 @@ impl Places {
 impl Screens {
     /// The sources are what `model` says.
     pub(in crate::viewer::live) fn take_sources(&mut self, model: &SourceModel, revision: u64) {
+        self.templates_of(model);
         self.replace_places(Places::of_model(model), revision);
     }
 

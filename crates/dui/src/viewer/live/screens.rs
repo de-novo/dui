@@ -350,6 +350,7 @@ fn harmless(
 pub(super) struct Screens {
     order: Vec<String>,
     known: BTreeMap<String, Screen>,
+    templates: std::collections::BTreeSet<String>,
     /// What the server refuses, and what it said about that.
     mistakes: Mistakes,
     places: Places,
@@ -370,6 +371,7 @@ impl Screens {
             mistakes: Mistakes::default(),
             places: Places::default(),
             doubts: Doubts::default(),
+            templates: Default::default(),
             sources_needed: false,
         }
     }
@@ -460,6 +462,28 @@ impl Screens {
         self.known.get(name).is_some_and(|screen| {
             screen.picture.is_some() && crate::served_inputs::took_in_script(&screen.inputs, now)
         })
+    }
+
+    pub(super) fn templates_of(&mut self, model: &dui_core::source_model::SourceModel) {
+        self.templates = model
+            .screens
+            .iter()
+            .filter(|s| s.route.is_none() && s.route_template.is_some())
+            .map(|s| s.id.clone())
+            .collect();
+    }
+
+    pub(super) fn document(&self, name: &str) -> Option<(String, String)> {
+        self.known
+            .get(name)?
+            .inputs
+            .iter()
+            .find_map(|(input, digest)| {
+                if !input.is_document() {
+                    return None;
+                }
+                Some((input.url.clone(), digest.clone()?))
+            })
     }
 
     /// What the picture of `name` was made of.

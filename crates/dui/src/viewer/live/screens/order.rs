@@ -95,7 +95,15 @@ impl Screens {
                     first_pictures: true
                 }
         );
+        // Let fixed pages supply their links before background templates choose
+        // an address. Do not hold up newly added routes or the selected page.
+        let waiting = !only_new
+            && !self.templates.is_empty()
+            && self.known.iter().any(|(name, screen)| {
+                name != shown && !self.templates.contains(name) && screen.untried()
+            });
         self.distances(shown)
+            .filter(|(_, name, _)| !waiting || !self.templates.contains(*name))
             .filter(|(_, name, _)| *name != shown && !taken.contains_key(*name))
             .filter(|(_, _, screen)| !only_new || screen.waits_new())
             .filter(|(_, _, screen)| !screen.redraw.checking)
