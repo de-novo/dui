@@ -5,11 +5,11 @@ import { servedFile } from "../network/served-origin.mts";
 import { putUnits, rules, scriptTypes } from "../worker-rules.mts";
 import { moduleDestination, type ModuleType } from "./module-types.mts";
 
-type Refusal = { key: string; generation: number };
+type Refusal = { key: string; generation: number; missingEntry: boolean };
 const accepted = new WeakSet<object>();
 const refusals = new WeakMap<object, Refusal>();
 
-export function servedImport(url: URL, type: ModuleType): string {
+export function servedImport(url: URL, type: ModuleType, role: string): string {
   const key = type + " " + url.pathname;
   const served = servedFile(url.href, moduleDestination(type));
   putUnits(key + (served?.type ?? ""));
@@ -24,7 +24,7 @@ export function servedImport(url: URL, type: ModuleType): string {
         ? `${url.href} is ${served.type ?? "of no type"}, not a ${type} module`
         : `the local server has no module ${url.href}`,
     );
-    refusals.set(error, { key, generation });
+    refusals.set(error, { key, generation, missingEntry: !served && role === "entry" });
     throw error;
   }
   accepted.add(served);
@@ -33,7 +33,10 @@ export function servedImport(url: URL, type: ModuleType): string {
 
 export function withImportEvidence<T extends object>(error: object, record: T): T {
   const refusal = refusals.get(error);
-  if (refusal) refusals.set(record, refusal);
+  if (refusal) {
+    refusals.set(record, refusal);
+    if (refusal.missingEntry) Object.assign(record, { missingModule: "entry" });
+  }
   return record;
 }
 

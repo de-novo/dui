@@ -52,3 +52,53 @@ fn a_screen_with_a_parameter_opens_its_own_address_and_says_that_the_value_is_ma
         assert_eq!(is_marked, address != "/", "{picture}");
     }
 }
+
+#[test]
+fn a_missing_relative_entry_can_open_the_requested_screen_behind_the_hash() {
+    let viewer = relative_entry(
+        r##"
+        addEventListener("hashchange", () => {});
+        const name = location.hash === "#/note/mock" ? "Note" : "Home";
+        document.querySelector("#root").innerHTML =
+          `<main data-dui-component="src/pages.tsx#${name}">page of ${location.hash}</main>`;
+    "##,
+    );
+    let card = viewer.until("the hash route", is_current);
+    assert!(viewer.picture(&card).contains("page of #/note/mock"));
+}
+
+#[test]
+fn a_start_page_that_ignores_the_fragment_does_not_replace_a_missing_entry() {
+    let viewer = relative_entry(
+        r##"
+        document.querySelector("#root").innerHTML =
+          '<main data-dui-component="src/pages.tsx#Note">start page</main>';
+    "##,
+    );
+    let card = viewer.until("the entry failure", |card| {
+        card.condition == "failed" || is_current(card)
+    });
+    assert!(card.reason.contains("/note/main.js"), "{card:?}");
+}
+
+fn relative_entry(script: &str) -> Viewer {
+    let server = Server::default();
+    let page = PAGE
+        .replace("<head>", r#"<head><base href="./">"#)
+        .replace("/src/main.tsx", "main.js");
+    for path in ["/", "/note/mock", "/tag/mock"] {
+        server.give(path, Some(page.clone()));
+    }
+    server.give("/main.js", Some(script.into()));
+    let viewer = Viewer::over(
+        &server,
+        &[
+            ("package.json", PACKAGE),
+            ("index.html", PAGE),
+            ("src/main.tsx", ROUTES),
+            ("src/pages.tsx", PAGES),
+        ],
+    );
+    viewer.select("route-template:/note/:id");
+    viewer
+}

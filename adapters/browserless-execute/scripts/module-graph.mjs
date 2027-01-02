@@ -35,12 +35,12 @@ export function asWebUrl(file) {
 function referrerAddress(referrerFile) {
   return (referrerFile && servedAt(referrerFile)?.url) || documentBaseUrl();
 }
-function servedModuleFile(specifier, referrerFile, type) {
+function servedModuleFile(specifier, referrerFile, type, role) {
   const url = new URL(moduleAddress(specifier, referrerAddress(referrerFile)));
   if (url.protocol === 'blob:') return url.href;
   url.hash = '';
   if (url.origin !== servedOrigin) throw moduleLoadError(`unsupported module address ${url.href}`);
-  return servedImport(url, type);
+  return servedImport(url, type, role);
 }
 // What the import map of a build makes of a specifier; without a rule for it, itself.
 function mappedSpecifier(specifier, referrerFile) {
@@ -55,7 +55,7 @@ export function resolveSpecifier(named, referrerFile, moduleRole = 'dependency',
   const address = URL.parse(named);
   if (address?.protocol === 'blob:') return address.href;
   if (servedOrigin) {
-    return servedAt(named) ? named : servedModuleFile(named, referrerFile, type);
+    return servedAt(named) ? named : servedModuleFile(named, referrerFile, type, moduleRole);
   }
   const specifier = assetPrefix ? named : mappedSpecifier(named, referrerFile);
   if (assetPrefix) {
