@@ -205,6 +205,13 @@ impl Ended {
         }
     }
 
+    /// Keep the repair state of this page while ignoring its changing document.
+    pub(super) fn into_subresources(mut self) -> Option<Self> {
+        self.loaded.retain(|input, _| !input.is_document());
+        self.likely.retain(|input| !input.is_document());
+        (!self.loaded.is_empty()).then_some(self)
+    }
+
     /// How long to leave the server alone after it was asked for what is likely, or for everything
     /// the page loaded, which took it `round`. The longer an error stands, the longer; the next
     /// build of a page that is drawn can come at any time.
@@ -323,6 +330,36 @@ mod tests {
             destination: "script".to_owned(),
         };
         (0..files).map(|file| (input(file), None)).collect()
+    }
+
+    #[test]
+    fn ignoring_the_document_keeps_the_failed_script_and_the_save_at_the_limit() {
+        let document = ServedInput {
+            url: "http://localhost/".into(),
+            destination: "document".into(),
+        };
+        let script = ServedInput {
+            url: document.url.clone(),
+            destination: "script".into(),
+        };
+        let page = Ended {
+            loaded: [
+                (document.clone(), None),
+                (script.clone(), Some("broken".into())),
+            ]
+            .into(),
+            likely: vec![document.clone(), script.clone()],
+            is_drawn: false,
+            limit: Some(7),
+        };
+        let page = page.into_subresources().expect("script is still watched");
+        assert_eq!(page.likely, std::slice::from_ref(&script));
+        assert_eq!(page.loaded, [(script, Some("broken".into()))].into());
+        assert_eq!(page.limit, Some(7));
+        assert!(!page.is_drawn);
+
+        let document_only = Ended::drawn([(document, None)].into());
+        assert!(document_only.into_subresources().is_none());
     }
 
     #[test]

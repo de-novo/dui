@@ -9,9 +9,11 @@ mod map;
 mod missed;
 mod page;
 mod quiet;
+mod refused;
 mod repair;
 mod rest;
 mod same_end;
+mod same_time;
 mod saves;
 mod screens;
 mod selections;
@@ -134,6 +136,7 @@ struct LiveState {
     paused: bool,
     checking_routes: bool,
     taken: rest::Taken,
+    first_pictures: bool,
     map: Map,
     /// Why the list of the routes may be old.
     routes: Option<Value>,
@@ -372,8 +375,8 @@ impl Drawn {
         }
     }
 
-    /// Opens the page of `screen`, also when it is the shown one if it used up its processor time and
-    /// somebody wants to try `again`.
+    /// Opens the page of `screen`, also when it is the shown one if that can do better at another time
+    /// and somebody wants to try `again`.
     fn show(&mut self, screen: &str, again: bool) {
         let Some(mut state) = self.inner.lock() else {
             return;
@@ -385,8 +388,8 @@ impl Drawn {
         }
         // The viewer can keep the last id in the query while the map has
         // no routes. Cancel its page and remain subscribed to source edits.
-        let ran_out = state.screens.ran_out_of_time(screen);
-        if !state.screens.contains(screen) || state.shown == screen && !(again && ran_out) {
+        let can_try = state.screens.can_try_again(screen);
+        if !state.screens.contains(screen) || state.shown == screen && !(again && can_try) {
             return;
         }
         state.begin_selection(screen);
@@ -394,7 +397,7 @@ impl Drawn {
         self.page = Cancel::new();
         let cancel = Arc::clone(&self.page.0);
         state.foreground = Arc::downgrade(&cancel);
-        if ran_out {
+        if can_try {
             self.inner.commit(&mut state, |state| {
                 state.screens.forget_failure(screen, state.revision);
             });
@@ -423,6 +426,7 @@ impl LiveState {
             paused: false,
             checking_routes: false,
             taken: rest::Taken::default(),
+            first_pictures: false,
             map: Map::default(),
             routes: None,
             turns: Turns::default(),
@@ -483,8 +487,8 @@ impl LiveState {
     fn begin_selection(&mut self, screen: &str) {
         let reading = self.looks.is_reading() && !self.shown.is_empty() && self.shown != screen;
         self.shown = screen.to_owned();
-        self.stop_hearing();
         self.turns.select(Instant::now(), reading);
+        self.stop_hearing();
         let revision = self.revision;
         self.screens.set_computing(None, revision);
         self.page = Openness::Opening;
@@ -520,8 +524,10 @@ impl LiveState {
         if is_echo {
             self.turns.end_echo(now);
         } else {
-            self.turns.rest();
+            // Queue the comparison before ending the page update. The
+            // other screens have had no chance to load between the two.
             self.turns.ask();
+            self.turns.rest();
         }
         self.take_as_word(now, !is_echo, is_answer);
     }

@@ -7,6 +7,13 @@ use crate::{
 };
 use std::collections::BTreeMap;
 
+#[derive(Clone, Copy, PartialEq)]
+pub(in crate::viewer::live) enum Room {
+    Added,
+    FirstPictures,
+    All { first_pictures: bool },
+}
+
 impl Screen {
     /// Somebody made it just now and has not seen it yet.
     fn is_new(&self) -> bool {
@@ -16,9 +23,40 @@ impl Screen {
     fn waits_new(&self) -> bool {
         self.is_new() && self.condition == Condition::Loading
     }
+
+    fn untried(&self) -> bool {
+        self.condition == Condition::Loading && self.picture.is_none() && self.failed.is_none()
+    }
 }
 
 impl Screens {
+    #[cfg(test)]
+    pub(in crate::viewer::live) fn untried(&self, name: &str) -> bool {
+        self.known.get(name).is_some_and(Screen::untried)
+    }
+
+    /// An initial map entry has no route-addition timestamp. Give its
+    /// first load the same chance to finish as a newly added route.
+    pub(in crate::viewer::live) fn keep_first_load(&self, name: &str) -> bool {
+        self.known.get(name).is_some_and(|screen| {
+            screen.condition == Condition::Loading && screen.picture.is_none()
+        })
+    }
+
+    /// A late picture still gives the user something to see. It may share
+    /// the spare loader after the wait, but cannot confirm a saved revision.
+    pub(in crate::viewer::live) fn can_share_loader(&self, name: &str) -> bool {
+        self.known
+            .get(name)
+            .is_some_and(|screen| screen.picture.is_some())
+    }
+
+    pub(in crate::viewer::live) fn has_first_picture(&self, name: &str) -> bool {
+        self.known
+            .get(name)
+            .is_some_and(|screen| screen.picture.is_some() && !screen.is_late)
+    }
+
     /// A new route has no last good picture. Do not starve its first load
     /// when unrelated pages keep receiving changes from the server.
     pub(in crate::viewer::live) fn first_load(&self, name: &str) -> Option<u64> {
@@ -39,27 +77,43 @@ impl Screens {
     /// The screen to draw next when the server answers `now`: the new ones, then of
     /// those that wait one that needs no loading, then one that somebody changed, otherwise the nearest one to
     /// `shown` in the map. When none waits, one whose picture is not confirmed by an execution.
-    /// Beside a new one no other loads, and `is_busy` leaves only the new ones: the shown screen
-    /// has not had its turn.
+    /// Added routes retain priority even when other work is restricted.
     pub(in crate::viewer::live) fn next(
         &self,
         shown: &str,
         now: &ServedInputs,
         taken: &BTreeMap<String, Cancel>,
-        is_busy: bool,
+        room: Room,
     ) -> Option<(String, Job)> {
         let nothing_waits = !self.is_any_loading();
         let is_first = |(name, screen): (&String, &Screen)| name != shown && screen.waits_new();
-        let only_new = is_busy || self.known.iter().any(is_first);
+        let only_new = room == Room::Added || self.known.iter().any(is_first);
+        let prefer_first = matches!(
+            room,
+            Room::FirstPictures
+                | Room::All {
+                    first_pictures: true
+                }
+        );
         self.distances(shown)
             .filter(|(_, name, _)| *name != shown && !taken.contains_key(*name))
             .filter(|(_, _, screen)| !only_new || screen.waits_new())
+            .filter(|(_, _, screen)| !screen.redraw.checking)
+            .filter(|(_, _, screen)| room != Room::FirstPictures || screen.picture.is_none())
             .filter(|(_, _, screen)| {
                 screen.condition == Condition::Loading || (nothing_waits && screen.unconfirmed)
             })
             .map(|(distance, name, screen)| {
                 let job = screen.job(now);
-                let turn = (matches!(job, Job::Load), !screen.loaded, distance);
+                let later = prefer_first && !only_new && !screen.untried();
+                let redraw = later && screen.picture.is_some();
+                let turn = (
+                    matches!(job, Job::Load),
+                    later,
+                    redraw,
+                    !screen.loaded,
+                    distance,
+                );
                 (turn, name, job)
             })
             .min_by_key(|(turn, ..)| *turn)

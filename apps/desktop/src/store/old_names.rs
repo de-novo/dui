@@ -13,7 +13,7 @@ fn names_of(run_dir: &Path) -> OldScreenNames {
 }
 
 /// Whether a stored path can be a name, so that most runs need no look at their graph.
-fn is_name(path: &str) -> bool {
+pub(super) fn is_name(path: &str) -> bool {
     !path.starts_with('/')
 }
 
@@ -76,7 +76,7 @@ pub(super) fn restore_comments(comments: &mut [CommentItem], dui_home: &Path) {
 }
 
 #[cfg(test)]
-mod tests {
+pub(super) mod tests {
     use crate::store::{NewCommentAnchor, add_comment, load_workspace};
     use dui_core::model::{Project, Screen};
     use rusqlite::{Connection, params};
@@ -87,14 +87,14 @@ mod tests {
     const HOME: &str = "/";
     const TEMPLATE: &str = "/orders/:id";
 
-    struct Store {
+    pub(in crate::store) struct Store {
         dir: tempfile::TempDir,
         db: Connection,
-        project: String,
+        pub(in crate::store) project: String,
     }
 
     impl Store {
-        fn new() -> Self {
+        pub(in crate::store) fn new() -> Self {
             let dir = tempfile::tempdir().expect("test fixture");
             let db = Connection::open(dir.path().join("dui.db")).expect("test fixture");
             db.execute_batch(SCHEMA).expect("test fixture");
@@ -110,13 +110,13 @@ mod tests {
             Self { dir, db, project }
         }
 
-        fn home(&self) -> &Path {
+        pub(in crate::store) fn home(&self) -> &Path {
             self.dir.path()
         }
 
         /// A run of the home screen, which links to the screens stored under `paths`, all of them
         /// for the template that the graph has.
-        fn run(&self, id: &str, at: i64, paths: &[(&str, &str)]) {
+        pub(in crate::store) fn run(&self, id: &str, at: i64, paths: &[(&str, &str)]) {
             self.db
                 .execute(
                     "INSERT INTO runs (id, project_id, worktree_id, commit_id, kind_json, created_at_ms, environment_json, source_files_json)

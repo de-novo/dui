@@ -253,6 +253,10 @@ pub struct BrowserlessExecutionJob {
     pub served_address: Option<IpAddr>,
     /// The zone in which the page reads its local days and times.
     pub time_zone: TimeZone,
+    /// The time at which the clock of the page stands, in milliseconds since 1970, as an earlier
+    /// run recorded it. Without one, the page of a running server has the time of the answer that
+    /// brought its document, and a build has the same time everywhere.
+    pub fixed_now: Option<i64>,
     /// CPU-time work budget of the worker process tree; for a followed page, of its opening and
     /// again of what it does after each word of the server. The wall clock bounds only a worker
     /// that stops progressing, at a fixed multiple of this budget, so machine load does not
@@ -372,6 +376,7 @@ impl Default for BrowserlessExecutionJob {
             served: false,
             served_address: None,
             time_zone: TimeZone::Utc,
+            fixed_now: None,
             timeout: Duration::from_secs(10),
             wall_backstop: None,
             memory_cap_bytes: 384 * 1024 * 1024,

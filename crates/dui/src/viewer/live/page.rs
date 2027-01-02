@@ -6,13 +6,15 @@ use super::{
     ended,
     follower::{Follower, Found, Refused},
     kept::Restylable,
+    refused::Questions,
     repair::{Ended, has_changed, unless_repaired, wait_for_repair},
     same_end::{SameEnd, cannot_stay_open},
+    same_time::SameTime,
 };
 use crate::{
     browserless_expand::{
         self, ExecuteOptions, ExecutionPreparation, KeptDocument, PrepareModelRequest,
-        PreparedExpansion, ServedStep, StaysOpen,
+        PreparedExpansion, ServedStep, StaysOpen, Unconfirmed,
     },
     restyle::{Restyle, SheetSwaps},
     served_inputs::{ServedFacts, ServedInputs, digest, keeps_updates},
@@ -25,6 +27,7 @@ use crate::{
 };
 use dui_core::source_model::{SourceModel, share_styles};
 use dui_expand::ExpandOptions;
+use dui_loopback::Failure;
 use dui_ports::{FollowEnd, FollowRevision, Words};
 use serde_json::{Value, json};
 use std::{
@@ -46,7 +49,10 @@ const CANCEL_CHECK: Duration = Duration::from_millis(50);
 pub(super) enum PageStep {
     Heard(Words),
     /// It cannot stay open, and what it came to is no picture.
-    Refused(String),
+    Refused {
+        reason: String,
+        unconfirmed: Option<Unconfirmed>,
+    },
     Unchanged(FollowRevision),
     /// The end of an execution and the stylesheets of the document.
     Settled(Outcome, Vec<Arc<str>>, Option<FollowRevision>),
@@ -89,10 +95,14 @@ pub(super) fn follow(inner: &Inner, screen: &str, cancel: &Arc<AtomicBool>) {
     let mut refusals = Refusals::default();
     // The open page before this one, when it could not stay open.
     let mut same_end: Option<SameEnd> = None;
+    let mut questions = Questions::default();
+    let mut again: Option<SameTime> = None;
     while !ended(cancel) {
         inner.change(cancel, |state| state.page = Openness::Opening);
+        let mut news = inner.news();
         let before = stuck.take();
         let last_end = same_end.take();
+        let same_time = again.take().filter(|it| it.still_holds(inner));
         let opening = Opening {
             generation: cancel,
             opened_with,
@@ -100,6 +110,7 @@ pub(super) fn follow(inner: &Inner, screen: &str, cancel: &Arc<AtomicBool>) {
             known: &missed,
             refused: &refused,
             overtaken: overtaken.as_ref(),
+            same_time: same_time.as_ref(),
         };
         let run = |attempt: &Arc<AtomicBool>, at_rest: &AtomicBool| {
             open(inner, screen, opening, attempt, at_rest)
@@ -112,6 +123,13 @@ pub(super) fn follow(inner: &Inner, screen: &str, cancel: &Arc<AtomicBool>) {
         let Some((mut found, end)) = end else {
             continue;
         };
+        if end.is_ok() {
+            questions = Questions::default();
+        }
+        if found.was_open {
+            // Its end can have been news itself.
+            news = inner.news();
+        }
         let is_overtaken = found.overtaken.is_some();
         if is_overtaken || found.is_whole {
             overtaken = found.overtaken.take();
@@ -132,6 +150,18 @@ pub(super) fn follow(inner: &Inner, screen: &str, cancel: &Arc<AtomicBool>) {
             say(Condition::Loading);
             continue;
         }
+        let refused = SameTime::after(inner, &found, news);
+        if same_time.is_some() && found.unconfirmed.is_some() && !found.was_open {
+            if let Some(refused) = refused {
+                say(Condition::Failed(cannot_stay_open(&refused.reason)));
+                refused.wait_for_change(inner, screen, &found, cancel);
+                inner.change(cancel, LiveState::server_spoke);
+            }
+            say(Condition::Loading);
+            refusals = Refusals::default();
+            continue;
+        }
+        again = refused;
         if is_refusal(&found, &end) {
             let page = found.last.clone().unwrap_or_else(|| {
                 let pictured = inner.lock().map(|state| state.screens.loaded(screen));
@@ -200,8 +230,14 @@ pub(super) fn follow(inner: &Inner, screen: &str, cancel: &Arc<AtomicBool>) {
             }
             Err(_) if ended(cancel) => return,
             Err(reason) => {
-                say(Condition::Failed(reason));
-                thread::sleep(RETRY);
+                let say = |reason: String| {
+                    inner.change(cancel, |state| {
+                        let revision = state.revision;
+                        state.screens.refuse(screen, reason, revision);
+                    });
+                };
+                say(reason.clone());
+                questions.wait(inner, &reason, (news, found.was_closed), say, cancel);
             }
         }
     }
@@ -326,6 +362,8 @@ struct Opening<'a> {
     refused: &'a Refused,
     /// What the page before it had loaded, which ended for a newer save. This one goes on then.
     overtaken: Option<&'a ServedInputs>,
+    /// It runs at the time of the picture that is there, and not at the one of its document.
+    same_time: Option<&'a SameTime>,
 }
 
 /// Opens the page of `screen` and keeps it open until `cancel` or until it ends. Sets `at_rest` as
@@ -354,7 +392,7 @@ fn open(
     };
     let kept = opening.is_kept_right.then(|| follower.kept()).flatten();
     let mut take = |step: PageStep| follower.take(step, opening.known);
-    let (mut missing, mut is_answered) = (None, false);
+    let (mut missing, mut is_answered, mut was_closed) = (None, false, false);
     let end = match kept {
         Some((page, is_drawn)) => {
             let is_ready = if inner.quiet.applies() {
@@ -366,13 +404,18 @@ fn open(
             is_ready.and_then(|()| page.follow(stays, is_drawn, &mut take))
         }
         None => inner.source.work(screen, &inner.frame).and_then(|work| {
-            let page = Page::open(inner, work, cancel)?;
+            let mut page = Page::open(inner, work, cancel).map_err(|failure| {
+                was_closed = matches!(failure, Failure::Unreachable(_));
+                failure.to_string()
+            })?;
+            page.run_at_the_time_of(opening.same_time);
             missing = page.served.missing();
             page.follow(inner, stays, &mut take, &mut is_answered)
         }),
     };
     follower.found.missing = missing;
     follower.found.is_answered = is_answered;
+    follower.found.was_closed = was_closed;
     (follower.found, end)
 }
 
@@ -403,7 +446,7 @@ pub(super) fn load(inner: &Inner, screen: &str, cancel: &Arc<AtomicBool>) -> Out
     let mut end = None;
     let began = Instant::now();
     let loaded = inner.source.work(screen, &inner.frame).and_then(|work| {
-        let page = Page::open(inner, work, cancel)?;
+        let page = Page::open(inner, work, cancel).map_err(|failure| failure.to_string())?;
         let request = page.request();
         let document = browserless_expand::load_served_model(
             page.model(),
@@ -497,27 +540,50 @@ struct Page {
     began: Mutex<Instant>,
     /// The results name files in the folder of the page.
     served: ServedPage,
+    /// Why it runs at the time of an earlier picture, and what is known of that one.
+    same_time: Option<(String, Unconfirmed)>,
 }
 
 impl Page {
-    fn open(inner: &Inner, work: ExecutionWork, cancel: &Arc<AtomicBool>) -> Result<Self, String> {
-        let (inputs, expand) = expansion_request(&work)?;
+    fn run_at_the_time_of(&mut self, earlier: Option<&SameTime>) {
+        self.execute.fixed_now = earlier.map(|earlier| earlier.picture.at);
+        self.same_time = earlier.map(|earlier| (earlier.reason.clone(), earlier.picture));
+    }
+
+    /// Why a page at the time of an earlier picture cannot take its place: only this one has an
+    /// error. A client that compares the time with the one that its server wrote finds another.
+    fn is_worse(&self, step: &ServedStep<'_>) -> Option<PageStep> {
+        let (reason, picture) = self.same_time.as_ref()?;
+        let ServedStep::Settled(page, ..) = step else {
+            return None;
+        };
+        let has_errors = page.failure.is_some() || page.served.has_errors;
+        (has_errors && !picture.had_errors).then(|| PageStep::Refused {
+            reason: reason.clone(),
+            unconfirmed: Some(*picture),
+        })
+    }
+
+    fn open(inner: &Inner, work: ExecutionWork, cancel: &Arc<AtomicBool>) -> Result<Self, Failure> {
+        let (inputs, expand) =
+            expansion_request(&work).map_err(|reason| Failure::Refused(reason.to_owned()))?;
         let screens = &work.model.source().screens;
         let screen = screens
             .iter()
             .find(|known| work.screen.as_ref() == Some(&known.id));
         let (address, is_made_up) = browserless_expand::served_address(
-            screen.ok_or("screen-not-found")?,
+            screen.ok_or_else(|| Failure::Refused("screen-not-found".to_owned()))?,
             screens,
             inputs.as_ref(),
             work.state.as_deref(),
-        )?;
+        )
+        .map_err(Failure::Refused)?;
         // Right before the question: a save can come at any time.
         inner.wait_for_quiet(&|| !ended(cancel));
         let began = Instant::now();
         let served = ServedPage::open(&inner.common.origin, &address, cancel)?;
         if inner.quiet.applies() {
-            served.give()?;
+            served.give().map_err(Failure::Refused)?;
         }
         let mut execute = ExecuteOptions {
             archive_navigation: true,
@@ -538,6 +604,7 @@ impl Page {
             document: Mutex::default(),
             began: Mutex::new(began),
             served,
+            same_time: None,
         })
     }
 
@@ -598,7 +665,20 @@ impl Page {
 
     fn run(&self, take: TakeStep<'_>) -> Result<FollowEnd, String> {
         let mut not_given = None;
+        let mut retrying = self.same_time.is_some();
         let mut take = |step: ServedStep<'_>| {
+            // Only the opening must match the earlier picture. Once open, the page can
+            // draw an error of its own and take in the next save that repairs it.
+            if retrying {
+                if let Some(refused) = self.is_worse(&step) {
+                    take(refused);
+                    return false;
+                }
+                if matches!(step, ServedStep::Early(..)) {
+                    return true;
+                }
+                retrying = !matches!(step, ServedStep::Opened(..));
+            }
             let step = self.step(step);
             // The first page of all began before that was known. It runs again to stay open, and
             // its process is not to ask the server for the document.
@@ -636,7 +716,13 @@ impl Page {
     fn step(&self, step: ServedStep<'_>) -> PageStep {
         match step {
             ServedStep::Heard(words) => PageStep::Heard(words),
-            ServedStep::Refused(reason) => PageStep::Refused(reason),
+            ServedStep::Refused {
+                reason,
+                unconfirmed,
+            } => PageStep::Refused {
+                reason,
+                unconfirmed,
+            },
             ServedStep::Listens(revision) => PageStep::Listens(revision),
             ServedStep::Quiet => PageStep::Quiet,
             ServedStep::Opened(facts, revision) => PageStep::Opened(facts, revision),
@@ -693,6 +779,9 @@ impl Page {
                 )
                 .and_then(|card| sent_model(card.model))
                 .map(|model| {
+                    if times["layoutAgrees"] == false {
+                        times["partial"] = json!(true);
+                    }
                     times["fileMs"] = json!(started.elapsed().as_secs_f64() * 1000.0);
                     times["atMs"] = json!(epoch_ms());
                     times["asked"] = json!(served.asked);
