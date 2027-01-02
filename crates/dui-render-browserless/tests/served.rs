@@ -2,7 +2,7 @@
 use dui_ports::{BrowserlessExecutionJob, Renderer};
 use dui_render_browserless::BrowserlessRenderer;
 use serde_json::{Value, json};
-use std::{fs, path::Path};
+use std::{fs, net::SocketAddr, path::Path};
 #[path = "served/modules.rs"]
 mod modules;
 #[path = "served/places.rs"]
@@ -21,24 +21,30 @@ fn attempt(server: &Server, project: Option<&Path>) -> Result<Value, String> {
     let root = tempfile::tempdir().expect("served scratch");
     let html = root.path().join("index.html");
     fs::write(&html, "").expect("input");
-    let job = BrowserlessExecutionJob {
-        served: true,
-        served_address: Some(address.ip()),
-        base_url: format!("http://{address}/"),
-        artifact_root: root.path().into(),
-        html,
-        project_root: project.map(Path::to_owned),
-        state: json!({}),
-        ..BrowserlessExecutionJob::default()
-    };
+    let job = job(address, root.path(), project);
     let result = BrowserlessRenderer::new().execute_browserless(&job);
     result
         .map(|result| result.output)
         .map_err(|error| error.to_string())
 }
+/// The page of the server at `address`, with `root` for what it answers.
+fn job(address: SocketAddr, root: &Path, project: Option<&Path>) -> BrowserlessExecutionJob {
+    BrowserlessExecutionJob {
+        served: true,
+        served_address: Some(address.ip()),
+        base_url: format!("http://{address}/"),
+        artifact_root: root.into(),
+        html: root.join("index.html"),
+        project_root: project.map(Path::to_owned),
+        state: json!({}),
+        ..BrowserlessExecutionJob::default()
+    }
+}
 #[path = "served/server.rs"]
 mod server;
 use server::Server;
+#[path = "served/clock.rs"]
+mod clock;
 #[path = "served/errors.rs"]
 mod errors;
 #[path = "served/follow.rs"]

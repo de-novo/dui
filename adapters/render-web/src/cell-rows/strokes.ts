@@ -185,10 +185,7 @@ export function strokeRows(): Record<string, CellRow> {
       target(el("path", { ...line, strokeWidth: "6px", ...style }, [], { d: pathData(ELBOW) })),
     );
   const trim = (spec: { value: number; contrast: number; scene: () => SceneNode }) =>
-    row(
-      { ...spec, numbers: [spec.value, spec.contrast], css: trimCss },
-      "dash of the outline's trimmed part",
-    );
+    row({ ...spec, numbers: [spec.value, spec.contrast], css: trimCss });
   return {
     pathTrimStart: trim({ value: 0.2, contrast: 0, scene: elbow({}) }),
     pathTrimEnd: trim({ value: 0.8, contrast: 1, scene: elbow({}) }),
@@ -198,39 +195,30 @@ export function strokeRows(): Record<string, CellRow> {
       scene: elbow({ pathTrimStart: 0.2, pathTrimEnd: 0.6 }),
     }),
     // A stroke outside a box, against one centred on it.
-    strokeAlignment: row(
-      {
-        value: 1,
-        contrast: 0,
-        numbers: [1, 0],
-        scene: canvas(
-          target(el("path", { ...line, strokeWidth: "8px" }, [], { d: boxPath(40, 20, 80, 60) })),
-        ),
-        css: alignCss([40, 20, 80, 60], 8),
-      },
-      "stroke twice as wide, clipped or masked by the outline",
-    ),
-    strokeWaveAmplitude: row(
-      {
-        value: "6px",
-        contrast: "12px",
-        lengthAmount: smallLength,
-        lengthContrast: (amount) => amount * 2,
-        scene: wavy({ strokeWaveLength: "40px" }),
-        css: waveCss(5),
-      },
-      "outline moved along its normal by a sine",
-    ),
-    strokeWaveLength: row(
-      {
-        value: "40px",
-        contrast: "24px",
-        lengthAmount: waveLength,
-        lengthContrast: (amount) => amount * 0.6,
-        scene: wavy({ strokeWaveAmplitude: "6px" }),
-        css: waveCss(9),
-      },
-      "outline moved along its normal by a sine",
-    ),
+    strokeAlignment: row({
+      value: 1,
+      contrast: 0,
+      numbers: [1, 0],
+      scene: canvas(
+        target(el("path", { ...line, strokeWidth: "8px" }, [], { d: boxPath(40, 20, 80, 60) })),
+      ),
+      css: alignCss([40, 20, 80, 60], 8),
+    }),
+    strokeWaveAmplitude: row({
+      value: "6px",
+      contrast: "12px",
+      lengthAmount: smallLength,
+      lengthContrast: (amount) => amount * 2,
+      scene: wavy({ strokeWaveLength: "40px" }),
+      css: waveCss(5),
+    }),
+    strokeWaveLength: row({
+      value: "40px",
+      contrast: "24px",
+      lengthAmount: waveLength,
+      lengthContrast: (amount) => amount * 0.6,
+      scene: wavy({ strokeWaveAmplitude: "6px" }),
+      css: waveCss(9),
+    }),
   };
 }

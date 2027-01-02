@@ -16,6 +16,8 @@
 
 저장소 루트에서 `cargo run --locked -p dui-check --example motion-host -- samples compose flutter`를 실행하면 두 프레임워크의 모션 측정값을 [samples.json](../../fixtures/native-motion/samples.json)에 기록한다. Compose는 `DUI_GRADLE`과 `JAVA_HOME`, Flutter는 `DUI_FLUTTER`를 설정한다. 한쪽만 지정하면 다른 쪽의 기존 측정값은 유지된다.
 
+`JAVA_HOME`(JDK 21)과 `DUI_GRADLE`을 설정한 뒤 `cargo run --locked -p dui-native-map --example android-looks -- shapes --write`로 Compose의 `material-shapes.v1.json`과 `compose-polygons.json`을 다시 기록한다. `--write`를 빼면 파일을 바꾸지 않고 비교한다.
+
 Node 플랫폼 도구는 `dui-native-map`의 WebAssembly 빌드를 사용한다. Rust 타깃은 한 번만 설치한다. 처음 사용하기 전과 변환기를 변경한 뒤에는 저장소 루트에서 `npm run build:native-map`을 실행한다.
 
 ```sh
@@ -30,11 +32,14 @@ cargo test -p dui-native-map --example native-map-tools
 cargo test -p dui-core --test native_style_fixtures
 ```
 
-첫 명령은 측정한 Cupertino 색상을 확인한다. 표를 갱신하려면 `--write`를 덧붙인다. 두 번째 명령은 Flutter 호스트의 기록으로 경로 표본을 다시 만든다. `TAKEN.json`을 생략하면 `DUI_FLUTTER`로 기록한다.
+첫 명령은 측정한 Cupertino 색상을 확인한다. 표를 갱신하려면 `--write`를 덧붙인다. 두 번째 명령은 Flutter 호스트의 기록으로 경로 표본을 다시 만든다. 세 번째 명령은 스크롤 물리 표본을 같은 방식으로 만든다. `TAKEN.json`을 생략하면 `DUI_FLUTTER`로 기록한다. 마지막 두 명령은 그 호스트를 실행해 컨트롤과 스타일 사례를 기록과 비교한다. 새로 기록하려면 `--write`를 덧붙인다.
 
 ```sh
 cargo run --locked -p dui-native-map --example flutter-records -- cupertino
 cargo run --locked -p dui-native-map --example flutter-records -- routes TAKEN.json
+cargo run --locked -p dui-native-map --example flutter-records -- physics TAKEN.json
+cargo run --locked -p dui-native-map --example flutter-records -- controls
+cargo run --locked -p dui-native-map --example flutter-records -- controls --styles
 ```
 
 Rust가 규칙 파일을 선택하고 주변 정보를 검증한다. `context-proof.mts`는 실행 중인 변환기와 Node 파일 API를 연결한다. Wasm 빌드에는 파일 시스템과 모듈 로더가 없다. 인수가 `--write`와 정확히 일치할 때만 주변 정보 픽스처를 갱신한다.
@@ -196,8 +201,10 @@ SDK 26.5로 Swift 6.3.3 타입 검사를 실행하면 다음 기존 입력은 �
 
 ```sh
 node scripts/platforms/android.mjs res/layout/main.xml < res/layout/main.xml
-node scripts/platforms/convert.mjs < facts.json
+node adapters/native-map/offline-styles.mts < facts.json
 ```
+
+모션 변환에는 `node adapters/native-map/offline-styles.mts --motion`을 사용한다. 표준 입력으로 `{"target": NODE, "facts": [...]}`를 받는다.
 
 Android 명령은 UTF-8 레이아웃 XML의 계층, 미대응 속성, 원문 범위를 보존한다. 등록된 필드의 리소스 참조는 미확정으로 남긴다. 두 번째 명령은 요소 하나의 입력 배열을 순서대로 받는다. 각 입력은 플랫폼, 소속이 명시된 경로, 값, 선택적 단위와 [스타일 출처](source-model.md)인 `from`을 제공한다. 길이는 확인된 모델 단위로, 색상은 RGBA 4바이트로 전달한다. 미확정 입력에는 원문과 이유가 남는다. 두 명령은 선언 조각을 스키마로 검증한다. 기본 매핑 경로에는 연결되지 않았으며 네이티브 레이아웃, 캐스케이드, 수정자 순서와 렌더링은 검증하지 않는다.
 

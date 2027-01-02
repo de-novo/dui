@@ -7,6 +7,10 @@ use crate::engine::scroll::IndicatorRect;
 use sm::StyleProperty as P;
 
 fn scroller(width: f64, style: Vec<(P, sm::StyleValue)>) -> BoxTree {
+    scroller_with_thin_thickness(width, style, 11.0)
+}
+
+fn scroller_with_thin_thickness(width: f64, style: Vec<(P, sm::StyleValue)>, thin: f64) -> BoxTree {
     let mut content = element("content", "div", Vec::new());
     content.style = vec![
         declaration(P::Width, px(400.0)),
@@ -28,7 +32,7 @@ fn scroller(width: f64, style: Vec<(P, sm::StyleValue)>) -> BoxTree {
         element("root", "div", vec![sm::Node::Element(scroller)]),
         sm::ScrollbarType::Classic,
         Some(15.0),
-        Some(11.0),
+        Some(thin),
     )
 }
 
@@ -57,6 +61,29 @@ fn classic_tracks_and_thumbs_follow_the_content() {
     assert_eq!(rect(Some(horizontal.track)), (0.0, 85.0, 185.0, 15.0));
     assert_eq!(rect(horizontal.thumb), (3.0, 89.0, 79.56, 8.0));
     assert_eq!(rect(shown.corner), (185.0, 85.0, 15.0, 15.0));
+}
+
+#[test]
+fn thin_thumbs_stay_within_narrow_and_fractional_tracks() {
+    for thin in [4.0, 0.5, 5.5, 6.5] {
+        let tree =
+            scroller_with_thin_thickness(120.0, vec![(P::ScrollbarWidth, keyword("thin"))], thin);
+        let shown = box_by_id(&tree, "s")
+            .scroll_indicators
+            .as_deref()
+            .expect("indicators");
+        let vertical = shown.vertical.expect("vertical");
+        let horizontal = shown.horizontal.expect("horizontal");
+        let v = vertical.thumb.expect("vertical thumb");
+        let h = horizontal.thumb.expect("horizontal thumb");
+        assert_eq!(
+            (vertical.track.width, horizontal.track.height),
+            (thin, thin)
+        );
+        assert!(v.x >= vertical.track.x && v.x + v.width <= vertical.track.x + thin);
+        assert!(h.y >= horizontal.track.y && h.y + h.height <= horizontal.track.y + thin);
+        assert_eq!((v.width, h.height), (thin.min(6.0), thin.min(6.0)));
+    }
 }
 
 #[test]

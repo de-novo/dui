@@ -66,6 +66,7 @@ pub(crate) fn consume_content_function(src: &str, open: usize) -> Option<usize> 
     while pos < src.len() {
         let c = src[pos..].chars().next()?;
         match c {
+            '\\' => pos = consume_css_escape(src, pos)?,
             '(' => {
                 depth += 1;
                 pos += 1;

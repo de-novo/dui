@@ -500,3 +500,45 @@ fn a_count_that_grows_while_dui_asks_is_no_change() {
     let pages = ["/a", "/b", "/c"].map(|path| (path, counted(1, "Notes"), now.clone()));
     assert!(varied(&pages).is_empty());
 }
+
+#[test]
+fn a_failed_delayed_comparison_leaves_only_its_own_document_unknown() {
+    let paths = ["/refused", "/changed", "/unstable", "/back"];
+    let server = Server::new(&paths.map(|path| (path, "<p>New {{id}}</p>")));
+    let mut changes = ServedChanges::default();
+    let old = "<p>Old 9</p>";
+    let before = digest(old.as_bytes());
+    let packed = PackedText::new(old.as_bytes()).expect("packed");
+    changes.texts.keep_loaded((before.clone(), packed));
+    let keys = paths.map(|path| {
+        let input = ServedInput {
+            destination: "document".to_owned(),
+            ..server.script(path)
+        };
+        (input, before.clone())
+    });
+    let recorded = keys
+        .iter()
+        .map(|(input, hash)| (input.clone(), BTreeSet::from([Some(hash.clone())])))
+        .collect();
+    let answers = changes
+        .look(&server.origin, &recorded, &[], |_| ())
+        .expect("two answers");
+    for key in &keys {
+        assert_eq!(answers.varied.get(key), Some(&Variation::Source));
+    }
+    server.files.lock().expect("files").remove("/refused");
+    server.save(&[("/unstable", "<div><i>New</i></div>"), ("/back", old)]);
+    let later = changes
+        .still_changed(&server.origin, BTreeSet::from(keys.clone()), &answers.first)
+        .expect("delayed comparison");
+    assert_eq!(
+        keys.map(|key| later[&key]),
+        [
+            Variation::Unknown,
+            Variation::Source,
+            Variation::Unknown,
+            Variation::Request
+        ]
+    );
+}

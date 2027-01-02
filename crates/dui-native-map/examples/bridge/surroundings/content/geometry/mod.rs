@@ -41,7 +41,7 @@ fn lookup(v: Js, key: &str) -> Js {
         .unwrap_or(NONE)
 }
 fn put(map: Js, i: u32, value: Js) -> Outcome {
-    builtins::method(map, "set", &[numeric(f64::from(i)), value])
+    builtins::note_in(map, numeric(f64::from(i)), value)
 }
 pub(super) fn apply(op: &str, a: Js, b: Js, c: Js) -> Outcome {
     match op {

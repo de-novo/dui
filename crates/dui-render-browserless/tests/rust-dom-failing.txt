@@ -1,10 +1,6 @@
 # The tests of the document worker that still fail on the DOM in Rust. All others must pass there.
 # A line goes when its test passes. A new line needs its reason in the pull request.
-# Tests that start a page, at least: 662
-src/lib.rs: tests::bodies::boundary_collision
-src/lib.rs: tests::bodies::multipart_bytes
-src/lib.rs: tests::bodies::realm_and_body_reuse
-src/lib.rs: tests::bodies::stream_chunks
+# Tests that start a page, at least: 663
 src/lib.rs: tests::fixed_inputs::disabled_focus
 src/lib.rs: tests::fixed_inputs::event_origins
 src/lib.rs: tests::fixed_inputs::frame_sequence
@@ -28,30 +24,11 @@ src/lib.rs: tests::windows::recursive_frame_stops
 src/lib.rs: tests::windows::relative_requests
 src/lib.rs: tests::windows::text_popovers_and_animations
 src/lib.rs: tests::windows::unmeasured_frame_reads
-tests/blob_urls.rs: abort_preserves_the_reason_before_dispatch_and_while_the_response_is_unread
-tests/blob_urls.rs: budgets_cover_repeated_issuance_and_reads_after_revoke
 tests/blob_urls.rs: distinct_and_opaque_storage_keys_block_lookup_revoke_and_borrowed_requests
-tests/blob_urls.rs: file_and_blob_use_platform_slots_and_web_idl_conversion
 tests/blob_urls.rs: frame_sandbox_and_cleanup_do_not_depend_on_mutable_attributes_or_close
-tests/blob_urls.rs: fresh_jobs_have_no_registered_names_and_creation_never_advances_app_randomness
-tests/blob_urls.rs: header_guards_survive_request_and_response_clones_and_empty_byob_reads_finish
 tests/blob_urls.rs: inherited_frames_share_reads_and_revocation_but_not_owner_lifetimes
-tests/blob_urls.rs: parsed_requests_clones_and_started_fetches_retain_the_original_entry
-tests/blob_urls.rs: request_conversion_observes_accessors_once_before_acquiring_the_url
-tests/blob_urls.rs: request_members_are_converted_once_in_web_idl_order
-tests/blob_urls.rs: requests::a_writable_stream_signal_can_cancel_an_object_url_request
-tests/blob_urls.rs: requests::borrowed_blob_clone_keeps_constructed_responses_default_and_mutable
-tests/blob_urls.rs: requests::borrowed_blob_response_clone_uses_the_receivers_url_and_body
 tests/blob_urls.rs: requests::borrowed_fetch_uses_the_receiving_windows_opaque_storage_key
-tests/blob_urls.rs: requests::document_binary_and_urlencoded_bodies_keep_bytes_and_header_precedence
-tests/blob_urls.rs: requests::fetch_rejects_an_invalid_receiver_but_allows_detached_invocation
-tests/blob_urls.rs: requests::inherited_body_conversion_precedes_later_members_and_ignores_spoofed_tags
-tests/blob_urls.rs: requests::multipart_bodies_round_trip_duplicate_fields_and_boundary_like_file_bytes
-tests/blob_urls.rs: requests::prototype_clone_preserves_blob_response_metadata_and_immutable_headers
-tests/blob_urls.rs: requests::referrer_uses_the_environment_base_and_is_checked_after_dictionary_conversion
 tests/blob_urls.rs: requests::request_signals_use_platform_identity_and_follow_the_actual_abort_steps
-tests/blob_urls.rs: requests::signals_are_brand_checked_before_later_dictionary_getters
-tests/blob_urls.rs: single_ranges_select_bytes_with_the_original_type_and_full_length
 tests/blob_urls.rs: workers::a_blob_worker_can_read_a_page_resource_and_its_own_request_survives_revocation
 tests/blob_urls.rs: workers::a_static_worker_can_read_its_build_input_but_never_local_paths_or_a_different_origin
 tests/blob_urls.rs: workers::import_scripts_resolves_every_entry_before_running_any_and_modules_use_their_own_url
@@ -112,7 +89,6 @@ tests/email_input.rs: all_windows_use_live_controls_without_calling_shadow_prope
 tests/email_input.rs: the_end_of_a_long_list_and_unpaired_utf16_units_survive_the_host_boundary
 tests/form_data.rs: attribute_scans_leave_the_current_formdata_slot_alone
 tests/form_data.rs: bind_detached_and_framed_content_handlers_before_the_next_listener
-tests/form_data.rs: copy_the_edited_list_after_synchronous_dispatch_preserving_files
 tests/form_data.rs: foreign_getters_require_a_genuine_event_and_throw_in_their_own_window
 tests/form_data.rs: guard_each_form_across_windows_after_validating_its_submitter
 tests/form_data.rs: handler_replacement_retains_order_and_removal_frees_the_slot
@@ -185,8 +161,5 @@ tests/worker_rejections.rs: uncanceled_worker_rejections_keep_bounded_text_witho
 src/lib.rs: tests::rust_dom::a_page_asks_what_css_the_browser_has
 src/lib.rs: tests::rust_dom::a_page_reads_the_cookies_of_its_state
 src/lib.rs: tests::rust_dom::an_api_that_is_not_built_fails_with_its_name
-src/lib.rs: tests::rust_dom::form_data_defers_the_gap_until_a_file_value_is_read
-src/lib.rs: tests::rust_dom::form_data_names_binary_writes_instead_of_coercing_them
-src/lib.rs: tests::rust_dom::form_data_request_bodies_are_not_strings
 src/lib.rs: tests::rust_dom::a_page_that_reads_the_document_of_a_frame_ends_with_its_name
 src/lib.rs: tests::rust_dom::a_page_that_reads_the_window_of_a_frame_ends_with_its_name

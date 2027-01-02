@@ -7,7 +7,8 @@
 //!   at least 20px, and moves along the track by the scrolled fraction;
 //! - it is drawn 3px shorter at each end, or less so that it stays at least 18px long, and
 //!   across the bar it is 8px wide, 4px from the bar's left or top edge on either side of
-//!   the box (6px wide, 3px from it, for `scrollbarWidth: thin`), with fully rounded ends;
+//!   the box (6px wide for `scrollbarWidth: thin`, 3px from it in the 11px bar of macOS and
+//!   2px in the 10px bar of Linux and Windows, Chrome 159), with fully rounded ends;
 //! - in right-to-left text the horizontal thumb starts at the right end;
 //! - a container that cannot scroll on an axis has a track and no thumb with `overflow: scroll`,
 //!   and nothing with `auto`: the strip that `scrollbar-gutter: stable` keeps free there shows
@@ -247,7 +248,11 @@ fn thumb(
 fn cross(across: Across, thickness: f64) -> (f64, f64) {
     match across {
         Across::Auto => (4.0, 8.0),
-        Across::Thin => (3.0, 6.0),
+        Across::Thin => {
+            let width = thickness.min(6.0);
+            let space = thickness - width;
+            ((space / 2.0).ceil().min(space), width)
+        }
         Across::Whole => (0.0, thickness),
     }
 }
@@ -269,6 +274,7 @@ mod tests {
         assert_eq!(thumb(200.0, 200.0, 0.0), None);
         assert_eq!(cross(Across::Auto, 15.0), (4.0, 8.0));
         assert_eq!(cross(Across::Thin, 11.0), (3.0, 6.0));
+        assert_eq!(cross(Across::Thin, 10.0), (2.0, 6.0));
     }
 
     #[test]

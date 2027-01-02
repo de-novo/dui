@@ -45,8 +45,6 @@ export function topLayerRows(): Record<string, CellRow> {
         childCss: (_input, _parent, values) =>
           isPainted(values.topLayer) ? ["position: relative", "z-index: 2000000000"] : [],
       }),
-      mapping:
-        "construction of the painted boxes raised over the content of their scope, a stacking context",
     },
   };
 }

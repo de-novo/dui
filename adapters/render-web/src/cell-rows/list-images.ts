@@ -20,21 +20,16 @@ function listScene() {
 
 export function listImageRows(): Record<string, CellRow> {
   return {
-    listStyleImage: row(
-      {
-        value: imageCellValue("url"),
-        contrast: "none",
-        keywordContrast: { none: imageCellValue("url") },
-        scene: listScene,
-        css: (value) => {
-          if (value.kind === "keyword") return [`list-style-image: ${String(value.value)}`];
-          const image = imageShapeCss(value);
-          return image ? [`list-style-image: ${image}`] : [];
-        },
-        mapping:
-          "adapter draws the model's list marker image as the CSS list-style-image of the same picture",
+    listStyleImage: row({
+      value: imageCellValue("url"),
+      contrast: "none",
+      keywordContrast: { none: imageCellValue("url") },
+      scene: listScene,
+      css: (value) => {
+        if (value.kind === "keyword") return [`list-style-image: ${String(value.value)}`];
+        const image = imageShapeCss(value);
+        return image ? [`list-style-image: ${image}`] : [];
       },
-      "list-style-image",
-    ),
+    }),
   };
 }

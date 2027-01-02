@@ -5,11 +5,9 @@ use super::{
         container_fixed_point::ContainerFixedPointExpansion, evidence_values::record_evidence,
     },
     first_run::RecoveredReads,
+    limits::MAX_ROUNDS,
 };
 use serde_json::{Value, json};
-
-/// How often an execution is measured at most.
-pub(super) const MAX_ROUNDS: u32 = 4;
 
 #[derive(Default)]
 pub(super) struct BridgeReport {
