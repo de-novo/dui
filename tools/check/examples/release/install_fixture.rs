@@ -32,6 +32,10 @@ fn main() -> std::io::Result<()> {
             if !key("TEST_LEGACY_CANVAS").is_empty() {
                 fs::create_dir_all(dest.join("apps/canvas"))?;
                 fs::write(dest.join("apps/canvas/package.json"), "{}")?;
+            } else {
+                fs::create_dir_all(dest.join("tools/check/src/gpui_web_build"))?;
+                fs::write(dest.join("tools/check/src/gpui_web_build/prepare.rs"), "")?;
+                fs::write(dest.join("tools/check/src/gpui_web_build.rs"), "")?;
             }
         }
         "npm" => writeln!(
@@ -44,6 +48,22 @@ fn main() -> std::io::Result<()> {
         )?,
         "rustc" if args[1] == "-vV" => println!("host: test"),
         "rustc" => std::process::exit(1),
+        "cargo" if args[1] == "run" => {
+            assert_eq!(args[5..7], ["--", "gpui-web-build"]);
+            match args[7].as_str() {
+                "--prepare-viewer" => {
+                    if !key("TEST_PREPARE_FAILURE").is_empty() {
+                        std::process::exit(1);
+                    }
+                    fs::write(root.join("prepared"), &args[8])?;
+                }
+                "--viewer" => {
+                    let tools = fs::read_to_string(root.join("prepared"))?;
+                    assert!(key("PATH").starts_with(&format!("{tools}/bin:")));
+                }
+                other => panic!("unexpected command {other}"),
+            }
+        }
         "cargo" => {
             let dest = Path::new(
                 &args[args

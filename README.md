@@ -14,7 +14,9 @@ On macOS or Linux, install Git, curl and a C toolchain. The [source installer](s
 curl -fsSL https://dui.sh/install | sh
 ```
 
-The browser viewer requires a GPUI WebAssembly bundle. Install Trunk and the Rust `wasm32-unknown-unknown` target before installation to embed it, or point `DUI_GPUI_WEB_DIR` at a [local build](docs/en/render-gpui.md#serve-a-saved-run). For a viewer without source editing, run `DUI_VIEWER_ONLY=1 sh scripts/install` from a checkout.
+Keep Node.js 26 on `PATH` for `dui map .` on web projects. The installer removes its temporary toolchains when it finishes.
+
+The installer embeds the GPUI WebAssembly viewer for `dui open --no-open`. When needed, it adds the `wasm32-unknown-unknown` target to the active Rust toolchain with rustup and builds a temporary copy of Trunk 0.22.2. To reuse an existing bundle, point `DUI_GPUI_WEB_DIR` at a [local build](docs/en/render-gpui.md#serve-a-saved-run). For a viewer without source editing, run `DUI_VIEWER_ONLY=1 sh scripts/install` from a checkout.
 
 <a id="first-run"></a>
 

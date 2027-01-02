@@ -125,6 +125,7 @@ fn options(args: &[String], cargo_offline: Option<&str>) -> Result<(Output, Vec<
 }
 
 mod assets;
+mod prepare;
 mod wasm;
 use assets::viewer;
 
@@ -211,6 +212,11 @@ pub(crate) fn run(args: &[String]) -> Result {
     let root = Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("../../adapters/render-gpui")
         .canonicalize()?;
+    if let [flag, directory] = args
+        && flag == "--prepare-viewer"
+    {
+        return prepare::tools(&root, Path::new(directory));
+    }
     run_at(&root, args)
 }
 

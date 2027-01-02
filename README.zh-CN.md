@@ -14,7 +14,9 @@ dui 从构建产物或运行中的本地服务器生成界面状态图。网页�
 curl -fsSL https://dui.sh/install | sh
 ```
 
-浏览器查看器需要 GPUI WebAssembly 资源包。安装前准备好 Trunk 和 Rust 的 `wasm32-unknown-unknown` 目标以嵌入资源包，或将 `DUI_GPUI_WEB_DIR` 指向[本地构建](docs/zh-CN/render-gpui.md#serve-a-saved-run)。如需禁用源码编辑，在仓库中运行 `DUI_VIEWER_ONLY=1 sh scripts/install`。
+在 Web 项目中运行 `dui map .` 时，`PATH` 中需要有 Node.js 26。安装脚本会在完成后删除临时下载的工具链。
+
+安装脚本会嵌入 `dui open --no-open` 所需的 GPUI WebAssembly 查看器。必要时，脚本会通过 rustup 为当前 Rust 工具链添加 `wasm32-unknown-unknown` 目标，并临时构建 Trunk 0.22.2。要复用已有资源包，请将`DUI_GPUI_WEB_DIR` 指向[本地构建](docs/zh-CN/render-gpui.md#serve-a-saved-run)。如需禁用源码编辑，在仓库中运行 `DUI_VIEWER_ONLY=1 sh scripts/install`。
 
 <a id="first-run"></a>
 
