@@ -842,3 +842,27 @@ return [events, result !== live, [...result]];
         ])
     );
 }
+
+#[test]
+fn removing_an_existing_formdata_attribute_releases_only_the_handler_slot() {
+    let observed = observe(
+        r#"
+const f=document.createElement("form");document.body.append(f);
+const read=()=>new FormData(f).getAll("x");
+f.setAttribute("onformdata","event.formData.append('x','inline')");
+f.onformdata=e=>e.formData.append("x","replacement");
+f.addEventListener("formdata",e=>e.formData.append("x","listener"));
+const first=read();f.removeAttribute("onformdata");const second=read();
+f.onformdata=e=>e.formData.append("x","retained");f.removeAttribute("onformdata");
+return [first,second,read()];
+"#,
+    );
+    assert_eq!(
+        observed,
+        json!([
+            ["replacement", "listener"],
+            ["listener"],
+            ["listener", "retained"]
+        ])
+    );
+}
