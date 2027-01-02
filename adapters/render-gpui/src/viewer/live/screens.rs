@@ -122,6 +122,8 @@ pub enum LiveNotice {
     NotShown(Vec<String>),
     /// Nothing runs the app, and something of it is newer than the picture.
     Unbuilt(Vec<String>),
+    /// Nothing gave the page yet, and what it waits for.
+    NoSource(Vec<String>),
 }
 
 impl LiveNotice {
@@ -156,8 +158,13 @@ impl LiveNotice {
     }
 
     /// What to say over `card`, about which the server says `live`. A picture without the content
-    /// of an element never stands there as if it were the whole page.
-    pub fn over(live: Option<Self>, card: &Card) -> Option<Self> {
+    /// of an element never stands there as if it were the whole page. A page that waits for a
+    /// build or a server has no picture that a saved file could make old.
+    pub fn over(live: Option<Self>, card: &Card, has_server: bool) -> Option<Self> {
+        let needs = card.needs_source.as_deref().filter(|_| !has_server);
+        if let Some(reason) = needs {
+            return Some(Self::NoSource(lines(reason)));
+        }
         Self::with_undrawn(live.or_else(|| Self::no_component(card)), &card.undrawn())
     }
 
@@ -182,7 +189,8 @@ impl LiveNotice {
             | Self::Old(_)
             | Self::NotShown(_)
             | Self::TimeLimit { .. }
-            | Self::Unbuilt(_) => self.short_title(),
+            | Self::Unbuilt(_)
+            | Self::NoSource(_) => self.short_title(),
         }
     }
 
@@ -205,7 +213,8 @@ impl LiveNotice {
             | Self::Preview(reason)
             | Self::NotShown(reason)
             | Self::TimeLimit { reason, .. }
-            | Self::Unbuilt(reason) => reason.extend_from_slice(undrawn),
+            | Self::Unbuilt(reason)
+            | Self::NoSource(reason) => reason.extend_from_slice(undrawn),
         }
         Some(said)
     }
@@ -226,6 +235,7 @@ impl LiveNotice {
             Self::Preview(_) => "Saved preview",
             Self::NotShown(_) => "Current page not drawn",
             Self::Unbuilt(_) => "Maybe old: source is newer",
+            Self::NoSource(_) => "No build and no server",
         }
     }
 
@@ -241,6 +251,7 @@ impl LiveNotice {
                 ..
             } => Some("Not final"),
             Self::Incomplete(_) => Some("Incomplete"),
+            Self::NoSource(_) => Some("No server"),
             Self::Preview(_) => Some(self.title()),
             Self::Loading
             | Self::Opening(_)
@@ -272,7 +283,8 @@ impl LiveNotice {
             | Self::TimeLimit { reason, .. }
             | Self::Preview(reason)
             | Self::NotShown(reason)
-            | Self::Unbuilt(reason) => reason,
+            | Self::Unbuilt(reason)
+            | Self::NoSource(reason) => reason,
         }
     }
 }
@@ -708,6 +720,7 @@ mod tests {
             LiveNotice::Preview(Vec::new()),
             LiveNotice::NotShown(Vec::new()),
             LiveNotice::Unbuilt(Vec::new()),
+            LiveNotice::NoSource(Vec::new()),
         ];
         for title in notices.map(|notice| notice.title()) {
             assert!(title.len() <= 28, "{title}");

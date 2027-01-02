@@ -683,6 +683,18 @@ impl Viewer {
         Self::from_project(directory, Some(server), &[], false)
     }
 
+    /// Materialize the server's local assets before the first document is opened.
+    pub fn with_fonts(server: &Server, files: &[(&str, &str)], assets: &[(&str, &[u8])]) -> Self {
+        let directory = Self::project(files);
+        let project = directory.path().join("project");
+        for (name, bytes) in assets {
+            let file = project.join(name);
+            fs::create_dir_all(file.parent().expect("font directory")).expect("directory");
+            fs::write(file, bytes).expect("font");
+        }
+        Self::from_project(directory, Some(server), &[], false)
+    }
+
     /// Follows `server` over a run of a project with these `files`.
     pub fn over(server: &Server, files: &[(&str, &str)]) -> Self {
         Self::mapped(Some(server), files, &[])

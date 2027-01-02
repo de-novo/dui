@@ -330,8 +330,7 @@ impl<'a> ServedDocument<'a> {
                             has_other_fonts(
                                 self.model,
                                 &result.output,
-                                &active.app_root,
-                                active.known_stylesheets.as_deref(),
+                                active,
                                 &self.known().fonts,
                             )
                         });
