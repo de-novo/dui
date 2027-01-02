@@ -5,7 +5,7 @@
 # GPUI 渲染器
 
 <!-- gpui-column:status:start -->
-> 状态：单元证明列为 实验实现（8719 个单元中 7346 个已证明：其中 5577 个 dui 绘制其模型与 Chrome 绘制的参考页面相同，1769 个与平台宿主的工具包相同；145 个未通过与 Chrome 的比较；683 个无法用 Chrome 或宿主的图片证明，这与 dui 是否绘制它们无关；545 个是绘制为占位符的未解析值），同时提供已发布的 GPUI WebAssembly 查看器（`dui.sh/demo/`、`dui open`）。
+> 状态：单元证明列为 实验实现（8776 个单元中 7352 个已证明：其中 5583 个 dui 绘制其模型与 Chrome 绘制的参考页面相同，1769 个与平台宿主的工具包相同；193 个未通过与 Chrome 的比较；683 个无法用 Chrome 或宿主的图片证明，这与 dui 是否绘制它们无关；548 个是绘制为占位符的未解析值），同时提供已发布的 GPUI WebAssembly 查看器（`dui.sh/demo/`、`dui open`）。
 <!-- gpui-column:status:end -->
 
 GPUI 渲染器适配器是 [`adapters/render-gpui/`](../../adapters/render-gpui/) 中的独立 Rust crate。它读取 schema v1 源模型，并用 Zed 的官方 UI 框架 GPUI 绘制。其单线程 WebAssembly 构建是 `dui.sh/demo/` 和 `dui open` 的已发布浏览器查看器。证明单元的图片由 [`gpui-pictures`](../../tools/check/examples/gpui-pictures/main.rs) 生成，它不打开窗口即可绘制模型，也不属于默认 `dui` 渲染路径。
@@ -151,17 +151,17 @@ WASM SHA-256 `3a82b4702bfdab7991d6c03bfa9c2b8eeffe29176f74548c42cb31226e480a98`�
 ## 当前单元结果
 
 <!-- gpui-column:results:start -->
-清单与 Web column 相同：**8719 个单元**，由 [`adapters/render-web/model-validator`](../../adapters/render-web/model-validator/src/cells.rs) 从模型推导到 [`rules/render/web.json`](../../rules/render/web.json)。[`rules/render/gpui.json`](../../rules/render/gpui.json) 为每个单元给出对应 Web 单元的判定以及 [`adapters/render-gpui/fixtures/platform-verdicts.json`](../../adapters/render-gpui/fixtures/platform-verdicts.json) 中平台宿主证明的结果。
+清单与 Web column 相同：**8776 个单元**，由 [`adapters/render-web/model-validator`](../../adapters/render-web/model-validator/src/cells.rs) 从模型推导到 [`rules/render/web.json`](../../rules/render/web.json)。[`rules/render/gpui.json`](../../rules/render/gpui.json) 为每个单元给出对应 Web 单元的判定以及 [`adapters/render-gpui/fixtures/platform-verdicts.json`](../../adapters/render-gpui/fixtures/platform-verdicts.json) 中平台宿主证明的结果。
 
 | 结果 | 单元 |
 |---|---:|
-| 已证明：dui 绘制模型与 Chrome 绘制的参考页面相同 | 5577 |
+| 已证明：dui 绘制模型与 Chrome 绘制的参考页面相同 | 5583 |
 | 已证明：dui 的绘制结果与平台宿主相同 | 1769 |
-| 与 Chrome 绘制的参考页面不同，或 dui 报告未绘制（`picture-check-failed`） | 145 |
+| 与 Chrome 绘制的参考页面不同，或 dui 报告未绘制（`picture-check-failed`） | 193 |
 | 未证明：Chrome 无法绘制该值（`no-official-renderer-proof`） | 636 |
 | 未证明：参考页面对该值的画面与 Chrome 自身的绘制不同（`no-official-renderer-proof`） | 47 |
-| 未解析的值，绘制为占位符（`placeholder-only`） | 545 |
-| **合计** | **8719** |
+| 未解析的值，绘制为占位符（`placeholder-only`） | 548 |
+| **合计** | **8776** |
 
 当 dui 绘制单元模型的结果与 Chrome 绘制其参考页面的相同，并且去掉该值后图片会改变时，单元即已证明。这项比较由 `gpui-pictures cells` 进行，并决定 Web column 的判定。未由此证明的单元列在 [`picture-check.json`](../../adapters/render-web/model-validator/picture-check.json) 中。“未证明”表示没有图片证明该单元，并不表示 dui 什么都不画。Chrome 无法绘制的值改由平台宿主的图片证明（`gpui-pictures platform --proofs`）：dui 的图片必须与宿主的相同，模型必须声明该值，且去掉该值重新绘制时图片必须改变。以其他单位、`clamp`、令牌或继承写出的同一值，在用它重绘已证明的图片且逐字节相同时即已证明。其余此类单元的 detail 写明宿主的发现，或没有宿主图片使用该值。
 
@@ -178,7 +178,9 @@ WASM SHA-256 `3a82b4702bfdab7991d6c03bfa9c2b8eeffe29176f74548c42cb31226e480a98`�
 | 属性 | 单元 |
 |---|---:|
 | `style.textStrokeWidth` | 35 |
+| `style.wrapShapeMargin` | 32 |
 | `style.textFitMinimumSize` | 25 |
+| `style.wrapShape` | 13 |
 | `style.fontSize` | 10 |
 | `style.containerType` | 5 |
 | `style.tabSize` | 5 |
@@ -194,9 +196,7 @@ WASM SHA-256 `3a82b4702bfdab7991d6c03bfa9c2b8eeffe29176f74548c42cb31226e480a98`�
 | `style.glyphScaleX` | 3 |
 | `style.initialLetterSink` | 3 |
 | `style.textStrokeColor` | 3 |
-| `style.borderBottomColor` | 1 |
-| `style.borderLeftColor` | 1 |
-| `style.borderRightColor` | 1 |
+| `style.wrapShapeImageThreshold` | 3 |
 <!-- gpui-column:results:end -->
 
 [未连接到窗口的 Mac Catalyst 对照样例](../../.github/pr-evidence/apple-arrows/README.md)直接在自定义 UIKit `Background` 上设置带符号的 `arrowOffset`。应用在黑色背景上绘制白色的 24×12 pt 三角形。在 390×844 和 1440×920 两种尺寸下，分别以 1× 和 2× 比较四条边，+14 pt、−18 pt 和省略值的结果均一致。35 种 `popoverArrowOffset` 形式只覆盖这一输入。存档保留了 56 个结果不同的直接对照样例，包括颜色和斜率差异以及省略宽度、高度和边的情况。验证边距所需的呈现容器缺失。这些结果不能证明自动定位、系统默认弹出框、iPhone 或 AppKit 的行为。

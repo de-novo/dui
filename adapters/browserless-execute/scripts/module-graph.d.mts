@@ -1,5 +1,12 @@
 import type vm from "node:vm";
-export declare const moduleCache: ReadonlyMap<string, vm.Module>;
+interface ModuleRecord {
+  mod: vm.Module;
+  dependencies: Map<string, vm.Module>;
+}
+export declare const moduleCache: Map<string, ModuleRecord>;
+export declare function requestKey(specifier: string, attributes: NodeJS.Dict<string>): string;
+export declare function registerModule(file: string, mod: vm.Module): ModuleRecord;
+export declare function finishDynamicModule(mod: vm.Module): Promise<vm.Module>;
 import type { ModuleType } from "./module-types.mts";
 export declare function asFileUrl(file: string): string;
 export declare function asWebUrl(file: string): string;

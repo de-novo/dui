@@ -174,6 +174,7 @@ const REPLACED: &[&str] = &[
     "host/observers.mts",
     "host/range-input.mts",
     "popover.mts",
+    "scripts/blob-mode.mts",
     "style/window-facts/color-schemes.mts",
     "style/window-facts/computed-styles.mts",
     "style/window-facts/match-media.mts",

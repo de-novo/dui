@@ -50,6 +50,7 @@ mod kept_containers;
 mod layout_answers;
 mod list_markers;
 mod live_rectangles;
+mod marker_notices;
 mod media_queries;
 mod media_ranges;
 mod module_failures;

@@ -67,7 +67,7 @@ fn token(name: &[u16]) -> bool {
                 .is_ok_and(|c| c.is_ascii_alphanumeric() || b"!#$%&'*+-.^_`|~".contains(&c))
         })
 }
-fn matches_ascii(name: &[u16], word: &str) -> bool {
+pub(super) fn matches_ascii(name: &[u16], word: &str) -> bool {
     name.len() == word.len()
         && name
             .iter()

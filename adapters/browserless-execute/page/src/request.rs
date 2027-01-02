@@ -1,6 +1,8 @@
 //! XMLHttpRequest, as the standard describes it (https://xhr.spec.whatwg.org/), over the answers of
 //! the selected state and the build. A request that nothing answers stays in flight.
 mod answer;
+#[cfg(feature = "dom")]
+mod blob;
 mod body;
 mod rules;
 mod state;
@@ -45,6 +47,8 @@ fn invalid_access(message: &str) -> JsValue {
 }
 
 pub fn install() -> Output<()> {
+    #[cfg(feature = "dom")]
+    blob::watch()?;
     let window = host::window();
     let events = function(&window, "EventTarget")?;
     let target = Interface::new("XMLHttpRequestEventTarget", &events, &events, |_| Ok(()))?;
@@ -202,7 +206,11 @@ impl Handle {
                 "A synchronous request has no timeout and no response type.",
             ));
         }
+        #[cfg(feature = "dom")]
+        let blob = blob::acquire(&absolute)?;
         self.stop_waiting()?;
+        #[cfg(feature = "dom")]
+        state.blob.replace(blob);
         state.open(method, absolute, !asynchronous);
         self.requests.forget_object(&self.this);
         if state.state.get() != OPENED {
@@ -223,7 +231,23 @@ impl Handle {
             }
             // The browser sets that header itself and ignores the page.
             rules::Header::Reserved => {}
-            rules::Header::Author => self.state.author_headers.set(true),
+            rules::Header::Author => {
+                self.state.author_headers.set(true);
+                #[cfg(feature = "dom")]
+                if self.state.blob.borrow().is_some()
+                    && rules::matches_ascii(&units(&name), "range")
+                {
+                    // Multiple fields combine to a list, never a single byte range.
+                    let mut range = self.state.range.borrow_mut();
+                    *range = Some(if range.is_some() {
+                        String::new()
+                    } else {
+                        String::from(value)
+                            .trim_matches([' ', '\t', '\r', '\n'])
+                            .to_owned()
+                    });
+                }
+            }
         }
         DONE_WITH_IT
     }
@@ -239,7 +263,12 @@ impl Handle {
         self.state.sent.set(true);
         let answer = || {
             let facts = answer::facts(&method, &url, &self.state, &body)?;
-            answer::find(&url, &facts)
+            answer::find(
+                &url,
+                &facts,
+                #[cfg(feature = "dom")]
+                &self.state,
+            )
         };
         if self.state.synchronous() {
             let Answer::Received(received) = answer()? else {

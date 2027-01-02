@@ -366,3 +366,47 @@ fn line_boxes_shift_below_floats_when_no_content_fits_beside_them() {
     let first = paragraph.text_lines.first().expect("first line");
     assert_eq!((first.x, first.y), (0.0, 24.0), "{paragraph:#?}");
 }
+
+/// HTML §15.3.13: a fieldset establishes a block formatting context. In Chrome 159.0.8154.112
+/// a fieldset with only a float 24px tall is 24px tall, and the next block starts below it.
+#[test]
+fn a_fieldset_contains_its_floats() {
+    let mut set = element(
+        "set",
+        "fieldset",
+        vec![sm::Node::Element(sized_float("float", "right", 60.0, 24.0))],
+    );
+    (set.style).push(declaration(sm::StyleProperty::Display, keyword("block")));
+    let below = element("below", "div", vec![text("below-text", "below")]);
+    let root = element(
+        "root",
+        "div",
+        vec![sm::Node::Element(set), sm::Node::Element(below)],
+    );
+    let tree = layout_test_tree(root);
+    assert_eq!(box_by_id(&tree, "float").y, 0.0);
+    assert_eq!(box_by_id(&tree, "set").height, 24.0);
+    assert_eq!(box_by_id(&tree, "below").y, 24.0);
+}
+
+/// A float that reaches out of a fieldset shortens no line outside it (CSS 2.1 §9.4.1).
+#[test]
+fn a_float_in_a_fieldset_shortens_no_line_outside() {
+    let mut set = element(
+        "set",
+        "fieldset",
+        vec![sm::Node::Element(sized_float("float", "left", 60.0, 50.0))],
+    );
+    set.style.extend([
+        declaration(sm::StyleProperty::Display, keyword("block")),
+        declaration(sm::StyleProperty::Height, px(10.0)),
+    ]);
+    let below = element("below", "div", vec![text("below-text", "below")]);
+    let root = element(
+        "root",
+        "div",
+        vec![sm::Node::Element(set), sm::Node::Element(below)],
+    );
+    let tree = layout_test_tree(root);
+    assert_eq!(box_by_id(&tree, "below").text_lines[0].x, 0.0);
+}

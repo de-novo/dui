@@ -18,10 +18,20 @@ pub(crate) fn xml_escape(text: &str) -> String {
 pub(crate) fn svg_attr_name(name: &str) -> Option<String> {
     Some(match name {
         "xlinkHref" | "xlink:href" => "href".into(),
-        "style" | "xmlns" | "xmlns:xlink" | "className" | "onClick" | "onPointerDown"
-        | "onMouseDown" => return None,
+        "style" | "xmlns" | "className" | "onClick" | "onPointerDown" | "onMouseDown" => {
+            return None;
+        }
+        // SVG has no attributes in other namespaces, nor any that names them.
+        _ if has_foreign_prefix(name) => return None,
         _ => dui_layout::svg_attribute_name(name),
     })
+}
+
+/// Whether a name is one of another namespace than SVG's: what stands in front of its colon is
+/// neither `xlink` nor `xml`.
+pub(crate) fn has_foreign_prefix(name: &str) -> bool {
+    name.split_once(':')
+        .is_some_and(|(prefix, _)| !matches!(prefix, "xlink" | "xml"))
 }
 
 /// The typed vector style of one declaration on an inline SVG element.
@@ -269,7 +279,7 @@ pub(crate) fn serialize_svg_node(
         out.push_str("/>");
     } else {
         out.push('>');
-        let mut child_scope = scope.child(node, tag);
+        let mut child_scope = scope.child(node, tag).seen_as(node, &declarations, env);
         child_scope.anchor = anchor;
         child_scope.aligned = aligned;
         child_scope.marked = marked;
@@ -289,6 +299,9 @@ pub(crate) fn serialize_svg_node(
     out.push_str(markers.as_deref().unwrap_or_default());
     if wrapper.is_some() {
         out.push_str("</g>");
+    }
+    if depth == 0 {
+        return inline_svg::needs_no_dropped(out, walk);
     }
     Ok(())
 }
@@ -341,7 +354,7 @@ fn text_node(node: &Value, out: &mut String, text_parent: bool) -> Result<(), St
 /// Whether the element is left out of the drawing (inert, or a gradient whose stop color
 /// is an unresolved custom property), or an error for an element that cannot be drawn.
 fn left_out_element(node: &Value, tag: &str, env: &RenderEnv) -> Result<bool, String> {
-    if inline_svg::inert_node(node, tag) {
+    if inline_svg::inert_node(node, tag, env) {
         return Ok(true);
     }
     if tag == "style" {
@@ -460,6 +473,49 @@ const REFERENCES: [&str; 8] = [
     "marker-mid",
     "marker-end",
 ];
+
+/// Resource links for failed-copy notices. A refused unrelated attribute must
+/// not prevent inspection of a copied subtree. Keep the first spelling of
+/// each link, then apply the same local style links and marker winners as SVG.
+pub(crate) fn notice_links(
+    node: &Value,
+    declarations: &[&Value],
+    font_size: f64,
+    env: &RenderEnv,
+) -> BTreeMap<String, String> {
+    let mut attrs = BTreeMap::new();
+    for (name, expr) in node["props"].as_object().into_iter().flatten() {
+        let Some(attr) = svg_attr_name(name) else {
+            continue;
+        };
+        if REFERENCES.contains(&attr.as_str())
+            && !attrs.contains_key(&attr)
+            && let Some(Value::String(text)) = eval_expr(expr)
+        {
+            attrs.insert(attr, text);
+        }
+    }
+    // Invalid style links already refuse serialization. Keep only valid links
+    // processed before a refusal when examining the failed copy itself.
+    let _ = style_references(node, &mut attrs);
+    let markers: Vec<_> = declarations
+        .iter()
+        .copied()
+        .filter(|d| {
+            matches!(
+                d["property"].as_str(),
+                Some("pathMarkerStart" | "pathMarkerMid" | "pathMarkerEnd")
+            )
+        })
+        .collect();
+    if !markers.is_empty() {
+        let tag = node["tag"].as_str().unwrap_or_default();
+        declared_attributes(node, (tag, 1), (&markers, font_size), env, &mut attrs);
+    }
+    attrs.remove("fill");
+    attrs.remove("stroke");
+    attrs
+}
 
 /// The typed declarations as attributes, over the element's own.
 fn declared_attributes(
@@ -631,9 +687,17 @@ fn copies(
         let mut part = String::new();
         match serialize_svg_node(element, &mut part, 1, env, false, color, walk, scope) {
             Ok(()) => out.push_str(&part),
-            Err(error) => walk
-                .dropped
-                .push(format!("an element of another drawing: {error}")),
+            Err(error) => {
+                let dropped = format!("an element of another drawing: {error}");
+                if scope.tokens.is_some()
+                    && let Some(id) = svg_dom_id(element)
+                {
+                    walk.failed_copies.insert(id, dropped.clone());
+                } else {
+                    walk.dropped_in_sight.push(dropped.clone());
+                }
+                walk.dropped.push(dropped);
+            }
         }
     }
     out.push_str("</defs>");
@@ -663,8 +727,7 @@ fn serialize_children(
             Ok(()) => out.push_str(&part),
             // Leaving the element out changes nothing else in the drawing.
             Err(error) if inline_svg::may_drop(scope, child) => {
-                let name = child["tag"].as_str().unwrap_or("text");
-                walk.dropped.push(format!("{name}: {error}"));
+                inline_svg::drop_child(child, &error, (scope, env), walk);
             }
             Err(error) => return Err(error),
         }
@@ -722,7 +785,10 @@ pub(crate) fn serialize_svg_with(
     walk: &mut inline_svg::SvgWalk,
 ) -> Result<(), String> {
     let scope = inline_svg::SvgScope {
+        tokens: None,
         droppable: true,
+        unseen: false,
+        invisible: false,
         viewport: None,
         nested: false,
         anchor: Default::default(),
@@ -736,6 +802,8 @@ pub(crate) fn serialize_svg_with(
         out.clear();
         walk.issues.clear();
         walk.dropped.clear();
+        walk.dropped_in_sight.clear();
+        walk.dropped_ids.clear();
         walk.trims.clear();
         walk.instances.restart();
         serialize_svg_node(node, out, 0, env, false, color, walk, scope)?;
@@ -746,6 +814,8 @@ pub(crate) fn serialize_svg_with(
     // The second pass finds every issue of the first one again.
     walk.issues.clear();
     walk.dropped.clear();
+    walk.dropped_in_sight.clear();
+    walk.dropped_ids.clear();
     inline_svg::measure(out, walk);
     let measured = std::mem::take(&mut walk.issues);
     out.clear();

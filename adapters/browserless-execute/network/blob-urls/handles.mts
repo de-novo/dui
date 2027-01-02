@@ -40,7 +40,23 @@ export function realm(scope: object) {
   return owner;
 }
 
+// XHR retains the URL entry at open. The existing Rust registry checks the
+// receiving realm and charges each read against the same budget as fetch.
+export function acquireXhrBlob(scope: object, href: string) {
+  return realm(scope).acquire(new URL(href));
+}
+
+export function readXhrBlob(scope: object, read: Read | null, input: string) {
+  const owner = realm(scope);
+  return owner.job.call(op.FETCH, owner.id, read?.id ?? 0, 0, input);
+}
+
+export function watchXhrRevocations(scope: object, removed: (url: string) => void) {
+  realm(scope).removed = removed;
+}
+
 export class Realm {
+  removed?: (url: string) => void;
   readonly job: Job;
   private registered?: number;
   private readonly register: () => number;
@@ -102,7 +118,8 @@ export class Realm {
   }
 
   revoke(href: string) {
-    this.job.values.delete(this.job.call(op.REVOKE, this.id, 0, 0, href).code);
+    const { code } = this.job.call(op.REVOKE, this.id, 0, 0, href);
+    if (this.job.values.delete(code)) this.removed?.(href);
   }
 
   acquire(address: URL) {

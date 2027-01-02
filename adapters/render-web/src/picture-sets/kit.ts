@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { deflateSync } from "node:zlib";
-import { repoRoot, type Json } from "../cells.js";
+import { askModel, repoRoot, type Json } from "../cells.js";
 import { baseModel, type CellFont, type SceneDecl, type SceneNode } from "../fixturelib.js";
 
 export type Style = Record<string, Json | string | number>;
@@ -42,27 +42,15 @@ export const sides = (name: string, [top, end, bottom, start]: number[]): Style 
   [`${name}Start`]: `${start}px`,
 });
 
-/** The box that Chrome's own style sheet gives a control, as extraction writes it. */
+let controls: Record<string, Record<string, Style>> | undefined;
+
+/** One validator request for all control boxes, independent of the number of pictures. */
 export function controlStyle(tag: string, type: string): Style {
-  const line = {
-    borderWidth: "2px",
-    borderStyle: "inset",
-    borderColor: "#767676",
-  };
-  if (tag === "button")
-    return {
-      ...line,
-      borderStyle: "outset",
-      ...sides("padding", [1, 6, 1, 6]),
-      boxSizing: "border-box",
-      textAlign: "center",
-    };
-  if (tag === "progress") return { boxSizing: "border-box", verticalAlign: "-0.2em" };
-  if (tag !== "input") return {};
-  if (type === "checkbox") return { ...sides("margin", [3, 3, 3, 4]), boxSizing: "border-box" };
-  if (type === "radio") return { ...sides("margin", [3, 3, 0, 5]), boxSizing: "border-box" };
-  if (type === "range") return sides("margin", [2, 2, 2, 2]);
-  return { ...line, ...sides("padding", [1, 2, 1, 2]), background: "#ffffff" };
+  if (tag !== "input" && tag !== "button" && tag !== "progress") return {};
+  controls ??= askModel("picture-controls").styles;
+  const types = controls?.[tag];
+  if (!types?.[""]) throw new Error(`missing control styles for ${tag}`);
+  return { ...types[Object.hasOwn(types, type) ? type : ""] };
 }
 
 export function el(tag: string, style: Style = {}, content?: Content, props?: Json): SceneNode {

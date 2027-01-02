@@ -1,4 +1,7 @@
 //! Commands around the source model: what it accepts, and the cells of the web column.
+mod check_picture_controls;
+mod picture_controls;
+
 use dui_core::source_model::{StyleProperty, style_keywords};
 use dui_render_web_model_validator::{Error, generate, model, store, values};
 use serde_json::{Value, json};
@@ -58,9 +61,20 @@ fn main() -> ExitCode {
         ("values", []) => values::all()
             .map(|values| println!("{values}"))
             .map_err(failed),
-        ("formula-pictures", []) => generate::formula_pictures()
+        ("scene-pictures", []) => generate::scene_pictures()
             .map(|data| println!("{data}"))
             .map_err(failed),
+        ("picture-controls", []) => {
+            println!(
+                "{}",
+                json!({"ok": true, "styles": picture_controls::styles()})
+            );
+            Ok(())
+        }
+        ("check-picture-controls", []) => {
+            check_picture_controls::check(dui_render_web_model_validator::adapter_root())
+                .map_err(failed)
+        }
         ("pack", []) => pack(),
         ("generate", options) => {
             return match generate::run(options) {
@@ -73,7 +87,8 @@ fn main() -> ExitCode {
         }
         _ => Err(failed(
             "expected: validate FILE... | keywords < property-names | probe < cases, as JSON on \
-             stdin | cells | values | formula-pictures | pack < models | generate [--drop CELL]... \
+             stdin | cells | values | scene-pictures | picture-controls | check-picture-controls | \
+             pack < models | generate [--drop CELL]... \
              [--refresh-metadata]",
         )),
     };

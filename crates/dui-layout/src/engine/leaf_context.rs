@@ -2,6 +2,7 @@
 
 use super::{
     atomic_baseline::Replaced,
+    float_shape,
     inline::{items::InlineToken, line_box::InlineStrut},
 };
 use crate::{
@@ -13,11 +14,15 @@ use taffy::prelude::Size;
 
 #[derive(Clone, Debug, PartialEq)]
 pub(super) struct FloatRect {
+    pub(super) id: String,
     pub(super) top: f64,
     pub(super) bottom: f64,
     pub(super) left: f64,
     pub(super) right: f64,
     pub(super) left_float: bool,
+    /// The CSS Shapes 1 float area relative to the margin box (`left`, `top`), when the
+    /// float has a wrap shape; the margin box otherwise.
+    pub(super) shape: Option<std::sync::Arc<float_shape::FloatShape>>,
 }
 
 #[derive(Clone, Debug)]

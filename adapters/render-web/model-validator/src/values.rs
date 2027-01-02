@@ -1,5 +1,5 @@
-//! The clip shapes and images the cells test: one example of each form. The derivation asks
-//! the model whether a property takes them, and the scenes draw them.
+//! Clip and image examples for the model probes and scenes, and fixed reference
+//! values for scenes that need a visibly different control.
 use crate::{Result, adapter_root};
 use base64::{Engine, engine::general_purpose::STANDARD};
 use flate2::read::ZlibDecoder;
@@ -154,7 +154,27 @@ pub fn image(form: &str) -> Result<Value> {
     Ok(json!({ "kind": "image", "paint": paint }))
 }
 
-/// Every form of both kinds, for the scenes still written in TypeScript.
+/// The control for these kinds depends only on the kind. A row or property
+/// can still supply its own contrast before the scene uses these defaults.
+fn fixed_contrasts() -> Value {
+    json!({
+        "clamp": {"kind":"clamp", "min":px(4), "preferred":px(9), "max":px(15)},
+        "color": {"kind":"color", "value":"#ff00aa"},
+        "fontFeatures": {"kind":"fontFeatures", "settings":[
+            {"tag":"kern", "value":1},
+            {"tag":"liga", "value":0}
+        ]},
+        "fontVariationAxes": {"kind":"fontVariationAxes", "axes":[
+            {"tag":"opsz", "value":30, "origin":"optical-sizing"},
+            {"tag":"wght", "value":300, "origin":"font-matching"}
+        ]},
+        "tracks": {"kind":"tracks", "tracks":[px(18), px(22)]},
+        "gridAreas": {"kind":"gridAreas", "rows":[["rail", null], [null, "foot"]]},
+        "gridLine": {"kind":"gridLine", "name":"foot"}
+    })
+}
+
+/// Values for the scenes still written in TypeScript.
 pub fn all() -> Result<Value> {
     let mut clip_shapes = Map::new();
     for form in ["insetRound"].iter().chain(&CLIP_SHAPE_FORMS) {
@@ -164,5 +184,10 @@ pub fn all() -> Result<Value> {
     for form in IMAGE_FORMS {
         images.insert(form.to_owned(), image(form)?);
     }
-    Ok(json!({ "ok": true, "clipShapes": clip_shapes, "images": images }))
+    Ok(json!({
+        "ok": true,
+        "clipShapes": clip_shapes,
+        "images": images,
+        "contrasts": fixed_contrasts()
+    }))
 }

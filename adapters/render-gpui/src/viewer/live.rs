@@ -415,7 +415,12 @@ impl Viewer {
     }
 
     pub(super) fn live_report(&self) -> Value {
-        self.live.report()
+        self.live.report(|screen| {
+            let mut cards = self.archive.cards.iter();
+            let card = cards.find(|card| card.id() == screen);
+            let frame = card.and_then(|card| card.frame.as_ref().ok());
+            frame.map_or_else(Vec::new, |frame| frame.undrawn())
+        })
     }
 }
 

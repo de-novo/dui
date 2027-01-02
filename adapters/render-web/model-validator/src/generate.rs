@@ -4,9 +4,12 @@ mod fixture;
 mod motion;
 mod node;
 mod placeholder;
+mod replaced;
 mod rows;
-pub fn formula_pictures() -> crate::Result<serde_json::Value> {
-    rows::formula_pictures()
+pub fn scene_pictures() -> crate::Result<serde_json::Value> {
+    let mut pictures = rows::formula_pictures()?;
+    rows::add_wrap_pictures(&mut pictures["files"])?;
+    Ok(pictures)
 }
 mod scroll;
 use crate::{
@@ -140,7 +143,16 @@ fn plan(derived: &mut Derived, cells: &[Cell], drawn: &[&Cell]) -> Value {
         });
         acceptance.insert(property.clone(), own);
     }
-    let drawn: Vec<Value> = drawn.iter().map(|cell| cell.to_json()).collect();
+    let drawn: Vec<Value> = drawn
+        .iter()
+        .map(|cell| {
+            let mut row = cell.to_json();
+            if let Some(expected) = replaced::expectations(cell) {
+                row["replaced"] = expected;
+            }
+            row
+        })
+        .collect();
     json!({ "cells": drawn, "acceptance": acceptance })
 }
 
@@ -399,9 +411,33 @@ fn mixed_rows_match_the_reference_and_saved_fixtures() -> Result<()> {
     let mut count = 0;
     let mut from_disk = 0;
     let mut formula_count = 0;
+    let mut wrap_count = 0;
     draw(&request, |actual| {
         let id = drawn[count].id.as_str();
         assert_eq!(actual["cell"], id);
+        // Both paths use the same Rust plan, so compare these expectations with disk too.
+        if matches!(
+            drawn[count].property.as_deref(),
+            Some("replacedContentFit" | "replacedContentPosition")
+        ) {
+            let fixtures = adapter_root().join("fixtures");
+            let file = fixtures
+                .join("specs")
+                .join(crate::store::cell_file_name(id));
+            let spec = if file.try_exists()? {
+                read_json(&file)?
+            } else {
+                let set = fixtures
+                    .join("cell-sets")
+                    .join(crate::store::cell_set_name(id));
+                read_json(&set)?["cells"][id]["spec"].take()
+            };
+            assert_eq!(
+                serde_json::to_string(&actual["spec"])?,
+                serde_json::to_string(&spec)?,
+                "{id} spec"
+            );
+        }
         let contrast = match id {
             "style.fontSize=medium" => Some("font-size: xx-small;"),
             "style.fontSize=inherit" | "style.fontSize=math" => Some("font-size: medium;"),
@@ -419,6 +455,8 @@ fn mixed_rows_match_the_reference_and_saved_fixtures() -> Result<()> {
             let name = crate::store::cell_set_name(id);
             if name == "style.math.json" {
                 formula_count += 1;
+            } else if id.starts_with("style.wrapShape") {
+                wrap_count += 1;
             }
             let set = match sets.entry(name) {
                 std::collections::hash_map::Entry::Occupied(entry) => entry.into_mut(),
@@ -446,6 +484,7 @@ fn mixed_rows_match_the_reference_and_saved_fixtures() -> Result<()> {
     assert!(lines.next().is_none());
     assert!(old.wait()?.success());
     assert_eq!(formula_count, 15);
+    assert_eq!(wrap_count, 57);
     assert_eq!(count, drawn.len());
     let ids: Vec<_> = drawn.iter().map(|cell| cell.id.as_str()).collect();
     FixtureWriter::open()?.check_coverage(&ids)?;

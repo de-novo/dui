@@ -7,8 +7,8 @@
     "build:validator": "cargo build --locked --manifest-path model-validator/Cargo.toml --target-dir model-validator/target",
     "generate": "npm run build:validator && npm run build && model-validator/target/debug/dui-render-web-model-validator generate",
     "pictures": "npm run build:validator && npm run build && node dist/pictures.js",
-    "check:fixtures": "npm run generate && cargo test --locked --manifest-path model-validator/Cargo.toml --target-dir model-validator/target && node --test dist/style-cell.test.js && node dist/pictures.js --check && git diff --exit-code -- fixtures ../../rules/render/web.json && test -z \"$(git status --porcelain -- fixtures ../../rules/render/web.json)\"",
-    "test": "npm run build:validator && npm run build && cargo test --locked --manifest-path model-validator/Cargo.toml --target-dir model-validator/target && node --test dist/style-cell.test.js && node dist/pictures.js --check"
+    "check:fixtures": "npm run generate && cargo test --locked --manifest-path model-validator/Cargo.toml --target-dir model-validator/target && model-validator/target/debug/dui-render-web-model-validator check-picture-controls && node --test dist/style-cell.test.js && node dist/pictures.js --check && git diff --exit-code -- fixtures ../../rules/render/web.json && test -z \"$(git status --porcelain -- fixtures ../../rules/render/web.json)\"",
+    "test": "npm run build:validator && npm run build && cargo test --locked --manifest-path model-validator/Cargo.toml --target-dir model-validator/target && model-validator/target/debug/dui-render-web-model-validator check-picture-controls && node --test dist/style-cell.test.js && node dist/pictures.js --check"
   },
   "devDependencies": {
     "@types/node": "26.6.6",

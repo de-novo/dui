@@ -43,7 +43,11 @@ export function instantiateInlineDocumentModule(source: string, index: number | 
 }
 
 let inserted = 0;
-async function linkedModule(script: Element): Promise<vm.Module> {
+async function linkedModule(script: Element, acquired?: vm.Module): Promise<vm.Module> {
+  if (acquired) {
+    await linkModule(acquired);
+    return acquired;
+  }
   if (!script.hasAttribute("src")) {
     const mod = instantiateInlineDocumentModule(
       script.textContent ?? "",
@@ -59,11 +63,14 @@ async function linkedModule(script: Element): Promise<vm.Module> {
 }
 
 /** Runs an inserted module script. A graph that could not be had is a failed fetch, as in a browser. */
-export async function runInsertedModule(script: Element): Promise<ScriptOutcome> {
+export async function runInsertedModule(
+  script: Element,
+  acquired?: vm.Module,
+): Promise<ScriptOutcome> {
   const report = (error: unknown) => errors.push(serializeError(error, { type: "module-error" }));
   let mod: vm.Module;
   try {
-    mod = await linkedModule(script);
+    mod = await linkedModule(script, acquired);
   } catch (error) {
     report(error);
     return "failed";

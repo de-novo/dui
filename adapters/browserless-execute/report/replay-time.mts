@@ -568,9 +568,9 @@ export function currentRectangle(
     return null;
   const reused = shared(element, key, purpose);
   if (reused !== undefined) return reused;
-  const observation = purpose === code.INTERSECTION;
-  if (!rules.dui_layout_open(purpose)) return null;
-  if ((purpose === code.FLOW || observation) && insideUnprovenScroll(element)) return null;
+  const start = rules.dui_layout_start(purpose);
+  if (start === code.STOP) return null;
+  if (start === code.CHECK_SCROLL && insideUnprovenScroll(element)) return null;
   try {
     setCapturingReadTime(true);
     return measure(element, key, purpose);

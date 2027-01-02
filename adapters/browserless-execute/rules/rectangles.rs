@@ -20,6 +20,7 @@ protocol! {
     PRIORITY=1, INITIAL=2,
     NONE=0, BOX=1, PAGE=2, NO_REPLY=3, MISSING_BOX=4,
     CACHED=1, NEW_LAYOUT=2, LIMITED=3, STOP=4,
+    MEASURE=1, CHECK_SCROLL=2,
     CLIENT_SAMPLE=1, RECENT_SAMPLE=2, REQUEST_SAMPLE=3,
     KEEP_SIBLINGS=1, KEEP_SWEEP=2, KEEP_EQUIVALENT=4,
     SCHEDULED=1, LEARNED=2, MOVED_METRIC=3, MOVED_TARGET=4, REPLIES=5,
@@ -85,6 +86,12 @@ pub extern "C" fn dui_layout_reply(length: usize) -> bool {
     (1..=wire::REPLY).contains(&length)
 }
 
+/// Only these reads can cross a scrolled element. On a cache miss the
+/// host must check the actual ancestors before measuring either one.
+fn checks_scroll(purpose: u32) -> bool {
+    matches!(purpose, FLOW | INTERSECTION)
+}
+
 #[unsafe(no_mangle)]
 pub extern "C" fn dui_layout_allowed(
     purpose: u32,
@@ -95,7 +102,7 @@ pub extern "C" fn dui_layout_allowed(
 ) -> bool {
     current
         && !capturing
-        && (!scroll || matches!(purpose, FLOW | INTERSECTION))
+        && (!scroll || checks_scroll(purpose))
         && (!viewport || matches!(purpose, SIBLINGS | INTERSECTION))
 }
 

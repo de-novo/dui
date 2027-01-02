@@ -122,7 +122,7 @@ for (const [property, name, style] of trackSumPictures) {
 }
 
 for (const [name, content] of Object.entries(
-  askModel("formula-pictures").files as Record<string, string>,
+  askModel("scene-pictures").files as Record<string, string>,
 )) {
   if (files.has(name)) throw new Error(`two pictures are called ${name}`);
   files.set(name, content);

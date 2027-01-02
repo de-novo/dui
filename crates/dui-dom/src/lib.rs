@@ -6,6 +6,8 @@ pub mod abort;
 mod address;
 mod attributes;
 mod blob;
+#[cfg(any(target_arch = "wasm32", test))]
+mod blob_script;
 mod computed;
 mod controls;
 mod cookies;
@@ -26,6 +28,8 @@ pub mod observers;
 mod popover;
 mod reader;
 mod reflect;
+mod revoked;
+pub use revoked::RevokedUrls;
 mod rules;
 mod selection;
 mod selector;
