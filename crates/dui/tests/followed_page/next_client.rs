@@ -145,6 +145,56 @@ fn a_word_that_changes_nothing_leaves_a_clicked_page_open() {
     assert!(viewer.picture(card).contains("Count 1"));
 }
 
+fn client_with_transient_mutation() -> String {
+    CLIENT.replace(
+        "if (typeof data === 'string') return;",
+        r#"if (typeof data === 'string') {
+    if (JSON.parse(data).type === 'isrManifest') {
+      const main = document.querySelector('main');
+      main.setAttribute('data-loading', 'true');
+      main.removeAttribute('data-loading');
+    }
+    return;
+  }"#,
+    )
+}
+
+#[test]
+fn a_transient_mutation_keeps_the_first_picture_but_not_an_edited_handler() {
+    let server = Server::default();
+    server.speak_as_next_dev();
+    server.give("/", Some(PAGE.to_owned()));
+    let script = client_with_transient_mutation();
+    assert_ne!(script, CLIENT, "the fixture must mutate on an update");
+    server.give(SCRIPT, Some(script.clone()));
+    let (viewer, first) = open_on(&server, &json!([{"kind":"click","targetId":"count"}]));
+    assert!(viewer.picture(&first).contains("Count 1"));
+    assert_eq!(until_rest(&server, &viewer), std::slice::from_ref(&first));
+    let before = server.questions("/");
+    server.tell_as_next_dev();
+    let later = until_rest(&server, &viewer);
+    assert!(server.questions("/") > before, "the update was not checked");
+    assert_eq!(later, std::slice::from_ref(&first));
+
+    let edited = script.replace("`Count ${++count}`", "`Total ${++count}`");
+    server.give(SCRIPT, Some(edited));
+    server.tell_as_next_dev();
+    let changed = next(&viewer, "the edited handler", &first);
+    assert!(viewer.picture(&changed).contains("Total 1"), "{changed:?}");
+    server.give(SCRIPT, Some(script));
+    server.tell_as_next_dev();
+    let restored = viewer.until("the restored handler", |card| {
+        is_current(card)
+            && card.picture != changed.picture
+            && card.picture != first.picture
+            && viewer.picture(card).contains("Count 1")
+    });
+    let final_cards = until_rest(&server, &viewer);
+    assert_eq!(final_cards, std::slice::from_ref(&restored));
+    let content = viewer.picture(&restored);
+    assert!(content.contains("Count 1") && !content.contains("Total 1"));
+}
+
 /// What the click shows after `change` and the next word. Every document has its own name too.
 fn click_after(change: impl FnOnce(&Server)) -> String {
     let (server, viewer, _) = opened(&json!([{"kind": "click", "targetId": "count"}]));
@@ -160,6 +210,46 @@ fn a_saved_handler_shows_what_the_click_does_now() {
     let saved = CLIENT.replace("`Count ${++count}`", "`Total ${++count}`");
     let shown = click_after(|server| server.give(SCRIPT, Some(saved)));
     assert!(shown.contains("Total 1"), "{shown}");
+}
+
+#[test]
+fn restoring_the_handler_as_soon_as_its_edit_appears_replays_the_click_again() {
+    let (server, viewer, _) = opened(&json!([{"kind": "click", "targetId": "count"}]));
+    let opening = until_rest(&server, &viewer);
+    let first = opening.last().expect("the open page");
+    assert!(is_current(first), "{opening:?}");
+    assert!(viewer.picture(first).contains("Count 1"));
+
+    let before = server.questions("/");
+    server.tell_as_next_dev();
+    let quiet = until_rest(&server, &viewer);
+    assert!(server.questions("/") > before, "the word was not checked");
+    assert_eq!(quiet, std::slice::from_ref(first));
+
+    let edited = CLIENT.replace("`Count ${++count}`", "`Total ${++count}`");
+    server.give(SCRIPT, Some(edited));
+    server.tell_as_next_dev();
+    let changed = next(&viewer, "the edited click", first);
+    assert!(viewer.picture(&changed).contains("Total 1"), "{changed:?}");
+
+    // The first picture can appear before the page is listening. Do not
+    // wait for the server to fall silent between the edit and its undo.
+    server.give(SCRIPT, Some(CLIENT.to_owned()));
+    server.tell_as_next_dev();
+    viewer.until("the restored click", |card| {
+        is_current(card)
+            && card.picture != changed.picture
+            && card.picture != first.picture
+            && viewer.picture(card).contains("Count 1")
+    });
+    let settled = until_rest(&server, &viewer);
+    let last = settled.last().expect("the clicked page at rest");
+    assert!(is_current(last), "{settled:?}");
+    let picture = viewer.picture(last);
+    assert!(
+        picture.contains("Count 1") && !picture.contains("Total 1"),
+        "{settled:?}"
+    );
 }
 
 #[test]

@@ -3,7 +3,7 @@
 [English](../en/render-gpui.md) | [简体中文](../zh-CN/render-gpui.md) | [한국어](../ko/render-gpui.md)
 
 <!-- gpui-column:status:start -->
-> Status: Experimental implementation for the cell-proof column (7340 of 8700 cells are proven: dui paints 5571 of their models as Chrome paints their reference pages and 1769 as a platform host's toolkit does; 135 fail the comparison with Chrome; 683 cannot be proven by a picture of Chrome or a host, which says nothing about whether dui draws them; 542 are unresolved values drawn as placeholders) and the shipped GPUI WebAssembly viewer (`dui.sh/demo/`, `dui open`).
+> Status: Experimental implementation for the cell-proof column (7343 of 8700 cells are proven: dui paints 5574 of their models as Chrome paints their reference pages and 1769 as a platform host's toolkit does; 132 fail the comparison with Chrome; 683 cannot be proven by a picture of Chrome or a host, which says nothing about whether dui draws them; 542 are unresolved values drawn as placeholders) and the shipped GPUI WebAssembly viewer (`dui.sh/demo/`, `dui open`).
 <!-- gpui-column:status:end -->
 
 The GPUI renderer adapter is a standalone Rust crate in [`adapters/render-gpui/`](../../adapters/render-gpui/). It reads a schema v1 source model and draws it with GPUI, Zed's official UI framework. Its single-threaded WebAssembly build is the shipped browser viewer for `dui.sh/demo/` and `dui open`. Pictures that prove a cell come from [`gpui-pictures`](../../tools/check/examples/gpui-pictures/main.rs), which draws models without a window and is not part of the default `dui` render path.
@@ -158,9 +158,9 @@ The inventory is the one of the web column: **8700 cells**, which [`adapters/ren
 
 | Result | Cells |
 |---|---:|
-| Proven: dui paints the model as Chrome paints the reference page | 5571 |
+| Proven: dui paints the model as Chrome paints the reference page | 5574 |
 | Proven: dui paints the value as a platform host does | 1769 |
-| Different from Chrome's drawing of the reference page, or reported as not drawn (`picture-check-failed`) | 135 |
+| Different from Chrome's drawing of the reference page, or reported as not drawn (`picture-check-failed`) | 132 |
 | Not proven: Chrome cannot draw the value (`no-official-renderer-proof`) | 636 |
 | Not proven: the reference page's picture of the value differs from Chrome's own drawing (`no-official-renderer-proof`) | 47 |
 | Unresolved value, drawn as a placeholder (`placeholder-only`) | 542 |
@@ -189,7 +189,6 @@ The properties with the most cells that fail the comparison with Chrome:
 | `style.initialLetterSize` | 4 |
 | `style.lineStrutMode` | 4 |
 | `style.scrollbarColor` | 4 |
-| `style.scrollbarGutter` | 4 |
 | `style.scrollbarWidth` | 4 |
 | `style.textAutospace` | 4 |
 | `style.glyphScaleX` | 3 |
@@ -200,6 +199,7 @@ The properties with the most cells that fail the comparison with Chrome:
 | `style.borderRightColor` | 1 |
 | `style.borderTopColor` | 1 |
 | `style.columnDividerStyle` | 1 |
+| `style.contentVisibility` | 1 |
 <!-- gpui-column:results:end -->
 
 The [detached Mac Catalyst control](../../.github/pr-evidence/apple-arrows/README.md) sets a signed `arrowOffset` directly on a custom UIKit `Background`. The application draws the white 24×12 pt triangle on black. Both +14 and −18 pt and omission match on all four edges at 390×844 and 1440×920, each at 1× and 2×. The 35 `popoverArrowOffset` forms cover this input alone. The 56 differing direct controls remain in the archive, including color and slope differences and omitted width, height and edge. Margins lack a presentation container. This gives no evidence for automatic placement, stock popovers, iPhone or AppKit.

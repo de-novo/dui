@@ -140,6 +140,7 @@ struct Dom {
     focus_style_changed: bool,
     /// The event that the page handles now.
     event: Option<u32>,
+    delivery: Option<events::Delivery>,
     tasks: Vec<Option<window::Task>>,
     popovers: popover::Popovers,
     /// Every `NodeIterator`.
@@ -238,6 +239,19 @@ impl Dom {
             Some(Object::Plain(interface)) => interface,
         }
     }
+}
+
+/// Starts the scope of a `Worker`, which has no document. Only the first of the fixed objects is
+/// there for a script: the scope itself. The others keep their numbers, so that no object gets one.
+pub fn open_worker() -> Answer {
+    let fixed: Vec<_> = (0..FIXED).map(|_| Object::Plain("Window")).collect();
+    dom(|dom| {
+        *dom = Dom {
+            objects: fixed.into(),
+            ..Dom::default()
+        }
+    });
+    Ok(Value::Undefined)
 }
 
 /// Starts the page from its built document.

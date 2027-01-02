@@ -1,4 +1,5 @@
 use super::*;
+use dui_ports::FollowQueue;
 
 fn replay_observation(output: &Value) -> Option<ReplayObservation> {
     super::replay_observation(
@@ -103,6 +104,100 @@ fn only_words_that_differ_with_each_request_leave_a_replayed_page_open() {
     );
     assert!(!confirms("Sum 1", "add(1)"));
     assert!(!confirms("Count 1", "add(2)"), "the handler changed");
+}
+
+#[test]
+fn a_save_during_a_name_check_leaves_the_next_replay_to_the_new_batch() {
+    let queue = FollowQueue::default();
+    let mut checks = Rechecks::default();
+    let before = replay_observation(&clicked("k3x9f0aa", "Count 1", "add(1)"));
+    let mut attempts = 0;
+    let old = queue.batch();
+    let decision = checks.check(
+        &old,
+        before.as_ref(),
+        true,
+        || {
+            attempts += 1;
+            queue.said("saved");
+            replay_observation(&clicked("p0a1z7bb", "Count 1", "add(1)"))
+        },
+        nothing_more,
+    );
+    assert_eq!(decision, Decision::Superseded);
+    assert_eq!(attempts, 1);
+    assert_eq!(
+        checks.check(
+            &queue.batch(),
+            before.as_ref(),
+            true,
+            || replay_observation(&clicked("z8q7w1cc", "Total 1", "sum(1)")),
+            nothing_more,
+        ),
+        Decision::Reopen,
+    );
+}
+
+#[test]
+fn consecutive_saves_cannot_put_off_every_check_or_publish_an_old_result() {
+    let queue = FollowQueue::default();
+    let mut checks = Rechecks::default();
+    let before = replay_observation(&clicked("k3x9f0aa", "Count 1", "add(1)"));
+    let old = queue.batch();
+    queue.queued();
+    assert_eq!(
+        checks.check(
+            &old,
+            before.as_ref(),
+            true,
+            || panic!("an obsolete batch started a worker"),
+            nothing_more,
+        ),
+        Decision::Superseded,
+    );
+    let later = queue.batch();
+    queue.queued();
+    let mut names = ["p0a1z7bb", "z8q7w1cc"].into_iter();
+    let decision = checks.check(
+        &later,
+        before.as_ref(),
+        true,
+        || replay_observation(&clicked(names.next()?, "Count 1", "add(1)")),
+        nothing_more,
+    );
+    assert_eq!(decision, Decision::Confirmed);
+    assert_eq!(names.len(), 0);
+    assert!(
+        later
+            .publish((), |()| panic!("published out of order"))
+            .is_err()
+    );
+}
+
+#[test]
+fn a_repeated_word_still_checks_both_names_and_a_worker_failure_still_reopens() {
+    let queue = FollowQueue::default();
+    queue.said("heartbeat");
+    let mut checks = Rechecks::default();
+    let before = replay_observation(&clicked("k3x9f0aa", "Count 1", "add(1)"));
+    for (second, expected) in [
+        (Some("z8q7w1cc"), Decision::Confirmed),
+        (None, Decision::Reopen),
+    ] {
+        let mut names = [Some("p0a1z7bb"), second].into_iter();
+        let decision = checks.check(
+            &queue.batch(),
+            before.as_ref(),
+            true,
+            || {
+                queue.said("heartbeat");
+                replay_observation(&clicked(names.next()??, "Count 1", "add(1)"))
+            },
+            nothing_more,
+        );
+        assert_eq!(decision, expected);
+        assert_eq!(names.len(), 0);
+    }
 }
 
 #[test]
@@ -503,5 +598,200 @@ fn an_identical_clicked_page_needs_no_websocket() {
         original.as_ref(),
         || fresh.take(),
         nothing_more
+    ));
+}
+
+fn first_response(id: &str) -> Value {
+    let mut shown = clicked(id, "Count 1", "add(1)");
+    let steps = shown.as_object_mut().expect("output").remove("replayFacts");
+    shown["replay"] = json!({"steps":steps});
+    shown
+}
+
+fn drawn(output: &Value) -> Option<Drawn> {
+    Drawn::of(
+        output,
+        |_| Some(output["testDocument"].as_str()?.as_bytes().to_vec()),
+        &BTreeSet::from(["/script[1]".to_owned()]),
+    )
+}
+
+#[test]
+fn the_first_clicked_picture_needs_three_different_names_and_the_same_result() {
+    let first = drawn(&first_response("initial")).expect("the drawn response");
+    let seen = |id| replay_observation(&clicked(id, "Count 1", "add(1)"));
+    let open = seen("opening").expect("the open page");
+    assert!(first.confirms(&open, || seen("checked")));
+    for repeated in ["initial", "opening"] {
+        assert!(!first.confirms(&open, || seen(repeated)));
+    }
+    assert!(!first.confirms(&open, || None));
+    assert!(!first.confirms(&open, || {
+        replay_observation(&clicked("checked", "Count 2", "add(1)"))
+    }));
+    let mut changed = clicked("opening", "Count 1", "add(1)");
+    changed["canvases"] = json!([{"text":"another picture"}]);
+    let changed = replay_observation(&changed).expect("changed");
+    assert!(!first.confirms(&changed, || panic!("the page already differs")));
+}
+
+#[test]
+fn the_first_picture_cannot_borrow_a_response_or_another_steps_layout() {
+    let first = first_response("first");
+    let other = first_response("other");
+    let read = |_: &str| Some(first["testDocument"].as_str()?.as_bytes().to_vec());
+    assert!(Drawn::of(&first, read, &BTreeSet::new()).is_none());
+    assert!(
+        Drawn::of(
+            &other,
+            |_| Some(first["testDocument"].as_str()?.as_bytes().to_vec()),
+            &BTreeSet::from(["/script[1]".to_owned()])
+        )
+        .is_none()
+    );
+    for field in ["replayMoves", "replayBetween"] {
+        let mut more = first.clone();
+        more[field] = json!([{"page":{}}]);
+        assert!(drawn(&more).is_none());
+    }
+    let mut more = first;
+    more["replay"]["steps"] = json!([{}, {}]);
+    assert!(drawn(&more).is_none());
+}
+
+#[test]
+fn a_transient_change_still_requires_a_fresh_replay_of_the_saved_handler() {
+    let mut page = clicked("opening", "Count 1", "add(1)");
+    let open = replay_observation(&page).expect("open");
+    assert!(!open.same_live_page(&page));
+    page.as_object_mut().expect("report").remove("replayFacts");
+    assert!(open.same_live_page(&page));
+    let changed = || replay_observation(&clicked("updated", "Total 1", "add(2)"));
+    let mut rechecks = Rechecks::default();
+    let revision = FollowQueue::default().batch();
+    assert_eq!(
+        rechecks.check(&revision, Some(&open), true, changed, nothing_more),
+        Decision::Reopen
+    );
+    let mut reads = ["second", "third"].into_iter();
+    let same = || replay_observation(&clicked(reads.next()?, "Count 1", "add(1)"));
+    assert_eq!(
+        rechecks.check(&revision, Some(&open), true, same, nothing_more),
+        Decision::Confirmed
+    );
+}
+
+#[test]
+fn a_changed_live_page_or_incomplete_inputs_cannot_confirm_a_click() {
+    let mut report = clicked("opening", "Count 1", "add(1)");
+    let open = replay_observation(&report).expect("open");
+    report
+        .as_object_mut()
+        .expect("report")
+        .remove("replayFacts");
+    assert!(open.same_live_page(&report));
+    for field in [
+        "tree",
+        "html",
+        "settledUrl",
+        "network",
+        "stylesheets",
+        "fontFaces",
+        "canvases",
+        "completedWithoutFatalError",
+        "moduleError",
+    ] {
+        let mut changed = report.clone();
+        changed[field] = json!({"changed":true});
+        assert!(!open.same_live_page(&changed), "{field}");
+    }
+    for replacement in [json!("new"), Value::Null] {
+        let mut edited = report.clone();
+        edited["served"]["inputs"][1]["sha256"] = replacement;
+        assert!(!open.same_live_page(&edited));
+    }
+    for field in ["errors", "loggedErrors", "replayMoves", "replayBetween"] {
+        let mut changed = report.clone();
+        changed[field] = json!([{}]);
+        assert!(!open.same_live_page(&changed), "{field}");
+    }
+    let mut empty = report.clone();
+    empty["served"]["inputs"] = json!([]);
+    assert!(!open.same_live_page(&empty));
+    let mut refused = report.clone();
+    refused["metrics"]["layouts"]["refused"] = json!("layout-limit");
+    assert!(!open.same_live_page(&refused));
+    let mut unavailable = report.clone();
+    unavailable["timeStates"]["selectionError"] = json!("unavailable");
+    assert!(!open.same_live_page(&unavailable));
+    report["served"]["message"] = json!("a build error");
+    assert!(!open.same_live_page(&report));
+}
+
+#[test]
+fn a_failed_script_cannot_keep_a_good_picture_with_the_same_tree() {
+    let mut page = clicked("open", "Count 1", "add(1)");
+    let open = replay_observation(&page).expect("open page");
+    let mut original = first_response("first");
+    for output in [&mut page, &mut original] {
+        output["served"]["failedScripts"] = json!(["http://127.0.0.1/app.js"]);
+    }
+    assert!(drawn(&original).is_none());
+    assert!(replay_observation(&page).is_none());
+    page.as_object_mut().expect("report").remove("replayFacts");
+    assert!(!open.same_live_page(&page));
+}
+
+#[test]
+fn a_report_without_steps_cannot_confirm_an_intermediate_page() {
+    let mut report = clicked("opening", "Count 1", "add(1)");
+    let mut moved = report.clone();
+    moved["replayMoves"] = json!([{"index":0, "page":{}}]);
+    let mut multiple = report.clone();
+    multiple["replayFacts"] = json!([{"index":0},{"index":1}]);
+    report
+        .as_object_mut()
+        .expect("report")
+        .remove("replayFacts");
+    for output in [moved, multiple] {
+        let open = replay_observation(&output).expect("observed steps");
+        assert!(!open.same_live_page(&report));
+    }
+}
+
+#[test]
+fn a_rechecked_report_keeps_its_receipt_and_never_consumes_later_work() {
+    let mut report = clicked("opening", "Count 1", "add(1)");
+    let opened = replay_observation(&report);
+    report
+        .as_object_mut()
+        .expect("report")
+        .remove("replayFacts");
+    let queue = FollowQueue::default();
+    let original = queue.batch();
+    let report = FollowStep::Settled(
+        dui_ports::BrowserlessExecutionOutput {
+            output: report,
+            stderr: String::new(),
+        },
+        original.clone(),
+    );
+    assert!(matches!(
+        after_message(report.clone(), None),
+        FollowStep::Settled(..)
+    ));
+    queue.queued();
+    let FollowStep::Unchanged(through) = after_message(report, opened.as_ref()) else {
+        panic!("an identical result has to be checked");
+    };
+    assert!(through.covers(&original) && original.covers(&through));
+    assert!(!through.is_current());
+    let stuck = FollowStep::Stuck {
+        reason: "timed out".to_owned(),
+        output: Value::Null,
+    };
+    assert!(matches!(
+        after_message(stuck, opened.as_ref()),
+        FollowStep::Stuck { .. }
     ));
 }

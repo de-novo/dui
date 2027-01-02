@@ -24,6 +24,7 @@ use super::{
     document_files,
     first_run::{FirstRun, RecoveredReads, layout_options},
     layout_bridge::{KnownGeometry, TakeEarly, snapshot_routes},
+    live_replies::LiveReplies,
     open_layout::{LoadedFonts, OpenDocument, Work},
     opening,
     plan::{ExecutionPlan, plan_execution},
@@ -99,6 +100,13 @@ impl ServedStep<'_> {
 }
 
 pub(super) type Take<'t> = &'t mut dyn FnMut(ServedStep<'_>) -> bool;
+
+/// A progress notice can wait behind a replay of the previous batch.
+/// Check its own worker flag again just before telling the viewer.
+fn report_computing(output: &Value, over: Arc<AtomicBool>, take: Take<'_>) -> bool {
+    let inputs = ServedFacts::of(output).inputs;
+    over.load(std::sync::atomic::Ordering::SeqCst) || take(ServedStep::Computing { inputs, over })
+}
 
 /// Executes the served document and gives what it comes to, also every later state, until `take`
 /// answers false.
@@ -177,8 +185,7 @@ fn watched_opening(
         loop {
             match receive.recv_timeout(Duration::from_millis(25)) {
                 Ok((output, over)) => {
-                    let inputs = ServedFacts::of(&output).inputs;
-                    if !take(ServedStep::Computing { inputs, over }) {
+                    if !report_computing(&output, over, take) {
                         attempt.store(true, Ordering::SeqCst);
                         return None;
                     }
@@ -239,9 +246,10 @@ impl<'a> ServedDocument<'a> {
         let mut unheard = None;
         let mut refuted = false;
         let mut replay_again = false;
-        let mut observation = None;
+        let mut observation: Option<replay::ReplayObservation> = None;
         let mut clock = None;
         let mut hidden_at_open = false;
+        let mut rechecks = replay::Rechecks::default();
         let replaying = self.active.state.get(action_replay::BINDING).is_some();
         // The page that stays open is the screen, so it takes no step that leaves it.
         let earlier = shown_replay
@@ -249,6 +257,16 @@ impl<'a> ServedDocument<'a> {
             .and_then(|replay| replay_departure::context_of_drawn(self.active, replay));
         let active = earlier.as_ref().unwrap_or(self.active);
         let mut layout = self.layout(active, shown.as_ref().unwrap_or(&Value::Null), &fonts);
+        let mut handoff = {
+            let mut known = self.known();
+            known.drawn_document.take().and_then(|document| {
+                replay::Drawn::of(
+                    shown.as_ref()?,
+                    |url| (active.base_url == url).then(|| Arc::unwrap_or_clone(document)),
+                    &known.hidden_scripts,
+                )
+            })
+        };
         // The page stays open for long, and the report is large.
         drop(shown);
         let job = execution_job(active, given);
@@ -262,6 +280,17 @@ impl<'a> ServedDocument<'a> {
                 },
                 |page, path| self.script_hidden_at_move(page, path, active) == Some(true),
             )
+        };
+        let repeat = |clock, told: Option<&LiveReplies>| {
+            let job = BrowserlessExecutionJob {
+                fixed_now: clock,
+                ..job.clone()
+            };
+            let mut answer = |page: &Value| told?.known(page);
+            dui_render_browserless::BrowserlessRenderer::new()
+                .execute_browserless_with_resize(&job, told.is_some().then_some(&mut answer))
+                .ok()
+                .and_then(|fresh| observe(&fresh.output))
         };
         let end = dui_render_browserless::BrowserlessRenderer::new()
             .follow_browserless(&job, layout.as_mut().map(|it| it as _), &mut |step| {
@@ -297,6 +326,11 @@ impl<'a> ServedDocument<'a> {
                     }
                     take(step) && !refuted
                 };
+                let step = if !opening && opened_well && earlier.is_none() {
+                    replay::after_message(step, observation.as_ref())
+                } else {
+                    step
+                };
                 match step {
                     FollowStep::Settled(result, _)
                         if action_replay::needs_fresh_page(&active.state, &result.output)
@@ -317,12 +351,28 @@ impl<'a> ServedDocument<'a> {
                             observation = observe(&result.output);
                             clock = clock_of(&result.output);
                         }
-                        let is_drawn = drawn.as_ref() == Some(&document_text(&result.output))
-                            && action_replay::matches_opening(
-                                &active.state,
-                                shown_replay.as_ref(),
-                                &result.output,
-                            );
+                        let is_drawn = if !action_replay::matches_opening(
+                            &active.state,
+                            shown_replay.as_ref(),
+                            &result.output,
+                        ) {
+                            false
+                        } else if drawn.as_ref() == Some(&document_text(&result.output)) {
+                            true
+                        } else if opened_well && earlier.is_none()
+                            && let Some(first) = handoff.take()
+                            && let Some(seen) = &observation
+                        {
+                            let told = self.known().replies.clone();
+                            let unchanged = || {
+                                told.as_ref().is_none_or(|reply| reply.files_are_unchanged())
+                            };
+                            unchanged()
+                                && first.confirms(seen, || repeat(clock, told.as_deref()))
+                                && unchanged()
+                        } else {
+                            false
+                        };
                         let facts = ServedFacts::of(&result.output);
                         unheard = has_font_sheets(&result.output).then(|| result.clone());
                         let ready = is_drawn || settled(result, revision.clone());
@@ -346,8 +396,7 @@ impl<'a> ServedDocument<'a> {
                             has_other_fonts(
                                 self.model,
                                 &result.output,
-                                &active.app_root,
-                                active.known_stylesheets.as_deref(),
+                                active,
                                 &self.known().fonts,
                             )
                         });
@@ -362,30 +411,28 @@ impl<'a> ServedDocument<'a> {
                                 told.as_ref().is_none_or(|reply| reply.files_are_unchanged())
                             };
                             // Compare at the time of the displayed picture on both runs.
-                            let job = BrowserlessExecutionJob {
-                                fixed_now: clock,
-                                ..job.clone()
-                            };
-                            let rerun = || {
-                                let mut answer = |page: &Value| told.as_ref()?.known(page);
-                                dui_render_browserless::BrowserlessRenderer::new()
-                                    .execute_browserless_with_resize(
-                                        &job,
-                                        told.is_some().then_some(&mut answer),
-                                    )
-                                    .ok()
-                                    .and_then(|fresh| observe(&fresh.output))
-                            };
-                            if !inputs_still_match()
-                                || !replay::confirms_replay(
+                            let rerun = || repeat(clock, told.as_deref());
+                            let decision = if inputs_still_match() {
+                                rechecks.check(
+                                    &revision,
                                     observation.as_ref(),
                                     hidden_at_open,
                                     rerun,
                                     are_as_loaded,
                                 )
-                                || !inputs_still_match()
-                                || earlier.is_some() && !self.leaves_again(clock, shown_replay.as_ref())
-                            {
+                            } else {
+                                replay::Decision::Reopen
+                            };
+                            // Keep the pending picture and the news for the next batch.
+                            // An unfinished comparison cannot confirm either one.
+                            let confirmed = match decision {
+                                replay::Decision::Superseded => return true,
+                                replay::Decision::Reopen => false,
+                                replay::Decision::Confirmed => inputs_still_match()
+                                    && (earlier.is_none()
+                                        || self.leaves_again(clock, shown_replay.as_ref())),
+                            };
+                            if !confirmed {
                                 replay_again = true;
                                 return false;
                             }
@@ -400,8 +447,7 @@ impl<'a> ServedDocument<'a> {
                             || take(ServedStep::Opened(None, revision)))
                     }
                     FollowStep::Computing { output, over } => {
-                        let inputs = ServedFacts::of(&output).inputs;
-                        take(ServedStep::Computing { inputs, over })
+                        report_computing(&output, over, take)
                     }
                     FollowStep::Stuck { reason, output } => {
                         let reason =
@@ -756,4 +802,29 @@ fn bridge_reason(stop: BridgeStop) -> String {
         BridgeStop::Unproven { reason, .. } => reason,
         BridgeStop::Failure((_, error)) => error["reason"].as_str().unwrap_or("failed").to_owned(),
     }
+}
+
+#[test]
+fn a_delayed_notice_only_reports_work_that_is_still_running() {
+    let output = json!({"served":{"inputs":[
+        {"url":"http://127.0.0.1/app.js","destination":"script","sha256":"abc"}
+    ]}});
+    let finished = Arc::new(AtomicBool::new(true));
+    assert!(report_computing(&output, finished, &mut |_| {
+        panic!("a finished batch marked the picture as computing")
+    }));
+
+    let active = Arc::new(AtomicBool::new(false));
+    let mut notified = false;
+    let mut stop = |step: ServedStep<'_>| {
+        let ServedStep::Computing { inputs, over } = step else {
+            panic!("expected a progress notice");
+        };
+        assert!(Arc::ptr_eq(&active, &over));
+        assert_eq!(inputs.len(), 1);
+        notified = true;
+        false
+    };
+    assert!(!report_computing(&output, Arc::clone(&active), &mut stop));
+    assert!(notified);
 }

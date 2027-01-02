@@ -2,12 +2,12 @@
 import { EventEmitter } from "node:events";
 import vm from "node:vm";
 import urls from "whatwg-url/webidl2js-wrapper.js";
-import wasm from "dui-dom.wasm";
 import { rules } from "../../browserless-execute/worker-rules.mts";
 import { createDocument } from "../objects.mts";
 import { current, open } from "./current.mts";
 import environment from "./environment.mts";
 import { hooks } from "./hooks.mts";
+import { compiled, end } from "./scope.mts";
 import { collect } from "./v8.mts";
 import { hearUnhandled, reportException } from "./events.mts";
 import { implementation } from "./implementation.mts";
@@ -19,10 +19,6 @@ type Options = {
   virtualConsole: VirtualConsole;
   resources: { interceptors: Load[] };
 };
-/** Each window gets an instance of its own, with its own memory. */
-const compiled = new WebAssembly.Module(wasm);
-// The module has a copy. Who takes the bytes over does not keep them, which ends four megabytes.
-structuredClone(wasm.buffer, { transfer: [wasm.buffer] });
 const DOCUMENT = 1;
 const NOTHING = 0xffffffff;
 
@@ -32,12 +28,6 @@ export const requestInterceptor =
   (answer: (request: { url: string }, context: { element: Element }) => Promise<Response>): Load =>
   (url, element) =>
     answer({ url }, { element });
-
-/** The result of a page that used an API that is not built would be wrong. Nothing can catch it. */
-function end(error: Error) {
-  process.stderr.write(`${error.stack ?? error.message}\n`);
-  process.exit(1);
-}
 
 export class JSDOM {
   readonly window: any;

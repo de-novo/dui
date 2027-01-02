@@ -3,11 +3,61 @@
 //! runs in a fresh document, including when it extends an earlier one.
 
 use crate::served_inputs::{ServedFacts, ServedInput, ServedInputs, loaded_by_words};
+use dui_ports::{FollowRevision, FollowStep};
 use serde_json::{Value, json};
+use sha2::{Digest, Sha256};
 use std::collections::BTreeSet;
 
 #[cfg(test)]
 mod replay_tests;
+
+#[derive(Debug, PartialEq, Eq)]
+pub(super) enum Decision {
+    Confirmed,
+    Reopen,
+    Superseded,
+}
+
+/// A fresh replay asks the server for a document. The server can tell the
+/// open page about another save before that replay has even finished.
+#[derive(Default)]
+pub(super) struct Rechecks {
+    deferred: bool,
+}
+
+impl Rechecks {
+    pub(super) fn check(
+        &mut self,
+        revision: &FollowRevision,
+        original: Option<&ReplayObservation>,
+        hidden_at_open: bool,
+        mut rerun: impl FnMut() -> Option<ReplayObservation>,
+        are_as_loaded: impl FnOnce(&ServedInputs) -> bool,
+    ) -> Decision {
+        // After yielding once, finish a check even under continuous updates.
+        // The viewer still checks the revision when it publishes the result.
+        let finish = std::mem::take(&mut self.deferred);
+        let confirmed = confirms_replay(
+            original,
+            hidden_at_open,
+            || {
+                if !finish && !revision.is_current() {
+                    self.deferred = true;
+                    return None;
+                }
+                rerun()
+            },
+            are_as_loaded,
+        );
+        if self.deferred {
+            Decision::Superseded
+        } else if confirmed {
+            Decision::Confirmed
+        } else {
+            Decision::Reopen
+        }
+    }
+}
 
 /// A server message can replace only an event handler. Its document can
 /// still look identical while the same action now has a different effect.
@@ -16,7 +66,7 @@ mod replay_tests;
 ///
 /// The bytes of a served document change on some servers even when no source changed.
 /// Confirm only the name that links the inline script to the update connection.
-pub(super) fn confirms_replay(
+fn confirms_replay(
     original: Option<&ReplayObservation>,
     hidden_at_open: bool,
     mut rerun: impl FnMut() -> Option<ReplayObservation>,
@@ -87,11 +137,179 @@ impl DocumentName {
 pub(super) struct ReplayObservation {
     inputs: ServedInputs,
     of_words: BTreeSet<ServedInput>,
-    facts: Value,
+    facts: ReplayFacts,
     name: Option<DocumentName>,
+    /// The unmodified, single-step page the live worker can send again without actions.
+    live: Option<[u8; 32]>,
+}
+
+#[derive(PartialEq, Eq)]
+struct ReplayFacts {
+    page: [u8; 32],
+    steps: Vec<Value>,
+    between: Vec<(&'static str, [u8; 32])>,
+}
+
+fn no_intermediate_page(output: &Value) -> bool {
+    ["replayMoves", "replayBetween"].iter().all(|field| {
+        output
+            .get(*field)
+            .is_none_or(|v| v.as_array().is_some_and(Vec::is_empty))
+    })
+}
+
+/// An error or a refused script is new information even if it left the DOM intact.
+fn replay_inputs(output: &Value) -> Option<ServedInputs> {
+    if output["completedWithoutFatalError"] != true
+        || !output["moduleError"].is_null()
+        || !output["timeStates"]["selectionError"].is_null()
+        || !output["metrics"]["layouts"]["refused"].is_null()
+        || output["served"]["missingPage"] == true
+    {
+        return None;
+    }
+    let facts = ServedFacts::of(output);
+    (!facts.has_errors
+        && facts.message.is_none()
+        && facts.failed.is_empty()
+        && facts.refused.is_empty())
+    .then_some(facts.inputs)
+}
+
+/// The first picture has already converted the worker's steps to replay evidence.
+/// Keep the final page separately so the caller can check the typed step, too.
+pub(super) struct Drawn {
+    inputs: ServedInputs,
+    name: DocumentName,
+    page: [u8; 32],
+}
+
+fn final_page(output: &Value) -> Value {
+    json!({
+        "tree":output["tree"],
+        "url":output["settledUrl"],
+        "time":output["timeStates"]["selection"],
+        "network":output["network"],
+        "stylesheets":output["stylesheets"],
+        "fontFaces":output["fontFaces"],
+        "canvases":output["canvases"],
+        "missing":output["served"]["missingPage"],
+    })
+}
+
+fn fingerprint(page: &impl serde::Serialize) -> Option<[u8; 32]> {
+    let mut hash = Sha256::new();
+    serde_json::to_writer(&mut hash, page).ok()?;
+    Some(hash.finalize().into())
+}
+
+fn normalize(page: &mut Value, name: &DocumentName) {
+    if let Some(sheets) = page.get_mut("stylesheets") {
+        name.compare_style_positions(sheets);
+    }
+}
+
+impl Drawn {
+    pub(super) fn of(
+        output: &Value,
+        read: impl FnOnce(&str) -> Option<Vec<u8>>,
+        hidden: &BTreeSet<String>,
+    ) -> Option<Self> {
+        if output["replay"]["steps"].as_array()?.len() != 1 || !no_intermediate_page(output) {
+            return None;
+        }
+        let inputs = replay_inputs(output)?;
+        if inputs.values().any(Option::is_none) {
+            return None;
+        }
+        let mut page = final_page(output);
+        let name = document_name(&mut page, &inputs, read)?;
+        if !hidden.contains(&name.path) {
+            return None;
+        }
+        normalize(&mut page, &name);
+        Some(Self {
+            inputs,
+            name,
+            page: fingerprint(&page)?,
+        })
+    }
+
+    /// A typed match has already established what the click did. Prove the
+    /// connection name changed on three independent loads of the same page.
+    pub(super) fn confirms(
+        &self,
+        opened: &ReplayObservation,
+        repeat: impl FnOnce() -> Option<ReplayObservation>,
+    ) -> bool {
+        let Some(name) = &opened.name else {
+            return false;
+        };
+        if !same_document(&self.name, name, &self.inputs, &opened.inputs)
+            || opened.facts.steps.len() != 1
+            || !opened.facts.between.is_empty()
+        {
+            return false;
+        }
+        opened.facts.page == self.page
+            && repeat().is_some_and(|again| {
+                opened.only_name_changed(&opened.inputs, &again)
+                    && again
+                        .name
+                        .is_some_and(|other| other.value != self.name.value)
+            })
+    }
+}
+
+/// A change outside this one literal, even one deleted by the app, is significant.
+fn same_document(
+    a: &DocumentName,
+    b: &DocumentName,
+    inputs: &ServedInputs,
+    other: &ServedInputs,
+) -> bool {
+    a.path == b.path
+        && a.value != b.value
+        && a.before == b.before
+        && a.after == b.after
+        && inputs.len() == other.len()
+        && inputs.iter().all(|(key, digest)| {
+            other.get(key).is_some_and(|new| {
+                if key.is_document() {
+                    digest != new
+                } else {
+                    digest == new
+                }
+            })
+        })
+}
+
+/// Recheck the actions even if a mutation was undone before the document
+/// settled. Reuse the worker receipt, never a later batch's revision.
+pub(super) fn after_message(step: FollowStep, opened: Option<&ReplayObservation>) -> FollowStep {
+    if let FollowStep::Settled(result, revision) = &step
+        && opened.is_some_and(|seen| seen.same_live_page(&result.output))
+    {
+        return FollowStep::Unchanged(revision.clone());
+    }
+    step
 }
 
 impl ReplayObservation {
+    /// The live worker can report a transient mutation without repeating the
+    /// actions. The very same final page can enter the normal replay check.
+    /// This alone never acknowledges an update.
+    fn same_live_page(&self, output: &Value) -> bool {
+        let Some(live) = self.live else { return false };
+        output.get("replayFacts").is_none()
+            && no_intermediate_page(output)
+            && output["tree"].is_object()
+            && self.inputs.keys().any(ServedInput::is_document)
+            && self.inputs.values().all(Option::is_some)
+            && replay_inputs(output).as_ref() == Some(&self.inputs)
+            && fingerprint(&(final_page(output), &output["html"])) == Some(live)
+    }
+
     pub(super) fn name_is_hidden(&self, paths: &BTreeSet<String>) -> bool {
         self.name
             .as_ref()
@@ -104,21 +322,7 @@ impl ReplayObservation {
         let Some((a, b)) = self.name.as_ref().zip(other.name.as_ref()) else {
             return false;
         };
-        a.path == b.path
-            && a.value != b.value
-            && a.before == b.before
-            && a.after == b.after
-            && self.facts == other.facts
-            && inputs.len() == other.inputs.len()
-            && inputs.iter().all(|(key, digest)| {
-                other.inputs.get(key).is_some_and(|new| {
-                    if key.is_document() {
-                        digest != new
-                    } else {
-                        digest == new
-                    }
-                })
-            })
+        self.facts == other.facts && same_document(a, b, inputs, &other.inputs)
     }
 }
 
@@ -128,25 +332,19 @@ pub(super) fn replay_observation(
     hidden: impl Fn(&Value, &str) -> bool,
 ) -> Option<ReplayObservation> {
     let steps = output.get("replayFacts")?.as_array()?;
-    if steps.is_empty() || output["completedWithoutFatalError"] != true {
+    if steps.is_empty() {
         return None;
     }
-    let inputs = ServedFacts::of(output).inputs;
-    let mut facts = json!({
-        "steps":steps,
-        "tree":output["tree"],
-        "url":output["settledUrl"],
-        "time":output["timeStates"]["selection"],
-        "network":output["network"],
-        "stylesheets":output["stylesheets"],
-        "canvases":output["canvases"],
-        "missing":output["served"]["missingPage"],
-    });
+    let inputs = replay_inputs(output)?;
+    let mut facts = final_page(output);
+    let live = if steps.len() == 1 && no_intermediate_page(output) {
+        fingerprint(&(&facts, &output["html"]))
+    } else {
+        None
+    };
     let name = document_name(&mut facts, &inputs, read);
-    if let Some(name) = &name
-        && let Some(sheets) = facts.get_mut("stylesheets")
-    {
-        name.compare_style_positions(sheets);
+    if let Some(name) = &name {
+        normalize(&mut facts, name);
     }
     let script = name
         .as_ref()
@@ -170,18 +368,20 @@ pub(super) fn replay_observation(
             {
                 match_carried_script(tree, script, comparison, |path| hidden(&step["page"], path));
             }
-            use sha2::{Digest, Sha256};
-            let mut digest = Sha256::new();
-            serde_json::to_writer(&mut digest, &copy).ok()?;
-            snapshots.push((field, format!("{:x}", digest.finalize())));
+            snapshots.push((field, fingerprint(&copy)?));
         }
     }
-    facts["stepsBetween"] = json!(snapshots);
+    let facts = ReplayFacts {
+        page: fingerprint(&facts)?,
+        steps: steps.clone(),
+        between: snapshots,
+    };
     Some(ReplayObservation {
         inputs,
         of_words: loaded_by_words(output),
         facts,
         name,
+        live,
     })
 }
 

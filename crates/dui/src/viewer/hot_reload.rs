@@ -1,6 +1,8 @@
 //! Source watching and incremental source-model updates for the embedded viewer. This module
 //! never writes to the immutable run archive and never starts an app host, browser or emulator.
 
+#[cfg(test)]
+mod astro_graph_tests;
 mod build_age;
 mod diff;
 mod executed_routes;

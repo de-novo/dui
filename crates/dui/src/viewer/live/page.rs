@@ -570,14 +570,22 @@ impl Page {
         let screens = &work.model.source().screens;
         let screen = screens
             .iter()
-            .find(|known| work.screen.as_ref() == Some(&known.id));
-        let (address, is_made_up) = browserless_expand::served_address(
-            screen.ok_or_else(|| Failure::Refused("screen-not-found".to_owned()))?,
+            .find(|known| work.screen.as_ref() == Some(&known.id))
+            .ok_or_else(|| Failure::Refused("screen-not-found".to_owned()))?;
+        let known = browserless_expand::served_address(
+            screen,
             screens,
             inputs.as_ref(),
             work.state.as_deref(),
-        )
-        .map_err(Failure::Refused)?;
+        );
+        let unread = crate::astro_map::unread_addresses(work.model.source(), screen);
+        let (address, is_made_up) = match (known, unread) {
+            // The server has no page at an address that dui made up.
+            (Ok((_, true)) | Err(_), Some(reason)) => {
+                return Err(Failure::Refused(reason.to_owned()));
+            }
+            (known, _) => known.map_err(Failure::Refused)?,
+        };
         // Right before the question: a save can come at any time.
         inner.wait_for_quiet(&|| !ended(cancel));
         let began = Instant::now();

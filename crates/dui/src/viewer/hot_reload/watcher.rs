@@ -89,6 +89,15 @@ struct Watcher {
     previous: Arc<SourceModel>,
 }
 
+/// What there is to say about the routes of `model`: by the router that ran, or else what its
+/// sources leave out.
+fn routes_note(routes: Option<&ExecutedRoutes>, model: &SourceModel) -> Option<Value> {
+    match routes {
+        Some(routes) => routes.note().cloned(),
+        None => crate::astro_map::settings_note(&model.diagnostics),
+    }
+}
+
 /// A settled set of changed files.
 struct Edit {
     changed: Vec<String>,
@@ -120,8 +129,8 @@ impl Watcher {
             may_execute,
         );
         // The routes of the archive are shown before the sources were read for the first time.
-        if let (Some(routes), Ok(mut state)) = (&routes, inner.state.lock()) {
-            state.routes = routes.note().cloned();
+        if let Ok(mut state) = inner.state.lock() {
+            state.routes = routes_note(routes.as_ref(), &archive_model);
         }
         Self {
             inner,
@@ -374,9 +383,10 @@ impl Watcher {
     }
 
     /// Publishes the routes of a router run that ended, and whether they may be old. Sources
-    /// that cannot be read now have no model to put them in.
+    /// that cannot be read now have no model to put them in. Without a router it says what the
+    /// routes of the sources leave out.
     fn follow_router(&mut self) {
-        if self.routes.is_none() || !self.is_ready() {
+        if !self.is_ready() {
             return;
         }
         let is_busy = self.inner.executions.is_busy()
@@ -392,7 +402,8 @@ impl Watcher {
                 self.publish_routes(model);
             }
         }
-        let note = self.routes.as_ref().and_then(ExecutedRoutes::note);
+        let note = routes_note(self.routes.as_ref(), &self.previous);
+        let note = note.as_ref();
         let known = self.inner.state.lock().map(|state| state.routes.clone());
         if known.is_ok_and(|known| known.as_ref() != note) {
             publish_state(&self.inner, |state| {
@@ -439,7 +450,7 @@ impl Watcher {
         let SourceExtractor {
             entries, discovery, ..
         } = &self.extractor;
-        let projection = projected_state(inner, model, entries, discovery);
+        let projection = projected_state(inner, &self.previous, model, entries, discovery);
         let graph_patch = diff_graph(
             &state_nodes(inner),
             &state_edges(inner),
@@ -466,10 +477,23 @@ impl Watcher {
             state.nodes = projection.nodes;
             state.edges = projection.edges;
             state.discovery = projection.discovery;
-            state.patch = patch.map(|mut patch| {
-                patch["baseRevision"] = json!(state.revision - 1);
-                patch
-            });
+            // Publish a change to the source settings with the map that explains it.
+            // A router that ran owns its own note.
+            if self.routes.is_none() && self.extractor.astro_state.is_some() {
+                let note = routes_note(None, &model);
+                if state.routes != note {
+                    state.routes = note;
+                    state.status_revision += 1;
+                }
+            }
+            // Entity patches cannot replace extractor metadata when a source-only
+            // map becomes a built model. Send a snapshot for that transition.
+            state.patch = patch
+                .filter(|_| self.previous.extractor == model.extractor)
+                .map(|mut patch| {
+                    patch["baseRevision"] = json!(state.revision - 1);
+                    patch
+                });
             state.graph_patch = patch_has_changes(&graph_patch).then_some(graph_patch);
         });
         self.previous = model;
