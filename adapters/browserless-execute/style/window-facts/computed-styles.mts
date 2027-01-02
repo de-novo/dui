@@ -107,3 +107,35 @@ export function clientStyle(view: Window, element: Element): string {
     view.getComputedStyle(element);
   return [display, position, top, right, bottom, left, width, height].join("\0");
 }
+
+// Read from the document's own CSSOM. Grouping rules may contain keyframes.
+function keyframes(list: CSSRuleList, names: Set<string>) {
+  for (const rule of list) {
+    if (rule.type === 7) names.add((rule as CSSKeyframesRule).name);
+    else if ("cssRules" in rule && rule.type !== 1)
+      keyframes((rule as CSSGroupingRule).cssRules, names);
+  }
+}
+
+export function animationStyle(view: Window, node: Element): string | undefined {
+  const style = view.getComputedStyle(node);
+  const names = style.animationName;
+  if (!names || names === "none") return;
+  const known = new Set<string>();
+  for (const sheet of node.ownerDocument.styleSheets) {
+    if (!sheet.disabled) keyframes(sheet.cssRules, known);
+  }
+  const active = names.split(",").map((name) => (known.has(name.trim()) ? name.trim() : "none"));
+  const data = [
+    active.join(","),
+    style.animationDuration,
+    style.animationDelay || "@" + style.animation,
+    style.animationIterationCount,
+    style.animationPlayState,
+    style.display,
+  ];
+  for (let parent = node.parentElement; parent; parent = parent.parentElement) {
+    data.push(view.getComputedStyle(parent).display);
+  }
+  return data.join("\0");
+}

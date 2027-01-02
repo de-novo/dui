@@ -2819,3 +2819,15 @@ fn a_video_says_once_that_it_was_made_silent() {
     let error = dom(|dom| dom.is_muted(late)).expect_err("a gap");
     assert!(error.contains(gap));
 }
+
+#[test]
+fn optional_animation_facts_do_not_require_a_public_cssom_timing_read() {
+    start(
+        "<style>@keyframes exit {to { opacity: 0 }}</style><div style='animation: exit 100ms'></div>",
+    );
+    let element = query("div");
+    assert_eq!(
+        dom(|d| d.animation_style(element)),
+        Some(["exit", "100ms", "0ms", "1", "running"].join("\0"))
+    );
+}
