@@ -223,6 +223,9 @@ impl Archive {
         index: &Value,
         read: &mut impl AsyncFnMut(&str) -> Result<String, String>,
     ) {
+        self.settings_unread = index["screenDiscovery"]["settingsUnread"]
+            .as_str()
+            .map(str::to_owned);
         self.routes_failed = index["screenDiscovery"]["routeExecution"]["reason"]
             .as_str()
             .map(str::to_owned);

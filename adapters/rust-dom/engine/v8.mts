@@ -4,7 +4,8 @@ import type { HeapInfo } from "node:v8";
 import vm from "node:vm";
 import { heapCapBytes } from "../../browserless-execute/host/options.mts";
 import { rules } from "../../browserless-execute/worker-rules.mts";
-import { opened } from "./current.mts";
+import type { Document } from "../objects.mts";
+import { live } from "./current.mts";
 
 const v8 = process.getBuiltinModule("node:v8");
 export const { Deserializer, promiseHooks, Serializer, setFlagsFromString } = v8;
@@ -22,14 +23,14 @@ const nothing = new vm.Script("0");
 const forgetTargets = () => nothing.runInContext(own);
 
 /** A collection waits for its end. */
-let parted = false;
+let parted: Document[] = [];
 function part() {
-  opened?.part();
-  parted = Boolean(opened);
+  parted = [...live];
+  for (const own of parted) own.part();
 }
 function end() {
-  if (parted) opened!.end();
-  parted = false;
+  for (const own of parted) own.end();
+  parted = [];
 }
 /**
  * The document asks for it between two checkpoints. A page that can see its garbage go, in any
@@ -39,7 +40,7 @@ function end() {
  */
 export function collect() {
   setImmediate(() => {
-    if (parted) return;
+    if (parted.length) return;
     part();
     forgetTargets();
     gc();
@@ -51,14 +52,14 @@ export function collect() {
  * between. Close to the cap, the document takes part in that.
  */
 export function getHeapStatistics(): HeapInfo {
-  const isLast = parted;
+  const isLast = parted.length > 0;
   if (isLast) {
     // The worker may not have collected since the turn that a weak reference needs.
     gc();
     end();
   }
   const heap = v8.getHeapStatistics();
-  heap.external_memory += opened?.used() ?? 0;
+  for (const own of live) heap.external_memory += own.used();
   // How close the heap is to the cap depends on the garbage in it, and so not on the page alone.
   const isClose = heap.used_heap_size + heap.external_memory >= heapCapBytes;
   if (!isLast && isClose && !rules.dui_memory_fixed(false)) part();

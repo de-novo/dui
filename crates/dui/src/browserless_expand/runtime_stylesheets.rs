@@ -4,6 +4,7 @@ use super::{
     evidence_values::{numeric_u32, project_relative_evidence_path},
     font_faces::annotate_screen_font_face_evidence,
     hashing::sha256_hex,
+    loaded_fonts::KnownFonts,
 };
 use dui_core::source_model::{self as sm, SourceModel};
 use serde_json::{Map, Value};
@@ -198,7 +199,7 @@ impl<'a> RuntimeSheet<'a> {
             media: text("media").unwrap_or_default(),
             css: initial_css.or_else(|| text("cssText")),
             readable: status == Some("readable"),
-            path: format!("browserless-runtime-stylesheet/{position:04}-{kind}.css"),
+            path: sheet_path(position, kind),
         })
     }
 
@@ -276,7 +277,10 @@ pub(super) type ReadCascade = (sm::BuiltCssCascade, Vec<sm::Diagnostic>);
 /// Reuse only self-contained sheets. Import resolution also depends on the
 /// page address and the recorded responses, which can change on each save.
 #[derive(Default)]
-pub(crate) struct KnownStylesheets(Mutex<Option<(Value, ReadCascade)>>);
+pub(crate) struct KnownStylesheets {
+    cascade: Mutex<Option<(Value, ReadCascade)>>,
+    pub(super) fonts: KnownFonts,
+}
 
 impl KnownStylesheets {
     /// Always match the entire sheet reports, including owner order and media.
@@ -286,7 +290,7 @@ impl KnownStylesheets {
         remote: &Map<String, Value>,
     ) -> Option<ReadCascade> {
         let sheets = execution.get("stylesheets")?;
-        if let Ok(known) = self.0.lock()
+        if let Ok(known) = self.cascade.lock()
             && let Some((before, cascade)) = &*known
             && before == sheets
         {
@@ -297,7 +301,7 @@ impl KnownStylesheets {
         let cascade = read_document(execution, remote, &mut has_imports)?;
         if !has_imports && cascade.0.unknown_sheets.is_empty() {
             let entry = (sheets.clone(), cascade.clone());
-            if let Ok(mut known) = self.0.lock() {
+            if let Ok(mut known) = self.cascade.lock() {
                 *known = Some(entry);
             }
         }
@@ -400,6 +404,11 @@ fn read_each(read: &[(&RuntimeSheet<'_>, String)]) -> Result<ReadSheets, &'stati
     Ok((parsed.model, parsed.drops, misread))
 }
 
+/// The same file identifies a sheet in both the cascade and its font rules.
+pub(super) fn sheet_path(position: usize, kind: &str) -> String {
+    format!("browserless-runtime-stylesheet/{position:04}-{kind}.css")
+}
+
 fn append_runtime_stylesheet_files(model: &mut SourceModel, execution: &Value) {
     let Some(sheets) = execution.get("stylesheets").and_then(Value::as_array) else {
         return;
@@ -412,7 +421,7 @@ fn append_runtime_stylesheet_files(model: &mut SourceModel, execution: &Value) {
             .get("kind")
             .and_then(Value::as_str)
             .unwrap_or("stylesheet");
-        let path = format!("browserless-runtime-stylesheet/{position:04}-{kind}.css");
+        let path = sheet_path(position, kind);
         if model.files.iter().any(|file| file.path == path) {
             continue;
         }
@@ -524,9 +533,7 @@ fn record_initial_stylesheet_evidence(
                     None
                 }
             });
-        let cascade_file = Some(format!(
-            "browserless-runtime-stylesheet/{position:04}-{kind}.css"
-        ));
+        let cascade_file = Some(sheet_path(position, kind));
         if sheet.get("status").and_then(Value::as_str) == Some("readable")
             && sheet.get("disabled").and_then(Value::as_bool) != Some(true)
         {

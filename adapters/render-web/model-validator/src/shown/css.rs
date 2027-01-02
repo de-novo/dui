@@ -1,4 +1,4 @@
-//! The reference page of a scene, written from CSS alone: it takes nothing from the adapter.
+//! The reference page of a scene, written from CSS alone: it takes nothing from dui's renderer.
 use super::{Decl, Node, Val, font, px, word};
 use std::fmt::Write;
 

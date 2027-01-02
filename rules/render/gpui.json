@@ -6,7 +6,7 @@
     "version": "gpui 0.3.0; zed source revision 531fd5df2f7fb9c6f8406f885c5254dfa5755ba9",
     "environment": "font scale fixture input, default 1.0; pictures drawn without a window by tools/draw-models; compared on Linux with Google Chrome drawing the reference page of each cell; values Chrome cannot draw are compared with the pictures of the platform hosts in fixtures/platform-verdicts.json, on macOS 26.5.2 (25F84), Xcode 26.6 (17F113), Apple M1 Pro Metal 4, rustc 1.100.1, cargo 1.100.1"
   },
-  "sourceModelCommit": "a2b016b81af493ff4621e4306c96b7f9f7cea4f0",
+  "sourceModelCommit": "3874351c8182ca939a82464a9d7941f3c3685ea8",
   "cells": [
     {
       "cell": "style.display=none",
@@ -18111,25 +18111,25 @@
       "cell": "style.scrollbarWidth=auto",
       "status": "unsupported",
       "reason": "picture-check-failed",
-      "detail": "dui paints classic scrollbars without arrow buttons and the reserved strip almost white. Chrome on Linux paints arrows, and the strip in the color of the box. See #3041."
+      "detail": "dui paints classic scrollbars without arrow buttons. Chrome on Linux paints arrows. See #3041."
     },
     {
       "cell": "style.scrollbarWidth=thin",
       "status": "unsupported",
       "reason": "picture-check-failed",
-      "detail": "dui paints classic scrollbars without arrow buttons and the reserved strip almost white. Chrome on Linux paints arrows, and the strip in the color of the box. See #3041."
+      "detail": "dui paints classic scrollbars without arrow buttons. Chrome on Linux paints arrows. See #3041."
     },
     {
       "cell": "style.scrollbarWidth=inherit",
       "status": "unsupported",
       "reason": "picture-check-failed",
-      "detail": "dui paints classic scrollbars without arrow buttons and the reserved strip almost white. Chrome on Linux paints arrows, and the strip in the color of the box. See #3041."
+      "detail": "dui paints classic scrollbars without arrow buttons. Chrome on Linux paints arrows. See #3041."
     },
     {
       "cell": "style.scrollbarWidth=token",
       "status": "unsupported",
       "reason": "picture-check-failed",
-      "detail": "dui paints classic scrollbars without arrow buttons and the reserved strip almost white. Chrome on Linux paints arrows, and the strip in the color of the box. See #3041."
+      "detail": "dui paints classic scrollbars without arrow buttons. Chrome on Linux paints arrows. See #3041."
     },
     {
       "cell": "style.scrollbarWidth=unresolved",
@@ -18141,25 +18141,25 @@
       "cell": "style.scrollbarColor=scrollbarColor",
       "status": "unsupported",
       "reason": "picture-check-failed",
-      "detail": "dui paints classic scrollbars without arrow buttons and the reserved strip almost white. Chrome on Linux paints arrows, and the strip in the color of the box. See #3041."
+      "detail": "dui paints classic scrollbars without arrow buttons. Chrome on Linux paints arrows. See #3041."
     },
     {
       "cell": "style.scrollbarColor=auto",
       "status": "unsupported",
       "reason": "picture-check-failed",
-      "detail": "dui paints classic scrollbars without arrow buttons and the reserved strip almost white. Chrome on Linux paints arrows, and the strip in the color of the box. See #3041."
+      "detail": "dui paints classic scrollbars without arrow buttons. Chrome on Linux paints arrows. See #3041."
     },
     {
       "cell": "style.scrollbarColor=inherit",
       "status": "unsupported",
       "reason": "picture-check-failed",
-      "detail": "dui paints classic scrollbars without arrow buttons and the reserved strip almost white. Chrome on Linux paints arrows, and the strip in the color of the box. See #3041."
+      "detail": "dui paints classic scrollbars without arrow buttons. Chrome on Linux paints arrows. See #3041."
     },
     {
       "cell": "style.scrollbarColor=token",
       "status": "unsupported",
       "reason": "picture-check-failed",
-      "detail": "dui paints classic scrollbars without arrow buttons and the reserved strip almost white. Chrome on Linux paints arrows, and the strip in the color of the box. See #3041."
+      "detail": "dui paints classic scrollbars without arrow buttons. Chrome on Linux paints arrows. See #3041."
     },
     {
       "cell": "style.scrollbarColor=unresolved",
@@ -18176,27 +18176,30 @@
     },
     {
       "cell": "style.scrollbarGutter=stable",
-      "status": "unsupported",
-      "reason": "picture-check-failed",
-      "detail": "dui paints classic scrollbars without arrow buttons and the reserved strip almost white. Chrome on Linux paints arrows, and the strip in the color of the box. See #3041."
+      "status": "supported",
+      "mapping": "dui paints the cell's model as Chrome paints the cell's reference page",
+      "fixture": "adapters/render-web/fixtures/cells/style.scrollbarGutter--stable.json",
+      "check": "cargo run --locked --release -q -p dui-check --example gpui-pictures -- cells --cell style.scrollbarGutter=stable"
     },
     {
       "cell": "style.scrollbarGutter=stable both-edges",
       "status": "unsupported",
       "reason": "picture-check-failed",
-      "detail": "dui paints classic scrollbars without arrow buttons and the reserved strip almost white. Chrome on Linux paints arrows, and the strip in the color of the box. See #3041."
+      "detail": "With automatic overflow on both axes, dui reserves only one of the two inline gutters. The reference comparison differs by 299 pixels. See #3091."
     },
     {
       "cell": "style.scrollbarGutter=inherit",
-      "status": "unsupported",
-      "reason": "picture-check-failed",
-      "detail": "dui paints classic scrollbars without arrow buttons and the reserved strip almost white. Chrome on Linux paints arrows, and the strip in the color of the box. See #3041."
+      "status": "supported",
+      "mapping": "dui paints the cell's model as Chrome paints the cell's reference page",
+      "fixture": "adapters/render-web/fixtures/cells/style.scrollbarGutter--inherit.json",
+      "check": "cargo run --locked --release -q -p dui-check --example gpui-pictures -- cells --cell style.scrollbarGutter=inherit"
     },
     {
       "cell": "style.scrollbarGutter=token",
-      "status": "unsupported",
-      "reason": "picture-check-failed",
-      "detail": "dui paints classic scrollbars without arrow buttons and the reserved strip almost white. Chrome on Linux paints arrows, and the strip in the color of the box. See #3041."
+      "status": "supported",
+      "mapping": "dui paints the cell's model as Chrome paints the cell's reference page",
+      "fixture": "adapters/render-web/fixtures/cells/style.scrollbarGutter--token.json",
+      "check": "cargo run --locked --release -q -p dui-check --example gpui-pictures -- cells --cell style.scrollbarGutter=token"
     },
     {
       "cell": "style.scrollbarGutter=unresolved",
@@ -34010,85 +34013,85 @@
       "cell": "style.blendMode=plus-darker",
       "status": "unsupported",
       "reason": "no-official-renderer-proof",
-      "detail": "the web renderer's picture of this value differs from Chrome's own drawing, so Chrome's picture of the model proves nothing"
+      "detail": "the reference page's picture of this value differs from Chrome's own drawing, so Chrome's picture of the model proves nothing"
     },
     {
       "cell": "style.blendMode=plus",
       "status": "unsupported",
       "reason": "no-official-renderer-proof",
-      "detail": "the web renderer's picture of this value differs from Chrome's own drawing, so Chrome's picture of the model proves nothing"
+      "detail": "the reference page's picture of this value differs from Chrome's own drawing, so Chrome's picture of the model proves nothing"
     },
     {
       "cell": "style.blendMode=modulate",
       "status": "unsupported",
       "reason": "no-official-renderer-proof",
-      "detail": "the web renderer's picture of this value differs from Chrome's own drawing, so Chrome's picture of the model proves nothing"
+      "detail": "the reference page's picture of this value differs from Chrome's own drawing, so Chrome's picture of the model proves nothing"
     },
     {
       "cell": "style.blendMode=clear",
       "status": "unsupported",
       "reason": "no-official-renderer-proof",
-      "detail": "the web renderer's picture of this value differs from Chrome's own drawing, so Chrome's picture of the model proves nothing"
+      "detail": "the reference page's picture of this value differs from Chrome's own drawing, so Chrome's picture of the model proves nothing"
     },
     {
       "cell": "style.blendMode=source",
       "status": "unsupported",
       "reason": "no-official-renderer-proof",
-      "detail": "the web renderer's picture of this value differs from Chrome's own drawing, so Chrome's picture of the model proves nothing"
+      "detail": "the reference page's picture of this value differs from Chrome's own drawing, so Chrome's picture of the model proves nothing"
     },
     {
       "cell": "style.blendMode=destination",
       "status": "unsupported",
       "reason": "no-official-renderer-proof",
-      "detail": "the web renderer's picture of this value differs from Chrome's own drawing, so Chrome's picture of the model proves nothing"
+      "detail": "the reference page's picture of this value differs from Chrome's own drawing, so Chrome's picture of the model proves nothing"
     },
     {
       "cell": "style.blendMode=source-in",
       "status": "unsupported",
       "reason": "no-official-renderer-proof",
-      "detail": "the web renderer's picture of this value differs from Chrome's own drawing, so Chrome's picture of the model proves nothing"
+      "detail": "the reference page's picture of this value differs from Chrome's own drawing, so Chrome's picture of the model proves nothing"
     },
     {
       "cell": "style.blendMode=source-out",
       "status": "unsupported",
       "reason": "no-official-renderer-proof",
-      "detail": "the web renderer's picture of this value differs from Chrome's own drawing, so Chrome's picture of the model proves nothing"
+      "detail": "the reference page's picture of this value differs from Chrome's own drawing, so Chrome's picture of the model proves nothing"
     },
     {
       "cell": "style.blendMode=source-atop",
       "status": "unsupported",
       "reason": "no-official-renderer-proof",
-      "detail": "the web renderer's picture of this value differs from Chrome's own drawing, so Chrome's picture of the model proves nothing"
+      "detail": "the reference page's picture of this value differs from Chrome's own drawing, so Chrome's picture of the model proves nothing"
     },
     {
       "cell": "style.blendMode=destination-over",
       "status": "unsupported",
       "reason": "no-official-renderer-proof",
-      "detail": "the web renderer's picture of this value differs from Chrome's own drawing, so Chrome's picture of the model proves nothing"
+      "detail": "the reference page's picture of this value differs from Chrome's own drawing, so Chrome's picture of the model proves nothing"
     },
     {
       "cell": "style.blendMode=destination-in",
       "status": "unsupported",
       "reason": "no-official-renderer-proof",
-      "detail": "the web renderer's picture of this value differs from Chrome's own drawing, so Chrome's picture of the model proves nothing"
+      "detail": "the reference page's picture of this value differs from Chrome's own drawing, so Chrome's picture of the model proves nothing"
     },
     {
       "cell": "style.blendMode=destination-out",
       "status": "unsupported",
       "reason": "no-official-renderer-proof",
-      "detail": "the web renderer's picture of this value differs from Chrome's own drawing, so Chrome's picture of the model proves nothing"
+      "detail": "the reference page's picture of this value differs from Chrome's own drawing, so Chrome's picture of the model proves nothing"
     },
     {
       "cell": "style.blendMode=destination-atop",
       "status": "unsupported",
       "reason": "no-official-renderer-proof",
-      "detail": "the web renderer's picture of this value differs from Chrome's own drawing, so Chrome's picture of the model proves nothing"
+      "detail": "the reference page's picture of this value differs from Chrome's own drawing, so Chrome's picture of the model proves nothing"
     },
     {
       "cell": "style.blendMode=xor",
       "status": "unsupported",
       "reason": "no-official-renderer-proof",
-      "detail": "the web renderer's picture of this value differs from Chrome's own drawing, so Chrome's picture of the model proves nothing"
+      "detail": "the reference page's picture of this value differs from Chrome's own drawing, so Chrome's picture of the model proves nothing"
     },
     {
       "cell": "style.blendMode=inherit",
@@ -36263,61 +36266,61 @@
       "cell": "style.elevation=length:ch",
       "status": "unsupported",
       "reason": "no-official-renderer-proof",
-      "detail": "the web renderer's picture of this value differs from Chrome's own drawing, so Chrome's picture of the model proves nothing"
+      "detail": "the reference page's picture of this value differs from Chrome's own drawing, so Chrome's picture of the model proves nothing"
     },
     {
       "cell": "style.elevation=length:ex",
       "status": "unsupported",
       "reason": "no-official-renderer-proof",
-      "detail": "the web renderer's picture of this value differs from Chrome's own drawing, so Chrome's picture of the model proves nothing"
+      "detail": "the reference page's picture of this value differs from Chrome's own drawing, so Chrome's picture of the model proves nothing"
     },
     {
       "cell": "style.elevation=length:cap",
       "status": "unsupported",
       "reason": "no-official-renderer-proof",
-      "detail": "the web renderer's picture of this value differs from Chrome's own drawing, so Chrome's picture of the model proves nothing"
+      "detail": "the reference page's picture of this value differs from Chrome's own drawing, so Chrome's picture of the model proves nothing"
     },
     {
       "cell": "style.elevation=length:ic",
       "status": "unsupported",
       "reason": "no-official-renderer-proof",
-      "detail": "the web renderer's picture of this value differs from Chrome's own drawing, so Chrome's picture of the model proves nothing"
+      "detail": "the reference page's picture of this value differs from Chrome's own drawing, so Chrome's picture of the model proves nothing"
     },
     {
       "cell": "style.elevation=length:lh",
       "status": "unsupported",
       "reason": "no-official-renderer-proof",
-      "detail": "the web renderer's picture of this value differs from Chrome's own drawing, so Chrome's picture of the model proves nothing"
+      "detail": "the reference page's picture of this value differs from Chrome's own drawing, so Chrome's picture of the model proves nothing"
     },
     {
       "cell": "style.elevation=length:rlh",
       "status": "unsupported",
       "reason": "no-official-renderer-proof",
-      "detail": "the web renderer's picture of this value differs from Chrome's own drawing, so Chrome's picture of the model proves nothing"
+      "detail": "the reference page's picture of this value differs from Chrome's own drawing, so Chrome's picture of the model proves nothing"
     },
     {
       "cell": "style.elevation=length:rex",
       "status": "unsupported",
       "reason": "no-official-renderer-proof",
-      "detail": "the web renderer's picture of this value differs from Chrome's own drawing, so Chrome's picture of the model proves nothing"
+      "detail": "the reference page's picture of this value differs from Chrome's own drawing, so Chrome's picture of the model proves nothing"
     },
     {
       "cell": "style.elevation=length:rch",
       "status": "unsupported",
       "reason": "no-official-renderer-proof",
-      "detail": "the web renderer's picture of this value differs from Chrome's own drawing, so Chrome's picture of the model proves nothing"
+      "detail": "the reference page's picture of this value differs from Chrome's own drawing, so Chrome's picture of the model proves nothing"
     },
     {
       "cell": "style.elevation=length:rcap",
       "status": "unsupported",
       "reason": "no-official-renderer-proof",
-      "detail": "the web renderer's picture of this value differs from Chrome's own drawing, so Chrome's picture of the model proves nothing"
+      "detail": "the reference page's picture of this value differs from Chrome's own drawing, so Chrome's picture of the model proves nothing"
     },
     {
       "cell": "style.elevation=length:ric",
       "status": "unsupported",
       "reason": "no-official-renderer-proof",
-      "detail": "the web renderer's picture of this value differs from Chrome's own drawing, so Chrome's picture of the model proves nothing"
+      "detail": "the reference page's picture of this value differs from Chrome's own drawing, so Chrome's picture of the model proves nothing"
     },
     {
       "cell": "style.elevation=length:pt",
@@ -36337,97 +36340,97 @@
       "cell": "style.elevation=length:vw",
       "status": "unsupported",
       "reason": "no-official-renderer-proof",
-      "detail": "the web renderer's picture of this value differs from Chrome's own drawing, so Chrome's picture of the model proves nothing"
+      "detail": "the reference page's picture of this value differs from Chrome's own drawing, so Chrome's picture of the model proves nothing"
     },
     {
       "cell": "style.elevation=length:vh",
       "status": "unsupported",
       "reason": "no-official-renderer-proof",
-      "detail": "the web renderer's picture of this value differs from Chrome's own drawing, so Chrome's picture of the model proves nothing"
+      "detail": "the reference page's picture of this value differs from Chrome's own drawing, so Chrome's picture of the model proves nothing"
     },
     {
       "cell": "style.elevation=length:svw",
       "status": "unsupported",
       "reason": "no-official-renderer-proof",
-      "detail": "the web renderer's picture of this value differs from Chrome's own drawing, so Chrome's picture of the model proves nothing"
+      "detail": "the reference page's picture of this value differs from Chrome's own drawing, so Chrome's picture of the model proves nothing"
     },
     {
       "cell": "style.elevation=length:svh",
       "status": "unsupported",
       "reason": "no-official-renderer-proof",
-      "detail": "the web renderer's picture of this value differs from Chrome's own drawing, so Chrome's picture of the model proves nothing"
+      "detail": "the reference page's picture of this value differs from Chrome's own drawing, so Chrome's picture of the model proves nothing"
     },
     {
       "cell": "style.elevation=length:lvw",
       "status": "unsupported",
       "reason": "no-official-renderer-proof",
-      "detail": "the web renderer's picture of this value differs from Chrome's own drawing, so Chrome's picture of the model proves nothing"
+      "detail": "the reference page's picture of this value differs from Chrome's own drawing, so Chrome's picture of the model proves nothing"
     },
     {
       "cell": "style.elevation=length:lvh",
       "status": "unsupported",
       "reason": "no-official-renderer-proof",
-      "detail": "the web renderer's picture of this value differs from Chrome's own drawing, so Chrome's picture of the model proves nothing"
+      "detail": "the reference page's picture of this value differs from Chrome's own drawing, so Chrome's picture of the model proves nothing"
     },
     {
       "cell": "style.elevation=length:dvw",
       "status": "unsupported",
       "reason": "no-official-renderer-proof",
-      "detail": "the web renderer's picture of this value differs from Chrome's own drawing, so Chrome's picture of the model proves nothing"
+      "detail": "the reference page's picture of this value differs from Chrome's own drawing, so Chrome's picture of the model proves nothing"
     },
     {
       "cell": "style.elevation=length:dvh",
       "status": "unsupported",
       "reason": "no-official-renderer-proof",
-      "detail": "the web renderer's picture of this value differs from Chrome's own drawing, so Chrome's picture of the model proves nothing"
+      "detail": "the reference page's picture of this value differs from Chrome's own drawing, so Chrome's picture of the model proves nothing"
     },
     {
       "cell": "style.elevation=length:vmin",
       "status": "unsupported",
       "reason": "no-official-renderer-proof",
-      "detail": "the web renderer's picture of this value differs from Chrome's own drawing, so Chrome's picture of the model proves nothing"
+      "detail": "the reference page's picture of this value differs from Chrome's own drawing, so Chrome's picture of the model proves nothing"
     },
     {
       "cell": "style.elevation=length:vmax",
       "status": "unsupported",
       "reason": "no-official-renderer-proof",
-      "detail": "the web renderer's picture of this value differs from Chrome's own drawing, so Chrome's picture of the model proves nothing"
+      "detail": "the reference page's picture of this value differs from Chrome's own drawing, so Chrome's picture of the model proves nothing"
     },
     {
       "cell": "style.elevation=length:cqw",
       "status": "unsupported",
       "reason": "no-official-renderer-proof",
-      "detail": "the web renderer's picture of this value differs from Chrome's own drawing, so Chrome's picture of the model proves nothing"
+      "detail": "the reference page's picture of this value differs from Chrome's own drawing, so Chrome's picture of the model proves nothing"
     },
     {
       "cell": "style.elevation=length:cqh",
       "status": "unsupported",
       "reason": "no-official-renderer-proof",
-      "detail": "the web renderer's picture of this value differs from Chrome's own drawing, so Chrome's picture of the model proves nothing"
+      "detail": "the reference page's picture of this value differs from Chrome's own drawing, so Chrome's picture of the model proves nothing"
     },
     {
       "cell": "style.elevation=length:cqi",
       "status": "unsupported",
       "reason": "no-official-renderer-proof",
-      "detail": "the web renderer's picture of this value differs from Chrome's own drawing, so Chrome's picture of the model proves nothing"
+      "detail": "the reference page's picture of this value differs from Chrome's own drawing, so Chrome's picture of the model proves nothing"
     },
     {
       "cell": "style.elevation=length:cqb",
       "status": "unsupported",
       "reason": "no-official-renderer-proof",
-      "detail": "the web renderer's picture of this value differs from Chrome's own drawing, so Chrome's picture of the model proves nothing"
+      "detail": "the reference page's picture of this value differs from Chrome's own drawing, so Chrome's picture of the model proves nothing"
     },
     {
       "cell": "style.elevation=length:cqmin",
       "status": "unsupported",
       "reason": "no-official-renderer-proof",
-      "detail": "the web renderer's picture of this value differs from Chrome's own drawing, so Chrome's picture of the model proves nothing"
+      "detail": "the reference page's picture of this value differs from Chrome's own drawing, so Chrome's picture of the model proves nothing"
     },
     {
       "cell": "style.elevation=length:cqmax",
       "status": "unsupported",
       "reason": "no-official-renderer-proof",
-      "detail": "the web renderer's picture of this value differs from Chrome's own drawing, so Chrome's picture of the model proves nothing"
+      "detail": "the reference page's picture of this value differs from Chrome's own drawing, so Chrome's picture of the model proves nothing"
     },
     {
       "cell": "style.elevation=length:sp",
@@ -36440,7 +36443,7 @@
       "cell": "style.elevation=clamp",
       "status": "unsupported",
       "reason": "no-official-renderer-proof",
-      "detail": "the web renderer's picture of this value differs from Chrome's own drawing, so Chrome's picture of the model proves nothing"
+      "detail": "the reference page's picture of this value differs from Chrome's own drawing, so Chrome's picture of the model proves nothing"
     },
     {
       "cell": "style.elevation=inherit",
@@ -36527,13 +36530,13 @@
       "cell": "style.elevationLight=window",
       "status": "unsupported",
       "reason": "no-official-renderer-proof",
-      "detail": "the web renderer's picture of this value differs from Chrome's own drawing, so Chrome's picture of the model proves nothing"
+      "detail": "the reference page's picture of this value differs from Chrome's own drawing, so Chrome's picture of the model proves nothing"
     },
     {
       "cell": "style.elevationLight=overhead",
       "status": "unsupported",
       "reason": "no-official-renderer-proof",
-      "detail": "the web renderer's picture of this value differs from Chrome's own drawing, so Chrome's picture of the model proves nothing"
+      "detail": "the reference page's picture of this value differs from Chrome's own drawing, so Chrome's picture of the model proves nothing"
     },
     {
       "cell": "style.elevationLight=inherit",
@@ -36894,7 +36897,7 @@
       "cell": "style.leadingDistribution=proportional",
       "status": "unsupported",
       "reason": "no-official-renderer-proof",
-      "detail": "the web renderer's picture of this value differs from Chrome's own drawing, so Chrome's picture of the model proves nothing"
+      "detail": "the reference page's picture of this value differs from Chrome's own drawing, so Chrome's picture of the model proves nothing"
     },
     {
       "cell": "style.leadingDistribution=inherit",
@@ -37851,7 +37854,7 @@
       "cell": "style.lineStrutLineHeight=normal",
       "status": "unsupported",
       "reason": "no-official-renderer-proof",
-      "detail": "the web renderer's picture of this value differs from Chrome's own drawing, so Chrome's picture of the model proves nothing"
+      "detail": "the reference page's picture of this value differs from Chrome's own drawing, so Chrome's picture of the model proves nothing"
     },
     {
       "cell": "style.lineStrutLineHeight=inherit",
@@ -37884,7 +37887,7 @@
       "cell": "style.lineStrutLeading=font",
       "status": "unsupported",
       "reason": "no-official-renderer-proof",
-      "detail": "the web renderer's picture of this value differs from Chrome's own drawing, so Chrome's picture of the model proves nothing"
+      "detail": "the reference page's picture of this value differs from Chrome's own drawing, so Chrome's picture of the model proves nothing"
     },
     {
       "cell": "style.lineStrutLeading=inherit",
@@ -37924,7 +37927,7 @@
       "cell": "style.lineStrutLeadingDistribution=proportional",
       "status": "unsupported",
       "reason": "no-official-renderer-proof",
-      "detail": "the web renderer's picture of this value differs from Chrome's own drawing, so Chrome's picture of the model proves nothing"
+      "detail": "the reference page's picture of this value differs from Chrome's own drawing, so Chrome's picture of the model proves nothing"
     },
     {
       "cell": "style.lineStrutLeadingDistribution=inherit",

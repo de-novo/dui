@@ -293,6 +293,7 @@ fn verify<'a>(
     if let Some(zone) = environment["timezone"].as_str() {
         options.time_zone = dui_ports::TimeZone::Recorded(zone.to_owned());
     }
+    options.fixed_now = environment["fixedNow"].as_i64();
     options.exploration = Some(
         expected.steps()[explicit..]
             .iter()

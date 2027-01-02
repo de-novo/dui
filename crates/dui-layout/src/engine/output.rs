@@ -414,6 +414,10 @@ pub struct NodeLayoutFacts {
     /// Resolved metrics of a textarea leaf, before native control sizing.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub textarea_style: Option<TextStyle>,
+    /// Whether the box has a vertical scrollbar is one of `scrollbar_inline_unknowns` and
+    /// waits for its contents.
+    #[serde(skip)]
+    pub vertical_bar_open: bool,
     /// Axis-specific reasons the inline-axis content box of this scroll container is
     /// not proven: an unproven classic vertical scroll indicator or gutter would consume
     /// inline content-box space. The outer border box does not depend on them; readers

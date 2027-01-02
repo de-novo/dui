@@ -6,6 +6,7 @@ use std::{
     collections::{BTreeMap, BTreeSet},
     fs,
     io::{BufRead as _, BufReader, ErrorKind, Read as _, Write as _},
+    iter,
     net::{SocketAddr, TcpListener, TcpStream},
     path::{Path, PathBuf},
     process::{Child, Command, ExitStatus, Stdio},
@@ -13,12 +14,13 @@ use std::{
     sync::{
         Arc, Condvar, Mutex,
         atomic::{AtomicBool, AtomicUsize, Ordering},
+        mpsc,
     },
     thread,
-    time::{Duration, Instant},
+    time::{Duration, Instant, SystemTime},
 };
 
-const PAGE: &str = r#"<!doctype html><html><head><title>Notes</title></head>
+pub const PAGE: &str = r#"<!doctype html><html><head><title>Notes</title></head>
 <body><main></main><script type="module" src="/main.js"></script></body></html>"#;
 /// How long a slow machine may take for one step.
 pub const PATIENCE: Duration = Duration::from_secs(60);
@@ -37,20 +39,75 @@ pub struct Server {
     /// How often each path was asked for.
     pub asked: Arc<Mutex<BTreeMap<String, usize>>>,
     worker_requests: Arc<Mutex<BTreeMap<String, usize>>>,
+    comparisons: Arc<Mutex<BTreeMap<String, usize>>>,
     listening: Arc<Mutex<Vec<SocketAddr>>>,
     replying: Arc<AtomicUsize>,
-    held: Arc<(Mutex<BTreeSet<String>>, Condvar)>,
+    held: Arc<(Mutex<HeldFiles>, Condvar)>,
     /// The documents and files that it has rendered and does not render now, the latest one last.
     /// It tells all open pages of each change, when it does that at all.
     rendered: Arc<Mutex<Option<Vec<String>>>>,
     /// How long the answers for some paths take.
     delays: Arc<Mutex<BTreeMap<String, Duration>>>,
     gate: Arc<(Mutex<Gate>, Condvar)>,
+    /// A single comparison whose reply is already fixed, independent of later edits.
+    comparison: Arc<Mutex<Option<Comparison>>>,
     /// What it says to each page as soon as that listens.
     pub greeting: Arc<Mutex<Vec<String>>>,
     /// The updates that it keeps for the open pages. It drops them when anybody asks for a
     /// document, which has all of them already, and answers for a dropped one with an empty text.
     kept: Arc<Mutex<Kept>>,
+    /// The `Date` of its answers, which it writes for `{{date}}` as well.
+    pub date: Arc<Mutex<Option<String>>>,
+    /// Whether each answer is two seconds later than the one before it, instead.
+    pub ticks: Arc<AtomicBool>,
+    /// The second at which the first of them is.
+    pub first_second: Arc<AtomicUsize>,
+    answers: Arc<AtomicUsize>,
+    /// What it keeps as `next dev`, when it is one.
+    next: Arc<Mutex<Option<Next>>>,
+}
+
+#[derive(Default)]
+struct HeldFiles {
+    all: BTreeSet<String>,
+    first_workers: BTreeSet<String>,
+}
+
+struct Comparison {
+    path: String,
+    ready: mpsc::Sender<()>,
+    go: mpsc::Receiver<()>,
+    sent: mpsc::Sender<bool>,
+}
+
+pub(super) struct HeldReply {
+    ready: mpsc::Receiver<()>,
+    go: mpsc::Sender<()>,
+    sent: mpsc::Receiver<bool>,
+}
+
+impl HeldReply {
+    pub(super) fn await_request(&self) {
+        self.ready
+            .recv_timeout(PATIENCE)
+            .expect("the old body is ready");
+    }
+
+    pub(super) fn release(self) {
+        self.go.send(()).expect("allow the old reply");
+        assert!(
+            self.sent
+                .recv_timeout(PATIENCE)
+                .expect("the old reply was sent")
+        );
+    }
+}
+
+/// The connections of hot reload, and the documents that have their debug data already.
+#[derive(Default)]
+struct Next {
+    sockets: Vec<TcpStream>,
+    told: BTreeSet<String>,
 }
 
 #[derive(Default)]
@@ -73,7 +130,12 @@ struct Gate {
 
 impl Server {
     pub fn start(&self) -> String {
-        let listener = TcpListener::bind("127.0.0.1:0").expect("server");
+        self.start_at("127.0.0.1:0")
+    }
+
+    /// The same at the address that it had before [`Self::stop`].
+    pub fn start_at(&self, address: &str) -> String {
+        let listener = TcpListener::bind(address).expect("server");
         let address = listener.local_addr().expect("address");
         self.listening.lock().expect("listeners").push(address);
         let server = self.clone();
@@ -103,6 +165,12 @@ impl Server {
         self.replying.load(Ordering::SeqCst) != 0
     }
 
+    /// Where it listens.
+    pub fn address(&self) -> String {
+        let listening = self.listening.lock().expect("listeners");
+        listening.first().expect("a server").to_string()
+    }
+
     /// Stop accepting requests and close existing event streams.
     pub fn stop(&self) {
         let addresses = std::mem::take(&mut *self.listening.lock().expect("listeners"));
@@ -111,6 +179,26 @@ impl Server {
             let _ = TcpStream::connect(address);
         }
         self.streams.lock().expect("streams").clear();
+        if let Some(next) = &mut *self.next.lock().expect("next dev") {
+            next.sockets.clear();
+        }
+    }
+
+    /// Says from now on over a WebSocket what `next dev` says to each page.
+    pub fn speak_as_next_dev(&self) {
+        *self.next.lock().expect("next dev") = Some(Next::default());
+    }
+
+    /// Whether the page that asked for `path` with this `key` has a connection now.
+    fn connected(&self, stream: &mut TcpStream, path: &str, key: &str) -> bool {
+        let mut next = self.next.lock().expect("next dev");
+        let (Some(next), Some(page)) = (&mut *next, next_dev::page_of(path)) else {
+            return false;
+        };
+        let is_first = next.told.insert(page.to_owned());
+        next_dev::greet(stream, key, page, is_first);
+        next.sockets.push(stream.try_clone().expect("connection"));
+        true
     }
 
     fn answer(&self, mut stream: TcpStream) {
@@ -124,6 +212,7 @@ impl Server {
         // client cannot silently hide an extra application request.
         let mut identity = false;
         let mut close = false;
+        let mut socket_key = None;
         for line in lines
             .map_while(Result::ok)
             .take_while(|line| !line.is_empty())
@@ -133,22 +222,34 @@ impl Server {
             };
             match name.to_ascii_lowercase().as_str() {
                 "accept-encoding" => identity = value.trim().eq_ignore_ascii_case("identity"),
+                "sec-websocket-key" => socket_key = Some(value.trim().to_owned()),
                 "connection" => close = value.trim().eq_ignore_ascii_case("close"),
                 _ => {}
             }
         }
         let path = request.split(' ').nth(1).unwrap_or("/").to_owned();
-        let is_page = !(identity && close);
-        if is_page {
-            let mut loads = self.worker_requests.lock().expect("script loads");
-            *loads.entry(path.clone()).or_default() += 1;
+        if let Some(key) = socket_key
+            && self.connected(&mut stream, &path, &key)
+        {
+            return;
         }
+        let is_page = !(identity && close);
+        let first_worker = if is_page {
+            let mut loads = self.worker_requests.lock().expect("script loads");
+            let count = loads.entry(path.clone()).or_default();
+            *count += 1;
+            *count == 1
+        } else {
+            let mut comparisons = self.comparisons.lock().expect("comparisons");
+            *comparisons.entry(path.clone()).or_default() += 1;
+            false
+        };
         let mut asked = self.asked.lock().expect("asked");
         let number = asked.entry(path.clone()).or_default();
         *number += 1;
         let number = *number;
         drop(asked);
-        self.wait_for_release(&path);
+        self.wait_for_release(&path, first_worker);
         let delay = self.delays.lock().expect("delays").get(&path).copied();
         if path != "/events" {
             self.name_rendered(|rendered| rendered.retain(|it| *it != path));
@@ -163,12 +264,15 @@ impl Server {
             if self.listening.lock().expect("listeners").is_empty() {
                 return;
             }
-            stream.write_all(head.as_bytes()).unwrap_or_default();
-            for word in self.greeting.lock().expect("greeting").iter() {
-                let message = format!("data: {word}\n\n");
-                stream.write_all(message.as_bytes()).unwrap_or_default();
-            }
+            // In one write: a page takes a pause between its first words for their end.
+            let greeting = self.greeting.lock().expect("greeting").clone();
+            let words = greeting.iter().map(|word| format!("data: {word}\n\n"));
+            let answer: String = iter::once(head.to_owned()).chain(words).collect();
+            stream.write_all(answer.as_bytes()).unwrap_or_default();
             streams.push(stream);
+            if is_gated {
+                self.gate.0.lock().expect("gate").answered += 1;
+            }
             return;
         }
         let bytes = self.bytes.lock().expect("files").get(&path).cloned();
@@ -192,10 +296,22 @@ impl Server {
                 self.give(&update, Some(String::new()));
             }
         }
+        let mut date = self.date.lock().expect("date").clone();
+        if self.ticks.load(Ordering::SeqCst) {
+            let first = self.first_second.load(Ordering::SeqCst);
+            let seconds = first + 2 * self.answers.fetch_add(1, Ordering::SeqCst);
+            let (minutes, seconds) = (seconds / 60, seconds % 60);
+            date = Some(format!("Thu, 31 Dec 2026 04:{minutes:02}:{seconds:02} GMT"));
+        }
+        let head = date.as_ref().map(|date| format!("date: {date}\r\n"));
+        let head = head.unwrap_or_default();
         let (status, text) = match file {
             // What a server writes anew for each request: a word, or as many as nobody can foresee.
             Some(Some(text)) => {
+                let text = text.replace("{{date}}", &date.unwrap_or_default());
                 let text = text.replace("{{number}}", &number.to_string());
+                let second = SystemTime::UNIX_EPOCH.elapsed().unwrap_or_default();
+                let text = text.replace("{{second}}", &second.as_secs().to_string());
                 ("200 OK", text.replace("{{words}}", &"word ".repeat(number)))
             }
             Some(None) => {
@@ -213,16 +329,36 @@ impl Server {
             "text/html"
         } else if text.starts_with("<svg") {
             "image/svg+xml"
-        } else if path.ends_with(".css") {
+        } else if path
+            .split('?')
+            .next()
+            .is_some_and(|path| path.ends_with(".css"))
+        {
             "text/css"
         } else {
             "text/javascript"
         };
         let length = text.len();
         let answer = format!(
-            "HTTP/1.1 {status}\r\ncontent-type: {kind}\r\ncontent-length: {length}\r\nconnection: close\r\n\r\n{text}"
+            "HTTP/1.1 {status}\r\ncontent-type: {kind}\r\n{head}content-length: {length}\r\nconnection: close\r\n\r\n{text}"
         );
-        stream.write_all(answer.as_bytes()).unwrap_or_default();
+        // Only a comparison pauses. Snapshot the body before the next save and
+        // release the server locks before waiting for the test.
+        let comparison = (!is_page)
+            .then(|| {
+                self.comparison
+                    .lock()
+                    .expect("comparison")
+                    .take_if(|reply| reply.path == path)
+            })
+            .flatten();
+        if let Some(reply) = comparison {
+            let _ = reply.ready.send(());
+            let _ = reply.go.recv_timeout(PATIENCE);
+            let _ = reply.sent.send(stream.write_all(answer.as_bytes()).is_ok());
+        } else {
+            stream.write_all(answer.as_bytes()).unwrap_or_default();
+        }
         if is_gated {
             self.gate.0.lock().expect("gate").answered += 1;
         }
@@ -237,6 +373,17 @@ impl Server {
     /// How many pages came to the gate so far.
     pub fn arrived(&self) -> usize {
         self.gate.0.lock().expect("gate").arrived
+    }
+
+    /// Whether a page waits at the gate.
+    pub fn has_one_waiting(&self) -> bool {
+        let gate = self.gate.0.lock().expect("gate");
+        gate.arrived > gate.let_through
+    }
+
+    /// How many of them were let through one by one.
+    pub fn let_through(&self) -> usize {
+        self.gate.0.lock().expect("gate").let_through
     }
 
     /// Which pages wait at the gate, and all that pages asked for since it is there.
@@ -346,7 +493,28 @@ impl Server {
     /// Lets everyone who asks for one of `paths` wait for the answer.
     pub fn hold(&self, paths: &[&str]) {
         let held = paths.iter().map(|path| (*path).to_owned());
-        self.held.0.lock().expect("held files").extend(held);
+        self.held.0.lock().expect("held files").all.extend(held);
+    }
+
+    /// Hold only the first application request per path. Comparisons and retries can finish.
+    pub(super) fn hold_first_workers(&self, paths: &[String]) {
+        let mut held = self.held.0.lock().expect("held files");
+        held.first_workers.extend(paths.iter().cloned());
+    }
+
+    pub(super) fn hold_comparison(&self, path: &str) -> HeldReply {
+        let (start, ready) = mpsc::channel();
+        let (go, wait) = mpsc::channel();
+        let (done, sent) = mpsc::channel();
+        let reply = Comparison {
+            path: path.to_owned(),
+            ready: start,
+            go: wait,
+            sent: done,
+        };
+        let old = self.comparison.lock().expect("comparison").replace(reply);
+        assert!(old.is_none());
+        HeldReply { ready, go, sent }
     }
 
     /// Tells all open pages from now on what is rendered.
@@ -371,13 +539,18 @@ impl Server {
     }
 
     pub fn release(&self, path: &str) {
-        self.held.0.lock().expect("held files").remove(path);
+        let mut held = self.held.0.lock().expect("held files");
+        held.all.remove(path);
+        held.first_workers.remove(path);
+        drop(held);
         self.held.1.notify_all();
     }
 
-    fn wait_for_release(&self, path: &str) {
+    fn wait_for_release(&self, path: &str, first_worker: bool) {
         let held = self.held.0.lock().expect("held files");
-        let waited = self.held.1.wait_while(held, |held| held.contains(path));
+        let waited = self.held.1.wait_while(held, |held| {
+            held.all.contains(path) || (first_worker && held.first_workers.contains(path))
+        });
         drop(waited.expect("held files"));
     }
 
@@ -386,17 +559,28 @@ impl Server {
         loads.get(path).copied().unwrap_or_default()
     }
 
+    /// Count comparisons directly so a concurrent worker cannot skew the result.
+    pub(super) fn comparisons(&self, path: &str) -> usize {
+        let comparisons = self.comparisons.lock().expect("comparisons");
+        comparisons.get(path).copied().unwrap_or_default()
+    }
+
     /// How often `path` was asked for.
     pub fn questions(&self, path: &str) -> usize {
         let asked = self.asked.lock().expect("asked");
         asked.get(path).copied().unwrap_or_default()
     }
 
-    /// Waits until the page that stays open listens: no other one opened for a while.
+    /// Waits until the page that stays open listens: one is connected, and no other one opened for
+    /// a while. The quiet alone says nothing. The page that gave the first picture has ended by
+    /// then, and on a busy computer the one that stays can take longer than that to connect, so a
+    /// word of the server would reach nobody.
     pub fn wait_for_the_open_page(&self) {
-        let mut before = 0;
-        while before != self.openings() {
-            before = self.openings();
+        let started = Instant::now();
+        let mut before = None;
+        while self.pages().is_empty() || before != Some(self.openings()) {
+            assert!(started.elapsed() < PATIENCE, "no page stays open");
+            before = Some(self.openings());
             thread::sleep(Duration::from_secs(1));
         }
     }
@@ -473,12 +657,25 @@ impl Viewer {
         server.give("/", Some(PAGE.to_owned()));
         server.save(Some(script.to_owned()));
         let files = [("index.html", PAGE), ("main.js", script), ("main.ts", "")];
-        Self::serve(Self::project(&files), Some(server), &[], false, executable)
+        Self::serve(
+            Self::repository(&files),
+            Some(server),
+            &[],
+            false,
+            executable,
+        )
+    }
+
+    /// The same for a project where dui sees no saved files.
+    pub fn open_without_repository(server: &Server, script: &str) -> Self {
+        server.save(Some(script.to_owned()));
+        let files = [("index.html", PAGE), ("main.js", script), ("main.ts", "")];
+        Self::from_project(Self::project(&files), Some(server), &[], false)
     }
 
     /// The same for a project whose build tool is the one of this repository.
     pub fn over_with_packages(server: &Server, files: &[(&str, &str)]) -> Self {
-        let directory = Self::project(files);
+        let directory = Self::repository(files);
         let packages = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../node_modules");
         let packages = packages.canonicalize().expect("npm ci");
         std::os::unix::fs::symlink(packages, directory.path().join("project/node_modules"))
@@ -486,9 +683,26 @@ impl Viewer {
         Self::from_project(directory, Some(server), &[], false)
     }
 
+    /// Materialize the server's local assets before the first document is opened.
+    pub fn with_fonts(server: &Server, files: &[(&str, &str)], assets: &[(&str, &[u8])]) -> Self {
+        let directory = Self::project(files);
+        let project = directory.path().join("project");
+        for (name, bytes) in assets {
+            let file = project.join(name);
+            fs::create_dir_all(file.parent().expect("font directory")).expect("directory");
+            fs::write(file, bytes).expect("font");
+        }
+        Self::from_project(directory, Some(server), &[], false)
+    }
+
     /// Follows `server` over a run of a project with these `files`.
     pub fn over(server: &Server, files: &[(&str, &str)]) -> Self {
         Self::mapped(Some(server), files, &[])
+    }
+
+    /// The same in a folder where nobody sees saved files.
+    pub fn outside_a_repository(server: &Server, files: &[(&str, &str)]) -> Self {
+        Self::from_project(Self::project(files), Some(server), &[], false)
     }
 
     fn mapped(server: Option<&Server>, files: &[(&str, &str)], options: &[&str]) -> Self {
@@ -501,7 +715,7 @@ impl Viewer {
         options: &[&str],
         detached: bool,
     ) -> Self {
-        Self::from_project(Self::project(files), server, options, detached)
+        Self::from_project(Self::repository(files), server, options, detached)
     }
 
     fn project(files: &[(&str, &str)]) -> tempfile::TempDir {
@@ -513,6 +727,12 @@ impl Viewer {
             fs::create_dir_all(file.parent().expect("folder")).expect("project");
             fs::write(file, text).expect("source");
         }
+        directory
+    }
+
+    fn repository(files: &[(&str, &str)]) -> tempfile::TempDir {
+        let directory = Self::project(files);
+        let project = directory.path().join("project");
         // Saved files are seen in a repository only.
         let repository = Command::new("git")
             .arg("-C")
@@ -630,19 +850,34 @@ impl Viewer {
 
     /// The text that the viewer answers at `path`.
     fn file_at(&self, path: &str) -> String {
+        String::from_utf8(self.bytes_at(path)).expect("a text")
+    }
+
+    fn bytes_at(&self, path: &str) -> Vec<u8> {
         let mut stream = TcpStream::connect(&self.address).expect("viewer");
         let host = &self.address;
         let request = format!("GET {path} HTTP/1.1\r\nHost: {host}\r\nConnection: close\r\n\r\n");
         stream.write_all(request.as_bytes()).expect("request");
-        let mut answer = String::new();
-        stream.read_to_string(&mut answer).expect("answer");
-        let (_, body) = answer.split_once("\r\n\r\n").expect("body");
-        body.to_owned()
+        let mut answer = Vec::new();
+        stream.read_to_end(&mut answer).expect("answer");
+        let head = answer.windows(4).position(|end| end == b"\r\n\r\n");
+        answer.split_off(head.expect("body") + 4)
     }
 
     /// A file that the viewer keeps for the pictures of the run.
     pub fn asset(&self, name: &str) -> String {
-        self.file_at(&format!("/archive/{}/{name}", self.run))
+        String::from_utf8(self.asset_bytes(name)).expect("a text")
+    }
+
+    pub fn asset_bytes(&self, name: &str) -> Vec<u8> {
+        self.bytes_at(&format!("/archive/{}/{name}", self.run))
+    }
+
+    /// The names of the files in the folder of the saved run.
+    pub fn saved_run(&self) -> BTreeSet<String> {
+        let files = fs::read_dir(&self.folder).expect("the run");
+        let names = files.map(|file| file.expect("a file").file_name());
+        names.filter_map(|name| name.into_string().ok()).collect()
     }
 
     /// Where dui puts its temporary files.
@@ -681,8 +916,13 @@ impl Viewer {
 
     /// Saves a file of the project, which the server does not hear of.
     pub fn save_file(&self, name: &str, text: &str) {
+        self.save_bytes(name, text.as_bytes());
+    }
+
+    pub fn save_bytes(&self, name: &str, content: &[u8]) {
         let file = self.directory.path().join("project").join(name);
-        fs::write(file, text).expect("source");
+        fs::create_dir_all(file.parent().expect("folder")).expect("project");
+        fs::write(file, content).expect("source");
     }
 
     /// A file of the project.
@@ -778,7 +1018,7 @@ impl Viewer {
     }
 
     /// The card, as soon as it is what `wanted` describes.
-    pub fn until(&self, what: &str, wanted: impl Fn(&Card) -> bool) -> Card {
+    pub fn until(&self, what: &str, mut wanted: impl FnMut(&Card) -> bool) -> Card {
         let started = Instant::now();
         loop {
             let card = self.card();
@@ -850,6 +1090,7 @@ pub fn is_current(card: &Card) -> bool {
 }
 
 mod built;
+mod next_dev;
 
 #[test]
 fn a_validation_between_script_loads_only_increments_the_total() {

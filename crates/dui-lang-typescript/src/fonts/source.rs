@@ -8,6 +8,7 @@ use dui_core::source_model::font_magic_matches;
 use sha2::{Digest, Sha256};
 use std::collections::BTreeMap;
 use std::fs;
+use std::io::Read;
 use std::path::{Path, PathBuf};
 
 const MAX_FONT_BYTES: u64 = 4 * 1024 * 1024;
@@ -151,6 +152,15 @@ impl<'a> FontFiles<'a> {
         });
     }
 
+    /// The places of the project where no font could be read.
+    pub(super) fn missing(&self) -> Vec<String> {
+        let places = self
+            .cache
+            .iter()
+            .filter(|(place, source)| source.is_none() && !place.contains("://"));
+        places.map(|(place, _)| place.clone()).collect()
+    }
+
     fn count(&mut self, bytes: u64) -> Result<(), &'static str> {
         if self.total_bytes + bytes > MAX_TOTAL_FONT_BYTES {
             return Err("project font assets exceed the bounded total size");
@@ -168,6 +178,15 @@ impl<'a> FontFiles<'a> {
         location: &m::Location,
     ) -> Option<m::FontSource> {
         let path = normalize_local_path(css_path, url)?;
+        self.local_file(path, format, location)
+    }
+
+    pub(super) fn local_file(
+        &mut self,
+        path: String,
+        format: Option<String>,
+        location: &m::Location,
+    ) -> Option<m::FontSource> {
         if let Some(cached) = self.cache.get(&path) {
             return cached.clone();
         }
@@ -197,7 +216,20 @@ impl<'a> FontFiles<'a> {
         if !full.starts_with(&self.project_root) || !full.is_file() {
             return Err("font path escapes the project or is not a file");
         }
-        let bytes = fs::read(&full).map_err(|_| "font file could not be read")?;
+        let unreadable = "font file could not be read";
+        let file = fs::File::open(full).map_err(|_| unreadable)?;
+        let limit = MAX_FONT_BYTES.min(MAX_TOTAL_FONT_BYTES - self.total_bytes);
+        let size = file.metadata().map_err(|_| unreadable)?.len();
+        if size > MAX_FONT_BYTES {
+            return Err("font bytes are empty, oversized or do not match their extension");
+        }
+        if size > limit {
+            return Err("project font assets exceed the bounded total size");
+        }
+        let mut bytes = Vec::with_capacity(size as usize);
+        file.take(limit + 1)
+            .read_to_end(&mut bytes)
+            .map_err(|_| unreadable)?;
         let len = bytes.len() as u64;
         if len == 0 || len > MAX_FONT_BYTES || !font_magic_matches(extension, &bytes) {
             return Err("font bytes are empty, oversized or do not match their extension");

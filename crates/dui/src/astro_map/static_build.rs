@@ -161,17 +161,17 @@ pub(super) enum Extracted {
     Page(Box<Page>),
 }
 
-fn digest(bytes: &[u8]) -> String {
+pub(super) fn digest(bytes: &[u8]) -> String {
     format!("{:x}", Sha256::digest(bytes))
 }
 
-fn read(path: &Path) -> Result<Vec<u8>, String> {
+pub(super) fn read(path: &Path) -> Result<Vec<u8>, String> {
     fs::read(path).map_err(|error| format!("{}: {error}", path.display()))
 }
 
 /// Files below `dir` with one of the extensions, relative to `root` and sorted. Hidden entries,
 /// `node_modules` and symbolic links are left out.
-fn files_below(
+pub(super) fn files_below(
     root: &Path,
     dir: &str,
     wanted: impl Fn(&str) -> bool,
@@ -729,7 +729,7 @@ fn scanned_change(prior: &SourceState, sources: &[(String, Current)]) -> Change 
     }
 }
 
-fn source_file(path: &str, sha256: String) -> SourceFile {
+pub(super) fn source_file(path: &str, sha256: String) -> SourceFile {
     SourceFile {
         path: path.to_owned(),
         language: if has_extension(path, &["html", "md", "mdx"]) {
@@ -760,14 +760,25 @@ fn model(
         location: None,
     }));
     SourceModel {
-        schema_version: 1,
-        extractor: Extractor {
-            name: "dui-astro-static".to_owned(),
-            version: "0.2.0".to_owned(),
-        },
         files,
         screens,
         components,
+        edges,
+        diagnostics,
+        ..empty_model(Extractor {
+            name: "dui-astro-static".to_owned(),
+            version: "0.2.0".to_owned(),
+        })
+    }
+}
+
+pub(super) fn empty_model(extractor: Extractor) -> SourceModel {
+    SourceModel {
+        schema_version: 1,
+        extractor,
+        files: Vec::new(),
+        screens: Vec::new(),
+        components: Vec::new(),
         document_style: None,
         document_ancestry: Vec::new(),
         built_css_cascade: None,
@@ -778,9 +789,9 @@ fn model(
         session_writes: Vec::new(),
         fetch_reads: Vec::new(),
         tokens: Vec::new(),
-        edges,
+        edges: Vec::new(),
         redirect_edges: Vec::new(),
-        diagnostics,
+        diagnostics: Vec::new(),
         mock_values: Vec::new(),
         viewport_values: Vec::new(),
         environment: None,

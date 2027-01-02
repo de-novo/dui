@@ -91,7 +91,7 @@ fn is_alone(node: &BoxNode) -> bool {
 #[cfg(test)]
 mod tests {
     use super::{Card, WordsPlace};
-    use crate::RenderEnv;
+    use crate::{RenderEnv, viewer::live::LiveNotice};
     use gpui::{TextSystem, WindowTextSystem};
     use serde_json::{Value, json};
     use std::{borrow::Cow, rc::Rc, sync::Arc};
@@ -222,5 +222,27 @@ mod tests {
         assert_eq!(reason(gap("unresolved route")), why);
         assert_eq!(reason(layout(gap("unresolved route"))), why);
         assert_eq!(reason(layout(gap("a list"))), None, "one part of a page");
+    }
+
+    /// A file that was saved later does not make a page old that never had a picture.
+    #[test]
+    fn a_page_without_a_build_and_a_server_says_what_it_waits_for() {
+        let gap = json!({"kind": "placeholder", "id": "gap", "location": place(),
+            "reason": "Build it,\nor give a server", "subject": "No build and no server"});
+        let waits = card(CARDS[0].0, &[gap]);
+        let saved = || Some(LiveNotice::Unbuilt(vec!["a file was saved".to_owned()]));
+        let needs = ["Build it,", "or give a server"].map(str::to_owned);
+        // The empty page is no preview of anything, so this comes before "Saved preview".
+        let preview = || Some(LiveNotice::Preview(Vec::new()));
+        for said in [None, saved(), preview()] {
+            let notice = LiveNotice::over(said, &waits, false);
+            assert_eq!(notice, Some(LiveNotice::NoSource(needs.to_vec())));
+        }
+        // With a server the page comes, so only the server says what is wrong.
+        assert_eq!(LiveNotice::over(None, &waits, true), None);
+        assert_eq!(LiveNotice::over(saved(), &waits, true), saved());
+        assert_eq!(LiveNotice::over(preview(), &waits, true), preview());
+        let page = card(CARDS[0].0, &[words("start")]);
+        assert_eq!(LiveNotice::over(None, &page, false), None);
     }
 }

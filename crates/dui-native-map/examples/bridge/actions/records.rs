@@ -20,7 +20,7 @@ pub(super) fn unreadable(message: &str) -> Js {
 }
 /// Read a member of a required record. A host exception must not cross the
 /// Rust frames, because each one that does leaks a part of the Wasm stack.
-pub(super) fn required(v: Js, key: Js) -> Outcome {
+pub(crate) fn required(v: Js, key: Js) -> Outcome {
     if !absent(v) {
         return Ok(get(v, key));
     }

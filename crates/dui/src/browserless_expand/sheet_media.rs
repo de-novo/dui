@@ -144,6 +144,14 @@ pub(super) enum FontSheetApplicability {
     Unknown,
 }
 
+pub(super) fn preferred_color_scheme(execution: &Value) -> Option<sm::ColorScheme> {
+    match execution["preferredColorScheme"].as_str() {
+        Some("dark") => Some(sm::ColorScheme::Dark),
+        Some("light") => Some(sm::ColorScheme::Light),
+        _ => None,
+    }
+}
+
 pub(super) fn font_sheet_applicability(
     sheet: &Value,
     viewport_width: f64,

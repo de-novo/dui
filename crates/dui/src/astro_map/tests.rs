@@ -667,3 +667,156 @@ fn a_parameter_page_stands_for_the_routes_it_matches_best() {
         assert_eq!(pages.source(route), Some(source), "{route}");
     }
 }
+
+/// A project that was only installed: pages, and no build.
+fn installed() -> tempfile::TempDir {
+    let dir = tempfile::tempdir().expect("project");
+    let root = dir.path();
+    write(
+        &root.join("package.json"),
+        r#"{"dependencies":{"astro":"^7.0.0"}}"#,
+    );
+    write(
+        &root.join("astro.config.mjs"),
+        "export default defineConfig({ site: 'https://a.example' });",
+    );
+    write(&root.join("src/pages/index.astro"), "<h1>Home</h1>");
+    write(&root.join("src/pages/about.md"), "# About");
+    write(&root.join("src/pages/rss.xml.ts"), "export const GET = 1;");
+    write(
+        &root.join("src/pages/tags/[tag].astro"),
+        "---\nexport const getStaticPaths = () => tags();\n---\n<h1>Tag</h1>",
+    );
+    write(&root.join("src/pages/shop/[id].astro"), "<h1>Article</h1>");
+    write(&root.join("src/pages/_parts/Card.astro"), "<p>Card</p>");
+    dir
+}
+
+fn build(root: &Path, pages: &[&str]) {
+    for page in pages {
+        write(&root.join("dist").join(page), &html(page, ""));
+    }
+}
+
+fn screens(model: &SourceModel) -> Vec<&str> {
+    model.screens.iter().map(|s| s.id.as_str()).collect()
+}
+
+const SOURCE_SCREENS: [&str; 4] = [
+    "route:/about",
+    "route:/",
+    "route:/shop/:id",
+    "route:/tags/:tag",
+];
+
+#[test]
+fn without_a_build_the_screens_come_from_the_page_files() {
+    let project = installed();
+    let model = source_pages::extract(project.path()).expect("model");
+    validate(&model).expect("valid");
+    let found: BTreeSet<_> = screens(&model).into_iter().collect();
+    assert_eq!(found, SOURCE_SCREENS.into_iter().collect());
+    let reason = |id: &str| {
+        let screen = model.screens.iter().find(|screen| screen.id == id);
+        unread_addresses(&model, screen.expect("screen"))
+    };
+    let unread = reason("route:/tags/:tag").expect("a reason");
+    assert!(unread.contains("getStaticPaths"), "{unread}");
+    // The server answers any address of a page without getStaticPaths.
+    assert_eq!(reason("route:/shop/:id"), None);
+    assert_eq!(reason("route:/about"), None);
+    assert_eq!(settings::note(&model.diagnostics), None);
+}
+
+#[test]
+fn a_setting_that_can_change_routes_is_named_once() {
+    let project = installed();
+    let config = "export default defineConfig({ base: '/docs', i18n: { locales: ['en'] } });";
+    write(&project.path().join("astro.config.mjs"), config);
+    let model = source_pages::extract(project.path()).expect("model");
+    let note = settings::note(&model.diagnostics).expect("note");
+    assert_eq!(note["reason"], "astro.config.mjs: base, i18n");
+}
+
+#[test]
+fn a_project_without_a_build_and_without_pages_says_what_is_missing() {
+    let project = installed();
+    let root = project.path();
+    assert_eq!(nothing_to_map(root), None);
+    fs::remove_dir_all(root.join("src/pages")).expect("no pages");
+    let missing = nothing_to_map(root).expect("reason");
+    assert!(missing.contains("dist/") && missing.contains("src/pages"));
+    let config = "export default defineConfig({ srcDir: './site' });";
+    write(&root.join("astro.config.mjs"), config);
+    let moved = nothing_to_map(root).expect("reason");
+    assert!(moved.contains("sets srcDir"), "{moved}");
+    // An empty folder has no page either.
+    fs::create_dir_all(root.join("src/pages")).expect("folder");
+    assert_eq!(source_pages::extract(root), Err(moved));
+}
+
+#[test]
+fn an_html_page_with_a_dotted_name_needs_its_own_build_output() {
+    let project = tempfile::tempdir().expect("project");
+    let root = project.path();
+    write(&root.join("src/pages/about.astro"), "<h1>About</h1>");
+    write(&root.join("src/pages/about.md.html"), "<h1>Markdown</h1>");
+    let first = source_pages::extract(root).expect("pages");
+    let check_routes = |model: &SourceModel| {
+        let routes: Vec<_> = model
+            .screens
+            .iter()
+            .map(|screen| screen.route.as_deref())
+            .collect();
+        assert_eq!(routes, [Some("/about"), Some("/about.md")]);
+    };
+    check_routes(&first);
+
+    build(root, &["about/index.html"]);
+    assert!(!source_pages::is_build_complete(root));
+    let state = source_pages::state();
+    let halfway = extract_hot(root, &state, &first, None).expect("partial build");
+    assert_eq!(halfway.model, first);
+
+    build(root, &["about.md.html"]);
+    let built = extract_hot(root, &halfway.source_state, &halfway.model, None).expect("build");
+    assert_eq!(built.model.extractor.name, "dui-astro-static");
+    check_routes(&built.model);
+}
+
+#[test]
+fn a_build_that_comes_later_brings_all_its_pages() {
+    let project = installed();
+    let root = project.path();
+    let first = source_pages::extract(root).expect("model");
+    let state = source_pages::state();
+    let saved = |file: &str, previous: &SourceModel| {
+        let changed = [file.to_owned()];
+        extract_hot(root, &state, previous, Some(&changed)).expect("reload")
+    };
+    write(&root.join("src/pages/new.astro"), "<h1>New</h1>");
+    let edited = saved("src/pages/new.astro", &first);
+    assert!(screens(&edited.model).contains(&"route:/new"));
+    assert_eq!(edited.source_state, state);
+
+    // The build has written a part of its pages.
+    build(root, &["index.html", "tags/a/index.html"]);
+    let halfway = saved("dist/index.html", &edited.model);
+    assert_eq!(halfway.model, edited.model);
+
+    build(
+        root,
+        &["about/index.html", "new/index.html", "tags/b/index.html"],
+    );
+    let built = saved("dist/new/index.html", &halfway.model);
+    let found: BTreeSet<_> = screens(&built.model).into_iter().collect();
+    let all = ["/", "/about", "/new", "/tags/a", "/tags/b"].map(|route| format!("route:{route}"));
+    assert_eq!(found, all.iter().map(String::as_str).collect());
+    let cold = open(root, None);
+    assert_eq!(built.model, cold.model);
+    assert_eq!(built.source_state, cold.source_state);
+
+    // From here on the build decides, also while the next one replaces it.
+    fs::remove_dir_all(root.join("dist")).expect("emptied");
+    assert!(extract_hot(root, &built.source_state, &built.model, None).is_err());
+}

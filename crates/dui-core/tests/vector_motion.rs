@@ -1,6 +1,6 @@
 //! What the converter writes for Android's own animated vectors, sampled at the times when the
 //! Android host read the nodes of the vector: `fixtures/native-motion/android-vectors.json`,
-//! which scripts/platforms/android-vectors.mjs writes from the host's takes.
+//! which `gpui-pictures vectors --write` writes from the host's takes.
 
 use dui_core::motion::{Moment, MotionNoteKind, Places, sample};
 use dui_core::source_model::{Element, Node, SourceModel, StyleProperty};

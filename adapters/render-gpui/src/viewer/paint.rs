@@ -213,10 +213,20 @@ fn short_notice_size(width: f32, at_twelve: f32) -> Option<f32> {
     (size >= 6.).then(|| size.min(12.))
 }
 
+/// The first of `words` that fits into `width`, with the size of its letters.
+fn fitting(width: f32, words: [&str; 2], at_twelve: impl Fn(&str) -> f32) -> Option<(&str, f32)> {
+    let mut sizes = words
+        .into_iter()
+        .map(|text| (text, short_notice_size(width, at_twelve(text))));
+    sizes.find_map(|(text, size)| Some((text, size?)))
+}
+
 /// The one short line over a card that has no room for more.
-fn short_notice(text: &str, rect: Rect, colors: &Palette, window: &mut Window, cx: &mut App) {
-    let wide = f32::from(label_line(text, 12., colors.text, window).width);
-    let letters = short_notice_size(f32::from(rect.size.width), wide);
+fn short_notice(words: [&str; 2], rect: Rect, colors: &Palette, window: &mut Window, cx: &mut App) {
+    let found = fitting(f32::from(rect.size.width), words, |text| {
+        f32::from(label_line(text, 12., colors.text, window).width)
+    });
+    let letters = found.map(|(_, letters)| letters);
     let height = letters.unwrap_or(4.) * 1.5;
     let band = Rect {
         origin: rect.origin,
@@ -231,7 +241,7 @@ fn short_notice(text: &str, rect: Rect, colors: &Palette, window: &mut Window, c
     };
     window.paint_quad(fill(band, rgb(colors.surface)));
     window.paint_quad(fill(mark, rgb(colors.removed)));
-    if let Some(letters) = letters {
+    if let Some((text, letters)) = found {
         let line = label_line(text, letters, colors.text, window);
         let origin = band.origin + point(px(2. * SHORT_EDGE), px(0.));
         let _ = line.paint(origin, px(height), TextAlign::Left, None, window, cx);
@@ -243,14 +253,25 @@ fn notice_height(lines: usize) -> f32 {
 }
 
 fn placeholder_label(text: &str, rect: Rect, ink: u32, window: &mut Window, cx: &mut App) {
-    if rect.size.width < px(48.) || rect.size.height < px(28.) {
+    if rect.size.height < px(28.) {
         return;
     }
     let width = f32::from(rect.size.width);
-    let size = (width * 0.08).clamp(9., 13.);
-    let text = shortened(text, width - 8., |text| {
-        f32::from(label_line(text, size, ink, window).width)
-    });
+    let (text, size) = if width >= 48. {
+        let size = (width * 0.08).clamp(9., 13.);
+        let text = shortened(text, width - 8., |text| {
+            f32::from(label_line(text, size, ink, window).width)
+        });
+        (text, size)
+    } else if text == WAITING {
+        let at_twelve = |text: &str| f32::from(label_line(text, 12., ink, window).width);
+        let Some((text, size)) = fitting(width, [text, "Waiting"], at_twelve) else {
+            return;
+        };
+        (text.to_owned(), size)
+    } else {
+        return;
+    };
     let line = label_line(&text, size, ink, window);
     let origin = point(
         rect.center().x - line.width * 0.5,
@@ -523,6 +544,10 @@ impl Viewer {
             Ok(frame) => {
                 window.with_content_mask(Some(ContentMask { bounds: rect }), |window| {
                     self.paint_frame(i, frame, rect, painted, window, cx);
+                    if self.live.waits_to_be_drawn(card.id()) {
+                        window.paint_quad(fill(rect, rgb(colors.muted)));
+                        placeholder_label(WAITING, rect, colors.text, window, cx);
+                    }
                 });
             }
             Err(err) => {
@@ -542,9 +567,9 @@ impl Viewer {
         }
         self.paint_badges(card, rect, &colors, window);
         let has_room = has_room_for_notice(rect);
-        if !has_room && let Some(text) = self.short_notice(card) {
+        if !has_room && let Some(words) = self.short_notice(card) {
             window.with_content_mask(Some(ContentMask { bounds: rect }), |window| {
-                short_notice(text, rect, &colors, window, cx);
+                short_notice(words, rect, &colors, window, cx);
             });
         }
         let words = self.live_notice(card);
@@ -631,8 +656,12 @@ impl Viewer {
         if shows {
             self.archive.preview_presented(i);
         }
-        let complete = shows.then_some(pace.inexact() == inexact);
-        self.live.painted(self.archive.cards[i].id(), complete);
+        let id = self.archive.cards[i].id();
+        if shows {
+            self.live.painted(id, Some(pace.inexact() == inexact));
+        } else {
+            self.live.stands_blank(id);
+        }
         // Paint the static report cannot know about, such as an effect
         // group the CPU raster refused, counts for the card too.
         painted.unrenderable += failures.len();
@@ -740,7 +769,9 @@ impl Viewer {
 
 #[cfg(test)]
 mod tests {
-    use super::{REMOVED, WAITING, missing_caption, missing_label, short_notice_size, shortened};
+    use super::{
+        REMOVED, WAITING, fitting, missing_caption, missing_label, short_notice_size, shortened,
+    };
 
     #[test]
     fn the_removal_notice_keeps_the_selected_address_in_the_caption() {
@@ -757,6 +788,20 @@ mod tests {
         assert!((6.0..7.0).contains(&small), "{small}");
         assert!(small / 12. * 50. + 9. <= 35.01);
         assert_eq!(short_notice_size(30., 50.), None);
+    }
+
+    #[test]
+    fn a_card_of_a_narrow_window_says_the_shorter_words_when_only_they_fit() {
+        let wide = |text: &str| text.chars().count() as f32 * 6.;
+        let words = ["Saved preview", "Preview"];
+        let said = |width| fitting(width, words, wide).map(|(text, _)| text);
+        assert_eq!(said(88.), Some("Saved preview"));
+        assert_eq!(
+            said(38.),
+            Some("Preview"),
+            "the map of 32 screens at 390 pixels"
+        );
+        assert_eq!(said(20.), None);
     }
 
     #[test]

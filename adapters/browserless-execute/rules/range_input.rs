@@ -42,6 +42,8 @@ struct Range {
     max: Decimal,
     base: Decimal,
     step: Decimal,
+    /// Whether there is no smallest and no largest value.
+    open: [bool; 2],
 }
 
 impl Range {
@@ -58,14 +60,15 @@ impl Range {
         }
         let lower = value.clone() - offset.clone();
         let upper = lower.clone() + self.step.clone();
-        if upper <= self.max && (lower < self.min || offset.times(2) >= self.step) {
+        let low = !self.open[0] && lower < self.min;
+        if (self.open[1] || upper <= self.max) && (low || offset.times(2) >= self.step) {
             Some(upper)
         } else {
-            (lower >= self.min).then_some(lower)
+            (!low).then_some(lower)
         }
     }
 
-    fn advance(&self, value: Decimal, up: bool, count: i32) -> Option<Decimal> {
+    fn advance(&self, value: Decimal, up: bool, count: i32, number: bool) -> Option<Decimal> {
         let offset = self.offset(&value);
         let delta = if offset.is_zero() {
             let distance = self.step.clone().times(count.unsigned_abs());
@@ -74,15 +77,26 @@ impl Range {
             } else {
                 -distance
             }
+        } else if number {
+            // A number can start between grid points. Reaching the first point in
+            // the signed direction consumes one step, even with a negative count.
+            if count == 0 {
+                return Some(value);
+            }
+            if up == (count > 0) {
+                self.step.clone().times(count.unsigned_abs()) - offset
+            } else {
+                -offset - self.step.clone().times(count.unsigned_abs() - 1)
+            }
         } else if up {
             self.step.clone() - offset
         } else {
             -offset
         };
         let target = value + delta;
-        if target < self.min {
+        if !self.open[0] && target < self.min {
             self.nearest(&self.min)
-        } else if target > self.max {
+        } else if !self.open[1] && target > self.max {
             self.nearest(&self.max)
         } else {
             Some(target)
@@ -92,14 +106,20 @@ impl Range {
 
 /// A finite result is the number for the live control. Stepping can also
 /// return NaN to leave the control untouched or infinity for InvalidStateError.
-pub fn select(
+/// A missing limit is that of a slider. A number field gives an infinite one for none.
+pub fn select(operation: u32, attributes: [f64; 4], value: f64, count: i32) -> f64 {
+    select_input(operation, attributes, value, count, false)
+}
+
+pub fn select_input(
     operation: u32,
     [minimum, maximum, step, default]: [f64; 4],
     value: f64,
     count: i32,
+    number: bool,
 ) -> f64 {
-    let min = if minimum.is_finite() { minimum } else { 0. };
-    let max = if maximum.is_finite() { maximum } else { 100. };
+    let min = if minimum.is_nan() { 0. } else { minimum };
+    let max = if maximum.is_nan() { 100. } else { maximum };
     let any = step == f64::INFINITY;
     match operation {
         MINIMUM => return min,
@@ -114,9 +134,13 @@ pub fn select(
 
     let base = if !minimum.is_finite() && default.is_finite() {
         default
-    } else {
+    } else if min.is_finite() {
         min
+    } else {
+        0.
     };
+    let open = [min, max].map(f64::is_infinite);
+    let [min, max] = [min, max].map(|limit| if limit.is_infinite() { base } else { limit });
     let step = if step.is_finite() && step > 0. {
         step
     } else {
@@ -131,6 +155,7 @@ pub fn select(
         max,
         base,
         step,
+        open,
     };
 
     if matches!(operation, ALIGNED | STEP_UP | STEP_DOWN) {
@@ -144,7 +169,12 @@ pub fn select(
             return f64::from(aligned.is_some());
         }
         return range
-            .advance(aligned.unwrap_or(current), operation == STEP_UP, count)
+            .advance(
+                aligned.unwrap_or(current),
+                operation == STEP_UP,
+                count,
+                number,
+            )
             .map_or(f64::NAN, |target| target.number(scale));
     }
     if !input.is_finite() {

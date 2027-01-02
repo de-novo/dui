@@ -41,7 +41,6 @@ pub(super) fn bundle(dist: &Path) -> Result<Value> {
     Ok(json!({
         "wasm": measure(unique("",".wasm")?)?,
         "js": measure(unique("dui-render-gpui-web",".js")?)?,
-        "bridge": measure("bridge.js")?,
         "html": measure("index.html")?,
     }))
 }
@@ -204,12 +203,7 @@ mod tests {
     #[test]
     fn measures_build_and_rejects_stale_wasm() -> Result<()> {
         let dir = tempfile::tempdir()?;
-        for name in [
-            "a.wasm",
-            "dui-render-gpui-web-abc.js",
-            "bridge.js",
-            "index.html",
-        ] {
+        for name in ["a.wasm", "dui-render-gpui-web-abc.js", "index.html"] {
             fs::write(dir.path().join(name), [42; 1024])?;
         }
         let result = bundle(dir.path())?;

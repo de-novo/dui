@@ -5,7 +5,7 @@
 # GPUI 渲染器
 
 <!-- gpui-column:status:start -->
-> 状态：单元证明列为 实验实现（8700 个单元中 7340 个已证明：其中 5571 个 dui 绘制其模型与 Chrome 绘制的参考页面相同，1769 个与平台宿主的工具包相同；135 个未通过与 Chrome 的比较；683 个无法用 Chrome 或宿主的图片证明，这与 dui 是否绘制它们无关；542 个是绘制为占位符的未解析值），同时提供已发布的 GPUI WebAssembly 查看器（`dui.sh/demo/`、`dui open`）。
+> 状态：单元证明列为 实验实现（8700 个单元中 7343 个已证明：其中 5574 个 dui 绘制其模型与 Chrome 绘制的参考页面相同，1769 个与平台宿主的工具包相同；132 个未通过与 Chrome 的比较；683 个无法用 Chrome 或宿主的图片证明，这与 dui 是否绘制它们无关；542 个是绘制为占位符的未解析值），同时提供已发布的 GPUI WebAssembly 查看器（`dui.sh/demo/`、`dui open`）。
 <!-- gpui-column:status:end -->
 
 GPUI 渲染器适配器是 [`adapters/render-gpui/`](../../adapters/render-gpui/) 中的独立 Rust crate。它读取 schema v1 源模型，并用 Zed 的官方 UI 框架 GPUI 绘制。其单线程 WebAssembly 构建是 `dui.sh/demo/` 和 `dui open` 的已发布浏览器查看器。证明单元的图片由 [`gpui-pictures`](../../tools/check/examples/gpui-pictures/main.rs) 生成，它不打开窗口即可绘制模型，也不属于默认 `dui` 渲染路径。
@@ -155,12 +155,11 @@ WASM SHA-256 `3a82b4702bfdab7991d6c03bfa9c2b8eeffe29176f74548c42cb31226e480a98`�
 
 | 结果 | 单元 |
 |---|---:|
-| 已证明：dui 绘制模型与 Chrome 绘制的参考页面相同 | 5571 |
+| 已证明：dui 绘制模型与 Chrome 绘制的参考页面相同 | 5574 |
 | 已证明：dui 的绘制结果与平台宿主相同 | 1769 |
-| 与 Chrome 绘制的参考页面不同，或 dui 报告未绘制（`picture-check-failed`） | 135 |
+| 与 Chrome 绘制的参考页面不同，或 dui 报告未绘制（`picture-check-failed`） | 132 |
 | 未证明：Chrome 无法绘制该值（`no-official-renderer-proof`） | 636 |
-| 未证明：Web 渲染器尚未绘制该值（`no-official-renderer-proof`） | 0 |
-| 未证明：Web 渲染器自身对该值的图片尚未证明（`no-official-renderer-proof`） | 47 |
+| 未证明：参考页面对该值的画面与 Chrome 自身的绘制不同（`no-official-renderer-proof`） | 47 |
 | 未解析的值，绘制为占位符（`placeholder-only`） | 542 |
 | **合计** | **8700** |
 
@@ -187,7 +186,6 @@ WASM SHA-256 `3a82b4702bfdab7991d6c03bfa9c2b8eeffe29176f74548c42cb31226e480a98`�
 | `style.initialLetterSize` | 4 |
 | `style.lineStrutMode` | 4 |
 | `style.scrollbarColor` | 4 |
-| `style.scrollbarGutter` | 4 |
 | `style.scrollbarWidth` | 4 |
 | `style.textAutospace` | 4 |
 | `style.glyphScaleX` | 3 |
@@ -198,6 +196,7 @@ WASM SHA-256 `3a82b4702bfdab7991d6c03bfa9c2b8eeffe29176f74548c42cb31226e480a98`�
 | `style.borderRightColor` | 1 |
 | `style.borderTopColor` | 1 |
 | `style.columnDividerStyle` | 1 |
+| `style.contentVisibility` | 1 |
 <!-- gpui-column:results:end -->
 
 [未连接到窗口的 Mac Catalyst 对照样例](../../.github/pr-evidence/apple-arrows/README.md)直接在自定义 UIKit `Background` 上设置带符号的 `arrowOffset`。应用在黑色背景上绘制白色的 24×12 pt 三角形。在 390×844 和 1440×920 两种尺寸下，分别以 1× 和 2× 比较四条边，+14 pt、−18 pt 和省略值的结果均一致。35 种 `popoverArrowOffset` 形式只覆盖这一输入。存档保留了 56 个结果不同的直接对照样例，包括颜色和斜率差异以及省略宽度、高度和边的情况。验证边距所需的呈现容器缺失。这些结果不能证明自动定位、系统默认弹出框、iPhone 或 AppKit 的行为。
@@ -223,8 +222,7 @@ WASM SHA-256 `3a82b4702bfdab7991d6c03bfa9c2b8eeffe29176f74548c42cb31226e480a98`�
 | [`npm run generate:column`](../../tools/check/src/column/mod.rs) | 从 Web column 和平台宿主证明重新生成 `rules/render/gpui.json`。 |
 | [`npm run check:column`](../../tools/check/src/column/mod.rs) | 根据 `rules/render/schema.json` 验证 column，检查缺失、重复或多余的单元，并在不绘制的情况下按 Web column 和宿主证明重新计算每一行。 |
 | [`tools/check/src/column/mod.rs`](../../tools/check/src/column/mod.rs) | 生成每个单元的行，并用通俗的话写明原因。 |
-| [`gpui-pictures`](../../tools/check/examples/gpui-pictures/main.rs) | 用 `tools/draw-models` 和经由 Web 渲染器的 Chrome 绘制单元模型并比较图片；`--verdicts` 记录判定。`gpui-pictures cells` 与参考页面比较，并决定 column 的判定。 |
-| [`adapters/render-gpui/fixtures/picture-verdicts.json`](../../adapters/render-gpui/fixtures/picture-verdicts.json) | 经由 Web 渲染器比较时记录的判定。column 不读取该文件。 |
+| [`gpui-pictures`](../../tools/check/examples/gpui-pictures/main.rs) | `gpui-pictures cells` 用 `tools/draw-models` 绘制单元模型，用 Chrome 绘制参考页面，比较图片并决定 column 的判定。 |
 | [`gpui-pictures platform`](../../tools/check/examples/gpui-pictures/platform/proofs.rs) | 判断平台宿主的图片对 Chrome 无法绘制的值证明了什么（`gpui-pictures platform --proofs`）。 |
 | [`adapters/render-gpui/fixtures/platform-verdicts.json`](../../adapters/render-gpui/fixtures/platform-verdicts.json) | 已提交的平台宿主证明，以及每个宿主的版本和选项。 |
 | [`npm run docs:column`](../../tools/check/src/column/docs.rs) | 在 `gpui-column` 标记之间写入这些文档的生成部分；`--check` 在内容过期时失败。 |
@@ -234,9 +232,7 @@ WASM SHA-256 `3a82b4702bfdab7991d6c03bfa9c2b8eeffe29176f74548c42cb31226e480a98`�
 
 先运行 `npm run build:native-map` 以准备文本转换器测试。离线命令 `gpui-pictures stripes RUNS HOST`、`gpui-pictures corners RUNS HOST_DIR` 和 `gpui-pictures text RUNS HOST` 检查已保存的平台比较结果，不启动 Chrome。对于 AppKit 文本，`--draw-omissions` 会单独绘制诊断对照图，不写入证据记录。
 
-运行 `cargo test --locked -p dui-check --example gpui-pictures` 可在无显示器的环境中检查比较逻辑。要实际对比图片，请构建 `draw-models` 并安装 Web 渲染器的依赖。如有需要，可用 `DUI_CHROME` 指定参考浏览器。Rust 负责准备模型、运行两个工具、比较 PNG 和合并单元格判定。`adapters/render-web` 中现有的 Node 入口仍负责请求 Chrome 绘制参考图片。默认的查看器和映射命令不会启动浏览器。
-
-首次运行时请为 `--out` 选择空目录。再次运行时，工具会先核对 `.dui-gpui-pictures.json`，再替换旧图片。如果文件被修改，或旧结果没有清单，请改用其他目录。将 `--json` 和 `--verdicts` 保存在 `models/`、`dui/` 和 `chrome/` 之外，并避开任务清单的路径。可以使用 `--out results --json results/rows.json`。请为 `--json` 和 `--verdicts` 指定不同的文件。如果两个名称指向同一文件或没有匹配的图片，命令会在绘制前停止。
+运行 `cargo test --locked -p dui-check --example gpui-pictures` 可在无显示器的环境中检查比较逻辑。要实际对比图片，请构建 `draw-models`。如有需要，可用 `DUI_CHROME` 指定参考浏览器。Rust 负责运行该工具和 Chrome 并比较图片。默认的查看器和映射命令不会启动浏览器。
 
 <!-- gpui-column:commands:start -->
 ```sh
