@@ -729,7 +729,6 @@ export interface Rules {
     initial: boolean,
   ): number;
   dui_layout_misses(reason: number): number;
-  dui_layout_open(purpose: number): number;
   dui_layout_plan(
     purpose: number,
     follow: boolean,
@@ -753,6 +752,7 @@ export interface Rules {
   dui_layout_skip(plan: number, can_deliver: boolean, possible_hit: boolean): number;
   dui_layout_slot(reserve: boolean, bytes: number, attributes: number): number;
   dui_layout_source(elements: number, units: number, bytes: number): number;
+  dui_layout_start(purpose: number): number;
   dui_layout_track(kind: number): void;
   dui_layout_tracked(kind: number): number;
   dui_link_default(
