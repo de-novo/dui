@@ -3,6 +3,28 @@ use crate::Result;
 use serde_json::Value;
 use std::{env, fs, io::Write, path::Path, process::ExitCode};
 
+fn diagnostic(value: &Value) -> String {
+    match value {
+        Value::String(s) => s.clone(),
+        Value::Object(_) => "[object Object]".to_owned(),
+        Value::Array(items) => items
+            .iter()
+            .map(|item| {
+                if item.is_null() {
+                    String::new()
+                } else {
+                    diagnostic(item)
+                }
+            })
+            .collect::<Vec<_>>()
+            .join(","),
+        Value::Number(n) if n.is_f64() => {
+            n.as_f64().map_or_else(|| n.to_string(), |v| v.to_string())
+        }
+        Value::Null | Value::Bool(_) | Value::Number(_) => value.to_string(),
+    }
+}
+
 pub(super) fn run(args: &[String]) -> Result<ExitCode> {
     let [map, copy] = args else {
         return Err("usage: dui-check swift-map-summary <map> <graph-copy>".into());
@@ -52,7 +74,7 @@ fn check(
     );
     for limit in limits.iter().take(10) {
         report.push_str("- ");
-        report.push_str(limit.as_str().ok_or("expected limitation text")?);
+        report.push_str(&diagnostic(limit));
         report.push('\n');
     }
 
@@ -64,11 +86,18 @@ fn check(
         .open(summary)?
         .write_all(report.as_bytes())?;
     fs::copy(path, copy)?;
-
-    let passed = !limits
-        .iter()
-        .any(|l| l.as_str().is_none_or(|s| s.starts_with("xcodebuild")))
-        && nodes.len() >= 200
+    for limit in limits {
+        if limit.is_null() {
+            return Err("TypeError: Cannot read properties of null (reading 'startsWith')".into());
+        }
+        let text = limit
+            .as_str()
+            .ok_or("TypeError: l.startsWith is not a function")?;
+        if text.starts_with("xcodebuild") {
+            return Ok(ExitCode::FAILURE);
+        }
+    }
+    let passed = nodes.len() >= 200
         && nodes
             .iter()
             .any(|n| n["nativeSource"]["name"] == "OnboardingWelcomeView")
@@ -89,6 +118,35 @@ fn check(
 mod tests {
     use super::*;
     use serde_json::json;
+    #[test]
+    fn malformed_limit_fails_after_reporting_and_copying() -> Result {
+        let dir = tempfile::tempdir()?;
+        let root = dir.path();
+        let graph = r#"{"nodes":[]}"#;
+        fs::write(root.join("graph.json"), graph)?;
+        for limit in [Value::Null, json!(false), json!(42), json!({}), json!([])] {
+            let mut log = Vec::new();
+            let map = root.join("map.json");
+            let summary = root.join("summary");
+            let copy = root.join("copy");
+            fs::write(&map,json!({"output":root,"coverage":{"attempted":0},"screenDiscovery":{"limitations":[limit]}}).to_string())?;
+            let err =
+                check(&map, &copy, "5c5ad975", &summary, &mut log).expect_err("invalid limitation");
+            assert_eq!(
+                err.to_string(),
+                if limit.is_null() {
+                    "TypeError: Cannot read properties of null (reading 'startsWith')"
+                } else {
+                    "TypeError: l.startsWith is not a function"
+                }
+            );
+            assert_eq!(fs::read(&summary)?, log);
+            assert_eq!(fs::read_to_string(&copy)?, graph);
+            fs::remove_file(copy)?;
+            fs::remove_file(summary)?;
+        }
+        Ok(())
+    }
 
     #[test]
     fn summary_failure_leaves_the_graph_unpublished() -> Result {

@@ -59,23 +59,17 @@ jobs:
         with:
           node-version: 26
       - run: npm ci && cargo build --locked --bin dui
-      - name: Map home-assistant/iOS
+      - name: Map home-assistant/iOS and attach simulator captures
         run: |
           set -euo pipefail
           umask 077
           private=$(mktemp -d "$RUNNER_TEMP/swift.XXXXXXXX")
-          echo "SWIFT_PRIVATE=$private" >> "$GITHUB_ENV"
           exec >"$private/map.log" 2>&1
           export GITHUB_STEP_SUMMARY="$private/summary"
           mkdir "$private/home"
           echo '{"scheme":"App-Debug"}' > .ha-ios/dui.json
           HOME="$private/home" target/debug/dui map .ha-ios > "$private/map.json"
           cargo run --quiet --locked -p dui-check -- swift-map-summary "$private/map.json" "$private/graph.json"
-      - name: Capture screens on an iPhone simulator and attach them
-        run: |
-          set -euo pipefail
-          umask 077
-          exec >"$SWIFT_PRIVATE/capture.log" 2>&1
-          export GITHUB_STEP_SUMMARY="$SWIFT_PRIVATE/summary"
-          HOME="$SWIFT_PRIVATE/home" python3 scripts/capture-home-assistant-ios.py .ha-ios "$SWIFT_PRIVATE/map.json" "$SWIFT_PRIVATE/attached"
+          exec >"$private/capture.log" 2>&1
+          HOME="$private/home" python3 scripts/capture-home-assistant-ios.py .ha-ios "$private/map.json" "$private/attached"
       # Graphs, recordings, provenance and diagnostic summaries stay on the runner.
