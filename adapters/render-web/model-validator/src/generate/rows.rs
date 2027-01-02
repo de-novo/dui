@@ -42,6 +42,9 @@ static LAYOUT_CONTROLS: LazyLock<Value> = LazyLock::new(layout_controls::table);
 #[path = "baseline_source.rs"]
 mod baseline_source;
 static BASELINE_SOURCE: LazyLock<Value> = LazyLock::new(baseline_source::table);
+#[path = "embedded_frame.rs"]
+mod embedded_frame;
+static EMBEDDED_FRAME: LazyLock<Value> = LazyLock::new(embedded_frame::table);
 #[path = "insets.rs"]
 pub(super) mod insets;
 #[path = "math.rs"]
@@ -64,6 +67,7 @@ fn table(p: &str) -> Option<&'static Value> {
         &*INSETS,
         &*EMPHASIS,
         &*FONT_CONTROLS,
+        &*EMBEDDED_FRAME,
         &*BASELINE_SOURCE,
         &*LAYOUT_CONTROLS,
     ]
@@ -85,6 +89,7 @@ pub(super) fn rust_only(cell: &Value) -> bool {
             || insets::other(p).is_some()
             || EMPHASIS["rows"].get(p).is_some()
             || FONT_CONTROLS["rows"].get(p).is_some()
+            || EMBEDDED_FRAME["rows"].get(p).is_some()
             || BASELINE_SOURCE["rows"].get(p).is_some()
             || LAYOUT_CONTROLS["rows"].get(p).is_some()
     })
@@ -305,7 +310,13 @@ impl Scene<'_> {
         }
         let mut declarations = vec![];
         for (p, v) in pairs {
-            if p == "balancedLineCount" {
+            if p == "embeddedContentSizing" {
+                declarations.push(format!("frame-sizing: {}", css(v)?));
+                if baseline && node["tag"] == "iframe" {
+                    declarations.push("width: 120px".into());
+                    declarations.push("height: 70px".into());
+                }
+            } else if p == "balancedLineCount" {
                 declarations.push(format!(
                     "flex-line-count: {}",
                     v["value"].as_u64().ok_or("line count")?
@@ -341,9 +352,13 @@ impl Scene<'_> {
             }
         }
         let tag = word(&node["tag"]);
+        let mut attributes = vector::attributes(node, &values);
+        if self.p == "embeddedContentSizing" && !values[self.p].is_null() {
+            attributes.push_str(embedded_frame::DOCUMENT);
+        }
         let mut html = format!(
             "<{tag}{} style=\"{}\">",
-            vector::attributes(node, &values),
+            attributes,
             declarations.join("; ").replace('"', "&quot;")
         );
         for child in node["children"].as_array().into_iter().flatten() {

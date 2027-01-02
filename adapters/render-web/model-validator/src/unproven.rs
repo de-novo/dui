@@ -151,7 +151,7 @@ mod tests {
     }
 
     #[test]
-    fn pending_text_cells_are_distinct_and_keep_their_fixtures() -> crate::Result<()> {
+    fn pending_cells_are_distinct_and_keep_their_fixtures() -> crate::Result<()> {
         let lists = Unproven::load()?;
         let data: Value = serde_json::from_str(include_str!("../unproven-cells.json"))?;
         let mut seen = BTreeSet::new();
@@ -172,6 +172,14 @@ mod tests {
             ("textEmphasisPosition", 6),
             ("verticalGlyphOrientation", 5),
             ("combinedUprightText", 4),
+            ("fontPalette", 5),
+            ("fontSizeAdjust", 5),
+            ("fontSizeAdjustMetric", 7),
+            ("fontSynthesisSmallCaps", 4),
+            ("marginTrim", 5),
+            ("balancedLineCount", 3),
+            ("baselineSource", 5),
+            ("embeddedContentSizing", 7),
         ] {
             let prefix = format!("style.{property}=");
             let mut checked = 0;
@@ -188,6 +196,11 @@ mod tests {
                 checked += 1;
             }
             assert_eq!(checked, count, "{property}");
+            let mut placeholder = Cell::named(format!("{prefix}unresolved"));
+            placeholder.property = Some(property.to_owned());
+            placeholder.value = serde_json::json!({"kind":"unresolved"});
+            assert!(!lists.skips_fixture(&placeholder, true));
+            assert_eq!(lists.reason(&placeholder, true), Some("placeholder-only"));
         }
         Ok(())
     }

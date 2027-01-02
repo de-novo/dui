@@ -165,6 +165,18 @@
         "style.baselineSource=inherit",
         "style.baselineSource=token"
       ]
+    },
+    {
+      "reason": "Restored frame-sizing fixtures await direct viewer comparisons for #2931.",
+      "cells": [
+        "style.embeddedContentSizing=auto",
+        "style.embeddedContentSizing=content-width",
+        "style.embeddedContentSizing=content-height",
+        "style.embeddedContentSizing=content-block-size",
+        "style.embeddedContentSizing=content-inline-size",
+        "style.embeddedContentSizing=inherit",
+        "style.embeddedContentSizing=token"
+      ]
     }
   ],
   "withoutProofProperties": [

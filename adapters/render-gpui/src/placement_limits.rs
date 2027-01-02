@@ -2,6 +2,9 @@
 
 pub fn reason(property: &str) -> Option<&'static str> {
     Some(match property {
+        "embeddedContentSizing" => {
+            "an embedded document is not laid out, so its content size is unknown"
+        }
         "scrollMarkerGroup" => "scroll marker boxes are not generated, so their group has no box",
         "topLayer" => {
             "the box is placed and painted in the top layer, but its `::backdrop` box is not \

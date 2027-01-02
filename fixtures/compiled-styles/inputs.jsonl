@@ -333,6 +333,7 @@
 {"input":"font-variation-settings","values":["\"wght\" 350","\"wght\" 650"],"properties":["fontVariationAxes"]}
 {"input":"font-weight","values":["300","700"],"properties":["fontWeight"]}
 {"input":"forced-color-adjust","values":["auto","none"],"properties":["systemColorOverride"]}
+{"input":"frame-sizing","values":["auto","content-width"],"properties":["embeddedContentSizing"]}
 {"input":"gap","values":["1%","1px"],"properties":["columnGap","rowGap"]}
 {"input":"grid","values":["24px / 17px","36px / 29px"],"properties":["gridTemplateColumns","gridTemplateRows"]}
 {"input":"grid-area","values":["2","4"],"properties":["gridRowStart"]}

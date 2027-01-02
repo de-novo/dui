@@ -1703,14 +1703,6 @@
       "affectsLayout": false,
       "category": "paint",
       "spec": "lighting-color: it colors the light of a filter step (Filter Effects Module Level 1 §9.8)."
-    },
-    "frame-sizing": {
-      "affectsPaint": false,
-      "affectsLayout": true,
-      "category": "retired",
-      "initialValue": ["keyword", "auto"],
-      "inherited": false,
-      "spec": "CSS Sizing 4 §frame-sizing: which axis of an embedded document sizes its frame."
     }
   }
 }
