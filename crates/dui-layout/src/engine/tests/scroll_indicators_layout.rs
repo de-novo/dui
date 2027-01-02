@@ -7,6 +7,10 @@ use crate::engine::scroll::IndicatorRect;
 use sm::StyleProperty as P;
 
 fn scroller(width: f64, style: Vec<(P, sm::StyleValue)>) -> BoxTree {
+    scroller_with_thin_thickness(width, style, 11.0)
+}
+
+fn scroller_with_thin_thickness(width: f64, style: Vec<(P, sm::StyleValue)>, thin: f64) -> BoxTree {
     let mut content = element("content", "div", Vec::new());
     content.style = vec![
         declaration(P::Width, px(400.0)),
@@ -28,7 +32,7 @@ fn scroller(width: f64, style: Vec<(P, sm::StyleValue)>) -> BoxTree {
         element("root", "div", vec![sm::Node::Element(scroller)]),
         sm::ScrollbarType::Classic,
         Some(15.0),
-        Some(11.0),
+        Some(thin),
     )
 }
 
@@ -57,6 +61,29 @@ fn classic_tracks_and_thumbs_follow_the_content() {
     assert_eq!(rect(Some(horizontal.track)), (0.0, 85.0, 185.0, 15.0));
     assert_eq!(rect(horizontal.thumb), (3.0, 89.0, 79.56, 8.0));
     assert_eq!(rect(shown.corner), (185.0, 85.0, 15.0, 15.0));
+}
+
+#[test]
+fn thin_thumbs_stay_within_narrow_and_fractional_tracks() {
+    for thin in [4.0, 0.5, 5.5, 6.5] {
+        let tree =
+            scroller_with_thin_thickness(120.0, vec![(P::ScrollbarWidth, keyword("thin"))], thin);
+        let shown = box_by_id(&tree, "s")
+            .scroll_indicators
+            .as_deref()
+            .expect("indicators");
+        let vertical = shown.vertical.expect("vertical");
+        let horizontal = shown.horizontal.expect("horizontal");
+        let v = vertical.thumb.expect("vertical thumb");
+        let h = horizontal.thumb.expect("horizontal thumb");
+        assert_eq!(
+            (vertical.track.width, horizontal.track.height),
+            (thin, thin)
+        );
+        assert!(v.x >= vertical.track.x && v.x + v.width <= vertical.track.x + thin);
+        assert!(h.y >= horizontal.track.y && h.y + h.height <= horizontal.track.y + thin);
+        assert_eq!((v.width, h.height), (thin.min(6.0), thin.min(6.0)));
+    }
 }
 
 #[test]
@@ -200,4 +227,84 @@ fn a_horizontal_inset_bar_keeps_the_full_width_of_its_track() {
     let bar = shown.horizontal.expect("horizontal");
     assert_eq!(rect(Some(bar.track)), (0., 90., 200., 10.));
     assert_eq!(rect(bar.thumb), (0., 90., 100., 10.));
+}
+
+#[test]
+fn a_strip_kept_free_for_a_bar_has_no_track() {
+    let bars = |height: f64, style: &[(P, &str)], width: &str, thin: f64| {
+        let mut content = element("content", "div", Vec::new());
+        content.style = vec![declaration(P::Height, px(height))];
+        let mut scroller = element("s", "div", vec![sm::Node::Element(content)]);
+        scroller.style = vec![
+            declaration(P::Width, px(200.0)),
+            declaration(P::Height, px(100.0)),
+            declaration(P::ScrollbarWidth, keyword(width)),
+            declaration(P::OverflowX, keyword("hidden")),
+        ];
+        let more = style
+            .iter()
+            .map(|(name, word)| declaration(*name, keyword(word)));
+        scroller.style.extend(more);
+        let tree = scrollbar_test_tree(
+            element("root", "div", vec![sm::Node::Element(scroller)]),
+            sm::ScrollbarType::Classic,
+            Some(15.0),
+            Some(thin),
+        );
+        let s = box_by_id(&tree, "s");
+        let vertical = s
+            .scroll_indicators
+            .as_deref()
+            .and_then(|shown| shown.vertical);
+        (
+            (s.scrollbar.left, s.scrollbar.right),
+            vertical.map(|bar| (bar.track.x, bar.track.width, bar.thumb.is_some())),
+        )
+    };
+    let auto = (P::OverflowY, "auto");
+    let stable = (P::ScrollbarGutter, "stable");
+    let both = (P::ScrollbarGutter, "stable both-edges");
+    let rtl = (P::WritingDirection, "rtl");
+    let scroll = (P::OverflowY, "scroll");
+    for thin in [10.0, 11.0] {
+        for (width, size) in [("auto", 15.0), ("thin", thin)] {
+            let show = |height, style: &[(P, &str)]| bars(height, style, width, thin);
+            let right = 200.0 - size;
+            assert_eq!(show(40.0, &[auto, stable]), ((0.0, size), None));
+            assert_eq!(show(40.0, &[auto, stable, rtl]), ((size, 0.0), None));
+            assert_eq!(show(40.0, &[auto, both]), ((size, size), None));
+            assert_eq!(show(40.0, &[auto, both, rtl]), ((size, size), None));
+            assert_eq!(show(40.0, &[scroll, stable]).1, Some((right, size, false)));
+            assert_eq!(show(400.0, &[auto, stable]).1, Some((right, size, true)));
+            assert_eq!(show(400.0, &[auto, both]).1, Some((right, size, true)));
+            assert_eq!(show(400.0, &[auto, both, rtl]).1, Some((0.0, size, true)));
+        }
+    }
+}
+
+#[test]
+fn both_gutters_preserve_the_selected_vertical_bar_side() {
+    for (direction, placement, x) in [
+        ("ltr", "left", 0.0),
+        ("rtl", "right", 185.0),
+        ("ltr", "start", 0.0),
+        ("rtl", "start", 185.0),
+        ("ltr", "end", 185.0),
+        ("rtl", "end", 0.0),
+    ] {
+        let tree = scroller(
+            200.0,
+            vec![
+                (P::OverflowX, keyword("hidden")),
+                (P::ScrollbarGutter, keyword("stable both-edges")),
+                (P::WritingDirection, keyword(direction)),
+                (P::ScrollbarPlacement, keyword(placement)),
+            ],
+        );
+        let s = box_by_id(&tree, "s");
+        let bars = s.scroll_indicators.as_deref().expect("indicators");
+        let bar = bars.vertical.expect("vertical");
+        assert_eq!(bar.track.x, x, "{direction} {placement}");
+        assert_eq!(bar.content_before, x > 0.0, "{direction} {placement}");
+    }
 }

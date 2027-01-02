@@ -12,7 +12,7 @@ fn first<'o>(output: &'o Value, list: &str) -> Option<(&'o Value, usize)> {
 }
 
 /// Whether something of the page failed, caught or not.
-pub(super) fn has_failed(output: &Value) -> bool {
+pub(crate) fn has_failed(output: &Value) -> bool {
     first(output, "errors")
         .or_else(|| first(output, "loggedErrors"))
         .is_some()

@@ -92,21 +92,24 @@
       ]
     },
     {
-      "reason": "dui paints classic scrollbars without arrow buttons and the reserved strip almost white. Chrome on Linux paints arrows, and the strip in the color of the box.",
+      "reason": "dui paints classic scrollbars without arrow buttons. Chrome on Linux paints arrows.",
       "issue": 3041,
       "cells": [
         "style.scrollbarColor=auto",
         "style.scrollbarColor=inherit",
         "style.scrollbarColor=scrollbarColor",
         "style.scrollbarColor=token",
-        "style.scrollbarGutter=inherit",
-        "style.scrollbarGutter=stable",
-        "style.scrollbarGutter=stable both-edges",
-        "style.scrollbarGutter=token",
         "style.scrollbarWidth=auto",
         "style.scrollbarWidth=inherit",
         "style.scrollbarWidth=thin",
         "style.scrollbarWidth=token"
+      ]
+    },
+    {
+      "reason": "With automatic overflow on both axes, dui reserves only one of the two inline gutters. The reference comparison differs by 299 pixels.",
+      "issue": 3091,
+      "cells": [
+        "style.scrollbarGutter=stable both-edges"
       ]
     },
     {

@@ -18477,7 +18477,7 @@
       "cell": "style.scrollbarWidth=auto",
       "status": "unsupported",
       "reason": "picture-check-failed",
-      "detail": "dui paints classic scrollbars without arrow buttons and the reserved strip almost white. Chrome on Linux paints arrows, and the strip in the color of the box. See #3041.",
+      "detail": "dui paints classic scrollbars without arrow buttons. Chrome on Linux paints arrows. See #3041.",
       "mapping": "dui's picture of the cell's model is compared with Chrome's picture of the cell's reference page",
       "fixture": "adapters/render-web/fixtures/cells/style.scrollbarWidth--auto.json",
       "check": "cargo run --locked --release -q -p dui-check --example gpui-pictures -- cells --cell style.scrollbarWidth=auto"
@@ -18486,7 +18486,7 @@
       "cell": "style.scrollbarWidth=thin",
       "status": "unsupported",
       "reason": "picture-check-failed",
-      "detail": "dui paints classic scrollbars without arrow buttons and the reserved strip almost white. Chrome on Linux paints arrows, and the strip in the color of the box. See #3041.",
+      "detail": "dui paints classic scrollbars without arrow buttons. Chrome on Linux paints arrows. See #3041.",
       "mapping": "dui's picture of the cell's model is compared with Chrome's picture of the cell's reference page",
       "fixture": "adapters/render-web/fixtures/cells/style.scrollbarWidth--thin.json",
       "check": "cargo run --locked --release -q -p dui-check --example gpui-pictures -- cells --cell style.scrollbarWidth=thin"
@@ -18495,7 +18495,7 @@
       "cell": "style.scrollbarWidth=inherit",
       "status": "unsupported",
       "reason": "picture-check-failed",
-      "detail": "dui paints classic scrollbars without arrow buttons and the reserved strip almost white. Chrome on Linux paints arrows, and the strip in the color of the box. See #3041.",
+      "detail": "dui paints classic scrollbars without arrow buttons. Chrome on Linux paints arrows. See #3041.",
       "mapping": "dui's picture of the cell's model is compared with Chrome's picture of the cell's reference page",
       "fixture": "adapters/render-web/fixtures/cells/style.scrollbarWidth--inherit.json",
       "check": "cargo run --locked --release -q -p dui-check --example gpui-pictures -- cells --cell style.scrollbarWidth=inherit"
@@ -18504,7 +18504,7 @@
       "cell": "style.scrollbarWidth=token",
       "status": "unsupported",
       "reason": "picture-check-failed",
-      "detail": "dui paints classic scrollbars without arrow buttons and the reserved strip almost white. Chrome on Linux paints arrows, and the strip in the color of the box. See #3041.",
+      "detail": "dui paints classic scrollbars without arrow buttons. Chrome on Linux paints arrows. See #3041.",
       "mapping": "dui's picture of the cell's model is compared with Chrome's picture of the cell's reference page",
       "fixture": "adapters/render-web/fixtures/cells/style.scrollbarWidth--token.json",
       "check": "cargo run --locked --release -q -p dui-check --example gpui-pictures -- cells --cell style.scrollbarWidth=token"
@@ -18521,7 +18521,7 @@
       "cell": "style.scrollbarColor=scrollbarColor",
       "status": "unsupported",
       "reason": "picture-check-failed",
-      "detail": "dui paints classic scrollbars without arrow buttons and the reserved strip almost white. Chrome on Linux paints arrows, and the strip in the color of the box. See #3041.",
+      "detail": "dui paints classic scrollbars without arrow buttons. Chrome on Linux paints arrows. See #3041.",
       "mapping": "dui's picture of the cell's model is compared with Chrome's picture of the cell's reference page",
       "fixture": "adapters/render-web/fixtures/cells/style.scrollbarColor--scrollbarColor.json",
       "check": "cargo run --locked --release -q -p dui-check --example gpui-pictures -- cells --cell style.scrollbarColor=scrollbarColor"
@@ -18530,7 +18530,7 @@
       "cell": "style.scrollbarColor=auto",
       "status": "unsupported",
       "reason": "picture-check-failed",
-      "detail": "dui paints classic scrollbars without arrow buttons and the reserved strip almost white. Chrome on Linux paints arrows, and the strip in the color of the box. See #3041.",
+      "detail": "dui paints classic scrollbars without arrow buttons. Chrome on Linux paints arrows. See #3041.",
       "mapping": "dui's picture of the cell's model is compared with Chrome's picture of the cell's reference page",
       "fixture": "adapters/render-web/fixtures/cells/style.scrollbarColor--auto.json",
       "check": "cargo run --locked --release -q -p dui-check --example gpui-pictures -- cells --cell style.scrollbarColor=auto"
@@ -18539,7 +18539,7 @@
       "cell": "style.scrollbarColor=inherit",
       "status": "unsupported",
       "reason": "picture-check-failed",
-      "detail": "dui paints classic scrollbars without arrow buttons and the reserved strip almost white. Chrome on Linux paints arrows, and the strip in the color of the box. See #3041.",
+      "detail": "dui paints classic scrollbars without arrow buttons. Chrome on Linux paints arrows. See #3041.",
       "mapping": "dui's picture of the cell's model is compared with Chrome's picture of the cell's reference page",
       "fixture": "adapters/render-web/fixtures/cells/style.scrollbarColor--inherit.json",
       "check": "cargo run --locked --release -q -p dui-check --example gpui-pictures -- cells --cell style.scrollbarColor=inherit"
@@ -18548,7 +18548,7 @@
       "cell": "style.scrollbarColor=token",
       "status": "unsupported",
       "reason": "picture-check-failed",
-      "detail": "dui paints classic scrollbars without arrow buttons and the reserved strip almost white. Chrome on Linux paints arrows, and the strip in the color of the box. See #3041.",
+      "detail": "dui paints classic scrollbars without arrow buttons. Chrome on Linux paints arrows. See #3041.",
       "mapping": "dui's picture of the cell's model is compared with Chrome's picture of the cell's reference page",
       "fixture": "adapters/render-web/fixtures/cells/style.scrollbarColor--token.json",
       "check": "cargo run --locked --release -q -p dui-check --example gpui-pictures -- cells --cell style.scrollbarColor=token"
@@ -18570,9 +18570,7 @@
     },
     {
       "cell": "style.scrollbarGutter=stable",
-      "status": "unsupported",
-      "reason": "picture-check-failed",
-      "detail": "dui paints classic scrollbars without arrow buttons and the reserved strip almost white. Chrome on Linux paints arrows, and the strip in the color of the box. See #3041.",
+      "status": "supported",
       "mapping": "dui's picture of the cell's model is compared with Chrome's picture of the cell's reference page",
       "fixture": "adapters/render-web/fixtures/cells/style.scrollbarGutter--stable.json",
       "check": "cargo run --locked --release -q -p dui-check --example gpui-pictures -- cells --cell style.scrollbarGutter=stable"
@@ -18581,25 +18579,21 @@
       "cell": "style.scrollbarGutter=stable both-edges",
       "status": "unsupported",
       "reason": "picture-check-failed",
-      "detail": "dui paints classic scrollbars without arrow buttons and the reserved strip almost white. Chrome on Linux paints arrows, and the strip in the color of the box. See #3041.",
+      "detail": "With automatic overflow on both axes, dui reserves only one of the two inline gutters. The reference comparison differs by 299 pixels. See #3091.",
       "mapping": "dui's picture of the cell's model is compared with Chrome's picture of the cell's reference page",
       "fixture": "adapters/render-web/fixtures/cell-sets/style.scrollbar.json#style.scrollbarGutter=stable both-edges",
       "check": "cargo run --locked --release -q -p dui-check --example gpui-pictures -- cells --cell 'style.scrollbarGutter=stable both-edges'"
     },
     {
       "cell": "style.scrollbarGutter=inherit",
-      "status": "unsupported",
-      "reason": "picture-check-failed",
-      "detail": "dui paints classic scrollbars without arrow buttons and the reserved strip almost white. Chrome on Linux paints arrows, and the strip in the color of the box. See #3041.",
+      "status": "supported",
       "mapping": "dui's picture of the cell's model is compared with Chrome's picture of the cell's reference page",
       "fixture": "adapters/render-web/fixtures/cells/style.scrollbarGutter--inherit.json",
       "check": "cargo run --locked --release -q -p dui-check --example gpui-pictures -- cells --cell style.scrollbarGutter=inherit"
     },
     {
       "cell": "style.scrollbarGutter=token",
-      "status": "unsupported",
-      "reason": "picture-check-failed",
-      "detail": "dui paints classic scrollbars without arrow buttons and the reserved strip almost white. Chrome on Linux paints arrows, and the strip in the color of the box. See #3041.",
+      "status": "supported",
       "mapping": "dui's picture of the cell's model is compared with Chrome's picture of the cell's reference page",
       "fixture": "adapters/render-web/fixtures/cells/style.scrollbarGutter--token.json",
       "check": "cargo run --locked --release -q -p dui-check --example gpui-pictures -- cells --cell style.scrollbarGutter=token"

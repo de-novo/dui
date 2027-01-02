@@ -28,11 +28,15 @@ type Target = {
   removeEventListener(type: string, callback: Listener["callback"], capture: boolean): void;
 };
 
+/** The DOM in Rust has an instance for each scope. jsdom has nothing to open or to end. */
+export function reportScope(_scope: object, _report: (error: unknown) => void) {}
+export function endScope(_scope: object) {}
+
 export function reportLocal(target: EventTarget, details: ErrorEventInit): boolean {
   return engine.fireAnEvent("error", utils.implForWrapper(target), errorEvent, details);
 }
 
-type Delivery =
+export type Delivery =
   | { type: "message"; data: unknown }
   | { type: "error"; details?: ErrorEventInit; forwarded?: boolean }
   | { type: "unhandledrejection" | "rejectionhandled"; promise: Promise<unknown>; reason: unknown };

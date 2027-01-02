@@ -31,14 +31,14 @@ Every status in this page is regenerated from code or versioned rule data. `cons
 | Renderer | Supported / total style cells in Table 1 |
 |---|---:|
 | `android` | 211/1623 |
-| `gpui` | 7311/8671 |
+| `gpui` | 7314/8671 |
 | `gtk` | 448/1606 |
 | `ios` | 24/1589 |
 | `macos-appkit` | 570/1589 |
 | `macos-swiftui` | 570/1589 |
-| `web` | 5551/8671 |
+| `web` | 5554/8671 |
 
-Of the supported GPUI style cells, 5542 use Chrome as the primary reference, 1769 use a native host and 0 have no classified reference. Of 542 placeholders, 532 mark `=unresolved` and 10 stand in for concrete values. Another 683 cells have no official renderer proof and 135 are otherwise unsupported. The legacy `gpuiChromeTestable` total includes native host matches.
+Of the supported GPUI style cells, 5545 use Chrome as the primary reference, 1769 use a native host and 0 have no classified reference. Of 542 placeholders, 532 mark `=unresolved` and 10 stand in for concrete values. Another 683 cells have no official renderer proof and 132 are otherwise unsupported. The legacy `gpuiChromeTestable` total includes native host matches.
 
 Across 48 host variants, the raw verdicts record 367 direct matches, 2150 equivalent pictures, 114 cases with no visible effect and 14 with only unequal pictures. Counting each cell once across all hosts gives 230 direct matches, 1553 equivalent pictures, 43 with no visible effect and 5 unequal.
 
@@ -245,7 +245,7 @@ In the [generated JSON](../../rules/support-matrix.v1.json), filter `modelProper
 | `clipShape` | `-webkit-clip-path`, `all`, `clip`, `clip-path` | conservative, paint | no | no | — | 17 | 11 | — | — | 1 | — | 4 | 2 | 6 | 6 | 0/0 | 10/11 | 0/0 | 0/0 | 0/0 | 0/0 | 10/11 | 10/11 |
 | `scrollbarWidth` | `all`, `scrollbar-width` | conservative, scrollbar | yes | no | 1 | 11 | 21 | 1 | — | — | — | 2 | — | 7 | — | 0/6 | 1/6 | 0/6 | 0/6 | 0/6 | 0/6 | 1/6 | layout 1/6 |
 | `scrollbarColor` | `all`, `scrollbar-color` | conservative, paint | no | yes | — | — | — | — | — | — | — | 2 | — | — | — | 0/5 | 0/5 | 0/5 | 0/5 | 0/5 | 0/5 | 0/5 | 0/5 |
-| `scrollbarGutter` | `all`, `scrollbar-gutter` | conservative, scrollbar | yes | no | 1 | — | — | — | — | — | — | 2 | — | — | — | 0/6 | 1/6 | 0/6 | 0/6 | 0/6 | 0/6 | 1/6 | layout 1/6 |
+| `scrollbarGutter` | `all`, `scrollbar-gutter` | conservative, scrollbar | yes | no | 1 | — | — | — | — | — | — | 2 | — | — | — | 0/6 | 4/6 | 0/6 | 0/6 | 0/6 | 0/6 | 4/6 | layout 4/6 |
 | `fontFeatures` | `-webkit-font-feature-settings`, `font`, `font-feature-settings`, `font-kerning`, `font-variant`, `font-variant-alternates`, `font-variant-caps`, `font-variant-east-asian`, `font-variant-emoji`, `font-variant-ligatures`, `font-variant-numeric`, `font-variant-position` | conservative, font-shaping | yes | yes | 1 | 3 | 165 | 1 | 33 | 3 | 1 | 12 | — | 15 | 11 | 0/0 | 3/4 | 0/0 | 0/0 | 0/0 | 0/0 | 3/4 | layout 3/4 |
 | `fontVariationAxes` | `font`, `font-optical-sizing`, `font-stretch`, `font-variation-settings` | conservative, font-shaping | yes | yes | 1 | 4 | 173 | — | 25 | 3 | 1 | 4 | — | 14 | 11 | 0/0 | 3/4 | 0/0 | 0/0 | 0/0 | 0/0 | 3/4 | layout 3/4 |
 | `textDecorationColor` | `all`, `text-decoration`, `text-decoration-color` | conservative, paint | no | no | — | — | 165 | 2 | 13 | — | 1 | 3 | — | 4 | 1 | 0/4 | 3/4 | 0/4 | 0/4 | 0/4 | 0/4 | 3/4 | 3/4 |

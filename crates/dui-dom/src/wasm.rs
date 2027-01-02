@@ -477,6 +477,10 @@ extern "C" fn open(width: f64, height: f64) {
     let open = || crate::open(&text(0)?, &text(1)?, width, height);
     answer(open());
 }
+#[unsafe(no_mangle)]
+extern "C" fn open_worker() {
+    answer(crate::open_worker());
+}
 /// One call of the page. `this` is a handle, or `NOTHING` for a constructor.
 #[unsafe(no_mangle)]
 extern "C" fn invoke(member: usize, this: u32, count: usize) {
@@ -623,6 +627,19 @@ extern "C" fn run(task: usize) {
 #[unsafe(no_mangle)]
 extern "C" fn dispatch(target: u32, event: u32) {
     answer(events::dispatch(target, event, true).map(Value::from));
+}
+/// See `events::Delivery`.
+#[unsafe(no_mangle)]
+extern "C" fn begin_delivery(target: u32, event: u32) {
+    answer(events::begin_delivery(target, event));
+}
+#[unsafe(no_mangle)]
+extern "C" fn next_listener() {
+    answer(events::next_listener().map(Value::from));
+}
+#[unsafe(no_mangle)]
+extern "C" fn end_delivery() {
+    answer(events::end_delivery().map(Value::from));
 }
 /// Fires an event with nothing but a name, which does not bubble.
 #[unsafe(no_mangle)]

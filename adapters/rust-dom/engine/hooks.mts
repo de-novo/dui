@@ -2,7 +2,8 @@
 export const hooks = {
   /** The element with the focus cannot have it any more. */
   focusLost() {},
-  later(_run: () => void): void {
+  /** The tasks of a worker end with it. The page needs no owner. */
+  later(_run: () => void, _owner?: object): void {
     throw new Error("The tasks of the page are not installed");
   },
   usedSize(_element: Element, _name: string, _borderBox: boolean): number | undefined {

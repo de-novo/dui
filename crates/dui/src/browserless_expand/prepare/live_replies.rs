@@ -2,18 +2,20 @@
 
 use super::super::{
     live_snapshots::{
-        AnswerTools, SnapshotBoxes, SnapshotRoutes, rectangle_frame_limit, rectangle_reply,
-        snapshot_boxes,
+        AnswerTools, SnapshotBoxes, SnapshotRoutes, TextPage, rectangle_frame_limit,
+        rectangle_reply, snapshot_boxes,
     },
     probe_context::ProbeContext,
 };
-use crate::expand_image_assets::FilesRead;
+use crate::{archive_text::FontSession, expand_image_assets::FilesRead};
 use dui_core::source_model::SourceModel;
 use dui_expand::ExpandOptions;
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 use std::collections::{BTreeMap, BTreeSet};
 
+/// How many texts of kept pages one expansion measures. A worker asks for at most 256.
+const FURTHER_TEXTS: usize = 1024;
 /// How many documents are kept with the sizes that an observer was told.
 const DELIVERIES: usize = 16;
 
@@ -34,7 +36,23 @@ impl LiveLayout<'_, '_> {
     pub(super) fn answer(&mut self, snapshot: &Value) -> Option<Value> {
         // Recheck authorization even for an identical cached frame.
         self.routes.resolve(snapshot)?;
-        self.replies.reply(snapshot, self.compact_retry, || {
+        if let Some(name) = snapshot["sameTextPage"].as_str() {
+            return self.replies.further_text(name, snapshot, self.tools.fonts);
+        }
+        let mut text_page = None;
+        let answer = self.replies.reply(snapshot, self.compact_retry, || {
+            if snapshot["rectangle"] == true && snapshot.get("probeTexts").is_some() {
+                let (reply, page) = TextPage::of(
+                    snapshot,
+                    self.context,
+                    self.source,
+                    self.routes,
+                    &mut self.tools,
+                    self.options,
+                )?;
+                text_page = Some(page);
+                return Some(reply);
+            }
             let laid_out = snapshot_boxes(
                 snapshot,
                 self.context,
@@ -44,16 +62,19 @@ impl LiveLayout<'_, '_> {
                 self.options,
                 None,
             )?;
-            let is_reply = snapshot["rectangle"] == true && snapshot.get("probeTexts").is_none();
             Some(SnapshotBoxes {
-                boxes: if is_reply {
+                boxes: if snapshot["rectangle"] == true {
                     rectangle_reply(laid_out.boxes, self.reply_paths)?
                 } else {
                     laid_out.boxes
                 },
                 ..laid_out
             })
-        })
+        });
+        if let (Some(page), Some(name)) = (text_page, snapshot["textPage"].as_str()) {
+            self.replies.text_page = Some((name.to_owned(), page));
+        }
+        answer
     }
 }
 
@@ -63,6 +84,8 @@ impl LiveLayout<'_, '_> {
 pub(super) struct LiveReplies {
     rectangles: BTreeMap<[u8; 32], Option<Value>>,
     deliveries: BTreeMap<[u8; 32], Value>,
+    text_page: Option<(String, TextPage)>,
+    texts: BTreeMap<[u8; 32], Value>,
     shown_scripts: ShownScripts,
     /// The files that the layouts took sizes from. Nothing when two of them saw different ones.
     files: Option<FilesRead>,
@@ -74,10 +97,36 @@ impl LiveReplies {
         Self {
             rectangles: BTreeMap::new(),
             deliveries: BTreeMap::new(),
+            text_page: None,
+            texts: BTreeMap::new(),
             shown_scripts: BTreeMap::new(),
             files: Some(FilesRead::default()),
             compact_documents: true,
         }
+    }
+
+    /// The rectangle of one more text in the page with `name`. The same text in the same page
+    /// always has the same one. `None` says only that this page is not held, so that the
+    /// worker sends it again. A text without a size gets an answer without rectangles.
+    fn further_text(
+        &mut self,
+        name: &str,
+        question: &Value,
+        fonts: &mut FontSession<'_>,
+    ) -> Option<Value> {
+        let key = DocumentKeys::of(question)?.whole;
+        if let Some(answer) = self.texts.get(&key) {
+            return Some(answer.clone());
+        }
+        let (_, page) = self.text_page.as_ref().filter(|(held, _)| held == name)?;
+        let measured = if self.texts.len() < FURTHER_TEXTS {
+            page.answer(question, fonts)
+        } else {
+            None
+        };
+        let answer = measured.unwrap_or_else(|| json!({}));
+        self.texts.insert(key, answer.clone());
+        Some(answer)
     }
 
     /// The boxes for `snapshot`, taken from `measure` when no document with the same layout was
@@ -135,6 +184,9 @@ impl LiveReplies {
     /// nothing else.
     pub(super) fn known(&self, snapshot: &Value) -> Option<Value> {
         let keys = DocumentKeys::of(snapshot)?;
+        if snapshot["sameTextPage"].is_string() {
+            return self.texts.get(&keys.whole).cloned();
+        }
         if snapshot["rectangle"] == true {
             return keys.find(&self.shown_scripts, &self.rectangles)?.clone();
         }
@@ -161,6 +213,17 @@ impl DocumentKeys {
         let document = serde_json::to_vec(snapshot).ok()?;
         let mut rest = snapshot.clone();
         let scripts = take_scripts(&mut rest["tree"]);
+        // The worker names a text page by hashing the entire snapshot, including hidden
+        // scripts. Only the layout key of a full probe can use the tree in place of that
+        // name. Keep the exact key and the name of every follow-up request intact.
+        if !scripts.is_empty()
+            && rest["rectangle"] == true
+            && rest["probeTexts"].is_array()
+            && rest["textPage"].is_string()
+            && rest.get("sameTextPage").is_none()
+        {
+            rest["textPage"] = Value::Null;
+        }
         Some(Self {
             whole: Sha256::digest(&document).into(),
             without_scripts: Sha256::digest(serde_json::to_vec(&rest).ok()?).into(),
@@ -226,6 +289,61 @@ fn take_scripts(tree: &mut Value) -> BTreeMap<String, Vec<String>> {
 mod tests {
     use super::*;
 
+    use crate::browserless_expand::test_support::screens_model;
+
+    #[test]
+    fn only_a_page_that_is_not_held_is_asked_for_again() {
+        let mut fonts = FontSession::executing(std::path::Path::new("unused"));
+        let mut replies = LiveReplies::new();
+        let question = |text: &str| {
+            json!({
+                "rectangle": true,
+                "targets": ["/html[1]/body[1]/span[1]"],
+                "probeTexts": [text],
+                "sameTextPage": "page",
+                "settledUrl": "http://localhost/chart"
+            })
+        };
+        assert_eq!(
+            replies.further_text("page", &question("a"), &mut fonts),
+            None
+        );
+        // No text of this page has a size, since it has no such element.
+        let page = TextPage::without_sizes(screens_model(&[]));
+        replies.text_page = Some(("page".to_owned(), page));
+        let without_size = Some(json!({}));
+        for text in ["a", "b", "a"] {
+            let answer = replies.further_text("page", &question(text), &mut fonts);
+            assert_eq!(answer, without_size);
+            // A page that repeats the run is told the same.
+            assert_eq!(replies.known(&question(text)), without_size);
+        }
+        assert_eq!(replies.texts.len(), 2);
+        let mut other = question("a");
+        other["sameTextPage"] = json!("other");
+        assert_eq!(replies.known(&other), None);
+        assert_eq!(replies.further_text("other", &other, &mut fonts), None);
+        assert_eq!(replies.known(&question("a")), without_size);
+        assert_eq!(replies.texts.len(), 2);
+        let mut navigated = question("a");
+        navigated["settledUrl"] = json!("http://localhost/chart?new");
+        assert_eq!(replies.known(&navigated), None);
+        assert!(replies.rectangles.is_empty());
+        assert!(replies.deliveries.is_empty());
+        // The page is still held when no more texts are measured in it.
+        for index in 0..FURTHER_TEXTS {
+            let answer = replies.further_text("page", &question(&index.to_string()), &mut fonts);
+            assert_eq!(answer, without_size);
+        }
+        assert!(replies.texts.len() > FURTHER_TEXTS);
+        replies.text_page = None;
+        assert_eq!(replies.known(&question("a")), without_size);
+        assert_eq!(
+            replies.further_text("page", &question("a"), &mut fonts),
+            without_size
+        );
+    }
+
     fn laid_out(shown_scripts: &[&str]) -> SnapshotBoxes {
         let paths = shown_scripts.iter().map(|path| (*path).to_owned());
         SnapshotBoxes {
@@ -289,6 +407,47 @@ mod tests {
                 assert_eq!(replies.known(&other), None);
             }
         }
+    }
+
+    #[test]
+    fn a_full_text_probe_can_repeat_across_hidden_script_changes_only() {
+        let probe = |id: &str| {
+            let mut request = page(true, "Sales", id);
+            request["textPage"] = json!(format!("snapshot-{id}"));
+            request["probeTexts"] = json!(["Jan", "December"]);
+            request["targets"] = json!(["/span[1]"]);
+            request["settledUrl"] = json!("http://localhost/chart");
+            request
+        };
+        let first = probe("load-1");
+        let next = probe("load-2");
+        let mut replies = LiveReplies::new();
+        let answer = replies.reply(&first, false, || Some(laid_out(&["/script[2]"])));
+        assert!(answer.is_some());
+        assert_eq!(replies.known(&next), answer);
+        for (path, value) in [
+            ("/tree/children/2/children/0/value", "other menu"),
+            ("/tree/children/0/children/0/value", "Costs"),
+            ("/targets/0", "/span[2]"),
+            ("/probeTexts/0", "July"),
+            ("/settledUrl", "http://localhost/other"),
+        ] {
+            let mut changed = next.clone();
+            *changed.pointer_mut(path).expect("probe field") = json!(value);
+            assert_eq!(replies.known(&changed), None, "{path}");
+        }
+        let mut styled = next.clone();
+        styled["stylesheets"] = json!(["span { letter-spacing: 10px }"]);
+        assert_eq!(replies.known(&styled), None);
+        let mut unknown = LiveReplies::new();
+        unknown.reply(&first, false, || {
+            Some(SnapshotBoxes {
+                shown_scripts: None,
+                ..laid_out(&[])
+            })
+        });
+        assert_eq!(unknown.known(&first), answer);
+        assert_eq!(unknown.known(&next), None);
     }
 
     #[test]

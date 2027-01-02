@@ -92,6 +92,7 @@ fn observe_boot_routing_mode(context: &ProbeContext) -> Option<String> {
         served: false,
         served_address: None,
         time_zone: context.time_zone.clone(),
+        fixed_now: context.fixed_now,
         timeout: context.timeout,
         wall_backstop: None,
         memory_cap_bytes: context.memory_cap_bytes,

@@ -1,5 +1,6 @@
 // Events that the worker itself fires, and the report of an exception.
 import { inspect } from "node:util";
+import type { Document } from "../objects.mts";
 import { current } from "./current.mts";
 import type { Interface } from "./interfaces.mts";
 
@@ -7,11 +8,11 @@ const WINDOW = 0;
 /** Fires an event that the page can trust. False if the page cancelled it. */
 export function fireAnEvent(
   name: string,
-  target: { handle: number },
+  target: { handle: number; page?: Document },
   { name: kind }: { name: string } = { name: "Event" },
   fields: Record<string, unknown> = {},
 ): boolean {
-  const page = current();
+  const page = target.page ?? current();
   const event = page.member(kind, "", 0xffffffff, name, fields);
   return page.call("dispatch", [target.handle, page.handle(event)!]) as boolean;
 }

@@ -18,11 +18,12 @@ use super::{
         verification::non_finite_layout_answers,
     },
     answers::Refuted,
-    bridge_report::{BridgeReport, MAX_ROUNDS},
+    bridge_report::BridgeReport,
     first_run::{ExecutedRun, RecoveredReads, layout_options},
     kept_answers::{self, KeptAnswers, StartingAnswers},
     kept_containers::KeptContainers,
     last_layout::LastLayout,
+    limits::MAX_ROUNDS,
     live_replies::{LiveLayout, LiveReplies},
     measurement_schedule::MeasurementSchedule,
     plan::ExecutionPlan,
@@ -359,7 +360,12 @@ impl<'a> LayoutBridge<'a> {
                     fs::write(feedback_path, bytes).map_err(internal)?;
                     let since = Instant::now();
                     let (output, model) = self
-                        .replay(&routes, feedback_path.to_owned(), &reply_paths)
+                        .replay(
+                            self.context,
+                            &routes,
+                            feedback_path.to_owned(),
+                            &reply_paths,
+                        )
                         .map_err(BridgeStop::Probe)?;
                     self.times.add(Step::Run, since);
                     let before = run.replace(output, model);
@@ -388,6 +394,7 @@ impl<'a> LayoutBridge<'a> {
 
     fn replay(
         &mut self,
+        context: &ProbeContext,
         routes: &SnapshotRoutes<'_>,
         feedback_path: PathBuf,
         reply_paths: &BTreeSet<String>,
@@ -413,7 +420,7 @@ impl<'a> LayoutBridge<'a> {
         let times = &mut self.times;
         let mut measure = |snapshot: &Value| times.time(Step::Answers, || layout.answer(snapshot));
         let result = execute_probe_detailed(
-            self.context,
+            context,
             self.source,
             self.component,
             Some(feedback_path),

@@ -554,6 +554,7 @@ fn document_job(build: std::path::PathBuf, html: std::path::PathBuf) -> Browserl
         served: false,
         served_address: None,
         time_zone: dui_ports::TimeZone::Utc,
+        fixed_now: None,
         artifact_root: build,
         html,
         module: None,

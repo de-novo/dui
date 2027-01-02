@@ -13,6 +13,60 @@ use std::{
 };
 
 #[test]
+fn the_fourteenth_label_is_not_a_fourteenth_page() {
+    // A control with ordinary compact page requests keeps the existing cap.
+    for (labels, total, accepted) in [(false, 14, 13), (true, 13, 13), (true, 14, 14)] {
+        let mut input = Vec::new();
+        for i in 0..total {
+            let mut frame = serde_json::json!({
+                "rectangle": true,
+                "targets": ["/html[1]/body[1]/span[1]"],
+                "probeTexts": [format!("tick-{i}")],
+                "settledUrl": "https://dui.local/"
+            });
+            if labels && i > 0 {
+                frame["sameTextPage"] = Value::from("held");
+            } else {
+                frame["textPage"] = Value::from(format!("page-{i}"));
+                if labels {
+                    frame["textPage"] = Value::from("held");
+                }
+            }
+            let payload = serde_json::to_vec(&frame).expect("compact frame");
+            assert!(payload.len() <= 4096);
+            input.extend_from_slice(
+                &u32::try_from(payload.len())
+                    .expect("frame length")
+                    .to_be_bytes(),
+            );
+            input.extend_from_slice(&payload);
+        }
+        let completion = br#"{"settled":true}"#;
+        input.extend_from_slice(completion);
+        let mut rest = input.as_slice();
+        let mut count = 0;
+        let mut replies = Vec::new();
+        let result = answer_worker(&mut rest, &mut replies, &mut |request| {
+            assert_eq!(request["probeTexts"][0], format!("tick-{count}"));
+            count += 1;
+            Some(serde_json::json!({}))
+        });
+        assert!(rest.is_empty());
+        assert_eq!(
+            (count, result.refused),
+            (accepted, (!labels).then_some(LAYOUT_LIMIT)),
+            "labels={labels} total={total}"
+        );
+        assert_eq!(replies, b"\0\0\0\x02{}".repeat(accepted));
+        if labels {
+            assert_eq!(result.output, completion);
+        } else {
+            assert!(result.output.is_empty());
+        }
+    }
+}
+
+#[test]
 fn compressed_snapshot_rejects_corruption_and_excess_decoded_data() {
     use miniz_oxide::deflate::compress_to_vec_zlib;
     let mut bytes = b"{}".to_vec();
@@ -162,6 +216,82 @@ fn exact_request_and_reply_caps_work_in_short_reads_and_writes() {
             assert_eq!(reply, [0; 4]);
         }
     }
+}
+
+#[test]
+fn forty_chart_labels_keep_their_replies_and_completion() {
+    let mut input = Vec::new();
+    let mut expected = Vec::new();
+    for index in 0..40 {
+        let mut question = serde_json::json!({
+            "rectangle": true,
+            "targets": ["/html[1]/body[1]/span[1]"],
+            "probeTexts": [format!("t{index}")],
+            "settledUrl": "http://localhost/chart"
+        });
+        let key = if index == 0 {
+            "textPage"
+        } else {
+            "sameTextPage"
+        };
+        question[key] = Value::from("page");
+        let body = serde_json::to_vec(&question).expect("question");
+        input.extend_from_slice(&(body.len() as u32).to_be_bytes());
+        input.extend_from_slice(&body);
+        let reply = format!(r#"{{"t{index}":{{"width":{index}}}}}"#);
+        expected.extend_from_slice(&(reply.len() as u32).to_be_bytes());
+        expected.extend_from_slice(reply.as_bytes());
+    }
+    let completion = br#"{"settled":true}"#;
+    input.extend_from_slice(completion);
+    let mut replies = Vec::new();
+    let mut count = 0;
+    let result = answer_worker(input.as_slice(), &mut replies, &mut |question| {
+        let label = question["probeTexts"][0].as_str().expect("label");
+        assert_eq!(label, format!("t{count}"));
+        let answer = serde_json::json!({ (label): { "width": count } });
+        count += 1;
+        Some(answer)
+    });
+    assert_eq!(result.refused, None);
+    assert_eq!(count, 40);
+    assert_eq!(replies, expected);
+    assert_eq!(result.output, completion);
+}
+
+#[test]
+fn further_texts_have_a_limit_beside_the_one_of_pages() {
+    let frame = |body: &str| {
+        let length = u32::try_from(body.len()).expect("length");
+        [&length.to_be_bytes()[..], body.as_bytes()].concat()
+    };
+    let text = |size: usize| {
+        let body = r#"{"rectangle":true,"sameTextPage":"page"}"#;
+        frame(&format!("{body:size$}"))
+    };
+    let page = frame(r#"{"rectangle":true}"#);
+    let small = text(4_096);
+    let large = text(4_097);
+    let answered = |parts: &[(&[u8], usize)]| {
+        let mut input: Vec<u8> = parts
+            .iter()
+            .flat_map(|(part, count)| part.repeat(*count))
+            .collect();
+        input.extend_from_slice(b"{}");
+        let mut answers = 0;
+        let exchanged = answer_worker(input.as_slice(), Vec::new(), &mut |_| {
+            answers += 1;
+            None
+        });
+        (answers, exchanged.refused)
+    };
+    assert_eq!(answered(&[(&page, 13), (&small, 256)]), (269, None));
+    assert_eq!(answered(&[(&small, 257)]), (256, Some(LAYOUT_LIMIT)));
+    assert_eq!(
+        answered(&[(&small, 40), (&page, 14)]),
+        (53, Some(LAYOUT_LIMIT))
+    );
+    assert_eq!(answered(&[(&large, 14)]), (13, Some(LAYOUT_LIMIT)));
 }
 
 #[test]
