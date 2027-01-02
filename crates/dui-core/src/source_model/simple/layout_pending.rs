@@ -48,6 +48,7 @@ pub fn layout_pending(property: StyleProperty) -> bool {
                 | P::LineStrutLeading
                 | P::LineStrutLeadingDistribution
                 | P::LineStrutMode
+                | P::BalancedLineCount
                 | P::WillChange
                 | P::InitialScrollTarget
                 | P::InitialScrollPosition
@@ -72,6 +73,7 @@ pub fn layout_pending(property: StyleProperty) -> bool {
                 | P::TopLayer
                 | P::ContainedIntrinsicWidth
                 | P::ContainedIntrinsicHeight
+                | P::MarginTrim
                 | P::PlacementVisibility
                 | P::SafeAreaInsets
                 | P::EdgeConstraint

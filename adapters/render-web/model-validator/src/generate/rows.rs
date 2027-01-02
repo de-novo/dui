@@ -36,6 +36,9 @@ static EMPHASIS: LazyLock<Value> = LazyLock::new(emphasis::table);
 #[path = "font_controls.rs"]
 mod font_controls;
 static FONT_CONTROLS: LazyLock<Value> = LazyLock::new(font_controls::table);
+#[path = "layout_controls.rs"]
+mod layout_controls;
+static LAYOUT_CONTROLS: LazyLock<Value> = LazyLock::new(layout_controls::table);
 #[path = "insets.rs"]
 pub(super) mod insets;
 #[path = "math.rs"]
@@ -58,6 +61,7 @@ fn table(p: &str) -> Option<&'static Value> {
         &*INSETS,
         &*EMPHASIS,
         &*FONT_CONTROLS,
+        &*LAYOUT_CONTROLS,
     ]
     .into_iter()
     .find(|table| table["rows"].get(p).is_some())
@@ -77,6 +81,7 @@ pub(super) fn rust_only(cell: &Value) -> bool {
             || insets::other(p).is_some()
             || EMPHASIS["rows"].get(p).is_some()
             || FONT_CONTROLS["rows"].get(p).is_some()
+            || LAYOUT_CONTROLS["rows"].get(p).is_some()
     })
 }
 
@@ -295,7 +300,14 @@ impl Scene<'_> {
         }
         let mut declarations = vec![];
         for (p, v) in pairs {
-            if matches!(p, "fontSizeAdjust" | "fontSizeAdjustMetric") {
+            if p == "balancedLineCount" {
+                declarations.push(format!(
+                    "flex-line-count: {}",
+                    v["value"].as_u64().ok_or("line count")?
+                ));
+            } else if p == "wrap" && self.p == "balancedLineCount" {
+                declarations.push(format!("flex-wrap: {}", css(v)?));
+            } else if matches!(p, "fontSizeAdjust" | "fontSizeAdjustMetric") {
                 font_controls::adjust(p, v, &values, &mut declarations)?;
             } else if insets::other(p).is_some() {
                 declarations.push(insets::declaration(&values)?);

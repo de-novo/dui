@@ -13,7 +13,7 @@ use crate::{
         box_style::BoxContainment,
         containment,
         inline::{flow_children::flow_starts_with_inline_content, line_box::fallback_inline_strut},
-        intrinsic_limits, line_clamp, natural_ratio,
+        intrinsic_limits, line_clamp, margin_trim, natural_ratio,
         reasons::split_scrollbar_unresolved,
         style_values::keyword,
         table, text_rules,
@@ -256,6 +256,9 @@ impl Builder<'_> {
         // The shapes of a drawing are no lines of the box around it either.
         if containment.layout || element.tag == "svg" {
             self.layout_contained.insert(element.id.clone());
+        }
+        if let Some(trim) = margin_trim::Trim::of(&style.values) {
+            self.margin_trims.push((node, trim));
         }
         self.note_placement(&element.id, style);
         if let Some(size) = containment.size {

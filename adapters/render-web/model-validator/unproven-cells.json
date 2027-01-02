@@ -142,6 +142,19 @@
         "style.fontSizeAdjustMetric=inherit",
         "style.fontSizeAdjustMetric=token"
       ]
+    },
+    {
+      "reason": "Restored margin-trim, flex-line-count fixtures await direct viewer comparisons for #2931.",
+      "cells": [
+        "style.balancedLineCount=number",
+        "style.balancedLineCount=inherit",
+        "style.balancedLineCount=token",
+        "style.marginTrim=none",
+        "style.marginTrim=block-start",
+        "style.marginTrim=block-end",
+        "style.marginTrim=inherit",
+        "style.marginTrim=token"
+      ]
     }
   ],
   "withoutProofProperties": [

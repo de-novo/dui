@@ -305,6 +305,7 @@
 {"input":"flex-direction","values":["row","column"],"properties":["direction"]}
 {"input":"flex-flow","values":["wrap","column"],"properties":["direction","wrap"]}
 {"input":"flex-grow","values":["2","5"],"properties":["grow"]}
+{"input":"flex-line-count","values":["2","4"],"properties":["balancedLineCount"]}
 {"input":"flex-shrink","values":["2","5"],"properties":["shrink"]}
 {"input":"flex-wrap","values":["wrap","nowrap"],"properties":["wrap"]}
 {"input":"float","values":["left","none"],"properties":["float"]}
@@ -388,6 +389,7 @@
 {"input":"margin-left","values":["1%","1px"],"properties":["marginStart"]}
 {"input":"margin-right","values":["1%","1px"],"properties":["marginEnd"]}
 {"input":"margin-top","values":["1%","1px"],"properties":["marginTop"]}
+{"input":"margin-trim","values":["none","block"],"properties":["marginTrim"]}
 {"input":"marker","values":["none","url(#a)"],"properties":["pathMarkerEnd","pathMarkerMid","pathMarkerStart"]}
 {"input":"marker-end","values":["none","url(#a)"],"properties":["pathMarkerEnd"]}
 {"input":"marker-mid","values":["none","url(#a)"],"properties":["pathMarkerMid"]}

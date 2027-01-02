@@ -14,9 +14,7 @@ use dui_core::source_model::{self as m, StyleProperty as P};
 
 /// The CSS property of each retired style that CSS has.
 pub const RETIRED_CSS: &[(&str, P)] = &[
-    ("flex-line-count", P::BalancedLineCount),
     ("frame-sizing", P::EmbeddedContentSizing),
-    ("margin-trim", P::MarginTrim),
     ("baseline-source", P::BaselineSource),
 ];
 
@@ -73,7 +71,7 @@ fn value_asks(css_property: &str, raw: &str) -> Asks {
     }
 }
 
-/// [`asks`] of a whole declaration such as `margin-trim: none;`, or of a shorthand or an older
+/// [`asks`] of a whole declaration including its priority, or of a shorthand or an older
 /// name that writes the property.
 pub fn declaration_asks(css_property: &str, text: &str) -> Option<Asks> {
     if !is_retired(css_property) {
@@ -198,6 +196,11 @@ mod tests {
     fn only_a_value_other_than_the_initial_one_asks_for_something() {
         for (name, _) in RETIRED_CSS {
             let initial = initial_value_text(name).expect("recorded");
+            assert_eq!(
+                declaration_asks(name, &format!("{name}: {initial} !important;")),
+                Some(Asks::Nothing)
+            );
+            assert_eq!(asks(name, "var(--custom)"), Some(Asks::Value));
             for raw in [initial, "initial", " INITIAL !important"] {
                 assert_eq!(asks(name, raw), Some(Asks::Nothing), "{name}: {raw}");
             }
@@ -213,9 +216,9 @@ mod tests {
         }
         assert_eq!(
             declaration_asks("margin-trim", "margin-trim: none !important;"),
-            Some(Asks::Nothing)
+            None
         );
-        assert_eq!(asks("margin-trim", "block"), Some(Asks::Value));
+        assert_eq!(asks("margin-trim", "block"), None);
         assert_eq!(asks("width", "auto"), None);
     }
 
