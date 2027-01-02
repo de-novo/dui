@@ -7,6 +7,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased] — v0.0.1
 
+- When a chart asks for the size of a label only after it knows its own width, it now gets that size in the same run of the page. Before, dui ran the page once more for it.
 - The text of an element that keeps it in a shadow tree, such as the date in a `<relative-time>`, is now drawn. The tree must contain only text and plain `<span>` elements, without a slot or a style sheet of its own. (#3149)
 - `dui map --html-dir` no longer stops at one HTML file over 1 MiB, such as a bundle report beside the page. It maps the other pages and names the file with its size and the limit. (#3322)
 - With `--server`, a card no longer calls an old text current when a file that git ignores, such as a generated one, changed it. The screen is drawn again once. If its text changes again without a save that dui sees, the card says that it may be old. (#3287)
