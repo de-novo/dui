@@ -25,7 +25,7 @@ const LAYOUT_UNITS: [&str; 16] = [
     "cqmin", "cqmax",
 ];
 
-const FONT_SIZE_KEYWORDS: [&str; 10] = [
+const FONT_SIZE_KEYWORDS: [&str; 11] = [
     "xx-small",
     "x-small",
     "small",
@@ -36,6 +36,7 @@ const FONT_SIZE_KEYWORDS: [&str; 10] = [
     "xxx-large",
     "larger",
     "smaller",
+    "math",
 ];
 
 /// Whether one of these properties is drawn. `None` for other properties.

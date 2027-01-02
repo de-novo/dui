@@ -11,6 +11,28 @@ pub(super) fn number(raw: &str) -> Option<f64> {
     })
 }
 
+/// MathML Core §4.5 `math-depth`: a whole number, `auto-add`, or `add()` of a whole number.
+pub(super) fn math_depth(raw: &str) -> Option<V> {
+    let lower = raw.to_ascii_lowercase();
+    if lower == "auto-add" {
+        return Some(V::Keyword { value: lower });
+    }
+    let step = lower
+        .strip_prefix("add(")
+        .and_then(|step| step.strip_suffix(')'));
+    let level = number(step.unwrap_or(&lower).trim())?;
+    let whole = level.fract() == 0.0 && level.abs() <= f64::from(i32::MAX);
+    whole.then(|| {
+        if step.is_some() {
+            V::Keyword {
+                value: format!("add({level})"),
+            }
+        } else {
+            V::Number { value: level }
+        }
+    })
+}
+
 pub(super) fn px(value: f64) -> V {
     V::Length {
         value,

@@ -5,6 +5,9 @@ mod motion;
 mod node;
 mod placeholder;
 mod rows;
+pub fn formula_pictures() -> crate::Result<serde_json::Value> {
+    rows::formula_pictures()
+}
 mod scroll;
 use crate::{
     Result, adapter_root,
@@ -107,7 +110,7 @@ fn options(args: &[String]) -> Result<(Vec<String>, bool)> {
 
 /// What the scenes need to know: the cells to draw in the order of the column, and for each
 /// property whether it takes any text and its words. The contrast of a keyword cell is the
-/// first other keyword, so the words stand in the order of the column too.
+/// first other keyword, so the words normally follow column order.
 fn plan(derived: &mut Derived, cells: &[Cell], drawn: &[&Cell]) -> Value {
     let place: HashMap<&str, usize> = cells
         .iter()
@@ -122,10 +125,13 @@ fn plan(derived: &mut Derived, cells: &[Cell], drawn: &[&Cell]) -> Value {
         // Its cells are listed by hand, in another order than its words.
         if property != "whiteSpace" {
             accepted.keywords.sort_by_key(|word| {
-                place
+                let index = place
                     .get(format!("style.{property}={word}").as_str())
                     .copied()
-                    .unwrap_or_default()
+                    .unwrap_or_default();
+                // Without a change in math depth, math gives the inherited size.
+                // Keep it available but prefer ordinary sizes for contrast.
+                (property == "fontSize" && word == "math", index)
             });
         }
         let own = json!({
@@ -392,11 +398,28 @@ fn mixed_rows_match_the_reference_and_saved_fixtures() -> Result<()> {
     let mut sets = HashMap::new();
     let mut count = 0;
     let mut from_disk = 0;
+    let mut formula_count = 0;
     draw(&request, |actual| {
         let id = drawn[count].id.as_str();
         assert_eq!(actual["cell"], id);
+        let contrast = match id {
+            "style.fontSize=medium" => Some("font-size: xx-small;"),
+            "style.fontSize=inherit" | "style.fontSize=math" => Some("font-size: medium;"),
+            _ => None,
+        };
+        if let Some(css) = contrast {
+            let views = actual["spec"]["views"].as_array().expect("views");
+            assert_eq!(views.len(), 2);
+            for view in views {
+                let baseline = view["baselineHtml"].as_str().expect("baseline");
+                assert!(baseline.contains(css), "{id}: {baseline}");
+            }
+        }
         if saved(&request["cells"][count]) {
             let name = crate::store::cell_set_name(id);
+            if name == "style.math.json" {
+                formula_count += 1;
+            }
             let set = match sets.entry(name) {
                 std::collections::hash_map::Entry::Occupied(entry) => entry.into_mut(),
                 std::collections::hash_map::Entry::Vacant(entry) => {
@@ -422,6 +445,7 @@ fn mixed_rows_match_the_reference_and_saved_fixtures() -> Result<()> {
     })?;
     assert!(lines.next().is_none());
     assert!(old.wait()?.success());
+    assert_eq!(formula_count, 15);
     assert_eq!(count, drawn.len());
     let ids: Vec<_> = drawn.iter().map(|cell| cell.id.as_str()).collect();
     FixtureWriter::open()?.check_coverage(&ids)?;
