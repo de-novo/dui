@@ -517,11 +517,13 @@ export interface Rules {
   dui_gesture_units(): number;
   dui_glyph_add(): void;
   dui_glyph_ask(bytes: number): number;
+  dui_glyph_batch(previous: number): number;
   dui_glyph_changed(check: number, same: boolean, nodes: number, texts: number): number;
   dui_glyph_content(children: number, first: boolean, text: boolean): number;
   dui_glyph_count(which: number): number;
   dui_glyph_eligible(absolute: boolean, pre: boolean, left: boolean, top: boolean): number;
   dui_glyph_frame(bytes: number): number;
+  dui_glyph_further(has_boxes: boolean, attempted: boolean): number;
   dui_glyph_layout(attempt: boolean, count: number, requested: boolean, measured: boolean): number;
   dui_glyph_leaf(body: boolean, supported: boolean, html: boolean): number;
   dui_glyph_length(which: number, index: number): number;
@@ -538,6 +540,7 @@ export interface Rules {
   dui_glyph_open(): void;
   dui_glyph_path(): number;
   dui_glyph_report(): number;
+  dui_glyph_retry(completed: boolean, answered: boolean): number;
   dui_glyph_reuse(
     node: boolean,
     path: boolean,

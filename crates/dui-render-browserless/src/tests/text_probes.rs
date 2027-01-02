@@ -245,6 +245,42 @@ fn a_missing_text_page_is_sent_again_with_the_text_just_asked_for() {
     }
 }
 
+#[test]
+fn an_empty_answer_keeps_the_batch_and_does_not_repeat_the_question() {
+    let mut questions = Vec::new();
+    let mut respond = |request: &Value| {
+        let further = request["sameTextPage"].is_string();
+        questions.push((further, request["probeTexts"].clone()));
+        if further {
+            return Some(json!({}));
+        }
+        Some(json!({"first":{"x":0,"y":-100,"width":21,"height":14}}))
+    };
+    let out = capture_with_answers(
+        r#"
+    const el = document.createElement('div');
+    el.style.cssText = 'position:absolute;white-space:pre;left:0px;top:-100px';
+    document.body.appendChild(el);
+    for (const label of ['first', 'second', 'second', 'first']) {
+      el.textContent = label;
+      el.getBoundingClientRect();
+    }
+  "#,
+        Some(json!({"round":1,"probePaths":[PATH],"probeTexts":["first"]})),
+        Some(&mut respond),
+        (1024, 768),
+    );
+    assert_eq!(
+        questions,
+        [(false, json!(["first"])), (true, json!(["second"]))]
+    );
+    let reads = &out["measurementReads"]["reads"];
+    assert_eq!(reads[0]["answer"]["width"], 21);
+    assert_eq!(reads[1]["status"], "unknown");
+    assert_eq!(reads[2]["status"], "unknown");
+    assert_eq!(reads[3]["answer"]["width"], 21);
+}
+
 fn previous(prior: &str, size: Value) -> Value {
     json!({"round":1,"lookups":[{"xpath":prior,"settledXpath":PATH}],"boxes":{(PATH):size}})
 }

@@ -130,7 +130,9 @@ export function textProbeReport() {
 
 function liveRuns(text: string, previous: string[]) {
   putUnits(text);
-  if (!rules.dui_glyph_start(previous.length)) return previous;
+  const batch = rules.dui_glyph_batch(previous.length);
+  if (batch === glyphs.CURRENT_ONLY) return [text];
+  if (batch === glyphs.PREVIOUS) return previous;
   for (let index = rules.dui_glyph_next(); index >= 0; index = rules.dui_glyph_next()) {
     putUnits(previous[index]);
     rules.dui_glyph_add();
@@ -203,7 +205,7 @@ function captureTextBatch(element: Element, key: string, text: string, previous:
     const bytes = JSON.stringify({
       rectangle: true,
       targets: [key],
-      probeTexts: previous.length ? liveRuns(text, previous) : [text],
+      probeTexts: liveRuns(text, previous),
       textPage: page,
       ...snapshot,
     });
@@ -241,25 +243,23 @@ function captureTextBatch(element: Element, key: string, text: string, previous:
   }
 }
 
-/**
- * Asks for one more text in the page of the batch, which differs from the present one only in it.
- * Returns false when the caller does not have that page any more, as after an earlier message.
- */
-function addText(batch: TextBatch, text: string) {
-  const { page, boxes, key, url } = batch;
-  if (!boxes || Object.hasOwn(boxes, text)) return true;
+/** Pass the exchange outcome to Rust before replacing a live batch. */
+function needsNewBatch(batch: TextBatch, text: string) {
+  const { page, key, url } = batch;
+  const boxes = batch.boxes ?? {};
+  if (!rules.dui_glyph_further(!!batch.boxes, Object.hasOwn(boxes, text))) return false;
   const asked = { rectangle: true, targets: [key], probeTexts: [text], sameTextPage: page };
   const question = JSON.stringify({ ...asked, settledUrl: url });
-  if (!rules.dui_glyph_ask(Buffer.byteLength(question))) return true;
+  if (!rules.dui_glyph_ask(Buffer.byteLength(question))) return false;
   boxes[text] = null;
+  let answer: Reply | null;
   try {
-    const answer = requestLayoutSnapshot(question);
+    answer = requestLayoutSnapshot(question);
     Object.assign(boxes, answer);
-    return !!answer;
   } catch {
-    // The text stays without a size.
-    return true;
+    return rules.dui_glyph_retry(false, false);
   }
+  return rules.dui_glyph_retry(true, !!answer);
 }
 
 export function textRectangle(element: Element, key: string, text: string) {
@@ -286,7 +286,7 @@ export function textRectangle(element: Element, key: string, text: string) {
     textBatch = undefined;
     textBatch = captureTextBatch(element, key, text, previous);
   }
-  if (textBatch && !addText(textBatch, text)) {
+  if (textBatch && needsNewBatch(textBatch, text)) {
     textBatch.observer.disconnect();
     textBatch = undefined;
     textBatch = captureTextBatch(element, key, text, previous);

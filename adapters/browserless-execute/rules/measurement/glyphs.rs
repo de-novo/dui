@@ -11,6 +11,7 @@ use std::{cell::RefCell, collections::BTreeSet};
 
 protocol! {
     PATHS=1, OBSERVED=2, LIVE=3,
+    CURRENT_ONLY=1, PREVIOUS=2,
     MAX_PATH=512, MAX_TEXT=128,
     SKIP=0, TRACK=1, OBSERVE=2,
     STYLE=1, CHILDREN=2, CHARACTER=3,
@@ -209,6 +210,19 @@ pub(crate) fn renew() {
     PROBES.with_borrow_mut(|p| p.asked = 0);
 }
 
+/// A key with no size is still a previous attempt. A batch with no reply cannot be extended.
+#[unsafe(no_mangle)]
+pub extern "C" fn dui_glyph_further(has_boxes: bool, attempted: bool) -> bool {
+    has_boxes && !attempted
+}
+
+/// Only a completed exchange returning no answer asks for a fresh snapshot.
+/// An empty object is an answer, and a thrown exchange leaves the size unknown.
+#[unsafe(no_mangle)]
+pub extern "C" fn dui_glyph_retry(completed: bool, answered: bool) -> bool {
+    completed && !answered
+}
+
 /// Reserves a question of `bytes` for one more text in a page that the caller has laid out
 /// already. The caller has the same limits.
 #[unsafe(no_mangle)]
@@ -223,6 +237,18 @@ pub extern "C" fn dui_glyph_ask(bytes: usize) -> bool {
 #[unsafe(no_mangle)]
 pub extern "C" fn dui_glyph_report() -> bool {
     PROBES.with_borrow_mut(Probes::report)
+}
+
+/// Select the strings to send, retaining an oversized dictionary unchanged.
+#[unsafe(no_mangle)]
+pub extern "C" fn dui_glyph_batch(previous: usize) -> u32 {
+    if previous == 0 {
+        CURRENT_ONLY
+    } else if dui_glyph_start(previous) {
+        LIVE
+    } else {
+        PREVIOUS
+    }
 }
 
 #[unsafe(no_mangle)]
@@ -555,6 +581,26 @@ mod tests {
         assert!(!dui_glyph_live(true, 12, false, true));
         assert_eq!(LEAVES.len(), 3);
         assert!(CODES.contains(&("COMPACT", COMPACT)));
+    }
+
+    #[test]
+    fn a_further_text_retries_only_after_a_null_reply() {
+        utf16::write("current");
+        assert_eq!(dui_glyph_batch(0), CURRENT_ONLY);
+        assert_eq!(dui_glyph_batch(1), LIVE);
+        assert_eq!(dui_glyph_batch(TEXT_LIMIT), LIVE);
+        assert_eq!(dui_glyph_batch(TEXT_LIMIT + 1), PREVIOUS);
+        for (boxes, attempted, ask) in [
+            (false, false, false),
+            (false, true, false),
+            (true, true, false),
+            (true, false, true),
+        ] {
+            assert_eq!(dui_glyph_further(boxes, attempted), ask);
+        }
+        assert!(!dui_glyph_retry(true, true), "empty object or measured box");
+        assert!(dui_glyph_retry(true, false), "null");
+        assert!(!dui_glyph_retry(false, false), "exception");
     }
 
     #[test]
