@@ -224,6 +224,9 @@ export function createDocument(
   /** The interfaces whose objects are proxies, with whether they have names. */
   const lists = new Map<number, boolean>();
   let thrown: unknown;
+  // A full stack can stop even the call to refused. Keep the first failure until
+  // the callback unwinds, before reporting an event could enter the broken DOM.
+  let fatal: Error | undefined;
 
   /** The page still has what it gives. During a collection that decides. */
   function handleIn(value: object) {
@@ -395,6 +398,7 @@ export function createDocument(
    * a large text back.
    */
   function start(room = LARGE) {
+    if (fatal) worker.refused(fatal);
     if (room !== units?.length || slots?.buffer !== rust.memory.buffer) {
       const place = rust.units(room);
       slots = new Uint32Array(rust.memory.buffer, rust.slots(), SLOTS * 3);
@@ -619,7 +623,8 @@ export function createDocument(
       run(values.length);
     } catch (error) {
       // Rust stopped in the middle, so its document can be half changed. No page can go on with it.
-      worker.refused(error as Error);
+      fatal ??= error as Error;
+      worker.refused(fatal);
     }
     return read();
   }
