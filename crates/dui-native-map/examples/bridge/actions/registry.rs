@@ -235,11 +235,7 @@ pub(in super::super) fn act(known: &str, found: Js, value: Js, context: Js) -> O
     match family {
         Values => values::apply(slots(NONE)),
         Collections => collections::apply(known, [found, value, context, NONE, NONE]),
-        Items => {
-            let tint = builtins::bound("tree.tint", &[]);
-            let slots = [name, found, value, context, tint];
-            replied("item_action", &slots)
-        }
+        Items => items::act(known, found, value, context),
         Navigation => navigation::act(known, found, value, context),
         Prepared => written(known, found, value, context),
         Dialogs => dialogs::act(known, found, value, context),

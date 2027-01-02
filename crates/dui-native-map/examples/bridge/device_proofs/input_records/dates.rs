@@ -103,7 +103,7 @@ fn shared_years_and_range_headlines() {
 fn clocks_and_time_entry_mode() {
     let clock = |hour: i32| facts("time-picker", "", json!({"hour":hour,"minute":5}));
     let dialog = |mode: &str| json!(["convertWidget",["flutter",{"type":"material.TimePickerDialog","arguments":{"initialTime":{"type":"TimeOfDay","arguments":{"hour":7,"minute":5}},"initialEntryMode":format!("TimePickerEntryMode.{mode}"),"switchToInputEntryModeIcon":"K"}}]]);
-    let rows = run(vec![
+    let mut rows = run(vec![
         clock(0),
         clock(12),
         clock(19),
@@ -112,10 +112,8 @@ fn clocks_and_time_entry_mode() {
             "",
             json!({"hour":0,"minute":5,"is24Hour":true}),
         ),
-        dialog("dial"),
-        dialog("input"),
-        dialog("dialOnly"),
     ]);
+    rows.extend(run(["dial", "input", "dialOnly"].map(dialog).to_vec()));
     for (row, hour) in rows.iter().zip(["12", "12", "7"]) {
         assert_eq!(row["slots"]["hour"][0], hour)
     }

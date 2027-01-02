@@ -2,7 +2,7 @@
 // lists them. Each export has the name and the type that the rest of the worker expects.
 import { bindParameters } from "../browserless-execute/host/parameters.mts";
 import type { HostObserver, HostRecord } from "../browserless-execute/host/observers.mts";
-import { define, window } from "../browserless-execute/host/sandbox.mjs";
+import { window } from "../browserless-execute/host/sandbox.mjs";
 import { readRange } from "../browserless-execute/fonts/font-handles.mts";
 import type { Source } from "../browserless-execute/fonts/font-descriptors.mts";
 import { fontGrammars, observers, rules } from "../browserless-execute/worker-rules.mts";
@@ -12,7 +12,12 @@ import {
   viewportSize,
   type WindowSize,
 } from "../browserless-execute/style/window-facts/environment.mts";
-import { current } from "./engine/current.mts";
+import type { Delivery } from "../browserless-execute/dedicated/events.mts";
+import { markWorkerException } from "../browserless-execute/host/error-events.mts";
+import { hostTaskBoundary } from "../browserless-execute/time/instant-host.mts";
+import { close, current, ownerOf } from "./engine/current.mts";
+import { fireAnEvent } from "./engine/events.mts";
+import { reportTo } from "./engine/scope.mts";
 import { List } from "./objects.mts";
 import { hooks } from "./engine/hooks.mts";
 import { implForWrapper } from "./engine/utils.mts";
@@ -64,7 +69,7 @@ hooks.usedSize = (element, name, borderBox) => {
 
 const NOTHING = 0xffffffff;
 // The clock of the host would mix them with the timers of the page in another order each time.
-hooks.later = (run) => void enqueueVirtualTask(run, { kind: "document" });
+hooks.later = (run, owner) => void enqueueVirtualTask(run, { kind: "document", owner });
 /** What the DOM in Rust already does. */
 function nothing() {}
 
@@ -92,15 +97,7 @@ export function installFocusFixup() {
 }
 export const runFocusFixup = () => void current().call("fix_focus", []);
 /** No frame is built. What the worker otherwise gives with the frames comes from here. */
-export function installFrames() {
-  bindParameters(window);
-  class Worker {
-    constructor() {
-      throw current().refuse("Worker constructor");
-    }
-  }
-  define("Worker", Worker);
-}
+export const installFrames = () => bindParameters(window);
 const OPTIONS = {
   attributes: observers.ATTRIBUTES,
   attributeOldValue: observers.ATTRIBUTE_OLD,
@@ -139,11 +136,42 @@ export function hostObserver(
   });
 }
 
-// dedicated/{worker,rejections}. `Worker` fails.
-export { nothing as discardFrameWorkers, nothing as workerRejectionHandled };
-export const installDedicatedWorkers = nothing;
-export const routeWorkerRejection = () => false;
-export const runWithWorker = <T,>(_owner: object | undefined, run: () => T): T => run();
+// dedicated/events.
+export { reportTo as reportScope };
+export { close as endScope };
+export const reportLocal = (target: EventTarget, details: ErrorEventInit) =>
+  fireAnEvent("error", implForWrapper(target), { name: "ErrorEvent" }, { ...details });
+/** Rust chooses the next listener. The microtasks of one end before that. */
+export async function dispatch(
+  target: EventTarget,
+  request: Delivery,
+  report: (cause: unknown) => void,
+) {
+  const page = ownerOf(target)!;
+  const { type } = request;
+  let name = "PromiseRejectionEvent";
+  let fields: object = { ...request, cancelable: type === "unhandledrejection" };
+  if (request.type === "message") [name, fields] = ["MessageEvent", {}];
+  else if (request.type === "error") {
+    [name, fields] = [request.details ? "ErrorEvent" : "Event", request.details ?? {}];
+  }
+  // This keeps the event until the end.
+  const event = page.make(name, [type, fields]);
+  const handle = page.handle(event)!;
+  // An explicit undefined is data, not an omitted member.
+  if (request.type === "message") page.call("set_field", [handle], name, "data", request.data);
+  if (request.type === "error" && request.forwarded) markWorkerException(implForWrapper(event));
+  page.call("begin_delivery", [page.handle(target)!, handle]);
+  for (let more = true; more;) {
+    try {
+      more = page.call("next_listener", []) as boolean;
+    } catch (error) {
+      report(error);
+    }
+    if (more) await hostTaskBoundary();
+  }
+  return page.call("end_delivery", []) as boolean;
+}
 
 // style/window-facts/{computed-styles,color-schemes,media-answers,match-media}. The answers of
 // the media go into every question and to the rules of the page.

@@ -17,8 +17,7 @@ use crate::{
         output::{BoxNode, LayoutError, LayoutFacts, LayoutInput, NodeLayoutFacts},
         percentages::length_evidence::pending_percentage_length_expression,
         reasons::push_unresolved_once,
-        root_sizing::{RootPercentageBases, RootSizing, RootWidthSpace},
-        scroll::ScrollPosition,
+        root_sizing::{PageState, RootPercentageBases, RootSizing, RootWidthSpace},
         style_values::{keyword, length_contains_percentage},
         text_style::specified_font_size_of,
         units,
@@ -376,7 +375,7 @@ impl Probe<'_> {
                     line_marks: true,
                     // Whether a percentage basis follows the contents is not known here.
                     width_from_contents: self.auto_width() || self.percentage_width(),
-                    page_scroll: ScrollPosition::default(),
+                    page: PageState::default(),
                     known: Some(self.known),
                 },
             ))

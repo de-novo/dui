@@ -194,7 +194,8 @@ impl Names {
             | Value::Bool(_)
             | Value::Number(_)
             | Value::Text(_)
-            | Value::Texts(_) => {}
+            | Value::Texts(_)
+            | Value::Bytes(_) => {}
         }
     }
 }
@@ -229,16 +230,22 @@ impl Object {
             Self::Rule(rule) => rule.names(names),
             Self::Internals(own) => own.names(names),
             Self::Computed(own) => names.objects.push(own.element),
-            Self::Range(range) => names.objects.extend(range.node),
+            Self::Reader(reader) => reader.names(names),
+            Self::Range(range) => names.objects.extend(range.nodes()),
             Self::Controller(id)
             | Self::Validity(id)
             | Self::Style(id)
             | Self::Sheet(id)
             | Self::Media(id)
             | Self::Implementation(id) => names.objects.push(*id),
+            Self::FormData(entries) => {
+                for (_, value) in entries {
+                    names.value(value);
+                }
+            }
             Self::Rect(_)
+            | Self::Blob(_)
             | Self::Exception { .. }
-            | Self::FormData(_)
             | Self::Storage(_)
             | Self::Plain(_) => {}
         }
@@ -297,6 +304,7 @@ impl Dom {
             modal,
             selected,
             event,
+            delivery,
             tasks,
             popovers,
             listener: _,
@@ -308,6 +316,9 @@ impl Dom {
             cookies: _,
             version: _,
             called: _,
+            texts: _,
+            // An element in the document, for as long as the document stays the same.
+            found: _,
             checked: _,
             focus_style_changed: _,
             name: _,
@@ -320,6 +331,10 @@ impl Dom {
         names.objects.extend(modal);
         names.objects.extend(selected.as_ref().map(|own| own.range));
         names.objects.extend(event);
+        if let Some(own) = delivery {
+            names.objects.extend([own.target, own.event]);
+            names.objects.extend(own.outer);
+        }
         history.names(&mut names);
         observers.names(&mut names);
         custom.names(&mut names);

@@ -38,6 +38,9 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          # Pull requests need the parents of the merge commit under test.
+          fetch-depth: ${{ github.event_name == 'pull_request' && 2 || 1 }}
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
           node-version: 26
@@ -87,11 +90,14 @@ jobs:
       - name: Reject new .mjs files
         if: github.event_name == 'pull_request'
         env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          PR_HEAD: ${{ github.event.pull_request.head.sha }}
         run: |
-          git fetch --no-tags --depth=1 origin "$BASE_SHA"
+          # The event base can be stale. Verify the tested merge and its PR head.
+          test "$(git rev-parse --verify HEAD)" = "$GITHUB_SHA"
+          head="$(git rev-parse --verify 'HEAD^2^{commit}')"
+          test "$head" = "$PR_HEAD"
           cargo test --locked -p dui-check rust_policy
-          cargo run --locked -p dui-check -- rust-policy "$BASE_SHA"
+          cargo run --locked -p dui-check -- rust-policy HEAD^1
       - name: Check the Rust Web API audit and its browser fixture
         run: |
           cargo test --locked -p dui-check web_api
@@ -176,6 +182,16 @@ jobs:
         run: |
           cargo test --locked -p dui-check --example showcase
           cargo run --locked -p dui-check --example showcase -- site --check
+      # Layout verification uses the built site and Chrome, without the embedded viewer.
+      - name: Build the site and verify its layout in Chrome
+        run: |
+          DUI_CHROMIUM="$(command -v google-chrome)"
+          export DUI_CHROMIUM
+          "$DUI_CHROMIUM" --version
+          export DUI_VIEWER=gpui
+          export PATH="$PWD/node_modules/.bin:$PATH"
+          npm run build:site
+          cargo run --locked -p dui-check --example showcase -- verify --layout-only site/dist
       - name: Test local archive and release metadata
         run: cargo test --locked -p dui-check --example release
       - name: Check polling with the browser runtime
@@ -224,7 +240,8 @@ jobs:
         run: cargo test --locked -p dui-check --example gpui-pictures
       - name: Ask Chrome again about the CSS it did not parse
         run: |
-          export DUI_CHROME="$(command -v google-chrome)"
+          DUI_CHROME="$(command -v google-chrome)"
+          export DUI_CHROME
           cargo run --locked -p dui-check --example gpui-pictures -- unparsed
       - name: Test the GPUI Kit capture and live editing checks without a display
         run: cargo test --locked -p dui-check --example gpui-kit
@@ -367,7 +384,8 @@ jobs:
       - run: npm ci --prefix fixtures/ui-sdk-primitives
       - name: Inspect committed React instances, M1 gates, and i18n in Chrome
         run: |
-          export DUI_CHROMIUM="$(command -v google-chrome)"
+          DUI_CHROMIUM="$(command -v google-chrome)"
+          export DUI_CHROMIUM
           "$DUI_CHROMIUM" --version
           export DUI_VIEWER=gpui
           # The standalone npm checks repeat these prerequisites for each script.
@@ -389,8 +407,6 @@ jobs:
           cargo run --locked -p dui-check --example cli-cases -- viewer
           cargo run --locked -p dui-check --example cli-cases -- viewer-renders
           cargo run --locked -p dui-check --example cli-cases -- responsive-preview
-          npm run build:site
-          cargo run --locked -p dui-check --example showcase -- verify --layout-only site/dist
           cargo run --locked -p dui-check --example cli-cases -- dispatch
           cargo run --locked -p dui-check --example cli-cases -- transitions
           cargo run --locked -p dui-check --example cli-cases -- comments
@@ -539,7 +555,8 @@ jobs:
           cargo build --locked --release -p dui-check --example gpui-pictures
       - name: Compare every cell with Chrome
         run: |
-          export DUI_CHROME="$(command -v google-chrome)"
+          DUI_CHROME="$(command -v google-chrome)"
+          export DUI_CHROME
           "$DUI_CHROME" --version
           target/release/examples/gpui-pictures cells --shard ${{ matrix.shard }}/3
       - name: Upload the verdicts and the pictures that differ

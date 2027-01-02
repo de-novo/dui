@@ -36,7 +36,7 @@ pub(super) fn has_extension(file: &str, extensions: &[&str]) -> bool {
     without_extension(file, extensions).is_some()
 }
 
-fn without_extension<'a>(file: &'a str, extensions: &[&str]) -> Option<&'a str> {
+pub(super) fn without_extension<'a>(file: &'a str, extensions: &[&str]) -> Option<&'a str> {
     let (stem, found) = file.rsplit_once('.')?;
     extensions
         .iter()
@@ -46,7 +46,10 @@ fn without_extension<'a>(file: &'a str, extensions: &[&str]) -> Option<&'a str> 
 
 /// The route pattern of a page file below `src/pages`. Parameters keep their brackets.
 fn pattern(file: &str) -> String {
-    let stem = without_extension(file, &PAGE_EXTENSIONS).unwrap_or(file);
+    pattern_from_stem(without_extension(file, &PAGE_EXTENSIONS).unwrap_or(file))
+}
+
+pub(super) fn pattern_from_stem(stem: &str) -> String {
     let stem = stem.strip_prefix("src/pages/").unwrap_or(stem);
     let mut parts: Vec<&str> = stem.split('/').filter(|part| !part.is_empty()).collect();
     if parts.last() == Some(&"index") {

@@ -60,26 +60,13 @@ fn layout(platform: Js, view: Js) -> Outcome {
     }
     tree("layout", object([("platform", platform), ("view", view)]))
 }
-/// How many signs a text shows. The host has the tables of Unicode for it.
-fn graphemes(value: Js) -> Outcome {
-    let segmenter = builtins::lasting("graphemes", || {
-        let options = object([("granularity", text("grapheme"))]);
-        builtins::construct(
-            builtins::global("Intl").field("Segmenter"),
-            &[text("en"), options],
-        )
-    })?;
-    let segments = builtins::method(segmenter, "segment", &[value])?;
-    let segments = builtins::items(segments, "segments is not iterable", None)?;
-    Ok(numeric(f64::from(length(segments))))
-}
 fn count(out: Js, value: Js) -> Result<(), Js> {
     if is_string(value)
         && string_value(value)
             .bytes()
             .any(|byte| !(32..=126).contains(&byte))
     {
-        define(out, value, graphemes(value)?);
+        define(out, value, builtins::graphemes(value)?);
     }
     Ok(())
 }
@@ -194,7 +181,7 @@ fn slots(op: &str, found: Js, value: Js, context: Js) -> Outcome {
         "selection" => object([("value", value), ("rule", rule)]),
         "ground" => object([
             ("view", value),
-            ("alignment", strict_get(given, rule.field("by"))),
+            ("alignment", actions::required(given, rule.field("by"))?),
         ]),
         _ => unreachable!(),
     };

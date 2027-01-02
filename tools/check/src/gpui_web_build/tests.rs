@@ -100,6 +100,22 @@ const wasm = await init({ module_or_path: './dui-render-gpui-web-b2_bg.wasm' });
     assert!(publish_viewer().is_err());
     assert_eq!(fs::read_to_string(&old)?, "old");
     fs::write(fresh.join("index.html"), &index)?;
+    let without_snippet = sample::GLUE.split_once('\n').expect("snippet import").1;
+    let js = fresh.join("dui-render-gpui-web-a1.js");
+    let old_glue = fs::read(&js)?;
+    fs::write(&js, without_snippet)?;
+    use base64::{Engine as _, engine::general_purpose::STANDARD};
+    use sha2::{Digest, Sha384};
+    let digest = |bytes: &[u8]| STANDARD.encode(Sha384::digest(bytes));
+    let direct = index.replace(&digest(&old_glue), &digest(without_snippet.as_bytes()));
+    let link = regex::Regex::new(r#"<link [^>]*href="\./snippets/[^>]+>"#)?;
+    fs::write(
+        fresh.join("index.html"),
+        link.replace_all(&direct, "").as_bytes(),
+    )?;
+    viewer(&fresh)?;
+    fs::write(&js, old_glue)?;
+    fs::write(fresh.join("index.html"), &index)?;
     let bridge = fresh.join("snippets/fixture/bridge.js");
     fs::create_dir_all(bridge.parent().expect("snippet directory"))?;
     fs::write(&bridge, "stale")?;

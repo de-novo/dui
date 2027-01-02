@@ -107,7 +107,7 @@ Vite route discovery is owned by `crates/dui/src/vite_routes`. It selects the fi
 cargo test --locked -p dui --bin dui -- vite_routes::
 ```
 
-Vue route selection, template conversion and table evidence live in `crates/dui/src/vue`. The project compiler binding supplies syntax trees. Node supplies the installed locale order for route names. `crates/dui/src/route_inventory/navigation` resolves declarative Svelte and Angular links and records dynamic calls as opaque syntax evidence. The rest of `crates/dui/src/route_inventory` finds the route table and writes the model. Two small TypeScript files in `adapters/route-inventory` remain: `bundle.mts` calls the esbuild that the project has installed, because esbuild is a Node package, and `probe.mts` reads the live route objects inside the confined worker.
+Vue route selection, template conversion and table evidence live in `crates/dui/src/vue`. The project compiler binding supplies syntax trees. Node supplies the installed locale order for route names. `crates/dui/src/route_inventory/navigation` resolves declarative Svelte and Angular links and records dynamic calls as opaque syntax evidence. The rest of `crates/dui/src/route_inventory` finds the route table and writes the model. `adapters/vite/route-bridge/src/table.rs` reads the live route objects inside the confined worker as WebAssembly. One small TypeScript file in `adapters/route-inventory` remains: `bundle.mts` calls the esbuild that the project has installed, because esbuild is a Node package.
 
 ```sh
 npm ci --prefix fixtures/web-frameworks/vue

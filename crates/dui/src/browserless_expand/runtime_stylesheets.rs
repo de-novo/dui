@@ -199,7 +199,7 @@ impl<'a> RuntimeSheet<'a> {
             media: text("media").unwrap_or_default(),
             css: initial_css.or_else(|| text("cssText")),
             readable: status == Some("readable"),
-            path: format!("browserless-runtime-stylesheet/{position:04}-{kind}.css"),
+            path: sheet_path(position, kind),
         })
     }
 
@@ -404,6 +404,11 @@ fn read_each(read: &[(&RuntimeSheet<'_>, String)]) -> Result<ReadSheets, &'stati
     Ok((parsed.model, parsed.drops, misread))
 }
 
+/// The same file identifies a sheet in both the cascade and its font rules.
+pub(super) fn sheet_path(position: usize, kind: &str) -> String {
+    format!("browserless-runtime-stylesheet/{position:04}-{kind}.css")
+}
+
 fn append_runtime_stylesheet_files(model: &mut SourceModel, execution: &Value) {
     let Some(sheets) = execution.get("stylesheets").and_then(Value::as_array) else {
         return;
@@ -416,7 +421,7 @@ fn append_runtime_stylesheet_files(model: &mut SourceModel, execution: &Value) {
             .get("kind")
             .and_then(Value::as_str)
             .unwrap_or("stylesheet");
-        let path = format!("browserless-runtime-stylesheet/{position:04}-{kind}.css");
+        let path = sheet_path(position, kind);
         if model.files.iter().any(|file| file.path == path) {
             continue;
         }
@@ -528,9 +533,7 @@ fn record_initial_stylesheet_evidence(
                     None
                 }
             });
-        let cascade_file = Some(format!(
-            "browserless-runtime-stylesheet/{position:04}-{kind}.css"
-        ));
+        let cascade_file = Some(sheet_path(position, kind));
         if sheet.get("status").and_then(Value::as_str) == Some("readable")
             && sheet.get("disabled").and_then(Value::as_bool) != Some(true)
         {

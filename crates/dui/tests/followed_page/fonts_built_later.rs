@@ -174,7 +174,11 @@ fn widths_beside_a_new_font(script: &str) -> [u32; 2] {
         viewer.asset_bytes(&font) == REGULAR,
         "another file as {font}"
     );
-    assert_at_rest(&server);
+    if width == 0 {
+        assert_redraw_at_rest(&server);
+    } else {
+        assert_at_rest(&server);
+    }
     assert_eq!(viewer.card(), card, "the same picture");
     let runs = server.worker_requests(GATE) - before;
     // Executed without the size, with it, and once more to stay open. A page that asks for no size
@@ -232,6 +236,109 @@ fn until_held(
         thread::sleep(Duration::from_millis(20));
     }
     card
+}
+
+const INPUTS: [&str; 4] = ["/", "/app.css", "/main.js", GATE];
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+struct Redraw {
+    requests: [usize; 4],
+    total: usize,
+    worker: [usize; 4],
+    openings: usize,
+    pages: Vec<usize>,
+}
+
+impl Redraw {
+    fn read(server: &Server) -> Self {
+        let asked = server.asked.lock().expect("asked");
+        Self {
+            requests: INPUTS.map(|path| asked.get(path).copied().unwrap_or_default()),
+            total: asked.values().sum(),
+            worker: INPUTS.map(|path| server.worker_requests(path)),
+            openings: server.openings(),
+            pages: server.pages(),
+        }
+    }
+
+    fn validated(&self) -> Self {
+        Self {
+            requests: self.requests.map(|count| count + 1),
+            total: self.total + INPUTS.len(),
+            ..self.clone()
+        }
+    }
+}
+
+/// A redraw without a message can cause one delayed validation (Turns::due).
+/// Only that exact batch can restart the two quiet intervals, and only once.
+fn assert_redraw_at_rest(server: &Server) {
+    let before = Redraw::read(server);
+    assert_eq!(before.pages.len(), 1, "{before:?}");
+    quiet_after_redraw(before, || {
+        thread::sleep(Duration::from_secs(3));
+        Redraw::read(server)
+    })
+    .expect("unexpected work after the redraw");
+}
+
+fn quiet_after_redraw(
+    mut before: Redraw,
+    mut sample: impl FnMut() -> Redraw,
+) -> Result<(), Redraw> {
+    let mut validation = Some(before.validated());
+    let mut quiet = 0;
+    while quiet < 2 {
+        let after = sample();
+        if after == before {
+            quiet += 1;
+        } else if validation.take().as_ref() == Some(&after) {
+            before = after;
+            quiet = 0;
+        } else {
+            return Err(after);
+        }
+    }
+    Ok(())
+}
+
+#[test]
+fn a_script_load_or_reconnection_is_not_a_redraw_validation() {
+    let before = Redraw {
+        requests: [5, 4, 4, 4],
+        total: 19,
+        worker: [2; 4],
+        openings: 2,
+        pages: vec![1],
+    };
+    let batch = Redraw {
+        requests: [6, 5, 5, 5],
+        total: 23,
+        ..before.clone()
+    };
+    let check = |samples: &[&Redraw]| {
+        let mut samples = samples.iter();
+        let result = quiet_after_redraw(before.clone(), || {
+            (*samples.next().expect("unexpected retry")).clone()
+        });
+        assert_eq!(samples.len(), 0, "stopped too soon");
+        result
+    };
+    assert!(check(&[&before, &before]).is_ok());
+    assert!(check(&[&before, &batch, &batch, &batch]).is_ok());
+    assert!(check(&[&before, &batch, &batch.validated()]).is_err());
+    let mut extra = batch.clone();
+    extra.worker[2] += 1;
+    assert!(check(&[&before, &extra]).is_err());
+    extra = batch.clone();
+    extra.pages.clear();
+    assert!(check(&[&before, &extra]).is_err());
+    extra = batch.clone();
+    extra.requests = [6, 5, 4, 6];
+    assert!(check(&[&before, &extra]).is_err());
+    extra = batch.clone();
+    extra.total += 1;
+    assert!(check(&[&before, &extra]).is_err());
 }
 
 /// dui asks the server for nothing any more, so it opens no further page either.
@@ -346,4 +453,139 @@ fn a_page_has_the_fonts_of_the_stylesheets_that_it_loaded() {
         last = (card, width);
     }
     assert_eq!(viewer.saved_run(), saved, "the saved run is another one");
+}
+
+fn astro_inline_font(file: &str) -> (Viewer, serde_json::Value) {
+    let files = [
+        ("package.json", r#"{"dependencies":{"astro":"^7.0.0"}}"#),
+        ("src/pages/index.astro", "<main>Source</main>"),
+    ];
+
+    let server = Server::default();
+    let page = r#"<!doctype html><html><head><style>
+@font-face { font-family: "Shop Sans"; src: url("/Shop.woff2") format("woff2"); }
+main { font: 100px "Shop Sans", serif; }
+</style></head><body><main>AVA</main></body></html>"#;
+    server.give("/", Some(page.to_owned()));
+    let viewer = Viewer::with_fonts(&server, &files, &[(file, SHOP_FONT)]);
+    let card = viewer.until("the served Astro page", is_current);
+    let picture = viewer.picture(&card);
+    assert!(picture.contains("AVA"));
+    assert_eq!(server.questions("/Shop.woff2"), 0);
+    assert_eq!(server.questions("/shop.woff2"), 0);
+    let mut report: serde_json::Value = serde_json::from_str(&picture).expect("live model");
+    assert!(report["model"]["components"].is_array());
+    (viewer, report["model"].take())
+}
+
+const SHOP_FONT: &[u8] = include_bytes!(
+    "../../../../adapters/render-gpui/fixtures/page-fonts/fonts/DuiTestSans-Regular.woff2"
+);
+
+#[test]
+fn astro_inline_font_uses_the_public_file_without_a_build() {
+    use sha2::{Digest as _, Sha256};
+
+    let (viewer, model) = astro_inline_font("public/Shop.woff2");
+    let face = &model["documentStyle"]["fontFaces"][0];
+    assert_eq!(face["family"], "Shop Sans");
+    let source = &face["sources"][0];
+    let digest = format!("{:x}", Sha256::digest(SHOP_FONT));
+    let asset = format!("asset-{digest}.woff2");
+    assert_eq!(source["kind"], "asset");
+    assert_eq!(source["path"], "public/Shop.woff2");
+    assert_eq!(source["sha256"], digest);
+    assert_eq!(source["asset"], asset);
+    assert!(viewer.asset_bytes(&asset) == SHOP_FONT);
+}
+
+#[test]
+fn astro_inline_font_does_not_take_a_namesake_from_source() {
+    let (_viewer, model) = astro_inline_font("src/Shop.woff2");
+    let faces = &model["documentStyle"]["fontFaces"];
+    assert!(!faces.to_string().contains("asset-"), "{faces}");
+}
+
+fn measured_with_owners(owners: &str, expected_media: &[&str]) -> u32 {
+    let server = Server::default();
+    let page = PAGE.replace(r#"<link rel="stylesheet" href="/app.css">"#, owners);
+    let wide = wide_font();
+    server.give("/", Some(page.clone()));
+    server.give("/app.css", Some(SHEET.to_owned()));
+    server.give("/main.js", Some(SCRIPT.to_owned()));
+    let files = [
+        ("index.html", page.as_str()),
+        ("main.js", SCRIPT),
+        ("main.ts", ""),
+        (".next/dev/static/app.css", SHEET),
+    ];
+    let viewer = Viewer::with_fonts(
+        &server,
+        &files,
+        &[
+            (".next/dev/static/shop.ttf", REGULAR),
+            ("public/wide.ttf", &wide),
+        ],
+    );
+    let card = viewer.until("the measured text", is_current);
+    let model: serde_json::Value = serde_json::from_str(&viewer.picture(&card)).expect("report");
+    let faces = model["model"]["documentStyle"]["fontFaces"]
+        .as_array()
+        .expect("declared faces");
+    for face in faces {
+        let source = &face["sources"][0];
+        let asset = source["asset"].as_str().expect("the published font");
+        let bytes = viewer.asset_bytes(asset);
+        assert!(bytes == REGULAR || bytes == wide);
+    }
+    let mut owners_by_order: Vec<_> = faces.iter().collect();
+    owners_by_order.sort_by_key(|face| face["order"].as_u64().expect("face order"));
+    assert_eq!(owners_by_order.len(), expected_media.len());
+    for (order, (face, media)) in owners_by_order.iter().zip(expected_media).enumerate() {
+        assert_eq!(face["order"], order);
+        assert_eq!(face["screenEvidence"]["status"], "applies");
+        assert_eq!(
+            face["screenEvidence"]["media"].as_str().unwrap_or_default(),
+            *media
+        );
+    }
+    assert_eq!(server.questions("/wide.ttf"), 0);
+    drawn(&viewer, &card).0
+}
+
+#[test]
+fn the_later_of_an_inline_and_a_linked_face_sets_the_measured_width() {
+    let link = r#"<link rel="stylesheet" href="/app.css">"#;
+    let inline = format!(
+        "<style>{}</style>",
+        SHEET.replace("./shop.ttf", "/wide.ttf")
+    );
+    let regular = measured_with_owners(link, &[""]);
+    let wide = measured_with_owners(&inline, &[""]);
+    assert!(wide > regular, "{wide} versus {regular}");
+    assert_eq!(
+        measured_with_owners(&format!("{link}{inline}"), &["", ""]),
+        wide
+    );
+    assert_eq!(
+        measured_with_owners(&format!("{inline}{link}"), &["", ""]),
+        regular
+    );
+
+    let last_link = |media: &str| link.replace("<link", &format!(r#"<link media="{media}""#));
+    for (media, last, expected) in [("print", "", wide), ("screen", "screen", regular)] {
+        let owners = format!("{link}{inline}{}", last_link(media));
+        assert_eq!(
+            measured_with_owners(&owners, &["", last]),
+            expected,
+            "{owners}"
+        );
+    }
+
+    let style = |media: &str| inline.replace("<style>", &format!(r#"<style media="{media}">"#));
+    let first = style("all");
+    let owners = format!("{first}{link}{}", style("print"));
+    assert_eq!(measured_with_owners(&owners, &["all", ""]), regular);
+    let owners = format!("{first}{link}{}", style("screen"));
+    assert_eq!(measured_with_owners(&owners, &["all", "", "screen"]), wide);
 }

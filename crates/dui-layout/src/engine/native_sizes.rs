@@ -12,8 +12,7 @@ use super::{
     html_boxes, hugging_text,
     layout_pass::{Layout, layout_impl},
     output::{LayoutError, LayoutInput},
-    root_sizing::RootSizing,
-    scroll::ScrollPosition,
+    root_sizing::{PageState, RootSizing},
     shrink_order,
 };
 use crate::measure::TextMeasurer;
@@ -185,14 +184,14 @@ pub(super) async fn layout(
     input: &LayoutInput,
     measurer: &mut dyn TextMeasurer,
     ids: &BTreeSet<String>,
-    page_scroll: ScrollPosition,
+    page: PageState,
 ) -> Result<Layout, LayoutError> {
     let settled = sm::settled(model);
     let model = settled.as_ref().unwrap_or(model);
     let shown = html_boxes::arranged_model(model, &input.component);
     let model = shown.as_ref().unwrap_or(model);
     let sizing = RootSizing {
-        page_scroll,
+        page,
         ..RootSizing::viewport(input)
     };
     let component = model

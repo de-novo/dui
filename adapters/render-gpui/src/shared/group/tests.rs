@@ -1,6 +1,5 @@
 use super::{
     box_paint::{fill_ring, sample_bgra},
-    refusals::INLINE_DECORATION,
     *,
 };
 use crate::{raster::Pixel, shared::radii::EllipticalRadii};
@@ -10,8 +9,10 @@ use serde_json::{Value, json};
 /// One box of a test scene: id, parent, x, y, width, height, border width and styles.
 mod bounded;
 mod colour_glyphs;
+mod cover;
 mod fields;
 mod glass;
+mod inline_boxes;
 mod nested_masks;
 mod operators;
 mod pictures;
@@ -52,7 +53,7 @@ impl Glyphs for Blocks {
 
 /// Test keys in a spec's styles: `#text` makes a text run, `#tag` sets the tag, `#props` the props,
 /// `#lines` lists text lines `[owner, x, y, width, height]` relative to the box,
-/// `#inline` lists inline box fragments, `#area` is the decoration area, and `#nobox` leaves the node out of layout.
+/// `#inline` lists inline box fragments (with 1 for a cut left and right side), `#area` is the decoration area, and `#nobox` leaves the node out of layout.
 fn test_key<'v>(styles: &'v Value, key: &str) -> Option<&'v Value> {
     styles.get(key)
 }
@@ -129,7 +130,9 @@ fn layout_node(specs: &[Spec<'_>], id: &str) -> Value {
         .flatten()
         .map(|part| {
             let part = numbers(part);
-            json!({"line":0,"x":part[0],"y":part[1],"width":part[2],"height":part[3]})
+            let cut = |side: usize| part.get(side) == Some(&1.0);
+            json!({"line":0,"x":part[0],"y":part[1],"width":part[2],"height":part[3],
+                "cutLeft":cut(4),"cutRight":cut(5)})
         })
         .collect();
     let area = test_key(styles, "#area").map(|area| {
@@ -1317,8 +1320,8 @@ fn inline_boxes_are_drawn_with_their_text_inside_a_group() {
 
 #[test]
 fn inline_box_paint_the_group_cannot_draw_is_reported() {
-    // reports-3, reports-4: a decorated translucent badge, and the outline of a
-    // wrapped inline box.
+    // reports-3, reports-4: a decorated translucent badge is drawn, the outline of a
+    // wrapped inline box is not.
     let span = |values: Value, fragments: Value| {
         let mut values = values;
         values["#tag"] = json!("span");
@@ -1345,7 +1348,7 @@ fn inline_box_paint_the_group_cannot_draw_is_reported() {
         json!({"opacity":{"kind":"number","value":0.5},"backgroundColor":color("#ff0000")}),
         one.clone(),
     );
-    assert_eq!(refused(&badge), Some(INLINE_DECORATION));
+    assert_eq!(refused(&badge), None);
     // Without a decoration the block fades the text itself; no group is needed.
     let plain = span(json!({"opacity":{"kind":"number","value":0.5}}), one);
     let (context, node) = scene(&plain);

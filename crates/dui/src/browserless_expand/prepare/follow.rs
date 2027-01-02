@@ -10,7 +10,7 @@ use super::{
         loaded_fonts::{drawn_fonts, has_font_sheets, has_other_fonts},
         page_errors::{has_failed, page_error_first, threw},
         probe::{converted_output, execute_probe_detailed, execution_job},
-        probe_context::{ProbeContext, ProbeFailure},
+        probe_context::{ProbeContext, ProbeFailure, clock_of},
         replay_departure,
         request::{ExecutionPreparation, PrepareModelRequest},
         runtime_fonts,
@@ -33,7 +33,8 @@ use dui_core::source_model::SourceModel;
 use dui_expand::ExpandedModel;
 use dui_layout::BoxTree;
 use dui_ports::{
-    BrowserlessExecutionOutput, FollowEnd, FollowRevision, FollowStep, Renderer as _, Words,
+    BrowserlessExecutionJob, BrowserlessExecutionOutput, FollowEnd, FollowRevision, FollowStep,
+    Renderer as _, Words,
 };
 use serde_json::{Value, json};
 use std::{
@@ -45,6 +46,14 @@ use std::{
     sync::{Arc, Mutex, MutexGuard, PoisonError, atomic::AtomicBool},
     time::Instant,
 };
+
+/// A picture whose sizes the page that was to stay open does not have.
+#[derive(Clone, Copy)]
+pub struct Unconfirmed {
+    /// The time at which its clock stood.
+    pub(crate) at: i64,
+    pub(crate) had_errors: bool,
+}
 
 /// What a served document came to.
 pub enum ServedStep<'a> {
@@ -62,7 +71,11 @@ pub enum ServedStep<'a> {
     Opened(Option<Box<ServedFacts>>, FollowRevision),
     /// The page that was opened to stay open is no such page, for this reason, or what it came to
     /// later lacks something that it asked for. Another one follows.
-    Refused(String),
+    Refused {
+        reason: String,
+        /// The picture, when its sizes are the reason.
+        unconfirmed: Option<Unconfirmed>,
+    },
     /// The open page hears the server from now on. What the server said before is lost.
     Listens(FollowRevision),
     /// The page has loaded `inputs`, computes for long already and takes in nothing more until
@@ -213,6 +226,12 @@ impl<'a> ServedDocument<'a> {
         let shown_replay = drawn.as_ref().and_then(|o| o.get("replay")).cloned();
         let shown = drawn;
         let drawn = shown.as_ref().map(document_text);
+        let unconfirmed = shown.as_ref().and_then(|output| {
+            Some(Unconfirmed {
+                at: clock_of(output)?,
+                had_errors: has_failed(output),
+            })
+        });
         let folder = tempfile::tempdir().map_err(|error| error.to_string())?;
         let given = self.given(folder.path())?;
         let mut is_opening = true;
@@ -221,6 +240,7 @@ impl<'a> ServedDocument<'a> {
         let mut refuted = false;
         let mut replay_again = false;
         let mut observation = None;
+        let mut clock = None;
         let replaying = self.active.state.get(action_replay::BINDING).is_some();
         // The page that stays open is the screen, so it takes no step that leaves it.
         let earlier = shown_replay
@@ -257,7 +277,10 @@ impl<'a> ServedDocument<'a> {
                         && (opening || why.is_unanswered)
                         && matches!(&step, ServedStep::Settled(page, _, _) if page.failure.is_none())
                     {
-                        take(ServedStep::Refused(why.reason));
+                        take(ServedStep::Refused {
+                            reason: why.reason,
+                            unconfirmed,
+                        });
                         return false;
                     }
                     take(step) && !refuted
@@ -269,7 +292,10 @@ impl<'a> ServedDocument<'a> {
                     {
                         if opening {
                             let reason = "the steps that lead to the screen came to something else";
-                            take(ServedStep::Refused(reason.to_owned()));
+                            take(ServedStep::Refused {
+                                reason: reason.to_owned(),
+                                unconfirmed: None,
+                            });
                         }
                         replay_again = true;
                         false
@@ -277,6 +303,7 @@ impl<'a> ServedDocument<'a> {
                     FollowStep::Settled(result, revision) if std::mem::take(&mut is_opening) => {
                         if replaying {
                             observation = replay_observation(&result.output);
+                            clock = clock_of(&result.output);
                         }
                         let is_drawn = drawn.as_ref() == Some(&document_text(&result.output))
                             && action_replay::matches_opening(
@@ -303,8 +330,7 @@ impl<'a> ServedDocument<'a> {
                             has_other_fonts(
                                 self.model,
                                 &result.output,
-                                &active.app_root,
-                                active.known_stylesheets.as_deref(),
+                                active,
                                 &self.known().fonts,
                             )
                         });
@@ -316,6 +342,11 @@ impl<'a> ServedDocument<'a> {
                         // It is told what the opening page was told.
                         let told = self.known().replies.clone();
                         let mut answer = |page: &Value| told.as_ref()?.known(page);
+                        // This only asks whether the picture still holds, at the time that it has.
+                        let job = BrowserlessExecutionJob {
+                            fixed_now: clock,
+                            ..job.clone()
+                        };
                         if replaying
                             && (!confirms_replay(observation.as_ref(), || {
                                 dui_render_browserless::BrowserlessRenderer::new()
@@ -326,7 +357,7 @@ impl<'a> ServedDocument<'a> {
                                     .ok()
                                     .map(|fresh| fresh.output)
                             }, are_as_loaded) || earlier.is_some()
-                                && !self.leaves_again(shown_replay.as_ref()))
+                                && !self.leaves_again(clock, shown_replay.as_ref()))
                         {
                             replay_again = true;
                             return false;
@@ -401,9 +432,13 @@ impl<'a> ServedDocument<'a> {
     }
 
     /// Whether all steps still lead to the same place. The open page stops before the last one.
-    fn leaves_again(&self, shown: Option<&Value>) -> bool {
+    fn leaves_again(&self, clock: Option<i64>, shown: Option<&Value>) -> bool {
+        let active = ProbeContext {
+            fixed_now: clock,
+            ..self.active.clone()
+        };
         execute_probe_detailed(
-            self.active,
+            &active,
             self.model,
             self.request.component,
             None,
@@ -530,8 +565,14 @@ impl<'a> ServedDocument<'a> {
             expanded
         });
         times["expandMs"] = json!(milliseconds(started));
-        times["layoutAgrees"] = run.output["layoutBridge"]["converged"].clone();
-        times["layoutRefutes"] = json!(self.known().refuted.as_ref().map(|it| &it.reason));
+        let agrees = run.output["layoutBridge"]["converged"].clone();
+        // A size that was asked for before the page changed it differs from the last layout, and
+        // is no reason against a picture whose runs agreed.
+        let known = self.known();
+        let refuted = known.refuted.as_ref().filter(|_| agrees != true);
+        times["layoutRefutes"] = json!(refuted.map(|it| &it.reason));
+        drop(known);
+        times["layoutAgrees"] = agrees;
         let expanded = match expanded.transpose() {
             Ok(expanded) => expanded.flatten(),
             Err(stop) => {

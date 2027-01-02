@@ -295,7 +295,8 @@ async fn layout_pass(
     }
     turn().await;
     if pass.outermost() {
-        scroll::growing_boxes::settle_absent_bars(&mut builder, &root_box);
+        let assume = root_sizing.page.no_open_bars;
+        scroll::growing_boxes::settle_absent_bars(&mut builder, &root_box, assume);
     }
     let mut facts = layout_facts(&builder);
     if broken.is_some() {
@@ -541,7 +542,7 @@ fn apply_to_boxes(
     root_box: &mut BoxNode,
     pass: PassInput<'_>,
 ) -> Result<(), LayoutError> {
-    let page = pass.outermost().then_some(pass.root_sizing.page_scroll);
+    let page = pass.outermost().then_some(pass.root_sizing.page.scroll);
     scroll::apply(builder, root_box, pass.viewport(), page)?;
     after_layout::apply(
         builder,

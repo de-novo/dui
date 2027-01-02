@@ -364,10 +364,10 @@ pub fn derived_cells() -> Result<Value> {
     Ok(json!({ "ok": true, "cells": ids, "unparsedByChrome": unparsed }))
 }
 
-// Run the original generator independently on all rows that it still implements.
+// Keep comparing against the independent TypeScript generator where it still has a scene.
 // The render-web job also checks every generated file against git after generation.
 #[test]
-fn mixed_rows_match_the_original_generator() -> Result<()> {
+fn mixed_rows_match_the_reference_and_saved_fixtures() -> Result<()> {
     let column = read_json(&repo_root().join("rules/render/web.json"))?;
     let rows = column["cells"].as_array().ok_or("missing column")?;
     let order: Vec<_> = rows
@@ -384,44 +384,55 @@ fn mixed_rows_match_the_original_generator() -> Result<()> {
         .collect();
     assert_eq!(cells.len(), rows.len());
     let request = plan(&mut derived, &cells, &drawn);
-    // The current TypeScript generator has no formula rows.
-    // Compare those directly with the committed models and capture specs.
-    let mut original = request.clone();
-    let formulas = read_json(&adapter_root().join("fixtures/cell-sets/style.math.json"))?;
-    original["cells"]
+    let saved = |cell: &Value| rows::rust_only(cell) || scroll::handles(cell);
+    let mut reference = request.clone();
+    reference["cells"]
         .as_array_mut()
-        .ok_or("missing cells")?
-        .retain(|cell| {
-            formulas["cells"]
-                .get(cell["id"].as_str().expect("cell ID"))
-                .is_none()
-        });
-    let mut old = typescript(&original)?;
+        .expect("plan")
+        .retain(|c| !saved(c));
+    let mut old = typescript(&reference)?;
     let mut lines = BufReader::new(old.stdout.take().ok_or("missing generator output")?).lines();
+    let mut sets = HashMap::new();
     let mut count = 0;
+    let mut from_disk = 0;
     let mut formula_count = 0;
     draw(&request, |actual| {
-        let id = actual["cell"].as_str().ok_or("missing cell ID")?;
-        if let Some(expected) = formulas["cells"].get(id) {
+        let id = drawn[count].id.as_str();
+        assert_eq!(actual["cell"], id);
+        if saved(&request["cells"][count]) {
+            let name = crate::store::cell_set_name(id);
+            if name == "style.math.json" {
+                formula_count += 1;
+            }
+            let set = match sets.entry(name) {
+                std::collections::hash_map::Entry::Occupied(entry) => entry.into_mut(),
+                std::collections::hash_map::Entry::Vacant(entry) => {
+                    let path = adapter_root().join("fixtures/cell-sets").join(entry.key());
+                    entry.insert(read_json(&path)?)
+                }
+            };
             for field in ["model", "spec"] {
                 assert_eq!(
-                    serde_json::to_vec(&actual[field])?,
-                    serde_json::to_vec(&expected[field])?,
+                    serde_json::to_string(&actual[field])?,
+                    serde_json::to_string(&set["cells"][id][field])?,
                     "{id} {field}"
                 );
             }
-            formula_count += 1;
-            return Ok(());
+            from_disk += 1;
+        } else {
+            let expected: Value =
+                serde_json::from_str(&lines.next().ok_or("missing original row")??)?;
+            assert_eq!(actual, expected, "{id}");
         }
-        let expected: Value = serde_json::from_str(&lines.next().ok_or("missing original row")??)?;
-        assert_eq!(actual, expected, "{}", actual["cell"]);
         count += 1;
         Ok(())
     })?;
     assert!(lines.next().is_none());
     assert!(old.wait()?.success());
     assert_eq!(formula_count, 15);
-    assert_eq!(count + formula_count, drawn.len());
-    eprintln!("{count} identical generator rows and {formula_count} saved formula rows");
+    assert_eq!(count, drawn.len());
+    let ids: Vec<_> = drawn.iter().map(|cell| cell.id.as_str()).collect();
+    FixtureWriter::open()?.check_coverage(&ids)?;
+    eprintln!("{count} matching rows, {from_disk} from saved fixtures");
     Ok(())
 }

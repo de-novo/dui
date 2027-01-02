@@ -6,7 +6,7 @@
     "version": "gpui 0.3.0; zed source revision 531fd5df2f7fb9c6f8406f885c5254dfa5755ba9",
     "environment": "font scale fixture input, default 1.0; pictures drawn without a window by tools/draw-models; compared on Linux with Google Chrome drawing the reference page of each cell; values Chrome cannot draw are compared with the pictures of the platform hosts in fixtures/platform-verdicts.json, on macOS 26.5.2 (25F84), Xcode 26.6 (17F113), Apple M1 Pro Metal 4, rustc 1.100.1, cargo 1.100.1"
   },
-  "sourceModelCommit": "a58594de3c43d141837af7ab4221d3d0d93d5f2b",
+  "sourceModelCommit": "3874351c8182ca939a82464a9d7941f3c3685ea8",
   "cells": [
     {
       "cell": "style.display=none",
@@ -154,20 +154,6 @@
       "mapping": "dui paints the cell's model as Chrome paints the cell's reference page",
       "fixture": "adapters/render-web/fixtures/cells/style.display--list-item.json",
       "check": "cargo run --locked --release -q -p dui-check --example gpui-pictures -- cells --cell style.display=list-item"
-    },
-    {
-      "cell": "style.display=math",
-      "status": "supported",
-      "mapping": "dui paints the cell's model as Chrome paints the cell's reference page",
-      "fixture": "adapters/render-web/fixtures/cell-sets/style.display.json#style.display=math",
-      "check": "cargo run --locked --release -q -p dui-check --example gpui-pictures -- cells --cell style.display=math"
-    },
-    {
-      "cell": "style.display=block math",
-      "status": "supported",
-      "mapping": "dui paints the cell's model as Chrome paints the cell's reference page",
-      "fixture": "adapters/render-web/fixtures/cell-sets/style.display.json#style.display=block math",
-      "check": "cargo run --locked --release -q -p dui-check --example gpui-pictures -- cells --cell 'style.display=block math'"
     },
     {
       "cell": "style.display=inherit",
@@ -6698,13 +6684,6 @@
       "check": "cargo run --locked --release -q -p dui-check --example gpui-pictures -- cells --cell style.fontSize=medium"
     },
     {
-      "cell": "style.fontSize=math",
-      "status": "supported",
-      "mapping": "dui paints the cell's model as Chrome paints the cell's reference page",
-      "fixture": "adapters/render-web/fixtures/cell-sets/style.font.json#style.fontSize=math",
-      "check": "cargo run --locked --release -q -p dui-check --example gpui-pictures -- cells --cell style.fontSize=math"
-    },
-    {
       "cell": "style.fontSize=xx-small",
       "status": "unsupported",
       "reason": "picture-check-failed",
@@ -8237,12 +8216,6 @@
       "mapping": "dui paints the cell's model as Chrome paints the cell's reference page",
       "fixture": "adapters/render-web/fixtures/cells/style.textTransform--capitalize.json",
       "check": "cargo run --locked --release -q -p dui-check --example gpui-pictures -- cells --cell style.textTransform=capitalize"
-    },
-    {
-      "cell": "style.textTransform=math-auto",
-      "status": "unsupported",
-      "reason": "picture-check-failed",
-      "detail": "The previous MathML comparisons did not establish a match with Chrome. Recheck the script sizes, shifts and italic letters. See #2931."
     },
     {
       "cell": "style.textTransform=inherit",
@@ -18138,25 +18111,25 @@
       "cell": "style.scrollbarWidth=auto",
       "status": "unsupported",
       "reason": "picture-check-failed",
-      "detail": "dui paints classic scrollbars without arrow buttons and the reserved strip almost white. Chrome on Linux paints arrows, and the strip in the color of the box. See #3041."
+      "detail": "dui paints classic scrollbars without arrow buttons. Chrome on Linux paints arrows. See #3041."
     },
     {
       "cell": "style.scrollbarWidth=thin",
       "status": "unsupported",
       "reason": "picture-check-failed",
-      "detail": "dui paints classic scrollbars without arrow buttons and the reserved strip almost white. Chrome on Linux paints arrows, and the strip in the color of the box. See #3041."
+      "detail": "dui paints classic scrollbars without arrow buttons. Chrome on Linux paints arrows. See #3041."
     },
     {
       "cell": "style.scrollbarWidth=inherit",
       "status": "unsupported",
       "reason": "picture-check-failed",
-      "detail": "dui paints classic scrollbars without arrow buttons and the reserved strip almost white. Chrome on Linux paints arrows, and the strip in the color of the box. See #3041."
+      "detail": "dui paints classic scrollbars without arrow buttons. Chrome on Linux paints arrows. See #3041."
     },
     {
       "cell": "style.scrollbarWidth=token",
       "status": "unsupported",
       "reason": "picture-check-failed",
-      "detail": "dui paints classic scrollbars without arrow buttons and the reserved strip almost white. Chrome on Linux paints arrows, and the strip in the color of the box. See #3041."
+      "detail": "dui paints classic scrollbars without arrow buttons. Chrome on Linux paints arrows. See #3041."
     },
     {
       "cell": "style.scrollbarWidth=unresolved",
@@ -18168,25 +18141,25 @@
       "cell": "style.scrollbarColor=scrollbarColor",
       "status": "unsupported",
       "reason": "picture-check-failed",
-      "detail": "dui paints classic scrollbars without arrow buttons and the reserved strip almost white. Chrome on Linux paints arrows, and the strip in the color of the box. See #3041."
+      "detail": "dui paints classic scrollbars without arrow buttons. Chrome on Linux paints arrows. See #3041."
     },
     {
       "cell": "style.scrollbarColor=auto",
       "status": "unsupported",
       "reason": "picture-check-failed",
-      "detail": "dui paints classic scrollbars without arrow buttons and the reserved strip almost white. Chrome on Linux paints arrows, and the strip in the color of the box. See #3041."
+      "detail": "dui paints classic scrollbars without arrow buttons. Chrome on Linux paints arrows. See #3041."
     },
     {
       "cell": "style.scrollbarColor=inherit",
       "status": "unsupported",
       "reason": "picture-check-failed",
-      "detail": "dui paints classic scrollbars without arrow buttons and the reserved strip almost white. Chrome on Linux paints arrows, and the strip in the color of the box. See #3041."
+      "detail": "dui paints classic scrollbars without arrow buttons. Chrome on Linux paints arrows. See #3041."
     },
     {
       "cell": "style.scrollbarColor=token",
       "status": "unsupported",
       "reason": "picture-check-failed",
-      "detail": "dui paints classic scrollbars without arrow buttons and the reserved strip almost white. Chrome on Linux paints arrows, and the strip in the color of the box. See #3041."
+      "detail": "dui paints classic scrollbars without arrow buttons. Chrome on Linux paints arrows. See #3041."
     },
     {
       "cell": "style.scrollbarColor=unresolved",
@@ -18203,27 +18176,30 @@
     },
     {
       "cell": "style.scrollbarGutter=stable",
-      "status": "unsupported",
-      "reason": "picture-check-failed",
-      "detail": "dui paints classic scrollbars without arrow buttons and the reserved strip almost white. Chrome on Linux paints arrows, and the strip in the color of the box. See #3041."
+      "status": "supported",
+      "mapping": "dui paints the cell's model as Chrome paints the cell's reference page",
+      "fixture": "adapters/render-web/fixtures/cells/style.scrollbarGutter--stable.json",
+      "check": "cargo run --locked --release -q -p dui-check --example gpui-pictures -- cells --cell style.scrollbarGutter=stable"
     },
     {
       "cell": "style.scrollbarGutter=stable both-edges",
       "status": "unsupported",
       "reason": "picture-check-failed",
-      "detail": "dui paints classic scrollbars without arrow buttons and the reserved strip almost white. Chrome on Linux paints arrows, and the strip in the color of the box. See #3041."
+      "detail": "With automatic overflow on both axes, dui reserves only one of the two inline gutters. The reference comparison differs by 299 pixels. See #3091."
     },
     {
       "cell": "style.scrollbarGutter=inherit",
-      "status": "unsupported",
-      "reason": "picture-check-failed",
-      "detail": "dui paints classic scrollbars without arrow buttons and the reserved strip almost white. Chrome on Linux paints arrows, and the strip in the color of the box. See #3041."
+      "status": "supported",
+      "mapping": "dui paints the cell's model as Chrome paints the cell's reference page",
+      "fixture": "adapters/render-web/fixtures/cells/style.scrollbarGutter--inherit.json",
+      "check": "cargo run --locked --release -q -p dui-check --example gpui-pictures -- cells --cell style.scrollbarGutter=inherit"
     },
     {
       "cell": "style.scrollbarGutter=token",
-      "status": "unsupported",
-      "reason": "picture-check-failed",
-      "detail": "dui paints classic scrollbars without arrow buttons and the reserved strip almost white. Chrome on Linux paints arrows, and the strip in the color of the box. See #3041."
+      "status": "supported",
+      "mapping": "dui paints the cell's model as Chrome paints the cell's reference page",
+      "fixture": "adapters/render-web/fixtures/cells/style.scrollbarGutter--token.json",
+      "check": "cargo run --locked --release -q -p dui-check --example gpui-pictures -- cells --cell style.scrollbarGutter=token"
     },
     {
       "cell": "style.scrollbarGutter=unresolved",
@@ -36161,25 +36137,25 @@
       "cell": "style.initialLetterSize=number",
       "status": "unsupported",
       "reason": "picture-check-failed",
-      "detail": "The drop cap has no passing picture comparison with the independent Chrome reference. See #2931."
+      "detail": "dui's picture of this value is not proven, and the property is being removed from the model. See #2931."
     },
     {
       "cell": "style.initialLetterSize=normal",
       "status": "unsupported",
       "reason": "picture-check-failed",
-      "detail": "The drop cap has no passing picture comparison with the independent Chrome reference. See #2931."
+      "detail": "dui's picture of this value is not proven, and the property is being removed from the model. See #2931."
     },
     {
       "cell": "style.initialLetterSize=inherit",
       "status": "unsupported",
       "reason": "picture-check-failed",
-      "detail": "The drop cap has no passing picture comparison with the independent Chrome reference. See #2931."
+      "detail": "dui's picture of this value is not proven, and the property is being removed from the model. See #2931."
     },
     {
       "cell": "style.initialLetterSize=token",
       "status": "unsupported",
       "reason": "picture-check-failed",
-      "detail": "The drop cap has no passing picture comparison with the independent Chrome reference. See #2931."
+      "detail": "dui's picture of this value is not proven, and the property is being removed from the model. See #2931."
     },
     {
       "cell": "style.initialLetterSize=unresolved",
@@ -36191,19 +36167,19 @@
       "cell": "style.initialLetterSink=number",
       "status": "unsupported",
       "reason": "picture-check-failed",
-      "detail": "The drop cap has no passing picture comparison with the independent Chrome reference. See #2931."
+      "detail": "dui's picture of this value is not proven, and the property is being removed from the model. See #2931."
     },
     {
       "cell": "style.initialLetterSink=inherit",
       "status": "unsupported",
       "reason": "picture-check-failed",
-      "detail": "The drop cap has no passing picture comparison with the independent Chrome reference. See #2931."
+      "detail": "dui's picture of this value is not proven, and the property is being removed from the model. See #2931."
     },
     {
       "cell": "style.initialLetterSink=token",
       "status": "unsupported",
       "reason": "picture-check-failed",
-      "detail": "The drop cap has no passing picture comparison with the independent Chrome reference. See #2931."
+      "detail": "dui's picture of this value is not proven, and the property is being removed from the model. See #2931."
     },
     {
       "cell": "style.initialLetterSink=unresolved",
@@ -36261,96 +36237,6 @@
     },
     {
       "cell": "style.minimumLinesAfterBreak=unresolved",
-      "status": "unsupported",
-      "reason": "placeholder-only",
-      "detail": "an unresolved value is drawn as a labelled placeholder, so there is no value to compare with Chrome"
-    },
-    {
-      "cell": "style.mathStyle=normal",
-      "status": "unsupported",
-      "reason": "picture-check-failed",
-      "detail": "The previous MathML comparisons did not establish a match with Chrome. Recheck the script sizes, shifts and italic letters. See #2931."
-    },
-    {
-      "cell": "style.mathStyle=compact",
-      "status": "unsupported",
-      "reason": "picture-check-failed",
-      "detail": "The previous MathML comparisons did not establish a match with Chrome. Recheck the script sizes, shifts and italic letters. See #2931."
-    },
-    {
-      "cell": "style.mathStyle=inherit",
-      "status": "unsupported",
-      "reason": "picture-check-failed",
-      "detail": "The previous MathML comparisons did not establish a match with Chrome. Recheck the script sizes, shifts and italic letters. See #2931."
-    },
-    {
-      "cell": "style.mathStyle=token",
-      "status": "unsupported",
-      "reason": "picture-check-failed",
-      "detail": "The previous MathML comparisons did not establish a match with Chrome. Recheck the script sizes, shifts and italic letters. See #2931."
-    },
-    {
-      "cell": "style.mathStyle=unresolved",
-      "status": "unsupported",
-      "reason": "placeholder-only",
-      "detail": "an unresolved value is drawn as a labelled placeholder, so there is no value to compare with Chrome"
-    },
-    {
-      "cell": "style.mathShift=normal",
-      "status": "unsupported",
-      "reason": "picture-check-failed",
-      "detail": "The previous MathML comparisons did not establish a match with Chrome. Recheck the script sizes, shifts and italic letters. See #2931."
-    },
-    {
-      "cell": "style.mathShift=compact",
-      "status": "unsupported",
-      "reason": "picture-check-failed",
-      "detail": "The previous MathML comparisons did not establish a match with Chrome. Recheck the script sizes, shifts and italic letters. See #2931."
-    },
-    {
-      "cell": "style.mathShift=inherit",
-      "status": "unsupported",
-      "reason": "picture-check-failed",
-      "detail": "The previous MathML comparisons did not establish a match with Chrome. Recheck the script sizes, shifts and italic letters. See #2931."
-    },
-    {
-      "cell": "style.mathShift=token",
-      "status": "unsupported",
-      "reason": "picture-check-failed",
-      "detail": "The previous MathML comparisons did not establish a match with Chrome. Recheck the script sizes, shifts and italic letters. See #2931."
-    },
-    {
-      "cell": "style.mathShift=unresolved",
-      "status": "unsupported",
-      "reason": "placeholder-only",
-      "detail": "an unresolved value is drawn as a labelled placeholder, so there is no value to compare with Chrome"
-    },
-    {
-      "cell": "style.mathDepth=number",
-      "status": "unsupported",
-      "reason": "picture-check-failed",
-      "detail": "The previous MathML comparisons did not establish a match with Chrome. Recheck the script sizes, shifts and italic letters. See #2931."
-    },
-    {
-      "cell": "style.mathDepth=auto-add",
-      "status": "unsupported",
-      "reason": "picture-check-failed",
-      "detail": "The previous MathML comparisons did not establish a match with Chrome. Recheck the script sizes, shifts and italic letters. See #2931."
-    },
-    {
-      "cell": "style.mathDepth=inherit",
-      "status": "unsupported",
-      "reason": "picture-check-failed",
-      "detail": "The previous MathML comparisons did not establish a match with Chrome. Recheck the script sizes, shifts and italic letters. See #2931."
-    },
-    {
-      "cell": "style.mathDepth=token",
-      "status": "unsupported",
-      "reason": "picture-check-failed",
-      "detail": "The previous MathML comparisons did not establish a match with Chrome. Recheck the script sizes, shifts and italic letters. See #2931."
-    },
-    {
-      "cell": "style.mathDepth=unresolved",
       "status": "unsupported",
       "reason": "placeholder-only",
       "detail": "an unresolved value is drawn as a labelled placeholder, so there is no value to compare with Chrome"

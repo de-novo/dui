@@ -31,7 +31,8 @@ impl LayoutBridge<'_> {
         {
             return (self.rounds(run, feedback_path, early), None);
         }
-        let (context, source, component) = (self.context, self.source, self.component);
+        let context = &self.context.at_the_time_of(&run.output);
+        let (source, component) = (self.source, self.component);
         let provenance = self.input_provenance;
         thread::scope(|scope| {
             let second =
@@ -57,20 +58,18 @@ impl LayoutBridge<'_> {
             return Ok(None);
         }
         let since = Instant::now();
+        let context = &self.context.at_the_time_of(&run.output);
         let second = match (made, &self.known.given) {
             (Some(second), _) => second,
-            (None, None) => second_run::unmeasured(
-                self.context,
-                self.source,
-                self.component,
-                self.input_provenance,
-            ),
+            (None, None) => {
+                second_run::unmeasured(context, self.source, self.component, self.input_provenance)
+            }
             (None, Some(given)) => {
                 let bytes = serde_json::to_vec(given).map_err(internal)?;
                 fs::write(feedback_path, bytes).map_err(internal)?;
                 let routes = self.snapshot_routes(run);
                 let paths = self.given_paths.clone();
-                self.replay(&routes, feedback_path.to_owned(), &paths)
+                self.replay(context, &routes, feedback_path.to_owned(), &paths)
                     .map(|(output, _)| output)
                     .map_err(|failure| failure.reason)
             }

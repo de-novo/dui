@@ -4,7 +4,7 @@ use super::*;
 pub(in super::super) use measures::{accept, place};
 pub(in super::super::super) fn typed(kind: Js, value: Js, unit: Js) -> Outcome {
     if is_object(value) {
-        pair(builtins::host("tag"), value, kind)?;
+        builtins::set_type(value, kind)?;
     }
     Ok(if unit == NONE {
         wrap(value)
@@ -13,15 +13,13 @@ pub(in super::super::super) fn typed(kind: Js, value: Js, unit: Js) -> Outcome {
     })
 }
 pub(in super::super::super) fn problem(reason: Js) -> Outcome {
-    let value = single(builtins::global("Object").field("freeze"), fresh())?;
-    pair(builtins::host("explain"), value, reason)?;
-    Ok(wrap(value))
+    Ok(wrap(builtins::explained(reason)?))
 }
 fn batch(reader: Js, rows: Js) -> Outcome {
     let requests = mapped(rows, |_, row| {
         Ok(object([("reader", reader), ("value", row)]))
     })?;
-    pair(builtins::host("exchange"), requests, boolean(false))
+    builtins::exchange(requests, false)
 }
 /// SDK constructors run between the two passes. A batch keeps each element
 /// separate, including its source order and typed objects.

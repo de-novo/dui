@@ -13,7 +13,7 @@ fn included_views_and_complete_dimensions() {
     );
     let layout = |mut args: V| {
         args["layout"] = root.clone();
-        json!(["layout", ["android", node("include", args)]])
+        json!(["@tree.layout", ["android", node("include", args)]])
     };
     let rows = run(vec![
         convert("include", json!({"layout":text("Hi")})),

@@ -4,12 +4,13 @@ use super::{
     asset_prefix::valid_asset_prefix,
     evidence_values::{numeric_u32, project_relative_evidence_path},
     hashing::{file_sha256, sha256_hex},
-    sheet_media::{FontSheetApplicability, font_sheet_applicability},
+    runtime_stylesheets::sheet_path,
+    sheet_media::{FontSheetApplicability, font_sheet_applicability, preferred_color_scheme},
 };
 use dui_core::source_model::{self as sm, SourceModel};
 use serde_json::Value;
 use std::{
-    collections::BTreeSet,
+    collections::{BTreeMap, BTreeSet},
     fs,
     path::{Path, PathBuf},
 };
@@ -400,11 +401,7 @@ pub(super) fn annotate_screen_font_face_evidence(
         .any(|s| s["kind"] == "style" && s["usesDocumentUrl"] == true)
         .then(|| InlineFontDocument::verified(model, execution, project_root, html))
         .flatten();
-    let color_scheme = match execution["preferredColorScheme"].as_str() {
-        Some("dark") => Some(sm::ColorScheme::Dark),
-        Some("light") => Some(sm::ColorScheme::Light),
-        _ => None,
-    };
+    let color_scheme = preferred_color_scheme(execution);
     let evidence: Vec<SheetFontEvidence> = sheets
         .iter()
         .map(|sheet| SheetFontEvidence {
@@ -426,10 +423,25 @@ pub(super) fn annotate_screen_font_face_evidence(
     let Some(document) = model.document_style.as_mut() else {
         return;
     };
+    // A served inline face already has a verified owner and rule range. Identical
+    // CSS in a different element must not supply that owner's media.
+    let owners: BTreeMap<_, _> = sheets
+        .iter()
+        .enumerate()
+        .filter(|(_, sheet)| sheet["kind"] == "style")
+        .map(|(index, _)| (sheet_path(index, "style"), index))
+        .collect();
     let mut unknown = Vec::new();
     for face in &mut document.font_faces {
+        let candidates = face
+            .stylesheet
+            .as_ref()
+            .and_then(|name| owners.get(name))
+            .map_or(evidence.as_slice(), |&index| {
+                std::slice::from_ref(&evidence[index])
+            });
         let proof = model_font_face_proof(face);
-        let sheets: Vec<&SheetFontEvidence> = evidence
+        let sheets: Vec<&SheetFontEvidence> = candidates
             .iter()
             .filter(|sheet| {
                 (mount.is_none() && sheet.is_source_of(face, &document.stylesheet_containers))
@@ -535,7 +547,7 @@ fn sheet_hashes(sheet: &Value) -> BTreeSet<String> {
 fn screen_evidence_of(sheets: &[&SheetFontEvidence]) -> sm::FontFaceScreenEvidence {
     let applicable = sheets
         .iter()
-        .find(|sheet| sheet.applicability == FontSheetApplicability::Applies);
+        .rfind(|sheet| sheet.applicability == FontSheetApplicability::Applies);
     let first_media = || sheets.first().and_then(|sheet| sheet.media.clone());
     let (status, media, reason) = if let Some(sheet) = applicable {
         (

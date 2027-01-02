@@ -47,6 +47,7 @@ pub(super) struct ProbeContext {
     pub(super) served: bool,
     pub(super) served_address: Option<IpAddr>,
     pub(super) time_zone: dui_ports::TimeZone,
+    pub(super) fixed_now: Option<i64>,
     pub(super) timeout: Duration,
     pub(super) memory_cap_bytes: u64,
     pub(super) opened_with: Option<PathBuf>,
@@ -80,7 +81,23 @@ pub(super) struct Forwarded {
     pub(super) component: String,
 }
 
+/// The time at which the clock of a run stood.
+pub(super) fn clock_of(output: &Value) -> Option<i64> {
+    output["determinism"]["fixedNow"].as_i64()
+}
+
 impl ProbeContext {
+    /// The same, with the clock of the run that gave `output`. It is for runs that are only
+    /// compared with that one. What is shown has the time of its own document.
+    pub(super) fn at_the_time_of(&self, output: &Value) -> Self {
+        let mut context = self.clone();
+        // A build has the same time in every run.
+        if self.served {
+            context.fixed_now = clock_of(output);
+        }
+        context
+    }
+
     /// Whether nobody wants the result any more.
     pub(super) fn is_cancelled(&self) -> bool {
         (self.cancellation.as_ref()).is_some_and(|flag| flag.load(Ordering::SeqCst))
