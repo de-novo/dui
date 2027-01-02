@@ -1,3 +1,4 @@
+import { unsupportedCall } from "../host/unsupported-calls.mts";
 // The ECMAScript host owns live event, realm, module and message handles.
 // Rust chooses how the job responds to each event. User code runs only
 // inside the same process budget and deterministic virtual event loop.
@@ -8,7 +9,7 @@ import {
   classifyWorker,
   workerLocation,
 } from "../worker-rules.mts";
-import { define, recordMissingBrowserApi } from "../host/sandbox.mjs";
+import { define } from "../host/sandbox.mjs";
 // @ts-expect-error The DOM host exposes its document tree through this registry.
 import idl from "jsdom/lib/generated/idl/utils.js";
 import { recordThrown } from "../host/error-handles.mts";
@@ -124,7 +125,7 @@ function open(
     discard();
     entry.reason = reason.message;
     if (!network.pending.includes(entry)) network.pending.push(entry);
-    recordMissingBrowserApi("Worker");
+    unsupportedCall("Worker");
   }
   function messageOf(error: unknown) {
     try {
@@ -262,7 +263,7 @@ function open(
     queue(page, outside, start);
   } else {
     entry.reason = "dedicated worker budget";
-    recordMissingBrowserApi("Worker");
+    unsupportedCall("Worker");
   }
   return {
     post(value: unknown, options?: Transfer) {

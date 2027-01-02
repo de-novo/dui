@@ -1,3 +1,4 @@
+import { unsupportedCall } from "../host/unsupported-calls.mts";
 // Rust owns the observer queues and measurements. Only the live DOM, JS
 // identities, realm intrinsics, scheduling and callback calls stay here.
 import ElementIDL from "jsdom/lib/generated/idl/Element.js";
@@ -9,7 +10,7 @@ import { hostObserver } from "../host/observers.mts";
 import type { HostObserver } from "../host/observers.mts";
 import { height, liveResizeEnabled, width } from "../host/options.mts";
 import { xpath } from "../host/paths.mts";
-import { define, recordMissingBrowserApi, window } from "../host/sandbox.mjs";
+import { define, window } from "../host/sandbox.mjs";
 import { scrollStyleRevision } from "../style/cssom-writes.mjs";
 import { virtualNow } from "../time/instant-host.mts";
 import { intersection as op, putUnits, readUnits, resize, rules } from "../worker-rules.mts";
@@ -628,7 +629,7 @@ class LayoutIntersectionObserver implements Subscription {
     const { root, layout, unmeasured } = this.#options;
     for (let ticket; (ticket = rules.dui_intersection_target());) {
       const element = this.#elements.get(ticket)!;
-      if (unmeasured) recordMissingBrowserApi(`IntersectionObserver.${unmeasured}`);
+      if (unmeasured) unsupportedCall(`IntersectionObserver.${unmeasured}`);
       const result = unmeasured
         ? unknown(unmeasured)
         : computeIntersection(element, root, layout, "IntersectionObserver");

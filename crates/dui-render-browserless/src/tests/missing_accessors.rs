@@ -63,7 +63,7 @@ fn declaring_interface() {
 }
 
 #[test]
-fn read_is_not_a_write() {
+fn missing_reads_keep_their_value() {
     let out = run_timer_fixture(
         r#"
     const span = document.createElement('span');
@@ -74,7 +74,7 @@ fn read_is_not_a_write() {
     document.body.appendChild(out);
   "#,
     );
-    assert_eq!(count(&out, "HTMLElement.spellcheck"), 0);
+    assert_eq!(count(&out, "HTMLElement.spellcheck"), 1);
     assert!(
         out["html"]
             .as_str()
@@ -148,5 +148,27 @@ fn own_property_after_write() {
             .as_str()
             .expect("html")
             .contains(r#"<output id="write-result">false:true</output>"#)
+    );
+}
+
+#[test]
+fn missing_read_and_own_value() {
+    let out = run_timer_fixture(
+        r#"
+        const box = document.createElement("div");
+        box.setAttribute("contenteditable", "true");
+        box.textContent = String(box.contentEditable);
+        box.spellcheck = false;
+        box.append(":" + box.spellcheck);
+        document.body.append(box);
+        "#,
+    );
+    assert_eq!(count(&out, "HTMLElement.contentEditable"), 1);
+    assert_eq!(count(&out, "HTMLElement.spellcheck"), 1);
+    assert!(
+        out["html"]
+            .as_str()
+            .expect("document")
+            .contains(">undefined:false</div>")
     );
 }

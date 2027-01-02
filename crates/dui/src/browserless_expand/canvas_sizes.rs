@@ -94,6 +94,7 @@ pub(super) fn attach_canvas_layout_evidence(
     canvas_sizes: &std::collections::BTreeMap<String, (f64, f64, f64)>,
 ) {
     let mut diagnostics = Vec::new();
+    let mut contexts = std::collections::BTreeSet::new();
     if let Some(canvases) = execution_output
         .get_mut("canvases")
         .and_then(Value::as_array_mut)
@@ -129,6 +130,23 @@ pub(super) fn attach_canvas_layout_evidence(
                 .unwrap_or_default();
             let size_label = if let Some(xpath_text) = xpath.as_deref() {
                 if let Some((width, height, _)) = canvas_sizes.get(xpath_text) {
+                    // Detached capability probes and a successful 2D fallback do not
+                    // establish a missing drawing on the page.
+                    if *width > 0.0
+                        && *height > 0.0
+                        && object.get("connected") == Some(&Value::Bool(true))
+                        && object.get("contextType") == Some(&Value::Null)
+                        && let Some(requests) = object
+                            .get("unsupportedContextRequests")
+                            .and_then(Value::as_array)
+                    {
+                        for request in requests.iter().filter_map(Value::as_str) {
+                            if matches!(request, "webgl" | "webgl2" | "bitmaprenderer" | "webgpu") {
+                                contexts
+                                    .insert(format!("HTMLCanvasElement.getContext('{request}')"));
+                            }
+                        }
+                    }
                     object.insert(
                         "laidOutSize".to_owned(),
                         json!({"width": *width, "height": *height}),
@@ -183,6 +201,11 @@ pub(super) fn attach_canvas_layout_evidence(
                 stamp_canvas_laid_out_size_on_node(&mut component.root, canvas_sizes);
             }
         }
+        diagnostics.extend(contexts.into_iter().map(|name| sm::Diagnostic {
+            code: sm::UNSUPPORTED_BROWSER_API.to_owned(),
+            message: format!("Not supported here: {name}"),
+            location: None,
+        }));
         expanded.model.diagnostics.extend(diagnostics);
     }
 }

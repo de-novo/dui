@@ -6,6 +6,9 @@ use super::tree::{Element, Node};
 use super::value::StyleValue;
 use std::collections::BTreeMap;
 
+/// An operation reached a browser implementation the host lacks.
+pub const UNSUPPORTED_BROWSER_API: &str = "unsupported-browser-api";
+
 impl SourceModel {
     /// One line for each kind of element whose shadow tree is not drawn. Nothing stands where its
     /// content belongs, neither what is in the tree nor the children of the element.
@@ -16,7 +19,12 @@ impl SourceModel {
             1 => format!("<{tag}>: its content is missing"),
             count => format!("{count} <{tag}>: their content is missing"),
         };
-        hosts.into_iter().map(line).collect()
+        let calls = self
+            .diagnostics
+            .iter()
+            .filter(|note| note.code == UNSUPPORTED_BROWSER_API)
+            .map(|note| note.message.clone());
+        hosts.into_iter().map(line).chain(calls).collect()
     }
 
     fn count_undrawn<'a>(&'a self, hosts: &mut BTreeMap<&'a str, usize>) {
