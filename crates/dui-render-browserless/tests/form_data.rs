@@ -866,3 +866,41 @@ return [first,second,read()];
         ])
     );
 }
+
+#[test]
+fn reassigning_the_same_formdata_source_replaces_the_property_in_order() {
+    let observed = observe(
+        r#"
+const form = document.createElement("form");
+document.body.append(form);
+const read = () => new FormData(form).getAll("x");
+const source = "event.formData.append('x', this === event.target ? 'inline' : 'wrong')";
+form.setAttribute("onformdata", source);
+form.addEventListener("formdata", e => e.formData.append("x", "listener"));
+const original = form.onformdata;
+const first = read();
+form.onformdata = e => e.formData.append("x", "property");
+const replaced = read();
+form.setAttribute("onformdata", source);
+const reset = read();
+const fresh = form.onformdata !== original;
+form.onformdata = null;
+const cleared = read();
+form.removeAttribute("onformdata");
+form.onformdata = e => e.formData.append("x", "retained");
+form.removeAttribute("onformdata");
+return [first, replaced, reset, fresh, cleared, read()];
+"#,
+    );
+    assert_eq!(
+        observed,
+        json!([
+            ["inline", "listener"],
+            ["property", "listener"],
+            ["inline", "listener"],
+            true,
+            ["listener"],
+            ["listener", "retained"]
+        ])
+    );
+}
