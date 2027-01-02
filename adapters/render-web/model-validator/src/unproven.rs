@@ -149,4 +149,46 @@ mod tests {
         assert_eq!(lists.reason(&adjacent, true), None);
         Ok(())
     }
+
+    #[test]
+    fn pending_text_cells_are_distinct_and_keep_their_fixtures() -> crate::Result<()> {
+        let lists = Unproven::load()?;
+        let data: Value = serde_json::from_str(include_str!("../unproven-cells.json"))?;
+        let mut seen = BTreeSet::new();
+        for group in data["pendingComparisons"]
+            .as_array()
+            .expect("pending groups")
+        {
+            for entry in group["cells"].as_array().expect("pending cells") {
+                let id = entry.as_str().expect("cell id");
+                assert!(seen.insert(id), "duplicate pending cell {id}");
+            }
+        }
+        for (property, count) in [
+            ("textDecorationInsetStart", 37),
+            ("textDecorationInsetEnd", 37),
+            ("textEmphasisMark", 14),
+            ("textEmphasisColor", 4),
+            ("textEmphasisPosition", 6),
+            ("verticalGlyphOrientation", 5),
+            ("combinedUprightText", 4),
+        ] {
+            let prefix = format!("style.{property}=");
+            let mut checked = 0;
+            for id in seen.iter().copied().filter(|id| id.starts_with(&prefix)) {
+                assert!(!id.ends_with("=unresolved"), "{id}");
+                let mut cell = Cell::named(id.to_owned());
+                cell.property = Some(property.to_owned());
+                assert!(!lists.skips_fixture(&cell, true), "{id}");
+                assert_eq!(
+                    lists.reason(&cell, true),
+                    Some("no-official-renderer-proof"),
+                    "{id}"
+                );
+                checked += 1;
+            }
+            assert_eq!(checked, count, "{property}");
+        }
+        Ok(())
+    }
 }

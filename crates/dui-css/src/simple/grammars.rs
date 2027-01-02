@@ -1,6 +1,6 @@
 //! The value grammar of each simple style that keywords, numbers and lengths alone do not cover.
 
-use super::words::{auto, number, px, word_set, words};
+use super::words::{auto, number, px, quoted_text, word_set, words};
 use dui_core::source_model::StyleValue as V;
 
 /// CSS `<line-width>`. The keyword thicknesses are those of borders.

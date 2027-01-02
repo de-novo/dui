@@ -11,6 +11,33 @@ fn value(css: &str, raw: &str) -> V {
     crate::cascade::typed_value(css, raw)
 }
 
+#[test]
+fn emphasis_and_vertical_text_preserve_their_input_semantics() {
+    for (css, raw, expected) in [
+        ("text-emphasis-style", "'Ab'", r#""Ab""#),
+        (
+            "text-emphasis-style",
+            "DOUBLE-CIRCLE open",
+            "open double-circle",
+        ),
+        ("text-emphasis-position", "LEFT under", "under left"),
+        ("text-combine-upright", "DIGITS   4", "digits 4"),
+        ("text-orientation", "Sideways", "sideways"),
+    ] {
+        assert_eq!(value(css, raw), keyword(expected), "{css}: {raw}");
+    }
+    for (css, raw) in [
+        ("text-emphasis-style", "open filled dot"),
+        ("text-emphasis-position", "over under"),
+        ("text-combine-upright", "digits 1"),
+    ] {
+        assert!(
+            matches!(value(css, raw), V::Unresolved { .. }),
+            "{css}: {raw}"
+        );
+    }
+}
+
 /// MathML Core §4.3 to §4.5.
 #[test]
 fn math_depths_are_levels_or_steps() {
