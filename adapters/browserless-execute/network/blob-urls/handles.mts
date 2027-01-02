@@ -40,6 +40,17 @@ export function realm(scope: object) {
   return owner;
 }
 
+// XHR retains the URL entry at open. The existing Rust registry checks the
+// receiving realm and charges each read against the same budget as fetch.
+export function acquireXhrBlob(scope: object, href: string) {
+  return realm(scope).acquire(new URL(href));
+}
+
+export function readXhrBlob(scope: object, read: Read, input: string) {
+  const owner = realm(scope);
+  return owner.job.call(op.FETCH, owner.id, read.id, 0, input);
+}
+
 export class Realm {
   readonly job: Job;
   private registered?: number;
