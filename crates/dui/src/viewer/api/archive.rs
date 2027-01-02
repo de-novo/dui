@@ -7,7 +7,7 @@ use crate::{
         opened_archive::{
             OpenedArchive, is_safe_snapshot_name, open_archive, parse_render_tree_index,
         },
-        run_list::{find_run, index_runs, is_run_key, review_api, run_manifest},
+        run_list::{find_run, index_runs, review_api, run_manifest, split_run_key},
         snapshots::{execution_asset, snapshot_policy, with_asset_base},
         state::{SharedState, lock},
     },
@@ -68,16 +68,6 @@ pub(super) fn answer(
     run.file(name, request)
         .or_else(|| executed_asset(state, name))
         .ok_or_else(|| Response::empty(404))
-}
-
-/// The run a member names, if it does, and the member's name within the run.
-fn split_run_key(member: &str) -> (Option<&str>, &str) {
-    member
-        .strip_prefix("r/")
-        .unwrap_or(member)
-        .split_once('/')
-        .filter(|(key, _)| is_run_key(key))
-        .map_or((None, member), |(key, name)| (Some(key), name))
 }
 
 struct SavedRun {

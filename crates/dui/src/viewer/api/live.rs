@@ -11,13 +11,6 @@ use crate::viewer::{
 
 fn require_viewer(request: &Request) -> Result<(), Response> {
     request.require_same_origin()?;
-    if !request.names_loopback()
-        || request
-            .header("sec-fetch-site")
-            .is_some_and(|site| site.eq_ignore_ascii_case("cross-site"))
-    {
-        return Err(Response::error(403, "forbidden-origin"));
-    }
     request.require_get()
 }
 
