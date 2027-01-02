@@ -95,7 +95,7 @@ impl Options {
         let locale = tag("locale").unwrap_or("en-US");
         let mut determinism = json!({
             "schemaVersion":1,"fixedNow":num("fixed-now")?.unwrap_or(inputs::dui_epoch() as i64),
-            "seed":num("seed")?.map(|n|n as u32).unwrap_or_else(inputs::dui_default_seed),
+            "seed":num("seed")?.map(|n|n as u32).unwrap_or_else(|| inputs::dui_default_seed()),
             "locale":locale,"timezone":tag("timezone").unwrap_or("UTC"),
             "acceptLanguage":tag("accept-language").unwrap_or(locale)
         });
