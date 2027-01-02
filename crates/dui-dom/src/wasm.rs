@@ -19,6 +19,7 @@ unsafe extern "C" {
     /// `this` is a handle, or `NOTHING`.
     fn call(function: u32, this: u32, count: usize);
     fn construct(class: u32);
+    fn compile_handler();
     fn promise();
     /// Slot 0 has the name.
     fn property(object: u32, kind: u32);
@@ -267,6 +268,11 @@ fn give(values: &[Value]) {
 
 struct JavaScript;
 impl Host for JavaScript {
+    fn compile_handler(&self, source: &str) -> Answer {
+        give(&[source.into()]);
+        unsafe { compile_handler() }
+        read(0)
+    }
     fn call(&self, function: u32, this: Value, arguments: &[Value]) -> Answer {
         give(arguments);
         unsafe { call(function, this.object().unwrap_or(NOTHING), arguments.len()) }

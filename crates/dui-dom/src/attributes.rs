@@ -136,6 +136,9 @@ impl Dom {
         let (name, namespace) = (own.local().to_owned(), own.namespace.clone());
         let called = own.names_element().then(|| own.value.clone());
         self.called.extend(called);
+        if namespace.is_none() && name == "onformdata" {
+            self.reserve_formdata_handler(id);
+        }
         self.changed(id, name, namespace, old)
     }
     fn changed(
@@ -177,6 +180,9 @@ impl Dom {
         if let Some(Object::Attribute(node)) = self.objects.get_mut(node as usize) {
             node.element = None;
             node.own.value.clone_from(&own.value);
+        }
+        if own.namespace.is_none() && own.name == "onformdata" {
+            self.remove_formdata_handler(id);
         }
         self.changed(id, own.local().to_owned(), own.namespace, Some(own.value))?;
         Ok(node)

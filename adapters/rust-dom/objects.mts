@@ -2,6 +2,7 @@
 // member does is decided in `crates/dui-dom`: this file passes values both ways.
 import { types } from "node:util";
 import vm from "node:vm";
+import { compileHandler } from "../browserless-execute/dom/compile-handler.mts";
 import type { HostRecord } from "../browserless-execute/host/observers.mts";
 
 export type Realm = Record<PropertyKey, any>;
@@ -261,6 +262,10 @@ export function createDocument(
   const rust = new WebAssembly.Instance(compiled, {
     "./bindings_bg.js": pageObjects,
     host: {
+      compile_handler() {
+        const source = read() as string;
+        guarded(() => compileHandler(realm, source, "onformdata"));
+      },
       call(fn: number, handle: number, count: number) {
         // An import gets its numbers with a sign.
         const self = handle >>> 0;

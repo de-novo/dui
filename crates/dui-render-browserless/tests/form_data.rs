@@ -842,3 +842,89 @@ return [events, result !== live, [...result]];
         ])
     );
 }
+
+#[test]
+fn removing_an_existing_formdata_attribute_releases_only_the_handler_slot() {
+    let observed = observe(
+        r#"
+const f=document.createElement("form");document.body.append(f);
+const read=()=>new FormData(f).getAll("x");
+f.setAttribute("onformdata","event.formData.append('x','inline')");
+f.onformdata=e=>e.formData.append("x","replacement");
+f.addEventListener("formdata",e=>e.formData.append("x","listener"));
+const first=read();f.removeAttribute("onformdata");const second=read();
+f.onformdata=e=>e.formData.append("x","retained");f.removeAttribute("onformdata");
+return [first,second,read()];
+"#,
+    );
+    assert_eq!(
+        observed,
+        json!([
+            ["replacement", "listener"],
+            ["listener"],
+            ["listener", "retained"]
+        ])
+    );
+}
+
+#[test]
+fn reassigning_the_same_formdata_source_replaces_the_property_in_order() {
+    let observed = observe(
+        r#"
+const form = document.createElement("form");
+document.body.append(form);
+const read = () => new FormData(form).getAll("x");
+const source = "event.formData.append('x', this === event.target ? 'inline' : 'wrong')";
+form.setAttribute("onformdata", source);
+form.addEventListener("formdata", e => e.formData.append("x", "listener"));
+const original = form.onformdata;
+const first = read();
+form.onformdata = e => e.formData.append("x", "property");
+const replaced = read();
+form.setAttribute("onformdata", source);
+const reset = read();
+const fresh = form.onformdata !== original;
+form.onformdata = null;
+const cleared = read();
+form.removeAttribute("onformdata");
+form.onformdata = e => e.formData.append("x", "retained");
+form.removeAttribute("onformdata");
+return [first, replaced, reset, fresh, cleared, read()];
+"#,
+    );
+    assert_eq!(
+        observed,
+        json!([
+            ["inline", "listener"],
+            ["property", "listener"],
+            ["inline", "listener"],
+            true,
+            ["listener"],
+            ["listener", "retained"]
+        ])
+    );
+}
+
+#[test]
+fn a_broken_formdata_handler_reports_once_and_a_replacement_skips_compilation() {
+    let observed = observe(
+        r#"
+const form = document.createElement("form");
+document.body.append(form);
+let errors = 0, calls = 0;
+window.addEventListener("error", event => { errors++; event.preventDefault(); });
+form.setAttribute("onformdata", "if (");
+const first = form.onformdata === null;
+const second = form.onformdata === null;
+form.addEventListener("formdata", () => calls++);
+new FormData(form);
+form.setAttribute("onformdata", "event.formData.append('v','recovered')");
+const values = new FormData(form).getAll("v");
+form.setAttribute("onformdata", "if (");
+form.onformdata = () => calls++;
+new FormData(form);
+return [first, second, values, errors, calls];
+"#,
+    );
+    assert_eq!(observed, json!([true, true, ["recovered"], 1, 4]));
+}

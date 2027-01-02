@@ -14,6 +14,7 @@ pub struct Node {
     pub kind: Kind,
     /// The document that the node belongs to.
     pub owner: u32,
+    pub template_contents: bool,
     pub parent: Option<u32>,
     pub first: Option<u32>,
     pub last: Option<u32>,
@@ -78,6 +79,7 @@ impl Node {
         let Self {
             kind,
             owner,
+            template_contents: _,
             parent,
             first,
             last,
@@ -132,6 +134,7 @@ impl Node {
         Self {
             kind,
             owner,
+            template_contents: false,
             parent: None,
             first: None,
             last: None,
@@ -289,11 +292,19 @@ impl Dom {
         if let Kind::Element(element) = &mut kind
             && element.is("template")
         {
-            element.content = Some(self.make(Kind::Fragment, owner));
+            let mut fragment = Node::new(Kind::Fragment, owner);
+            fragment.template_contents = true;
+            element.content = Some(self.add(Object::Node(fragment)));
         }
         self.has_loads |=
             matches!(&kind, Kind::Element(own) if own.is("iframe") || own.is("style"));
-        self.add(Object::Node(Node::new(kind, owner)))
+        let inline = matches!(&kind, Kind::Element(element) if element.attributes.iter()
+            .any(|a| a.namespace.is_none() && a.name == "onformdata"));
+        let id = self.add(Object::Node(Node::new(kind, owner)));
+        if inline {
+            self.reserve_formdata_handler(id);
+        }
+        id
     }
 
     /// Puts `child` before `before`, or at the end (DOM standard, "pre-insert").
@@ -595,7 +606,11 @@ impl Dom {
             })),
         };
         let content = self.element(id).ok().and_then(|element| element.content);
+        let template_contents = node.template_contents;
         let copy = self.make(kind, owner);
+        if template_contents {
+            self.node_mut(copy)?.template_contents = true;
+        }
         self.upgrade(copy);
         if let Some(content) = content {
             let content = self.clone_node(content, deep, owner)?;
