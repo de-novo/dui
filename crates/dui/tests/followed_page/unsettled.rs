@@ -124,3 +124,39 @@ fn a_page_whose_sizes_agree_is_current_with_its_first_complete_picture() {
     let card = viewer.until("the complete picture shows", complete);
     assert!(is_current(&card), "{card:?}");
 }
+
+#[test]
+fn an_unsettled_clicked_picture_keeps_listening_for_the_repair() {
+    let server = Server::default();
+    let page = PAGE.replace("<main>", "<button id='try'>Try</button><main>");
+    let profile = serde_json::json!({"sourceInputs":{"defaultState":"default","states":{
+        "default":{"execution":{"replay":{"id":"try","steps":[{"kind":"click","targetId":"try"}]}}}
+    }}})
+    .to_string();
+    let clicked = |words, count| {
+        format!(
+            "{}\ndocument.querySelector('button').onclick = event => event.target.textContent = 'Clicked';",
+            script(words, count)
+        )
+    };
+    let first = clicked("one", TOO_MANY);
+    server.give("/", Some(page.clone()));
+    server.give("/main.js", Some(first.clone()));
+    let viewer = Viewer::over(
+        &server,
+        &[
+            ("index.html", &page),
+            ("main.js", &first),
+            ("dui.json", &profile),
+        ],
+    );
+    let partial = not_final(&viewer, "one");
+    assert!(viewer.picture(&partial).contains("Clicked"));
+    server.wait_for_the_open_page();
+    let repaired = clicked("two", FEW);
+    server.give("/main.js", Some(repaired.clone()));
+    viewer.save_file("main.js", &repaired);
+    server.tell("saved");
+    let final_card = current(&viewer, "two");
+    assert!(viewer.picture(&final_card).contains("Clicked"));
+}

@@ -231,6 +231,7 @@ impl<'a> ServedDocument<'a> {
             fonts.take_in(runtime_fonts::blobs(output));
         }
         let shown_replay = drawn.as_ref().and_then(|o| o.get("replay")).cloned();
+        let check_sizes = opened_well && drawn.as_ref().is_some_and(replay_needs_layout);
         let shown = drawn;
         let drawn = shown.as_ref().map(document_text);
         let unconfirmed = shown.as_ref().and_then(|output| {
@@ -295,7 +296,7 @@ impl<'a> ServedDocument<'a> {
         let end = dui_render_browserless::BrowserlessRenderer::new()
             .follow_browserless(&job, layout.as_mut().map(|it| it as _), &mut |step| {
                 let opening = is_opening || matches!(step, FollowStep::Listens(_));
-                let mut settled = |result: BrowserlessExecutionOutput, revision: FollowRevision| {
+                let mut settled = |result: BrowserlessExecutionOutput, revision: FollowRevision, checking: bool| {
                     // A page that failed takes in the repair only while it stays open. What it
                     // draws until then has other sizes.
                     let waits_for_repair = opened_well && has_failed(&result.output);
@@ -309,6 +310,15 @@ impl<'a> ServedDocument<'a> {
                         });
                     }
                     let why = self.known().refuted.clone().filter(|_| !waits_for_repair);
+                    // A matching replay already has a picture. If its sizes still disagree,
+                    // keep that picture partial and the connection open for the next save.
+                    if checking && same_fonts
+                        && let ServedStep::Settled(page, times, _) = &step
+                        && page.failure.is_none()
+                        && (why.is_some() || times["layoutAgrees"] != true)
+                    {
+                        return true;
+                    }
                     refuted = why.is_some();
                     // A save can reach the opening page before it listens. If the sizes it
                     // reused no longer fit, only the fresh execution can confirm the picture.
@@ -375,7 +385,9 @@ impl<'a> ServedDocument<'a> {
                         };
                         let facts = ServedFacts::of(&result.output);
                         unheard = has_font_sheets(&result.output).then(|| result.clone());
-                        let ready = is_drawn || settled(result, revision.clone());
+                        let ready = opening_ready(is_drawn, check_sizes, &facts, |checking| {
+                            settled(result, revision.clone(), checking)
+                        });
                         if let Some(seen) = &observation {
                             // Use the layout of this opening, never a later picture at the same path.
                             hidden_at_open = seen.name_is_hidden(&self.known().hidden_scripts);
@@ -386,7 +398,7 @@ impl<'a> ServedDocument<'a> {
                         if unheard.is_some() {
                             unheard = Some(result.clone());
                         }
-                        settled(result, revision)
+                        settled(result, revision, false)
                     }
                     FollowStep::Heard(words) => take(ServedStep::Heard(words)),
                     FollowStep::Listens(revision) => {
@@ -400,7 +412,7 @@ impl<'a> ServedDocument<'a> {
                                 &self.known().fonts,
                             )
                         });
-                        other.is_none_or(|result| settled(result, revision.clone()))
+                        other.is_none_or(|result| settled(result, revision.clone(), false))
                             && take(ServedStep::Listens(revision))
                     }
                     FollowStep::Quiet => take(ServedStep::Quiet),
@@ -751,6 +763,26 @@ fn early_picture(run: &ExecutedRun, expanded: ExpandedModel, times: Value) -> Se
 
 pub(super) fn milliseconds(since: Instant) -> f64 {
     since.elapsed().as_secs_f64() * 1000.0
+}
+
+/// Matching a replay proves what the click did, not that the first layout agreed.
+fn replay_needs_layout(output: &Value) -> bool {
+    output["layoutBridge"]["converged"] == false
+        && output["replay"]["steps"]
+            .as_array()
+            .is_some_and(|steps| !steps.is_empty())
+}
+
+fn opening_ready(
+    matched: bool,
+    check_sizes: bool,
+    facts: &ServedFacts,
+    settle: impl FnOnce(bool) -> bool,
+) -> bool {
+    if matched && (!check_sizes || facts.has_errors) {
+        return true;
+    }
+    settle(matched)
 }
 
 /// What decides whether two executions of a document came to the same picture.

@@ -617,6 +617,44 @@ fn drawn(output: &Value) -> Option<Drawn> {
 }
 
 #[test]
+fn a_matching_click_rechecks_only_a_picture_with_disagreeing_sizes() {
+    use super::super::{opening_ready, replay_needs_layout};
+
+    let seen = |id| replay_observation(&clicked(id, "Count 1", "add(1)"));
+    let open = seen("opening").expect("the open page");
+    let mut shown = first_response("initial");
+    let first = drawn(&shown).expect("the drawn response");
+    let matched = first.confirms(&open, || seen("checked"));
+    assert!(matched);
+    let mut facts = ServedFacts::of(&shown);
+    for agrees in [Value::Null, json!(true), json!(false)] {
+        shown["layoutBridge"] = json!({"converged":agrees});
+        let mut checked = false;
+        assert!(opening_ready(
+            matched,
+            replay_needs_layout(&shown),
+            &facts,
+            |checking| {
+                assert!(checking);
+                checked = true;
+                true
+            }
+        ));
+        assert_eq!(checked, agrees == false);
+    }
+    assert!(!opening_ready(false, true, &facts, |checking| {
+        assert!(!checking);
+        false
+    }));
+    facts.has_errors = true;
+    assert!(opening_ready(true, true, &facts, |_| panic!(
+        "waiting for repair"
+    )));
+    shown["replay"] = Value::Null;
+    assert!(!replay_needs_layout(&shown));
+}
+
+#[test]
 fn the_first_clicked_picture_needs_three_different_names_and_the_same_result() {
     let first = drawn(&first_response("initial")).expect("the drawn response");
     let seen = |id| replay_observation(&clicked(id, "Count 1", "add(1)"));
