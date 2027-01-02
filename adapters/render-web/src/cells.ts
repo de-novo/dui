@@ -38,6 +38,7 @@ export type Cell = {
   property?: string;
   value?: CellValue;
   name?: string;
+  replaced?: { geometry: Json; pixels: Json[] };
 };
 
 /** What a contrast needs to know about the words of a property. */

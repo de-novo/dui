@@ -4,6 +4,7 @@ mod fixture;
 mod motion;
 mod node;
 mod placeholder;
+mod replaced;
 mod rows;
 pub fn scene_pictures() -> crate::Result<serde_json::Value> {
     let mut pictures = rows::formula_pictures()?;
@@ -142,7 +143,16 @@ fn plan(derived: &mut Derived, cells: &[Cell], drawn: &[&Cell]) -> Value {
         });
         acceptance.insert(property.clone(), own);
     }
-    let drawn: Vec<Value> = drawn.iter().map(|cell| cell.to_json()).collect();
+    let drawn: Vec<Value> = drawn
+        .iter()
+        .map(|cell| {
+            let mut row = cell.to_json();
+            if let Some(expected) = replaced::expectations(cell) {
+                row["replaced"] = expected;
+            }
+            row
+        })
+        .collect();
     json!({ "cells": drawn, "acceptance": acceptance })
 }
 
@@ -405,6 +415,29 @@ fn mixed_rows_match_the_reference_and_saved_fixtures() -> Result<()> {
     draw(&request, |actual| {
         let id = drawn[count].id.as_str();
         assert_eq!(actual["cell"], id);
+        // Both paths use the same Rust plan, so compare these expectations with disk too.
+        if matches!(
+            drawn[count].property.as_deref(),
+            Some("replacedContentFit" | "replacedContentPosition")
+        ) {
+            let fixtures = adapter_root().join("fixtures");
+            let file = fixtures
+                .join("specs")
+                .join(crate::store::cell_file_name(id));
+            let spec = if file.try_exists()? {
+                read_json(&file)?
+            } else {
+                let set = fixtures
+                    .join("cell-sets")
+                    .join(crate::store::cell_set_name(id));
+                read_json(&set)?["cells"][id]["spec"].take()
+            };
+            assert_eq!(
+                serde_json::to_string(&actual["spec"])?,
+                serde_json::to_string(&spec)?,
+                "{id} spec"
+            );
+        }
         let contrast = match id {
             "style.fontSize=medium" => Some("font-size: xx-small;"),
             "style.fontSize=inherit" | "style.fontSize=math" => Some("font-size: medium;"),
