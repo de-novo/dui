@@ -125,6 +125,7 @@ fn indicator_style(
     };
     indicators::IndicatorStyle {
         bars: [bar(P::OverflowY), bar(P::OverflowX)],
+        always: [P::OverflowY, P::OverflowX].map(|axis| keyword(values, axis) == Some("scroll")),
         across: if super::scrollbar_layout::own_thickness(values, env, font_size).is_some() {
             indicators::Across::Whole
         } else if keyword(values, P::ScrollbarWidth) == Some("thin") {
@@ -132,6 +133,7 @@ fn indicator_style(
         } else {
             indicators::Across::Auto
         },
+        vertical_left: super::scrollbar_placement::Sides::of(values, rtl).vertical_left,
         rtl,
         insets: [
             inset(P::ScrollbarInsetTop),
@@ -543,6 +545,8 @@ struct Start {
     offset: ScrollPosition,
     /// The scrollable overflow, in layout coordinates.
     extent: Area,
+    /// How far the content can be scrolled; none on a box that is no scroll container.
+    range: Option<ScrollPosition>,
 }
 
 /// The initial offset of the scroll container `at` and its scrollable overflow.
@@ -580,10 +584,20 @@ fn initial_offset(
             offset.x = value;
         }
     }
+    let range = |axis: Axis| scroll_limit(axis, view.extent, port);
     Start {
         offset,
         extent: view.extent,
+        range: Some(ScrollPosition {
+            x: range(Axis { vertical: false }),
+            y: range(Axis { vertical: true }),
+        }),
     }
+}
+
+/// How far the overflow `extent` can be scrolled past the end of the scrollport `port`.
+fn scroll_limit(axis: Axis, extent: Area, port: Area) -> f64 {
+    (axis.span(extent).1 - axis.span(port).1).max(0.0)
 }
 
 /// The areas a scroll container aligns and snaps in.
@@ -679,7 +693,7 @@ fn axis_offset(
         return None;
     }
     let (port_start, port_end) = axis.span(view.snapport);
-    let limit = (axis.span(view.extent).1 - axis.span(view.port).1).max(0.0);
+    let limit = scroll_limit(axis, view.extent, view.port);
     if let Some(placed) = placed {
         let (start, end) = axis.span(view.port);
         let value = placed.px(end - start);
@@ -845,6 +859,7 @@ pub(super) fn apply(
         &mut next,
         &mut Moves {
             offsets: &offsets,
+            starts: &starts,
             shifts: &shifts,
             recorded: &recorded,
             indicators: &shown,
@@ -879,6 +894,7 @@ fn starts(
 
 struct Moves<'a> {
     offsets: &'a [ScrollPosition],
+    starts: &'a [Start],
     shifts: &'a [ScrollPosition],
     recorded: &'a [bool],
     indicators: &'a [Option<ScrollIndicators>],
@@ -924,6 +940,7 @@ fn write(
     let shift = moves.shifts[index];
     if moves.recorded[index] {
         node.scroll_offset = moves.offsets[index].nonzero();
+        node.scroll_range = moves.starts[index].range;
         node.scroll_shift = shift.nonzero();
         node.scroll_indicators = moves.indicators[index].map(Box::new);
         node.edge_fade = moves.fades[index].take();

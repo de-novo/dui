@@ -55,9 +55,11 @@ impl Node {
         }
     }
 
-    /// Whether this node or a descendant generates a box outside its child list.
+    /// Whether this node or a descendant draws a box outside its child list: a generated one, or
+    /// its shadow tree.
     pub fn has_generated_boxes(&self) -> bool {
-        matches!(self, Self::Element(element) if element.generated_boxes.is_some())
+        matches!(self, Self::Element(element) if element.generated_boxes.is_some()
+            || element.shadow_root.as_ref().is_some_and(|root| root.is_drawn()))
             || self
                 .children()
                 .into_iter()
@@ -65,8 +67,16 @@ impl Node {
     }
 
     /// Move every generated box to its painted position: before the first child or after
-    /// the last. Layout and renderers draw this tree; source readers keep the original.
+    /// the last. A shadow tree that is drawn ([`ShadowRoot::is_drawn`]) takes the place of the
+    /// light children. Layout and renderers draw this tree; source readers keep the original.
+    ///
+    /// [`ShadowRoot::is_drawn`]: super::ShadowRoot::is_drawn
     pub fn attach_generated_boxes(&mut self) {
+        if let Self::Element(element) = self
+            && let Some(root) = element.shadow_root.take_if(|root| root.is_drawn())
+        {
+            element.children = root.children.unwrap_or_default();
+        }
         if let Self::Element(element) = self
             && let Some(boxes) = element.generated_boxes.take()
         {

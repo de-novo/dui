@@ -375,31 +375,23 @@ fn an_item_goes_over_the_lanes_that_its_span_names() {
 // calls and with the commands.
 #[test]
 fn the_recorded_bitmaps_are_converted_as_they_are_now() {
-    let recorded = read("fixtures/native-drawing/compose-bitmaps.json");
-    let module = "scripts/platforms/compose-drawing.mjs";
-    let rows = batch(vec![
-        json!([format!("{module}#CASES"), []]),
-        json!([format!("{module}#converted"), []]),
-        json!(["keys", [{"$reply": [0]}]]),
-    ]);
-    let names = |v: &V| -> Vec<String> { v.as_object().expect("cases").keys().cloned().collect() };
-    let cases = &recorded["cases"];
-    assert_eq!(names(cases), names(&rows[0]));
-    // Both name the cases in the same order.
-    let order: Vec<_> = list(&rows[2])
-        .iter()
-        .map(|name| format!("{name}:"))
-        .collect();
-    let order: Vec<_> = order.iter().map(String::as_str).collect();
-    let recorded_text = text("fixtures/native-drawing/compose-bitmaps.json");
-    says(&recorded_text.replace(": ", ":").into(), &order);
-    for name in names(cases) {
-        check(&cases[&name]["facts"], &rows[0][&name], &name);
-        check(&cases[&name]["commands"], &rows[1][&name], &name);
-        // The host drew the bitmap the same with its own calls and with the converted commands.
-        same!(cases[&name]["differentPixels"], 0);
+    let recording = text("fixtures/native-drawing/compose-bitmaps.json");
+    let recorded: V = serde_json::from_str(&recording).expect("bitmap recording");
+    let mut actual = bitmaps::converted().expect("Compose bitmap calls");
+    for (name, row) in &mut actual {
+        same!(recorded["cases"][name.as_str()]["differentPixels"], 0);
+        row.put("differentPixels", dui_native_map::FactValue::numeric(0.));
     }
+    let source = recorded["source"].as_str().expect("host version");
+    // Compare the complete document, including case order, facts and commands.
+    assert_eq!(
+        bitmaps::document(source, actual).expect("document"),
+        recording
+    );
 }
+
+#[path = "../platforms/bitmaps.rs"]
+mod bitmaps;
 
 fn every<'a>(node: &'a V, found: &mut Vec<&'a V>) {
     found.push(node);
@@ -411,14 +403,13 @@ fn every<'a>(node: &'a V, found: &mut Vec<&'a V>) {
 /// The trees of measured Compose styles, by the name of the case.
 fn style_trees(names: &[&str]) -> Vec<V> {
     let measured = read("rules/controls/measured/compose-styles.v1.json");
-    let factory = "adapters/render-gpui/scripts/style-cases.mjs#factTree";
-    let mut calls = vec![json!([factory, ["Compose"]])];
-    for name in names {
+    let inputs = names.iter().map(|name| {
         let case = &measured["cases"][format!("style.{name}")];
         assert!(!case.is_null(), "{name}");
-        calls.push(json!(["invoke", [{"$reply": [0]}, case]]));
-    }
-    batch(calls).split_off(1)
+        case
+    });
+    crate::platform::trees(&crate::android_proofs::root(), "Compose", inputs)
+        .expect("Compose trees")
 }
 
 /// The last value of a property on the first element that declares it.

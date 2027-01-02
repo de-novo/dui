@@ -150,6 +150,7 @@ pub(super) fn dependency_context<'a>(root: &'a sm::Node, facts: &'a LayoutFacts)
         children: index.children,
         ancestry: Default::default(),
         shifts: Default::default(),
+        holders: Default::default(),
         boxes: BTreeMap::new(),
         box_parents: BTreeMap::new(),
         text_fits: Default::default(),
@@ -244,12 +245,12 @@ pub(super) fn test_box(
         pixel_snapping: dui_layout::PixelSnapping::Auto,
         scroll_indicators: None,
         scroll_edge_lines: Vec::new(),
+        scroll_range: None,
         placed_transform: None,
         particle_view: None,
         copy_tint: None,
         gaps: Vec::new(),
         text_lines: Vec::new(),
-        formula_lines: Vec::new(),
         children,
         transform: None,
     }
@@ -339,11 +340,11 @@ pub(super) fn measured_line_box() -> BoxNode {
         pixel_snapping: dui_layout::PixelSnapping::Auto,
         scroll_indicators: None,
         scroll_edge_lines: Vec::new(),
+        scroll_range: None,
         placed_transform: None,
         particle_view: None,
         copy_tint: None,
         gaps: Vec::new(),
-        formula_lines: Vec::new(),
         text_lines: vec![dui_layout::TextLineFragment {
             line: 0,
             x: 0.0,
@@ -358,7 +359,6 @@ pub(super) fn measured_line_box() -> BoxNode {
             marker_symbol: None,
             turn: None,
             squeeze: None,
-            glyphs: Vec::new(),
             style: dui_layout::TextStyle {
                 font: dui_layout::TextFont {
                     family: "test".to_owned(),

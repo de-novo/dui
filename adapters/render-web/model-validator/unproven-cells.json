@@ -260,7 +260,7 @@
       "cells": ["style.fontSynthesisStyle=oblique-only"]
     },
     {
-      "reason": "CSS paints the border below the content. The web adapter's foreground overlay draws fill layers only.",
+      "reason": "CSS paints the border below the content, so no reference page can draw it over the content.",
       "cells": ["style.foregroundLayers=border"]
     },
     {
@@ -332,7 +332,7 @@
   },
   "assertionFailed": [
     {
-      "reason": "the font-metric and screen units have no length fixed in the scene, so the cell's amount lands on no published Material level, and the adapter reports a height between levels",
+      "reason": "the font-metric and screen units have no length fixed in the scene, so the cell's amount lands on no published Material level, and no published shadow belongs to it",
       "cells": [
         "style.elevation=length:ch",
         "style.elevation=length:ex",
@@ -364,11 +364,11 @@
       ]
     },
     {
-      "reason": "a normal strut line height with a leading in font sizes has no CSS line height, which takes normal only with the font's own leading, so the adapter reports it",
+      "reason": "a normal strut line height with a leading in font sizes has no CSS line height, which takes normal only with the font's own leading, so no reference page can draw it",
       "cells": ["style.lineStrutLineHeight=normal"]
     },
     {
-      "reason": "Chrome draws Porter-Duff compositing of two pictures (SVG feComposite, with arithmetic for clear, modulate, plus and plus-darker), but mix-blend-mode has none and CSS cannot composite an element with what lies under it, so the adapter reports these blend modes",
+      "reason": "Chrome draws Porter-Duff compositing of two pictures (SVG feComposite, with arithmetic for clear, modulate, plus and plus-darker), but mix-blend-mode has none and CSS cannot composite an element with what lies under it, so no reference page can draw these blend modes",
       "cells": [
         "style.blendMode=plus-darker",
         "style.blendMode=plus",
@@ -395,7 +395,7 @@
       "cells": ["style.leadingDistribution=proportional", "style.lineStrutLeadingDistribution=proportional"]
     },
     {
-      "reason": "a strut height in font sizes with the font's own leading has no CSS line height, which cannot add that leading to it, so the adapter reports it",
+      "reason": "a strut height in font sizes with the font's own leading has no CSS line height, which cannot add that leading to it, so no reference page can draw it",
       "cells": ["style.lineStrutLeading=font"]
     }
   ]

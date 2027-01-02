@@ -108,6 +108,12 @@ impl DuiDesktopView {
         .detach_and_log_err(cx);
     }
 
+    /// Whether the pages of `run` come from the developer's own server.
+    pub(super) fn has_server(&self, run: &RunItem) -> bool {
+        let live = self.live.as_ref().filter(|live| live.is_for(run));
+        live.is_some_and(|live| live.entry.has_server())
+    }
+
     /// What the server has for a screen at a width, and the screen's name in the model.
     fn live_screen(
         &self,
@@ -137,6 +143,21 @@ impl DuiDesktopView {
             model_card::card_for_screen(model, &name, "", (width, height), scale, text)
         });
         Some(card.clone())
+    }
+
+    /// The cards of what the server showed for a screen, at any height.
+    pub(super) fn live_cards(
+        &self,
+        run: &RunItem,
+        screen: &ScreenItem,
+        width: u32,
+    ) -> impl Iterator<Item = &CardModel> {
+        let picture = self
+            .live_screen(run, screen, width)
+            .and_then(|(live, name)| live.pictures.get(&name));
+        picture
+            .into_iter()
+            .flat_map(|picture| picture.cards.values())
     }
 
     /// The card must still belong to this window's selected execution at paint
@@ -214,6 +235,16 @@ impl DuiDesktopView {
         })
     }
 
+    /// That the followed server has no page at the address of the screen.
+    pub(super) fn not_found(&self, run: &RunItem, screen: &ScreenItem, width: u32) -> Option<&str> {
+        let (live, name) = self.live_screen(run, screen, width)?;
+        let cards = live.pictures.get(&name)?.cards.values();
+        cards.into_iter().find_map(|card| match card {
+            CardModel::Painted(painted) => painted.not_found.as_deref(),
+            CardModel::Unrenderable(_) => None,
+        })
+    }
+
     pub(super) fn live_notice(
         &self,
         run: &RunItem,
@@ -226,6 +257,11 @@ impl DuiDesktopView {
         }
         let (live, name) = self.live_screen(run, screen, width)?;
         live.screens.notice(&name)
+    }
+
+    pub(super) fn can_try_again(&self, run: &RunItem, screen: &ScreenItem, width: u32) -> bool {
+        let live = self.live_screen(run, screen, width);
+        live.is_some_and(|(live, name)| live.screens.can_try_again(&name))
     }
 
     pub(super) fn try_again(&mut self) {
@@ -340,6 +376,7 @@ impl LiveView for DuiDesktopView {
             } else {
                 live.screens.hear(news);
             }
+            live::name_previews_in_time(cx, |view: &Self| Some(&view.live.as_ref()?.screens));
             cx.notify();
         }
     }
@@ -628,6 +665,39 @@ mod tests {
                 }
             })
             .expect("frame");
+    }
+
+    /// Whether a new frame says `words`.
+    fn says(followed: &mut Followed, words: &str) -> bool {
+        followed
+            .cx
+            .update_window(followed.handle, |_, window, cx| {
+                window.render_frame(cx);
+                let mut elements = window.elements().into_iter();
+                elements.any(|e| e.value().or(e.label()).is_some_and(|said| said == words))
+            })
+            .expect("frame")
+    }
+
+    #[test]
+    fn the_saved_preview_is_named_until_the_first_picture_of_the_server() {
+        for built in [false, true] {
+            let mut followed = follow_with_build([], built);
+            let news = |condition: &str| json!({"screen": "screen-home", "condition": condition});
+            followed.hear(json!({"revision": 1, "screens": [news("loading")]}));
+            // The words come after a while of the real clock.
+            std::thread::sleep(Duration::from_millis(300));
+            assert!(says(&mut followed, "Saved preview"), "built: {built}");
+            assert_eq!(report(&mut followed)[0]["condition"], "loading");
+            followed.hear(json!({"revision": 2, "screens": [{
+                "screen": "screen-home", "condition": "current",
+                "picture": {"number": 1, "modelRevision": 2, "times": {}},
+            }]}));
+            assert!(has_home_card(&mut followed));
+            // The first frame puts the picture on the window.
+            says(&mut followed, "");
+            assert!(!says(&mut followed, "Saved preview"), "built: {built}");
+        }
     }
 
     #[test]

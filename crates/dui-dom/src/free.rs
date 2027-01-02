@@ -194,7 +194,8 @@ impl Names {
             | Value::Bool(_)
             | Value::Number(_)
             | Value::Text(_)
-            | Value::Texts(_) => {}
+            | Value::Texts(_)
+            | Value::Bytes(_) => {}
         }
     }
 }
@@ -229,16 +230,22 @@ impl Object {
             Self::Rule(rule) => rule.names(names),
             Self::Internals(own) => own.names(names),
             Self::Computed(own) => names.objects.push(own.element),
-            Self::Range(range) => names.objects.extend(range.node),
+            Self::Reader(reader) => reader.names(names),
+            Self::Range(range) => names.objects.extend(range.nodes()),
             Self::Controller(id)
             | Self::Validity(id)
             | Self::Style(id)
             | Self::Sheet(id)
             | Self::Media(id)
             | Self::Implementation(id) => names.objects.push(*id),
+            Self::FormData(entries) => {
+                for (_, value) in entries {
+                    names.value(value);
+                }
+            }
             Self::Rect(_)
+            | Self::Blob(_)
             | Self::Exception { .. }
-            | Self::FormData(_)
             | Self::Storage(_)
             | Self::Plain(_) => {}
         }
@@ -285,6 +292,7 @@ impl Dom {
             implementations: _,
             // An iterator that nobody holds does not have to move any more.
             iterators: _,
+            ranges: _,
             parting: _,
             // Facts for an object that is asked again. They go with it.
             styles: _,
@@ -294,15 +302,23 @@ impl Dom {
             custom,
             focused,
             modal,
+            selected,
             event,
+            delivery,
             tasks,
             popovers,
             listener: _,
-            has_frames: _,
+            has_loads: _,
+            has_shadows: _,
+            // Its trees keep them, and a slot that left one is not shown.
+            slots: _,
             address: _,
             cookies: _,
             version: _,
             called: _,
+            texts: _,
+            // An element in the document, for as long as the document stays the same.
+            found: _,
             checked: _,
             focus_style_changed: _,
             name: _,
@@ -313,7 +329,12 @@ impl Dom {
         names.objects.extend(clicked);
         names.objects.extend(focused);
         names.objects.extend(modal);
+        names.objects.extend(selected.as_ref().map(|own| own.range));
         names.objects.extend(event);
+        if let Some(own) = delivery {
+            names.objects.extend([own.target, own.event]);
+            names.objects.extend(own.outer);
+        }
         history.names(&mut names);
         observers.names(&mut names);
         custom.names(&mut names);
@@ -419,11 +440,13 @@ impl Dom {
             self.implementations.remove(id);
             self.popovers.targets.remove(id);
             self.observers.forget(*id);
+            self.slots.remove(id);
         }
         self.styles.forget(lost);
         self.lists
             .retain(|(node, _), list| !lost(node) && !lost(list));
         self.iterators.retain(|id| !lost(id));
+        self.ranges.retain(|id| !lost(id));
         ids
     }
 }

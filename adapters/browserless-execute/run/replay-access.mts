@@ -173,7 +173,6 @@ import {
   keepReadTimeSnapshot,
   noteTextProbe,
   keepTextOpen,
-  measuresUnannounced,
   probeText,
   scheduledProbePaths,
   textRectangle,
@@ -238,24 +237,25 @@ function textAnswer(
   element: Element,
   found: Found,
   text: string | null,
-  isScheduled: boolean,
+  plan: number,
 ): Found | undefined {
-  const box = text === null ? null : textRectangle(element, found.key, text);
-  if (!box && !isScheduled) return;
+  const box = plan & code.READ_TEXT ? textRectangle(element, found.key, text!) : null;
+  const dictionary: readonly (string | null)[] | undefined = layoutMeasurements.probeTexts;
+  const ordinal = dictionary?.indexOf(text);
+  const result = rules.dui_geometry_text_result(plan, !!box, (ordinal ?? -1) >= 0);
+  if (result & code.KEEP_OPEN) keepTextOpen(found.key);
   const row = boxLookups[found.lookupIndex];
-  if (row) {
-    const dictionary: readonly (string | null)[] | undefined = layoutMeasurements.probeTexts;
-    const ordinal = dictionary?.indexOf(text);
-    const id = (ordinal ?? -1) === -1 && box && text !== null ? sha256Hex(text) : ordinal;
+  if (result & code.CHECK_FRESH) return;
+  if (row && (result & code.RECORD_TEXT)) {
     row.textRun = [
-      id,
+      result & code.HASH_TEXT ? sha256Hex(text!) : ordinal,
       box ? numeric(box.x) - viewportScroll.x : null,
       box ? numeric(box.y) - viewportScroll.y : null,
       box?.width,
       box?.height,
     ];
   }
-  return { ...found, box, repeatable: false, readTime: box ? true : undefined };
+  return { ...found, box, readTime: box ? true : undefined };
 }
 
 function scheduled(element: Element, api: string, found: Found, prior: Prior) {
@@ -382,7 +382,7 @@ function liveMetric(element: Element, found: Found): Found {
 
 export function rectangleLookup(element: Element, api: string): Found {
   const prior = layoutMeasurements.lookups[priorLookupIndex];
-  const found = measurementBoxFor(element, false, api);
+  let found = measurementBoxFor(element, false, api);
   if (found.disconnected) return found;
   const text = probeText(element as HTMLElement);
   const source = rules.dui_geometry_source(
@@ -394,13 +394,20 @@ export function rectangleLookup(element: Element, api: string): Found {
     movedMetrics.has(found.key),
     capturingReadTime,
   );
-  if (source === code.NO_TEXT) return { ...found, box: null, repeatable: false };
-  const isScheduled = source === code.PROBE_TEXT;
-  const isAsked = text !== null && source === code.CHECK && measuresUnannounced();
-  const answer = isScheduled || isAsked ? textAnswer(element, found, text, isScheduled) : undefined;
-  if (answer?.box) return answer;
-  if (text !== null) keepTextOpen(found.key);
-  if (answer) return answer;
+  const plan = rules.dui_geometry_text_plan(
+    source,
+    text !== null,
+    liveResizeEnabled,
+    layoutMeasurements.round > 0,
+    layoutMeasurements.followRectangleReads === true,
+  );
+  if (plan & code.CLEAR_STORED) {
+    found = { ...found, box: null, rectSize: undefined, repeatOf: undefined, repeatable: false };
+    const answer = textAnswer(element, found, text, plan);
+    if (answer) return answer;
+  } else if (plan & code.KEEP_OPEN) {
+    keepTextOpen(found.key);
+  }
   if (source === code.DIRECT) return found;
   if (source === code.CURRENT) return liveMetric(element, found);
   return (

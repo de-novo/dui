@@ -22,7 +22,7 @@ type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
 
 const CONVERT: &str = r#"
 import { readFileSync } from "node:fs";
-import { convertElements } from "./scripts/platforms/convert.mjs";
+import { convertElements } from "./adapters/native-map/offline-styles.mts";
 process.stdout.write(JSON.stringify(convertElements(JSON.parse(readFileSync(0, "utf8")))));
 "#;
 

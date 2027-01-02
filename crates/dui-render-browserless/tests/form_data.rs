@@ -71,6 +71,72 @@ return [calls, before, result.getAll("a"), result.has("f"), result.has("only-liv
 }
 
 #[test]
+fn an_empty_file_field_stands_in_its_form_as_one_empty_file() {
+    let observed = observe(
+        r#"
+const form = document.createElement("form");
+form.innerHTML = '<input name=title value=Notes><input type=file name=picture><input name=picture value=old>';
+const data = new FormData(form);
+const file = data.get("picture");
+return [[...data.keys()], [...data].map(([name, value]) => name + ":" + typeof value),
+  file instanceof File, file.name, file.size, file.type, file.lastModified === Date.now(),
+  data.get("picture") === file, data.getAll("picture").indexOf(file), data.getAll("picture")[1],
+  Object.fromEntries(data).title, data.getAll("none").length];"#,
+    );
+    assert_eq!(
+        observed,
+        json!([
+            ["title", "picture", "picture"],
+            ["title:string", "picture:object", "picture:string"],
+            true,
+            "",
+            0,
+            "application/octet-stream",
+            true,
+            true,
+            0,
+            "old",
+            "Notes",
+            0
+        ])
+    );
+}
+
+#[test]
+fn a_blob_becomes_a_file_in_a_form_and_a_file_stays_itself() {
+    let observed = observe(
+        r#"
+const data = new FormData();
+const blob = new Blob(["abc"], {type: "text/plain"});
+const file = new File(["d"], "own.txt", {lastModified: 5});
+data.append("part", blob);
+data.append("part", blob, "named.txt");
+data.append("part", file);
+data.set("other", file, "new.txt");
+const all = data.getAll("part");
+const refused = run => { try { run(); return "accepted"; } catch (error) { return error.constructor === TypeError; } };
+return [all.map(one => [one instanceof File, one.name, one.size, one.type]), all[2] === file,
+  data.get("part") === all[0], data.get("other").name, data.get("other") === file,
+  refused(() => data.append("text", "value", "name.txt"))];"#,
+    );
+    assert_eq!(
+        observed,
+        json!([
+            [
+                [true, "blob", 3, "text/plain"],
+                [true, "named.txt", 3, "text/plain"],
+                [true, "own.txt", 1, ""]
+            ],
+            true,
+            true,
+            "new.txt",
+            false,
+            true
+        ])
+    );
+}
+
+#[test]
 fn fire_a_trusted_bubbling_event_and_respect_shadow_boundaries() {
     let observed = observe(
         r#"

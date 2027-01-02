@@ -32,7 +32,7 @@ Rust 示例 `android-looks` 根据已记录的测量值生成 Android 框架控�
 
 运行 `cargo test --locked -p dui-check --example apple-proofs` 检查已记录的符号模式以及 AppKit 和 Catalyst 的度量长度。实时比较仍需要 SDK 证据和现有的 Node 模型转换器。
 
-Rust 示例 `gpui-pictures platform` 将 dui 绘制的平台控件与各宿主记录的图片进行比较。它判定文本及其颜色和位置，并用 `--proofs` 写入图片所证明的内容。`--metric-lengths` 重放以其他单位书写的长度。`gpui-pictures sizes MODELS` 检查 AppKit 控件自身占用的尺寸，仅能在 macOS 上运行。原生输入的转换器仍通过 `adapters/native-map/widget-proofs.mts` 在 Node 中运行。`adapters/render-gpui/scripts` 中剩余的脚本用于已记录的证据、其他平台脚本以及两项可选的 Chrome 比较。
+Rust 示例 `gpui-pictures platform` 将 dui 绘制的平台控件与各宿主记录的图片进行比较。它判定文本及其颜色和位置，并用 `--proofs` 写入图片所证明的内容。`--metric-lengths` 重放以其他单位书写的长度。`gpui-pictures sizes MODELS` 检查 AppKit 控件自身占用的尺寸，仅能在 macOS 上运行。原生输入的转换器仍通过 `adapters/native-map/widget-proofs.mts` 在 Node 中运行。Rust 根据测得的组件信息构建树。`adapters/render-gpui/scripts` 中的脚本仍用于 Android 布局检查、已记录的证据、其他平台脚本和 Pages 验证。
 
 Rust 示例 `motion-host` 记录 Apple 自身框架的小型测量值。在安装了 Xcode 的 macOS 上运行 `cargo run --locked -p dui-check --example motion-host -- record NAME --write`，并指定 `copy-delay`、`tile-fade`、`glass-joins`、`continuous-corners`、`swiftui-shapes` 或 `appkit-frames`，即可更新一个 fixture。`appkit-frames` 无需该标志也会写入。`uikit-names` 将内容表与 UIKit 进行比较，不写入任何文件。
 
@@ -107,7 +107,7 @@ Vite 路由发现由 `crates/dui/src/vite_routes` 负责。它选择文件、读
 cargo test --locked -p dui --bin dui -- vite_routes::
 ```
 
-`crates/dui/src/vue` 负责 Vue 路由选择、模板转换和表格证据。项目编译器绑定提供语法树。Node 按已安装的区域设置排列路由名称。`crates/dui/src/route_inventory/navigation` 解析 Svelte 和 Angular 的声明式链接，将动态调用记录为不透明的语法证据。`crates/dui/src/route_inventory` 的其余代码查找路由表并写入模型。`adapters/route-inventory` 中保留两个小型 TypeScript 文件：esbuild 是 Node 包，因此由 `bundle.mts` 调用项目已安装的 esbuild；`probe.mts` 在受限工作进程中读取实时路由对象。
+`crates/dui/src/vue` 负责 Vue 路由选择、模板转换和表格证据。项目编译器绑定提供语法树。Node 按已安装的区域设置排列路由名称。`crates/dui/src/route_inventory/navigation` 解析 Svelte 和 Angular 的声明式链接，将动态调用记录为不透明的语法证据。`crates/dui/src/route_inventory` 的其余代码查找路由表并写入模型。`adapters/vite/route-bridge/src/table.rs` 以 WebAssembly 形式在受限工作进程中读取实时路由对象。`adapters/route-inventory` 中保留一个小型 TypeScript 文件：esbuild 是 Node 包，因此由 `bundle.mts` 调用项目已安装的 esbuild。
 
 ```sh
 npm ci --prefix fixtures/web-frameworks/vue
@@ -127,7 +127,9 @@ cargo test --locked -p dui --bin dui -- astro_map
 
 运行 `cargo test --locked -p dui-check --example worker-rules` 直接测试 Rust 决策。运行 `cargo test --locked -p dui-render-browserless` 检查打包的工作线程如何应用这些规则。
 
-**在 Rust DOM 上运行的文档工作线程。** `crates/dui-dom` 是 [#2749](https://github.com/de-novo/dui/issues/2749) 中 Rust DOM 的起点，`adapters/rust-dom` 是它的 JavaScript 一侧。发布的工作线程使用 jsdom，不包含这些代码。构建 `dui-render-browserless` 时设置 `DUI_RUST_DOM=1`，页面便在此 DOM 上运行。该构建原样使用 `adapters/browserless-execute` 的文件，只替换操作 jsdom 内部的文件。`crates/dui-render-browserless/build.rs` 中的表列出这些文件及其替代文件。页面若使用尚未实现的 API，会失败并给出该 API 的名称。构建需要 Rust 的 `wasm32-unknown-unknown` 目标。
+**用 Rust 编写的浏览器接口。** `XMLHttpRequest` 和 `fetch` 在 [page crate](../../adapters/browserless-execute/page) 中用 Rust 编写，并作为 WebAssembly 在 Node 中运行。页面通过 `Proxy` 或函数调用它们。两者共用请求的信息、状态的响应、已存储的文件和记录。实际的 `Request` 和 `Response` 对象仍属于引擎。对象、错误和响应属于页面的 realm，页面中可能反向引用请求的值保存在 `WeakMap` 中，因此请求可以被回收。该 crate 还负责查找页面地址对应的内容：构建中的文件、状态的响应或已记录的副本。panic 或 trap 会以 `host-code-failed` 结束运行，页面无法捕获。[生成器](../../tools/check/examples/page-objects.rs)写入 `bindings.js` 和 `compiled.json`。运行 `cargo run --locked -p dui-check --example page-objects` 逐字节比较，加 `-- --test` 检查回收和每种失败方式，修改后加 `-- --write`。运行 `cargo test --locked -p dui-render-browserless --test page_network` 检查页面看到的行为。
+
+**在 Rust DOM 上运行的文档工作线程。** `crates/dui-dom` 是 [#2749](https://github.com/de-novo/dui/issues/2749) 中 Rust DOM 的起点，`adapters/rust-dom` 是它的 JavaScript 一侧。发布的工作线程使用 jsdom，不包含这些代码。构建 `dui-render-browserless` 时设置 `DUI_RUST_DOM=1`，页面便在此 DOM 上运行。该构建原样使用 `adapters/browserless-execute` 的文件，只替换操作 jsdom 内部的文件。`crates/dui-render-browserless/build.rs` 中的表列出这些文件及其替代文件。页面若使用尚未实现的 API，会失败并给出该 API 的名称。在该构建中，文档与 page crate 的浏览器接口是同一个 WebAssembly 模块：构建以 `dom` 特性编译 page crate，其结果不提交。构建需要 Rust 的 `wasm32-unknown-unknown` 目标和 `wasm-bindgen` 0.2.130（`cargo install --locked wasm-bindgen-cli --version 0.2.130`），缺少任何一个时会用一行信息说明并停止。
 
 ```sh
 cargo test --locked -p dui-dom

@@ -14,6 +14,24 @@ fn capture(
     mut reply: Option<Value>,
     viewport: (u32, u32),
 ) -> (Value, Value) {
+    let live = reply.is_some();
+    let mut request = Value::Null;
+    let mut respond = |input: &Value| {
+        let response = reply.take()?;
+        request = input.clone();
+        Some(response)
+    };
+    let measure: Option<&mut ResizeMeasurement<'_>> = live.then_some(&mut respond);
+    let execution = capture_with_answers(script, measurements, measure, viewport);
+    (execution, request)
+}
+
+fn capture_with_answers(
+    script: &str,
+    measurements: Option<Value>,
+    measure: Option<&mut ResizeMeasurement<'_>>,
+    viewport: (u32, u32),
+) -> Value {
     let source = format!(
         r#"<!doctype html><html><head><meta charset="utf-8"></head><body><script type="module">{script}</script></body></html>"#
     );
@@ -33,19 +51,9 @@ fn capture(
     let node = BrowserlessRenderer::new().node().expect("node");
     let mut command = client::worker_command(&node, &job, directory.path());
     command.args(["--fixed-now", "1700000000000", "--seed", "7"]);
-    let live = reply.is_some();
-    let mut request = Value::Null;
-    let mut respond = |input: &Value| {
-        let response = reply.take()?;
-        request = input.clone();
-        Some(response)
-    };
-    let measure: Option<&mut ResizeMeasurement<'_>> = if live {
+    if measure.is_some() {
         command.arg("--resize-measurement").stdin(Stdio::piped());
-        Some(&mut respond)
-    } else {
-        None
-    };
+    }
     let (child, _running) = running::start(&mut command).expect("launch worker");
     let budget = ProcessBudget::cpu(job.timeout)
         .with_wall_backstop(Some(Duration::from_secs(30)))
@@ -62,7 +70,7 @@ fn capture(
     assert_eq!(execution["input"]["fixedNow"], 1_700_000_000_000_u64);
     assert_eq!(execution["input"]["seed"], 7);
     assert_eq!(execution["completedWithoutFatalError"], true);
-    (execution, request)
+    execution
 }
 
 fn run(script: &str) -> Value {
@@ -187,8 +195,111 @@ fn a_text_change_reuses_the_batch_until_an_unrelated_mutation() {
     assert!(reads[2].get("answer").is_none());
 }
 
+#[test]
+fn a_missing_text_page_is_sent_again_with_the_text_just_asked_for() {
+    for missing in [false, true] {
+        let feedback =
+            json!({"round":1,"probePaths":["/html[1]/body[1]/span[1]"],"probeTexts":["first"]});
+        let mut questions = Vec::new();
+        let mut respond = |request: &Value| {
+            let further = request["sameTextPage"].is_string();
+            let texts = &request["probeTexts"];
+            questions.push((further, texts.clone()));
+            if further && missing {
+                return None;
+            }
+            let mut answer = json!({});
+            for text in texts.as_array()? {
+                let width = match text.as_str()? {
+                    "first" => 21,
+                    "second" => 34,
+                    _ => continue,
+                };
+                answer[text.as_str()?] = json!({"x":0,"y":-100,"width":width,"height":14});
+            }
+            Some(answer)
+        };
+        let out = capture_with_answers(
+            r#"
+    const probe = document.createElement('span');
+    probe.style.cssText = 'position:absolute;white-space:pre;left:0px;top:-100px';
+    probe.textContent = 'first';
+    document.body.appendChild(probe);
+    probe.getBoundingClientRect();
+    probe.firstChild.data = 'second';
+    probe.getBoundingClientRect();
+  "#,
+            Some(feedback),
+            Some(&mut respond),
+            (1024, 768),
+        );
+        let mut expected = vec![(false, json!(["first"])), (true, json!(["second"]))];
+        if missing {
+            expected.push((false, json!(["second", "first"])));
+        }
+        assert_eq!(questions, expected);
+        let reads = &out["measurementReads"]["reads"];
+        assert_eq!(reads[0]["answer"]["width"], 21);
+        assert_eq!(reads[1]["answer"]["width"], 34);
+        assert_eq!(reads[1]["readTime"], true);
+    }
+}
+
 fn previous(prior: &str, size: Value) -> Value {
     json!({"round":1,"lookups":[{"xpath":prior,"settledXpath":PATH}],"boxes":{(PATH):size}})
+}
+
+#[test]
+fn a_refused_unannounced_text_cannot_borrow_the_settled_width() {
+    for read in ["el.getBoundingClientRect()", "el.getClientRects()[0]"] {
+        let script = r#"
+const el = document.createElement('div');
+el.style.cssText = 'position:absolute;white-space:pre;left:0px;top:-100px';
+document.body.appendChild(el);
+el.textContent = 'new';
+const width = READ.width;
+el.textContent = 'observed-width=' + width;
+"#
+        .replace("READ", read);
+        for stored in [
+            json!({"x":0,"y":-100,"width":110,"height":14}),
+            json!({"sizeOnly":true,"rectSize":{"width":110,"height":14}}),
+        ] {
+            for (reply, expected) in [
+                (Value::Null, "NaN"),
+                (json!({"new":{"x":0,"y":-100,"width":31,"height":14}}), "31"),
+            ] {
+                let (out, request) = capture(
+                    &script,
+                    Some(previous(PATH, stored.clone())),
+                    Some(reply),
+                    (1024, 768),
+                );
+                assert_eq!(request["targets"], json!([PATH]));
+                assert_eq!(request["probeTexts"], json!(["new"]));
+                assert!(
+                    out.to_string()
+                        .contains(&format!("observed-width={expected}")),
+                    "{read}: {out}"
+                );
+                let report = &out["measurementReads"];
+                let sample = &report["reads"][0];
+                assert!(sample.get("repeatOf").is_none());
+                let row = &report["lookups"][0];
+                assert_eq!(row["xpath"], PATH);
+                if expected == "NaN" {
+                    assert_eq!(sample["status"], "unknown");
+                    assert!(sample.get("answer").is_none());
+                    assert!(row.get("textRun").is_none());
+                } else {
+                    assert_eq!(sample["readTime"], true);
+                    assert_eq!(sample["answer"]["width"], 31);
+                    assert!(row["textRun"][0].is_string());
+                    assert_eq!(row["textRun"][3], 31);
+                }
+            }
+        }
+    }
 }
 
 #[test]

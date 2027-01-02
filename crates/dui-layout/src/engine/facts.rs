@@ -7,6 +7,7 @@ use super::{
         sizing_proof::{
             container_axis_input_independent, container_dimension_proven,
             container_display_supports_size_containment, container_type_establishes,
+            scroller_holds_contents,
         },
     },
     inline::items::InlineItem,
@@ -77,6 +78,7 @@ fn record_facts(
         margin,
         effective_zoom: Some(record.effective_zoom),
         inline_item: None,
+        vertical_bar_open: record.vertical_bar_open,
         scrollbar_inline_unknowns: record.scrollbar_inline_unknowns.clone(),
         scrollbar_block_unknowns: record.scrollbar_block_unknowns.clone(),
         max_lines: record.max_lines,
@@ -101,6 +103,7 @@ fn record_facts(
             record.display.as_deref(),
         ) && container_dimension_proven(record, ContainerAxis::Inline)
             && container_axis_input_independent(builder, indices, index, ContainerAxis::Inline, 0),
+        scroller_holds_contents: scroller_holds_contents(builder, indices, index),
         query_container: sized_container(builder, indices, index),
         textarea_style: if record.tag.as_deref() == Some("textarea") {
             builder
@@ -139,6 +142,7 @@ fn item_facts(item: &InlineItem) -> NodeLayoutFacts {
         margin: EdgeSizes::default(),
         effective_zoom: Some(item.effective_zoom),
         inline_item: Some(item.atomic),
+        vertical_bar_open: false,
         scrollbar_inline_unknowns: Vec::new(),
         scrollbar_block_unknowns: Vec::new(),
         max_lines: None,
@@ -148,6 +152,7 @@ fn item_facts(item: &InlineItem) -> NodeLayoutFacts {
         layout_contained: false,
         capped_column_minimum: false,
         inline_size_input_proven: false,
+        scroller_holds_contents: false,
         textarea_style: None,
         query_container: None,
         turning: TurningFacts::default(),

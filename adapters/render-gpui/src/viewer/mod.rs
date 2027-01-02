@@ -296,6 +296,8 @@ pub struct Viewer {
     live_awaited: bool,
     /// Why the map may lack a screen or have one too many.
     routes_note: Option<live::RoutesNote>,
+    /// The server said what `routes_note` is, so what the saved map says is old.
+    routes_heard: bool,
 }
 
 impl Viewer {
@@ -425,6 +427,7 @@ impl Viewer {
             live: live::LiveScreens::default(),
             live_awaited: false,
             routes_note: None,
+            routes_heard: false,
         };
         viewer.restore_visit(window);
         viewer
@@ -933,6 +936,7 @@ impl Viewer {
         self.active_project = index;
         self.live.clear();
         self.routes_note = None;
+        self.routes_heard = false;
         self.built_selection = self.built_selection.wrapping_add(1);
         self.loading_project = None;
         self.filter.clear();

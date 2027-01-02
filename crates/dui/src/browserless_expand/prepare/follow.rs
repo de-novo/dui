@@ -7,9 +7,10 @@ use super::{
         action_replay,
         backend_requests::{MOCKED_ANSWERS, REQUEST_STATES, offered_states},
         evidence_values::record_evidence,
+        loaded_fonts::{drawn_fonts, has_font_sheets, has_other_fonts},
         page_errors::{has_failed, page_error_first, threw},
         probe::{converted_output, execute_probe_detailed, execution_job},
-        probe_context::{ProbeContext, ProbeFailure},
+        probe_context::{ProbeContext, ProbeFailure, clock_of},
         replay_departure,
         request::{ExecutionPreparation, PrepareModelRequest},
         runtime_fonts,
@@ -25,22 +26,34 @@ use super::{
     plan::{ExecutionPlan, plan_execution},
     stop::Stop,
 };
-use crate::served_inputs::{ServedFacts, ServedInputs, lost, refusal};
+use crate::served_inputs::{
+    ServedFacts, ServedInput, ServedInputs, are_as_loaded, loaded_by_words, lost, refusal,
+};
 use dui_core::source_model::SourceModel;
 use dui_expand::ExpandedModel;
 use dui_layout::BoxTree;
 use dui_ports::{
-    BrowserlessExecutionOutput, FollowEnd, FollowRevision, FollowStep, Renderer as _, Words,
+    BrowserlessExecutionJob, BrowserlessExecutionOutput, FollowEnd, FollowRevision, FollowStep,
+    Renderer as _, Words,
 };
 use serde_json::{Value, json};
 use std::{
     borrow::Cow,
     cell::Cell,
+    collections::BTreeSet,
     fs,
     path::{Path, PathBuf},
     sync::{Arc, Mutex, MutexGuard, PoisonError, atomic::AtomicBool},
     time::Instant,
 };
+
+/// A picture whose sizes the page that was to stay open does not have.
+#[derive(Clone, Copy)]
+pub struct Unconfirmed {
+    /// The time at which its clock stood.
+    pub(crate) at: i64,
+    pub(crate) had_errors: bool,
+}
 
 /// What a served document came to.
 pub enum ServedStep<'a> {
@@ -58,7 +71,11 @@ pub enum ServedStep<'a> {
     Opened(Option<Box<ServedFacts>>, FollowRevision),
     /// The page that was opened to stay open is no such page, for this reason, or what it came to
     /// later lacks something that it asked for. Another one follows.
-    Refused(String),
+    Refused {
+        reason: String,
+        /// The picture, when its sizes are the reason.
+        unconfirmed: Option<Unconfirmed>,
+    },
     /// The open page hears the server from now on. What the server said before is lost.
     Listens(FollowRevision),
     /// The page has loaded `inputs`, computes for long already and takes in nothing more until
@@ -209,12 +226,21 @@ impl<'a> ServedDocument<'a> {
         let shown_replay = drawn.as_ref().and_then(|o| o.get("replay")).cloned();
         let shown = drawn;
         let drawn = shown.as_ref().map(document_text);
+        let unconfirmed = shown.as_ref().and_then(|output| {
+            Some(Unconfirmed {
+                at: clock_of(output)?,
+                had_errors: has_failed(output),
+            })
+        });
         let folder = tempfile::tempdir().map_err(|error| error.to_string())?;
         let given = self.given(folder.path())?;
         let mut is_opening = true;
+        // What the page last came to while it does not hear the server yet, when that has fonts.
+        let mut unheard = None;
         let mut refuted = false;
         let mut replay_again = false;
         let mut observation = None;
+        let mut clock = None;
         let replaying = self.active.state.get(action_replay::BINDING).is_some();
         // The page that stays open is the screen, so it takes no step that leaves it.
         let earlier = shown_replay
@@ -227,7 +253,7 @@ impl<'a> ServedDocument<'a> {
         let job = execution_job(active, given);
         let end = dui_render_browserless::BrowserlessRenderer::new()
             .follow_browserless(&job, layout.as_mut().map(|it| it as _), &mut |step| {
-                let opening = is_opening;
+                let opening = is_opening || matches!(step, FollowStep::Listens(_));
                 let mut settled = |result: BrowserlessExecutionOutput, revision: FollowRevision| {
                     // A page that failed takes in the repair only while it stays open. What it
                     // draws until then has other sizes.
@@ -251,7 +277,10 @@ impl<'a> ServedDocument<'a> {
                         && (opening || why.is_unanswered)
                         && matches!(&step, ServedStep::Settled(page, _, _) if page.failure.is_none())
                     {
-                        take(ServedStep::Refused(why.reason));
+                        take(ServedStep::Refused {
+                            reason: why.reason,
+                            unconfirmed,
+                        });
                         return false;
                     }
                     take(step) && !refuted
@@ -263,7 +292,10 @@ impl<'a> ServedDocument<'a> {
                     {
                         if opening {
                             let reason = "the steps that lead to the screen came to something else";
-                            take(ServedStep::Refused(reason.to_owned()));
+                            take(ServedStep::Refused {
+                                reason: reason.to_owned(),
+                                unconfirmed: None,
+                            });
                         }
                         replay_again = true;
                         false
@@ -271,6 +303,7 @@ impl<'a> ServedDocument<'a> {
                     FollowStep::Settled(result, revision) if std::mem::take(&mut is_opening) => {
                         if replaying {
                             observation = replay_observation(&result.output);
+                            clock = clock_of(&result.output);
                         }
                         let is_drawn = drawn.as_ref() == Some(&document_text(&result.output))
                             && action_replay::matches_opening(
@@ -279,17 +312,41 @@ impl<'a> ServedDocument<'a> {
                                 &result.output,
                             );
                         let facts = ServedFacts::of(&result.output);
+                        unheard = has_font_sheets(&result.output).then(|| result.clone());
                         (is_drawn || settled(result, revision.clone()))
                             && take(ServedStep::Opened(Some(Box::new(facts)), revision))
                     }
-                    FollowStep::Settled(result, revision) => settled(result, revision),
+                    FollowStep::Settled(result, revision) => {
+                        if unheard.is_some() {
+                            unheard = Some(result.clone());
+                        }
+                        settled(result, revision)
+                    }
                     FollowStep::Heard(words) => take(ServedStep::Heard(words)),
-                    FollowStep::Listens(revision) => take(ServedStep::Listens(revision)),
+                    FollowStep::Listens(revision) => {
+                        // The page does not ask the server for these fonts, so nothing else tells
+                        // of one that came before this.
+                        let other = unheard.take().filter(|result| {
+                            has_other_fonts(
+                                self.model,
+                                &result.output,
+                                active,
+                                &self.known().fonts,
+                            )
+                        });
+                        other.is_none_or(|result| settled(result, revision.clone()))
+                            && take(ServedStep::Listens(revision))
+                    }
                     FollowStep::Quiet => take(ServedStep::Quiet),
                     FollowStep::Unchanged(revision) => {
                         // It is told what the opening page was told.
                         let told = self.known().replies.clone();
                         let mut answer = |page: &Value| told.as_ref()?.known(page);
+                        // This only asks whether the picture still holds, at the time that it has.
+                        let job = BrowserlessExecutionJob {
+                            fixed_now: clock,
+                            ..job.clone()
+                        };
                         if replaying
                             && (!confirms_replay(observation.as_ref(), || {
                                 dui_render_browserless::BrowserlessRenderer::new()
@@ -299,8 +356,8 @@ impl<'a> ServedDocument<'a> {
                                     )
                                     .ok()
                                     .map(|fresh| fresh.output)
-                            }) || earlier.is_some()
-                                && !self.leaves_again(shown_replay.as_ref()))
+                            }, are_as_loaded) || earlier.is_some()
+                                && !self.leaves_again(clock, shown_replay.as_ref()))
                         {
                             replay_again = true;
                             return false;
@@ -352,6 +409,7 @@ impl<'a> ServedDocument<'a> {
             model_path,
             loaded,
             repeated: Cell::new(known.replies.clone()),
+            has_heard: false,
             compact: (given.as_ref()).is_some_and(|given| given["compactFeedback"] == true),
             work: Work::new(model_path),
         })
@@ -374,9 +432,13 @@ impl<'a> ServedDocument<'a> {
     }
 
     /// Whether all steps still lead to the same place. The open page stops before the last one.
-    fn leaves_again(&self, shown: Option<&Value>) -> bool {
+    fn leaves_again(&self, clock: Option<i64>, shown: Option<&Value>) -> bool {
+        let active = ProbeContext {
+            fixed_now: clock,
+            ..self.active.clone()
+        };
         execute_probe_detailed(
-            self.active,
+            &active,
             self.model,
             self.request.component,
             None,
@@ -496,14 +558,21 @@ impl<'a> ServedDocument<'a> {
             let early = early.as_mut().map(|early| early as TakeEarly<'_>);
             let expanded = bridge.settle(&mut run, self.recovered, early);
             layout = bridge.take_layout();
-            let (known, steps) = bridge.into_known();
+            let (mut known, steps) = bridge.into_known();
+            known.fonts = drawn_fonts(&run.model);
             *self.known() = known;
             times["steps"] = json!(steps);
             expanded
         });
         times["expandMs"] = json!(milliseconds(started));
-        times["layoutAgrees"] = run.output["layoutBridge"]["converged"].clone();
-        times["layoutRefutes"] = json!(self.known().refuted.as_ref().map(|it| &it.reason));
+        let agrees = run.output["layoutBridge"]["converged"].clone();
+        // A size that was asked for before the page changed it differs from the last layout, and
+        // is no reason against a picture whose runs agreed.
+        let known = self.known();
+        let refuted = known.refuted.as_ref().filter(|_| agrees != true);
+        times["layoutRefutes"] = json!(refuted.map(|it| &it.reason));
+        drop(known);
+        times["layoutAgrees"] = agrees;
         let expanded = match expanded.transpose() {
             Ok(expanded) => expanded.flatten(),
             Err(stop) => {
@@ -582,23 +651,43 @@ fn document_text(output: &Value) -> (Value, ServedInputs) {
 /// Recheck the bounded case in a one-shot worker, keeping the subscription
 /// open on a heartbeat. A failed recheck also requires a fresh opening.
 fn confirms_replay(
-    original: Option<&(ServedInputs, Value)>,
+    original: Option<&ReplayObservation>,
     rerun: impl FnOnce() -> Option<Value>,
+    are_as_loaded: impl FnOnce(&ServedInputs) -> bool,
 ) -> bool {
-    let Some(original) = original else {
+    let Some((original, fresh)) = original.zip(rerun().as_ref().and_then(replay_observation))
+    else {
         return false;
     };
-    rerun().as_ref().and_then(replay_observation).as_ref() == Some(original)
+    // The page can have heard a word while it opened, and loaded a file for it. A fresh one does
+    // not hear that again. Such a file counts only when the server has something else by now.
+    let mut inputs = original.inputs.clone();
+    let of_words = inputs
+        .extract_if(.., |input, _| {
+            original.of_words.contains(input) && !fresh.inputs.contains_key(input)
+        })
+        .collect::<ServedInputs>();
+    original.facts == fresh.facts
+        && inputs == fresh.inputs
+        && (of_words.is_empty() || are_as_loaded(&of_words))
 }
 
-fn replay_observation(output: &Value) -> Option<(ServedInputs, Value)> {
+struct ReplayObservation {
+    inputs: ServedInputs,
+    /// Those that it loaded only for a word of the opening.
+    of_words: BTreeSet<ServedInput>,
+    facts: Value,
+}
+
+fn replay_observation(output: &Value) -> Option<ReplayObservation> {
     let facts = output.get("replayFacts")?.as_array()?;
     if facts.is_empty() || output["completedWithoutFatalError"] != true {
         return None;
     }
-    Some((
-        ServedFacts::of(output).inputs,
-        json!({
+    Some(ReplayObservation {
+        inputs: ServedFacts::of(output).inputs,
+        of_words: loaded_by_words(output),
+        facts: json!({
             "steps":facts,
             "tree":output["tree"],
             "url":output["settledUrl"],
@@ -606,7 +695,7 @@ fn replay_observation(output: &Value) -> Option<(ServedInputs, Value)> {
             "network":output["network"],
             "stylesheets":output["stylesheets"],
         }),
-    ))
+    })
 }
 
 /// The step of an execution that gave no document.
@@ -659,6 +748,10 @@ fn bridge_reason(stop: BridgeStop) -> String {
 mod replay_tests {
     use super::*;
 
+    fn nothing_more(_: &ServedInputs) -> bool {
+        panic!("nobody has to ask the server")
+    }
+
     #[test]
     fn an_unchanged_message_cannot_keep_a_different_handler_or_observation() {
         let page = json!({
@@ -668,14 +761,60 @@ mod replay_tests {
             "served":{"inputs":[{"url":"http://127.0.0.1/app.js","destination":"script","sha256":"one"}]}
         });
         let before = replay_observation(&page);
-        assert!(confirms_replay(before.as_ref(), || Some(page.clone())));
+        assert!(confirms_replay(
+            before.as_ref(),
+            || Some(page.clone()),
+            nothing_more
+        ));
         let mut updated = page.clone();
         updated["served"]["inputs"][0]["sha256"] = json!("two");
-        assert!(!confirms_replay(before.as_ref(), || Some(updated)));
+        assert!(!confirms_replay(
+            before.as_ref(),
+            || Some(updated),
+            nothing_more
+        ));
         let mut different = page.clone();
         different["replayFacts"][0]["result"] = json!("disabled");
-        assert!(!confirms_replay(before.as_ref(), || Some(different)));
-        assert!(!confirms_replay(before.as_ref(), || None));
-        assert!(!confirms_replay(None, || Some(page)));
+        assert!(!confirms_replay(
+            before.as_ref(),
+            || Some(different),
+            nothing_more
+        ));
+        assert!(!confirms_replay(before.as_ref(), || None, nothing_more));
+        assert!(!confirms_replay(None, || Some(page), nothing_more));
+    }
+
+    #[test]
+    fn a_file_of_an_opening_word_counts_only_when_the_server_has_another_one_now() {
+        let input = |name: &str| json!({"url":format!("http://127.0.0.1/{name}"),"destination":"script","sha256":"one"});
+        let fresh = json!({
+            "completedWithoutFatalError":true,
+            "replayFacts":[{"index":0,"result":"dispatched"}],
+            "served":{"inputs":[input("app.js")]}
+        });
+        let mut page = fresh.clone();
+        page["served"]["inputs"] = json!([input("app.js"), input("hello.js")]);
+        page["served"]["inputsBeforeWords"] = json!([input("app.js")]);
+        let before = replay_observation(&page);
+        for is_same in [true, false] {
+            let confirmed = confirms_replay(
+                before.as_ref(),
+                || Some(fresh.clone()),
+                |asked| {
+                    let urls: Vec<_> = asked.keys().map(|input| input.url.as_str()).collect();
+                    assert_eq!(urls, ["http://127.0.0.1/hello.js"]);
+                    is_same
+                },
+            );
+            assert_eq!(confirmed, is_same);
+        }
+        // The page loaded it by itself, so the fresh one is another page.
+        page["served"]["inputsBeforeWords"] = page["served"]["inputs"].clone();
+        let before = replay_observation(&page);
+        assert!(!confirms_replay(
+            before.as_ref(),
+            || Some(fresh),
+            nothing_more
+        ));
     }
 }

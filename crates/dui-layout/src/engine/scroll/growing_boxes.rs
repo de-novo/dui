@@ -42,7 +42,12 @@ use taffy::{
 const EPSILON: f64 = 0.01;
 
 /// Settles the vertical scrollbar of every box that has none, in the finished layout of a page.
-pub(in crate::engine) fn settle_absent_bars(builder: &mut Builder<'_>, root: &BoxNode) {
+/// With `assume` it takes all that are open as absent.
+pub(in crate::engine) fn settle_absent_bars(
+    builder: &mut Builder<'_>,
+    root: &BoxNode,
+    assume: bool,
+) {
     if !builder
         .records
         .iter()
@@ -50,19 +55,32 @@ pub(in crate::engine) fn settle_absent_bars(builder: &mut Builder<'_>, root: &Bo
     {
         return;
     }
+    if assume {
+        for index in 0..builder.records.len() {
+            if builder.records[index].vertical_bar_open {
+                settle(builder, index);
+            }
+        }
+        return;
+    }
     let mut depths: Vec<(TextStyle, f64)> = Vec::new();
     for box_ in fitting_boxes(builder, root) {
         let fits = box_.lines.iter().all(|(baseline, style)| {
             baseline + depth_below(builder, &mut depths, style) <= box_.end + EPSILON
         });
-        let Some(record) = builder.records.get_mut(box_.record).filter(|_| fits) else {
-            continue;
-        };
-        record.vertical_bar_open = false;
-        record.scrollbar_inline_unknowns.clear();
-        if let Some(risk) = builder.scrollbar_gutter_risks.get_mut(&record.model_id) {
-            risk.inline = false;
+        if fits {
+            settle(builder, box_.record);
         }
+    }
+}
+
+/// The box has no vertical scrollbar.
+fn settle(builder: &mut Builder<'_>, index: usize) {
+    let record = &mut builder.records[index];
+    record.vertical_bar_open = false;
+    record.scrollbar_inline_unknowns.clear();
+    if let Some(risk) = builder.scrollbar_gutter_risks.get_mut(&record.model_id) {
+        risk.inline = false;
     }
 }
 
@@ -303,7 +321,7 @@ impl Page<'_, '_> {
             .is_some_and(|display| display.starts_with("table"));
         let keeps = match line.display {
             // The height of a block is its own.
-            Display::Block => return true,
+            Display::Block | Display::FlowRoot => return true,
             _ if atomic_parent_context_unproven(around) => false,
             Display::Flex => self.item_keeps_contents((record, style), (parent, line)),
             Display::Grid => table || rows_from_contents(line),

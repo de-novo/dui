@@ -52,6 +52,31 @@ fn fails(script: &str, name: &str) {
 }
 
 #[test]
+fn file_reader_prefers_the_label_then_the_mime_charset_then_utf8() {
+    let script = r#"
+        const root = document.getElementById("root");
+        const read = (type, label) => new Promise(resolve => {
+            const reader = new FileReader();
+            reader.onload = () => resolve(reader.result);
+            reader.readAsText(new Blob([new Uint8Array([195, 169])], {type}), label);
+        });
+        const latin = 'text/plain; charset="windows-1252"';
+        Promise.all([
+            read(latin, "utf-8"),
+            read(latin, "not-an-encoding"),
+            read(latin, undefined),
+            read("text/plain;charset=bad", "bad"),
+            read("text/plain", undefined)
+        ]).then(texts => { root.textContent = texts.join("|"); });
+    "#;
+    let result = page(script, json!({})).expect("read a file");
+    assert_eq!(
+        result["tree"]["children"][1]["children"][0]["children"][0]["value"],
+        "é|Ã©|Ã©|é|é"
+    );
+}
+
+#[test]
 fn a_click_has_its_place_on_the_scrolled_page() {
     let text = PAGE.replace(
         r#"<div id="root"></div>"#,
@@ -109,6 +134,26 @@ fn a_built_page_runs() {
     assert_eq!(made["provenance"]["label"], "generated-module", "{made}");
 }
 
+/// The toolbar of an Astro development server makes its icons with it.
+#[test]
+fn a_script_in_a_contextual_fragment_waits_until_it_is_inserted() {
+    let result = page(
+        r#"
+        const root = document.getElementById("root"), seen = [];
+        window.ran = () => { seen.push("ran"); root.title = seen.join(); };
+        const markup = "<svg><path d='M0 0'/></svg><script>ran()<\/script>";
+        const fragment = document.createRange().createContextualFragment(markup);
+        seen.push(fragment.childNodes.length);
+        setTimeout(() => { seen.push("inserted"); root.append(fragment); }, 40);
+        "#,
+        json!({}),
+    )
+    .expect("a page with an icon");
+    let html = result["html"].as_str().expect("html");
+    let shown = r#"<div id="root" title="2,inserted,ran"><svg><path d="M0 0"></path></svg><script>ran()</script></div>"#;
+    assert!(html.contains(shown), "{html}");
+}
+
 #[test]
 fn dropdown_positioning_can_probe_the_top_layer() {
     let result = page(
@@ -143,7 +188,6 @@ fn an_api_that_is_not_built_fails_with_its_name() {
         "document.body.innerText; document.body.scrollLeft; document.createExpression();",
         "Document.createExpression",
     );
-    fails("new Worker('/b.js');", "Worker constructor");
     fails("document.dir = 'rtl';", "Document.dir to write");
     // The page goes on, but its result would be wrong.
     fails(
@@ -604,43 +648,6 @@ fn what_only_the_worker_keeps_is_there_after_a_collection() {
     for name in ["task", "signal", "focus", "sheet", "style"] {
         assert!(html.contains(&format!("data-{name}=")), "no {name}: {html}");
     }
-}
-
-#[test]
-fn form_data_names_binary_writes_instead_of_coercing_them() {
-    for method in ["append", "set"] {
-        for value in ["new Blob([])", "new File([], 'name')"] {
-            fails(
-                &format!("new FormData().{method}('key', {value});"),
-                "FormData entry with a Blob",
-            );
-        }
-    }
-}
-
-#[test]
-fn form_data_defers_the_gap_until_a_file_value_is_read() {
-    for read in ["get('file')", "getAll('file')", "entries().next()"] {
-        fails(
-            &format!(
-                r#"
-const form = document.createElement("form");
-form.innerHTML = '<input type=file name=file><input name=title value=profile>';
-const data = new FormData(form);
-if (!data.has("file") || data.get("title") !== "profile") throw Error("lost entry");
-data.{read};"#
-            ),
-            "file entries in FormData",
-        );
-    }
-}
-
-#[test]
-fn form_data_request_bodies_are_not_strings() {
-    fails(
-        "new Request('https://app.test/save', {method:'POST', body:new FormData()});",
-        "FormData as a request body",
-    );
 }
 
 #[test]
@@ -1215,4 +1222,102 @@ fn editor_rectangles_keep_signed_dimensions() {
         result["tree"]["children"][1]["children"][0]["children"][0]["value"],
         "10,20,-8,-6,2,14,10,20"
     );
+}
+
+#[test]
+fn a_menu_reads_both_axes_of_the_locked_body() {
+    let result = page(
+        r#"
+        const sheet = document.createElement("style");
+        sheet.textContent = "body[data-scroll-locked]{overflow:unset!important}";
+        document.head.append(sheet);
+        const body = document.body;
+        body.style.overflow = "hidden";
+        const style = getComputedStyle(body);
+        const values = [style.overflowY];
+        body.setAttribute("data-scroll-locked", "");
+        values.push(style.overflowY, style.overflowX);
+        body.removeAttribute("data-scroll-locked");
+        values.push(style.overflowY);
+        document.getElementById("root").textContent = values.join();
+    "#,
+        json!({}),
+    )
+    .expect("menu");
+    let root = &result["tree"]["children"][1]["children"][0];
+    assert_eq!(
+        root["children"][0]["value"],
+        "hidden,visible,visible,hidden"
+    );
+}
+
+#[test]
+fn navigation_registers_a_unitless_property() {
+    let result = page(r#"
+        const root = document.getElementById("root");
+        const definition = {name: "--progress", inherits: false, initialValue: "0", syntax: "<number>"};
+        CSS.registerProperty(definition);
+        document.body.style.setProperty("--progress", "1");
+        const read = () => getComputedStyle(root).getPropertyValue("--progress");
+        const values = [read()];
+        root.style.setProperty("--progress", ".5");
+        values.push(read());
+        root.style.setProperty("--progress", "1px");
+        values.push(read());
+        try { CSS.registerProperty({...definition, name:"--bad", initialValue:"0px"}); }
+        catch (e) { values.push(e.name); }
+        root.textContent = values.join();
+    "#, json!({})).expect("navigation");
+    let root = &result["tree"]["children"][1]["children"][0];
+    assert_eq!(root["children"][0]["value"], "0,0.5,0,SyntaxError");
+}
+
+/// Compare live memory at the same checkpoint after collection on both pages.
+fn external(script: &str) -> u64 {
+    let ran = page(&format!("new WeakRef({{}}); {script}"), json!({})).expect("a result");
+    assert_eq!(ran["failure"], Value::Null, "{ran}");
+    let root = tree_node_with_id(&ran["tree"], "root").expect("root");
+    assert_eq!(root["children"][0]["value"], "ready", "{ran}");
+    let samples = ran["memory"]["checkpoints"].as_array().expect("samples");
+    let output = samples
+        .iter()
+        .find(|sample| sample["checkpoint"] == "output")
+        .expect("output");
+    assert_eq!(output["collected"], true, "{samples:?}");
+    output["externalBytes"].as_u64().expect("external bytes")
+}
+
+#[test]
+fn the_memory_of_a_worker_counts_from_its_start() {
+    let alone = external("document.getElementById('root').textContent = 'ready';");
+    let one = external(
+        r#"
+        if (typeof document === "undefined") {
+            postMessage("ready");
+        } else {
+            self.one = new Worker("/a.js?worker", { type: "module" });
+            self.one.onmessage = event => {
+                document.getElementById("root").textContent = event.data;
+            };
+        }
+        "#,
+    );
+    // The stack and the tables of an instance are there before its script runs.
+    assert!(one > alone + 1024 * 1024, "{alone} {one}");
+}
+
+#[test]
+fn a_worker_that_throws_at_its_start_tells_the_page() {
+    let script = r#"
+        const worker = new Worker("/a.js?worker");
+        worker.addEventListener("error", (event) => {
+            document.getElementById("root").textContent =
+                [event.message, event.isTrusted, event.lineno].join();
+        });
+    "#;
+    // The same file is the page's module and the worker's script, which has no document.
+    let result = page(script, json!({})).expect("a result");
+    let root = &result["tree"]["children"][1]["children"][0];
+    let text = root["children"][0]["value"].as_str().expect("a message");
+    assert!(text.starts_with("Uncaught ReferenceError"), "{text}");
 }

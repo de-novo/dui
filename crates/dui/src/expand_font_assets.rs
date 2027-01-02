@@ -1,12 +1,13 @@
 use serde_json::Value;
 use sha2::{Digest, Sha256};
+use std::cell::LazyCell;
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
 
 const MAX_FONT_BYTES: u64 = 4 * 1024 * 1024;
-const MAX_TOTAL_FONT_BYTES: u64 = 12 * 1024 * 1024;
+pub(crate) const MAX_TOTAL_FONT_BYTES: u64 = 12 * 1024 * 1024;
 
 #[derive(Default)]
 pub struct FontMaterializeOutcome {
@@ -77,6 +78,83 @@ pub(crate) fn recorded_font(cache: &Path, asset: &str, size: u64) -> Option<Vec<
     }
     verified_bytes(&cache.join("blobs").join(digest), digest, extension)
         .filter(|data| data.len() as u64 == size)
+}
+
+/// The folder of the project that a run was made of. A model names its files from there.
+pub(crate) fn project_folder(model_path: &Path) -> Option<PathBuf> {
+    let snapshot = fs::read(parent_directory(model_path)?.join("snapshot.json")).ok()?;
+    let snapshot: Value = serde_json::from_slice(&snapshot).ok()?;
+    let root = snapshot["projectRoot"].as_str().filter(|r| !r.is_empty())?;
+    let tree = crate::archive::snapshot_tree(Path::new(root), &snapshot)?;
+    let app = crate::archive::snapshot_app_root(tree, &snapshot)?;
+    Some(dui_lang_typescript::source_workspace(&app).unwrap_or(app))
+}
+
+/// The file at `path` below the project, which has to be a plain path inside of it.
+pub(crate) fn font_in_project(project: &Path, path: &str) -> Result<PathBuf, String> {
+    let is_plain = |part: &str| !matches!(part, "" | "." | "..");
+    if path.contains('\\') || !path.split('/').all(is_plain) {
+        return Err(format!("unsafe font asset path in source model: {path}"));
+    }
+    let project = project.canonicalize().map_err(|e| e.to_string())?;
+    let full = project
+        .join(path)
+        .canonicalize()
+        .map_err(|e| format!("{path}: {e}"))?;
+    if !full.starts_with(&project) || !full.is_file() {
+        return Err(format!("font asset escapes the project: {path}"));
+    }
+    Ok(full)
+}
+
+/// The bytes of a font that the project has at `path`, when they are still the ones of `asset`.
+/// A build can write a font after `dui map` made the run, which then has no copy of it.
+pub(crate) fn read_project_font(
+    project: &Path,
+    path: &str,
+    asset: &str,
+    size: u64,
+) -> Option<Vec<u8>> {
+    let (digest, extension) = font_asset_name_parts(asset)?;
+    let file = font_in_project(project, path).ok()?;
+    verified_bytes(&file, digest, extension).filter(|data| data.len() as u64 == size)
+}
+
+/// Copies the fonts of the project that `model` names to `destination`, where the viewers get
+/// them. A file is named by its content, so one that is there or in the run is not read again.
+pub(crate) fn copy_project_fonts(model: &Value, model_path: &Path, destination: &Path) {
+    let Some(archive) = parent_directory(model_path) else {
+        return;
+    };
+    let project = LazyCell::new(|| project_folder(model_path));
+    let faces = model.pointer("/documentStyle/fontFaces");
+    let faces = faces.and_then(Value::as_array).into_iter().flatten();
+    let sources = faces.flat_map(|face| face["sources"].as_array().into_iter().flatten());
+    let mut total = 0u64;
+    let mut seen = BTreeSet::new();
+    for source in sources.filter(|source| source["kind"] == "asset") {
+        let (Some(asset), Some(path), Some(size)) = (
+            source["asset"].as_str(),
+            source["path"].as_str(),
+            source["bytes"].as_u64(),
+        ) else {
+            continue;
+        };
+        if font_asset_name_parts(asset).is_none() || !seen.insert(asset) {
+            continue;
+        }
+        total = total.saturating_add(size);
+        if total > MAX_TOTAL_FONT_BYTES {
+            return;
+        }
+        if destination.join(asset).is_file() || archive.join(asset).is_file() {
+            continue;
+        }
+        let project = project.as_deref();
+        if let Some(bytes) = project.and_then(|root| read_project_font(root, path, asset, size)) {
+            write_asset(destination, asset, &bytes);
+        }
+    }
 }
 
 fn verified_bytes(path: &Path, digest: &str, extension: &str) -> Option<Vec<u8>> {

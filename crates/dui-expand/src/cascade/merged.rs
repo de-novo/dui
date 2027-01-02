@@ -22,7 +22,7 @@ use super::line_widths::{compute_border_widths_node, compute_outline_widths_node
 use super::page_gutter;
 use super::page_initial::PageInitials;
 use super::presentation::tree_presentation_properties;
-use super::property_names::{cascade_model_properties, style_css_property};
+use super::property_names::{cascade_model_properties, properties_all_resets, style_css_property};
 use super::rendered_state::compute_rendered_states;
 use super::report::{BuiltCssCascadeReport, BuiltCssCascadeRowReport, DecisionLog};
 use super::rule_lookup::{inferred_candidate_rule_ids, inferred_reference};
@@ -103,6 +103,7 @@ pub(super) fn decide_with_merged_table(
     let mut report = BuiltCssCascadeReport::default();
     apply_unmodeled_decisions(
         root,
+        &BTreeSet::new(),
         &unmodeled.winners,
         &unmodeled.unresolved,
         &mut report.unmodeled_winners_by_property,
@@ -288,6 +289,7 @@ fn apply_rules(root: &mut sm::Node, pass: CascadePass<'_>) -> DecisionLog {
     let mut completion_properties =
         (*cascade_model_properties(pass.table, pass.tree.table_identity)).clone();
     completion_properties.extend(tree_presentation_properties(pass.tree));
+    completion_properties.extend(properties_all_resets(root, pass.table));
     if pass.settled_execution {
         completion_properties.extend(settled_animation::completion_properties(
             pass.table,

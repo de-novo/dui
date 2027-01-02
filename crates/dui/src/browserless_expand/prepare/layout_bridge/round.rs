@@ -17,13 +17,14 @@ use super::{
             time_diagnostics::forget_late_changes,
         },
         answers::{Refuted, refuted_answer, told_at_the_opening},
-        bridge_report::{MAX_ROUNDS, round_evidence},
+        bridge_report::round_evidence,
         first_run::ExecutedRun,
         kept_answers::{KeptAnswers, confirms, targets_are_measured},
+        limits::MAX_ROUNDS,
         measurement_schedule::MeasuredRound,
         round_expansion::{RoundExpansion, RoundInput, has_pending_observer},
     },
-    GivenMeasurements, LayoutBridge,
+    GivenMeasurements, LayoutBridge, TakeEarly, give_early,
 };
 use dui_core::source_model::SourceModel;
 use dui_expand::ExpandedModel;
@@ -67,9 +68,10 @@ impl LayoutBridge<'_> {
         round: u32,
         run: &mut ExecutedRun,
         routes: &SnapshotRoutes<'_>,
+        early: &mut Option<TakeEarly<'_>>,
     ) -> Result<RoundEnd, (u8, Value)> {
         let snapshot = take_field(&mut run.output, "readTimeSnapshot");
-        let laid_out = match self.lay_out(round, run)? {
+        let laid_out = match self.lay_out(round, run, early)? {
             Layout::Made(laid_out) => *laid_out,
             Layout::Missing(expanded) => return Ok(RoundEnd::Finished(expanded)),
         };
@@ -108,7 +110,12 @@ impl LayoutBridge<'_> {
     }
 
     /// Expands and measures an execution.
-    fn lay_out(&mut self, round: u32, run: &mut ExecutedRun) -> Result<Layout, (u8, Value)> {
+    fn lay_out(
+        &mut self,
+        round: u32,
+        run: &mut ExecutedRun,
+        early: &mut Option<TakeEarly<'_>>,
+    ) -> Result<Layout, (u8, Value)> {
         let executor_cpu_ms = run
             .output
             .pointer("/metrics/cpuMs")
@@ -126,7 +133,14 @@ impl LayoutBridge<'_> {
         let taken_from = same_page.as_ref().map(|(round, _)| *round);
         let expansion = match same_page {
             Some((_, expansion)) => Ok(expansion),
-            None => RoundExpansion::of(&mut self.fonts, &input, &reads, &self.known.containers),
+            None => RoundExpansion::of(
+                &mut self.fonts,
+                &input,
+                &reads,
+                &self.known.containers,
+                &mut self.bar_search,
+                |expanded, tree| give_early(early, run, expanded, Some(tree)),
+            ),
         };
         let mut expansion = match expansion {
             Ok(expansion) => expansion,

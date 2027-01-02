@@ -11,11 +11,14 @@ const LOGGED: &str = "page-logged-errors";
 /// The code of the note that a text over the page can be the development server's own message.
 const UNPROVEN: &str = "server-message-unproven";
 
+/// The code of the note that the server has no page at the address and sent this one in its place.
+const NOT_FOUND: &str = "page-not-found";
+
 /// These notes among the diagnostics of a model.
 pub(super) fn notes(metadata: &Value) -> impl Iterator<Item = &Value> {
     let diagnostics = metadata["diagnostics"].as_array().into_iter().flatten();
     diagnostics.filter(|note| {
-        [RAISED, LOGGED, UNPROVEN]
+        [RAISED, LOGGED, UNPROVEN, NOT_FOUND]
             .iter()
             .any(|code| note["code"] == *code)
     })
@@ -24,12 +27,17 @@ pub(super) fn notes(metadata: &Value) -> impl Iterator<Item = &Value> {
 impl Card {
     /// The errors of the page behind the picture, with their place in the source when it is known.
     pub fn page_errors(&self) -> Vec<&str> {
-        self.messages(|code| code != UNPROVEN)
+        self.messages(|code| code == RAISED || code == LOGGED)
     }
 
     /// Why the picture may show something else than the application.
     pub fn unverified(&self) -> Vec<&str> {
         self.messages(|code| code == UNPROVEN)
+    }
+
+    /// That the server has no page at the address of the card.
+    pub fn not_found(&self) -> Vec<&str> {
+        self.messages(|code| code == NOT_FOUND)
     }
 
     fn messages(&self, wanted: impl Fn(&str) -> bool) -> Vec<&str> {

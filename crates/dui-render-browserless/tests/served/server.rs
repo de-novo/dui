@@ -13,6 +13,9 @@ struct State {
     files: BTreeMap<String, (String, String)>,
     requests: Vec<(String, Vec<String>)>,
     streams: Vec<TcpStream>,
+    greeting: String,
+    /// The lines that each answer has besides those that it needs.
+    head: String,
 }
 
 pub(super) struct Server {
@@ -51,15 +54,15 @@ impl Server {
                     .map_while(Result::ok)
                     .take_while(|line| !line.is_empty())
                     .collect();
-                let reply = {
+                let (reply, head) = {
                     let mut data = state.lock().expect("request");
                     data.requests.push((url.to_owned(), headers));
                     if url == "/events" {
-                        write!(socket,"HTTP/1.1 200 OK\r\nContent-Type: text/event-stream\r\nConnection: close\r\n\r\n: open\n\n").expect("stream");
+                        write!(socket,"HTTP/1.1 200 OK\r\nContent-Type: text/event-stream\r\nConnection: close\r\n\r\n: open\n\n{}", data.greeting).expect("stream");
                         data.streams.push(socket);
                         continue;
                     }
-                    data.files.get(url).cloned()
+                    (data.files.get(url).cloned(), data.head.clone())
                 };
                 let (status, mime, body) = match reply {
                     Some((mime, body)) if mime == "redirect" => {
@@ -74,10 +77,11 @@ impl Server {
                         .expect("empty response");
                         continue;
                     }
+                    Some((mime, body)) if mime == "missing-page" => (404, "text/html".into(), body),
                     Some((mime, body)) => (200, mime, body),
                     None => (404, "text/plain".into(), "missing".into()),
                 };
-                write!(socket,"HTTP/1.1 {status} Reply\r\nConnection: close\r\nContent-Type: {mime}\r\nContent-Length: {}\r\n\r\n{body}",body.len()).expect("response");
+                write!(socket,"HTTP/1.1 {status} Reply\r\nConnection: close\r\nContent-Type: {mime}\r\nContent-Length: {}\r\n{head}\r\n{body}",body.len()).expect("response");
             }
         }));
         server
@@ -88,6 +92,18 @@ impl Server {
             .expect("files")
             .files
             .insert(path.into(), (mime.into(), body.into()));
+    }
+    /// Has the next answers name `date`, when there is one.
+    pub fn date(&self, date: Option<&str>) {
+        let head = date.map(|date| format!("Date: {date}\r\n"));
+        self.state.lock().expect("head").head = head.unwrap_or_default();
+    }
+    /// What each page hears as soon as it listens.
+    pub fn greet(&self, words: &[&str]) {
+        self.state.lock().expect("greeting").greeting = words
+            .iter()
+            .map(|word| format!("data: {word}\n\n"))
+            .collect();
     }
     pub fn asked(&self) -> Vec<String> {
         self.state

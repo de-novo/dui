@@ -26,6 +26,13 @@ pub struct ProjectEntry {
     pub glyph_fonts: bool,
 }
 
+impl ProjectEntry {
+    /// Whether the pages come from the developer's own server, not from a local execution.
+    pub fn has_server(&self) -> bool {
+        self.follows_server && !self.built_execution
+    }
+}
+
 /// Multi-project / multi-run manifest loaded from `projects.json`, `runs.json`, or built-in showcase.
 #[derive(Clone, Debug, Default, Eq, PartialEq)]
 pub struct ProjectManifest {

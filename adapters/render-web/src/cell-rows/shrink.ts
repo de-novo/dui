@@ -63,8 +63,6 @@ export function shrinkRows(): Record<string, CellRow> {
         childCss: (input, parent) =>
           isLastFirst(input) && isFlex(parent) ? ["width: auto", "min-width: 0"] : [],
       }),
-      mapping:
-        "construction of the items at the sizes they get one after the other, as their largest",
     },
   };
 }

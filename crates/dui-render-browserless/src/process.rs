@@ -159,7 +159,7 @@ pub(crate) fn worker_output(
     if !process.status.success() {
         // A test that expects some error would pass without the missing API.
         #[cfg(rust_dom)]
-        eprintln!("{}", stderr.trim());
+        eprintln!("{}", last_words::without_source(&stderr).trim());
         let mut reason = format!("execution-crashed: {worker} exited with {}", process.status);
         let said = last_words::reason(&stderr);
         if !said.is_empty() {

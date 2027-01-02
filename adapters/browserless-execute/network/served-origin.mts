@@ -1,7 +1,14 @@
 // The page of a running local server: every resource of its one origin is read over HTTP, by
 // the web's own rules, whatever tool made it. The bytes land as files below the artifact root, so
 // every reader of the runtime (modules, styles, fonts, images) and the evidence stay the same.
-import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import {
+  copyFileSync,
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  renameSync,
+  writeFileSync,
+} from "node:fs";
 import path from "node:path";
 import { MessageChannel, Worker, receiveMessageOnPort } from "node:worker_threads";
 import { CALLER_WATCH, ownedByDui } from "../host/caller.mts";
@@ -9,6 +16,7 @@ import { sha256Hex } from "../host/digest.mjs";
 import {
   baseUrl,
   callerProcess,
+  clockStandsAt,
   followMode,
   htmlPath,
   readsCaller,
@@ -21,11 +29,17 @@ import { putUnits, rules, resourceResult } from "../worker-rules.mts";
 import { network } from "./ledger.mts";
 import { noteServedInput } from "./served-inputs.mts";
 
-type Reply = {
-  id: number;
+/** How the server answered for the document. dui keeps this beside it. */
+type Origin = {
   status: number;
   type: string | null;
   final: string;
+  /** The `Date` of the answer, and when it came. */
+  date: string | null;
+  receivedAt: number;
+};
+type Reply = Origin & {
+  id: number;
   body: Uint8Array | null;
   startedMs: number;
   endedMs: number;
@@ -66,7 +80,7 @@ const lookup = (host, options, found) => {
 };
 const agent = new http.Agent({ keepAlive: true, maxSockets: 24, ...(address ? { lookup } : {}) });
 function get(url, headers, hops, done) {
-  const fail = (error) => done({ status: 0, error: String(error), final: url, type: null, body: null });
+  const fail = (error) => done({ status: 0, error: String(error), final: url, type: null, date: null, receivedAt: Date.now(), body: null });
   const target = new URL(url);
   if (target.protocol === 'blob:') return fail('unsupported object URL');
   if (target.origin !== origin) return fail('another origin');
@@ -77,9 +91,10 @@ function get(url, headers, hops, done) {
       if (!URL.canParse(h.location, url)) return fail('invalid redirect');
       return get(new URL(h.location, url).href, headers, hops + 1, done);
     }
+    const receivedAt = Date.now();
     const parts = [];
     response.on('data', (part) => parts.push(part));
-    response.on('end', () => done({ status, final: url, type: h['content-type'] ?? null, cacheControl: h['cache-control'] ?? null, body: Buffer.concat(parts) }));
+    response.on('end', () => done({ status, final: url, type: h['content-type'] ?? null, cacheControl: h['cache-control'] ?? null, date: h.date ?? null, receivedAt, body: Buffer.concat(parts) }));
     response.on('error', fail);
   });
   request.setTimeout(idleMs, () => {
@@ -108,11 +123,19 @@ const asked = new Map<string, number>();
 const replies = new Map<number, Reply>();
 const answers = new Map<string, Answer>();
 const urls = new Map<string, ServedFile>();
+let documentOrigin: Origin | null = null;
 /** The file of the script that was loaded last from each path. */
 const newestScripts = new Map<string, string>();
 /** Where the scripts of the document came from. */
 export const scriptAddresses = new Set<string>();
-export const servedStatistics = { requests: 0, scripts: 0, bytes: 0, waitedMs: 0 };
+export const servedStatistics = {
+  requests: 0,
+  scripts: 0,
+  bytes: 0,
+  waitedMs: 0,
+  /** The document is the server's page for an address that it does not have. */
+  missingPage: false,
+};
 
 if (servedMode) {
   // A thread starts with a look at the folder that it works in, and a caller that is gone can have
@@ -148,6 +171,12 @@ function isPageInPlace(destination: string, { type, body }: Reply) {
   if (!rules.dui_served_check_html(destination.length)) return false;
   putUnits(Buffer.from(body ?? []).toString("latin1"));
   return Boolean(rules.dui_served_html_body());
+}
+/** The page that a browser shows for a document that the server does not have. `get_page` of
+ * dui-loopback has the same rule. */
+function isMissingPage({ status, type, body }: Reply) {
+  const kind = (type ?? "").split(";")[0].trim().toLowerCase();
+  return status === 404 && kind === "text/html" && /\S/.test(Buffer.from(body ?? []).toString());
 }
 /** Asks for a resource that will be needed soon; a later read finds it on its way. */
 export function requestServed(url: string, destination = "script") {
@@ -194,9 +223,26 @@ function freshUntil(cacheControl: string | null | undefined): number {
 function givenDocument(): Reply | null {
   const answer = `${htmlPath}.answer`;
   if (!existsSync(answer)) return null;
-  const { status, final, type } = JSON.parse(readFileSync(answer, "utf8"));
-  const body = readFileSync(htmlPath!);
-  return { id: 0, status, final, type, body, startedMs: 0, endedMs: 0 };
+  const origin: Origin = JSON.parse(readFileSync(answer, "utf8"));
+  return { ...origin, id: 0, body: readFileSync(htmlPath!), startedMs: 0, endedMs: 0 };
+}
+/** Puts the document of the page in the place of the one that ran before it, and sets the clock.
+ * The same document keeps its time: a page that is loaded again only to be compared or kept open
+ * comes to the same. */
+export function openDocument() {
+  const page = servedFile(baseUrl, "document");
+  if (!page || !documentOrigin) throw new Error(`the local server does not answer ${baseUrl}`);
+  const beside = `${htmlPath}.from`;
+  const isKnown = existsSync(beside) && readFileSync(htmlPath!).equals(readFileSync(page.file));
+  const prior: Origin = isKnown ? JSON.parse(readFileSync(beside, "utf8")) : documentOrigin;
+  const { date, receivedAt } = prior;
+  if (!isKnown) copyFileSync(page.file, htmlPath!);
+  // Keep the clock, including on a change of status for the same HTML.
+  const { status, type, final } = documentOrigin;
+  if (!isKnown || prior.status !== status || prior.type !== type || prior.final !== final) {
+    writeFileSync(beside, JSON.stringify({ status, type, final, date, receivedAt }));
+  }
+  clockStandsAt(date, receivedAt);
 }
 function answerOf(url: string, destination: string): Answer {
   const key = keyOf(url, destination);
@@ -212,7 +258,13 @@ function answerOf(url: string, destination: string): Answer {
     if (destination === "document")
       throw new Error(`the local server does not answer ${url}: ${reply.error}`);
   }
-  const served = savedFile(key, url, reply);
+  if (destination === "document") {
+    const { status, type, final, date, receivedAt } = reply;
+    documentOrigin = { status, type, final, date, receivedAt };
+  }
+  const isMissing = destination === "document" && isMissingPage(reply);
+  if (isMissing) servedStatistics.missingPage = true;
+  const served = savedFile(key, url, isMissing ? { ...reply, status: 200 } : reply);
   if (served && destination === "script") {
     newestScripts.set(new URL(url).pathname, served.file);
     servedStatistics.scripts += 1;

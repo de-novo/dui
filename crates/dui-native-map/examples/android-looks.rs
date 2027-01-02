@@ -8,9 +8,16 @@
 //!
 //! `shapes FILE SOURCE` compares the named shapes of Material 3 in FILE, which the Compose host
 //! wrote, with rules/input/material-shapes.v1.json and fixtures/compose-polygons.json. SOURCE names
-//! the library, and `--write` records them. See scripts/platforms/compose-shapes.mjs.
+//! the library, and `--write` records them. Use `shapes` alone to run ShapesKt with Gradle and JDK 21.
 use dui_native_map::foundation::fact::FactValue as F;
-use std::{env, fs, path::PathBuf, process::ExitCode};
+use std::{
+    env, fs,
+    path::{Path, PathBuf},
+    process::ExitCode,
+};
+
+#[path = "../../../tools/check/examples/motion/host.rs"]
+mod host;
 
 #[path = "look/android/mod.rs"]
 mod android;
@@ -91,9 +98,22 @@ fn document(look: &str) -> Result<String, String> {
     };
     made.map(|made| made + "\n")
 }
-fn shapes(file: &str, source: &str, write: bool) -> Result<String, String> {
-    let facts = fs::read_to_string(file).map_err(|error| format!("{file}: {error}"))?;
-    let facts = serde_json::from_str(&facts).map_err(|error| format!("{file}: {error}"))?;
+fn measure_shapes(write: bool) -> Result<String, String> {
+    let root = path("");
+    let out = root.join("target/compose-host/shapes.json");
+    let source = if env::var_os("DUI_GRADLE").is_some() {
+        host::compose(&root, "ShapesKt", &[&out])
+    } else {
+        host::compose_with(&root, "ShapesKt", &[&out], "gradle".into())
+    }
+    .map_err(|error| error.to_string())?;
+    shapes(&out, &source, write)
+}
+
+fn shapes(file: &Path, source: &str, write: bool) -> Result<String, String> {
+    let facts = fs::read_to_string(file).map_err(|error| format!("{}: {error}", file.display()))?;
+    let facts =
+        serde_json::from_str(&facts).map_err(|error| format!("{}: {error}", file.display()))?;
     for (name, parts) in SHAPES {
         if !recorded(name, &android::shapes(&facts, source, parts)?, write)? {
             return Err(format!("the library answers something else than {name}"));
@@ -109,7 +129,8 @@ fn run(args: &[&str]) -> Result<String, String> {
         args => (args, false),
     };
     match args {
-        ["shapes", file, source] => shapes(file, source, write),
+        ["shapes"] => measure_shapes(write),
+        ["shapes", file, source] => shapes(Path::new(file), source, write),
         [look] => match recorded(&look_file(look), &document(look)?, write)? {
             _ if write => Ok(format!("wrote {}", look_file(look))),
             true => Ok(format!("{look} look: same as generated")),

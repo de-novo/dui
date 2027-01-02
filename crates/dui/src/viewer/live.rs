@@ -2,27 +2,35 @@
 //! in dui's runtime; the other screens that a change reaches are loaded afresh, one after another.
 
 mod asking;
+mod dev_elements;
 mod follower;
 mod kept;
 mod map;
 mod missed;
 mod page;
 mod quiet;
+mod refused;
 mod repair;
 mod rest;
+mod same_end;
+mod same_time;
 mod saves;
 mod screens;
 mod selections;
 mod sources;
 mod turns;
+mod undrawn;
 mod views;
 
 pub(super) use page::sent_model;
 pub(super) use screens::ScreenSource;
+pub(super) use undrawn::undrawn;
 
 use crate::{
     served_changes::SharedTexts,
     served_inputs::{ServedInput, ServedInputs},
+    served_texts::PackedText,
+    silent_save::Saved,
 };
 use asking::Asking;
 use dui_ports::Words;
@@ -84,6 +92,12 @@ struct Common {
     sizes: AtomicUsize,
     /// Whether dui asks the server for much at once, in any size: the others hear it as well.
     asking: Asking,
+    /// How often the open page of any size heard something new that dui did not ask for.
+    news: AtomicU64,
+    /// How often it heard something new while dui asked. That can be an answer, or a change after it.
+    unsure: AtomicU64,
+    /// How often it heard what the server had said before.
+    repeated: AtomicU64,
     /// The last complete, self-contained cascade. Each page still runs its own scripts.
     stylesheets: Arc<crate::browserless_expand::KnownStylesheets>,
 }
@@ -113,6 +127,8 @@ struct LiveState {
     revision: u64,
     /// The screen whose page stays open.
     shown: String,
+    /// The one that the viewers heard of last.
+    told_shown: String,
     /// The selected page may still be running while its size is paused.
     foreground: Weak<AtomicBool>,
     screens: Screens,
@@ -120,16 +136,28 @@ struct LiveState {
     paused: bool,
     checking_routes: bool,
     taken: rest::Taken,
+    first_pictures: bool,
     map: Map,
     /// Why the list of the routes may be old.
     routes: Option<Value>,
     turns: Turns,
+    looks: rest::Looks,
     /// How far the page of the shown screen is.
     page: Openness,
     /// When the shown page took in something from the server last, or had everything of it.
     last_word: Option<Instant>,
     /// The same without the echoes, which are answers to dui's own questions and no save.
     last_news: Option<Instant>,
+    /// When the open page began to listen. That counts as news for loads that began before it, but
+    /// nobody was asked for anything then.
+    listens_since: Option<Instant>,
+    /// The same without all that the server said while dui asked it something.
+    unasked_news: Option<Instant>,
+    /// How often saved source files were heard of.
+    saves: u64,
+    /// How many saves were seen, each counted once: by the look at the files, or where that sees none,
+    /// by the analysis of the sources.
+    save_count: u64,
     /// Everything that the picture of the shown screen is made of was read after this.
     read_after: Option<Instant>,
     /// The shown screen, and what to say about a saved file that its page did not hear of.
@@ -149,6 +177,9 @@ enum Openness {
     Open,
     Listening,
 }
+
+/// The last news that is no answer of the server to dui, and how often saved source files were heard of.
+type News = (Option<Instant>, u64);
 
 /// Ends what holds a copy of its flag.
 struct Cancel(Arc<AtomicBool>);
@@ -187,6 +218,10 @@ struct Outcome {
     refused: Vec<ServedInput>,
     /// The scripts that its errors came from.
     failed: Vec<ServedInput>,
+    /// The document that it was made of, by its digest.
+    document: Option<(String, PackedText)>,
+    /// The server was asked for all of it after this.
+    began: Instant,
     /// The page, when it was loaded once and closed.
     kept: Option<Arc<dyn Restylable>>,
 }
@@ -204,6 +239,9 @@ impl LiveServer {
                 sizes: AtomicUsize::new(0),
                 stylesheets: Arc::default(),
                 asking: Asking::default(),
+                news: AtomicU64::new(0),
+                unsure: AtomicU64::new(0),
+                repeated: AtomicU64::new(0),
             }),
         }
     }
@@ -337,8 +375,8 @@ impl Drawn {
         }
     }
 
-    /// Opens the page of `screen`, also when it is the shown one if it used up its processor time and
-    /// somebody wants to try `again`.
+    /// Opens the page of `screen`, also when it is the shown one if that can do better at another time
+    /// and somebody wants to try `again`.
     fn show(&mut self, screen: &str, again: bool) {
         let Some(mut state) = self.inner.lock() else {
             return;
@@ -350,22 +388,16 @@ impl Drawn {
         }
         // The viewer can keep the last id in the query while the map has
         // no routes. Cancel its page and remain subscribed to source edits.
-        let ran_out = state.screens.ran_out_of_time(screen);
-        if !state.screens.contains(screen) || state.shown == screen && !(again && ran_out) {
+        let can_try = state.screens.can_try_again(screen);
+        if !state.screens.contains(screen) || state.shown == screen && !(again && can_try) {
             return;
         }
-        state.shown = screen.to_owned();
-        state.stop_hearing();
-        state.turns.ask();
-        let revision = state.revision;
-        state.screens.set_computing(None, revision);
-        state.page = Openness::Opening;
-        state.read_after = None;
+        state.begin_selection(screen);
         // The old page ends here; its screen is one of the others now.
         self.page = Cancel::new();
         let cancel = Arc::clone(&self.page.0);
         state.foreground = Arc::downgrade(&cancel);
-        if ran_out {
+        if can_try {
             self.inner.commit(&mut state, |state| {
                 state.screens.forget_failure(screen, state.revision);
             });
@@ -388,21 +420,46 @@ impl LiveState {
         Self {
             revision,
             shown: String::new(),
+            told_shown: String::new(),
             foreground: Weak::new(),
             screens: Screens::new(screens, revision),
             paused: false,
             checking_routes: false,
             taken: rest::Taken::default(),
+            first_pictures: false,
             map: Map::default(),
             routes: None,
             turns: Turns::default(),
+            looks: rest::Looks::default(),
             page: Openness::Opening,
             last_word: None,
             last_news: None,
+            listens_since: None,
+            unasked_news: None,
+            saves: 0,
+            save_count: 0,
             read_after: None,
             silence: None,
             answers: ServedInputs::default(),
             sheets: Vec::new(),
+        }
+    }
+
+    /// Makes a `change` at `revision`. When a viewer would hear nothing new about it, such as a word of
+    /// the server that the page takes in, the revision stays and no viewer is answered: a busy
+    /// server says many each second.
+    fn update(&mut self, revision: u64, change: impl FnOnce(&mut Self)) {
+        let before = std::mem::replace(&mut self.revision, revision);
+        let routes = self.routes.clone();
+        change(self);
+        let is_told = self.screens.changed_at(revision)
+            || self.map.changed_at(revision)
+            || self.routes != routes
+            || self.shown != self.told_shown;
+        if is_told {
+            self.told_shown.clone_from(&self.shown);
+        } else {
+            self.revision = before;
         }
     }
 
@@ -416,13 +473,26 @@ impl LiveState {
             flag.store(true, Ordering::SeqCst);
         }
         self.shown.clear();
+        self.turns.end_selection();
         self.turns.rest();
         self.last_word = None;
         self.last_news = None;
+        self.unasked_news = None;
         self.read_after = None;
         self.silence = None;
         self.sheets.clear();
         self.page = Openness::Opening;
+    }
+
+    fn begin_selection(&mut self, screen: &str) {
+        let reading = self.looks.is_reading() && !self.shown.is_empty() && self.shown != screen;
+        self.shown = screen.to_owned();
+        self.turns.select(Instant::now(), reading);
+        self.stop_hearing();
+        let revision = self.revision;
+        self.screens.set_computing(None, revision);
+        self.page = Openness::Opening;
+        self.read_after = None;
     }
 
     /// The shown page heard the server. What that changes is known when it took it in, and what it
@@ -436,7 +506,8 @@ impl LiveState {
         let is_repeated = words == Words::Repeated;
         let can_be_echo = is_repeated || self.screens.can_echo();
         self.turns.hear(now, can_be_echo, is_repeated, dui_asks);
-        self.take_as_word(now, !can_be_echo);
+        let is_news = !can_be_echo && !self.turns.waits_for_one_look();
+        self.take_as_word(now, is_news, self.turns.hears_only_answers());
     }
 
     /// A word of the server can mean a change for any screen. What it only says again does not:
@@ -444,7 +515,8 @@ impl LiveState {
     fn server_spoke(&mut self) {
         let now = Instant::now();
         self.screens.set_computing(None, self.revision);
-        let is_echo = self.screens.take_echo();
+        let is_echo = self.screens.take_echo() || self.turns.waits_for_one_look();
+        let is_answer = self.turns.hears_only_answers();
         if self.turns.hears_nothing() {
             self.turns.rest();
             return;
@@ -452,10 +524,32 @@ impl LiveState {
         if is_echo {
             self.turns.end_echo(now);
         } else {
-            self.turns.rest();
+            // Queue the comparison before ending the page update. The
+            // other screens have had no chance to load between the two.
             self.turns.ask();
+            self.turns.rest();
         }
-        self.take_as_word(now, !is_echo);
+        self.take_as_word(now, !is_echo, is_answer);
+    }
+
+    /// The shown page came to its end for now, with or without a word of the server. When it opens or
+    /// draws by itself, the others are looked at once later, unless it loaded something newer.
+    fn page_settled(&mut self, is_newer: bool) {
+        let now = Instant::now();
+        if !is_newer && self.turns.drew_by_itself(now) {
+            self.screens.set_computing(None, self.revision);
+            self.screens.take_echo();
+            self.take_as_word(now, false, false);
+        } else {
+            self.server_spoke();
+        }
+    }
+
+    /// A local font can change the opening picture without changing any HTTP
+    /// input. The reader must see the new picture and its wait under one lock.
+    fn opening_settled(&mut self, is_newer: bool) {
+        self.page_settled(is_newer);
+        self.turns.wait_for_files(Instant::now());
     }
 
     /// The server said only what it had said before, and the page is the same. The next question to
@@ -468,22 +562,27 @@ impl LiveState {
             return;
         }
         self.turns.end_echo(now);
-        self.take_as_word(now, false);
+        self.take_as_word(now, false, false);
     }
 
-    /// A file was saved, and it was still the old one at `after`. When the server says something new
-    /// about that, all screens are looked at for it. Otherwise they are looked at for the save itself:
-    /// the server can have repeated something, or tell nobody.
-    fn file_saved(&mut self, after: Instant, now: Instant) {
-        if self.last_news.is_none_or(|news| news < after) {
-            self.turns.echo(now);
+    /// A file was `saved`. When the server says something new about that, all screens are looked at
+    /// for it. Otherwise they are looked at for the save itself: the server can have repeated
+    /// something, or tell nobody. The word of the server can have come before.
+    fn file_saved(&mut self, saved: Saved) {
+        self.save_count += 1;
+        let is_word = |news: &Instant| *news >= saved.after && self.listens_since != Some(*news);
+        let news = self.last_news.filter(is_word);
+        if let Some(answered) = self.turns.save(saved, news.is_some()) {
+            self.last_news = Some(answered);
         }
+        self.screens.saved(&self.shown, saved, news, self.revision);
     }
 
     /// The page of the shown screen takes nothing in any more. One that was open has everything
     /// that it loaded, and it is looked after whether the server has something else. Whether it
     /// was taking something in.
     fn page_ended(&mut self) -> bool {
+        self.turns.end_selection();
         let took_in = self.stop_hearing();
         if self.page == Openness::Listening {
             self.page = Openness::Open;
@@ -494,17 +593,25 @@ impl LiveState {
     /// The shown page tells no more what it heard last. When that is not clear, it counts as news.
     fn stop_hearing(&mut self) -> bool {
         if self.hears_something_unclear() {
-            self.last_news = Some(Instant::now());
+            let now = Some(Instant::now());
+            self.last_news = now;
+            if !self.turns.hears_only_answers() {
+                self.unasked_news = now;
+            }
         }
         self.turns.rest()
     }
 
     /// What a page says before it listens is no answer to a save.
-    fn take_as_word(&mut self, now: Instant, is_news: bool) {
+    fn take_as_word(&mut self, now: Instant, is_news: bool, is_answer: bool) {
         if self.page == Openness::Listening {
             self.last_word = Some(now);
             if is_news {
                 self.last_news = Some(now);
+                if !is_answer {
+                    self.unasked_news = Some(now);
+                }
+                self.screens.server_answered(now);
             }
         }
     }
@@ -512,9 +619,18 @@ impl LiveState {
     /// The page listens from now on, or opens again for a save. What was saved before that, nobody
     /// may have heard.
     fn listen_afresh(&mut self) {
-        let now = Some(Instant::now());
+        self.turns.end_selection();
+        let now = Instant::now();
+        self.turns.wait_for_files(now);
+        let now = Some(now);
         self.last_word = now;
         self.last_news = now;
+        self.listens_since = now;
+        self.unasked_news = now;
+    }
+
+    fn news(&self) -> News {
+        (self.unasked_news, self.saves)
     }
 
     /// Whether there can have been a save since the last news was `last_news`. What the shown page
@@ -573,13 +689,27 @@ impl Inner {
 
     /// Says from now on what the shown page did not hear. Only something else is news for the
     /// viewer.
-    fn note(&self, cancel: &AtomicBool, silence: Option<(String, Note)>) {
-        if self.lock().is_some_and(|state| state.silence != silence) {
+    fn note(&self, cancel: &AtomicBool, silence: Option<(String, Note)>, since: Instant) {
+        if self.lock().is_some_and(|mut state| {
+            if state.turns.checked_files(since) {
+                self.changed.notify_all();
+            }
+            state.silence != silence
+        }) {
             self.change(cancel, |state| {
                 state.screens.note(silence.as_ref(), state.revision);
                 state.silence = silence;
             });
         }
+    }
+
+    /// How many saves were seen so far. Only another number says something.
+    fn save_count(&self) -> u64 {
+        self.lock().map_or(0, |state| state.save_count)
+    }
+
+    fn news(&self) -> News {
+        self.lock().map(|state| state.news()).unwrap_or_default()
     }
 
     /// Changes what is known, unless `cancel` ended the work that found it out. A newer order
@@ -597,8 +727,7 @@ impl Inner {
 
     /// The caller holds the viewer lock and has checked cancellation and any worker receipt.
     fn commit(&self, state: &mut LiveState, change: impl FnOnce(&mut LiveState)) {
-        state.revision = self.common.next_revision();
-        change(state);
+        state.update(self.common.next_revision(), change);
         if state.screens.take_need() {
             self.source.session.need_sources();
         }

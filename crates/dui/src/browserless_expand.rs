@@ -13,8 +13,8 @@
 //! - proof of the executed tree: `tree_validation`, `document_proof`, `component_proof`,
 //!   `shipped_identity`, `shadow_evidence`
 //! - the resulting model: `executed_model`, `node_conversion`, `canvas_drawing`, `shadow_conversion`,
-//!   `static_evidence`, `added_elements`, `evidence_props`, `runtime_stylesheets`, `font_faces`, `remote_fonts`,
-//!   `runtime_fonts`, `sheet_media`
+//!   `static_evidence`, `added_elements`, `evidence_props`, `runtime_stylesheets`, `font_faces`, `loaded_fonts`,
+//!   `remote_fonts`, `runtime_fonts`, `sheet_media`
 //! - geometry answers: `live_snapshots`, `measurement_feedback`, `measurement_reads`,
 //!   `container_fixed_point`, `visual_rects`, `canvas_sizes`, `grid_preview`, `model_queries`
 //! - reuse: `expansion_cache`, `execution_dependencies`, `exact_json`, `hashing`, `evidence_values`
@@ -40,10 +40,12 @@ mod execution_dependencies;
 mod execution_evidence;
 mod expansion_cache;
 mod font_faces;
+mod font_rule;
 mod grid_preview;
 mod hashing;
 mod html_scripts;
 mod live_snapshots;
+mod loaded_fonts;
 mod mapped_page;
 mod measurement_feedback;
 mod measurement_reads;
@@ -68,6 +70,7 @@ mod routes;
 mod runtime_fonts;
 mod runtime_rounds;
 mod runtime_stylesheets;
+mod scroll_places;
 mod selected_state;
 mod served_pictures;
 mod server_document;
@@ -97,8 +100,9 @@ pub(crate) use evidence_props::{
     EXECUTED_ASSET_PREFIX_PROP, EXECUTED_IMAGE_DIGEST_PROP, EXECUTED_IMAGE_PATH_PROP,
     EXECUTED_IMAGE_URL_PROP,
 };
+pub(crate) use page_errors::has_failed;
 pub(crate) use page_rects::shown_rects;
-pub use prepare::{KeptDocument, ServedStep, prepare_model, served_model};
+pub use prepare::{KeptDocument, ServedStep, Unconfirmed, prepare_model, served_model};
 pub(crate) use prepare::{StaysOpen, build_changed, load_served_model};
 pub(crate) use request::screen_limits;
 pub use request::{

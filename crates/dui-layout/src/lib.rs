@@ -18,9 +18,6 @@ mod gaps;
 pub mod invisible_marks;
 mod length_sum;
 pub mod letter_case;
-pub mod math_font;
-mod math_italic;
-pub mod math_sign;
 mod measure;
 mod motion;
 pub mod shaped_text;
@@ -49,8 +46,8 @@ pub use engine::{
     Size2, TextLineFragment, TextSelectionBoxes, TurningFacts, broken_image_id, control_text_id,
     date_time_icon, default_display, field_line, fieldset_content_id, layout_model,
     layout_model_at_page_scroll, layout_model_for_paint, layout_model_with_facts,
-    layout_model_with_inline_containment, layout_model_with_units, list_line_height, mask_text,
-    resolved_text_style, scrolled, text_selection_boxes,
+    layout_model_with_inline_containment, layout_model_with_units, layout_model_without_open_bars,
+    list_line_height, mask_text, resolved_text_style, scrolled, text_selection_boxes,
 };
 pub use gap_cells::GapCell;
 pub use gaps::{GapAxis, GapSegment};

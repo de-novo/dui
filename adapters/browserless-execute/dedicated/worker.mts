@@ -23,7 +23,7 @@ import {
   TASK_PRIORITY_USER_VISIBLE,
 } from "../time/timer-arguments.mts";
 import { createScope } from "./scope.mts";
-import { dispatch, reportLocal } from "./events.mts";
+import { dispatch, endScope, reportLocal } from "./events.mts";
 import {
   clone,
   receiver,
@@ -116,6 +116,7 @@ function open(
     if (scope) {
       disposeBlobURLs(scope);
       dropTimers(scope);
+      endScope(scope);
     }
   }
   function unavailable(reason: Unavailable) {

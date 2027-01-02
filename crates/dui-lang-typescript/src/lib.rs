@@ -75,7 +75,7 @@ pub use extraction::{
     extract_incremental, extract_incremental_watched, extract_incremental_watched_with_oracle,
     extract_incremental_watched_with_oracle_and_defaults, extract_with_css, extract_with_oracle,
 };
-pub use fonts::cached_font_bytes;
+pub use fonts::{SheetFonts, cached_font_bytes, fonts_in_public, fonts_of_loaded_sheets};
 pub use message_namespace::trace_message_source;
 pub use module_exports::{ModuleDefaultExport, ModuleDefaultExports, ModuleDefaultRedirect};
 pub(crate) use mutation::{declaration_is_immutable, local_is_mutated};

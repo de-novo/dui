@@ -5,6 +5,7 @@
 pub mod abort;
 mod address;
 mod attributes;
+mod blob;
 mod computed;
 mod controls;
 mod cookies;
@@ -23,6 +24,7 @@ pub mod members;
 mod nodes;
 pub mod observers;
 mod popover;
+mod reader;
 mod reflect;
 mod rules;
 mod selection;
@@ -76,6 +78,8 @@ enum Object {
     Range(selection::TextRange),
     Rect([f64; 4]),
     FormData(forms::Entries),
+    Blob(blob::Blob),
+    Reader(reader::Reader),
     Walker(walker::Walker),
     Exception {
         name: String,
@@ -109,10 +113,17 @@ struct Dom {
     history: window::History,
     observers: observers::Agent,
     custom: custom::Registry,
-    /// Whether there was an `<iframe>`.
-    has_frames: bool,
+    /// Whether there was an element that says when it loaded, an `<iframe>` or a `<style>`.
+    has_loads: bool,
+    /// Whether an element got a shadow tree.
+    has_shadows: bool,
+    slots: shadow::Slots,
     /// Changes with each write to the tree or to an attribute.
     version: u64,
+    /// How many of these changes only wrote a text.
+    texts: u64,
+    /// What a script found by a name of the window, and when.
+    found: Option<(u64, String, Value)>,
     /// Each text that was the `id` or the `name` of an element. Not all of them still are.
     called: BTreeSet<String>,
     /// The lists that stay the same object, by their node and what they hold.
@@ -129,10 +140,14 @@ struct Dom {
     focus_style_changed: bool,
     /// The event that the page handles now.
     event: Option<u32>,
+    delivery: Option<events::Delivery>,
     tasks: Vec<Option<window::Task>>,
     popovers: popover::Popovers,
     /// Every `NodeIterator`.
     iterators: Vec<u32>,
+    /// Every `Range`. They follow each change of the tree.
+    ranges: Vec<u32>,
+    selected: Option<selection::Selected>,
     /// How many objects there were when a collection began.
     parting: Option<u32>,
     name: String,
@@ -209,6 +224,8 @@ impl Dom {
             Some(Object::Range(_)) => "Range",
             Some(Object::Rect(_)) => "DOMRect",
             Some(Object::FormData(_)) => "FormData",
+            Some(Object::Blob(blob)) => blob.interface(),
+            Some(Object::Reader(_)) => "FileReader",
             Some(Object::Controller(_)) => "AbortController",
             Some(Object::Walker(walker)) => walker.interface,
             Some(Object::Exception { .. }) => "DOMException",
@@ -222,6 +239,19 @@ impl Dom {
             Some(Object::Plain(interface)) => interface,
         }
     }
+}
+
+/// Starts the scope of a `Worker`, which has no document. Only the first of the fixed objects is
+/// there for a script: the scope itself. The others keep their numbers, so that no object gets one.
+pub fn open_worker() -> Answer {
+    let fixed: Vec<_> = (0..FIXED).map(|_| Object::Plain("Window")).collect();
+    dom(|dom| {
+        *dom = Dom {
+            objects: fixed.into(),
+            ..Dom::default()
+        }
+    });
+    Ok(Value::Undefined)
 }
 
 /// Starts the page from its built document.

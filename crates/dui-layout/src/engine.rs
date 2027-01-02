@@ -33,15 +33,12 @@ mod fitting_alternative;
 mod fixed;
 mod flex_shares;
 mod flexible_rows;
-mod float_image_shape;
 mod float_lines;
-mod float_shape;
 mod font_leading;
 mod font_metric_evidence;
 mod font_size;
 mod generated_content;
 mod glyph_space;
-mod gradient_alpha;
 mod grid_tracks;
 mod html_boxes;
 mod hugging_text;
@@ -65,10 +62,8 @@ mod line_strut;
 mod list_marker;
 mod list_marker_box;
 mod list_marker_shape;
-mod margin_trim;
 mod marker_image;
 mod marker_text;
-mod math;
 mod max_items_per_line;
 mod model_text;
 mod multicol;
@@ -149,6 +144,7 @@ pub use output::{
     LayoutError, LayoutFacts, LayoutInput, LayoutMeasurer, ListMarkerSymbol, NodeLayoutFacts,
     ResolvedInsets, Size2, TextLineFragment, TurningFacts,
 };
+use root_sizing::PageState;
 pub(crate) use ruby::Role as RubyRole;
 pub use scroll::{
     EdgeFade, IndicatorRect, ScrollIndicator, ScrollIndicators, ScrollPosition, scrolled,
@@ -192,7 +188,10 @@ pub fn layout_model_at_page_scroll(
         input,
         measurer,
         &BTreeSet::new(),
-        page,
+        PageState {
+            scroll: page,
+            ..PageState::default()
+        },
     ))
 }
 
@@ -215,8 +214,14 @@ pub async fn layout_model_for_paint(
     input: &LayoutInput,
     measurer: &mut dyn TextMeasurer,
 ) -> Result<(BoxTree, LengthUnitsById, ResolvedInsets), LayoutError> {
-    let (tree, facts) =
-        layout_in_turns(model, input, measurer, &BTreeSet::new(), UNSCROLLED).await?;
+    let (tree, facts) = layout_in_turns(
+        model,
+        input,
+        measurer,
+        &BTreeSet::new(),
+        PageState::default(),
+    )
+    .await?;
     turn().await;
     let units = units::length_units(model, input, &facts, measurer);
     let insets = facts
@@ -235,8 +240,40 @@ pub fn layout_model_with_inline_containment(
     measurer: &mut dyn TextMeasurer,
     ids: &BTreeSet<String>,
 ) -> Result<(BoxTree, LayoutFacts), LayoutError> {
-    match layout_with(model, input, measurer, ids) {
-        Err(_) if !ids.is_empty() => layout_model_with_facts(model, input, measurer),
+    contained_layout(model, input, measurer, ids, PageState::default())
+}
+
+/// [`layout_model_with_inline_containment`], taking every vertical scrollbar that waits for the
+/// contents of its box as absent, as a browser does before it knows them. The result is a guess:
+/// what it proves counts only when a layout without this assumption proves the same.
+pub fn layout_model_without_open_bars(
+    model: &sm::SourceModel,
+    input: &LayoutInput,
+    measurer: &mut dyn TextMeasurer,
+    ids: &BTreeSet<String>,
+) -> Result<(BoxTree, LayoutFacts), LayoutError> {
+    let page = PageState {
+        no_open_bars: true,
+        ..PageState::default()
+    };
+    contained_layout(model, input, measurer, ids, page)
+}
+
+fn contained_layout(
+    model: &sm::SourceModel,
+    input: &LayoutInput,
+    measurer: &mut dyn TextMeasurer,
+    ids: &BTreeSet<String>,
+    page: PageState,
+) -> Result<(BoxTree, LayoutFacts), LayoutError> {
+    match finish(layout_in_turns(model, input, measurer, ids, page)) {
+        Err(_) if !ids.is_empty() => finish(layout_in_turns(
+            model,
+            input,
+            measurer,
+            &BTreeSet::new(),
+            page,
+        )),
         result => result,
     }
 }
@@ -247,17 +284,21 @@ fn layout_with(
     measurer: &mut dyn TextMeasurer,
     ids: &BTreeSet<String>,
 ) -> Result<(BoxTree, LayoutFacts), LayoutError> {
-    finish(layout_in_turns(model, input, measurer, ids, UNSCROLLED))
+    finish(layout_in_turns(
+        model,
+        input,
+        measurer,
+        ids,
+        PageState::default(),
+    ))
 }
-
-const UNSCROLLED: ScrollPosition = ScrollPosition { x: 0.0, y: 0.0 };
 
 async fn layout_in_turns(
     model: &sm::SourceModel,
     input: &LayoutInput,
     measurer: &mut dyn TextMeasurer,
     ids: &BTreeSet<String>,
-    page: ScrollPosition,
+    page: PageState,
 ) -> Result<(BoxTree, LayoutFacts), LayoutError> {
     if later_copies::present(model) {
         return later_copies::layout(model, &mut |model| {

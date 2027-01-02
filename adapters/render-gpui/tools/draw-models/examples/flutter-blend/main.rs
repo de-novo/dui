@@ -25,7 +25,7 @@ fn convert(line: &str, number: usize, start: usize) -> Result<Row> {
         fact["from"] = json!({"location":location,"text":line,"syntax":"inline"});
     }
     let mut child = Command::new("node")
-        .arg("scripts/platforms/convert.mjs")
+        .arg("adapters/native-map/offline-styles.mts")
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .spawn()?;

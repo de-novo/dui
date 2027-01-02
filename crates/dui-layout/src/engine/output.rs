@@ -7,7 +7,6 @@ use super::{
 };
 use crate::{
     containing_block::PositionedContainer,
-    math_sign::PlacedGlyph,
     measure::{TextMeasurer, TextStyle},
     pixel_snapping::PixelSnapping,
     style::QueryContainers,
@@ -76,10 +75,6 @@ pub struct TextLineFragment {
     /// rectangle is the scaled one.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub squeeze: Option<f64>,
-    /// The glyphs drawn in place of those of the text, from its left edge and its baseline: a
-    /// form of a sign that a formula has at another size.
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub glyphs: Vec<PlacedGlyph>,
     pub x: f64,
     pub y: f64,
     pub width: f64,
@@ -210,6 +205,10 @@ pub struct BoxNode {
     /// Positions here stay unscrolled; [`scrolled`] applies the offset.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub scroll_offset: Option<ScrollPosition>,
+    /// How far the content of a scroll container can be scrolled to its right and bottom end.
+    /// Known only to the program that made this layout, not part of its written form.
+    #[serde(skip)]
+    pub scroll_range: Option<ScrollPosition>,
     /// How far the scroll offsets of its scroll containers and sticky positioning move this
     /// box from its layout position.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -264,10 +263,6 @@ pub struct BoxNode {
     /// and borders are drawn per fragment, sliced or cloned by `boxDecorationBreak`.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub block_fragments: Vec<BoxArea>,
-    /// The lines that belong to a formula, relative to the box and drawn in its text color:
-    /// the bar of a fraction (MathML Core §3.3.2).
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub formula_lines: Vec<BoxArea>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub children: Vec<BoxNode>,
     /// The paint transform of a transformed box. Its layout position above stays the
@@ -308,11 +303,11 @@ impl BoxNode {
             decoration_area: None,
             image_view_box: None,
             block_fragments: Vec::new(),
-            formula_lines: Vec::new(),
             edge_fade: None,
             edge_cutout: None,
             contains_positioned: PositionedContainer::default(),
             scroll_offset: None,
+            scroll_range: None,
             scroll_shift: None,
             placement_hidden: false,
             popover_arrow: None,
@@ -406,6 +401,9 @@ pub struct NodeLayoutFacts {
     /// rule out unresolved external boxes that participated in the allocation.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub inline_size_input_proven: bool,
+    /// The box scrolls its contents, and neither side of its border box depends on them.
+    #[serde(skip)]
+    pub scroller_holds_contents: bool,
     /// The leaf used the measured pretty wrapping pass without external exclusions.
     #[serde(skip)]
     pub pretty_wrapped: bool,
@@ -416,6 +414,10 @@ pub struct NodeLayoutFacts {
     /// Resolved metrics of a textarea leaf, before native control sizing.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub textarea_style: Option<TextStyle>,
+    /// Whether the box has a vertical scrollbar is one of `scrollbar_inline_unknowns` and
+    /// waits for its contents.
+    #[serde(skip)]
+    pub vertical_bar_open: bool,
     /// Axis-specific reasons the inline-axis content box of this scroll container is
     /// not proven: an unproven classic vertical scroll indicator or gutter would consume
     /// inline content-box space. The outer border box does not depend on them; readers

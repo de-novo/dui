@@ -16,7 +16,7 @@ pub(super) fn composed(op: &str, platform: Js, kind: Js, facts: Js) -> Outcome {
     let paths = if length(facts) == 0 {
         fresh()
     } else {
-        let inputs = mapped(facts, |_, fact| Ok(strict_get(fact, text("path"))))?;
+        let inputs = mapped(facts, |_, fact| builtins::required(fact, "path"))?;
         parts(
             "composed",
             object([("platform", platform), ("type", kind), ("paths", inputs)]),
@@ -83,7 +83,7 @@ pub(super) fn control(owner: Js, convert: Js, children: Js) -> Outcome {
     let result = parts("apply", write(body, "children", targets))?;
     let edits = result.field("items");
     for index in entries(keys(edits)) {
-        let item = strict_get(get(children, index), text("control"));
+        let item = builtins::required(get(children, index), "control")?;
         if truth(item) {
             let combined = array();
             extend(combined, get(edits, index));
@@ -111,7 +111,7 @@ pub(super) fn children(items: Js, children: Js) -> Outcome {
     if length(items) == 0 {
         return Ok(items);
     }
-    let kinds = mapped(children, |_, child| Ok(strict_get(child, text("kind"))))?;
+    let kinds = mapped(children, |_, child| builtins::required(child, "kind"))?;
     let result = parts("children", object([("parts", items), ("children", kinds)]))?;
     let edits = at(result, 1);
     for key in entries(keys(edits)) {
@@ -119,7 +119,7 @@ pub(super) fn children(items: Js, children: Js) -> Outcome {
         let style = array();
         extend(style, child.field("style"));
         for index in entries(get(edits, key)) {
-            let added = strict_get(get(items, index), text("style"));
+            let added = builtins::required(get(items, index), "style")?;
             if is_array(added) {
                 extend(style, added)
             } else if !absent(added) {

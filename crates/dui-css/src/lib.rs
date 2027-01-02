@@ -17,6 +17,7 @@ mod colorspace;
 pub mod content;
 pub mod corner_radius;
 pub mod css_text;
+pub mod css_wide;
 mod declaration;
 pub mod easing;
 pub mod evaluation;
@@ -43,6 +44,7 @@ pub mod properties;
 pub mod property_effects;
 pub mod property_values;
 pub mod reflection;
+pub mod retired;
 pub mod simple;
 pub mod simple_shorthand;
 #[cfg(feature = "sheets")]
@@ -59,7 +61,6 @@ pub mod transition;
 pub mod ua;
 pub mod ua_text;
 pub mod value;
-pub mod wrap_shape;
 
 pub use candidate::{intern_candidate_set, temporary_candidate_set_id};
 #[cfg(feature = "sheets")]

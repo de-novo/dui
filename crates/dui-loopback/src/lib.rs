@@ -23,14 +23,22 @@ const ATTEMPTS: usize = 4;
 
 type Headers = Vec<(String, String)>;
 
-/// A successful answer.
+/// A successful answer, or the page of [`get_page`].
 pub struct Answer {
     pub status: u16,
     /// The path that answered, after redirects.
     pub path: String,
     /// The type of the body without its parameters, in lowercase; empty when the server names none.
     pub kind: String,
+    /// The `Date` header as the server wrote it.
+    pub date: Option<String>,
     pub body: Vec<u8>,
+}
+
+impl Answer {
+    fn refusal(&self) -> Failure {
+        Failure::Refused(format!("{} answered {}", self.path, self.status))
+    }
 }
 
 #[derive(Debug)]
@@ -91,6 +99,43 @@ pub fn get_with_cancellation(
     limits: Option<Limits>,
     cancel: Option<&AtomicBool>,
 ) -> Result<Answer, Failure> {
+    answer(server, path, destination, limits, cancel).and_then(|answer| {
+        if (200..300).contains(&answer.status) {
+            Ok(answer)
+        } else {
+            Err(answer.refusal())
+        }
+    })
+}
+
+/// The page that a browser shows for `path`: also the one that says that the server has no such
+/// page, status 404 with HTML.
+pub fn get_page(
+    server: Server,
+    path: &str,
+    cancel: Option<&AtomicBool>,
+) -> Result<Answer, Failure> {
+    let answer = answer(server, path, "document", None, cancel)?;
+    let is_page = match answer.status {
+        200..300 => true,
+        404 => answer.kind == "text/html" && !answer.body.trim_ascii().is_empty(),
+        _ => false,
+    };
+    if is_page {
+        Ok(answer)
+    } else {
+        Err(answer.refusal())
+    }
+}
+
+/// The last answer after redirects, whatever its status.
+fn answer(
+    server: Server,
+    path: &str,
+    destination: &str,
+    limits: Option<Limits>,
+    cancel: Option<&AtomicBool>,
+) -> Result<Answer, Failure> {
     let mut path = path.to_owned();
     for _ in 0..REDIRECTS {
         let (status, headers, body) = request(server, &path, destination, limits, cancel)
@@ -103,19 +148,16 @@ pub fn get_with_cancellation(
             })?;
             continue;
         }
-        return if (200..300).contains(&status) {
-            let kind = header(&headers, "content-type").unwrap_or_default();
-            let kind = kind.split(';').next().unwrap_or_default();
-            let kind = kind.trim().to_ascii_lowercase();
-            Ok(Answer {
-                status,
-                path,
-                kind,
-                body,
-            })
-        } else {
-            Err(Failure::Refused(format!("{path} answered {status}")))
-        };
+        let kind = header(&headers, "content-type").unwrap_or_default();
+        let kind = kind.split(';').next().unwrap_or_default();
+        let kind = kind.trim().to_ascii_lowercase();
+        return Ok(Answer {
+            status,
+            path,
+            kind,
+            date: header(&headers, "date").map(str::to_owned),
+            body,
+        });
     }
     Err(Failure::Refused(format!(
         "{path} redirects more than five times"
@@ -363,6 +405,41 @@ mod limits_tests {
                 }),
             )
         })
+    }
+
+    #[test]
+    fn only_a_page_can_say_that_the_server_does_not_have_it() {
+        let ask = |status: &str, kind: &str, body: &str, is_page: bool| {
+            let listener = TcpListener::bind("127.0.0.1:0").expect("test server");
+            let server = Server::own(listener.local_addr().expect("address").port());
+            let length = body.len();
+            let reply = format!(
+                "HTTP/1.1 {status}\r\nContent-Type: {kind}\r\nContent-Length: {length}\r\n\r\n{body}"
+            );
+            thread::scope(|scope| {
+                scope.spawn(|| {
+                    let (mut stream, _) = listener.accept().expect("connection");
+                    let mut bytes = [0; 1024];
+                    let _ = stream.read(&mut bytes).expect("request");
+                    stream.write_all(reply.as_bytes()).expect("reply");
+                });
+                let answer = if is_page {
+                    get_page(server, "/a", None)
+                } else {
+                    get(server, "/a", "script")
+                };
+                answer.map(|it| it.status).map_err(|it| it.to_string())
+            })
+        };
+        let html = "text/html; charset=utf-8";
+        assert_eq!(ask("200 OK", html, "<p>here", true), Ok(200));
+        assert_eq!(ask("404 Not Found", html, "<p>gone", true), Ok(404));
+        let gone = Err("/a answered 404".to_owned());
+        assert_eq!(ask("404 Not Found", html, "<p>gone", false), gone);
+        assert_eq!(ask("404 Not Found", html, " \n", true), gone);
+        assert_eq!(ask("404 Not Found", "application/json", "{}", true), gone);
+        let broken = Err("/a answered 500".to_owned());
+        assert_eq!(ask("500 Broken", html, "<p>broken", true), broken);
     }
 
     #[test]

@@ -1,7 +1,9 @@
 //! What a screen loaded from the running local server, and whether the server still answers the
 //! same. This tells which screens a change reaches, without running them.
 
-use crate::{loopback, served_documents::Link, served_page::server_at};
+use crate::{
+    browserless_expand::has_failed, loopback, served_documents::Link, served_page::server_at,
+};
 use serde::Deserialize;
 use serde_json::Value;
 use sha2::{Digest as _, Sha256};
@@ -122,6 +124,8 @@ pub struct ServedFacts {
     pub(crate) sheets: Vec<Arc<str>>,
     /// Requests of the page itself that the server answered while it applied an update.
     pub(crate) asked: Vec<String>,
+    /// Whether something of the page failed, caught or not.
+    pub(crate) has_errors: bool,
 }
 
 impl ServedFacts {
@@ -151,6 +155,7 @@ impl ServedFacts {
         let refused = refused.map(|answer| answer.input.clone()).collect();
         Self {
             changed: Vec::new(),
+            has_errors: has_failed(output),
             refused,
             failed,
             message: output["served"]["message"].as_str().map(str::to_owned),
@@ -172,6 +177,27 @@ impl ServedFacts {
                 .collect(),
         }
     }
+}
+
+/// What the document loaded only because of what its server said while it opened.
+pub(crate) fn loaded_by_words(output: &Value) -> BTreeSet<ServedInput> {
+    let served = &output["served"];
+    let inputs = |name: &str| Vec::<ServedInput>::deserialize(&served[name]).ok();
+    let Some(before) = inputs("inputsBeforeWords") else {
+        return BTreeSet::new();
+    };
+    let loaded = inputs("inputs").unwrap_or_default();
+    let new = loaded.into_iter().filter(|input| !before.contains(input));
+    new.collect()
+}
+
+/// Whether the server answers for each of these what the page has of it.
+pub(crate) fn are_as_loaded(inputs: &ServedInputs) -> bool {
+    let Some(origin) = inputs.keys().next().and_then(|it| Url::parse(&it.url).ok()) else {
+        return inputs.is_empty();
+    };
+    let wanted = inputs.keys().cloned().collect();
+    ask(&origin, wanted, &at_once, |_, body| digest(&body)).as_ref() == Some(inputs)
 }
 
 /// What a newer state of the server means for a screen.
@@ -225,6 +251,27 @@ pub(crate) fn confirmed(loaded: &ServedInputs, now: &ServedInputs) -> bool {
     loaded
         .iter()
         .all(|(input, answer)| now.get(input) == Some(answer))
+}
+
+/// The shown page has taken in new bytes of a script it had before.
+/// A new dependency alone can be the result of an ordinary first load.
+/// A different revision with the same bytes says nothing about a save.
+pub(crate) fn took_in_script(before: &ServedInputs, now: &ServedInputs) -> bool {
+    let mut known = BTreeMap::<_, BTreeSet<_>>::new();
+    for (file, answer) in before {
+        if file.is_script()
+            && let Some(digest) = answer
+        {
+            known.entry(file.script_name()).or_default().insert(digest);
+        }
+    }
+    now.iter().any(|(file, answer)| {
+        let Some(digest) = answer else { return false };
+        file.is_script()
+            && known
+                .get(file.script_name())
+                .is_some_and(|seen| !seen.contains(digest))
+    })
 }
 
 /// Both addresses must have been loaded and checked together. Retire an
@@ -350,7 +397,12 @@ fn answer(origin: &Url, input: &ServedInput) -> Option<Option<Vec<u8>>> {
     let server = server_at(&url)?;
     for pause in PAUSES {
         thread::sleep(pause);
-        match loopback::get(server, target, &input.destination) {
+        let answer = if input.is_document() {
+            loopback::get_page(server, target, None)
+        } else {
+            loopback::get(server, target, &input.destination)
+        };
+        match answer {
             Ok(answer) if is_page_in_place(input, &answer) => return Some(None),
             Ok(answer) => return Some(Some(answer.body)),
             Err(loopback::Failure::Refused(_)) => return Some(None),
@@ -388,6 +440,48 @@ mod tests {
                 (input, sha256.map(str::to_owned))
             })
             .collect()
+    }
+
+    #[test]
+    fn a_page_can_load_a_new_version_without_new_script_bytes() {
+        let loaded = inputs(&[
+            ("/a.js", Some("first")),
+            ("/a.js?t=2", Some("second")),
+            ("/bad.js", None),
+        ]);
+        for (url, hash, changed) in [
+            ("/a.js", Some("third"), true),
+            ("/a.js?t=3", Some("third"), true),
+            ("/a.js?v=3", Some("third"), true),
+            ("/a.js?t=3", Some("first"), false),
+            ("/a.js?v=3", Some("second"), false),
+            ("/b.js?t=3", Some("third"), false),
+            ("/a.js?t=3", None, false),
+            ("/a.js?t=3&lang=fr", Some("third"), false),
+            ("/a.js?t=x", Some("third"), false),
+            ("/a.js?t=3#next", Some("third"), false),
+            ("/bad.js", Some("third"), false),
+        ] {
+            let applied = inputs(&[(url, hash)]);
+            assert_eq!(
+                took_in_script(&loaded, &applied),
+                changed,
+                "{url}: {hash:?}"
+            );
+        }
+        assert!(!took_in_script(&ServedInputs::new(), &loaded));
+        assert!(!took_in_script(&loaded, &loaded));
+        let mixed = inputs(&[("/a.js", Some("first")), ("/a.js?t=4", Some("fourth"))]);
+        assert!(took_in_script(&loaded, &mixed));
+        for destination in ["document", "style", "image"] {
+            let key = ServedInput {
+                url: "/a.js".into(),
+                destination: destination.into(),
+            };
+            let other = ServedInputs::from([(key, Some("third".into()))]);
+            assert!(!took_in_script(&loaded, &other));
+            assert!(!took_in_script(&other, &loaded));
+        }
     }
 
     #[test]

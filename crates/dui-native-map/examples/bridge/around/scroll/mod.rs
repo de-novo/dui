@@ -117,7 +117,8 @@ fn model(property: &str, kind: &str, value: Js, unit: Js, on: Js) -> Js {
 }
 /// A fact that only counts when somebody gave it.
 fn optional(around: Js, key: Js) -> Outcome {
-    single(member(around, "ifGiven")?, key)
+    member(around, "ifGiven")?;
+    single(if_given(around), key)
 }
 fn clear(by: Js, edges: Js) -> Outcome {
     let value = object([("by", by), ("edges", edges)]);

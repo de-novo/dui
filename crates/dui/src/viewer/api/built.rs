@@ -7,6 +7,7 @@ pub(in crate::viewer) use pictures::Pictures;
 pub(super) use pictures::model;
 
 use super::live;
+use crate::astro_map::settings_note;
 use crate::viewer::{
     hot_reload::newer_than_pictures,
     http::{Request, Response},
@@ -16,6 +17,7 @@ use crate::viewer::{
     sessions::resolve_project_path,
     state::{SharedState, lock},
 };
+use dui_core::source_model::Diagnostic;
 use serde::Deserialize;
 use serde_json::{Value, json};
 use std::{
@@ -32,6 +34,8 @@ const LOOK: Duration = Duration::from_secs(1);
 struct Model {
     screens: Vec<Screen>,
     extractor: Option<Extractor>,
+    #[serde(default)]
+    diagnostics: Vec<Diagnostic>,
 }
 
 #[derive(Deserialize)]
@@ -78,11 +82,17 @@ impl Selection {
                         .execution_snapshot()
                         .is_some_and(|(current, _, _)| current == revision) =>
             {
-                let number = lock(state)?
+                let (number, undrawn) = lock(state)?
                     .built_pictures
                     .publish(source, &result, pictured);
-                Ok(json!({"screen":self.screen, "condition":"current",
-                    "picture":{"number":number, "modelRevision":revision, "state":self.state}}))
+                let condition = match undrawn {
+                    Some(_) => "incomplete",
+                    None => "current",
+                };
+                Ok(
+                    json!({"screen":self.screen, "condition":condition, "reason":undrawn,
+                    "picture":{"number":number, "modelRevision":revision, "state":self.state}}),
+                )
             }
             _ => Ok(failed(
                 execution["reason"]
@@ -182,7 +192,10 @@ pub(super) fn answer(request: &Request, state: &SharedState) -> Result<Response,
         };
         // After a save nothing asks the session for a picture, but it still follows the routes.
         let session = lock(state)?.hot_sessions.opened(&key);
-        let routes = session.and_then(|session| session.routes_note());
+        let routes = match session {
+            Some(session) => session.routes_note(),
+            None => settings_note(&model.diagnostics),
+        };
         let hash = sha256_hex(&json!([reason, update, routes]).to_string());
         let revision = u64::from_str_radix(&hash[..13], 16).unwrap_or_default();
         if since != Some(revision) || Instant::now() + LOOK > deadline {
@@ -252,8 +265,9 @@ mod tests {
         let meta = json!({"worktree": app, "timestampMs": made.as_millis() as u64});
         write(&run.join("snapshot.json"), &meta.to_string(), 70);
         write(&run.join("graph.json"), "{}", 70);
-        let model = r#"{"components": [], "screens": [{"id": "/"}, {"id": "/about"}]}"#;
-        write(&run.join("source-model.json"), model, 70);
+        let model = json!({"components": [], "screens": [{"id": "/"}, {"id": "/about"}],
+            "diagnostics": [{"code": "route-settings-unread", "message": "astro.config.ts: i18n"}]});
+        write(&run.join("source-model.json"), &model.to_string(), 70);
 
         let state = state(vec![run.clone()]);
         let assets = ViewerAssets::EmbeddedGpui;
@@ -270,6 +284,10 @@ mod tests {
             json!([{"screen": "/", "condition": "current"},
                 {"screen": "/about", "condition": "current"}])
         );
+
+        // Nothing follows the sources, so the saved map says what it leaves out.
+        let note = json!({"status": "settings-unread", "reason": "astro.config.ts: i18n"});
+        assert_eq!(first["routes"], note);
 
         write(&app.join("src/app.tsx"), "2", 60);
         let second = ask(&format!("{path}&since={}", first["revision"]));

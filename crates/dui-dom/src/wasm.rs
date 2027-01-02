@@ -4,6 +4,7 @@ use crate::value::{Answer, Host, Value};
 use crate::{abort, events, focus, fonts, lists, media, members, observers, window};
 use std::alloc::{GlobalAlloc, Layout, System};
 use std::cell::RefCell;
+use std::rc::Rc;
 use std::sync::atomic::{AtomicUsize, Ordering::Relaxed};
 
 /// The most arguments of one call. A list goes in one of them.
@@ -35,6 +36,10 @@ unsafe extern "C" {
     fn scroll(axis: u32) -> f64;
     fn activate(element: u32, event: u32);
     fn matches_pattern() -> bool;
+    /// Slot 0 has the bytes.
+    fn buffer();
+    /// Slot 0 has the encoding. The host reads the bytes only during this call.
+    fn decode(bytes: *const u8, len: usize);
     fn used_size(element: u32, border_box: bool);
     fn supports(element: u32);
     /// Slot 0 has the address, slot 1 its base and slots 2 and 3 a part and its new text.
@@ -123,6 +128,10 @@ const FAILED: u32 = 7;
 const OBJECTS: u32 = 8;
 /// Texts, each after its length as two units.
 const TEXTS: u32 = 9;
+/// Bytes, two in each unit, with their number.
+const BYTES: u32 = 10;
+/// A text of ASCII only, with two characters in each unit.
+const ASCII: u32 = 11;
 
 fn double(units: &[u16]) -> usize {
     usize::from(units[0]) | usize::from(units[1]) << 16
@@ -157,6 +166,12 @@ fn read(slot: usize) -> Answer {
                 }
                 Value::Texts(all)
             }
+            BYTES => {
+                let all = units()[..(b as usize).div_ceil(2)].iter();
+                let mut all: Vec<u8> = all.flat_map(|unit| unit.to_le_bytes()).collect();
+                all.truncate(b as usize);
+                Value::Bytes(all.into())
+            }
             _ => Value::Held(a),
         })
     })
@@ -180,6 +195,16 @@ fn widen(text: &str, out: &mut Vec<u16>) {
         out.extend(text.encode_utf16());
     }
 }
+/// Writes bytes as they are, two in each unit.
+fn pack(bytes: &[u8], out: &mut Vec<u16>) {
+    let start = out.len();
+    let units = bytes.len().div_ceil(2);
+    out.reserve_exact(if units > LARGE { units } else { 0 });
+    out.resize(start + units, 0);
+    // SAFETY: each unit is two bytes, and all values of a byte are allowed.
+    let (_, room, _) = unsafe { out[start..].align_to_mut::<u8>() };
+    room[..bytes.len()].copy_from_slice(bytes);
+}
 /// Gives values to the host. It reads them before it calls again.
 fn write(values: &[Answer]) {
     // An interface needs the document, which is free now.
@@ -189,6 +214,10 @@ fn write(values: &[Answer]) {
         for (slot, value) in values.iter().enumerate() {
             let start = page.out.len() as u32;
             let mut text = |tag, text: &str| {
+                if tag == TEXT && text.is_ascii() {
+                    pack(text.as_bytes(), &mut page.out);
+                    return [ASCII, start, text.len() as u32];
+                }
                 page.out
                     .reserve_exact(if text.len() > LARGE { text.len() } else { 0 });
                 widen(text, &mut page.out);
@@ -221,6 +250,10 @@ fn write(values: &[Answer]) {
                         page.out[start + 1] = (length >> 16) as u16;
                     }
                     [TEXTS, start, texts.len() as u32]
+                }
+                Ok(Value::Bytes(all)) => {
+                    pack(all, &mut page.out);
+                    [BYTES, start, all.len() as u32]
                 }
                 Err(message) => text(FAILED, message),
             };
@@ -296,6 +329,21 @@ impl Host for JavaScript {
     fn matches_pattern(&self, pattern: &str, text: &str) -> bool {
         give(&[pattern.into(), text.into()]);
         unsafe { matches_pattern() }
+    }
+    fn buffer(&self, bytes: Rc<[u8]>) -> Answer {
+        give(&[Value::Bytes(bytes)]);
+        unsafe { buffer() }
+        read(0)
+    }
+    fn decode(&self, bytes: &[u8], label: &str) -> Answer<Option<Value>> {
+        give(&[label.into()]);
+        // SAFETY: the host decodes synchronously and never retains or mutates this slice.
+        unsafe { decode(bytes.as_ptr(), bytes.len()) }
+        match read(0)? {
+            Value::Undefined => Ok(None),
+            text @ Value::Text(_) => Ok(Some(text)),
+            _ => crate::missing("decoded file text"),
+        }
     }
     fn used_size(&self, element: u32, name: &str, border_box: bool) -> Answer<Option<f64>> {
         give(&[name.into()]);
@@ -429,6 +477,10 @@ extern "C" fn open(width: f64, height: f64) {
     let open = || crate::open(&text(0)?, &text(1)?, width, height);
     answer(open());
 }
+#[unsafe(no_mangle)]
+extern "C" fn open_worker() {
+    answer(crate::open_worker());
+}
 /// One call of the page. `this` is a handle, or `NOTHING` for a constructor.
 #[unsafe(no_mangle)]
 extern "C" fn invoke(member: usize, this: u32, count: usize) {
@@ -440,6 +492,11 @@ extern "C" fn invoke(member: usize, this: u32, count: usize) {
 extern "C" fn find() {
     let find = || members::find(&text(0)?, &text(1)?);
     answer(find());
+}
+/// The bytes of a `Blob`.
+#[unsafe(no_mangle)]
+extern "C" fn bytes(id: u32) {
+    answer(crate::blob::bytes(id));
 }
 #[unsafe(no_mangle)]
 extern "C" fn place(id: u32) {
@@ -570,6 +627,19 @@ extern "C" fn run(task: usize) {
 #[unsafe(no_mangle)]
 extern "C" fn dispatch(target: u32, event: u32) {
     answer(events::dispatch(target, event, true).map(Value::from));
+}
+/// See `events::Delivery`.
+#[unsafe(no_mangle)]
+extern "C" fn begin_delivery(target: u32, event: u32) {
+    answer(events::begin_delivery(target, event));
+}
+#[unsafe(no_mangle)]
+extern "C" fn next_listener() {
+    answer(events::next_listener().map(Value::from));
+}
+#[unsafe(no_mangle)]
+extern "C" fn end_delivery() {
+    answer(events::end_delivery().map(Value::from));
 }
 /// Fires an event with nothing but a name, which does not bubble.
 #[unsafe(no_mangle)]

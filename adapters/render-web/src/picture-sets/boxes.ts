@@ -1,39 +1,7 @@
 import { type SceneNode } from "../fixturelib.js";
-import { Style, Content, el, div, span, run, picture, pictures, gradient, fill } from "./kit.js";
+import { Style, Content, el, div, span, picture, pictures, gradient, fill } from "./kit.js";
 
 export function boxPictures(): void {
-  pictures(
-    "baselineSource",
-    ["auto", "first", "last"],
-    (style) => [
-      div({ background: "#eeeeee" }, [
-        run("A "),
-        el(
-          "span",
-          {
-            display: "inline-block",
-            width: "50px",
-            background: "#ddddff",
-            ...style,
-          },
-          "one two",
-        ),
-        run(" B "),
-        el(
-          "span",
-          {
-            display: "inline-flex",
-            width: "50px",
-            background: "#ffdddd",
-            ...style,
-          },
-          [div({}, "one two")],
-        ),
-      ]),
-    ],
-    false,
-  );
-
   // ---- Boxes -----------------------------------------------------------------------------
 
   pictures(
@@ -361,37 +329,6 @@ export function boxPictures(): void {
     );
   }
 
-  pictures(
-    "marginTrim",
-    ["none", "block-start", "block-end", "block-start block-end"],
-    (style) => [
-      div(
-        {
-          width: "120px",
-          borderWidth: "2px",
-          borderStyle: "solid",
-          background: "#ddddff",
-          ...style,
-        },
-        [
-          div({
-            marginTop: "14px",
-            marginBottom: "14px",
-            height: "20px",
-            background: "#8888cc",
-          }),
-          div({
-            marginTop: "10px",
-            marginBottom: "18px",
-            height: "20px",
-            background: "#8888cc",
-          }),
-        ],
-      ),
-    ],
-    false,
-  );
-
   {
     // Three anchored boxes: one that overflows its containing block, one whose anchor a scroll
     // container clips, and one whose default anchor is missing.
@@ -482,30 +419,6 @@ export function boxPictures(): void {
       false,
     );
   }
-
-  pictures(
-    "balancedLineCount",
-    [1, 2, 3],
-    (style) => [
-      div(
-        {
-          display: "flex",
-          wrap: "balance",
-          width: "220px",
-          background: "#eeeeee",
-          ...style,
-        },
-        [60, 80, 40, 90, 50].map((width, index) =>
-          div({
-            width: `${width}px`,
-            height: "20px",
-            background: index % 2 ? "#8888cc" : "#cc8888",
-          }),
-        ),
-      ),
-    ],
-    false,
-  );
 
   // ---- Columns and dividers --------------------------------------------------------------
 }

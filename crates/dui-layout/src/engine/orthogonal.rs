@@ -17,7 +17,6 @@
 //! here; the other vertical boxes keep their `writingMode:` reasons.
 
 mod advance;
-mod combine;
 mod mirror;
 mod nested;
 mod orientation_data;
@@ -35,8 +34,7 @@ use super::{
     atomic_inline::probe::inline_layout_declaration,
     layout_pass::{Layout, layout_impl},
     output::LayoutInput,
-    root_sizing::{RootPercentageBases, RootSizing, RootWidthSpace},
-    scroll::ScrollPosition,
+    root_sizing::{PageState, RootPercentageBases, RootSizing, RootWidthSpace},
     style_values::{keyword, non_percent_style_length_px},
     text_style::specified_font_size_of,
     tree_build::builder::Builder,
@@ -162,13 +160,8 @@ fn build_vertical(
     parent: Option<NodeId>,
 ) -> Option<Vec<NodeId>> {
     let rtl = keyword(&inherited.values, P::WritingDirection) == Some("rtl");
-    let glyphs = keyword(&inherited.values, P::VerticalGlyphOrientation)
-        .and_then(Glyphs::from_keyword)
-        .unwrap_or(Glyphs::Mixed);
-    let combine =
-        combine::Combine::from_keyword(keyword(&inherited.values, P::CombinedUprightText))
-            .unwrap_or(combine::Combine::None);
-    let (logical, transposed) = transpose::root(element, flow, rtl, (glyphs, combine));
+    let glyphs = Glyphs::Mixed;
+    let (logical, transposed) = transpose::root(element, flow, rtl, glyphs);
     let available =
         declared_content(inherited, builder.env, Axis::Down).unwrap_or(builder.env.height);
     let auto = declared_auto(&logical);
@@ -319,7 +312,7 @@ pub(super) fn lay_out(
                 },
                 line_marks: turned,
                 width_from_contents: auto_inline,
-                page_scroll: ScrollPosition::default(),
+                page: PageState::default(),
                 known: None,
             },
         ))

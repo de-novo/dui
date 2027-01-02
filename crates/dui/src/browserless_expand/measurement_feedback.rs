@@ -5,7 +5,7 @@ use super::{
     container_fixed_point::cascade_decisions,
     measurement_reads::{limit_measurement_evidence, mark_absent_read_paths, unknown_read_target},
     model_queries::{collect_expanded_elements, element_style_value, literal_string},
-    page_layout::PageLayout,
+    page_layout::{OpenBars, PageLayout},
     visual_rects::{VisualRect, collect_visual_rects},
 };
 use crate::archive_text::ArchiveText;
@@ -288,7 +288,13 @@ pub(super) fn measurement_feedback(
             }
             known
         }
-        None => PageLayout::of(fonts, model, input, index.inline_containment.clone())?,
+        None => PageLayout::of(
+            fonts,
+            model,
+            input,
+            index.inline_containment.clone(),
+            OpenBars::Open,
+        )?,
     };
     let texts = std::mem::take(&mut layout.texts);
     let (tree, facts) = (&layout.tree, &layout.facts);

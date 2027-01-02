@@ -1,6 +1,7 @@
 //! Reads the declarations of a `style` attribute into the source model.
 
 use dui_core::source_model as m;
+use dui_css::css_wide::{Meaning, css_wide_keyword, initial_value, meaning, named_weight};
 use dui_css::properties::direct;
 
 type InlineStyle = (
@@ -148,6 +149,14 @@ impl<'a> InlineReader<'a> {
             .iter()
             .chain(declaration.omitted_longhand_resets.iter())
         {
+            if name != longhand.css_property && dui_css::retired::is_retired(&longhand.css_property)
+            {
+                emitted = true;
+                if !dui_css::retired::changes_nothing(&longhand.css_property, &from.text) {
+                    self.unmodeled_property(&longhand.css_property, from.text.clone());
+                }
+                continue;
+            }
             emitted |= self.motion(longhand, from)
                 || self.split_value(written, longhand, from)
                 || self.model_values(written, longhand, from, (in_background, in_mask));
@@ -175,7 +184,7 @@ impl<'a> InlineReader<'a> {
             self.push(written.importance, from, property, value);
         }
         if !emitted && !name.starts_with("--") {
-            self.unmodeled_property(written);
+            self.unmodeled_property(name, format!("{name}: {};", written.value));
         }
     }
 
@@ -261,13 +270,11 @@ impl<'a> InlineReader<'a> {
         emitted
     }
 
-    fn unmodeled_property(&mut self, written: &Written<'_>) {
-        let name = &written.name;
-        let effect = dui_css::property_effects::classify(name);
-        let text = format!("{name}: {};", written.value);
+    fn unmodeled_property(&mut self, name: &str, text: String) {
+        let effect = dui_css::retired::declaration_effect(name, &text);
         self.unmodeled.push(m::UnmodeledStyle {
             substituted_value: None,
-            css_property: name.clone(),
+            css_property: name.to_owned(),
             syntax: m::StyleSyntax::Inline,
             text: text.clone(),
             affects_paint: effect.affects_paint,
@@ -276,7 +283,7 @@ impl<'a> InlineReader<'a> {
         });
         if effect.degrades() {
             self.unsupported.push(m::UnresolvedStyle {
-                css_property: Some(name.clone()),
+                css_property: Some(name.to_owned()),
                 syntax: m::StyleSyntax::Inline,
                 text,
                 reason: format!("unmodeled property {name}"),
@@ -366,41 +373,31 @@ fn length_unit_text(unit: m::LengthUnit) -> &'static str {
     }
 }
 
-/// The number of the weight names the `font` shorthand writes (CSS Fonts 4 §2.2).
-fn named_weight(property: m::StyleProperty, value: &m::StyleValue) -> Option<m::StyleValue> {
-    let m::StyleValue::Keyword { value } = value else {
-        return None;
-    };
-    let value = match value.as_str() {
-        "normal" => 400.0,
-        "bold" => 700.0,
-        _ => return None,
-    };
-    (property == m::StyleProperty::FontWeight).then_some(m::StyleValue::Number { value })
-}
-
-/// `initial` as the initial value of the property's definition and `unset` as `inherit` or
-/// that initial value (CSS Cascade 5 §7.3), where the model has no keyword for them.
+/// A CSS-wide keyword as the property's definition reads it, where the model has no keyword
+/// for it. A value that the declaration alone does not decide stays unresolved.
 fn css_wide_value(
     css_property: &str,
     property: m::StyleProperty,
     value: &m::StyleValue,
 ) -> Option<m::StyleValue> {
-    let m::StyleValue::Keyword { value } = value else {
+    let m::StyleValue::Keyword { value: text } = value else {
         return None;
     };
-    let facts = dui_css::property_values::facts(css_property)?;
-    let value = match value.as_str() {
-        "unset" if facts.inherited == "yes" => m::StyleValue::Keyword {
-            value: "inherit".into(),
-        },
-        "initial" | "unset" => {
-            let value = dui_css::cascade::typed_value(css_property, &facts.initial);
-            named_weight(property, &value).unwrap_or(value)
+    let keyword = css_wide_keyword(text)?;
+    match meaning(css_property, keyword) {
+        Ok(Meaning::Inherit) => {
+            let value = m::StyleValue::Keyword {
+                value: "inherit".into(),
+            };
+            m::accepts_style_value(property, &value).then_some(value)
         }
-        _ => return None,
-    };
-    dui_core::source_model::accepts_style_value(property, &value).then_some(value)
+        Ok(Meaning::Initial(initial)) => initial_value(property, css_property, initial),
+        Err(reason) => Some(m::StyleValue::Unresolved {
+            text: text.clone(),
+            reason,
+            refinement: None,
+        }),
+    }
 }
 
 pub(super) fn model_properties(css_property: &str, value: &m::StyleValue) -> Vec<m::StyleProperty> {
@@ -827,7 +824,7 @@ mod tests {
     }
 
     #[test]
-    fn inline_font_writes_a_numeric_weight_and_resets_size_adjust_in_order() {
+    fn inline_font_writes_a_numeric_weight() {
         let location = m::Location {
             file: "index.html".into(),
             line: 1,
@@ -843,20 +840,12 @@ mod tests {
                 .rfind(|declaration| declaration.property == property)
                 .map(|declaration| declaration.value.clone())
         };
-        let none = m::StyleValue::Keyword {
-            value: "none".into(),
-        };
-        let css = "font-size-adjust:.6;font:bold 20px Arial";
-        assert_eq!(last(css, m::StyleProperty::FontSizeAdjust), Some(none));
+        let css = "font:bold 20px Arial";
         assert_eq!(
             last(css, m::StyleProperty::FontWeight),
             Some(m::StyleValue::Number { value: 700.0 })
         );
-        let css = "font:20px Arial;font-size-adjust:.6";
-        assert_eq!(
-            last(css, m::StyleProperty::FontSizeAdjust),
-            Some(m::StyleValue::Number { value: 0.6 })
-        );
+        let css = "font:20px Arial";
         assert_eq!(
             last(css, m::StyleProperty::FontWeight),
             Some(m::StyleValue::Number { value: 400.0 })

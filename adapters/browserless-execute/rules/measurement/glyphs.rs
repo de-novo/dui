@@ -29,6 +29,7 @@ struct Probes {
     words: Vec<Vec<u16>>,
     live: Vec<Vec<u16>>,
     next: usize,
+    end: usize,
     asked: usize,
 }
 
@@ -101,16 +102,26 @@ impl Probes {
 
     fn start(&mut self, current: &[u16]) {
         self.next = 0;
+        self.end = TEXT_LIMIT * 2;
         self.live.clear();
         add(&mut self.live, current);
         extend(&mut self.live, &self.observed);
         separators_and_words(&mut self.live, &self.words);
     }
 
+    /// A partial dictionary has room for the current text and every old run.
+    /// Start directly in the whole-run pass.
+    fn start_partial(&mut self, current: &[u16], previous: usize) {
+        self.next = TEXT_LIMIT;
+        self.end = TEXT_LIMIT + previous;
+        self.live.clear();
+        add(&mut self.live, current);
+    }
+
     /// Ask for each old phrase once for its words, then once for the
     /// entire run. Stop requesting transfer as soon as the list is full.
     fn next_run(&self) -> i32 {
-        if self.next >= TEXT_LIMIT * 2 || self.live.len() >= TEXT_LIMIT {
+        if self.next >= self.end || self.live.len() >= TEXT_LIMIT {
             return -1;
         }
         (self.next % TEXT_LIMIT) as i32
@@ -216,10 +227,18 @@ pub extern "C" fn dui_glyph_report() -> bool {
 
 #[unsafe(no_mangle)]
 pub extern "C" fn dui_glyph_start(previous: usize) -> bool {
-    if previous != TEXT_LIMIT {
+    if previous == 0 || previous > TEXT_LIMIT {
         return false;
     }
-    utf16::read(|input| PROBES.with_borrow_mut(|p| p.start(input)));
+    utf16::read(|input| {
+        PROBES.with_borrow_mut(|p| {
+            if previous == TEXT_LIMIT {
+                p.start(input);
+            } else {
+                p.start_partial(input, previous);
+            }
+        })
+    });
     true
 }
 #[unsafe(no_mangle)]
@@ -413,6 +432,30 @@ mod tests {
     }
 
     #[test]
+    fn a_replacement_batch_includes_the_missing_text_and_keeps_old_runs() {
+        for count in [1, TEXT_LIMIT - 1] {
+            let old: Vec<_> = (0..count).map(|i| i.to_string()).collect();
+            for current in ["new label", "0"] {
+                utf16::write(current);
+                assert!(dui_glyph_start(count));
+                for (index, text) in old.iter().enumerate() {
+                    assert_eq!(dui_glyph_next(), index as i32);
+                    utf16::write(text);
+                    dui_glyph_add();
+                }
+                assert_eq!(dui_glyph_next(), -1);
+                PROBES.with_borrow(|p| {
+                    assert_eq!(p.live[0], units(current));
+                    assert_eq!(p.live.len(), count + usize::from(current != "0"));
+                    for text in &old {
+                        assert!(p.live.contains(&units(text)));
+                    }
+                });
+            }
+        }
+    }
+
+    #[test]
     fn limits_count_utf16_units_and_do_not_split_nonbreaking_spaces() {
         let mut p = Probes::default();
         p.observe(&units("a\u{a0}b\tc"));
@@ -448,7 +491,7 @@ mod tests {
         assert_eq!(dui_glyph_length(99, 0), 0);
         assert!(!dui_glyph_run(PATHS, 0).is_null());
         assert!(dui_glyph_run(PATHS, 1).is_null());
-        assert!(!dui_glyph_start(1));
+        assert!(!dui_glyph_start(0));
         assert!(!dui_glyph_start(TEXT_LIMIT + 1));
         assert!(dui_glyph_start(TEXT_LIMIT));
         assert_eq!(dui_glyph_next(), 0);

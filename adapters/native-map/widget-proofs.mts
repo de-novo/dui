@@ -5,7 +5,6 @@ import { ACTIONS, content, controlTree, nativeMotion, resolveValues } from "./co
 import { convertElement, modules } from "./offline-styles.mts";
 const op = (name: string) => content.bind(undefined, name);
 const sdkTags = op("sdk.tags");
-const inputWrites = op("styles.inputWrites");
 const controlScreen = op("screen.screen");
 function observeSdk(raw: string) {
   const facts = JSON.parse(raw, (_, v) => (v?.$bigint !== undefined ? BigInt(v.$bigint) : v));
@@ -33,7 +32,6 @@ import {
 const { applePlaceRules, transformedColorRules, grayOf } = modules["visual-context"];
 const visualRules = { ...applePlaceRules, ...transformedColorRules };
 const speakerAt = op("words.speakerAt");
-const pangoMarkup = op("texts.pangoMarkup");
 import {
   proofFiles,
   proofOf,
@@ -71,7 +69,6 @@ const api = {
   keys: (value: object) => Object.keys(value),
   invoke: (call: (...args: unknown[]) => unknown, ...args: unknown[]) => call(...args),
   paletteItems: (...args: unknown[]) => Array.from(content("looks.tokens", ...args)),
-  definingInput: op("readers.defining"),
   surroundingFiles,
   surroundingEntries: () => [...surroundingProofs()],
   contextResults,
@@ -93,16 +90,8 @@ const api = {
       color.when,
     ];
   },
-  controlScreen,
   usualLabel: (key: string) =>
     speakerAt({}, {}, content("catalog.changes", "flutter").words).say(key),
-  inputWrites,
-  orderedProblem(api: string, pairs: [string, unknown][]) {
-    return content(
-      "sdk.problem",
-      resolveValues([{ platform: "iOS", value: { api, args: Object.fromEntries(pairs) } }])[0],
-    );
-  },
   observeStyle(facts: { from: { location: object } }[]) {
     const writes = content("styles.convertNativeStyles", facts);
     const origins = writes.map(
@@ -117,21 +106,12 @@ const api = {
     const { constraints, inBar } = content("geometry.anchoredViews", elements, [direction], types);
     return [[...constraints], [...inBar]];
   },
-  withOwnConstraints: op("geometry.withOwnConstraints"),
   convertElement,
-  iconSymbol: op("icons.iconSymbol"),
-  pangoMarkup,
-  markupReferences(first: string, second: string) {
-    const a = pangoMarkup(first)[0].declares;
-    const b = pangoMarkup(second)[0].declares;
-    return [a[0] === b[0], a[1] === b[1], a[1][1] === b[1][1]];
-  },
   richAction(name: string, value: unknown, rule: object, given: object) {
     const found = { children: [] };
     const answer = ACTIONS[name](found, value, { rule, given });
     return { found, answer };
   },
-  readContent: op("content.readContent"),
   prepared(name: string, value: unknown, rule: object, given: object) {
     const found = { slots: {}, numbers: {}, style: [] };
     const answer = ACTIONS[name](found, value, { rule, given });
@@ -164,26 +144,8 @@ const api = {
   convertCase,
   problemOf,
   androidPartNames: () => Object.keys(modules["android-context"].androidPartRules),
-  layout: op("tree.layout"),
   androidLayout,
   androidResources,
-  calendarFacts: op("dates.calendarFacts"),
-  calendarOf: op("dates.calendarOf"),
-  isCalendarValue: op("dates.isCalendarValue"),
-  closedDays: op("dates.closedDays"),
-  dateIn: op("dates.dateIn"),
-  dateOf: op("dates.dateOf"),
-  secondsOf: op("dates.secondsOf"),
-  yearsOf: op("dates.yearsOf"),
-  daysAround: op("dates.daysAround"),
-  daysOf: op("dates.daysOf"),
-  decorationsOf: op("dates.decorationsOf"),
-  following: op("dates.following"),
-  weekOf: op("dates.weekOf"),
-  weekStartOf: op("dates.weekStartOf"),
-  weekdayNames: op("dates.weekdayNames"),
-  numbersAround: op("dates.numbersAround"),
-  wheelsOf: op("dates.wheelsOf"),
   controlTree,
   convertedTree: (root: Parameters<typeof controlTree>[0]) => controlTree(root, convertElement),
   convertedScreen: (root: Parameters<typeof controlScreen>[0]) =>
