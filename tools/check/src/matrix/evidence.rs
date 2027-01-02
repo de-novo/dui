@@ -13,6 +13,8 @@ pub(super) struct Examples {
     pub concrete_placeholder: usize,
     pub no_official_proof: usize,
     pub other_unsupported: usize,
+    #[serde(skip_serializing_if = "super::is_zero")]
+    pub pending_comparison: usize,
 }
 
 impl Examples {
@@ -21,7 +23,10 @@ impl Examples {
     }
 
     pub fn unsupported_values(&self) -> usize {
-        self.concrete_placeholder + self.no_official_proof + self.other_unsupported
+        self.concrete_placeholder
+            + self.no_official_proof
+            + self.other_unsupported
+            + self.pending_comparison
     }
 
     pub fn add(&mut self, other: &Self) {
@@ -33,6 +38,7 @@ impl Examples {
         self.concrete_placeholder += other.concrete_placeholder;
         self.no_official_proof += other.no_official_proof;
         self.other_unsupported += other.other_unsupported;
+        self.pending_comparison += other.pending_comparison;
     }
 
     fn record(&mut self, cell: &Cell, concrete: &mut Set<String>) {
@@ -66,7 +72,11 @@ impl Examples {
             self.concrete_placeholder += 1;
             concrete.insert(cell.cell.clone());
         } else if cell.reason.as_deref() == Some("no-official-renderer-proof") {
-            self.no_official_proof += 1;
+            if cell.detail.as_deref() == Some(crate::column::PENDING_COMPARISON) {
+                self.pending_comparison += 1;
+            } else {
+                self.no_official_proof += 1;
+            }
         } else {
             self.other_unsupported += 1;
         }
@@ -332,6 +342,23 @@ mod tests {
         let examples = &evidence.examples["listMarkerGap"];
         assert_eq!(examples.native_host, 1);
         assert_eq!(examples.unattributed, 1);
+        Ok(())
+    }
+
+    #[test]
+    fn pending_comparison_has_its_own_attribution() -> Result {
+        let cell: Cell = from_value(json!({"cell":"style.a=x","status":"unsupported",
+            "reason":"no-official-renderer-proof","detail":crate::column::PENDING_COMPARISON}))?;
+        let mut one = Examples::default();
+        one.record(&cell, &mut Set::new());
+        let mut total = Examples::default();
+        total.add(&one);
+        assert_eq!(total.pending_comparison, 1);
+        assert_eq!(total.unsupported_values(), 1);
+        assert_eq!(
+            total.supported() + total.no_official_proof + total.other_unsupported,
+            0
+        );
         Ok(())
     }
 

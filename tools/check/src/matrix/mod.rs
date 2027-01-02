@@ -70,6 +70,12 @@ struct Testable {
     placeholder: usize,
     no_web_form: usize,
     reference_cannot_draw: usize,
+    #[serde(skip_serializing_if = "is_zero")]
+    pending_comparison: usize,
+}
+
+fn is_zero(count: &usize) -> bool {
+    *count == 0
 }
 #[derive(Default)]
 struct Summary {
@@ -119,6 +125,8 @@ fn summarize(cells: Vec<Cell>) -> Result<Summary> {
         let note = detail.unwrap_or_default();
         if !yes && reason.as_deref() == Some("placeholder-only") {
             t.placeholder += 1
+        } else if proof && note == crate::column::PENDING_COMPARISON {
+            t.pending_comparison += 1
         } else if proof && note.starts_with("Chrome cannot draw") {
             t.no_web_form += 1
         } else if proof && note.starts_with("the reference page") {
@@ -390,6 +398,18 @@ mod tests {
         ] {
             assert!(summarize(serde_json::from_value(cells).expect("cells")).is_err());
         }
+    }
+
+    #[test]
+    fn pending_comparisons_keep_the_inventory_but_do_not_change_measured_totals() -> Result {
+        let r = summarize(serde_json::from_value(json!([
+            {"cell":"style.a=x","status":"unsupported","reason":"no-official-renderer-proof",
+             "detail":crate::column::PENDING_COMPARISON}
+        ]))?)?;
+        assert_eq!(r.styles["a"].total, 1);
+        assert_eq!(r.testable.total, 0);
+        assert_eq!(r.testable.pending_comparison, 1);
+        Ok(())
     }
 
     #[test]

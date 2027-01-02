@@ -23,6 +23,8 @@ use std::{
 const COLUMN: &str = "rules/render/gpui.json";
 const UNRESOLVED: &str = "an unresolved value is drawn as a labelled placeholder, so there is no value to compare with Chrome";
 const NO_CHROME: &str = "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it";
+pub(crate) const PENDING_COMPARISON: &str =
+    "the fixture awaits a direct picture comparison with Chrome";
 const NO_PROOF: &str = "no-official-renderer-proof";
 
 #[derive(Deserialize, Serialize, Default)]
@@ -280,11 +282,9 @@ fn derive<'a>(cell: &'a str, web: &Value, proofs: &Proofs) -> Result<Row<'a>> {
         return Ok(match web["reason"].as_str().unwrap_or_default() {
             // A staged comparison has a reference scene. It does not imply
             // Chrome cannot draw the value, or that the two pictures differ.
-            NO_PROOF if web["fixture"].is_string() => unsupported(
-                cell,
-                NO_PROOF,
-                "the fixture awaits a direct picture comparison with Chrome",
-            ),
+            NO_PROOF if web["fixture"].is_string() => {
+                unsupported(cell, NO_PROOF, PENDING_COMPARISON)
+            }
             NO_PROOF => from_host(cell, proofs),
             "assertion-failed" => unsupported(
                 cell,

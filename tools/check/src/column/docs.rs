@@ -8,6 +8,7 @@ struct Counts {
     proven: usize,
     host_proven: usize,
     failed: usize,
+    pending: usize,
     chrome: usize,
     reference_unproven: usize,
     placeholder: usize,
@@ -48,6 +49,9 @@ fn counts(cells: &[Value]) -> Result<Counts> {
                     .entry(id.split('=').next().unwrap_or(id).into())
                     .or_default() += 1;
             }
+            (Some("unsupported"), Some(super::NO_PROOF)) if detail == super::PENDING_COMPARISON => {
+                c.pending += 1
+            }
             (_, Some(super::NO_PROOF)) if detail.starts_with("Chrome cannot draw") => c.chrome += 1,
             (_, Some(super::NO_PROOF)) if detail.starts_with("the reference page") => {
                 c.reference_unproven += 1
@@ -81,6 +85,7 @@ pub fn update(check: bool) -> Result {
         proven,
         host_proven,
         failed,
+        pending,
         chrome,
         reference_unproven,
         placeholder,
@@ -113,6 +118,7 @@ pub fn update(check: bool) -> Result {
                     host_proven = host_proven,
                     all_proven = all_proven,
                     failed = failed,
+                    pending = pending,
                     not_proven = not_proven,
                     placeholder = placeholder,
                     chrome = chrome,
@@ -161,6 +167,23 @@ pub fn update(check: bool) -> Result {
         "{} GPUI docs: {all_proven}/{total} proven, {host_proven} by platform hosts",
         if check { "checked" } else { "updated" }
     );
+    Ok(())
+}
+
+#[test]
+fn pending_comparisons_are_distinct_and_unknown_details_still_fail() -> Result {
+    let row = |detail: &str| {
+        serde_json::json!({
+            "status":"unsupported","reason":super::NO_PROOF,"detail":detail
+        })
+    };
+    let c = counts(&[row(super::PENDING_COMPARISON)])?;
+    assert_eq!(c.pending, 1);
+    assert_eq!(
+        c.proven + c.host_proven + c.failed + c.chrome + c.reference_unproven + c.placeholder,
+        0
+    );
+    assert!(counts(&[row("the fixture awaits an unknown check")]).is_err());
     Ok(())
 }
 
