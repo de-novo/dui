@@ -162,6 +162,22 @@ pub(super) fn model_with_executed_root(
         .into_iter()
         .flatten()
         .filter_map(Value::as_str)
+        // The picture has a fixed viewport. Keep host evidence for window controls
+        // without claiming that these calls left content out of the picture.
+        .filter(|name| {
+            !matches!(
+                *name,
+                "Window.scroll"
+                    | "Window.scrollTo"
+                    | "Window.scrollBy"
+                    | "Window.focus"
+                    | "Window.blur"
+                    | "Window.moveTo"
+                    | "Window.moveBy"
+                    | "Window.resizeTo"
+                    | "Window.resizeBy"
+            )
+        })
         .collect::<BTreeSet<_>>();
     converted
         .diagnostics

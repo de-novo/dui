@@ -57,8 +57,6 @@
 
 ## 完整支持一个平台后才可发布
 
-执行宿主报告页面调用了不支持的操作时，卡片会显示例如 `Not supported here: HTMLFormElement.submit`。仅检查功能是否存在不会产生标记。为每条路径提供一个刚执行的模型，运行 `cargo run -p dui-check --example browser-api-marks -- MODEL.json ...`。每条路径的同一操作只计一次。有任何标记时命令失败。发布 v0.0.1 前，十个公开应用和全部 411 条对比路径的标记数必须为零。零标记仅涵盖已报告的操作。
-
 **暂停发布。目前尚无平台通过完整验证。** 首个目标为 Web。里程碑用于规划工作，不能触发分发。每次 nightly、候选版或稳定版发布前，须对候选提交执行 [#2046](https://github.com/de-novo/dui/issues/2046)。
 
 <a id="ui-scope"></a>

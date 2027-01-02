@@ -6,11 +6,15 @@ use crate::fixture::{run_static_expand, write_static_fixture};
 fn only_an_unsupported_call_marks_the_saved_card() {
     for (script, expected) in [
         (
+            "window.scrollTo(0,0); window.scrollBy(0,0); window.scroll(0,0); window.focus(); window.blur(); window.moveTo(0,0); window.moveBy(0,0); window.resizeTo(720,480); window.resizeBy(0,0);",
+            vec![],
+        ),
+        (
             "void ('EyeDropper' in window); void window.EyeDropper; void document.createElement('form').submit;",
             vec![],
         ),
         (
-            "const form = document.body.appendChild(document.createElement('form')); form.submit(); form.submit();",
+            "window.scrollTo(0,0); const form = document.body.appendChild(document.createElement('form')); form.submit(); form.submit();",
             vec!["Not supported here: HTMLFormElement.submit"],
         ),
     ] {
