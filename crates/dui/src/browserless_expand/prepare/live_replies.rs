@@ -213,6 +213,17 @@ impl DocumentKeys {
         let document = serde_json::to_vec(snapshot).ok()?;
         let mut rest = snapshot.clone();
         let scripts = take_scripts(&mut rest["tree"]);
+        // The worker names a text page by hashing the entire snapshot, including hidden
+        // scripts. Only the layout key of a full probe can use the tree in place of that
+        // name. Keep the exact key and the name of every follow-up request intact.
+        if !scripts.is_empty()
+            && rest["rectangle"] == true
+            && rest["probeTexts"].is_array()
+            && rest["textPage"].is_string()
+            && rest.get("sameTextPage").is_none()
+        {
+            rest["textPage"] = Value::Null;
+        }
         Some(Self {
             whole: Sha256::digest(&document).into(),
             without_scripts: Sha256::digest(serde_json::to_vec(&rest).ok()?).into(),
@@ -396,6 +407,47 @@ mod tests {
                 assert_eq!(replies.known(&other), None);
             }
         }
+    }
+
+    #[test]
+    fn a_full_text_probe_can_repeat_across_hidden_script_changes_only() {
+        let probe = |id: &str| {
+            let mut request = page(true, "Sales", id);
+            request["textPage"] = json!(format!("snapshot-{id}"));
+            request["probeTexts"] = json!(["Jan", "December"]);
+            request["targets"] = json!(["/span[1]"]);
+            request["settledUrl"] = json!("http://localhost/chart");
+            request
+        };
+        let first = probe("load-1");
+        let next = probe("load-2");
+        let mut replies = LiveReplies::new();
+        let answer = replies.reply(&first, false, || Some(laid_out(&["/script[2]"])));
+        assert!(answer.is_some());
+        assert_eq!(replies.known(&next), answer);
+        for (path, value) in [
+            ("/tree/children/2/children/0/value", "other menu"),
+            ("/tree/children/0/children/0/value", "Costs"),
+            ("/targets/0", "/span[2]"),
+            ("/probeTexts/0", "July"),
+            ("/settledUrl", "http://localhost/other"),
+        ] {
+            let mut changed = next.clone();
+            *changed.pointer_mut(path).expect("probe field") = json!(value);
+            assert_eq!(replies.known(&changed), None, "{path}");
+        }
+        let mut styled = next.clone();
+        styled["stylesheets"] = json!(["span { letter-spacing: 10px }"]);
+        assert_eq!(replies.known(&styled), None);
+        let mut unknown = LiveReplies::new();
+        unknown.reply(&first, false, || {
+            Some(SnapshotBoxes {
+                shown_scripts: None,
+                ..laid_out(&[])
+            })
+        });
+        assert_eq!(unknown.known(&first), answer);
+        assert_eq!(unknown.known(&next), None);
     }
 
     #[test]
