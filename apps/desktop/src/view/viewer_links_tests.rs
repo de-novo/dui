@@ -565,3 +565,54 @@ fn a_redirect_names_the_route_and_opens_the_target() {
         assert_eq!(steps(&map.press("enter")), [1, 1, 0]);
     }
 }
+
+pub(super) fn outside_links() -> String {
+    let mut model: Value = serde_json::from_str(&app()).expect("model");
+    let rows = model["components"][0]["root"]["children"]
+        .as_array_mut()
+        .expect("links");
+    let declare = |property: &str, value: Value| {
+        json!({
+            "property":property,"value":value,
+            "from":{"syntax":"inline","text":"test","location":place(1)}
+        })
+    };
+    for (row, edge) in [(0, "top"), (1, "left")] {
+        let style = rows[row]["style"].as_array_mut().expect("style");
+        style.push(declare(
+            "position",
+            json!({"kind":"keyword","value":"absolute"}),
+        ));
+        style.push(declare(
+            "width",
+            json!({"kind":"length","value":120,"unit":"px"}),
+        ));
+        style.push(declare(
+            edge,
+            json!({"kind":"length","value":-2000,"unit":"px"}),
+        ));
+    }
+    rows[3]["style"]
+        .as_array_mut()
+        .expect("style")
+        .push(declare(
+            "marginTop",
+            json!({"kind":"length","value":1700,"unit":"px"}),
+        ));
+    model.to_string()
+}
+
+#[test]
+fn stepping_skips_links_before_the_page_but_reaches_links_below_the_fold() {
+    for size in [DESKTOP, PHONE] {
+        let mut map = Map::of(&outside_links(), size);
+        for (keys, expected) in [
+            ("right l", "a-home:2"),
+            ("l", "a-home:3"),
+            ("l", "a-home:2"),
+            ("shift-l", "a-home:3"),
+        ] {
+            assert_eq!(map.press(keys)["links"]["chosen"], expected);
+        }
+    }
+}

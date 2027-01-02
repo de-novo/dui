@@ -476,8 +476,9 @@ impl ModelLinks {
         let mut known = BTreeMap::new();
         let mut all = Vec::new();
         let mut seen = BTreeSet::new();
-        let mut boxes = vec![&card.layout.tree.root];
-        while let Some(node) = boxes.pop() {
+        let mut boxes = vec![(&card.layout.tree.root, None)];
+        while let Some((node, parent)) = boxes.pop() {
+            let page = node.transform.as_ref().map(|t| &t.page).or(parent);
             let owners = node.text_lines.iter().filter_map(|l| l.node_id.as_deref());
             for id in std::iter::once(node.id.as_str()).chain(owners) {
                 let link = around(card, id).find(|id| {
@@ -486,10 +487,14 @@ impl ModelLinks {
                         .or_insert_with(|| self.is_link(&element(card, id), state))
                 });
                 if let Some(link) = link.filter(|link| seen.insert(*link)) {
-                    all.push(link.to_owned());
+                    // The page can be longer than its viewport. Only skip a link
+                    // entirely before its origin, such as an off-page skip link.
+                    if link != node.id || !before_page(node, page) {
+                        all.push(link.to_owned());
+                    }
                 }
             }
-            boxes.extend(node.children.iter().rev());
+            boxes.extend(node.children.iter().rev().map(|child| (child, page)));
         }
         all
     }
@@ -651,6 +656,20 @@ pub fn under(card: &Card, at: Point<Pixels>) -> Option<String> {
         .find(|line| holds(line.x, line.y, line.width, line.height))
         .and_then(|line| line.node_id.clone());
     Some(owner.unwrap_or_else(|| node.id.clone()))
+}
+
+fn before_page(node: &BoxNode, page: Option<&Homography>) -> bool {
+    let (x, y) = (node.x, node.y);
+    let (right, bottom) = (x + node.width, y + node.height);
+    let corners = [(x, y), (right, y), (right, bottom), (x, bottom)];
+    let shown = corners.map(|(x, y)| page.map_or(Some((x, y)), |p| map_point(p, x, y)));
+    let before = |axis: fn((f64, f64)) -> f64| {
+        shown
+            .iter()
+            .all(|point| point.is_some_and(|p| axis(p) <= 0.0))
+            && shown.iter().flatten().any(|&p| axis(p) < 0.0)
+    };
+    before(|(x, _)| x) || before(|(_, y)| y)
 }
 
 /// The corners of an element on its card, once for each part that it has on another line.
