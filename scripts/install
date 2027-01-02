@@ -188,7 +188,15 @@ ensure_on_path() {
 try_release() {
     case "$(uname -s)-$(uname -m)" in
         Darwin-arm64|Darwin-aarch64|Darwin-x86_64|Darwin-amd64) ;;
-        Linux-x86_64|Linux-amd64) getconf GNU_LIBC_VERSION >/dev/null 2>&1 || return 1 ;;
+        Linux-x86_64|Linux-amd64)
+            # Linux archives are built on Ubuntu 24.04.
+            libc=$(getconf GNU_LIBC_VERSION 2>/dev/null) || return 1
+            printf '%s\n' "$libc" | awk -F '[ .]' '
+                NR == 1 && /^glibc [0-9]+[.][0-9]+$/ {
+                    ok = ($2 > 2 || ($2 == 2 && $3 >= 39))
+                }
+                END { exit !(NR == 1 && ok) }
+            ' || return 1 ;;
         *) return 1 ;;
     esac
     work=$(mktemp -d "${TMPDIR:-/tmp}/dui-release.XXXXXXXX") || fail "cannot create release directory"

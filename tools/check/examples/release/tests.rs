@@ -148,6 +148,19 @@ fn versions_and_channels() {
 }
 
 #[test]
+fn release_notes_require_the_exact_dated_section() -> Result {
+    let notes = "## [Unreleased]\n\n## [v0.0.10] - 2027-01-01\nPreview\n### Added\n- One\n\n## [v0.0.1] - 2026-12-01\nOld\n[Unreleased]: link";
+    assert_eq!(
+        release_notes(notes, "v0.0.10")?,
+        "Preview\n### Added\n- One\n"
+    );
+    assert_eq!(release_notes(notes, "v0.0.1")?, "Old\n");
+    assert!(release_notes(notes, "v0.0.2").is_err());
+    assert!(release_notes("## [v0.0.1] - 2027-01-01\n\n## Older", "v0.0.1").is_err());
+    Ok(())
+}
+
+#[test]
 fn manual_dispatch_defaults_to_preview() -> Result {
     let d = tempdir()?;
     fs::create_dir_all(d.path().join("dist/assets"))?;
@@ -223,7 +236,7 @@ fn piped_installers_fetch_the_named_archive() -> Result {
         for (file, body) in [
             (
                 "uname",
-                r#"if [ "$1" = -m ]; then echo "${CPU:-arm64}"; else echo Darwin; fi"#,
+                r#"if [ "$1" = -m ]; then echo "${CPU:-arm64}"; else echo "${OS:-Darwin}"; fi"#,
             ),
             (
                 "curl",
@@ -272,6 +285,27 @@ cp "${3##*/}" "$2""#,
             assert!(String::from_utf8(failed.stderr)?.contains("checksum mismatch"));
             assert_eq!(fs::read_to_string(root.join("dui"))?, "fixture");
             assert!(!fs::read_to_string(root.join("urls"))?.contains("source"));
+            stand_in(&root.join("getconf"), r#"echo "$LIBC""#)?;
+            for (libc, expected) in [
+                ("glibc 2.38", "source\n"),
+                ("musl", "source\n"),
+                ("glibc 2.39", latest),
+                ("glibc 2.40", latest),
+            ] {
+                fs::write(root.join("urls"), "")?;
+                let result = command
+                    .env("OS", "Linux")
+                    .env("CPU", "x86_64")
+                    .env("LIBC", libc)
+                    .env("HTTP_STATUS", "503")
+                    .output()?;
+                assert!(!result.status.success());
+                assert_eq!(
+                    fs::read_to_string(root.join("urls"))?.trim(),
+                    expected.trim()
+                );
+            }
+            command.env_remove("OS");
             for (cpu, status, expected) in [
                 ("arm64", "404", format!("{latest}\nsource\n")),
                 ("arm64", "503", format!("{latest}\n")),

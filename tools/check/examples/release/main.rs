@@ -73,6 +73,26 @@ fn channel(tag: &str, base: &str) -> Result<&'static str> {
     }
     Ok("nightly")
 }
+fn release_notes(changelog: &str, tag: &str) -> Result<String> {
+    let heading = Regex::new(&format!(
+        r"^## \[{}\] - [0-9]{{4}}-[0-9]{{2}}-[0-9]{{2}}$",
+        regex::escape(tag)
+    ))?;
+    let mut lines = changelog.lines();
+    lines
+        .find(|line| heading.is_match(line))
+        .ok_or("missing dated release section")?;
+    let body = lines
+        .take_while(|line| !line.starts_with("## ") && !line.starts_with("[Unreleased]:"))
+        .collect::<Vec<_>>()
+        .join("\n");
+    let body = body.trim();
+    if body.is_empty() {
+        return Err("empty release section".into());
+    }
+    Ok(format!("{body}\n"))
+}
+
 fn assets(v: &str, dir: &Path, read: impl Fn(&str) -> String) -> Result {
     let event = read("EVENT_NAME");
     let push = event == "push" && read("REF_TYPE") == "tag";
@@ -87,7 +107,9 @@ fn assets(v: &str, dir: &Path, read: impl Fn(&str) -> String) -> Result {
     };
     let script = installer(v, &tag)?;
     let mut kind = "preview";
-    if publish {
+    if publish || !read("EXPECTED_SHA").is_empty() {
+        let notes = release_notes(&fs::read_to_string(dir.join("CHANGELOG.md"))?, &tag)?;
+        fs::write(dir.join("dist/assets/release-notes.md"), notes)?;
         let metadata: serde_json::Value =
             serde_json::from_str(&output(Command::new("cargo").args([
                 "metadata",

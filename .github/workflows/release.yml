@@ -17,10 +17,6 @@ on:
         description: "Full 40-character commit SHA required for publication"
         type: string
         default: ""
-      prerelease:
-        description: "Mark the published release as a prerelease"
-        type: boolean
-        default: false
 
 permissions:
   contents: read
@@ -34,12 +30,12 @@ jobs:
   build-gpui-viewer:
     name: Build GPUI WebAssembly viewer
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 45
     outputs:
       sha: ${{ steps.source.outputs.sha }}
     steps:
       - name: Validate publication inputs
-        if: inputs.publish
+        if: inputs.publish || inputs.expected_sha != ''
         env:
           TAG: ${{ inputs.tag }}
           SHA: ${{ inputs.expected_sha }}
@@ -49,7 +45,7 @@ jobs:
           [[ "$SHA" =~ ^[0-9a-f]{40}$ ]] || { echo "Expected a full commit SHA" >&2; exit 1; }
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
-          ref: ${{ inputs.publish && format('refs/tags/{0}', inputs.tag) || inputs.tag || github.sha }}
+          ref: ${{ (inputs.publish || inputs.expected_sha != '') && format('refs/tags/{0}', inputs.tag) || inputs.tag || github.sha }}
           persist-credentials: false
       - id: source
         env:
@@ -58,7 +54,7 @@ jobs:
         run: |
           set -euo pipefail
           sha=$(git rev-parse HEAD)
-          if [[ "$PUBLISH" == true ]]; then
+          if [[ "$PUBLISH" == true || -n "$EXPECTED_SHA" ]]; then
             test "$sha" = "$EXPECTED_SHA"
           fi
           echo "sha=$sha" >> "$GITHUB_OUTPUT"
@@ -73,12 +69,7 @@ jobs:
           cache-on-failure: true
           cache-workspace-crates: true
           workspaces: adapters/render-gpui -> target
-      - name: Install GPUI WebAssembly toolchain
-        run: |
-          rustup target add wasm32-unknown-unknown
-          if [ "$(trunk --version 2>/dev/null || true)" != "trunk 0.22.2" ]; then
-            cargo install trunk --version '=0.22.2' --locked
-          fi
+      - uses: ./.github/actions/setup-trunk
       - name: Build GPUI WebAssembly bundle
         run: cargo run --locked -p dui-check -- gpui-web-build --viewer
       - name: Upload GPUI WebAssembly viewer bundle
@@ -93,7 +84,7 @@ jobs:
     name: Package (${{ matrix.target }})
     needs: build-gpui-viewer
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 45
+    timeout-minutes: 90
     strategy:
       fail-fast: false
       matrix:
@@ -210,7 +201,7 @@ jobs:
       artifact: ${{ steps.bundle.outputs.artifact-id }}
     needs: [build-gpui-viewer, package]
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
@@ -232,6 +223,7 @@ jobs:
           EVENT_NAME: ${{ github.event_name }}
           REF_TYPE: ${{ github.ref_type }}
           REF_NAME: ${{ github.ref_name }}
+          EXPECTED_SHA: ${{ inputs.expected_sha }}
           INPUT_TAG: ${{ inputs.tag }}
           DRY_RUN: ${{ !inputs.publish }}
         run: |
@@ -275,6 +267,9 @@ jobs:
           done
 
           cargo run --locked --quiet -p dui-check --example release -- assets "$version"
+      - name: Preview release notes
+        if: inputs.publish || inputs.expected_sha != ''
+        run: cat dist/assets/release-notes.md >> "$GITHUB_STEP_SUMMARY"
       - name: Generate and syntax-check Homebrew formula
         env:
           RELEASE_VERSION: ${{ steps.assets.outputs.version }}
@@ -328,7 +323,6 @@ jobs:
           GH_REPO: ${{ github.repository }}
           TAG: ${{ inputs.tag }}
           SHA: ${{ inputs.expected_sha }}
-          PRERELEASE: ${{ inputs.prerelease }}
         run: |
           set -euo pipefail
           files=(install.sh)
@@ -338,9 +332,10 @@ jobs:
             files+=("$archive" "$archive.sha256")
           done
           test -s install.sh
+          test -s release-notes.md
           actual=$(gh api "repos/$GH_REPO/git/ref/tags/$TAG" --jq '.object | [.type, .sha] | join(" ")')
           if [[ "$actual" == tag\ * ]]; then
             actual=$(gh api "repos/$GH_REPO/git/tags/${actual#tag }" --jq '.object | [.type, .sha] | join(" ")')
           fi
           test "$actual" = "commit $SHA"
-          gh release create "$TAG" --verify-tag --target "$SHA" --prerelease="$PRERELEASE" --generate-notes "${files[@]}"
+          gh release create "$TAG" --verify-tag --target "$SHA" --notes-file release-notes.md "${files[@]}"
