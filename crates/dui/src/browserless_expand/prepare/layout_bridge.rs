@@ -4,6 +4,7 @@ use super::{
     super::{
         action_replay::{exploring, measures_targets},
         canvas_sizes::attach_canvas_layout_evidence,
+        container_fixed_point::BarSearch,
         grid_preview::preview_grid_slots,
         live_snapshots::{AnswerTools, AnsweredPages, SnapshotRoutes},
         measurement_feedback::feedback_boxes,
@@ -17,11 +18,12 @@ use super::{
         verification::non_finite_layout_answers,
     },
     answers::Refuted,
-    bridge_report::{BridgeReport, MAX_ROUNDS},
+    bridge_report::BridgeReport,
     first_run::{ExecutedRun, RecoveredReads, layout_options},
     kept_answers::{self, KeptAnswers, StartingAnswers},
     kept_containers::KeptContainers,
     last_layout::LastLayout,
+    limits::MAX_ROUNDS,
     live_replies::{LiveLayout, LiveReplies},
     measurement_schedule::MeasurementSchedule,
     plan::ExecutionPlan,
@@ -61,8 +63,22 @@ impl From<(u8, Value)> for BridgeStop {
 }
 
 /// Takes the page of the first run, with its layout, when another run has to follow: some of the
-/// sizes that its scripts asked for were not known yet.
+/// sizes that its scripts asked for were not known yet. It takes the page before a search for the
+/// widths of query containers, when there is one.
 pub(super) type TakeEarly<'t> = &'t mut dyn FnMut(&ExecutedRun, ExpandedModel, Option<&BoxTree>);
+
+/// Gives the page to `early`, unless it has one.
+fn give_early(
+    early: &mut Option<TakeEarly<'_>>,
+    run: &ExecutedRun,
+    mut expanded: ExpandedModel,
+    layout: Option<&BoxTree>,
+) {
+    if let Some(early) = early.take() {
+        place_scrolled_elements(&mut expanded.model, layout);
+        early(run, expanded, layout);
+    }
+}
 
 /// The measurements the current execution was given.
 #[derive(Default)]
@@ -102,6 +118,8 @@ pub(super) struct LayoutBridge<'a> {
     report: BridgeReport,
     canvas_sizes: BTreeMap<String, (f64, f64, f64)>,
     known: KnownGeometry,
+    /// One search serves all runs of a document: the next one starts with what it found.
+    bar_search: BarSearch,
     /// The digests of the font files that the current run loaded.
     loaded_fonts: BTreeSet<String>,
     /// Whether the run before had the same ones. The live layouts of the current run used those.
@@ -131,6 +149,8 @@ pub(super) struct KnownGeometry {
     pub(super) refuted: Option<Refuted>,
     /// What live layouts answered while the document ran; none when it could not ask for any.
     pub(super) replies: Option<Arc<LiveReplies>>,
+    /// The font files of the project that the picture is drawn in, with their digests.
+    pub(super) fonts: BTreeSet<(String, String)>,
 }
 
 impl<'a> LayoutBridge<'a> {
@@ -185,7 +205,9 @@ impl<'a> LayoutBridge<'a> {
                 given: told.cloned(),
                 refuted: None,
                 replies: None,
+                fonts: BTreeSet::new(),
             },
+            bar_search: BarSearch::Allowed,
             loaded_fonts: BTreeSet::new(),
             fonts_stayed: false,
             last: None,
@@ -204,6 +226,7 @@ impl<'a> LayoutBridge<'a> {
     pub(super) fn resuming(mut self, known: KnownGeometry) -> Self {
         self.known = known;
         self.stays_open = true;
+        self.bar_search = BarSearch::Over;
         // Only the first execution of the document started with them.
         self.start = None;
         self
@@ -285,6 +308,7 @@ impl<'a> LayoutBridge<'a> {
         self.given_paths.clear();
         self.report = BridgeReport::default();
         self.known = KnownGeometry::default();
+        self.bar_search = BarSearch::Allowed;
         self.kept = None;
         self.last = None;
         let since = Instant::now();
@@ -312,21 +336,21 @@ impl<'a> LayoutBridge<'a> {
         self.take_fonts(run);
         for round in 1..=MAX_ROUNDS {
             let routes = self.snapshot_routes(run);
-            match self.measure_round(round, run, &routes)? {
+            match self.measure_round(round, run, &routes, &mut early)? {
                 RoundEnd::Finished(result) => return Ok(result.map(|model| *model)),
                 RoundEnd::Replay {
                     feedback,
                     expansion,
                     reply_paths,
                 } => {
-                    if let Some(early) = early.take()
-                        && let Some(mut expanded) = expansion.so_far()
+                    if early.is_some()
+                        && let Some(expanded) = expansion.so_far()
                     {
                         let layout = expansion.fixed_point.layout.as_ref();
                         let tree = layout.map(|layout| &layout.tree);
-                        place_scrolled_elements(&mut expanded.model, tree);
-                        early(run, expanded, tree);
+                        give_early(&mut early, run, expanded, tree);
                     }
+                    early = None;
                     if exploring(&self.context.state) {
                         // The next run measures its targets too. It gets these answers for the
                         // ones that have none of their own moment.
@@ -336,7 +360,12 @@ impl<'a> LayoutBridge<'a> {
                     fs::write(feedback_path, bytes).map_err(internal)?;
                     let since = Instant::now();
                     let (output, model) = self
-                        .replay(&routes, feedback_path.to_owned(), &reply_paths)
+                        .replay(
+                            self.context,
+                            &routes,
+                            feedback_path.to_owned(),
+                            &reply_paths,
+                        )
                         .map_err(BridgeStop::Probe)?;
                     self.times.add(Step::Run, since);
                     let before = run.replace(output, model);
@@ -365,6 +394,7 @@ impl<'a> LayoutBridge<'a> {
 
     fn replay(
         &mut self,
+        context: &ProbeContext,
         routes: &SnapshotRoutes<'_>,
         feedback_path: PathBuf,
         reply_paths: &BTreeSet<String>,
@@ -390,7 +420,7 @@ impl<'a> LayoutBridge<'a> {
         let times = &mut self.times;
         let mut measure = |snapshot: &Value| times.time(Step::Answers, || layout.answer(snapshot));
         let result = execute_probe_detailed(
-            self.context,
+            context,
             self.source,
             self.component,
             Some(feedback_path),

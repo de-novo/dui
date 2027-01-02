@@ -107,6 +107,9 @@ pub(crate) fn worker_command(
     if let Some(address) = job.served_address {
         command.arg("--served-address").arg(address.to_string());
     }
+    if let Some(now) = job.fixed_now {
+        command.arg("--fixed-now").arg(now.to_string());
+    }
     command
         .current_dir(&job.artifact_root)
         .stdin(Stdio::null())

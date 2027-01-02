@@ -39,7 +39,7 @@ fn a_callback_without_a_result_keeps_its_argument_name_through_the() {
         json!(["widgets.prepare", widget]),
     );
     let content = call(
-        "readContent",
+        "@content.readContent",
         json!([
             with(widget.clone(), json!({"arguments": prepared["arguments"]})),
             "class",

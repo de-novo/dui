@@ -9,6 +9,7 @@ use serde_json::{Value, json};
 use std::{fs, path::Path, time::Duration};
 
 mod bindings;
+pub(crate) use bindings::bridge;
 pub(crate) mod build;
 mod facades;
 pub(super) mod generated;

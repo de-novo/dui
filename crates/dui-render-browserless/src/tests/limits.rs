@@ -176,8 +176,8 @@ show('done');"
         let under = run_module(&kept(80), 128, "");
         assert_eq!(shown(&under), "done");
 
-        // About 2 MiB over the cap on the DOM in Rust. The version of Node moves the count by 0.2 MiB.
-        let over = run_module(&kept(94), 128, "");
+        // Almost 3 MiB over the cap on the DOM in Rust. The version of Node moves the count by 0.2 MiB.
+        let over = run_module(&kept(97), 128, "");
         assert_eq!(over["failure"]["code"], "memory-cap-exceeded", "{over}");
         assert_eq!(over["failure"]["error"]["checkpoint"], "module-evaluated");
         assert!(collected_at(&over, "module-evaluated"));
@@ -554,6 +554,7 @@ fn document_job(build: std::path::PathBuf, html: std::path::PathBuf) -> Browserl
         served: false,
         served_address: None,
         time_zone: dui_ports::TimeZone::Utc,
+        fixed_now: None,
         artifact_root: build,
         html,
         module: None,

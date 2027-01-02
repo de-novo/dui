@@ -68,7 +68,7 @@ impl Range {
         }
     }
 
-    fn advance(&self, value: Decimal, up: bool, count: i32) -> Option<Decimal> {
+    fn advance(&self, value: Decimal, up: bool, count: i32, number: bool) -> Option<Decimal> {
         let offset = self.offset(&value);
         let delta = if offset.is_zero() {
             let distance = self.step.clone().times(count.unsigned_abs());
@@ -76,6 +76,17 @@ impl Range {
                 distance
             } else {
                 -distance
+            }
+        } else if number {
+            // A number can start between grid points. Reaching the first point in
+            // the signed direction consumes one step, even with a negative count.
+            if count == 0 {
+                return Some(value);
+            }
+            if up == (count > 0) {
+                self.step.clone().times(count.unsigned_abs()) - offset
+            } else {
+                -offset - self.step.clone().times(count.unsigned_abs() - 1)
             }
         } else if up {
             self.step.clone() - offset
@@ -96,11 +107,16 @@ impl Range {
 /// A finite result is the number for the live control. Stepping can also
 /// return NaN to leave the control untouched or infinity for InvalidStateError.
 /// A missing limit is that of a slider. A number field gives an infinite one for none.
-pub fn select(
+pub fn select(operation: u32, attributes: [f64; 4], value: f64, count: i32) -> f64 {
+    select_input(operation, attributes, value, count, false)
+}
+
+pub fn select_input(
     operation: u32,
     [minimum, maximum, step, default]: [f64; 4],
     value: f64,
     count: i32,
+    number: bool,
 ) -> f64 {
     let min = if minimum.is_nan() { 0. } else { minimum };
     let max = if maximum.is_nan() { 100. } else { maximum };
@@ -153,7 +169,12 @@ pub fn select(
             return f64::from(aligned.is_some());
         }
         return range
-            .advance(aligned.unwrap_or(current), operation == STEP_UP, count)
+            .advance(
+                aligned.unwrap_or(current),
+                operation == STEP_UP,
+                count,
+                number,
+            )
             .map_or(f64::NAN, |target| target.number(scale));
     }
     if !input.is_finite() {

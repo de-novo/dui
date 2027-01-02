@@ -166,7 +166,7 @@ worker 自己的文件按模块路径导入 jsdom。开发构建用 `adapters/ru
 | 切换时 | 由 `Blob` 创建的 `Worker`，以及框架中的 worker。由文件创建的 `Worker` 已完成 | [#2938](https://github.com/de-novo/dui/issues/2938) |
 | 切换时 | `input.files` | [#3325](https://github.com/de-novo/dui/issues/3325) |
 | 切换时 | 框架的 window 和文档 | [#3326](https://github.com/de-novo/dui/issues/3326) |
-| 切换时 | 跨多个节点的 `Range` 和 `Selection` | [#3329](https://github.com/de-novo/dui/issues/3329) |
+| 切换时 | 跨多个节点的 `Range` 和 `Selection`。可以设置、比较和跟踪两个端点。`createContextualFragment` 按范围起点的上下文解析标记。跨节点读取文本、在影子树中选择以及折叠到一个节点仍会停止并说明原因。 | [#3329](https://github.com/de-novo/dui/issues/3329) |
 | 切换时 | `buffered`、`played` 和 `seekable` | [#3331](https://github.com/de-novo/dui/issues/3331) |
 | 切换时 | 在表情符号中间被截断的文本 | [#3333](https://github.com/de-novo/dui/issues/3333) |
 | 切换时 | 未发现使用页面的小调用，例如月份输入框。`::slotted()` 不得结束运行 | [#3338](https://github.com/de-novo/dui/issues/3338) |

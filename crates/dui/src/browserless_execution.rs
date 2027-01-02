@@ -137,6 +137,7 @@ pub(crate) fn execute_browserless_probe_with_state(
         served: false,
         served_address: None,
         time_zone: dui_ports::TimeZone::Utc,
+        fixed_now: None,
         width: 1440,
         height: 920,
         state,

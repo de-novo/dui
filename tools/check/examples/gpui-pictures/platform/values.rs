@@ -195,7 +195,10 @@ impl Case<'_> {
     fn root(&self, case: &Json) -> Result<Json> {
         if !case["tree"].truthy() {
             let read = self.named(&case["root"], &Json::Absent);
-            let tree = self.values.native.ask("withOwnConstraints", [read])?;
+            let tree = self
+                .values
+                .native
+                .ask("@geometry.withOwnConstraints", [read])?;
             return self.node(&tree, "case.0");
         }
         let element = self.reader_tree(&case["root"])?;

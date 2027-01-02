@@ -1,4 +1,4 @@
-//! Scroll snap scenes from src/cell-rows/scroll.ts. The target is either the
+//! Scroll snap scenes. The target is either the
 //! scroll port or the area below a display:contents wrapper.
 use super::fixture::{
     color, decl, keyword, location, model, px, region_equal, source, stage, standard_spec,
@@ -296,9 +296,5 @@ pub(super) fn draw(cell: &Value) -> Result<Value> {
     if row.token {
         model["tokens"] = json!([{"id":TOKEN,"name":"cellToken","group":"other","value":row.sample,"syntax":"theme","location":location()}]);
     }
-    let mapping = format!(
-        "adapter writes the model value as the CSS {} of the same meaning",
-        css_name(property)
-    );
-    Ok(json!({"cell":id,"model":model,"spec":spec,"mapping":mapping}))
+    Ok(json!({"cell":id,"model":model,"spec":spec}))
 }

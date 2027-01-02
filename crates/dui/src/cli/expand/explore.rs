@@ -20,6 +20,7 @@ use revision::Revision;
 use serde::Deserialize;
 use serde_json::{Value, json};
 use std::{
+    cell::Cell,
     path::Path,
     sync::{
         Arc,
@@ -174,12 +175,24 @@ fn search(
     let follow = refresh.is_some();
     let samples = samples::Samples::read(request).map_err(|s| failure(2, s))?;
     let measure_targets = Arc::new(AtomicBool::new(true));
+    // All runs of one search have the time of its first one, also when the server writes another
+    // document each time. The result records one time, and a stored path runs at that.
+    let time = Cell::new(match &start {
+        refresh::Start::Refresh(_, clock) => Some(clock.fixed_now),
+        refresh::Start::Clean | refresh::Start::Unchanged => {
+            refresh.as_deref().and_then(refresh::Session::time)
+        }
+    });
     let execute =
         |revision: &Revision, suffix: Vec<Action>, sample: Option<usize>, left: Duration| {
             let supplied = samples.apply(request.inputs, sample)?;
             let mut options = request.options.clone();
             options.keep_model = true;
             options.exploration = Some(suffix);
+            // A build has the same time in every run.
+            if options.served {
+                options.fixed_now = time.get();
+            }
             options.measure_targets = Some(measure_targets.clone());
             options.timeout_ms = Some(worker_ms.min(left.as_millis() as u64).max(1));
             let run = || {
@@ -227,6 +240,7 @@ fn search(
         }
         let (seed, clock) = observed(&first).filter(|_| repeated(&first)).ok_or_else(|| failure(3,
             "exploration requires a reproducible starting page with a controlled clock and randomness"))?;
+        time.set(Some(clock.fixed_now));
         metrics.record(&first);
         let matched = samples.matches(&first).map_err(|s| failure(3, s))?;
         let mut consumed = revision
@@ -333,7 +347,11 @@ fn search(
     samples.report(&mut graph, &exploration);
     if let Some(session) = refresh.as_deref_mut()
         && session
-            .duplicate(&graph, remaining.is_some())
+            .duplicate(
+                &graph,
+                remaining.is_some(),
+                time.get().filter(|_| request.options.served),
+            )
             .map_err(|s| failure(3, s))?
     {
         return Ok(json!({"status":"unchanged"}));

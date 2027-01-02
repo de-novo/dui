@@ -165,6 +165,15 @@ const READS: Record<string, (bytes: Uint8Array) => unknown> = {
 
 export type Document = ReturnType<typeof createDocument>;
 
+/** The generated calls of the page objects, which are in the same module. */
+type PageObjects = WebAssembly.ModuleImports & { __wbg_set_wasm(exports: object): void };
+let pageObjects: PageObjects;
+let started = false;
+/** Comes before the first document, which makes the module. */
+export function usePageObjects(bindings: PageObjects) {
+  pageObjects = bindings;
+}
+
 /**
  * Makes the objects of a document in `realm`. The document opens with `open`. The scope of a
  * `Worker` says which interfaces are `exposed`, and opens with `open_worker`.
@@ -247,6 +256,7 @@ export function createDocument(
   }
 
   const rust = new WebAssembly.Instance(compiled, {
+    "./bindings_bg.js": pageObjects,
     host: {
       call(fn: number, handle: number, count: number) {
         // An import gets its numbers with a sign.
@@ -317,17 +327,17 @@ export function createDocument(
         const bytes = read() as Uint8Array;
         guarded(() => bytes.buffer);
       },
-      decode() {
-        const bytes = read() as Uint8Array;
-        const labels = [read(1), read(2), "utf-8"] as string[];
+      decode(address: number, length: number) {
+        const label = read() as string;
         guarded(() => {
-          for (const label of labels) {
-            try {
-              return new TextDecoder(label).decode(bytes);
-            } catch {
-              // No such encoding.
-            }
+          let decoder: TextDecoder;
+          try {
+            decoder = new TextDecoder(label);
+          } catch (error) {
+            if (error instanceof RangeError) return undefined;
+            throw error;
           }
+          return decoder.decode(new Uint8Array(rust.memory.buffer, address >>> 0, length));
         });
       },
       used_size(element: number, border: number) {
@@ -370,6 +380,12 @@ export function createDocument(
     }
   }
 
+  // The page objects live in the first instance. That of a later window only has its document.
+  if (!started) {
+    started = true;
+    pageObjects.__wbg_set_wasm(rust);
+    rust.__wbindgen_start();
+  }
   // An instance needs this much before it makes anything. For the page it is in no count.
   const base = exposed ? rust.memory.buffer.byteLength : 0;
   rust.setup();

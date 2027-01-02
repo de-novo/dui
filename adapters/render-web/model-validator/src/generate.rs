@@ -24,6 +24,9 @@ use std::{
     process::{Command, Stdio},
 };
 
+/// How `gpui-pictures cells` checks every cell that has a fixture.
+const MAPPING: &str = "dui's picture of the cell's model is compared with Chrome's picture of the cell's reference page";
+
 /// The first line a command prints, or why it printed none.
 fn output(command: &str, args: &[&str]) -> Result<String> {
     let done = Command::new(command)
@@ -256,7 +259,7 @@ pub fn run(args: &[String]) -> Result<()> {
         .collect();
 
     let mut fixtures = FixtureWriter::open()?;
-    let mut proofs: HashMap<String, (Value, String)> = HashMap::new();
+    let mut proofs: HashMap<String, String> = HashMap::new();
     // The scenes of `shown.rs` come first. TypeScript draws the rest.
     let mut ours = Vec::new();
     let mut rest = Vec::new();
@@ -272,7 +275,7 @@ pub fn run(args: &[String]) -> Result<()> {
             .ok_or("a drawn cell has no name")?
             .to_owned();
         let reference = fixtures.write(&id, built["model"].take(), built["spec"].take())?;
-        proofs.insert(id, (built["mapping"].take(), reference));
+        proofs.insert(id, reference);
         Ok(())
     };
     for built in ours {
@@ -302,8 +305,8 @@ pub fn run(args: &[String]) -> Result<()> {
             } else if let Some(detail) = pictures.cannot_show(cell) {
                 row["detail"] = json!(detail);
             }
-            if let Some((mapping, fixture)) = proofs.remove(&cell.id) {
-                row["mapping"] = mapping;
+            if let Some(fixture) = proofs.remove(&cell.id) {
+                row["mapping"] = json!(MAPPING);
                 row["fixture"] = json!(fixture);
                 row["check"] = json!(format!(
                     "cargo run --locked --release -q -p dui-check --example gpui-pictures -- \
@@ -358,10 +361,10 @@ pub fn derived_cells() -> Result<Value> {
     Ok(json!({ "ok": true, "cells": ids, "unparsedByChrome": unparsed }))
 }
 
-// During the handoff, run the original generator independently on the complete plan.
+// Keep comparing against the independent TypeScript generator where it still has a scene.
 // The render-web job also checks every generated file against git after generation.
 #[test]
-fn mixed_rows_match_the_original_generator() -> Result<()> {
+fn mixed_rows_match_the_reference_and_saved_fixtures() -> Result<()> {
     let column = read_json(&repo_root().join("rules/render/web.json"))?;
     let rows = column["cells"].as_array().ok_or("missing column")?;
     let order: Vec<_> = rows
@@ -378,18 +381,50 @@ fn mixed_rows_match_the_original_generator() -> Result<()> {
         .collect();
     assert_eq!(cells.len(), rows.len());
     let request = plan(&mut derived, &cells, &drawn);
-    let mut old = typescript(&request)?;
+    let saved = |cell: &Value| rows::rust_only(cell) || scroll::handles(cell);
+    let mut reference = request.clone();
+    reference["cells"]
+        .as_array_mut()
+        .expect("plan")
+        .retain(|c| !saved(c));
+    let mut old = typescript(&reference)?;
     let mut lines = BufReader::new(old.stdout.take().ok_or("missing generator output")?).lines();
+    let mut sets = HashMap::new();
     let mut count = 0;
+    let mut from_disk = 0;
     draw(&request, |actual| {
-        let expected: Value = serde_json::from_str(&lines.next().ok_or("missing original row")??)?;
-        assert_eq!(actual, expected, "{}", actual["cell"]);
+        let id = drawn[count].id.as_str();
+        assert_eq!(actual["cell"], id);
+        if saved(&request["cells"][count]) {
+            let name = crate::store::cell_set_name(id);
+            let set = match sets.entry(name) {
+                std::collections::hash_map::Entry::Occupied(entry) => entry.into_mut(),
+                std::collections::hash_map::Entry::Vacant(entry) => {
+                    let path = adapter_root().join("fixtures/cell-sets").join(entry.key());
+                    entry.insert(read_json(&path)?)
+                }
+            };
+            for field in ["model", "spec"] {
+                assert_eq!(
+                    serde_json::to_string(&actual[field])?,
+                    serde_json::to_string(&set["cells"][id][field])?,
+                    "{id} {field}"
+                );
+            }
+            from_disk += 1;
+        } else {
+            let expected: Value =
+                serde_json::from_str(&lines.next().ok_or("missing original row")??)?;
+            assert_eq!(actual, expected, "{id}");
+        }
         count += 1;
         Ok(())
     })?;
     assert!(lines.next().is_none());
     assert!(old.wait()?.success());
     assert_eq!(count, drawn.len());
-    eprintln!("{count} identical generator rows");
+    let ids: Vec<_> = drawn.iter().map(|cell| cell.id.as_str()).collect();
+    FixtureWriter::open()?.check_coverage(&ids)?;
+    eprintln!("{count} matching rows, {from_disk} from saved fixtures");
     Ok(())
 }

@@ -43,7 +43,7 @@ fn range_labels_icon_sizes_inversion_and_orientation() {
             .collect();
         assert_eq!(sizes, json!([size]));
     }
-    for pair in r[5..11].chunks_exact(2) {
+    for pair in r[5..11].as_chunks::<2>().0 {
         assert_eq!(pair[0]["control"]["numbers"]["inverted"], 1);
         assert!(pair[1]["control"]["numbers"].get("inverted").is_none());
     }

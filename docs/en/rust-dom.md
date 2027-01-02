@@ -166,7 +166,7 @@ An API that no shown state depends on gets its small true answer and no mark. Un
 | At the switch | `Worker` from a `Blob`, and workers of a frame. `Worker` from a file is built | [#2938](https://github.com/de-novo/dui/issues/2938) |
 | At the switch | `input.files` | [#3325](https://github.com/de-novo/dui/issues/3325) |
 | At the switch | Window and document of a frame | [#3326](https://github.com/de-novo/dui/issues/3326) |
-| At the switch | `Range` and `Selection` across several nodes | [#3329](https://github.com/de-novo/dui/issues/3329) |
+| At the switch | `Range` and `Selection` across several nodes. Both ends can be set, compared and tracked. `createContextualFragment` reads markup in the context of the start of the range. Reading text across nodes, selecting in a shadow tree and collapsing to a node still stop with a named reason. | [#3329](https://github.com/de-novo/dui/issues/3329) |
 | At the switch | `buffered`, `played` and `seekable` | [#3331](https://github.com/de-novo/dui/issues/3331) |
 | At the switch | A text cut inside an emoji | [#3333](https://github.com/de-novo/dui/issues/3333) |
 | At the switch | Small calls without a known page, such as month fields. `::slotted()` must not end the run | [#3338](https://github.com/de-novo/dui/issues/3338) |

@@ -16,7 +16,7 @@ fn convert(fact: V) -> V {
         "unit": "px"
     });
     call(
-        "scripts/platforms/convert-motion.mts#convertMotion",
+        "adapters/native-map/offline-styles.mts#convertMotion",
         json!([[with(base, fact)], {"target": "card"}]),
     )
 }
