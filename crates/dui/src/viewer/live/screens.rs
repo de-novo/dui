@@ -435,6 +435,26 @@ impl Screens {
             .map(|picture| Arc::clone(&picture.model))
     }
 
+    /// Clearing a compiler message can be the only visible effect of a stylesheet
+    /// update. Check the scripts named by that message before accepting the picture.
+    pub(super) fn repair_scripts(&self, name: &str, inputs: &ServedInputs) -> Option<ServedInputs> {
+        let screen = self.known.get(name)?;
+        let Condition::Failed(message) = &screen.condition else {
+            return None;
+        };
+        screen.picture.as_ref()?;
+        let scripts: ServedInputs = inputs
+            .iter()
+            .filter(|(file, answer)| {
+                file.destination == "script"
+                    && answer.is_some()
+                    && mistakes::names(message, &file.url)
+            })
+            .map(|(file, answer)| (file.clone(), answer.clone()))
+            .collect();
+        (!scripts.is_empty()).then_some(scripts)
+    }
+
     /// Only a previous picture can tell that this is a replacement.
     pub(super) fn replaced_script(&self, name: &str, now: &ServedInputs) -> bool {
         self.known.get(name).is_some_and(|screen| {
