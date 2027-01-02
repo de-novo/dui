@@ -179,8 +179,8 @@ pub(super) fn picture_deadline() -> f64 {
 pub extern "C" fn dui_time_reset(opening: bool) {
     TIMES.with_borrow_mut(|s| {
         *s = Moments {
-            // The initial server greetings belong to the picture in progress.
-            shown_from: if opening {
+            // Only an unfinished picture shares its deadline with an opening message.
+            shown_from: if opening && s.settled.is_none() {
                 s.shown_from
             } else {
                 s.shown_from.map(|_| super::instants::dui_clock_now())
