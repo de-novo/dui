@@ -1,5 +1,7 @@
 //! Element content the shared layout cannot place yet, and the properties it follows although
 //! GPUI has no API of its own for them.
+//!
+//! What a formula still misses (MathML Core §3) is named by `dui-layout` on the part itself.
 
 use crate::RenderIssue;
 use serde_json::Value;
@@ -32,34 +34,6 @@ pub(crate) fn issue(node: &Value) -> Option<RenderIssue> {
         property: property.to_owned(),
         text: tag,
         reason: reason.to_owned(),
-        unrenderable: true,
-    })
-}
-
-/// The issue for a formula of MathML that the page shows. KaTeX and MathJax draw a formula with
-/// other elements and keep the MathML for screen readers: KaTeX in a clipped box of one pixel,
-/// MathJax in a box whose `clip` or `clip-path` leaves one pixel at most.
-pub(crate) fn formula(
-    node: &Value,
-    parent: &super::style_values::Values,
-    env: &crate::RenderEnv,
-) -> Option<RenderIssue> {
-    if node.get("tag").and_then(Value::as_str) != Some("math") {
-        return None;
-    }
-    let one_pixel = |side: &str| matches!(parent.get(side), Some(crate::RValue::Length(crate::LengthValue::Px(px))) if *px <= 1.0);
-    let clipped = super::style_values::keyword(parent, "overflowX")
-        .or_else(|| super::style_values::keyword(parent, "overflow"))
-        .is_some_and(|word| matches!(word, "hidden" | "clip"));
-    if (clipped && one_pixel("width") && one_pixel("height"))
-        || super::clip_path::leaves_one_pixel_at_most(parent, env)
-    {
-        return None;
-    }
-    Some(RenderIssue {
-        property: "formula".to_owned(),
-        text: "math".to_owned(),
-        reason: "dui does not lay out formulas; the text of this one stands in a line".to_owned(),
         unrenderable: true,
     })
 }
@@ -100,6 +74,8 @@ pub(crate) fn follows(values: &super::style_values::Values, property: &str) -> b
                     | "table-column-group"
                     | "ruby"
                     | "ruby-text"
+                    | "math"
+                    | "block math"
             )
         }),
         "appearance" => word.is_some_and(|word| matches!(word, "auto" | "none")),
@@ -114,46 +90,10 @@ mod tests {
     use serde_json::json;
 
     #[test]
-    fn a_formula_is_reported_unless_it_is_only_for_screen_readers() {
-        use crate::{LengthValue, RValue, RenderEnv};
-        let env = RenderEnv::default();
-        let math = json!({"kind": "element", "tag": "math"});
-        let shown = crate::shared::style_values::Values::new();
-        let found = formula(&math, &shown, &env).map(|issue| issue.property);
-        assert_eq!(found.as_deref(), Some("formula"));
-        assert!(formula(&json!({"kind": "element", "tag": "span"}), &shown, &env).is_none());
-        // KaTeX.
-        let clipped = crate::shared::style_values::Values::from([
-            ("overflowX".to_owned(), RValue::Keyword("hidden".to_owned())),
-            ("width".to_owned(), RValue::Length(LengthValue::Px(1.0))),
-            ("height".to_owned(), RValue::Length(LengthValue::Px(1.0))),
-        ]);
-        assert!(formula(&math, &clipped, &env).is_none());
-        // The box of MathJax 3.2.2 has an automatic width and an empty `clip`. MathJax 4.1.3 adds a
-        // `clip-path` of one pixel.
-        let px = |value: f64| json!({"value": value, "unit": "px"});
-        let rect = |far: f64| json!({"rect": {"top": px(1.0), "right": px(far), "bottom": px(far), "left": px(1.0)}});
-        let polygon = |side: f64| {
-            let at = |x: f64, y: f64| json!({"x": px(x), "y": px(y)});
-            json!({"polygon": {"points":
-                [at(0.0, 0.0), at(0.0, side), at(side, side), at(side, 0.0)]}})
-        };
-        let reported = |shape: Value| {
-            let clip = json!({"kind": "clipShape", "clips": [{"shape": shape}]});
-            let values = crate::shared::style_values::Values::from([
-                ("overflowX".to_owned(), RValue::Keyword("hidden".to_owned())),
-                ("clipShape".to_owned(), RValue::Transforms(clip)),
-            ]);
-            assert!(
-                crate::shared::clip_path::clips(&values).is_some(),
-                "the clip is read"
-            );
-            formula(&math, &values, &env).is_some()
-        };
-        assert!(!reported(rect(1.0)));
-        assert!(!reported(polygon(1.0)));
-        assert!(reported(rect(40.0)));
-        assert!(reported(polygon(40.0)));
+    fn a_formula_is_not_reported_as_a_whole() {
+        for tag in ["math", "ruby", "span"] {
+            assert!(issue(&json!({"kind": "element", "tag": tag})).is_none());
+        }
     }
 
     #[test]
@@ -184,7 +124,7 @@ mod tests {
             )])
         };
         assert!(follows(&values("display", "inline-block"), "display"));
-        assert!(!follows(&values("display", "block math"), "display"));
+        assert!(follows(&values("display", "block math"), "display"));
         assert!(!follows(&values("display", "run-in"), "display"));
         assert!(follows(&values("appearance", "none"), "appearance"));
         assert!(!follows(

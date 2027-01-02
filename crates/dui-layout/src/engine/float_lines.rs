@@ -1,6 +1,7 @@
 //! Shortens lines beside floats.
 
 use super::{
+    float_shape,
     inline::tokens::has_anywhere,
     leaf_context::FloatRect,
     output::{BoxNode, LayoutError, LayoutFacts, NodeLayoutFacts},
@@ -103,6 +104,7 @@ fn collect_box_geometry<'a>(
 pub(super) fn float_line_constraints(
     root_box: &BoxNode,
     facts: &LayoutFacts,
+    shapes: &BTreeMap<String, std::sync::Arc<float_shape::FloatShape>>,
 ) -> BTreeMap<String, Vec<FloatRect>> {
     let mut geometry = Vec::new();
     collect_box_geometry(
@@ -152,6 +154,7 @@ pub(super) fn float_line_constraints(
                 left: float_node.x - dx - margin.left - content_x,
                 right: float_node.x - dx + float_node.width + margin.right - content_x,
                 left_float: *left_float,
+                shape: shapes.get(&float_node.id).cloned(),
             })
             .collect();
         if !rects.is_empty() {

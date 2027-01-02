@@ -2,7 +2,7 @@
 
 use super::{
     context::{SharedPaintContext, first_line_color},
-    glyph_baseline, glyph_ink, marker_image,
+    formula_text, glyph_baseline, glyph_ink, marker_image,
     marker_symbol::paint_marker_symbol,
     native_paint,
     painter::SharedPainter,
@@ -266,6 +266,9 @@ impl SharedPainter<'_> {
             } else {
                 glyph_baseline::snapped(exact, device, node.pixel_snapping)
             };
+            if !fragment.glyphs.is_empty() {
+                *line = Arc::new(formula_text::on_rows(&line, (exact, baseline), device));
+            }
         }
         // How far over its own place the row put the text.
         let drift = (node.y + fragment.baseline) as f32 - baseline;
@@ -363,6 +366,7 @@ impl SharedPainter<'_> {
         window: &Window,
     ) -> ShapedLine {
         vertical_forms::apply(&mut line, (text, runs), &fragment.style);
+        formula_text::apply(&mut line, fragment);
         self.coverage.count_line(&line);
         let font = &fragment.style.font;
         if let Some(unit) = font.glyphs.and_then(|shape| shape.whole_advances) {

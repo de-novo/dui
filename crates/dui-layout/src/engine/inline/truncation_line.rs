@@ -374,6 +374,7 @@ impl CutLine<'_> {
                 marker_symbol: None,
                 turn: None,
                 squeeze: None,
+                glyphs: Vec::new(),
             });
         }
         if kept.visible.is_some() {

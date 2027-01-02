@@ -1,6 +1,79 @@
 {
   "failing": [
     {
+      "reason": "The previous float shape comparisons did not establish a match with Chrome. Recheck line positions beside each float.",
+      "issue": 2931,
+      "cells": [
+        "style.wrapShape=clipShape:box",
+        "style.wrapShape=clipShape:circle",
+        "style.wrapShape=clipShape:ellipse",
+        "style.wrapShape=clipShape:inset",
+        "style.wrapShape=clipShape:polygon",
+        "style.wrapShape=clipShape:rect",
+        "style.wrapShape=clipShape:xywh",
+        "style.wrapShape=image:conicGradient",
+        "style.wrapShape=image:linearGradient",
+        "style.wrapShape=image:url",
+        "style.wrapShape=inherit",
+        "style.wrapShape=none",
+        "style.wrapShape=token",
+        "style.wrapShapeImageThreshold=inherit",
+        "style.wrapShapeImageThreshold=number",
+        "style.wrapShapeImageThreshold=token",
+        "style.wrapShapeMargin=clamp",
+        "style.wrapShapeMargin=inherit",
+        "style.wrapShapeMargin=length:ch",
+        "style.wrapShapeMargin=length:cqb",
+        "style.wrapShapeMargin=length:cqh",
+        "style.wrapShapeMargin=length:cqi",
+        "style.wrapShapeMargin=length:cqmax",
+        "style.wrapShapeMargin=length:cqmin",
+        "style.wrapShapeMargin=length:cqw",
+        "style.wrapShapeMargin=length:dp",
+        "style.wrapShapeMargin=length:dvh",
+        "style.wrapShapeMargin=length:dvw",
+        "style.wrapShapeMargin=length:em",
+        "style.wrapShapeMargin=length:ex",
+        "style.wrapShapeMargin=length:ic",
+        "style.wrapShapeMargin=length:lvh",
+        "style.wrapShapeMargin=length:lvw",
+        "style.wrapShapeMargin=length:percent",
+        "style.wrapShapeMargin=length:pt",
+        "style.wrapShapeMargin=length:px",
+        "style.wrapShapeMargin=length:rcap",
+        "style.wrapShapeMargin=length:rch",
+        "style.wrapShapeMargin=length:rex",
+        "style.wrapShapeMargin=length:ric",
+        "style.wrapShapeMargin=length:rlh",
+        "style.wrapShapeMargin=length:svh",
+        "style.wrapShapeMargin=length:svw",
+        "style.wrapShapeMargin=length:vh",
+        "style.wrapShapeMargin=length:vmax",
+        "style.wrapShapeMargin=length:vmin",
+        "style.wrapShapeMargin=length:vw",
+        "style.wrapShapeMargin=token"
+      ]
+    },
+    {
+      "reason": "The previous MathML comparisons did not establish a match with Chrome. Recheck the script sizes, shifts and italic letters.",
+      "issue": 2931,
+      "cells": [
+        "style.mathDepth=auto-add",
+        "style.mathDepth=inherit",
+        "style.mathDepth=number",
+        "style.mathDepth=token",
+        "style.mathShift=compact",
+        "style.mathShift=inherit",
+        "style.mathShift=normal",
+        "style.mathShift=token",
+        "style.mathStyle=compact",
+        "style.mathStyle=inherit",
+        "style.mathStyle=normal",
+        "style.mathStyle=token",
+        "style.textTransform=math-auto"
+      ]
+    },
+    {
       "reason": "Thick text outlines have corners of another shape and cover less of the letters than in Chrome.",
       "issue": 3041,
       "cells": [
@@ -208,7 +281,7 @@
       "cells": ["style.perspectiveDistance=length:rch"]
     },
     {
-      "reason": "dui's picture of this value is not proven, and the property is being removed from the model.",
+      "reason": "The drop cap has no passing picture comparison with the independent Chrome reference.",
       "issue": 2931,
       "cells": [
         "style.initialLetterSink=inherit",

@@ -321,3 +321,27 @@ fn a_wrapped_word_clears_the_full_margin_box_of_a_float() {
         assert_eq!((second.line, second.x, second.y), (1, 0.0, 36.0));
     }
 }
+
+/// The first line misses the circle, but the second float must clear the entire
+/// 100px margin box if its own margin box is wider than the remaining 200px.
+#[test]
+fn a_wrap_shape_frees_space_for_inline_content_but_not_for_another_float() {
+    for (extra, top) in [(0.0, 0.0), (1.0 / 64.0, 100.0)] {
+        let mut left = float("left", "left", 100.0, 100.0);
+        if let sm::Node::Element(node) = &mut left {
+            let circle = r#"{"kind":"clipShape","clips":[{"shape":{"circle":{"radius":{"value":10,"unit":"px"}}},"referenceBox":"marginBox"}]}"#;
+            node.style.push(declaration(
+                P::WrapShape,
+                serde_json::from_str(circle).expect("circle"),
+            ));
+        }
+        let mut right = float("right", "right", 190.0 + extra, 24.0);
+        if let sm::Node::Element(node) = &mut right {
+            node.style.push(declaration(P::MarginEnd, px(10.0)));
+        }
+        let tree = page(vec![left, item("word", 80.0), right]);
+        assert_eq!(place(&tree, "left"), (0.0, 0.0));
+        assert_eq!(box_by_id(&tree, "word").x, 0.0);
+        assert_eq!(place(&tree, "right"), (100.0 - extra, top));
+    }
+}

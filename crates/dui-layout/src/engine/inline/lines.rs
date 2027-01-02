@@ -43,10 +43,19 @@ pub(in crate::engine) fn line_slot<'a>(
         if float.right <= 0.0 || float.left >= content_width {
             continue;
         }
+        // CSS Shapes 1 §3: a float with a wrap shape shortens the line by the shape's
+        // farthest edge within the line's own band.
+        let (low, high) = match &float.shape {
+            None => (float.left, float.right),
+            Some(shape) => match shape.extent(top - float.top, bottom - float.top) {
+                Some((low, high)) => (float.left + low, float.left + high),
+                None => continue,
+            },
+        };
         if float.left_float {
-            left_edge = left_edge.max(float.right);
+            left_edge = left_edge.max(high);
         } else {
-            right_edge = right_edge.min(float.left);
+            right_edge = right_edge.min(low);
         }
     }
     (left_edge, (right_edge - left_edge).max(0.0))
@@ -76,7 +85,14 @@ fn shifted_line_slot(
             let vertically_active = float.top < bottom && float.bottom > top;
             let horizontally_relevant = float.right > 0.0 && float.left < content_width;
             if vertically_active && horizontally_relevant && float.bottom > top + 0.01 {
-                next_bottom = next_bottom.min(float.bottom);
+                // Chrome moves a line past a shaped float one pixel at a time, as the
+                // room beside a shape changes within the float.
+                let next = if float.shape.is_some() {
+                    float.bottom.min(top + 1.0)
+                } else {
+                    float.bottom
+                };
+                next_bottom = next_bottom.min(next);
             }
         }
         if !next_bottom.is_finite() || next_bottom <= top + 0.01 {

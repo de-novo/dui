@@ -153,7 +153,8 @@ pub(super) fn report_unproven(
         return Ok(());
     }
     let page = absolute_root_box(builder, root)?;
-    let beside = float_line_constraints(&page, &layout_facts(builder));
+    // Check solved margin boxes here. Wrap shapes only narrow inline content.
+    let beside = float_line_constraints(&page, &layout_facts(builder), &Default::default());
     let id = |node| {
         (builder.records.iter())
             .find(|record| record.taffy == node)

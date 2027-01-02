@@ -67,6 +67,7 @@ pub fn shown(text: &str, transform: &str, language: &str, before: &str) -> Strin
             Letters::Common | Letters::Greek | Letters::Dutch => text.to_lowercase(),
         },
         "capitalize" => capitalized(text, letters, before),
+        "math-auto" => crate::math_italic::shown(text),
         _ => text.to_owned(),
     }
 }

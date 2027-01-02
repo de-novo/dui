@@ -10,7 +10,7 @@
 @ | font-size line-height letter-spacing word-spacing text-indent tab-size vertical-align text-underline-offset text-decoration-thickness
 @ | border-top-width border-right-width border-bottom-width border-left-width border-inline-start-width border-inline-end-width border-block-start-width border-block-end-width
 @ | border-top-left-radius border-top-right-radius border-bottom-left-radius border-bottom-right-radius border-start-start-radius border-start-end-radius border-end-start-radius border-end-end-radius
-@ | perspective stroke-width stroke-dashoffset x y cx cy r rx ry overflow-clip-margin
+@ | perspective stroke-width stroke-dashoffset x y cx cy r rx ry shape-margin overflow-clip-margin
 @ | grid-auto-columns grid-auto-rows
 @ 5px 7px 9px | padding margin inset scroll-padding scroll-margin border-width border-radius border-image-width border-image-outset
 @ 5px | padding-block padding-inline margin-block margin-inline inset-inline inset-block gap border-spacing border-inline-width border-block-width
@@ -24,5 +24,5 @@ underline solid red @ | text-decoration
 translateX(@) | transform
 @ 2px 3px #123 | text-shadow box-shadow
 blur(@) | filter backdrop-filter
-inset(@ 2px 3px 4px) | clip-path
+inset(@ 2px 3px 4px) | clip-path shape-outside
 linear-gradient(red @, blue 64px) | background-image mask-image

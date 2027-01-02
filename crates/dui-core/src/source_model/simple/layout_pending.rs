@@ -1,6 +1,6 @@
 //! Styles that the model keeps and the layout does not apply yet.
 
-use super::super::property::{StyleProperty, retired_keyword};
+use super::super::property::StyleProperty;
 use super::super::tab_stops;
 use super::super::tree::StyleDeclaration;
 use super::super::value::StyleValue;
@@ -10,10 +10,6 @@ use super::super::value::StyleValue;
 /// reader may call the geometry around it proven.
 pub fn layout_pending(property: StyleProperty) -> bool {
     use StyleProperty as P;
-    if property == P::WrapShape {
-        // Retired, and the only such style that is not a simple one.
-        return true;
-    }
     property.simple().is_some_and(|style| style.affects_geometry)
         // The shared layout applies these.
         && !matches!(
@@ -139,6 +135,8 @@ pub fn layout_pending(property: StyleProperty) -> bool {
                 | P::RubyOverhang
                 | P::TruncationTightening
                 | P::FixedGlyphAdvance
+                | P::WrapShapeMargin
+                | P::WrapShapeImageThreshold
                 // Drawn over the end corner. It takes no space.
                 | P::ResizeHandle
         )
@@ -163,9 +161,6 @@ pub fn layout_pending(property: StyleProperty) -> bool {
 /// a part of their values.
 pub fn layout_pending_style(style: &StyleDeclaration) -> bool {
     use StyleProperty as P;
-    if retired_keyword(style.property, &style.value) {
-        return true;
-    }
     if !layout_pending(style.property) {
         return false;
     }
@@ -173,9 +168,6 @@ pub fn layout_pending_style(style: &StyleDeclaration) -> bool {
         && (style.property.simple()).is_some_and(|row| row.is_initial(&style.value))
     {
         return false;
-    }
-    if style.property == P::WrapShape {
-        return !matches!(&style.value, StyleValue::Keyword { value } if value == "none");
     }
     let StyleValue::Keyword { value } = &style.value else {
         return true;

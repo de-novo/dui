@@ -103,9 +103,7 @@ pub(crate) fn css_paint_noop(property: &str, value: &RValue) -> bool {
         "textTransform" => matches!(value, RValue::Keyword(keyword) if keyword == "none"),
         // Background paint fills the border box, which is the CSS initial clip.
         "backgroundClip" => matches!(value, RValue::Keyword(keyword) if keyword == "border-box"),
-        "listStyleImage" | "wrapShape" => {
-            matches!(value, RValue::Keyword(keyword) if keyword == "none")
-        }
+        "listStyleImage" => matches!(value, RValue::Keyword(keyword) if keyword == "none"),
         // `top` is the initial caption side and the default placement. `bottom`
         // is not moved, so it stays unrenderable.
         "captionSide" => matches!(value, RValue::Keyword(keyword) if keyword == "top"),
@@ -474,9 +472,6 @@ fn report_element(
         return None;
     }
     if let Some(item) = shared::content_limits::issue(node) {
-        report.push(item);
-    }
-    if let Some(item) = shared::content_limits::formula(node, parent_values, env) {
         report.push(item);
     }
     for (name, reason) in shared::drawing::issues(node) {

@@ -1777,52 +1777,6 @@
       "initialValue": ["keyword", "auto"],
       "inherited": false,
       "spec": "CSS Inline 3 §baseline-source: which baseline of an inline-level box is aligned."
-    },
-    "shape-outside": {
-      "affectsPaint": false,
-      "affectsLayout": true,
-      "category": "retired",
-      "initialValue": ["keyword", "none"],
-      "inherited": false,
-      "spec": "CSS Shapes 1 §shape-outside: the area of a float that the lines beside it wrap around."
-    },
-    "shape-margin": {
-      "affectsPaint": false,
-      "affectsLayout": true,
-      "category": "retired",
-      "initialValue": ["length", "0"],
-      "inherited": false,
-      "spec": "CSS Shapes 1 §shape-margin: the distance between a float shape and the lines beside it."
-    },
-    "shape-image-threshold": {
-      "affectsPaint": false,
-      "affectsLayout": true,
-      "category": "retired",
-      "inherited": false,
-      "spec": "CSS Shapes 1 §shape-image-threshold: the alpha above which a pixel belongs to a float shape."
-    },
-    "math-depth": {
-      "affectsPaint": false,
-      "affectsLayout": true,
-      "category": "retired",
-      "inherited": true,
-      "spec": "MathML Core §math-depth: how many script levels deep a part of a formula is."
-    },
-    "math-style": {
-      "affectsPaint": false,
-      "affectsLayout": true,
-      "category": "retired",
-      "initialValue": ["keyword", "normal"],
-      "inherited": true,
-      "spec": "MathML Core §math-style: whether formulas are laid out tall or compact."
-    },
-    "math-shift": {
-      "affectsPaint": false,
-      "affectsLayout": true,
-      "category": "retired",
-      "initialValue": ["keyword", "normal"],
-      "inherited": true,
-      "spec": "MathML Core §math-shift: how far superscripts are raised."
     }
   }
 }

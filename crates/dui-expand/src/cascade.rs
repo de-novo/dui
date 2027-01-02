@@ -61,6 +61,7 @@ mod logical_competitors;
 mod longhand;
 mod marker;
 mod mask;
+mod mathml_hints;
 mod media;
 mod merged;
 mod namespace;

@@ -57,6 +57,8 @@ mod font_families;
 mod font_unit_evidence;
 pub(crate) mod font_values;
 mod foreground;
+mod formula_lines;
+mod formula_text;
 mod fragment_parts;
 mod gap_rule;
 mod gap_segments;

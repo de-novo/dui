@@ -5,6 +5,11 @@ mod motion;
 mod node;
 mod placeholder;
 mod rows;
+pub fn scene_pictures() -> crate::Result<serde_json::Value> {
+    let mut pictures = rows::formula_pictures()?;
+    rows::add_wrap_pictures(&mut pictures["files"])?;
+    Ok(pictures)
+}
 mod scroll;
 use crate::{
     Result, adapter_root,
@@ -392,11 +397,18 @@ fn mixed_rows_match_the_reference_and_saved_fixtures() -> Result<()> {
     let mut sets = HashMap::new();
     let mut count = 0;
     let mut from_disk = 0;
+    let mut formula_count = 0;
+    let mut wrap_count = 0;
     draw(&request, |actual| {
         let id = drawn[count].id.as_str();
         assert_eq!(actual["cell"], id);
         if saved(&request["cells"][count]) {
             let name = crate::store::cell_set_name(id);
+            if name == "style.math.json" {
+                formula_count += 1;
+            } else if id.starts_with("style.wrapShape") {
+                wrap_count += 1;
+            }
             let set = match sets.entry(name) {
                 std::collections::hash_map::Entry::Occupied(entry) => entry.into_mut(),
                 std::collections::hash_map::Entry::Vacant(entry) => {
@@ -422,6 +434,8 @@ fn mixed_rows_match_the_reference_and_saved_fixtures() -> Result<()> {
     })?;
     assert!(lines.next().is_none());
     assert!(old.wait()?.success());
+    assert_eq!(formula_count, 15);
+    assert_eq!(wrap_count, 57);
     assert_eq!(count, drawn.len());
     let ids: Vec<_> = drawn.iter().map(|cell| cell.id.as_str()).collect();
     FixtureWriter::open()?.check_coverage(&ids)?;

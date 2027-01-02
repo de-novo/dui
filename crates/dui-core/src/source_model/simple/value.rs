@@ -163,7 +163,7 @@ pub(super) fn accepts_counts(value: &str, most: usize) -> bool {
 }
 
 /// The step of a level `add(<whole number>)` ([`SimpleValue::Level`]).
-pub(super) fn level_step(value: &str) -> Option<i32> {
+pub fn level_step(value: &str) -> Option<i32> {
     let step = value.strip_prefix("add(")?.strip_suffix(')')?;
     step.parse()
         .ok()
