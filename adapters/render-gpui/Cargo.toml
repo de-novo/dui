@@ -70,7 +70,45 @@ gpui_platform = { version = "=0.3.0", default-features = false }
 gpui_platform_web = { version = "=0.3.0", default-features = false }
 wasm-bindgen = "=0.2.130"
 wasm-bindgen-futures = "=0.4.80"
-web-sys = { version = "=0.3.107", features = ["Window", "Document", "Element", "console", "Location", "UrlSearchParams", "Response", "Url", "Storage", "HtmlCanvasElement", "CanvasRenderingContext2d", "TextMetrics"] }
+web-sys = { version = "=0.3.107", features = [
+    "CanvasRenderingContext2d",
+    "Clipboard",
+    "CompositionEvent",
+    "CssStyleDeclaration",
+    "Document",
+    "Element",
+    "Event",
+    "EventTarget",
+    "Headers",
+    "HtmlCanvasElement",
+    "HtmlCollection",
+    "HtmlElement",
+    "HtmlInputElement",
+    "HtmlOptionElement",
+    "HtmlSelectElement",
+    "KeyboardEvent",
+    "Location",
+    "MouseEvent",
+    "MutationObserver",
+    "MutationObserverInit",
+    "Navigator",
+    "Node",
+    "NodeList",
+    "PointerEvent",
+    "PointerEventInit",
+    "RequestCache",
+    "RequestInit",
+    "Response",
+    "Storage",
+    "TextMetrics",
+    "Url",
+    "UrlSearchParams",
+    "VisibilityState",
+    "WheelEvent",
+    "WheelEventInit",
+    "Window",
+    "console",
+] }
 
 [profile.dev]
 debug = 0

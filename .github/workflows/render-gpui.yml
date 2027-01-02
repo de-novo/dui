@@ -85,4 +85,4 @@ jobs:
       - name: Type-check the wasm viewer
         run: |
           rustup target add wasm32-unknown-unknown
-          cargo check --locked --manifest-path adapters/render-gpui/Cargo.toml --target wasm32-unknown-unknown --bin dui-render-gpui-web
+          cargo clippy --locked --manifest-path adapters/render-gpui/Cargo.toml --target wasm32-unknown-unknown --bin dui-render-gpui-web -- -D warnings

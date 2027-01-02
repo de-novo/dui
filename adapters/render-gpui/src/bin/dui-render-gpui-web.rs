@@ -1,6 +1,16 @@
 #![cfg_attr(target_family = "wasm", no_main)]
 
 #[cfg(target_family = "wasm")]
+#[path = "../web/bridge.rs"]
+mod bridge;
+#[cfg(any(test, target_family = "wasm"))]
+#[path = "../web/decisions.rs"]
+mod decisions;
+#[cfg(any(test, target_family = "wasm"))]
+#[path = "../web/review.rs"]
+mod review;
+
+#[cfg(target_family = "wasm")]
 #[path = "../web/live.rs"]
 mod live;
 
@@ -313,7 +323,7 @@ async fn load_archive_url(
 
 #[cfg(target_family = "wasm")]
 enum LaunchInput {
-    Single(Result<(Archive, String), String>),
+    Single(Result<(Box<Archive>, String), String>),
     Workspace {
         bundles: Vec<ProjectBundle>,
         active: usize,
@@ -516,7 +526,7 @@ async fn load_launch(options: &LaunchOptions) -> LaunchInput {
         return LaunchInput::Single(
             load_archive_url(&url, None, None, None, None)
                 .await
-                .map(|archive| (archive, scope)),
+                .map(|archive| (Box::new(archive), scope)),
         );
     }
 
@@ -533,12 +543,6 @@ fn workspace(bundles: Vec<ProjectBundle>, project: Option<String>) -> LaunchInpu
         active: initial,
         manifest_url: None,
     }
-}
-
-#[cfg(target_family = "wasm")]
-#[wasm_bindgen::prelude::wasm_bindgen(module = "/bridge.js")]
-extern "C" {
-    fn connect(dispatch: wasm_bindgen::JsValue);
 }
 
 #[cfg(target_family = "wasm")]
@@ -574,7 +578,12 @@ pub async fn start() {
             move |window, cx| {
                 cx.new(|cx| {
                     let mut viewer = match launch {
-                        LaunchInput::Single(input) => Viewer::new(input, write_state, window, cx),
+                        LaunchInput::Single(input) => Viewer::new(
+                            input.map(|(archive, scope)| (*archive, scope)),
+                            write_state,
+                            window,
+                            cx,
+                        ),
                         LaunchInput::Workspace {
                             bundles,
                             active,
@@ -619,7 +628,7 @@ pub async fn start() {
                         });
                     },
                 );
-                connect(dispatch.into_js_value());
+                bridge::connect(dispatch).expect("install browser controls");
             }
             Err(error) => {
                 write_state(
