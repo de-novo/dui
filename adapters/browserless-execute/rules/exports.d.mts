@@ -1323,8 +1323,9 @@ export interface Rules {
   dui_time_exceeded(): void;
   dui_time_observe(time: number): void;
   dui_time_pending(earliest: number, task: number): number;
+  dui_time_picture(shown: boolean): void;
   dui_time_request(time: number): number;
-  dui_time_reset(): void;
+  dui_time_reset(opening: boolean): void;
   dui_time_selection_error(
     settle: boolean,
     time: number,

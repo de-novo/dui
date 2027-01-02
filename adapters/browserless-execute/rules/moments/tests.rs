@@ -10,7 +10,7 @@ fn offered(pending: f64) -> Vec<f64> {
 fn bounded_storage_matches_sorting_all_deadlines_then_excluding_unfinished_ones() {
     for beyond in [false, true] {
         for len in [0, 1, 6, 7, 8, 9, 25, 4096] {
-            dui_time_reset();
+            dui_time_reset(false);
             dui_time_settle(0.);
             let mut all = vec![];
             for i in 0..len {
@@ -54,7 +54,7 @@ fn bounded_storage_matches_sorting_all_deadlines_then_excluding_unfinished_ones(
 #[test]
 fn reset_preserves_no_choice_or_horizon_from_the_previous_step() {
     let open = f64::INFINITY;
-    dui_time_reset();
+    dui_time_reset(false);
     dui_time_observe(600.);
     assert_eq!(dui_time_settle(150.), 650.);
     dui_time_observe(650.);
@@ -68,7 +68,7 @@ fn reset_preserves_no_choice_or_horizon_from_the_previous_step() {
     assert_eq!(dui_time_pending(pending, 709.), 709.);
     assert_eq!(dui_time_unknown(709.), Status::Limited as u32);
     assert_eq!(dui_time_shown(true, true, pending), Status::Rest as u32);
-    dui_time_reset();
+    dui_time_reset(false);
     assert!(offered(open).is_empty());
     assert!(!dui_time_beyond());
     assert_eq!(dui_time_shown(true, true, open), Status::None as u32);
@@ -85,7 +85,7 @@ fn reset_preserves_no_choice_or_horizon_from_the_previous_step() {
 #[test]
 fn only_captured_completed_deadlines_can_be_selected() {
     let open = f64::INFINITY;
-    dui_time_reset();
+    dui_time_reset(false);
     dui_time_settle(0.);
     dui_time_observe(700.);
     for value in [f64::NAN, -0.1, f64::INFINITY] {

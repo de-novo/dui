@@ -9,8 +9,8 @@ export const TIME_STATE_MAX_COUNT = moments.max;
 export const TIME_STATE_HORIZON_MS = moments.horizon;
 export let settleTime: number | null = null;
 
-export function settleAgain() {
-  rules.dui_time_reset();
+export function settleAgain(opening = false) {
+  rules.dui_time_reset(opening);
   settleTime = null;
 }
 export function settleAfterQuiet() {
@@ -23,6 +23,7 @@ export const requestedShownState = requested?.selection === "shown";
 const when = rules.dui_time_request(
   requested?.selection === "time" ? Number(requested.timeMs) : NaN,
 );
+rules.dui_time_picture(requestedShownState);
 export const requestedTimeMs = Number.isNaN(when) ? null : when;
 
 export function offeredStateTimes(incompleteFrom: number) {
