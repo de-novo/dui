@@ -80,6 +80,7 @@ export interface Rules {
   dui_clock_mutation(): number;
   dui_clock_now(): number;
   dui_clock_reads(): number;
+  dui_css_animation_ends(): number;
   dui_delivery_advance(): void;
   dui_delivery_claim(source: number, token: number, now: number): number;
   dui_delivery_declare(

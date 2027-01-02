@@ -12,6 +12,8 @@
 
 제한된 실행 워커는 불투명도 계산, 시점 선택, Canvas 인수 검사에 [Rust 규칙](../../adapters/browserless-execute/rules/lib.rs)을 사용한다. Node 호스트는 실행 중인 CSSOM과 시계, 객체 식별 정보를 TypeScript를 통해 전달한다. 내장 모듈은 별도 프로세스나 실행 중 다운로드가 필요 없다. 규칙을 수정할 때는 아래 버전의 컴파일러를 설치하고 모듈을 다시 생성한다. CI에서 Rust 소스로 만든 바이트와 일치하는지 검사한다.
 
+요소가 `animationend` 리스너를 등록하면 워커는 등록 시점, 속성 변경 후, 이벤트 전달 직전에 계산된 CSS를 읽는다. [시간 규칙](../../adapters/browserless-execute/rules/css_animation.rs)은 각 애니메이션 이름에 지속 시간, 지연 시간과 반복 횟수를 대응시킨다. 일치하는 키프레임이 있고 실행 중인 유한 애니메이션은 페이지 시계의 10000 ms 범위에서 버블링하는 `animationend`를 보낼 수 있다. 문서에서 분리되거나 `display: none`으로 숨은 요소, 시간 정보를 읽을 수 없는 경우에는 이벤트를 보내지 않는다. 워커는 종료만 알리며 CSS 키프레임을 보간하지 않는다.
+
 [URL 매개변수 규칙](../../adapters/browserless-execute/rules/params.rs)은 `new URLSearchParams(input)`의 [Web IDL 변환](https://webidl.spec.whatwg.org/#create-sequence-from-iterable) 순서를 정한다. 모든 항목을 변환한 뒤 [각 쌍의 길이](https://url.spec.whatwg.org/#urlsearchparams-initialize)를 검사한다. [Window 바인딩](../../adapters/browserless-execute/host/parameters.mts)은 이터레이터와 접근자, 예외 객체를 JavaScript에 유지한다. 각 Window에서 생성한 오류는 해당 Window 고유의 `TypeError`를 사용한다. 앱이 던진 값은 그대로 전달한다.
 
 호스트는 변환한 문자열과 순서쌍을 기존 `whatwg-url` 바인딩에 한 번만 전달한다. 접근자가 `window.String`을 바꿔도 이미 변환한 값은 유지된다. Rust 규칙은 이터레이터 결과의 `done`을 확인한 뒤 필요한 경우에만 `value`를 읽는다. 마지막 항목의 접근자를 검사했을 때 WebKit과 Firefox는 이 순서를 따랐고 Chromium은 `value`를 먼저 읽었다.

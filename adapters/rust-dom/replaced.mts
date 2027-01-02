@@ -334,3 +334,9 @@ export function clientStyle(_view: Window, element: Element): string {
 }
 
 export { documentBlobScripts } from "./blob-scripts.mts";
+
+/** Optional timing reads must not turn a CSSOM refusal into a worker failure. */
+export function animationStyle(_view: Window, element: Element): string | undefined {
+  const page = current();
+  return page.call("animation_style", [page.handle(element)!]) as string | undefined;
+}
