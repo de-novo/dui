@@ -386,6 +386,19 @@ const check = [
   observer instanceof Observer, !(observer instanceof MutationObserver),
   !(top instanceof Observer), observer.takeRecords() instanceof child.Array,
 ];
+const invalid = [
+  () => Observer(() => {}), () => new Observer(1),
+  () => Observer.prototype.disconnect.call({}), () => observer.observe({}, {attributes:true}),
+];
+function exception(call) {
+  try { call(); } catch (e) { return e; }
+}
+
+check.push(observer.constructor === Observer, child.MutationObserver === Observer);
+for (const call of invalid) {
+  const error = exception(call);
+  check.push(error?.name === "TypeError" && error.constructor === exception(call)?.constructor);
+}
 child.TypeError = function Dummy() {};
 try { observer.observe(body, {}); } catch (e) { check.push(e.constructor === Type); }
 const token = new TypeError("page");
@@ -399,7 +412,7 @@ body.id = "second";
 check.push(observer.takeRecords()[0].target === body);
 return check;"#,
     );
-    assert_eq!(identity, json!(vec![true; 12]));
+    assert_eq!(identity, json!(vec![true; 18]));
 }
 
 #[test]
