@@ -2,6 +2,7 @@
 export const hooks = {
   /** The element with the focus cannot have it any more. */
   focusLost() {},
+  prepareFrame(_child: Window & typeof globalThis, _detached: () => boolean) {},
   /** The tasks of a worker end with it. The page needs no owner. */
   later(_run: () => void, _owner?: object): void {
     throw new Error("The tasks of the page are not installed");

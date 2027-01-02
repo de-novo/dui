@@ -375,6 +375,44 @@ return log;"#,
         actual,
         json!([[true, true, true], "frame", "next", "after"])
     );
+    let identity = after_checkpoint(
+        r#"
+const child = frames[0], Observer = child.MutationObserver, Type = child.TypeError;
+const observer = new Observer(() => {}), top = new MutationObserver(() => {});
+const body = child.document.body;
+const check = [
+  child.Promise !== Promise, child.Promise.resolve() instanceof child.Promise,
+  !(child.Promise.resolve() instanceof Promise), Observer !== MutationObserver,
+  observer instanceof Observer, !(observer instanceof MutationObserver),
+  !(top instanceof Observer), observer.takeRecords() instanceof child.Array,
+];
+const invalid = [
+  () => Observer(() => {}), () => new Observer(1),
+  () => Observer.prototype.disconnect.call({}), () => observer.observe({}, {attributes:true}),
+];
+function exception(call) {
+  try { call(); } catch (e) { return e; }
+}
+
+check.push(observer.constructor === Observer, child.MutationObserver === Observer);
+for (const call of invalid) {
+  const error = exception(call);
+  check.push(error?.name === "TypeError" && error.constructor === exception(call)?.constructor);
+}
+child.TypeError = function Dummy() {};
+try { observer.observe(body, {}); } catch (e) { check.push(e.constructor === Type); }
+const token = new TypeError("page");
+try { observer.observe(body, {get attributes() { throw token; }}); }
+catch (e) { check.push(e === token); }
+Observer.prototype.observe.call(top, body, {attributes:true});
+body.id = "first";
+check.push(top.takeRecords()[0].target === body);
+MutationObserver.prototype.observe.call(observer, body, {attributes:true});
+body.id = "second";
+check.push(observer.takeRecords()[0].target === body);
+return check;"#,
+    );
+    assert_eq!(identity, json!(vec![true; 18]));
 }
 
 #[test]

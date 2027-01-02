@@ -94,8 +94,8 @@ impl Dom {
         host()?.queue(self.tasks.len() - 1, delay);
         Ok(())
     }
-    pub fn frames(&self) -> impl Iterator<Item = u32> + '_ {
-        self.elements_below(DOCUMENT)
+    pub fn frames(&self, document: u32) -> impl Iterator<Item = u32> + '_ {
+        self.elements_below(document)
             .filter(|id| self.is(*id, "iframe") || self.is(*id, "frame"))
     }
     /// The entry that the page is at. The first one comes with the page.
@@ -362,14 +362,14 @@ pub const PARTS: &[Member] =
 
 #[rustfmt::skip]
 pub const MEMBERS: &[Member] = &[
-    Member("Window", "document", "", Get, |_, _| own(DOCUMENT)),
-    Member("Window", "window", "", Get, |_, _| own(WINDOW)),
-    Member("Window", "self", "", Get, |_, _| own(WINDOW)),
-    Member("Window", "frames", "", Get, |_, _| own(WINDOW)),
-    Member("Window", "parent", "", Get, |_, _| own(WINDOW)),
+    Member("Window", "document", "", Get, super::frames::document),
+    Member("Window", "window", "", Get, |this, _| own(this)),
+    Member("Window", "self", "", Get, |this, _| own(this)),
+    Member("Window", "frames", "", Get, |this, _| own(this)),
+    Member("Window", "parent", "", Get, super::frames::parent),
     Member("Window", "top", "", Get, |_, _| own(WINDOW)),
-    Member("Window", "frameElement", "", Get, |_, _| Ok(Value::Null)),
-    Member("Window", "length", "", Get, |_, _| dom(|dom| if dom.frames().next().is_some() { missing("Window.length with a frame") } else { Ok(0.0.into()) })),
+    Member("Window", "frameElement", "", Get, |this, _| dom(|dom| Ok(dom.views.get(&this).map(|frame| frame.element).into()))),
+    Member("Window", "length", "", Get, super::frames::length),
     Member("Window|Document", "location", "", Get, |this, _| Ok((this <= DOCUMENT).then_some(LOCATION).into())),
     Member("Window|Document", "location", "s", Set, |_, a| go_to(a[0].text(), false, "SyntaxError")),
     Member("Window", "history", "", Get, |_, _| own(HISTORY)),

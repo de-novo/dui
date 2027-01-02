@@ -34,7 +34,7 @@ const property = (value: any, key: string) => {
 };
 let reporting = false;
 /** Reports an exception (HTML standard, "report an exception"). */
-export function reportException(_window: object, error: unknown) {
+export function reportException(window: object, error: unknown) {
   const message = property(error, "message");
   const text = typeof message === "string" ? message : `uncaught exception: ${inspect(error)}`;
   let isDealtWith = false;
@@ -44,7 +44,12 @@ export function reportException(_window: object, error: unknown) {
     try {
       const fields = { cancelable: true, message: text, error };
       const ErrorEvent: Pick<Interface, "name"> = { name: "ErrorEvent" };
-      isDealtWith = !fireAnEvent("error", { handle: WINDOW }, ErrorEvent, fields);
+      isDealtWith = !fireAnEvent(
+        "error",
+        { handle: current().handle(window) ?? WINDOW },
+        ErrorEvent,
+        fields,
+      );
     } finally {
       reporting = false;
     }

@@ -392,8 +392,20 @@ pub fn at(id: u32, index: usize) -> Answer {
 /// A property that an object has beside its members, by its name.
 pub fn named(id: u32, name: &str) -> Answer {
     dom(|dom| {
-        if id == super::WINDOW {
-            return dom.global_named(name);
+        if id == super::WINDOW || dom.views.get(&id).is_some_and(|frame| frame.window == id) {
+            if let Ok(index) = name.parse::<u32>()
+                && index != u32::MAX
+                && index.to_string() == name
+            {
+                let value = dom.indexed_frame(id, index as usize)?;
+                if value != Value::Undefined {
+                    return Ok(value);
+                }
+            }
+            if id == super::WINDOW {
+                return dom.global_named(name);
+            }
+            return Ok(Value::Undefined);
         }
         if let Some(Object::Storage(entries)) = dom.object(id) {
             let own = entries.iter().find(|(key, _)| key == name);
@@ -436,12 +448,6 @@ pub fn named(id: u32, name: &str) -> Answer {
 impl Dom {
     /// An element that a script finds by its name alone (HTML standard, section 7.2.2.3).
     fn global_named(&mut self, name: &str) -> Answer {
-        if name
-            .parse::<usize>()
-            .is_ok_and(|at| self.frames().nth(at).is_some())
-        {
-            return super::missing("window of a frame");
-        }
         // Most names are those of values that the page looks for in vain.
         if !self.called.contains(name) {
             return Ok(Value::Undefined);

@@ -491,7 +491,7 @@ extern "C" fn open_worker() {
 #[unsafe(no_mangle)]
 extern "C" fn invoke(member: usize, this: u32, count: usize) {
     let arguments: Answer<Vec<_>> = (0..count.min(SLOTS)).map(read).collect();
-    answer(arguments.and_then(|arguments| members::invoke(member, this, &arguments)));
+    answer(arguments.and_then(|arguments| members::invoke_page(member, this, &arguments)));
 }
 /// The number of a member, which slots 0 and 1 name.
 #[unsafe(no_mangle)]

@@ -101,6 +101,41 @@ mark('sent');"#,
 }
 
 #[test]
+fn frame_messages_share_timer_and_microtask_checkpoints() {
+    observe(
+        r#"const f=document.body.appendChild(document.createElement('iframe')), child=f.contentWindow;
+child.addEventListener('message', e=>{
+ mark(e.data.value + ':' + (e.source===window) + ':' + (e.origin===location.origin));
+ child.Promise.resolve().then(()=>mark('child-micro'));
+});
+setTimeout(()=>{mark('timer');Promise.resolve().then(()=>mark('timer-micro'))},0);
+const data={value:'first'};
+child.postMessage(data, '/');
+data.value='second';
+child.postMessage(data, {targetOrigin:location.origin});
+child.postMessage('drop', 'https://unrelated.invalid');
+Promise.resolve().then(()=>mark('micro'));
+mark('sync');"#,
+        "sync;micro;timer;timer-micro;first:true:true;child-micro;second:true:true;child-micro;",
+    );
+}
+
+#[test]
+fn a_reinserted_frame_does_not_receive_the_old_windows_message() {
+    observe(
+        r#"const frame = document.body.appendChild(document.createElement('iframe'));
+const old = frame.contentWindow;
+old.addEventListener('message', () => mark('stale'));
+old.postMessage(1, '*');
+frame.remove();
+document.body.append(frame);
+mark(old !== frame.contentWindow);
+setTimeout(() => mark('end'), 2);"#,
+        "true;end;",
+    );
+}
+
+#[test]
 fn closing_the_sender_during_clone_keeps_distinct_receivers_and_their_own_copies() {
     observe(
         r#"const tx = new BroadcastChannel('room');

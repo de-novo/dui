@@ -2,6 +2,7 @@
 // member does is decided in `crates/dui-dom`: this file passes values both ways.
 import { types } from "node:util";
 import vm from "node:vm";
+import { realmFor } from "../browserless-execute/host/observer-realm.mts";
 import { compileHandler } from "../browserless-execute/dom/compile-handler.mts";
 import type { HostRecord } from "../browserless-execute/host/observers.mts";
 
@@ -10,11 +11,12 @@ type Rust = { memory: WebAssembly.Memory } & Record<string, (...values: number[]
 /** What the document asks from the worker. */
 export type Worker = {
   /** A listener of the page threw. */
-  report(error: unknown): void;
+  report(error: unknown, target?: object): void;
   /** Calls `part`, and `end` in a later turn. No script may run at that moment. */
   collect(): void;
   /** Runs a task of the document after those of the page that are due already. */
   later(run: () => void): void;
+  prepareFrame?(child: Window & typeof globalThis, detached: () => boolean): void;
   /** The page used an API that is not built. It can catch the error and go on. */
   refused(error: Error): void;
   /** Does what a click on this element does. */
@@ -224,7 +226,19 @@ export function createDocument(
   const parents = new Map<string, string>();
   /** The interfaces whose objects are proxies, with whether they have names. */
   const lists = new Map<number, boolean>();
+  // The callback's realm determines the records array and the destination of a thrown error.
+  type Delivery = { local: Intrinsics; target: object };
+  const functions = new WeakMap<object, Delivery>();
+  const roots = new WeakMap<object, Delivery>();
+  const deliveries = new WeakMap<object, Delivery>();
+  const top = { local: page, target: global };
+  functions.set(page.Function, top);
+  roots.set(page.Object, top);
+  function remember(observer: object, callback: MutationCallback, fallback: Delivery) {
+    deliveries.set(observer, realmFor(callback, fallback, functions, roots));
+  }
   let thrown: unknown;
+  let errorTarget: object | undefined;
   // A full stack can stop even the call to refused. Keep the first failure until
   // the callback unwinds, before reporting an event could enter the broken DOM.
   let fatal: Error | undefined;
@@ -244,12 +258,13 @@ export function createDocument(
     return place;
   }
   /** Runs a script of the page, or keeps what it throws. */
-  function guarded(run: () => unknown) {
+  function guarded(run: () => unknown, target?: object) {
     let value;
     try {
       value = run();
     } catch (error) {
       thrown = error;
+      errorTarget = target;
       start();
       put(0, "thrown", 0);
       slots[0] = FAILED;
@@ -269,7 +284,10 @@ export function createDocument(
       call(fn: number, handle: number, count: number) {
         // An import gets its numbers with a sign.
         const self = handle >>> 0;
-        const values = Array.from({ length: count }, (_, slot) => read(slot));
+        const delivery = count === 2 && self !== NOTHING ? deliveries.get(object(self)) : undefined;
+        const values = Array.from({ length: count }, (_, slot) =>
+          readIn(delivery?.local ?? page, slot),
+        );
         const target = heldAt(fn) as Realm;
         guarded(() => {
           if (typeof target === "function") {
@@ -279,7 +297,7 @@ export function createDocument(
           const run = target[name];
           if (typeof run !== "function") throw new page.TypeError(`${name} is not a function`);
           return Reflect.apply(run, target, values);
-        });
+        }, delivery?.target);
       },
       construct: (fn: number) =>
         guarded(() => Reflect.construct(heldAt(fn) as new () => object, [])),
@@ -305,7 +323,11 @@ export function createDocument(
           return all;
         });
       },
-      report: () => worker.report(thrown),
+      report: () => {
+        const target = errorTarget;
+        errorTarget = undefined;
+        worker.report(thrown, target);
+      },
       microtask: (own: number) => queueMicrotask(() => void ask(() => rust.notify(own))),
       leave(replace: number) {
         const to = read() as string;
@@ -461,6 +483,10 @@ export function createDocument(
     return Buffer.from(rust.memory.buffer, at, length * 2).toString("utf16le");
   }
   function read(slot = 0): any {
+    return readIn(page, slot);
+  }
+  type Intrinsics = Pick<typeof page, "Array" | "TypeError">;
+  function readIn(local: Intrinsics, slot: number): any {
     start();
     const [tag, first, second] = slots.subarray(slot * 3, slot * 3 + 3);
     switch (tag) {
@@ -486,9 +512,9 @@ export function createDocument(
         return bytes;
       }
       case FAILED:
-        throw failed(textAt(first, second));
+        throw failed(textAt(first, second), local.TypeError);
     }
-    const all = new page.Array();
+    const all = new local.Array();
     const list = new Uint16Array(rust.memory.buffer, rust.out());
     const pair = (at: number) => list[at] | (list[at + 1] << 16);
     let at = first;
@@ -505,10 +531,10 @@ export function createDocument(
     return all;
   }
   /** The exception of the page for an answer of Rust that is none. */
-  function failed(message: string): unknown {
+  function failed(message: string, Type = page.TypeError): unknown {
     if (message === "thrown") return thrown;
     const [name, ...rest] = message.split(": ");
-    if (name === "TypeError") return new page.TypeError(rest.join(": "));
+    if (name === "TypeError") return new Type(rest.join(": "));
     if (/^[A-Za-z]+Error$/.test(name)) {
       return new global.DOMException(rest.join(": "), name) as unknown;
     }
@@ -524,7 +550,10 @@ export function createDocument(
     let known = objects.get(handle) ?? knownOf(own);
     if (known) objects.set(handle, known);
     else {
-      const target = Object.create(prototypes[kind]) as object;
+      const target =
+        names[kind] === "Window"
+          ? frameWindow(handle)
+          : (Object.create(prototypes[kind]) as object);
       const named = lists.get(kind);
       known = named === undefined ? target : new Proxy(target, traps(handle, kind, named));
       objects.set(handle, known);
@@ -621,6 +650,9 @@ export function createDocument(
   }
   /** Calls Rust with a few values. */
   function ask(run: (count: number) => void, ...values: unknown[]) {
+    return askIn(page, run, values);
+  }
+  function askIn(local: Intrinsics, run: (count: number) => void, values: unknown[]) {
     start();
     let at = 0;
     for (let i = 0; i < values.length; i++) at = put(i, values[i], at);
@@ -631,7 +663,7 @@ export function createDocument(
       fatal ??= error as Error;
       worker.refused(fatal);
     }
-    return read();
+    return readIn(local, 0);
   }
 
   /** What an object has beside its members: its indexes and its names. */
@@ -846,6 +878,7 @@ export function createDocument(
         }
         const given = form === "T" ? [new.target] : values;
         const made = invoke(index, NOTHING, form, given, name) as object;
+        if (name === "MutationObserver") remember(made, values[0] as MutationCallback, top);
         if ((new.target as unknown) !== make) {
           // The engine read `prototype` for `this`. A page may count or answer each read.
           const own = Object.getPrototypeOf(this) as object;
@@ -1094,6 +1127,8 @@ export function createDocument(
     return view;
   }
 
+  // Use the installed getters even if a page later replaces a property of its global.
+  const frameMembers: PropertyDescriptorMap = Object.create(null);
   function defineAccessor(owner: string, name: string, rest: string[]) {
     const [get, set, writable] = [Number(rest[0]), Number(rest[1]), rest[3] === "1"];
     const target = holder(owner);
@@ -1130,6 +1165,14 @@ export function createDocument(
     asPage(found.get!);
     asPage(found.set!);
     define(target, name, writable ? { get: found.get, set: found.set } : { get: found.get });
+    if (
+      owner === "Window" &&
+      ["window", "self", "frames", "parent", "top", "frameElement", "length", "document"].includes(
+        name,
+      )
+    ) {
+      frameMembers[name] = { get: found.get, configurable: true, enumerable: true };
+    }
   }
 
   /** What the platform itself gives a page, instead of the document. */
@@ -1161,17 +1204,68 @@ export function createDocument(
 
   defineAll(ask(rust.describe) as string);
   if (!exposed) defineWindow();
-  function defineWindow() {
+  function namedWindow(handle: number) {
     // A script finds an element by its `id` alone.
     const element = (key: PropertyKey) =>
-      typeof key === "string" && key ? ask(() => rust.named(0), key) : undefined;
+      typeof key === "string" && key ? ask(() => rust.named(handle), key) : undefined;
     const found = Object.create(prototypes[kinds.get("EventTarget")!]) as object;
-    const elements = new Proxy(found, {
+    return new Proxy(found, {
       get: (target, key, receiver) =>
         key in target ? Reflect.get(target, key, receiver) : element(key),
       has: (target, key) => key in target || element(key) !== undefined,
     });
-    Object.setPrototypeOf(prototypes[kinds.get("Window")!], elements);
+  }
+  // fixRealms installs the page clock, random stream and collection hooks on new contexts.
+  // The window stays in the existing handle table. No second document instance or task queue.
+  function frameWindow(handle: number) {
+    const child = vm.createContext(vm.constants.DONT_CONTEXTIFY);
+    const local: Intrinsics = { Array: child.Array, TypeError: child.TypeError };
+    const delivery = { local, target: child };
+    functions.set(child.Function.prototype, delivery);
+    roots.set(child.Object.prototype, delivery);
+    Object.setPrototypeOf(child, namedWindow(handle));
+    Object.defineProperties(child, frameMembers);
+    const call = (name: string, receiver: object, ...args: unknown[]) => {
+      if (name && !isKind(receiver, "MutationObserver"))
+        throw new local.TypeError("Illegal invocation");
+      const id = name ? handleOf(receiver) : NOTHING;
+      const index = memberIndex("MutationObserver", name);
+      const result = askIn(local, (count) => rust.invoke(index, id, count), args);
+      if (!name) remember(result, args[0] as MutationCallback, delivery);
+      return result;
+    };
+    // Create the interface in the child itself. The bridge is lexical and never a global.
+    const make = vm.runInContext(
+      `(call, node, Type, setPrototype = Object.setPrototypeOf, getPrototype = Object.getPrototypeOf) => class MutationObserver {
+      constructor(callback) {
+        if (typeof callback !== "function") throw new Type("Expected a callback");
+        return setPrototype(call("", null, callback), getPrototype(this));
+      }
+      observe(target, ...rest) {
+        if (!node(target)) throw new Type("Expected a Node");
+        const options = rest[0];
+        if (options != null && typeof options !== "object" && typeof options !== "function")
+          throw new Type("Expected an options dictionary");
+        return call("observe", this, target, options ?? undefined);
+      }
+      disconnect() { return call("disconnect",this); }
+      takeRecords() { return call("takeRecords",this); }
+    }`,
+      child,
+    );
+    const observer = make(call, (value: unknown) => isKind(value, "Node"), local.TypeError);
+    const prototype = observer.prototype;
+    for (const method of ["observe", "disconnect", "takeRecords"]) {
+      Object.defineProperty(prototype, method, { enumerable: true });
+    }
+    define(prototype, Symbol.toStringTag, { value: "MutationObserver", enumerable: false });
+    define(child, "MutationObserver", { value: observer, writable: true, enumerable: false });
+    const frameElement = frameMembers.frameElement.get!;
+    worker.prepareFrame?.(child as Window & typeof globalThis, () => !frameElement.call(child));
+    return child;
+  }
+  function defineWindow() {
+    Object.setPrototypeOf(prototypes[kinds.get("Window")!], namedWindow(0));
     Object.setPrototypeOf(global, prototypes[kinds.get("Window")!]);
     for (const [name, run] of Object.entries(given)) {
       define(global, name, { value: asPage({ [name]: run }[name]), writable: true });
@@ -1192,6 +1286,12 @@ export function createDocument(
   }
 
   const members = new Map<string, number>();
+  function memberIndex(owner: string, name: string) {
+    const key = `${owner}.${name}`;
+    let index = members.get(key);
+    if (index === undefined) members.set(key, (index = ask(rust.find, owner, name) as number));
+    return index;
+  }
   return {
     global,
     page,
@@ -1235,9 +1335,7 @@ export function createDocument(
       }),
     /** Calls a member without the prototypes of the page. */
     member(owner: string, name: string, handle: number, ...values: unknown[]) {
-      const key = `${owner}.${name}`;
-      let index = members.get(key);
-      if (index === undefined) members.set(key, (index = ask(rust.find, owner, name) as number));
+      const index = memberIndex(owner, name);
       return ask((count) => rust.invoke(index, handle, count), ...values);
     },
   };

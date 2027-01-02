@@ -41,6 +41,7 @@ pub struct Member(
 #[derive(Clone, Copy)]
 enum Action {
     Run(Run),
+    Frame(fn(super::frames::Frame) -> u32),
     Reflect(&'static reflect::Rule, bool),
     /// The handler of the event with this name.
     Handler(&'static str, bool),
@@ -139,9 +140,17 @@ impl Table {
         let mut rows = BTreeMap::new();
         for Member(interfaces, name, arguments, kind, run) in TABLES.iter().copied().flatten() {
             for interface in interfaces.split('|') {
-                rows.insert((interface, *name, *kind), (*arguments, *run));
+                rows.insert((interface, *name, *kind), (*arguments, Action::Run(*run)));
             }
         }
+        rows.insert(
+            ("HTMLIFrameElement", "contentWindow", Kind::Get),
+            ("", Action::Frame(|frame| frame.window)),
+        );
+        rows.insert(
+            ("HTMLIFrameElement", "contentDocument", Kind::Get),
+            ("", Action::Frame(|frame| frame.document)),
+        );
         let mut table = Self {
             interfaces: BTreeMap::new(),
             actions: Vec::new(),
@@ -184,10 +193,10 @@ impl Table {
         &mut self,
         interface: &'static str,
         name: &'static str,
-        row: Option<&(&'static str, Run)>,
+        row: Option<&(&'static str, Action)>,
     ) -> (i32, &'static str) {
-        row.map_or((-1, ""), |(arguments, run)| {
-            (self.action(interface, name, Action::Run(*run)), *arguments)
+        row.map_or((-1, ""), |(arguments, action)| {
+            (self.action(interface, name, *action), *arguments)
         })
     }
     fn action(&mut self, interface: &'static str, name: &'static str, action: Action) -> i32 {
@@ -198,7 +207,7 @@ impl Table {
         &mut self,
         interface: &'static str,
         member: &'static str,
-        rows: &BTreeMap<(&str, &str, Kind), (&'static str, Run)>,
+        rows: &BTreeMap<(&str, &str, Kind), (&'static str, Action)>,
     ) {
         if member.is_empty() {
             return;
@@ -224,8 +233,8 @@ impl Table {
             Some(name) => (name, true),
             None => (member, false),
         };
-        let get = row(name, Kind::Get).map(|(_, run)| Action::Run(*run));
-        let set = row(name, Kind::Set).map(|(_, run)| Action::Run(*run));
+        let get = row(name, Kind::Get).map(|(_, action)| *action);
+        let set = row(name, Kind::Set).map(|(_, action)| *action);
         let handler = name.strip_prefix("on").filter(|_| writable);
         let rule = reflect::rule(interface, name);
         let field = events::position(interface, name);
@@ -308,6 +317,15 @@ pub fn inherits(interface: &str, parent: &str) -> bool {
 
 /// Calls the API with this number.
 pub fn invoke(number: usize, this: u32, arguments: &[Value]) -> Answer {
+    dispatch(number, this, arguments, false)
+}
+
+#[cfg(any(target_arch = "wasm32", test))]
+pub(super) fn invoke_page(number: usize, this: u32, arguments: &[Value]) -> Answer {
+    dispatch(number, this, arguments, true)
+}
+
+fn dispatch(number: usize, this: u32, arguments: &[Value], page: bool) -> Answer {
     let (interface, name, action) = TABLE
         .with(|table| table.actions.get(number).copied())
         .ok_or("no such member")?;
@@ -316,13 +334,15 @@ pub fn invoke(number: usize, this: u32, arguments: &[Value]) -> Answer {
     if !name.is_empty() && this != u32::MAX && !inherits(own, interface) {
         return illegal();
     }
-    let answer = custom::reacting(|| act(action, this, arguments));
+    let answer =
+        custom::reacting(|| act(action, this, arguments, page.then_some((interface, name))));
     focus::check()?;
     answer
 }
-fn act(action: Action, this: u32, arguments: &[Value]) -> Answer {
+fn act(action: Action, this: u32, arguments: &[Value], api: Option<(&str, &str)>) -> Answer {
     match action {
         Action::Run(run) => run(this, arguments),
+        Action::Frame(select) => dom(|d| d.frame(this)?.read(select, api)),
         Action::Reflect(rule, false) => reflect::read(this, rule),
         Action::Reflect(rule, true) => reflect::write(this, rule, &arguments[0]),
         Action::Handler(event, false) => events::handler(this, event),

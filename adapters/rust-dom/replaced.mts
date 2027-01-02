@@ -5,7 +5,8 @@ import type { HostObserver, HostRecord } from "../browserless-execute/host/obser
 import { window } from "../browserless-execute/host/sandbox.mjs";
 import { readRange } from "../browserless-execute/fonts/font-handles.mts";
 import type { Source } from "../browserless-execute/fonts/font-descriptors.mts";
-import { fontGrammars, observers, rules } from "../browserless-execute/worker-rules.mts";
+import { fontGrammars, geometry, observers, rules } from "../browserless-execute/worker-rules.mts";
+import { installPostMessage } from "../browserless-execute/time/broadcast-channel.mts";
 import { enqueueVirtualTask } from "../browserless-execute/time/timer-arguments.mts";
 import type { SelectedMedia } from "../browserless-execute/style/window-facts/media-answers.mts";
 import {
@@ -23,10 +24,16 @@ import { hooks } from "./engine/hooks.mts";
 import { implForWrapper } from "./engine/utils.mts";
 
 import {
+  NUMBER_PROPERTIES,
+  rectObject,
+  unknownRect,
   rectangleLookup,
   transformNeedsVisualRect,
 } from "../browserless-execute/run/replay-access.mts";
 import {
+  nodeConnected,
+  nodeDocument,
+  unknownFrameAnswer,
   noteNonFiniteLayoutAnswer,
   recordMeasurementRead,
   roundedMeasurement,
@@ -96,8 +103,59 @@ export function installFocusFixup() {
   hooks.focusLost = () => void rules.dui_focus_schedule(1);
 }
 export const runFocusFixup = () => void current().call("fix_focus", []);
-/** No frame is built. What the worker otherwise gives with the frames comes from here. */
-export const installFrames = () => bindParameters(window);
+/** Frame nodes share prototypes with the page. Follow the live owner after adoption. */
+export function installFrames() {
+  bindParameters(window);
+  const MessageEvent = window.MessageEvent;
+  hooks.prepareFrame = (child, detached) => {
+    installPostMessage(child, { MessageEvent, detached });
+    Object.setPrototypeOf(child.postMessage, child.Function.prototype);
+  };
+  const page = window.document;
+  const view = Object.getOwnPropertyDescriptor(window.Document.prototype, "defaultView")!.get!;
+  function inFrame(element: Element) {
+    const document = nodeDocument.call(element);
+    return document && document !== page && view.call(document);
+  }
+  function empty(element: Element) {
+    return (
+      rules.dui_geometry_fragments(!!nodeConnected.call(element), true, false) ===
+      geometry.codes.EMPTY
+    );
+  }
+  for (const prototype of [
+    window.Element.prototype,
+    window.HTMLElement.prototype,
+    window.SVGElement.prototype,
+  ]) {
+    for (const name of NUMBER_PROPERTIES) {
+      const read = Object.getOwnPropertyDescriptor(prototype, name)!.get!;
+      Object.defineProperty(prototype, name, {
+        configurable: true,
+        get(this: Element) {
+          if (!inFrame(this)) return read.call(this);
+          return empty(this) ? 0 : unknownFrameAnswer(this, name, NaN);
+        },
+      });
+    }
+    for (const name of ["getBoundingClientRect", "getClientRects"] as const) {
+      const read = prototype[name];
+      Object.defineProperty(prototype, name, {
+        configurable: true,
+        writable: true,
+        value(this: Element) {
+          if (!inFrame(this)) return Reflect.apply(read, this, []);
+          if (empty(this)) return name === "getClientRects" ? [] : rectObject(0, 0, 0, 0);
+          return unknownFrameAnswer(
+            this,
+            name,
+            name === "getClientRects" ? [unknownRect()] : unknownRect(),
+          );
+        },
+      });
+    }
+  }
+}
 const OPTIONS = {
   attributes: observers.ATTRIBUTES,
   attributeOldValue: observers.ATTRIBUTE_OLD,

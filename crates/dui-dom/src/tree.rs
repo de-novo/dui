@@ -362,8 +362,7 @@ impl Dom {
         self.version += 1;
         self.record(Change::tree(parent, nodes, Vec::new(), previous, before))
     }
-    /// A frame is a box without a document. It still says once that it loaded, as a frame does whose
-    /// page nobody can read.
+    /// Queue load on insertion, independently of access to the initial document.
     fn load_frames(&mut self, node: u32) -> Answer<()> {
         if !self.has_loads || !self.is_connected(node) {
             return Ok(());
@@ -463,6 +462,7 @@ impl Dom {
         }
     }
     fn unlink(&mut self, node: u32) -> Answer<()> {
+        self.discard_frames(node);
         let own = self.node_mut(node)?;
         let (parent, previous, next) = (own.parent.take(), own.previous.take(), own.next.take());
         let Some(parent) = parent else {

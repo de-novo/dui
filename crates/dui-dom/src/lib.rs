@@ -18,6 +18,7 @@ pub mod events;
 pub mod focus;
 pub mod fonts;
 mod forms;
+mod frames;
 pub mod free;
 pub mod lists;
 mod markup;
@@ -133,6 +134,7 @@ struct Dom {
     /// The lists that stay the same object, by their node and what they hold.
     lists: BTreeMap<(u32, lists::What), u32>,
     /// The `DOMImplementation` of each document that a page asked for.
+    views: BTreeMap<u32, frames::Frame>,
     implementations: BTreeMap<u32, u32>,
     /// The element with the focus, unless that is the body.
     focused: Option<u32>,
