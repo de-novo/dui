@@ -97,9 +97,15 @@ pub fn against_input(url: &JsValue) -> Output<Address> {
     BASE.with(|base| Address::resolve(url, base))
 }
 
+#[wasm_bindgen(raw_module = "../host/node-type.mts")]
+extern "C" {
+    #[wasm_bindgen(js_name = observedBase, catch)]
+    fn base_uri(document: &JsValue) -> Result<JsValue, JsValue>;
+}
+
 pub fn document_base() -> Output {
     let document = WINDOW.with_borrow(|window| field(window, "document"))?;
-    let base = field(&document, "baseURI")?;
+    let base = base_uri(&document)?;
     Ok(if base.is_truthy() {
         base
     } else {

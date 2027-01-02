@@ -6,12 +6,16 @@ use super::{
     sheet::sheet,
     stored::content_type,
 };
-use crate::{Output, call, field, fixed, get, object, text::text};
+use crate::{Output, field, fixed, get, object, text::text};
 use js_sys::{Error, JsString, Object};
 use wasm_bindgen::prelude::*;
 
 #[wasm_bindgen(raw_module = "../host/node-type.mts")]
 extern "C" {
+    #[wasm_bindgen(js_name = observedAttribute, catch)]
+    fn attribute(node: &JsValue, name: &str) -> Result<JsValue, JsValue>;
+    #[wasm_bindgen(js_name = observedOwner, catch)]
+    fn owner(node: &JsValue) -> Result<JsValue, JsValue>;
     /// It reads the document's own object, which is not the page's.
     #[wasm_bindgen(js_name = documentParsingMode, catch)]
     fn parsing_mode(document: &JsValue) -> Result<JsValue, JsValue>;
@@ -83,7 +87,7 @@ fn message(error: &JsValue) -> Output<JsString> {
 
 /// `sheet` is what the document made of the link, if anything.
 pub fn linked(node: &JsValue, sheet: &JsValue) -> Output<Object> {
-    let href = call(node, "getAttribute", &[fixed("href")])?;
+    let href = attribute(node, "href")?;
     let href = if href.is_null_or_undefined() {
         fixed("")
     } else {
@@ -93,7 +97,7 @@ pub fn linked(node: &JsValue, sheet: &JsValue) -> Output<Object> {
     if named {
         let file = served::file(&href, false, &fixed("style"), Server::Known)?;
         if file.is_truthy() {
-            return of_file(file, &href, &get(node, "ownerDocument")?);
+            return of_file(file, &href, &owner(node)?);
         }
     }
     let absolute = against_input(&href);

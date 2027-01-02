@@ -1,7 +1,7 @@
 // The style sheets of the document as evidence: text, media, source and refusals.
 import { xpath } from '../host/paths.mts';
 import { html } from '../host/artifacts.mjs';
-import { isElement } from '../host/node-type.mts';
+import { isElement, localName, observedElements, inNoscript, observedText, observedAttribute, observedBase, observedSheet, observedDisabled, observedAdopted, observedRules, observedMedia, observedSheetDisabled } from '../host/node-type.mts';
 import { baseUrl } from '../host/options.mts';
 import { dom, window } from '../host/sandbox.mjs';
 import { initialSheetOwners, styleSourceRanges } from './style-blocks.mts';
@@ -10,15 +10,15 @@ import { documentBaseUrl } from '../network/served-resources.mts';
 import { cssomModifiedSheets, ruleText } from './cssom-writes.mjs';
 
 const initialStylesheetOwners = initialSheetOwners(
-  [...window.document.querySelectorAll('style, link')].filter(stylesheetOwner),
+  [...observedElements(window.document, 'style, link')].filter(stylesheetOwner),
 );
 
 export function stylesheetOwner(node) {
   if (!isElement(node)) return false;
-  if (node.closest?.('noscript')) return false;
-  if (node.localName === 'style') return true;
-  if (node.localName !== 'link') return false;
-  return (node.getAttribute('rel') ?? '').split(/\s+/).some((part) => part.toLowerCase() === 'stylesheet');
+  if (inNoscript(node)) return false;
+  if (localName(node) === 'style') return true;
+  if (localName(node) !== 'link') return false;
+  return (observedAttribute(node, 'rel') ?? '').split(/\s+/).some((part) => part.toLowerCase() === 'stylesheet');
 }
 
 // Initial inline-sheet evidence is captured before application code runs. CSSOM
@@ -27,29 +27,29 @@ export function stylesheetOwner(node) {
 const initialStyleEvidence = new WeakMap();
 export function captureInitialStyles() {
   const sourceRange = styleSourceRanges(dom, html);
-  for (const node of window.document.querySelectorAll('style')) {
+  for (const node of observedElements(window.document, 'style')) {
     if (!stylesheetOwner(node)) continue;
-    const textContent = node.textContent ?? '';
-    const initialSheet = node.sheet ?? null;
+    const textContent = observedText(node) ?? '';
+    const initialSheet = observedSheet(node);
     const evidence = styleElementEvidence(node, initialSheet);
     initialStyleEvidence.set(node, {
       cssText: evidence.status === 'readable' ? evidence.cssText : undefined,
       textContent,
-      baseURI: node.baseURI,
+      baseURI: observedBase(node),
       ...sourceRange(node),
     });
   }
 }
 
 export function stylesheetMedia(sheet, owner) {
-  const value = sheet?.media?.mediaText ?? owner?.getAttribute('media') ?? '';
+  const value = sheet ? observedMedia(sheet) : (owner && observedAttribute(owner, 'media')) ?? '';
   return String(value ?? '');
 }
 
 export function cssomStylesheetText(sheet) {
   let rules;
   try {
-    rules = sheet.cssRules;
+    rules = observedRules(sheet);
   } catch (error) {
     // CSSOM refuses the rules of a sheet of another origin. The present document marks no sheet so.
     return { status: 'unreadable', reason: `cssRules is unavailable: ${error instanceof Error ? error.message : String(error)}` };
@@ -70,7 +70,7 @@ export function cssomStylesheetText(sheet) {
 export function styleElementEvidence(node, sheet) {
   // Writing out the rules of a sheet takes long, and nobody reads them while it is unchanged.
   if (!sheet || !cssomModifiedSheets.has(sheet)) {
-    return { status: 'readable', cssText: node.textContent, source: 'element-text' };
+    return { status: 'readable', cssText: observedText(node), source: 'element-text' };
   }
   const evidence = cssomStylesheetText(sheet);
   if (evidence.status === 'readable') return evidence;
@@ -86,15 +86,17 @@ export function linkedStylesheetEvidence(node, sheet) {
 
 export function collectStylesheets() {
   const out = [];
-  const owners = [...window.document.querySelectorAll('style, link')].filter((node) => stylesheetOwner(node));
+  const owners = [...observedElements(window.document, 'style, link')].filter((node) => stylesheetOwner(node));
   owners.forEach((node, index) => {
-    const kind = node.localName;
-    const sheet = node.sheet ?? [...window.document.styleSheets].find((candidate) => candidate.ownerNode === node) ?? null;
+    const kind = localName(node);
+    const sheet = observedSheet(node);
+    const href = kind === 'link' ? (observedAttribute(node, 'href') ?? '') : undefined;
+    const ownerBase = observedBase(node);
     const evidence = kind === 'link' ? linkedStylesheetEvidence(node, sheet) : styleElementEvidence(node, sheet);
     const initialEvidence = initialStyleEvidence.get(node);
     const original = initialStylesheetOwners.get(node);
     const initial = original !== undefined;
-    const disabled = Boolean(sheet?.disabled ?? node.disabled);
+    const disabled = sheet ? observedSheetDisabled(sheet) : observedDisabled(node);
     const runtimeModified = sheetHasChanged(
       original, cssomModifiedSheets.has(sheet), disabled,
       kind === 'style' ? initialEvidence : undefined, evidence,
@@ -102,8 +104,8 @@ export function collectStylesheets() {
     out.push({
       order: index,
       kind,
-      href: kind === 'link' ? (node.getAttribute('href') ?? '') : undefined,
-      resolvedHref: kind === 'link' && node.getAttribute('href') ? new URL(node.getAttribute('href'), documentBaseUrl()).href : undefined,
+      href,
+      resolvedHref: href ? new URL(href, documentBaseUrl()).href : undefined,
       ownerXpath: xpath(node),
       media: stylesheetMedia(sheet, node),
       disabled,
@@ -114,21 +116,21 @@ export function collectStylesheets() {
       runtimeModified,
       initialCssText: initialEvidence?.cssText,
       initialText: initialEvidence?.textContent,
-      ...(initialEvidence?.baseURI === node.baseURI && node.baseURI === baseUrl
+      ...(initialEvidence?.baseURI === ownerBase && ownerBase === baseUrl
         ? { usesDocumentUrl: true } : {}),
       sourceStartByte: initialEvidence?.sourceStartByte,
       sourceEndByte: initialEvidence?.sourceEndByte,
       ...evidence,
     });
   });
-  const adopted = [...(window.document.adoptedStyleSheets ?? [])];
+  const adopted = observedAdopted(window.document);
   adopted.forEach((sheet, index) => {
     const evidence = cssomStylesheetText(sheet);
     out.push({
       order: owners.length + index,
       kind: 'adopted',
       media: stylesheetMedia(sheet, null),
-      disabled: Boolean(sheet?.disabled),
+      disabled: observedSheetDisabled(sheet),
       initial: false,
       ...evidence,
     });
