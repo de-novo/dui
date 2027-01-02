@@ -40,6 +40,7 @@ pub(crate) fn lay_out(
             device_scale: env.device_scale,
             font_scale: env.font_scale,
             unresolved_labels: env.unresolved_labels,
+            executed: env.executed,
             ..card_env(model, width, height, env.asset_dir.clone())
         };
         let card = Card::lay_out(model, &own, files, text.clone())?;

@@ -492,8 +492,11 @@ impl LiveScreens {
         self.0.get(screen)?.times["layoutRefutes"].as_str()
     }
 
-    pub fn report(&self) -> Value {
-        let reports = self.0.iter().map(|(screen, live)| live.report(screen));
+    /// What is known about each screen. `undrawn` says what is missing in its picture, which only
+    /// the one who draws it knows.
+    pub fn report(&self, undrawn: impl Fn(&str) -> Vec<String>) -> Value {
+        let screens = self.0.iter();
+        let reports = screens.map(|(screen, live)| live.report(screen, &undrawn(screen)));
         reports.collect()
     }
 }
@@ -597,8 +600,16 @@ impl LiveScreen {
         }
     }
 
-    fn report(&self, screen: &str) -> Value {
-        let condition = self.condition();
+    fn report(&self, screen: &str, undrawn: &[String]) -> Value {
+        let mut condition = self.condition();
+        if !undrawn.is_empty()
+            && matches!(
+                condition,
+                LiveCondition::Current | LiveCondition::Incomplete(_)
+            )
+        {
+            condition = LiveCondition::Incomplete(undrawn.join("\n"));
+        }
         let reason = match &condition {
             LiveCondition::Failed(reason)
             | LiveCondition::Refused(reason)
@@ -703,6 +714,10 @@ fn lines(reason: &str) -> Vec<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn no_gaps(_: &str) -> Vec<String> {
+        Vec::new()
+    }
 
     #[test]
     fn a_small_card_has_room_for_the_title_of_every_notice() {
@@ -823,7 +838,22 @@ mod tests {
             number: Some(4),
             ..LiveScreen::default()
         };
-        let report = screen.report("home");
+        let report = screen.report("home", &[]);
+        assert_eq!(report["condition"], "incomplete");
+        assert_eq!(report["reason"], undrawn[0]);
+        let svg = "<svg>: a part of it is missing (foreignObject)".to_owned();
+        let reasons = [undrawn[0].clone(), svg];
+        let combined = screen.report("home", &reasons);
+        assert_eq!(combined["condition"], "incomplete");
+        assert_eq!(combined["reason"], reasons.join("\n"));
+        // The server does not know what the viewer cannot draw.
+        let current = LiveScreen {
+            said: LiveCondition::Current,
+            number: Some(4),
+            ..LiveScreen::default()
+        };
+        assert_eq!(current.report("home", &[])["condition"], "current");
+        let report = current.report("home", &undrawn);
         assert_eq!(report["condition"], "incomplete");
         assert_eq!(report["reason"], undrawn[0]);
     }
@@ -1024,7 +1054,7 @@ mod tests {
                 };
                 screens.take(picture, || 0.0, |_, ()| drawn);
             }
-            screens.report()[0].clone()
+            screens.report(no_gaps)[0].clone()
         };
         let old = |reason: &str| (json!("failed"), json!(1), json!(reason));
         let said = |report: Value| {
@@ -1133,7 +1163,7 @@ mod tests {
             assert_eq!(said_of_home(&screens), preview, "{condition:?}");
             screens.painted("home", Some(true));
             assert_eq!(said_of_home(&screens), preview, "{condition:?}");
-            assert_eq!(screens.report()[0]["condition"], "loading");
+            assert_eq!(screens.report(no_gaps)[0]["condition"], "loading");
         }
         // A saved build that says it again does not begin to wait again.
         let mut screens = LiveScreens::default();
@@ -1160,7 +1190,7 @@ mod tests {
         screens.stands_blank("home");
         let waits = [None, Some("Waiting to be drawn")];
         assert_eq!(said_of_home(&screens), waits);
-        assert_eq!(screens.report()[0]["condition"], "current");
+        assert_eq!(screens.report(no_gaps)[0]["condition"], "current");
         // The saved preview still stands there while the picture is being painted.
         screens.painted("home", Some(false));
         assert_eq!(said_of_home(&screens), [None, Some("Saved preview")]);
@@ -1233,19 +1263,19 @@ mod tests {
         };
         let frame = |screens: &LiveScreens, complete: Option<bool>| {
             screens.painted("home", complete);
-            let report = &screens.report()[0];
+            let report = &screens.report(no_gaps)[0];
             (report["painted"].as_u64(), report["paintedAtMs"].as_f64())
         };
         draw(&mut screens, 1, || 10.0);
         assert_eq!(frame(&screens, None), (None, None));
         assert_eq!(frame(&screens, Some(false)), (None, None));
-        assert_eq!(screens.report()[0]["paintSequence"], 0);
+        assert_eq!(screens.report(no_gaps)[0]["paintSequence"], 0);
         assert_eq!(frame(&screens, Some(true)), (Some(1), Some(10.0)));
-        assert_eq!(screens.report()[0]["paintSequence"], 1);
+        assert_eq!(screens.report(no_gaps)[0]["paintSequence"], 1);
         // The next one is laid out, and the map moves: the one before is still what shows.
         draw(&mut screens, 2, || 20.0);
         assert_eq!(frame(&screens, Some(false)), (Some(1), Some(10.0)));
-        assert_eq!(screens.report()[0]["paintSequence"], 1);
+        assert_eq!(screens.report(no_gaps)[0]["paintSequence"], 1);
         assert_eq!(screens.notice("home"), Some(LiveNotice::Loading));
         assert_eq!(frame(&screens, Some(true)), (Some(2), Some(20.0)));
         assert_eq!(screens.notice("home"), None);
@@ -1256,17 +1286,17 @@ mod tests {
         assert_eq!(frame(&screens, Some(true)), (Some(2), Some(20.0)));
         assert_eq!(frame(&screens, None), (None, None));
         assert_eq!(frame(&screens, Some(true)), (Some(2), Some(30.0)));
-        assert_eq!(screens.report()[0]["paintSequence"], 2);
+        assert_eq!(screens.report(no_gaps)[0]["paintSequence"], 2);
         // Even if no report was sampled between two switches, both are visible in the count.
         for number in [1, 2] {
             draw(&mut screens, number, || 40.0);
             screens.painted("home", Some(true));
         }
-        assert_eq!(screens.report()[0]["paintSequence"], 4);
+        assert_eq!(screens.report(no_gaps)[0]["paintSequence"], 4);
         screens.clear();
         draw(&mut screens, 2, || 50.0);
         screens.painted("home", Some(true));
-        assert_eq!(screens.report()[0]["paintSequence"], 1);
+        assert_eq!(screens.report(no_gaps)[0]["paintSequence"], 1);
     }
 
     #[test]
@@ -1311,5 +1341,77 @@ mod tests {
         assert_eq!(notice.reason(), reason);
         let short = LiveNotice::NotShown(lines("it draws nothing"));
         assert_eq!(short.reason_on_card(), short.reason());
+    }
+
+    mod marker_fixture {
+        include!(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../../fixtures/marker-notices/read.rs"
+        ));
+    }
+
+    #[test]
+    #[ignore = "requires the models published by built_marker_notices"]
+    fn web_marker_notices_from_built_models() {
+        use crate::viewer::{Archive, Surface};
+        use gpui::{PlatformTextSystem, TextSystem, WindowTextSystem};
+        use std::{borrow::Cow, rc::Rc, sync::Arc};
+
+        crate::installed_fonts::WEB_TEST.set(true);
+        let platform =
+            gpui_renderer_wgpu::CosmicTextSystem::new_without_system_fonts("IBM Plex Sans");
+        platform
+            .add_fonts(crate::web_faces().map(Cow::Borrowed).into())
+            .expect("faces");
+        let text = WindowTextSystem::new(Arc::new(TextSystem::new(Arc::new(platform))));
+        let surface = Surface {
+            device_scale: 1.,
+            text: Rc::new(text),
+        };
+        marker_fixture::cases(|raw, id, width, height, missing| {
+            let mut archive = Archive::read(raw).expect("Web live archive");
+            assert_eq!(archive.cards.len(), 1);
+            assert_eq!(archive.cards[0].id(), id);
+            let env = crate::RenderEnv {
+                width: width as f32,
+                height: height as f32,
+                ..Default::default()
+            };
+            let mut screens = LiveScreens::default();
+            screens.hear(vec![LiveNews {
+                screen: id.into(),
+                condition: LiveCondition::Current,
+                awaited: true,
+                place: None,
+            }]);
+            screens.take(
+                LivePicture {
+                    screen: id.into(),
+                    number: 1,
+                    picture: Ok(()),
+                    times: json!({}),
+                },
+                || 0.,
+                |_, ()| {
+                    archive.lay_out(&env, &surface, Some(0));
+                    archive.cards[0]
+                        .frame
+                        .as_ref()
+                        .map(|_| ())
+                        .map_err(Clone::clone)
+                },
+            );
+            let frame = archive.cards[0].frame.as_ref().expect("laid out");
+            let rows = screens.report(|screen| {
+                assert_eq!(screen, id);
+                frame.undrawn()
+            });
+            marker_fixture::check_report(&rows, id, missing);
+            let notice = LiveNotice::over(None, frame, true);
+            assert_eq!(
+                notice.as_ref().map(LiveNotice::title),
+                missing.then_some("Incomplete: not all is drawn")
+            );
+        });
     }
 }

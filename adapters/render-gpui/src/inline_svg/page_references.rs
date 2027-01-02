@@ -256,6 +256,13 @@ fn drawn_while_hidden(element: &Value) -> bool {
 
 /// The ids that `node` and its descendants refer to with `href` or `url(#…)`.
 fn references_in(node: &Value, out: &mut BTreeSet<String>) {
+    references_on(node, out, true);
+    for child in crate::drawn_children(node) {
+        references_in(child, out);
+    }
+}
+
+fn references_on(node: &Value, out: &mut BTreeSet<String>, include_href: bool) {
     // A bare fragment is a reference only in `href` and the typed marker properties;
     // elsewhere `#` starts a color.
     let mut text = |value: &str, bare: bool| {
@@ -278,7 +285,7 @@ fn references_in(node: &Value, out: &mut BTreeSet<String>) {
             match crate::literal_prop(node, name) {
                 Some(Value::String(value)) if name != "id" => text(
                     &value,
-                    matches!(name.as_str(), "href" | "xlink:href" | "xlinkHref"),
+                    include_href && matches!(name.as_str(), "href" | "xlink:href" | "xlinkHref"),
                 ),
                 Some(Value::Object(style)) => {
                     for value in style.values().filter_map(Value::as_str) {
@@ -301,10 +308,11 @@ fn references_in(node: &Value, out: &mut BTreeSet<String>) {
             text(value, false);
         }
     }
-    for child in crate::drawn_children(node) {
-        references_in(child, out);
-    }
 }
+
+mod marker_vertices;
+mod visibility;
+pub(super) use visibility::visible_references;
 
 #[cfg(test)]
 #[path = "page_references/tests.rs"]
