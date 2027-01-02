@@ -20,6 +20,7 @@ mod replay_project;
 mod review;
 mod rust_policy;
 mod schema;
+mod swift_map;
 mod version;
 mod web_api;
 
@@ -34,7 +35,7 @@ type Result<T = ()> = std::result::Result<T, Box<dyn std::error::Error>>;
 
 fn main() -> ExitCode {
     match run() {
-        Ok(()) => ExitCode::SUCCESS,
+        Ok(code) => code,
         Err(error) => {
             eprintln!("{error}");
             ExitCode::FAILURE
@@ -42,9 +43,10 @@ fn main() -> ExitCode {
     }
 }
 
-fn run() -> Result {
+fn run() -> Result<ExitCode> {
     let args: Vec<_> = env::args().skip(1).collect();
     match args.first().map(String::as_str) {
+        Some("swift-map-summary") => return swift_map::run(&args[1..]),
         Some("gpui-web-build") => gpui_web_build::run(&args[1..]),
         Some("borrowed-controls") => match &args[1..] {
             [] => borrowed_controls::run(false),
@@ -108,8 +110,9 @@ fn run() -> Result {
         }
         Some("example-tests") => example_tests::check(),
         Some("independence") => independence::check(),
-        _ => Err(format!("usage: dui-check borrowed-controls [--write] | icon-tables [--check] [DIR] | version [--published] | style | inventory <input> <output> | rust-policy <base> | {} | review-inventory <file|-> | {} | matrix [--check] | model | gpui-web-build [--pages | --viewer] [--offline] | demo-routes <site> | additive | gpui-style [--record] | custom-arrows [--record] | shape-controls [--record] | apple-controls [--record] | apple-safe [--record] | column [--write | --list] | column-docs [--check] | deps | example-tests | independence | catalog [--write] | licenses", web_api::USAGE, replay_project::USAGE).into()),
-    }
+        _ => Err(format!("usage: dui-check swift-map-summary <map> <graph-copy> | borrowed-controls [--write] | icon-tables [--check] [DIR] | version [--published] | style | inventory <input> <output> | rust-policy <base> | {} | review-inventory <file|-> | {} | matrix [--check] | model | gpui-web-build [--pages | --viewer] [--offline] | demo-routes <site> | additive | gpui-style [--record] | custom-arrows [--record] | shape-controls [--record] | apple-controls [--record] | apple-safe [--record] | column [--write | --list] | column-docs [--check] | deps | example-tests | independence | catalog [--write] | licenses", web_api::USAGE, replay_project::USAGE).into()),
+    }?;
+    Ok(ExitCode::SUCCESS)
 }
 
 #[derive(Deserialize)]

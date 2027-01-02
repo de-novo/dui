@@ -7,6 +7,7 @@ on:
       - "crates/dui/src/native_map.rs"
       - "crates/dui/src/native_map/**"
       - "tools/check/examples/cli-cases/**"
+      - "tools/check/src/swift_map.rs"
       - "tools/check/examples/showcase/overview.rs"
       - "tools/check/examples/showcase/overview/**"
       - "scripts/capture-home-assistant-ios.py"
@@ -65,24 +66,7 @@ jobs:
           mkdir -p "$HOME_MAP"
           echo '{"scheme":"App-Debug"}' > .ha-ios/dui.json
           HOME="$HOME_MAP" target/debug/dui map .ha-ios > "$RUNNER_TEMP/ha-map.json"
-          node -e '
-            const run = JSON.parse(require("fs").readFileSync(process.argv[1], "utf8"));
-            const graph = JSON.parse(require("fs").readFileSync(run.output + "/graph.json", "utf8"));
-            const names = graph.nodes.map((n) => n.nativeSource.name);
-            const limits = run.screenDiscovery.limitations;
-            const lines = [
-              `home-assistant/iOS @ ${process.env.HA_IOS_COMMIT.slice(0, 7)}: ${names.length} declarations, ${limits.length} limitations, ${run.coverage.attempted} captures.`,
-              "", "First limitations:", ...limits.slice(0, 10).map((l) => "- " + l),
-            ];
-            console.log(lines.join("\n"));
-            require("fs").appendFileSync(process.env.GITHUB_STEP_SUMMARY, lines.join("\n") + "\n");
-            require("fs").copyFileSync(run.output + "/graph.json", process.argv[2]);
-            if (limits.some((l) => l.startsWith("xcodebuild"))) process.exit(1);
-            if (names.length < 200 || !names.includes("OnboardingWelcomeView")) process.exit(1);
-            // Declarations come only from project sources, never dependency checkouts.
-            if (graph.nodes.some((n) => n.nativeSource.source.startsWith("/"))) process.exit(1);
-            if (run.coverage.attempted !== 0) process.exit(1);
-          ' "$RUNNER_TEMP/ha-map.json" "$RUNNER_TEMP/ha-graph.json"
+          cargo run --quiet --locked -p dui-check -- swift-map-summary "$RUNNER_TEMP/ha-map.json" "$RUNNER_TEMP/ha-graph.json"
       - name: Capture screens on an iPhone simulator and attach them
         env:
           HOME_MAP: ${{ runner.temp }}/home
