@@ -545,3 +545,23 @@ fn a_screen_with_only_a_template_is_named_by_it() {
         }
     }
 }
+
+pub(super) fn redirected() -> String {
+    let mut model: Value = serde_json::from_str(&app()).expect("model");
+    model["components"][0]["root"]["children"][0]["props"]["href"]["value"] = json!("old");
+    model["redirectEdges"] = json!([{
+        "id":"redirect:/old", "from":"/old", "to":{"kind":"route","route":"/orders"},
+        "origin":"syntax", "evidence":"declared", "location":place(1)
+    }]);
+    model.to_string()
+}
+
+#[test]
+fn a_redirect_names_the_route_and_opens_the_target() {
+    for size in [DESKTOP, PHONE] {
+        let mut map = Map::of(&redirected(), size);
+        let home = map.press("right l");
+        assert_eq!(home["links"]["note"], "Redirect: /old → /orders");
+        assert_eq!(steps(&map.press("enter")), [1, 1, 0]);
+    }
+}

@@ -1,7 +1,7 @@
 //! The bar under the selected screen: where its links lead, and the way back.
 
 use super::{Palette, glass};
-use crate::viewer::{Action, INSET, Viewer};
+use crate::viewer::{Action, INSET, Viewer, links::Address};
 use gpui::{prelude::*, *};
 
 /// The room that the map leaves for the bar.
@@ -23,7 +23,15 @@ impl Viewer {
         let chosen = self.travel.link.as_ref().and_then(|id| self.leads_to(id));
         let goes = chosen.is_some_and(|link| Self::goes(&link));
         let label = match self.shown_link() {
-            Some(link) => self.destination_label(&link),
+            Some(link) => match &link.address {
+                Some(Address::Redirect(chain)) => match (small, &link.to) {
+                    (true, crate::viewer::links::Destination::Screen { screen, .. }) => {
+                        format!("↪ {}", self.archive.cards[*screen].route)
+                    }
+                    _ => format!("Redirect: {chain}"),
+                },
+                _ => self.destination_label(&link),
+            },
             None => self.link_hint(count, small),
         };
         let mode = match (small, self.travel.follows) {
