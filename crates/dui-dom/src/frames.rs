@@ -9,6 +9,26 @@ pub(super) struct Frame {
     pub document: u32,
 }
 
+/// Only unsupported navigation has different page and internal diagnostics.
+pub(super) enum Lookup {
+    Detached,
+    Ready(Frame),
+    UnsupportedNavigation,
+}
+
+impl Lookup {
+    pub(super) fn read(self, select: fn(Frame) -> u32, api: Option<(&str, &str)>) -> Answer {
+        match self {
+            Self::Detached => Ok(Value::Null),
+            Self::Ready(frame) => Ok(Value::Object(select(frame))),
+            Self::UnsupportedNavigation => match api {
+                Some((interface, name)) => missing(&format!("{interface}.{name}")),
+                None => missing("frame navigation or sandbox"),
+            },
+        }
+    }
+}
+
 impl Dom {
     pub(super) fn view(&self, document: u32) -> Option<u32> {
         if document == DOCUMENT {
@@ -27,22 +47,22 @@ impl Dom {
             .ok_or_else(|| "the Rust DOM has no detached frame window".into())
     }
 
-    pub(super) fn frame(&mut self, element: u32) -> Answer<Option<Frame>> {
+    pub(super) fn frame(&mut self, element: u32) -> Answer<Lookup> {
         if !self.is(element, "iframe") {
             return missing("legacy frame window");
         }
         if self.view(self.top(element)).is_none() {
-            return Ok(None);
+            return Ok(Lookup::Detached);
         }
         let src = self.attribute(element, "src")?.unwrap_or_default().trim();
         if self.has(element, "srcdoc")
             || self.has(element, "sandbox")
             || !(src.is_empty() || src.eq_ignore_ascii_case("about:blank"))
         {
-            return missing("frame navigation or sandbox");
+            return Ok(Lookup::UnsupportedNavigation);
         }
         if let Some(frame) = self.views.get(&element) {
-            return Ok(Some(*frame));
+            return Ok(Lookup::Ready(*frame));
         }
         let document = self.objects.len();
         self.make(tree::Kind::Document(tree::Document::default()), document);
@@ -59,7 +79,7 @@ impl Dom {
         for key in [element, window, document] {
             self.views.insert(key, frame);
         }
-        Ok(Some(frame))
+        Ok(Lookup::Ready(frame))
     }
 
     pub(super) fn discard_frames(&mut self, root: u32) {
@@ -85,7 +105,7 @@ impl Dom {
         let Some(element) = element else {
             return Ok(Value::Undefined);
         };
-        Ok(self.frame(element)?.map(|frame| frame.window).into())
+        self.frame(element)?.read(|frame| frame.window, None)
     }
 }
 

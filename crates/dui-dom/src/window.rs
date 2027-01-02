@@ -362,8 +362,6 @@ pub const PARTS: &[Member] =
 
 #[rustfmt::skip]
 pub const MEMBERS: &[Member] = &[
-    Member("HTMLIFrameElement", "contentWindow", "", Get, |this, _| dom(|dom| Ok(dom.frame(this)?.map(|frame| frame.window).into()))),
-    Member("HTMLIFrameElement", "contentDocument", "", Get, |this, _| dom(|dom| Ok(dom.frame(this)?.map(|frame| frame.document).into()))),
     Member("Window", "document", "", Get, super::frames::document),
     Member("Window", "window", "", Get, |this, _| own(this)),
     Member("Window", "self", "", Get, |this, _| own(this)),
