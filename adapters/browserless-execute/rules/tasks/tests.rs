@@ -266,3 +266,15 @@ fn a_quiet_gap_keeps_the_whole_window_after_settlement() {
     assert_eq!(bindings::next(), bindings::Next::Callback(id));
     assert!(!moments::dui_time_beyond());
 }
+
+#[test]
+fn an_opening_message_after_settlement_can_reach_its_own_quiet_state() {
+    moments::dui_time_picture(true);
+    moments::dui_time_settle(1000.);
+    instants::dui_clock_advance(11400.);
+    moments::dui_time_reset(true);
+    instants::dui_clock_changed();
+    let id = bindings::dui_task_add(true, 300., 2., true, true, false, true, false, false, false);
+    assert_eq!(bindings::next(), bindings::Next::Callback(id));
+    assert_eq!(moments::picture_deadline(), 21400.);
+}
