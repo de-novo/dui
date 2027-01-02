@@ -928,7 +928,26 @@ pub const MEMBERS: &[Member] = &[
     Member("HTMLInputElement", "checked", "b", Set, |this, a| dom(|dom| done(dom.check(this, a[0].is_true())))),
     Member("HTMLInputElement", "indeterminate", "", Get, |this, _| read(this, |dom, id| dom.element(id).is_ok_and(|e| e.control.indeterminate))),
     Member("HTMLInputElement", "indeterminate", "b", Set, |this, a| dom(|dom| { dom.element_mut(this)?.control.indeterminate = a[0].is_true(); dom.version += 1; Ok(Value::Undefined) })),
-    Member("HTMLInputElement", "files", "", Get, |this, _| if dom(|dom| dom.input_type(this)) == "file" { missing("HTMLInputElement.files") } else { Ok(Value::Null) }),
+    Member("HTMLInputElement", "files", "", Get, |this, _| dom(|dom| {
+        if dom.input_type(this) == "file" {
+            Ok(Value::Object(dom.live(this, What::Files)))
+        } else {
+            // Reading a non-file input ends the old list association, as in jsdom.
+            dom.lists.remove(&(this, What::Files));
+            Ok(Value::Null)
+        }
+    })),
+    Member("HTMLInputElement", "files", "o", Set, |this, a| dom(|dom| {
+        if let Some(list) = a[0].object() {
+            if dom.interface(list) != "FileList" {
+                return Err("TypeError: files must be a FileList or null.".into());
+            }
+            if dom.input_type(this) == "file" {
+                dom.lists.insert((this, What::Files), list);
+            }
+        }
+        Ok(Value::Undefined)
+    })),
     Member("HTMLInputElement", "list", "", Get, |this, _| read(this, |dom, id| {
         let wanted = dom.attribute(id, "list").ok().flatten()?;
         let own = dom.elements_below(dom.root(id)).find(|id| dom.attribute(*id, "id") == Ok(Some(wanted)));
