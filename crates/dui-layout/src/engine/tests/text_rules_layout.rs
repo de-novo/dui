@@ -912,6 +912,26 @@ fn pretty_lines_of_normal_height_with_an_inline_element_stay_unproven() {
 }
 
 #[test]
+fn emphasis_marks_grow_a_line_whose_leading_cannot_hold_them() {
+    // Chrome's height and baseline of one line of Arial with marks.
+    for (size, line_height, position, expected) in [
+        (20, 20, "over right", (29.0, 26.0)),
+        (20, 20, "under right", (31.0, 17.0)),
+        (20, 40, "over right", (40.0, 27.0)),
+        (20, 40, "under right", (41.0, 27.0)),
+        (48, 48, "over right", (70.0, 62.0)),
+        (48, 48, "under right", (74.0, 40.0)),
+    ] {
+        let tree = page(&format!(
+            "<div id='d' style='font-size:{size}px;line-height:{line_height}px;text-emphasis-style:filled dot;text-emphasis-position:{position}'>x</div>"
+        ));
+        let node = box_by_id(&tree, "d");
+        let got = (node.height, node.text_lines[0].baseline);
+        assert_eq!(got, expected, "{size}px/{line_height}px {position}");
+    }
+}
+
+#[test]
 fn truncation_at_the_start_or_middle_keeps_the_end_or_both_ends() {
     // 16px ASCII glyphs are 8.32px and the ellipsis 16px, so 34px of a 50px line stay.
     let shown = |position: &str| {
@@ -1698,6 +1718,7 @@ fn css(name: &str, value: &str) -> Vec<sm::StyleDeclaration> {
         "unicode-bidi" => &["bidiMode"],
         "contain" => &["containment"],
         "overflow" => &["overflowX", "overflowY"],
+        "text-emphasis-style" => &["textEmphasisMark"],
         "hyphens" => &["hyphenation"],
         "hyphenate-limit-chars" => &["hyphenationLimits"],
         "text-overflow" => &["inlineTruncation"],
@@ -2244,6 +2265,53 @@ fn right_to_left_lines_are_placed_as_in_chrome() {
 
 /// CSS Text Decoration 3 §3.4: marks reach into the leading between two lines, so only the
 /// outermost line grows by the full room.
+#[test]
+fn emphasis_marks_use_the_leading_of_the_line_beside_them() {
+    same_as_chrome(&[
+        (
+            "<div id='a' style='text-emphasis-style:dot'>abc<br>abc<br><span id='s'>abc</span></div>",
+            &[
+                ("root", [0.0, 0.0, 600.0, 76.0]),
+                ("a", [0.0, 0.0, 600.0, 76.0]),
+                ("s", [0.0, 55.0, 25.8, 17.0]),
+            ],
+        ),
+        (
+            "<div id='a' style='font-size:24px;line-height:36px;text-emphasis-style:dot'>abc<br>abc<br><span id='s'>abc</span></div>",
+            &[
+                ("root", [0.0, 0.0, 600.0, 113.0]),
+                ("a", [0.0, 0.0, 600.0, 113.0]),
+                ("s", [0.0, 81.0, 38.7, 27.0]),
+            ],
+        ),
+        (
+            "<div id='a' style='font-size:24px;line-height:36px;text-emphasis-style:dot;text-emphasis-position:under right'>abc<br>abc<br><span id='s'>abc</span></div>",
+            &[
+                ("root", [0.0, 0.0, 600.0, 115.0]),
+                ("a", [0.0, 0.0, 600.0, 115.0]),
+                ("s", [0.0, 76.0, 38.7, 27.0]),
+            ],
+        ),
+        (
+            "<div id='a' style='font-size:40px;line-height:60px;text-emphasis-style:dot'>abc<br>abc<br><span id='s'>abc</span></div>",
+            &[
+                ("root", [0.0, 0.0, 600.0, 188.0]),
+                ("a", [0.0, 0.0, 600.0, 188.0]),
+                ("s", [0.0, 136.0, 64.5, 44.0]),
+            ],
+        ),
+        (
+            "<div id='a' style='font-size:40px;line-height:60px;text-emphasis-style:dot;text-emphasis-position:under right'>abc<br>abc<br><span id='s'>abc</span></div>",
+            &[
+                ("root", [0.0, 0.0, 600.0, 192.0]),
+                ("a", [0.0, 0.0, 600.0, 192.0]),
+                ("s", [0.0, 128.0, 64.5, 44.0]),
+            ],
+        ),
+    ]);
+}
+
+/// CSS Inline 3 §text-box-trim on an inline box.
 #[test]
 fn an_inline_box_is_trimmed_to_its_text_edges() {
     same_as_chrome(&[
@@ -2887,6 +2955,26 @@ fn automatic_text_size_is_a_step_or_one_of_a_list() {
     assert_eq!(size(&format!("height:200px;{listed}")), 33.0);
     assert_eq!(size(&format!("height:41px;{listed}")), 20.0);
     assert_eq!(size(&format!("height:10px;{listed}")), 14.0);
+}
+
+/// What stands over the first line of a block uses the free part of the line before it, in
+/// the block before too. A formatting context keeps it inside. Chrome's boxes.
+#[test]
+fn marks_over_a_first_line_use_the_free_space_of_the_block_before() {
+    let marks = "text-emphasis-style:filled dot";
+    for (line_height, before, own, height) in [
+        (20, "", "", 29.0),
+        (30, "", "", 30.0),
+        (30, "", ";overflow:hidden", 34.0),
+        (20, ";margin-bottom:3px", ";padding-top:2px", 29.0 - 3.0),
+    ] {
+        let font = format!("font-size:20px;line-height:{line_height}px");
+        let tree = page(&format!(
+            "<div style='{font}{before}'>x</div><div id='d' style='{font};{marks}{own}'>x</div>"
+        ));
+        let node = box_by_id(&tree, "d");
+        assert_eq!(node.height, height, "{line_height} {before} {own}");
+    }
 }
 
 #[test]

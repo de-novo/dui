@@ -78,6 +78,44 @@
         "style.textDecorationInsetEnd=inherit",
         "style.textDecorationInsetEnd=token"
       ]
+    },
+    {
+      "reason": "Restored emphasis and vertical writing fixtures await direct viewer comparisons for #2931.",
+      "cells": [
+        "style.verticalGlyphOrientation=mixed",
+        "style.verticalGlyphOrientation=upright",
+        "style.verticalGlyphOrientation=sideways",
+        "style.verticalGlyphOrientation=inherit",
+        "style.verticalGlyphOrientation=token",
+        "style.combinedUprightText=none",
+        "style.combinedUprightText=all",
+        "style.combinedUprightText=inherit",
+        "style.combinedUprightText=token",
+        "style.textEmphasisMark=text",
+        "style.textEmphasisMark=none",
+        "style.textEmphasisMark=filled dot",
+        "style.textEmphasisMark=filled circle",
+        "style.textEmphasisMark=filled double-circle",
+        "style.textEmphasisMark=filled triangle",
+        "style.textEmphasisMark=filled sesame",
+        "style.textEmphasisMark=open dot",
+        "style.textEmphasisMark=open circle",
+        "style.textEmphasisMark=open double-circle",
+        "style.textEmphasisMark=open triangle",
+        "style.textEmphasisMark=open sesame",
+        "style.textEmphasisMark=inherit",
+        "style.textEmphasisMark=token",
+        "style.textEmphasisColor=color",
+        "style.textEmphasisColor=currentcolor",
+        "style.textEmphasisColor=inherit",
+        "style.textEmphasisColor=token",
+        "style.textEmphasisPosition=over right",
+        "style.textEmphasisPosition=over left",
+        "style.textEmphasisPosition=under right",
+        "style.textEmphasisPosition=under left",
+        "style.textEmphasisPosition=inherit",
+        "style.textEmphasisPosition=token"
+      ]
     }
   ],
   "withoutProofProperties": [

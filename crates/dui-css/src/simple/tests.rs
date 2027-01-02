@@ -247,8 +247,13 @@ fn grammars_with_parts_take_one_canonical_form() {
         ),
         ("ruby-position", "under alternate", "alternate under"),
         ("ruby-position", "inter-character", "inter-character"),
+        ("text-combine-upright", "digits", "digits 2"),
         ("text-box-edge", "text", "text text"),
         ("text-box-trim", "trim-both", "both"),
+        ("text-emphasis-style", "sesame open", "open sesame"),
+        ("text-emphasis-style", "circle", "filled circle"),
+        ("text-emphasis-style", "'x'", "\"x\""),
+        ("text-emphasis-position", "under", "under right"),
         ("text-justify", "no-compress ruby", "ruby no-compress"),
         (
             "text-autospace",
@@ -280,11 +285,13 @@ fn grammars_with_parts_take_one_canonical_form() {
     for (css, raw) in [
         ("contain", "size inline-size"),
         ("contain", "none paint"),
+        ("text-emphasis-style", "open"),
         ("resize", "block"),
         ("column-rule-width", "1px, 2px"),
         ("orphans", "0"),
         ("orphans", "1.5"),
         ("hyphenate-character", "\"\\2010\""),
+        ("text-combine-upright", "digits 5"),
         ("mix-blend-mode", "xor"),
     ] {
         assert!(

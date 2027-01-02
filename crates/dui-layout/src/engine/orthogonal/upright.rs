@@ -40,17 +40,29 @@ pub(super) fn orientation(ch: char) -> Orientation {
         .and_then(|index| RANGES.get(index))
         .map_or(Orientation::Rotated, |&(_, _, orientation)| orientation)
 }
-/// Vertical text follows Unicode orientation unless the writing mode turns every glyph.
+
+/// `verticalGlyphOrientation`, and the `sideways-*` writing modes that turn every glyph.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) enum Glyphs {
     Mixed,
+    Upright,
     Sideways,
 }
 
 impl Glyphs {
+    pub(super) fn from_keyword(keyword: &str) -> Option<Glyphs> {
+        match keyword {
+            "mixed" => Some(Glyphs::Mixed),
+            "upright" => Some(Glyphs::Upright),
+            "sideways" => Some(Glyphs::Sideways),
+            _ => None,
+        }
+    }
+
     pub(super) fn stands(self, ch: char) -> bool {
         match self {
             Glyphs::Mixed => orientation(ch) != Orientation::Rotated,
+            Glyphs::Upright => true,
             Glyphs::Sideways => false,
         }
     }
@@ -104,6 +116,7 @@ mod tests {
         assert_eq!(runs.len(), 5);
         // Chrome 161: also in a font without a vertical form of it.
         assert!(Glyphs::Mixed.stands('ー') && Glyphs::Mixed.stands('「'));
+        assert_eq!(super::runs("ab", Glyphs::Upright).len(), 2);
         assert_eq!(super::runs("国国", Glyphs::Sideways).len(), 1);
     }
 }

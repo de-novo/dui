@@ -50,6 +50,8 @@ pub(super) struct TextRules {
     /// Extra space between the paragraphs of a block (`paragraphSpacing` after one and
     /// `paragraphSpacingBefore` before the next).
     pub paragraph_spacing: f64,
+    /// The text has emphasis marks: `Some(true)` under it, `Some(false)` over it.
+    pub emphasis: Option<bool>,
     pub autospace: glyph_space::Autospace,
     /// No letter spacing at the two ends of a line.
     pub trim_letter_edges: bool,
@@ -75,6 +77,7 @@ impl Default for TextRules {
             phrases: false,
             line_spacing: 0.0,
             paragraph_spacing: 0.0,
+            emphasis: None,
             autospace: glyph_space::Autospace::default(),
             trim_letter_edges: false,
             trim: glyph_space::SpacingTrim::default(),
@@ -164,6 +167,12 @@ impl TextRules {
             // The room after a paragraph and the room before the next add up (TextKit).
             paragraph_spacing: spacing(sm::StyleProperty::ParagraphSpacing)
                 + spacing(sm::StyleProperty::ParagraphSpacingBefore),
+            emphasis: keyword(&style.values, sm::StyleProperty::TextEmphasisMark)
+                .filter(|mark| *mark != "none")
+                .map(|_| {
+                    keyword(&style.values, sm::StyleProperty::TextEmphasisPosition)
+                        .is_some_and(|position| position.starts_with("under"))
+                }),
             autospace: glyph_space::Autospace::of(style),
             trim_letter_edges: keyword(&style.values, sm::StyleProperty::LetterSpacingEdges)
                 == Some("trim"),
@@ -187,7 +196,7 @@ impl TextRules {
     }
 }
 
-/// The room the ruby annotations of a piece of text need (CSS Text Decoration 3 §3.4): the
+/// The room the emphasis marks of a piece of text need (CSS Text Decoration 3 §3.4): the
 /// marks are set at half the font size with their em box against the text's em box. The em
 /// box splits 1em as the typographic metrics of the font say; Chrome rounds the room to whole
 /// pixels.
@@ -215,9 +224,20 @@ impl Marks {
             ..self
         }
     }
+
+    /// The marks of text of this size that reaches this far over and under its baseline.
+    pub fn of(under: bool, size: f64, (over, below): (f64, f64)) -> Self {
+        Self {
+            under,
+            room: if under { below } else { over } + (size / 2.0).round(),
+            over,
+            below,
+            solid: false,
+        }
+    }
 }
 
-/// Move lines apart so that the ruby annotations of each line fit. Chrome lets marks use the
+/// Move lines apart so that the emphasis marks of each line fit. Chrome lets marks use the
 /// leading and the free part of the neighbouring line, but not the text there; the first
 /// and the last line of the block hold all of their marks themselves.
 pub(super) fn make_room_for_marks(lines: &mut [InlineLine], tokens: &[InlineToken], above: f64) {

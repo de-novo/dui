@@ -243,7 +243,7 @@ pub(crate) fn paints_property(values: &Values, property: &str) -> bool {
             Some("auto" | "start" | "center" | "end" | "stretch" | "anchorCenter")
         ),
         _ => {
-            crate::decoration::paints(values, property)
+            crate::decoration::paints(values, property) || crate::emphasis::paints(values, property)
         }
     }
 }

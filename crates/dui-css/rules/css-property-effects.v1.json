@@ -21,34 +21,6 @@
       "inherited": true,
       "spec": "CSS Fonts 4 §font-synthesis-small-caps"
     },
-    "text-orientation": {
-      "affectsPaint": true,
-      "affectsLayout": true,
-      "category": "retired",
-      "inherited": true,
-      "spec": "CSS Writing Modes 4 §5.1"
-    },
-    "text-combine-upright": {
-      "affectsPaint": true,
-      "affectsLayout": true,
-      "category": "retired",
-      "inherited": true,
-      "spec": "CSS Writing Modes 4 §8.1"
-    },
-    "text-emphasis-style": {
-      "affectsPaint": true,
-      "affectsLayout": true,
-      "category": "retired",
-      "inherited": true,
-      "spec": "CSS Text Decoration 3 §3.1"
-    },
-    "text-emphasis-position": {
-      "affectsPaint": true,
-      "affectsLayout": true,
-      "category": "retired",
-      "inherited": true,
-      "spec": "CSS Text Decoration 3 §3.3"
-    },
     "cursor": {
       "affectsPaint": false,
       "affectsLayout": false,
@@ -1686,7 +1658,6 @@
       "spec": "font-palette: a palette changes the colors of a glyph, not its metrics (CSS Fonts Module Level 4)."
     },
     "text-emphasis-color": {
-      "inherited": true,
       "affectsPaint": true,
       "affectsLayout": false,
       "category": "paint",

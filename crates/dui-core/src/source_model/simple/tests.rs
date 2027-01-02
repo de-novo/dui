@@ -152,6 +152,8 @@ fn applied_text_rules_leave_only_automatic_hyphenation_pending() {
         P::LeadingDistribution,
         P::ParagraphSpacing,
         P::TextBoxTrim,
+        P::TextEmphasisMark,
+        P::TextEmphasisPosition,
         P::TruncationPosition,
         P::OverlongLineAlign,
         P::FirstBaselineOffset,

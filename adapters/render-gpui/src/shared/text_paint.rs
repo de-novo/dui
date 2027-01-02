@@ -9,12 +9,15 @@ use super::{
     projection::find_box,
     style_values::{Values, color_value, frame, keyword, with_opacity},
     text_font,
-    text_runs::{apply_tracking, line_glyphs},
+    text_runs::{apply_tracking, line_glyphs, styled_runs},
     vertical_forms, whole_pixels,
 };
 use crate::{decoration::DecoratingBox, hsla};
 use dui_layout::{BoxNode, TextStyle};
-use gpui::{App, Bounds, Pixels, Point, ShapedLine, TextRun, Window, point, px, size};
+use gpui::{
+    App, Bounds, Hsla, LineLayout, Pixels, Point, ShapedLine, SharedString, TextRun, Window, point,
+    px, size,
+};
 use std::{borrow::Cow, collections::BTreeMap, rc::Rc, sync::Arc};
 use unicode_segmentation::UnicodeSegmentation;
 
@@ -250,7 +253,7 @@ impl SharedPainter<'_> {
             context.web,
             Some(paint(fill)),
         );
-        let mut line = self.shaped_line(fragment, &text, &runs, line, window);
+        let (mut line, plain) = self.shaped_line(fragment, &text, &runs, line, window);
         // The fragment baseline is exact shared-layout output. Painting with a line height of
         // ascent + descent gives zero padding inside GPUI's line painter, so the glyph
         // baseline lands exactly at origin.y + ascent; choosing origin.y = baseline - ascent
@@ -354,9 +357,24 @@ impl SharedPainter<'_> {
         for lines in &lines {
             lines.paint((origin, drift), true, &paint, window);
         }
+        if !fragment.list_marker
+            && let Some(marks) = crate::emphasis::Marks::new(owner)
+        {
+            self.paint_emphasis(
+                &marks,
+                fragment,
+                &plain,
+                &line,
+                origin,
+                paint(marks.color),
+                window,
+                cx,
+            );
+        }
     }
 
-    /// Shape the fragment with its spacing and glyph adjustments.
+    /// The line the text of a fragment is shaped to, and the same line before its spacing
+    /// and glyph shape are applied.
     fn shaped_line(
         &self,
         fragment: &dui_layout::TextLineFragment,
@@ -364,10 +382,11 @@ impl SharedPainter<'_> {
         runs: &[TextRun],
         mut line: ShapedLine,
         window: &Window,
-    ) -> ShapedLine {
+    ) -> (ShapedLine, Arc<LineLayout>) {
         vertical_forms::apply(&mut line, (text, runs), &fragment.style);
         formula_text::apply(&mut line, fragment);
         self.coverage.count_line(&line);
+        let plain = (*line).clone();
         let font = &fragment.style.font;
         if let Some(unit) = font.glyphs.and_then(|shape| shape.whole_advances) {
             let units = (self.scale / self.env.device_scale, self.scale);
@@ -380,7 +399,7 @@ impl SharedPainter<'_> {
             ));
         }
         apply_tracking(&mut line, text, font);
-        line
+        (line, plain)
     }
 
     /// The decoration lines of every box that decorates a fragment, clear of the glyphs and
@@ -521,6 +540,56 @@ impl SharedPainter<'_> {
                 || decorating.values.contains_key("textDecorationInsetEnd"))
                 && decorated(fragment))
             .then(|| box_reach(&node.text_lines, fragment, decorated)),
+        }
+    }
+
+    /// Paint one emphasis mark over or under each marked character of the fragment.
+    #[allow(clippy::too_many_arguments)]
+    fn paint_emphasis(
+        &self,
+        marks: &crate::emphasis::Marks,
+        fragment: &dui_layout::TextLineFragment,
+        plain: &gpui::LineLayout,
+        line: &gpui::ShapedLine,
+        origin: Point<Pixels>,
+        ink: Hsla,
+        window: &mut Window,
+        cx: &mut App,
+    ) {
+        let size = fragment.style.font.size.max(0.0) as f32 / 2.0;
+        let mut style = fragment.style.clone();
+        style.font.features.clear();
+        let mut runs = styled_runs(window.text_system(), &marks.mark, &style, self.context.web);
+        for run in &mut runs {
+            run.color = ink;
+        }
+        let mark = window.text_system().shape_line(
+            SharedString::from(marks.mark.clone()),
+            px(size),
+            &runs,
+            None,
+        );
+        let height = mark.ascent + mark.descent;
+        let baseline = f32::from(origin.y + line.ascent);
+        let system = window.text_system();
+        let mark_baseline = crate::emphasis::mark_baseline(
+            baseline,
+            text_font::em_extent(system, &fragment.style, self.context.web),
+            text_font::mark_extent(system, &mark, &fragment.style, size, self.context.web),
+            marks.under,
+        );
+        let top = px(mark_baseline) - mark.ascent;
+        // The middle of the ink, not of the advance, is over the character.
+        let ink_middle = marks
+            .mark
+            .chars()
+            .next()
+            .and_then(|glyph| text_font::glyph_ink(system, &mark, glyph))
+            .map_or(mark.width / 2.0, |(left, right)| (left + right) / 2.0);
+        for middle in crate::emphasis::centers(plain, line, &fragment.text, fragment.right_to_left)
+        {
+            let at = point(origin.x + px(middle) - ink_middle, top);
+            crate::transform::line(&mark, at, height, ink, window, cx);
         }
     }
 

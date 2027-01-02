@@ -30,6 +30,9 @@ static VECTOR: LazyLock<Value> =
 mod edges;
 static EDGES: LazyLock<Value> =
     LazyLock::new(|| serde_json::from_str(include_str!("edges.json")).expect("edge row inputs"));
+#[path = "emphasis.rs"]
+mod emphasis;
+static EMPHASIS: LazyLock<Value> = LazyLock::new(emphasis::table);
 #[path = "insets.rs"]
 pub(super) mod insets;
 #[path = "math.rs"]
@@ -42,6 +45,7 @@ static MATH: LazyLock<Value> = LazyLock::new(math::table);
 fn table(p: &str) -> Option<&'static Value> {
     [
         &*BOXES, &*MOTION, &*DEPTH, &*VECTOR, &*EDGES, &*ANCHOR, &*MATH, &*WRAP, &*INSETS,
+        &*EMPHASIS,
     ]
     .into_iter()
     .find(|table| table["rows"].get(p).is_some())
@@ -59,6 +63,7 @@ pub(super) fn rust_only(cell: &Value) -> bool {
             || MATH["rows"].get(p).is_some()
             || WRAP["rows"].get(p).is_some()
             || insets::other(p).is_some()
+            || EMPHASIS["rows"].get(p).is_some()
     })
 }
 
@@ -143,6 +148,7 @@ fn pair(p: &str, row: &Value, input: &Value) -> Result<(Value, Value)> {
         "inherit" => (json!(keyword("inherit")), contrast.clone()),
         kind => {
             let test = match kind {
+                "text" if p == "textEmphasisMark" => json!(keyword(r#""*""#)),
                 "keyword" => json!(keyword(word(&input["keyword"]))),
                 "image" => values::image(word(&input["form"]))?,
                 "clipShape" => values::clip_shape(word(&input["shape"]))?,
@@ -264,7 +270,11 @@ impl Scene<'_> {
             "fontFamily",
             "fontSize",
             "lineHeight",
+            "writingMode",
         ] {
+            if p == "writingMode" && self.p != "combinedUprightText" {
+                continue;
+            }
             if values[p].is_null() && !parent[p].is_null() {
                 values[p] = parent[p].clone();
                 pairs.push((p, &parent[p]));
@@ -274,7 +284,7 @@ impl Scene<'_> {
         for (p, v) in pairs {
             if insets::other(p).is_some() {
                 declarations.push(insets::declaration(&values)?);
-            } else if let Some(row) = ANCHOR["rows"].get(p) {
+            } else if let Some(row) = ANCHOR["rows"].get(p).or_else(|| EMPHASIS["rows"].get(p)) {
                 declarations.push(format!("{}: {}", word(&row["css"]), css(v)?));
             } else if let Some(name) = WRAP["rows"][p]["css"].as_str() {
                 declarations.push(format!("{name}: {}", wrap::value(v)?));

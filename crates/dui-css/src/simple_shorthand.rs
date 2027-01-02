@@ -342,6 +342,10 @@ const OTHER: &[(&str, &[&str])] = &[
     ("offset", OFFSET),
     ("text-box", &["text-box-trim", "text-box-edge"]),
     (
+        "text-emphasis",
+        &["text-emphasis-style", "text-emphasis-color"],
+    ),
+    (
         "-webkit-text-stroke",
         &["-webkit-text-stroke-width", "-webkit-text-stroke-color"],
     ),
@@ -482,7 +486,7 @@ pub fn expand(name: &str, value: &str) -> Option<Vec<Part>> {
             let (trim, edge) = text_box(value, &words)?;
             Some(all(&[&trim, &edge]))
         }
-        "-webkit-text-stroke" => text_and_color(targets, &words),
+        "text-emphasis" | "-webkit-text-stroke" => text_and_color(targets, &words),
         _ => Some(all(&pair(value)?)),
     }
 }

@@ -5,8 +5,3 @@
 {"property":"font-synthesis-small-caps","value":"none"}
 {"property":"frame-sizing","value":"content-width"}
 {"property":"margin-trim","value":"block"}
-{"property":"text-combine-upright","value":"all"}
-{"property":"text-emphasis-color","value":"red"}
-{"property":"text-emphasis-position","value":"under right"}
-{"property":"text-emphasis-style","value":"dot"}
-{"property":"text-orientation","value":"upright"}

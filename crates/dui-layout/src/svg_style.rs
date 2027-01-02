@@ -42,6 +42,7 @@ pub fn activated_by(property: P) -> Option<P> {
         P::TextStrokeColor => P::TextStrokeWidth,
         P::TextFitMinimumSize | P::TextFitMaximumSize => P::TextFit,
         P::TextBoxEdge => P::TextBoxTrim,
+        P::TextEmphasisColor | P::TextEmphasisPosition => P::TextEmphasisMark,
         P::InitialLetterSink => P::InitialLetterSize,
         P::ElevationAmbientColor
         | P::ElevationSpotColor
