@@ -788,3 +788,91 @@ record(count);
     assert_eq!(net["pending"].as_array().expect("limit").len(), 1);
     assert_eq!(net["pending"][0]["reason"], "blob request count limit");
 }
+
+#[cfg(rust_dom)]
+#[test]
+fn document_blob_imports_and_inserted_scripts_only_read_the_local_registry() {
+    let output = observe(
+        r#"
+(async () => {
+  const url = (text, type = "text/javascript") => URL.createObjectURL(new Blob([text], {type}));
+  const child = url("export default 19");
+  const parent = url("import n from '" + child + "'; export default n+1; export const here=import.meta.url");
+  const mod = await import(parent);
+  URL.revokeObjectURL(parent);
+  record([mod.default, mod.here === parent, await import(parent) === mod]);
+  const dead = url("globalThis.bad = true");
+  URL.revokeObjectURL(dead);
+  for (const src of [dead, url("globalThis.bad = true", "text/plain"), url("import './other.js'")]) {
+    try { await import(src); record("unexpected"); } catch { record(!!globalThis.bad); }
+  }
+  for (const [src, type] of [[dead, ""], [url("globalThis.bad = true", "image/png"), ""],
+      [url("globalThis.answer = 31"), "module"], [url("globalThis.answer++"), ""]]) {
+    const script = document.createElement("script");
+    script.src = src;
+    script.type = type;
+    script.onload = () => record(["load", globalThis.answer]);
+    script.onerror = () => record(["error", !!globalThis.bad]);
+    document.body.append(script);
+  }
+})();
+"#,
+        json!([
+            [20, true, true],
+            false,
+            false,
+            false,
+            ["error", false],
+            ["error", false],
+            ["load", 31],
+            ["load", 32]
+        ]),
+    );
+    let net = &output["network"];
+    assert_eq!(net["pending"], json!([]));
+    let answers = net["answered"].as_array().expect("local answers");
+    assert_eq!(answers.len(), 6);
+    assert!(
+        answers[1..]
+            .iter()
+            .all(|fact| fact["source"] == "blob" && fact["sha256"].is_string())
+    );
+    let failed = net["failed"].as_array().expect("rejected names and types");
+    assert_eq!(failed.len(), 4);
+    assert!(failed.iter().all(|fact| fact["source"] == "blob"));
+}
+
+#[test]
+fn file_slices_supply_the_same_visible_bytes_to_stream_and_fetch() {
+    let output = observe(
+        r#"
+(async () => {
+  const file = new File([new Uint8Array([0,255,2,3,4,5])], "ß.bin", {type:"APPLICATION/OCTET-STREAM"});
+  const slice = file.slice(1,-1,"TEXT/PLAIN").slice(1,3,"text/csv");
+  const streamed = await new Response(slice.stream()).arrayBuffer();
+  const response = await fetch(URL.createObjectURL(slice));
+  record([file.name,file.type,file.size,slice.type,slice.size,[...new Uint8Array(streamed)],
+          response.headers.get("content-type"),[...new Uint8Array(await response.arrayBuffer())]]);
+})();
+"#,
+        json!([[
+            "ß.bin",
+            "application/octet-stream",
+            6,
+            "text/csv",
+            2,
+            [2, 3],
+            "text/csv",
+            [2, 3]
+        ]]),
+    );
+    let net = &output["network"];
+    assert_eq!(
+        net["answered"].as_array().expect("script and fetch").len(),
+        2
+    );
+    assert_eq!(net["answered"][1]["source"], "blob");
+    assert_eq!(net["answered"][1]["bytes"], 2);
+    assert_eq!(net["pending"], json!([]));
+    assert_eq!(net["failed"], json!([]));
+}
