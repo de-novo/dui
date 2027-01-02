@@ -404,6 +404,7 @@ impl<'a> LayoutBridge<'a> {
         let live = !self.schedule.wants_read_time_sample() || self.schedule.has_rectangles();
         self.has_live_answers = live;
         self.answered.containers.note(&self.known.containers);
+        self.replies.round = Default::default();
         let mut layout = LiveLayout {
             context: self.context,
             source: self.source,

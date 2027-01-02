@@ -209,3 +209,75 @@ fn a_run_that_comes_to_the_same_page_takes_over_its_layout() {
         (&Value::Null, &json!(1))
     );
 }
+
+/// A page of parts that are shown once somebody scrolls to them. Every `sliding`th one slides in,
+/// so only a layout at that moment knows where it is.
+fn parts(count: usize, sliding: usize, height: u32, above: u32) -> String {
+    format!(
+        "addEventListener('popstate', () => {{}});
+         const style = document.createElement('style');
+         style.textContent = '@keyframes up {{ from {{ transform: translateY(30px) }} }}'
+             + ' .up {{ animation: up 1s both }}';
+         document.head.append(style);
+         const main = document.createElement('main');
+         main.innerHTML = '<div style=\"height:{above}px\"></div>'
+             + '<section style=\"height:{height}px\"><p style=\"height:20px;margin:0\"></p></section>'
+                 .repeat({count});
+         document.body.style.margin = '0';
+         document.body.replaceChildren(main);
+         const parts = [...document.querySelectorAll('p')];
+         const observer = new IntersectionObserver((entries) => {{
+             for (const {{ isIntersecting, target }} of entries) {{
+                 if (!isIntersecting) continue;
+                 observer.unobserve(target);
+                 target.dataset.shown = 'yes';
+                 target.parentElement.style.paddingBottom = '30px';
+                 if (parts.indexOf(target) % {sliding} === 0) target.classList.add('up');
+             }}
+         }}, {{ threshold: 0.5 }});
+         for (const part of parts) observer.observe(part);"
+    )
+}
+
+#[test]
+fn a_save_that_moves_the_parts_of_a_page_leaves_none_of_them_out() {
+    let shown = |expanded: &str| expanded.matches("\"data-shown\"").count();
+    let app = app(&parts(6, 2, 100, 0));
+    assert_eq!(shown(&app.show(None).1), 6);
+    let saved = parts(6, 2, 1000, 700);
+    app.save(&saved);
+    assert_eq!(shown(&afresh(&saved)), 6, "without kept answers");
+    let (execution, expanded) = app.show(None);
+    assert_eq!(shown(&expanded), 6, "{execution}");
+    let rounds = execution["evidence"]["layoutBridge"]["rounds"]
+        .as_array()
+        .expect("rounds");
+    let mut total = 0;
+    for round in rounds {
+        let work = &round["liveRectangleLayouts"];
+        assert_eq!(work["refused"], 0);
+        let measured = work["measured"].as_u64().expect("measured");
+        assert!(measured <= 6);
+        total += measured;
+    }
+    assert!(total > 6);
+}
+
+#[test]
+fn a_round_reports_its_layout_limit_without_increasing_it() {
+    // Each part that slides in needs one more layout. A run has six.
+    for (count, refused) in [(6, false), (7, true)] {
+        let (execution, expanded) = app(&parts(count, 1, 1000, 0)).show(None);
+        let rounds = execution["evidence"]["layoutBridge"]["rounds"].as_array();
+        let last = rounds.and_then(|rounds| rounds.last()).expect("a round");
+        let layouts = &last["measurementReads"]["intersections"]["liveLayout"]["layoutLimit"];
+        assert_eq!(layouts.as_u64().is_some_and(|n| n > 0), refused, "{last}");
+        let shown = expanded.matches("\"data-shown\"").count();
+        assert_eq!(shown < count, refused, "{shown} of {count}");
+        assert!(rounds.expect("rounds").iter().all(|round| {
+            round["liveRectangleLayouts"]["measured"]
+                .as_u64()
+                .is_some_and(|n| n <= 6)
+        }));
+    }
+}

@@ -82,6 +82,8 @@ impl LiveLayout<'_, '_> {
 /// result of an identical request (including targets) is reused within one expansion, under
 /// the same model, viewport and font session.
 pub(super) struct LiveReplies {
+    /// New work is bounded per execution. Cached replies span executions.
+    pub(super) round: RectangleWork,
     rectangles: BTreeMap<[u8; 32], Option<Value>>,
     deliveries: BTreeMap<[u8; 32], Value>,
     text_page: Option<(String, TextPage)>,
@@ -92,9 +94,17 @@ pub(super) struct LiveReplies {
     pub(super) compact_documents: bool,
 }
 
+#[derive(Default, serde::Serialize)]
+pub(super) struct RectangleWork {
+    measured: usize,
+    refused: usize,
+    micros: u128,
+}
+
 impl LiveReplies {
     pub(super) fn new() -> Self {
         Self {
+            round: RectangleWork::default(),
             rectangles: BTreeMap::new(),
             deliveries: BTreeMap::new(),
             text_page: None,
@@ -144,11 +154,15 @@ impl LiveReplies {
                 return entry.clone();
             }
             let limit = rectangle_frame_limit(compact_retry, self.compact_documents, compact);
-            if self.rectangles.len() >= limit {
+            if self.round.measured >= limit {
+                self.round.refused += 1;
                 return None;
             }
             self.compact_documents &= compact;
+            self.round.measured += 1;
+            let start = std::time::Instant::now();
             let mut reply = measure();
+            self.round.micros += start.elapsed().as_micros();
             self.remember_files(reply.as_mut());
             let key = keys.of_reply(&mut self.shown_scripts, reply.as_ref());
             let reply = reply.map(|reply| reply.boxes);
@@ -448,6 +462,24 @@ mod tests {
         });
         assert_eq!(unknown.known(&first), answer);
         assert_eq!(unknown.known(&next), None);
+    }
+
+    #[test]
+    fn each_run_has_its_own_number_of_layouts() {
+        let mut replies = LiveReplies::new();
+        let ask = |replies: &mut LiveReplies, words: String| {
+            replies.reply(&page(true, &words, ""), false, || Some(laid_out(&[])))
+        };
+        for run in ["first", "second"] {
+            replies.round = Default::default();
+            for number in 0..6 {
+                assert!(ask(&mut replies, format!("{run} {number}")).is_some());
+            }
+            assert_eq!(ask(&mut replies, format!("{run} 6")), None);
+            assert_eq!(replies.round.refused, 1);
+            // What was laid out before takes nothing away.
+            assert!(ask(&mut replies, "first 0".to_owned()).is_some());
+        }
     }
 
     #[test]
