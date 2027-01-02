@@ -12,6 +12,8 @@ import {
   baseUrl, documentScriptsMode, htmlPath, servedMode, shellClassicScriptsMode,
 } from '../host/options.mts';
 import { context, window } from '../host/sandbox.mjs';
+import { documentBlobScripts } from './blob-mode.mts';
+import { readBlobScript } from '../network/blob-urls.mts';
 import { network } from '../network/ledger.mts';
 import { scriptAddresses, servedAt } from '../network/served-origin.mts';
 import { fetchLocal } from '../network/served-resources.mts';
@@ -19,7 +21,7 @@ import { runAsCurrentScript } from './current-script.mts';
 import { isImportMap, takeImportMap } from './document-import-map.mts';
 import { isModuleScript, runInsertedModule } from './document-modules.mts';
 import { runInsertedScript } from './inserted-scripts.mts';
-import { loadDynamicHtmlModule } from './module-graph.mjs';
+import { instantiateModule, loadDynamicHtmlModule } from './module-graph.mjs';
 
 const executedScripts = new WeakSet();
 export const documentScriptFailures = [];
@@ -130,6 +132,35 @@ function insertModuleScript(script) {
   executedScripts.add(script);
   runInsertedScript(script, () => runInsertedModule(script));
 }
+function insertBlobScript(script) {
+  if (executedScripts.has(script)) return;
+  const address = new URL(script.src);
+  if (script.hasAttribute('integrity')) {
+    network.pending.push({ type: 'script', url: 'blob:', reason: 'blob script integrity unavailable' });
+    return;
+  }
+  if (isModuleScript(script)) {
+    executedScripts.add(script);
+    // Keep the selected module even if the element changes before its task.
+    let mod;
+    try {
+      mod = instantiateModule(address.href);
+    } catch {
+      runInsertedScript(script, () => 'failed');
+      return;
+    }
+    runInsertedScript(script, () => runInsertedModule(script, mod));
+    return;
+  }
+  if (!executableClassicScript(script)) return;
+  executedScripts.add(script);
+  const answer = readBlobScript(window, address, { type: 'script', url: address.href }, true);
+  runInsertedScript(script, () => {
+    if (!answer || !('source' in answer)) return answer?.unavailable ? 'unknown' : 'failed';
+    runWithCurrentScript(script, answer.source, address.href);
+    return 'ran';
+  });
+}
 export function installScriptObserver() {
   const scriptObserver = hostObserver(window, (records) => {
     const added = [];
@@ -142,6 +173,7 @@ export function installScriptObserver() {
     }
     for (const script of added) {
       if (isImportMap(script)) takeImportMap(script);
+      else if (documentBlobScripts && script.src?.startsWith('blob:')) insertBlobScript(script);
       else if (script.src?.startsWith('blob:')) {
         network.pending.push({ url: 'blob:', type: 'script', source: 'unavailable', reason: 'blob URL unavailable for document scripts' });
       }

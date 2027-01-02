@@ -7,7 +7,9 @@ import {
   assetPrefix, insideRoot, moduleFileError, moduleLoadError, mountedAsset, readArtifact, rootReal,
 } from '../host/artifacts.mjs';
 import { baseUrl, htmlPath, root } from '../host/options.mts';
-import { context } from '../host/sandbox.mjs';
+import { context, window } from '../host/sandbox.mjs';
+import { documentBlobScripts } from './blob-mode.mts';
+import { readBlobScript } from '../network/blob-urls.mts';
 import { network } from '../network/ledger.mts';
 import { requestServed, scriptAddresses, servedAt, servedOrigin } from '../network/served-origin.mts';
 import { documentBaseUrl } from '../network/served-resources.mts';
@@ -90,6 +92,7 @@ function resolveHtmlModuleSpecifier(specifier, htmlFile) {
   return direct;
 }
 function instantiateResolvedModule(resolved) {
+  if (documentBlobScripts && resolved.startsWith('blob:')) return instantiateModule(resolved);
   if (assetPrefix) return instantiateModule(asWebUrl(resolved));
   const file = path.normalize(resolved);
   if (!/^(node:|https?:|data:|blob:)/.test(resolved) && insideRoot(file)) {
@@ -122,11 +125,41 @@ function registerModule(file, mod, key = file) {
   moduleRecords.set(mod, record);
   return record;
 }
+// A blob identifier is never a path. Keep the graph inside the page's object URL store.
+function blobModule(address, type) {
+  if (type !== 'javascript') throw moduleLoadError('unsupported blob module type');
+  const cached = moduleCache.get(address);
+  if (cached) return cached.mod;
+  const answer = readBlobScript(window, new URL(address), { type: 'module', url: address }, false);
+  if (!answer || !('source' in answer)) throw moduleLoadError(answer?.reason ?? 'blob module unavailable');
+  const mod = new vm.SourceTextModule(answer.source, {
+    context,
+    identifier: address,
+    initializeImportMeta(meta) { meta.url = address; },
+    importModuleDynamically: (name, _, attributes) =>
+      finishDynamicModule(instantiateModule(name, address, 'dependency', moduleType(attributes))),
+  });
+  const record = registerModule(address, mod);
+  try {
+    for (const { specifier, attributes } of mod.moduleRequests) {
+      record.dependencies.set(requestKey(specifier, attributes),
+        instantiateModule(specifier, address, 'dependency', moduleType(attributes)));
+    }
+  } catch (error) {
+    moduleCache.delete(address);
+    throw error;
+  }
+  return mod;
+}
 // An import resolved to an absolute file can also lack a referrer. Only
 // the document entry loop can designate a request as an entry.
 export function instantiateModule(specifier, referrerFile = null, role = 'dependency', type = 'javascript') {
+  if (documentBlobScripts && referrerFile?.startsWith('blob:') && URL.parse(specifier)?.protocol !== 'blob:') {
+    throw moduleLoadError('unsupported import from a blob URL');
+  }
   const resolved = resolveSpecifier(specifier, referrerFile, role, type);
   if (resolved.startsWith('blob:')) {
+    if (documentBlobScripts) return blobModule(resolved, type);
     const reason = 'blob URL unavailable for document modules';
     network.pending.push({ type: 'module', source: 'unavailable', url: 'blob:', reason });
     throw moduleLoadError(reason);
@@ -232,6 +265,9 @@ async function loadDynamicModule(spec, referrerFile, attributes) {
   return finishDynamicModule(instantiateModule(spec, referrerFile));
 }
 export async function loadDynamicHtmlModule(spec, htmlFile, attributes) {
+  if (documentBlobScripts && htmlFile?.startsWith('blob:')) {
+    return finishDynamicModule(instantiateModule(spec, htmlFile, 'dependency', moduleType(attributes)));
+  }
   if (servedOrigin || attributes?.type) return loadDynamicModule(spec, htmlFile, attributes);
   return finishDynamicModule(instantiateResolvedModule(resolveHtmlModuleSpecifier(spec, htmlFile)));
 }
