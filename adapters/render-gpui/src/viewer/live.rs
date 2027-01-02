@@ -164,6 +164,11 @@ impl RoutesNote {
                      route file changes or you open the viewer again"
                 )
             }
+            Self::Failed(reason)
+                if reason.starts_with("executed router modules did not declare routes: probe ") =>
+            {
+                "Routes may be old. The router returned no routes.".to_owned()
+            }
             Self::Failed(reason) => {
                 // A build can answer with pages of text, and warnings can come before its error.
                 let is_error = |line: &&str| {
@@ -428,6 +433,17 @@ impl Viewer {
 mod tests {
     use super::RoutesNote;
     use serde_json::{Value, json};
+
+    #[test]
+    fn a_router_without_routes_keeps_the_probe_out_of_the_notice() {
+        let reason = r#"executed router modules did not declare routes: probe {"result":{"captures":[]},"status":"ok"}"#;
+        let note = RoutesNote::parse(&json!({"status":"failed","reason":reason})).expect("note");
+        assert_eq!(
+            note.text(),
+            "Routes may be old. The router returned no routes."
+        );
+        assert_eq!(note, RoutesNote::Failed(reason.to_owned()));
+    }
 
     #[test]
     fn a_note_about_the_routes_says_why_they_may_be_old() {
