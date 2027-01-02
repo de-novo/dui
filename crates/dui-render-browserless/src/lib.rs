@@ -49,6 +49,7 @@ mod server_rules;
 mod worker_rules;
 
 pub use running::end_workers;
+pub use snapshot::{MORE_TEXTS, is_further_text};
 
 /// The initial bounded execution runs before the persistent worker can hear saves.
 /// Its observer receives the same input snapshot and completion flag as a long update.
