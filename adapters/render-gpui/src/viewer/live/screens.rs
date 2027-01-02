@@ -296,7 +296,9 @@ impl LiveScreens {
 
     /// A saved build loses its picture as soon as its inputs no longer match.
     /// A running development server can instead keep its last good frame.
-    pub fn hear_built(&mut self, news: Vec<LiveNews>, mut restore: impl FnMut(&str)) {
+    /// The answer is that of [`Self::hear`].
+    pub fn hear_built(&mut self, news: Vec<LiveNews>, mut restore: impl FnMut(&str)) -> bool {
+        let mut changed = false;
         for update in news {
             if matches!(
                 update.condition,
@@ -310,9 +312,11 @@ impl LiveScreens {
                 // The same news again does not take the words from the card.
                 let live = self.0.entry(update.screen.clone()).or_default();
                 live.bare = before.bare;
+                changed = true;
             }
-            self.record(update, true);
+            changed |= self.record(update, true);
         }
+        changed
     }
 
     /// A failed local execution leaves the saved preview on screen.
@@ -332,15 +336,18 @@ impl LiveScreens {
         self.0.clear();
     }
 
-    /// Takes in what the server said, before the pictures that go with it are there.
-    pub fn hear(&mut self, news: Vec<LiveNews>) {
-        for news in news {
-            self.record(news, false);
-        }
+    /// Takes in what the server said, before the pictures that go with it are there. Whether
+    /// a notice or the availability of a retry changed.
+    pub fn hear(&mut self, news: Vec<LiveNews>) -> bool {
+        news.into_iter()
+            .fold(false, |changed, news| self.record(news, false) | changed)
     }
 
-    fn record(&mut self, news: LiveNews, built: bool) {
+    fn record(&mut self, news: LiveNews, built: bool) -> bool {
+        let now = Instant::now();
+        let before = self.0.get(&news.screen).and_then(|live| live.notice(now));
         let live = self.0.entry(news.screen).or_default();
+        let retry = live.can_try_again();
         live.built = built;
         live.said = news.condition;
         live.awaited = news.awaited;
@@ -348,6 +355,8 @@ impl LiveScreens {
         if live.last_complete.get().is_none() {
             live.is_bare();
         }
+        // A refusal and a failure can show the same reason, but only one offers a retry.
+        live.notice(now) != before || live.can_try_again() != retry
     }
 
     /// Takes a picture in, which goes to `draw`; one that cannot be read or drawn leaves the
@@ -465,13 +474,7 @@ impl LiveScreens {
 
     /// Whether the page of `screen` can do better at another time although nothing was saved.
     pub fn can_try_again(&self, screen: &str) -> bool {
-        let live = self.0.get(screen);
-        live.is_some_and(|live| {
-            matches!(
-                live.said,
-                LiveCondition::Refused(_) | LiveCondition::TimeLimit { .. }
-            )
-        })
+        self.0.get(screen).is_some_and(LiveScreen::can_try_again)
     }
 
     /// The addresses that the page of `screen` asked the running server for while it applied an
@@ -499,6 +502,13 @@ impl LiveScreens {
 }
 
 impl LiveScreen {
+    fn can_try_again(&self) -> bool {
+        matches!(
+            self.said,
+            LiveCondition::Refused(_) | LiveCondition::TimeLimit { .. }
+        )
+    }
+
     /// The condition of the shown picture.
     fn condition(&self) -> LiveCondition {
         match &self.said {

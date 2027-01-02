@@ -17,6 +17,9 @@ use std::{
 const SELECTION_CHECK: Duration = Duration::from_millis(150);
 /// How long a server that does not answer is left alone.
 const RETRY: Duration = Duration::from_secs(1);
+/// How long other work waits for the download of a picture. The server is on this computer: about
+/// 0.3 s were measured on a slow one. A picture that takes much longer may never come.
+const DOWNLOAD: Duration = Duration::from_secs(1);
 
 /// A view that shows the screens of a run as the running server has them.
 pub trait LiveView: Sized + 'static {
@@ -175,6 +178,10 @@ enum Queue {
 #[derive(Default)]
 struct Loader {
     loading: Option<(String, u64)>,
+    /// Nobody waits for this download any more: it failed or takes long.
+    late: bool,
+    /// Replacing a pending download of the same screen does not restart its wait.
+    limit: Option<Task<()>>,
     task: Option<Task<()>>,
 }
 
@@ -277,6 +284,15 @@ impl Heard {
         let loader = self.loader_mut(queue);
         if loader.loading == next {
             return false;
+        }
+        let replaces_pending = loader.limit.is_some()
+            && matches!(
+                (&loader.loading, &next),
+                (Some((old, _)), Some((new, _))) if old == new
+            );
+        if !replaces_pending {
+            loader.limit = None;
+            loader.late = false;
         }
         loader.loading = next;
         self.release(queue);
@@ -409,11 +425,25 @@ impl<V: LiveView, S: LiveSource<Picture = V::Picture>> Run<V, S> {
             };
             let (query, source) = (current.query.clone(), Rc::clone(&current.source));
             let times = current.heard.borrow().awaited[&screen].times.clone();
+            if current.heard.borrow().loader(queue).limit.is_none() {
+                let late = run.clone();
+                let limit = cx.spawn(async move |cx| {
+                    cx.background_executor().timer(DOWNLOAD).await;
+                    let download = late
+                        .upgrade()
+                        .and_then(|run| run.heard.borrow().loader(queue).loading.clone());
+                    if let Some(download) = download {
+                        Self::wait_no_longer(&late, queue, &download, cx);
+                    }
+                });
+                current.heard.borrow_mut().loader_mut(queue).limit = Some(limit);
+            }
             drop(current);
             let loaded = load(&*source, &query, number, times).await;
             let Some(current) = run.upgrade() else {
                 return;
             };
+            current.heard.borrow_mut().loader_mut(queue).limit = None;
             let shown = current.is_shown(cx);
             drop(current);
             match loaded {
@@ -430,7 +460,10 @@ impl<V: LiveView, S: LiveSource<Picture = V::Picture>> Run<V, S> {
                     Self::draw(run.clone(), queue, picture, cx).await;
                 }
                 // A newer picture may have taken its place; the next answer names it.
-                Err(_) => cx.background_executor().timer(RETRY).await,
+                Err(_) => {
+                    Self::wait_no_longer(&run, queue, &(screen, number), cx);
+                    cx.background_executor().timer(RETRY).await;
+                }
             }
             let Some(run) = run.upgrade() else {
                 return;
@@ -446,6 +479,29 @@ impl<V: LiveView, S: LiveSource<Picture = V::Picture>> Run<V, S> {
         }
     }
 
+    /// Lets other work go on while `download` is still tried. Its drawing makes that wait again.
+    fn wait_no_longer(
+        run: &Weak<Self>,
+        queue: Queue,
+        download: &(String, u64),
+        cx: &mut AsyncWindowContext,
+    ) {
+        let Some(run) = run.upgrade() else {
+            return;
+        };
+        let Ok(in_view) = run.view.update(cx, |view, _| view.live_in_view()) else {
+            return;
+        };
+        let mut heard = run.heard.borrow_mut();
+        let loader = heard.loader_mut(queue);
+        if loader.loading.as_ref() != Some(download) {
+            return;
+        }
+        loader.late = true;
+        drop(heard);
+        run.tell_whether_awaited(&in_view, cx);
+    }
+
     fn tell_whether_awaited(&self, in_view: &[String], cx: &mut AsyncWindowContext) {
         let heard = self.heard.borrow();
         let awaited = heard.drawing.is_some()
@@ -453,7 +509,7 @@ impl<V: LiveView, S: LiveSource<Picture = V::Picture>> Run<V, S> {
                 loader
                     .loading
                     .as_ref()
-                    .is_some_and(|(name, _)| in_view.contains(name))
+                    .is_some_and(|(name, _)| !loader.late && in_view.contains(name))
             });
         drop(heard);
         let _ = self

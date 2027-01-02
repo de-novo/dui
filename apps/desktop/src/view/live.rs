@@ -3,13 +3,14 @@ use super::DuiDesktopView;
 use crate::layout::viewport_height;
 use crate::{
     live::Desk,
-    model_card::{self, CardModel, ModelLoad, PaintedCard, RunModel},
+    model_card::{self, BegunCard, CardModel, ModelLoad, PaintedCard, RunModel},
     options::ViewMode,
     store::{RunItem, ScreenItem},
 };
 use dui_render_gpui::viewer::{
     ProjectEntry,
     live::{self, Drawing, LiveNews, LiveNotice, LivePicture, LiveQuery, LiveScreens, LiveView},
+    rest::a_while,
 };
 use gpui_kit::{AnyElement, Context, TaskExt, WeakEntity, Window};
 use serde_json::Value;
@@ -24,6 +25,10 @@ pub(super) struct Live {
     tries: u64,
     /// By the name of the screen in the model.
     pictures: BTreeMap<String, Picture>,
+    /// The newest picture, while it is being drawn. Until then its screen shows the one before.
+    begun: Option<Begun>,
+    /// Whether the picture of a screen that somebody sees is on its way.
+    awaited: bool,
     /// Only the selected card can report a completed paint in this window.
     visible: std::cell::RefCell<Option<VisibleCard>>,
 }
@@ -42,6 +47,14 @@ struct Picture {
     cards: BTreeMap<u32, CardModel>,
 }
 
+/// A picture of a screen that is drawn in short steps between the frames.
+struct Begun {
+    screen: String,
+    height: u32,
+    model: RunModel,
+    card: BegunCard,
+}
+
 impl Live {
     pub(super) fn new(entry: ProjectEntry) -> Self {
         Self {
@@ -50,6 +63,8 @@ impl Live {
             screens: LiveScreens::default(),
             tries: 0,
             pictures: BTreeMap::new(),
+            begun: None,
+            awaited: false,
             visible: Default::default(),
         }
     }
@@ -62,6 +77,8 @@ impl Live {
         for picture in self.pictures.values_mut() {
             picture.cards.clear();
         }
+        // It is begun again with the new pixels.
+        self.begun = None;
     }
 
     fn is_for(&self, run: &RunItem) -> bool {
@@ -127,6 +144,11 @@ impl DuiDesktopView {
         }
         let name = model_name(self.run_models.get(&run.id)?, screen)?;
         Some((live, name))
+    }
+
+    /// Whether the saved cards wait, so that the picture of a save is there sooner.
+    pub(super) fn awaits_live(&self) -> bool {
+        self.live.as_ref().is_some_and(|live| live.awaited)
     }
 
     /// The server's card for a screen at a viewport, if it has shown the screen.
@@ -278,6 +300,7 @@ impl DuiDesktopView {
             live.width = size.0;
             live.screens.clear();
             live.pictures.clear();
+            live.begun = None;
             live.visible.take();
         }
         Some((live, size))
@@ -369,15 +392,19 @@ impl LiveView for DuiDesktopView {
 
     fn hear_live(&mut self, news: Vec<LiveNews>, cx: &mut Context<Self>) {
         if let Some((live, _)) = self.live_at_its_size() {
-            if live.entry.built_execution {
+            let changed = if live.entry.built_execution {
                 live.screens.hear_built(news, |screen| {
                     live.pictures.remove(screen);
-                });
+                    live.begun.take_if(|begun| begun.screen == screen);
+                })
             } else {
-                live.screens.hear(news);
-            }
+                live.screens.hear(news)
+            };
             live::name_previews_in_time(cx, |view: &Self| Some(&view.live.as_ref()?.screens));
-            cx.notify();
+            // A frame of a full map takes long.
+            if changed {
+                cx.notify();
+            }
         }
     }
 
@@ -393,25 +420,68 @@ impl LiveView for DuiDesktopView {
         let Some((live, (width, height))) = self.live_at_its_size() else {
             return Drawing::Done;
         };
-        let pictures = &mut live.pictures;
-        live.screens.take(picture, now_ms, |name, model| {
-            let card = model_card::card_for_screen(&model, name, "", (width, height), scale, text);
-            if let CardModel::Unrenderable(reason) = &card {
-                return Err(lang.unpainted(reason));
+        live.begun = None;
+        let screen = picture.screen.clone();
+        if let Some(model) = live.screens.begin(picture, now_ms) {
+            match model_card::read_screen(&model, &screen, "") {
+                Ok(read) => {
+                    live.begun = Some(Begun {
+                        screen,
+                        height,
+                        model,
+                        card: BegunCard::new(read, (width, height), scale, text),
+                    });
+                    return Drawing::Unfinished;
+                }
+                Err(reason) => {
+                    let reason = lang.unpainted(&reason);
+                    live.screens.end(&screen, Err(reason), now_ms);
+                }
             }
-            let cards = BTreeMap::from([(height, card)]);
-            pictures.insert(
-                name.to_owned(),
-                Picture {
-                    owner: cx.weak_entity(),
-                    model,
-                    cards,
-                },
-            );
-            Ok(())
-        });
+        }
         cx.notify();
         Drawing::Done
+    }
+
+    fn go_on_live(
+        &mut self,
+        screen: &str,
+        now_ms: fn() -> f64,
+        _: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Drawing {
+        let lang = self.lang;
+        let Some((live, _)) = self.live_at_its_size() else {
+            return Drawing::Nothing;
+        };
+        let Some(mut begun) = live.begun.take_if(|begun| begun.screen == screen) else {
+            return Drawing::Nothing;
+        };
+        let Some(card) = begun.card.go_on(a_while()) else {
+            live.begun = Some(begun);
+            return Drawing::Unfinished;
+        };
+        let drawn = match &card {
+            CardModel::Unrenderable(reason) => Err(lang.unpainted(reason)),
+            CardModel::Painted(_) => {
+                let picture = Picture {
+                    owner: cx.weak_entity(),
+                    model: begun.model,
+                    cards: BTreeMap::from([(begun.height, card)]),
+                };
+                live.pictures.insert(begun.screen, picture);
+                Ok(())
+            }
+        };
+        live.screens.end(screen, drawn, now_ms);
+        cx.notify();
+        Drawing::Done
+    }
+
+    fn await_live(&mut self, awaited: bool, _: &mut Context<Self>) {
+        if let Some(live) = &mut self.live {
+            live.awaited = awaited;
+        }
     }
 }
 
@@ -458,6 +528,8 @@ mod tests {
 
     /// The number of a picture that never comes.
     const STUCK: u64 = 7;
+    /// The number of a picture that the server answers with an error each time.
+    const LOST: u64 = 6;
 
     /// Gives its answers one after another, an error for `null`, then waits for more.
     #[derive(Clone)]
@@ -476,6 +548,9 @@ mod tests {
                 self.loaded.borrow_mut().push(number.to_owned());
                 if number == STUCK.to_string() {
                     return future::pending().await;
+                }
+                if number == LOST.to_string() {
+                    return Err("the server has ended".to_owned());
                 }
                 let mut live = model(&format!("picture {number}"));
                 live["documentStyle"] = json!({
@@ -1079,6 +1154,119 @@ mod tests {
         assert_eq!(home["condition"], "failed", "{report}");
         assert_eq!(home["reason"], "missing bracket");
         assert_eq!(home["number"], 1);
+    }
+
+    /// A page that takes longer than one step to lay out.
+    fn large_page(number: u64) -> LivePicture<RunModel> {
+        let mut page = model(&format!("picture {number}"));
+        let root = &mut page["components"][0]["root"];
+        let mut row = root.clone();
+        row["children"][0]["parts"][0]["value"] = json!("a row with a few words");
+        let children = root["children"].as_array_mut().expect("children");
+        children.extend((0..3000).map(|place| {
+            row["id"] = json!(format!("row{place}"));
+            row["children"][0]["id"] = json!(format!("words{place}"));
+            row.clone()
+        }));
+        LivePicture {
+            screen: "screen-home".to_owned(),
+            number,
+            picture: Ok(RunModel {
+                expanded: model_card::read_model(&page.to_string()),
+                ..RunModel::missing()
+            }),
+            times: json!({}),
+        }
+    }
+
+    impl Followed {
+        fn turn<R>(
+            &mut self,
+            turn: impl FnOnce(&mut DuiDesktopView, &mut Window, &mut Context<DuiDesktopView>) -> R,
+        ) -> R {
+            self.cx
+                .update_window(self.handle, |_, window, cx| {
+                    self.view.update(cx, |view, cx| turn(view, window, cx))
+                })
+                .expect("turn")
+        }
+
+        fn go_on(&mut self) -> Drawing {
+            self.turn(|view, window, cx| view.go_on_live("screen-home", Script::now_ms, window, cx))
+        }
+    }
+
+    #[test]
+    fn a_picture_of_the_server_is_drawn_in_steps_and_the_newest_one_wins() {
+        let mut followed = follow([json!({
+            "revision": 1, "screens": [screen("screen-home", "current", 1)]
+        })]);
+        let begin = |followed: &mut Followed, number| {
+            let picture = large_page(number);
+            followed.turn(|view, window, cx| view.draw_live(picture, Script::now_ms, window, cx))
+        };
+        assert_eq!(begin(&mut followed, 2), Drawing::Unfinished);
+        assert_eq!(followed.go_on(), Drawing::Unfinished);
+        // The picture before stays.
+        assert_eq!(followed.frame(|_| {})[0]["painted"], 1);
+        assert_eq!(begin(&mut followed, 3), Drawing::Unfinished);
+        let mut steps = 1;
+        while followed.go_on() == Drawing::Unfinished {
+            steps += 1;
+            assert_eq!(report(&mut followed)[0]["number"], 1);
+        }
+        assert!(steps > 1, "{steps}");
+        assert_eq!(followed.frame(|_| {})[0]["painted"], 3);
+        assert_eq!(followed.go_on(), Drawing::Nothing);
+        // A window with other pixels cannot use what was begun for the old ones.
+        assert_eq!(begin(&mut followed, 4), Drawing::Unfinished);
+        followed.turn(|view, _, _| view.live.as_mut().expect("live").forget_cards());
+        assert_eq!(followed.go_on(), Drawing::Nothing);
+    }
+
+    #[test]
+    fn the_saved_cards_are_drawn_when_a_picture_of_the_server_never_comes() {
+        for number in [STUCK, LOST] {
+            let mut followed = follow([json!({
+                "revision": 1, "screens": [screen("screen-home", "current", number)]
+            })]);
+            assert_eq!(followed.script.loaded.borrow()[0], number.to_string());
+            followed.turn(|view, _, cx| {
+                view.model_cards.clear();
+                cx.notify();
+            });
+            let Followed {
+                cx, handle, view, ..
+            } = &mut followed;
+            let drawn = snapshot::settle_within(cx, *handle, view, Duration::from_secs(10));
+            assert_eq!(drawn, Ok(()), "picture {number}");
+        }
+    }
+
+    #[test]
+    fn news_that_changes_nothing_on_the_screen_gives_no_frame() {
+        let news = |revision: u64, condition: &str| json!({"revision": revision, "screens": [screen("screen-home", condition, 1)]});
+        let mut followed = follow([news(1, "current")]);
+        followed.frame(|_| {});
+        let frames = Rc::new(std::cell::Cell::new(0));
+        let (counted, view) = (frames.clone(), followed.view.clone());
+        let _counting = followed
+            .cx
+            .update(|cx| cx.observe(&view, move |_, _| counted.set(counted.get() + 1)));
+        followed.hear(news(2, "current"));
+        // The saved picture stands there, and nothing is said over it.
+        followed.hear(json!({"revision": 3, "screens": [
+            screen("screen-home", "current", 1), {"screen": "other", "condition": "loading"},
+        ]}));
+        assert_eq!(frames.get(), 0);
+        assert_eq!(followed.script.asked.borrow().len(), 4);
+        followed.hear(news(4, "computing"));
+        assert_eq!(frames.get(), 1);
+        followed.hear(news(5, "computing"));
+        assert_eq!(frames.get(), 1);
+        followed.hear(news(6, "failed"));
+        assert_eq!(frames.get(), 2);
+        assert_eq!(report(&mut followed)[1]["condition"], "failed");
     }
 
     #[test]
