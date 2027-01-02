@@ -440,3 +440,32 @@ fn a_page_that_took_nothing_in_before_it_listens_is_opened_again() {
         assert!(page.found.missed.is_some());
     });
 }
+
+#[test]
+fn clearing_a_build_error_without_loading_the_repaired_script_is_not_a_repair() {
+    for applied in [false, true] {
+        let server = Server::start();
+        let inner = server.viewed();
+        let [generation, cancel, at_rest] = [const { AtomicBool::new(false) }; 3];
+        let refused = Refused::default();
+        let mut page = Follower::new(&inner, SCREEN, &generation, &cancel, &at_rest, &refused);
+        let queue = FollowQueue::default();
+        server.save(PART, "6");
+        assert!(takes(&mut page, server.settled(&queue, &[(PART, "6")])));
+        assert!(takes(&mut page, PageStep::Opened(None, queue.batch())));
+        assert!(takes(&mut page, PageStep::Listens(queue.batch())));
+        server.delete(PART);
+        let mut broken = server.settled(&queue, &[]);
+        if let PageStep::Settled(outcome, ..) = &mut broken {
+            outcome.picture = Err("Unexpected token in /src/part.js:7".to_owned());
+        }
+        assert!(takes(&mut page, broken));
+        assert_eq!(condition(&page), "failed");
+        server.save(PART, "7");
+        let version = if applied { "7" } else { "6" };
+        let update = server.settled(&queue, &[(PART, version)]);
+        assert_eq!(takes(&mut page, update), applied);
+        assert_eq!(page.found.missed.is_some(), !applied);
+        assert_eq!(condition(&page) == "current", applied);
+    }
+}
