@@ -50,10 +50,6 @@ fn save(server: &Server, viewer: &Viewer, words: &str, count: usize) {
     server.tell("saved");
 }
 
-fn is_partial(viewer: &Viewer) -> bool {
-    viewer.live()["screens"][0]["picture"]["times"]["partial"] == true
-}
-
 /// The card with a picture of these words, which it says are not final.
 fn not_final(viewer: &Viewer, words: &str) -> Card {
     let card = viewer.until("the picture shows as one that is not final", |card| {
@@ -64,7 +60,7 @@ fn not_final(viewer: &Viewer, words: &str) -> Card {
         card.reason.contains("did not agree") && viewer.picture(card).contains(words)
     });
     assert_eq!(card.condition, "failed", "{card:?}");
-    assert!(is_partial(viewer));
+    assert!(card.partial, "{card:?}");
     card
 }
 
@@ -72,7 +68,7 @@ fn current(viewer: &Viewer, words: &str) -> Card {
     let card = viewer.until("the final picture shows", |card| {
         is_current(card) && viewer.picture(card).contains(words)
     });
-    assert!(!is_partial(viewer));
+    assert!(!card.partial, "{card:?}");
     card
 }
 
@@ -95,12 +91,36 @@ fn a_later_picture_whose_sizes_do_not_agree_takes_the_place_and_not_the_name() {
     current(&viewer, "three");
 }
 
+fn complete(card: &Card) -> bool {
+    assert!(!card.reason.contains("did not agree"), "{card:?}");
+    card.picture.is_some() && !card.partial
+}
+
+#[test]
+fn the_next_picture_does_not_make_the_loading_picture_complete() {
+    use super::developer_server::card;
+    use serde_json::json;
+
+    let early =
+        json!({"condition": "loading", "picture": {"number": 9, "times": {"partial": true}}});
+    let final_picture = json!({"condition": "current", "picture": {"number": 10, "times": {}}});
+    let first = [&early, &final_picture]
+        .into_iter()
+        .map(card)
+        .find(complete)
+        .expect("a complete picture");
+    assert_eq!(first.picture, Some(10));
+    assert!(is_current(&first));
+
+    // A complete picture still marked loading must reach the assertion in the test below.
+    let mut loading = first;
+    loading.condition = "loading".into();
+    assert!(complete(&loading));
+}
+
 #[test]
 fn a_page_whose_sizes_agree_is_current_with_its_first_complete_picture() {
     let (_server, viewer) = opened(FEW);
-    let card = viewer.until("the complete picture shows", |card| {
-        assert!(!card.reason.contains("did not agree"), "{card:?}");
-        card.picture.is_some() && !is_partial(&viewer)
-    });
+    let card = viewer.until("the complete picture shows", complete);
     assert!(is_current(&card), "{card:?}");
 }

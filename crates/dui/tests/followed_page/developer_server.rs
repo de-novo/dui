@@ -656,12 +656,13 @@ impl Drop for Viewer {
     }
 }
 
-/// What the card shows: its condition, the reason and the number of its picture.
+/// The condition and picture details of one screen in a single live response.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Card {
     pub condition: String,
     pub reason: String,
     pub picture: Option<u64>,
+    pub partial: bool,
 }
 
 impl Viewer {
@@ -1086,12 +1087,13 @@ fn dui_from(root: &Path, executable: &Path) -> Command {
     command
 }
 
-fn card(screen: &Value) -> Card {
+pub(super) fn card(screen: &Value) -> Card {
     let text = |name: &str| screen[name].as_str().unwrap_or_default().to_owned();
     Card {
         condition: text("condition"),
         reason: text("reason"),
         picture: screen["picture"]["number"].as_u64(),
+        partial: screen["picture"]["times"]["partial"] == true,
     }
 }
 
