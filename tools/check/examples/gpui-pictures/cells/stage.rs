@@ -82,7 +82,23 @@ fn drop_last(value: &mut Value, property: &str, below: usize) {
         if own.len() > below
             && let Some(last) = own.last()
         {
-            style.remove(*last);
+            let removed = style.remove(*last);
+            // CSS auto sets both inset edges. The reference baseline keeps the
+            // tested edge's contrast and restores the opposite edge to zero.
+            if removed["value"]["value"] == "auto"
+                && let Some(opposite) = match property {
+                    "textDecorationInsetStart" => Some("textDecorationInsetEnd"),
+                    "textDecorationInsetEnd" => Some("textDecorationInsetStart"),
+                    _ => None,
+                }
+                && let Some(pair) = style
+                    .iter_mut()
+                    .rev()
+                    .find(|entry| entry["property"] == opposite)
+                && pair["value"]["value"] == "auto"
+            {
+                pair["value"] = json!({"kind":"length","value":0,"unit":"px"});
+            }
         }
     }
     each(value, |inner| drop_last(inner, property, below));
