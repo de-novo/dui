@@ -466,6 +466,14 @@ export interface Rules {
     capturing: boolean,
   ): number;
   dui_geometry_target(measures: boolean, disconnected: boolean): number;
+  dui_geometry_text_plan(
+    source: number,
+    text: boolean,
+    live: boolean,
+    told: boolean,
+    recovers: boolean,
+  ): number;
+  dui_geometry_text_result(plan: number, measured: boolean, indexed: boolean): number;
   dui_geometry_value(
     kind: number,
     root: boolean,
@@ -508,21 +516,18 @@ export interface Rules {
   dui_gesture_interface(): number;
   dui_gesture_units(): number;
   dui_glyph_add(): void;
+  dui_glyph_ask(bytes: number): number;
+  dui_glyph_batch(previous: number): number;
   dui_glyph_changed(check: number, same: boolean, nodes: number, texts: number): number;
   dui_glyph_content(children: number, first: boolean, text: boolean): number;
   dui_glyph_count(which: number): number;
   dui_glyph_eligible(absolute: boolean, pre: boolean, left: boolean, top: boolean): number;
   dui_glyph_frame(bytes: number): number;
+  dui_glyph_further(has_boxes: boolean, attempted: boolean): number;
   dui_glyph_layout(attempt: boolean, count: number, requested: boolean, measured: boolean): number;
   dui_glyph_leaf(body: boolean, supported: boolean, html: boolean): number;
   dui_glyph_length(which: number, index: number): number;
-  dui_glyph_live(
-    enabled: boolean,
-    previous: number,
-    length: number,
-    capturing: boolean,
-    scrolled: boolean,
-  ): number;
+  dui_glyph_live(enabled: boolean, length: number, capturing: boolean, scrolled: boolean): number;
   dui_glyph_mutation(
     target: boolean,
     attributes: boolean,
@@ -532,8 +537,10 @@ export interface Rules {
   ): number;
   dui_glyph_next(): number;
   dui_glyph_observe(): void;
+  dui_glyph_open(): void;
   dui_glyph_path(): number;
   dui_glyph_report(): number;
+  dui_glyph_retry(completed: boolean, answered: boolean): number;
   dui_glyph_reuse(
     node: boolean,
     path: boolean,
@@ -548,6 +555,7 @@ export interface Rules {
   dui_glyph_scheduled(): number;
   dui_glyph_start(previous: number): number;
   dui_glyph_track(path: number, text: number, lookup: boolean): number;
+  dui_glyph_unannounced(live: boolean, told: boolean, recovers: boolean): number;
   dui_glyph_valid(): number;
   dui_history_begin(): void;
   dui_history_observe(

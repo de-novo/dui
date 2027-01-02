@@ -165,7 +165,7 @@
     },
     "gpui-style": {
       "host": "gpui-style",
-      "source": "GPUI 0.3.0 Style on Linux at 1x, 390x844 and 1440x920",
+      "source": "GPUI 0.3.0 Style on macOS at 1x, 390x844 and 1440x920",
       "options": []
     },
     "gtk": {

@@ -228,6 +228,7 @@ fn zoomed_scroller_and_list_boxes() -> BoxTree {
         marker_symbol: None,
         turn: None,
         squeeze: None,
+        glyphs: Vec::new(),
         style: dui_layout::TextStyle {
             font: dui_layout::TextFont {
                 family: "test".to_owned(),

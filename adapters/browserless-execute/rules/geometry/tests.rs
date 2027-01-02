@@ -251,3 +251,36 @@ fn a_settled_box_answers_a_target_only_after_the_last_recorded_read() {
     assert!(!dui_geometry_settled(true, 0, 0));
     assert!(!dui_geometry_settled(false, 9, 9));
 }
+
+#[test]
+fn text_evidence_never_borrows_a_previous_box_or_size() {
+    let plan = |source, text, told| dui_geometry_text_plan(source, text, true, told, false);
+    assert_eq!(
+        dui_geometry_text_plan(CHECK, true, false, true, false),
+        KEEP_OPEN
+    );
+    assert_eq!(
+        dui_geometry_text_plan(CHECK, true, true, true, true),
+        KEEP_OPEN
+    );
+    let finish = dui_geometry_text_result;
+    assert_eq!(plan(NO_TEXT, true, true), CLEAR_STORED);
+    for source in [DIRECT, CURRENT, CHECK] {
+        assert_eq!(plan(source, false, true), 0);
+        assert_eq!(plan(source, true, false), KEEP_OPEN);
+    }
+    for source in [DIRECT, CURRENT] {
+        assert_eq!(plan(source, true, true), KEEP_OPEN);
+    }
+    assert_eq!(plan(PROBE_TEXT, false, false), CLEAR_STORED | RECORD_TEXT);
+    let first = plan(CHECK, true, true);
+    assert_eq!(first, CLEAR_STORED | READ_TEXT | KEEP_OPEN | CHECK_FRESH);
+    let scheduled = plan(PROBE_TEXT, true, false);
+    assert_eq!(scheduled, (first & !CHECK_FRESH) | RECORD_TEXT);
+    for p in [first, scheduled] {
+        assert_eq!(finish(p, false, false), p);
+        let recorded = CLEAR_STORED | READ_TEXT | RECORD_TEXT;
+        assert_eq!(finish(p, true, true), recorded);
+        assert_eq!(finish(p, true, false), recorded | HASH_TEXT);
+    }
+}

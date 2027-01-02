@@ -7,6 +7,8 @@ mod document;
 mod inclusion;
 mod intake;
 mod license;
+mod public;
+pub use public::fonts_in_public;
 mod sheet;
 mod source;
 mod url;

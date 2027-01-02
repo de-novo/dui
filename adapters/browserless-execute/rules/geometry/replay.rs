@@ -219,6 +219,44 @@ pub extern "C" fn dui_geometry_source(
     }
 }
 
+/// A stored rectangle, partial size or repeat can belong to an older string.
+/// A scheduled path keeps a row even if the text has disappeared.
+#[unsafe(no_mangle)]
+pub extern "C" fn dui_geometry_text_plan(
+    source: u32,
+    text: bool,
+    live: bool,
+    told: bool,
+    recovers: bool,
+) -> u32 {
+    use super::super::measurement::glyphs::dui_glyph_unannounced;
+    use super::{
+        CHECK, CHECK_FRESH, CLEAR_STORED, KEEP_OPEN, NO_TEXT, PROBE_TEXT, READ_TEXT, RECORD_TEXT,
+    };
+    if source == NO_TEXT {
+        return CLEAR_STORED;
+    }
+    let open = if text { KEEP_OPEN } else { 0 };
+    if source == PROBE_TEXT {
+        return CLEAR_STORED | RECORD_TEXT | open | if text { READ_TEXT } else { 0 };
+    }
+    if source == CHECK && text && dui_glyph_unannounced(live, told, recovers) {
+        return CLEAR_STORED | READ_TEXT | KEEP_OPEN | CHECK_FRESH;
+    }
+    open
+}
+
+/// A failed first probe permits fresh layout evidence without creating a scheduled text row.
+#[unsafe(no_mangle)]
+pub extern "C" fn dui_geometry_text_result(plan: u32, measured: bool, indexed: bool) -> u32 {
+    use super::{CHECK_FRESH, HASH_TEXT, KEEP_OPEN, READ_TEXT, RECORD_TEXT};
+    if plan & READ_TEXT == 0 || !measured {
+        return plan;
+    }
+    let digest = if indexed { 0 } else { HASH_TEXT };
+    (plan & !(KEEP_OPEN | CHECK_FRESH)) | RECORD_TEXT | digest
+}
+
 /// Work out which read a numeric DOM accessor needs before touching
 /// the layout bridge. A document client area comes from the selected
 /// viewport in standards mode. Its scroll extent still needs evidence.

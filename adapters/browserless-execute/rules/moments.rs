@@ -165,6 +165,7 @@ pub extern "C" fn dui_time_reset() {
     if super::readback::retention::is_open() {
         super::rectangles::history::renew();
         super::resize::renew();
+        super::measurement::glyphs::renew();
     }
 }
 

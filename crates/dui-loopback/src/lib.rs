@@ -30,6 +30,8 @@ pub struct Answer {
     pub path: String,
     /// The type of the body without its parameters, in lowercase; empty when the server names none.
     pub kind: String,
+    /// The `Date` header as the server wrote it.
+    pub date: Option<String>,
     pub body: Vec<u8>,
 }
 
@@ -153,6 +155,7 @@ fn answer(
             status,
             path,
             kind,
+            date: header(&headers, "date").map(str::to_owned),
             body,
         });
     }

@@ -188,7 +188,6 @@ fn an_api_that_is_not_built_fails_with_its_name() {
         "document.body.innerText; document.body.scrollLeft; document.createExpression();",
         "Document.createExpression",
     );
-    fails("new Worker('/b.js');", "Worker constructor");
     fails("document.dir = 'rtl';", "Document.dir to write");
     // The page goes on, but its result would be wrong.
     fails(
@@ -1271,4 +1270,54 @@ fn navigation_registers_a_unitless_property() {
     "#, json!({})).expect("navigation");
     let root = &result["tree"]["children"][1]["children"][0];
     assert_eq!(root["children"][0]["value"], "0,0.5,0,SyntaxError");
+}
+
+/// Compare live memory at the same checkpoint after collection on both pages.
+fn external(script: &str) -> u64 {
+    let ran = page(&format!("new WeakRef({{}}); {script}"), json!({})).expect("a result");
+    assert_eq!(ran["failure"], Value::Null, "{ran}");
+    let root = tree_node_with_id(&ran["tree"], "root").expect("root");
+    assert_eq!(root["children"][0]["value"], "ready", "{ran}");
+    let samples = ran["memory"]["checkpoints"].as_array().expect("samples");
+    let output = samples
+        .iter()
+        .find(|sample| sample["checkpoint"] == "output")
+        .expect("output");
+    assert_eq!(output["collected"], true, "{samples:?}");
+    output["externalBytes"].as_u64().expect("external bytes")
+}
+
+#[test]
+fn the_memory_of_a_worker_counts_from_its_start() {
+    let alone = external("document.getElementById('root').textContent = 'ready';");
+    let one = external(
+        r#"
+        if (typeof document === "undefined") {
+            postMessage("ready");
+        } else {
+            self.one = new Worker("/a.js?worker", { type: "module" });
+            self.one.onmessage = event => {
+                document.getElementById("root").textContent = event.data;
+            };
+        }
+        "#,
+    );
+    // The stack and the tables of an instance are there before its script runs.
+    assert!(one > alone + 1024 * 1024, "{alone} {one}");
+}
+
+#[test]
+fn a_worker_that_throws_at_its_start_tells_the_page() {
+    let script = r#"
+        const worker = new Worker("/a.js?worker");
+        worker.addEventListener("error", (event) => {
+            document.getElementById("root").textContent =
+                [event.message, event.isTrusted, event.lineno].join();
+        });
+    "#;
+    // The same file is the page's module and the worker's script, which has no document.
+    let result = page(script, json!({})).expect("a result");
+    let root = &result["tree"]["children"][1]["children"][0];
+    let text = root["children"][0]["value"].as_str().expect("a message");
+    assert!(text.starts_with("Uncaught ReferenceError"), "{text}");
 }

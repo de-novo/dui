@@ -11,6 +11,7 @@ use std::{cell::RefCell, collections::BTreeSet};
 
 protocol! {
     PATHS=1, OBSERVED=2, LIVE=3,
+    CURRENT_ONLY=1, PREVIOUS=2,
     MAX_PATH=512, MAX_TEXT=128,
     SKIP=0, TRACK=1, OBSERVE=2,
     STYLE=1, CHILDREN=2, CHARACTER=3,
@@ -23,10 +24,14 @@ struct Probes {
     scheduled: BTreeSet<Vec<u16>>,
     seen: BTreeSet<Vec<u16>>,
     repeated: Vec<Vec<u16>>,
+    /// The paths of texts that no live layout answered.
+    open: BTreeSet<Vec<u16>>,
     observed: Vec<Vec<u16>>,
     words: Vec<Vec<u16>>,
     live: Vec<Vec<u16>>,
     next: usize,
+    end: usize,
+    asked: usize,
 }
 
 fn split(unit: &u16) -> bool {
@@ -87,7 +92,7 @@ impl Probes {
     }
 
     fn report(&mut self) -> bool {
-        if self.repeated.is_empty() {
+        if !self.repeated.iter().any(|key| self.open.contains(key)) {
             return false;
         }
         if !self.observed.is_empty() {
@@ -98,16 +103,26 @@ impl Probes {
 
     fn start(&mut self, current: &[u16]) {
         self.next = 0;
+        self.end = TEXT_LIMIT * 2;
         self.live.clear();
         add(&mut self.live, current);
         extend(&mut self.live, &self.observed);
         separators_and_words(&mut self.live, &self.words);
     }
 
+    /// A partial dictionary has room for the current text and every old run.
+    /// Start directly in the whole-run pass.
+    fn start_partial(&mut self, current: &[u16], previous: usize) {
+        self.next = TEXT_LIMIT;
+        self.end = TEXT_LIMIT + previous;
+        self.live.clear();
+        add(&mut self.live, current);
+    }
+
     /// Ask for each old phrase once for its words, then once for the
     /// entire run. Stop requesting transfer as soon as the list is full.
     fn next_run(&self) -> i32 {
-        if self.next >= TEXT_LIMIT * 2 || self.live.len() >= TEXT_LIMIT {
+        if self.next >= self.end || self.live.len() >= TEXT_LIMIT {
             return -1;
         }
         (self.next % TEXT_LIMIT) as i32
@@ -172,17 +187,84 @@ pub extern "C" fn dui_glyph_path() -> bool {
 pub extern "C" fn dui_glyph_observe() {
     utf16::read(|text| PROBES.with_borrow_mut(|p| p.observe(text)));
 }
+/// Only a text without an answer needs another run that is told of it.
+#[unsafe(no_mangle)]
+pub extern "C" fn dui_glyph_open() {
+    utf16::read(|key| {
+        PROBES.with_borrow_mut(|p| {
+            p.open.insert(key.to_vec());
+        })
+    });
+}
+
+/// Whether a text that nobody announced is measured when the script asks for it. A run
+/// that was told nothing or that repeats a failed start cannot do so. A box that is known
+/// for the element does not count: it can be the one of an earlier text.
+#[unsafe(no_mangle)]
+pub extern "C" fn dui_glyph_unannounced(live: bool, told: bool, recovers: bool) -> bool {
+    live && told && !recovers
+}
+
+/// A message of the server starts another bounded piece of work.
+pub(crate) fn renew() {
+    PROBES.with_borrow_mut(|p| p.asked = 0);
+}
+
+/// A key with no size is still a previous attempt. A batch with no reply cannot be extended.
+#[unsafe(no_mangle)]
+pub extern "C" fn dui_glyph_further(has_boxes: bool, attempted: bool) -> bool {
+    has_boxes && !attempted
+}
+
+/// Only a completed exchange returning no answer asks for a fresh snapshot.
+/// An empty object is an answer, and a thrown exchange leaves the size unknown.
+#[unsafe(no_mangle)]
+pub extern "C" fn dui_glyph_retry(completed: bool, answered: bool) -> bool {
+    completed && !answered
+}
+
+/// Reserves a question of `bytes` for one more text in a page that the caller has laid out
+/// already. The caller has the same limits.
+#[unsafe(no_mangle)]
+pub extern "C" fn dui_glyph_ask(bytes: usize) -> bool {
+    PROBES.with_borrow_mut(|p| {
+        let allowed = bytes <= wire::TEXT && p.asked < wire::TEXTS;
+        p.asked += usize::from(allowed);
+        allowed
+    })
+}
+
 #[unsafe(no_mangle)]
 pub extern "C" fn dui_glyph_report() -> bool {
     PROBES.with_borrow_mut(Probes::report)
 }
 
+/// Select the strings to send, retaining an oversized dictionary unchanged.
+#[unsafe(no_mangle)]
+pub extern "C" fn dui_glyph_batch(previous: usize) -> u32 {
+    if previous == 0 {
+        CURRENT_ONLY
+    } else if dui_glyph_start(previous) {
+        LIVE
+    } else {
+        PREVIOUS
+    }
+}
+
 #[unsafe(no_mangle)]
 pub extern "C" fn dui_glyph_start(previous: usize) -> bool {
-    if previous != TEXT_LIMIT {
+    if previous == 0 || previous > TEXT_LIMIT {
         return false;
     }
-    utf16::read(|input| PROBES.with_borrow_mut(|p| p.start(input)));
+    utf16::read(|input| {
+        PROBES.with_borrow_mut(|p| {
+            if previous == TEXT_LIMIT {
+                p.start(input);
+            } else {
+                p.start_partial(input, previous);
+            }
+        })
+    });
     true
 }
 #[unsafe(no_mangle)]
@@ -235,12 +317,11 @@ pub extern "C" fn dui_glyph_eligible(absolute: bool, pre: bool, left: bool, top:
 #[unsafe(no_mangle)]
 pub extern "C" fn dui_glyph_live(
     enabled: bool,
-    previous: usize,
     length: usize,
     capturing: bool,
     scrolled: bool,
 ) -> bool {
-    enabled && previous > 0 && length <= MAX_TEXT as usize && !capturing && !scrolled
+    enabled && length <= MAX_TEXT as usize && !capturing && !scrolled
 }
 
 /// Only these mutations can leave other strings in the batch valid.
@@ -334,6 +415,7 @@ mod tests {
         for id in 0..TEXT_LIMIT {
             let path = &[id as u16];
             assert!(p.path(path));
+            p.open.insert(path.to_vec());
             if id == 0 {
                 assert!(!p.report());
             }
@@ -376,6 +458,30 @@ mod tests {
     }
 
     #[test]
+    fn a_replacement_batch_includes_the_missing_text_and_keeps_old_runs() {
+        for count in [1, TEXT_LIMIT - 1] {
+            let old: Vec<_> = (0..count).map(|i| i.to_string()).collect();
+            for current in ["new label", "0"] {
+                utf16::write(current);
+                assert!(dui_glyph_start(count));
+                for (index, text) in old.iter().enumerate() {
+                    assert_eq!(dui_glyph_next(), index as i32);
+                    utf16::write(text);
+                    dui_glyph_add();
+                }
+                assert_eq!(dui_glyph_next(), -1);
+                PROBES.with_borrow(|p| {
+                    assert_eq!(p.live[0], units(current));
+                    assert_eq!(p.live.len(), count + usize::from(current != "0"));
+                    for text in &old {
+                        assert!(p.live.contains(&units(text)));
+                    }
+                });
+            }
+        }
+    }
+
+    #[test]
     fn limits_count_utf16_units_and_do_not_split_nonbreaking_spaces() {
         let mut p = Probes::default();
         p.observe(&units("a\u{a0}b\tc"));
@@ -403,13 +509,15 @@ mod tests {
         assert!(!dui_glyph_report());
         utf16::write("key");
         assert!(dui_glyph_path());
+        assert!(!dui_glyph_report(), "every text was answered");
+        dui_glyph_open();
         assert!(dui_glyph_report());
         assert_eq!(dui_glyph_count(OBSERVED), 5);
         assert_eq!(dui_glyph_length(PATHS, 0), 3);
         assert_eq!(dui_glyph_length(99, 0), 0);
         assert!(!dui_glyph_run(PATHS, 0).is_null());
         assert!(dui_glyph_run(PATHS, 1).is_null());
-        assert!(!dui_glyph_start(1));
+        assert!(!dui_glyph_start(0));
         assert!(!dui_glyph_start(TEXT_LIMIT + 1));
         assert!(dui_glyph_start(TEXT_LIMIT));
         assert_eq!(dui_glyph_next(), 0);
@@ -466,14 +574,52 @@ mod tests {
         assert!(!dui_glyph_content(1, true, false));
         assert!(dui_glyph_eligible(true, true, true, true));
         assert!(!dui_glyph_eligible(true, true, false, true));
-        assert!(dui_glyph_live(true, 1, 128, false, false));
-        assert!(!dui_glyph_live(true, 1, 129, false, false));
-        assert!(!dui_glyph_live(true, 0, 12, false, false));
-        assert!(!dui_glyph_live(false, 1, 12, false, false));
-        assert!(!dui_glyph_live(true, 1, 12, true, false));
-        assert!(!dui_glyph_live(true, 1, 12, false, true));
+        assert!(dui_glyph_live(true, 128, false, false));
+        assert!(!dui_glyph_live(true, 129, false, false));
+        assert!(!dui_glyph_live(false, 12, false, false));
+        assert!(!dui_glyph_live(true, 12, true, false));
+        assert!(!dui_glyph_live(true, 12, false, true));
         assert_eq!(LEAVES.len(), 3);
         assert!(CODES.contains(&("COMPACT", COMPACT)));
+    }
+
+    #[test]
+    fn a_further_text_retries_only_after_a_null_reply() {
+        utf16::write("current");
+        assert_eq!(dui_glyph_batch(0), CURRENT_ONLY);
+        assert_eq!(dui_glyph_batch(1), LIVE);
+        assert_eq!(dui_glyph_batch(TEXT_LIMIT), LIVE);
+        assert_eq!(dui_glyph_batch(TEXT_LIMIT + 1), PREVIOUS);
+        for (boxes, attempted, ask) in [
+            (false, false, false),
+            (false, true, false),
+            (true, true, false),
+            (true, false, true),
+        ] {
+            assert_eq!(dui_glyph_further(boxes, attempted), ask);
+        }
+        assert!(!dui_glyph_retry(true, true), "empty object or measured box");
+        assert!(dui_glyph_retry(true, false), "null");
+        assert!(!dui_glyph_retry(false, false), "exception");
+    }
+
+    #[test]
+    fn an_unannounced_text_is_measured_only_in_a_run_that_was_told_sizes() {
+        assert!(dui_glyph_unannounced(true, true, false));
+        for [live, told, recovers] in [
+            [false, true, false],
+            [true, false, false],
+            [true, true, true],
+        ] {
+            let at_once = dui_glyph_unannounced(live, told, recovers);
+            assert!(!at_once);
+        }
+        for _ in 0..2 {
+            assert!(!dui_glyph_ask(wire::TEXT + 1));
+            let asked = (0..300).filter(|_| dui_glyph_ask(wire::TEXT)).count();
+            assert_eq!(asked, wire::TEXTS);
+            renew();
+        }
     }
 
     #[test]

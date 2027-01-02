@@ -26,12 +26,21 @@ pub(super) const MAX_EVIDENCE: usize = 8 * 1024 * 1024;
 #[derive(Default)]
 pub(in crate::cli::expand) struct Session {
     previous: Option<Previous>,
-    uncached: Option<[u8; 32]>,
+    uncached: Option<Uncached>,
     /// What the server answered for the last published graph. It stays after a pass that
     /// publishes nothing.
     answered: Vec<ServedInput>,
     /// What changed during a pass since the last graph without a failed path.
     changed: BTreeSet<ServedInput>,
+}
+
+/// The last graph whose paths all run again in the next pass.
+#[derive(PartialEq)]
+struct Uncached {
+    digest: [u8; 32],
+    revision: String,
+    /// The time of the page of a running server.
+    time: Option<i64>,
 }
 
 struct Previous {
@@ -113,21 +122,39 @@ impl Session {
         })
     }
 
+    /// The time at which a full retry runs. At its own one it would be another result each time,
+    /// although nothing changed.
+    pub(super) fn time(&self) -> Option<i64> {
+        self.uncached.as_ref().and_then(|last| last.time)
+    }
+
     /// A full retry may still yield an identical report when its evidence
     /// exceeds the cache limit. Do not announce or replace that file again.
+    /// After a change, the next pass searches at the time of the new document.
     pub(super) fn duplicate(
         &mut self,
         graph: &Value,
         cacheable: bool,
+        time: Option<i64>,
     ) -> Result<bool, &'static str> {
+        let revision = graph["revision"].as_str().unwrap_or_default();
+        let last = self.uncached.take();
+        if (last.as_ref()).is_some_and(|last| last.time.is_some() && last.revision != revision) {
+            return Ok(true);
+        }
         if cacheable {
-            self.uncached = None;
             return Ok(false);
         }
         let mut hash = Sha256::new();
         serde_json::to_writer(&mut hash, graph).map_err(|_| "cannot identify replay")?;
-        let digest: [u8; 32] = hash.finalize().into();
-        Ok(self.uncached.replace(digest) == Some(digest))
+        let now = Uncached {
+            digest: hash.finalize().into(),
+            revision: revision.to_owned(),
+            time,
+        };
+        let is_same = last.as_ref() == Some(&now);
+        self.uncached = Some(now);
+        Ok(is_same)
     }
 
     pub(super) fn remember(
@@ -258,10 +285,26 @@ mod tests {
     fn an_uncacheable_graph_is_published_once_and_rechecked_after_an_edit() {
         let mut session = Session::default();
         let graph = json!({"version":1});
-        assert_eq!(session.duplicate(&graph, false), Ok(false));
-        assert_eq!(session.duplicate(&graph, false), Ok(true));
-        assert_eq!(session.duplicate(&json!({"version":2}), false), Ok(false));
-        assert_eq!(session.duplicate(&graph, true), Ok(false));
+        assert_eq!(session.duplicate(&graph, false, None), Ok(false));
+        assert_eq!(session.duplicate(&graph, false, None), Ok(true));
+        let edited = json!({"version":2});
+        assert_eq!(session.duplicate(&edited, false, None), Ok(false));
+        assert_eq!(session.duplicate(&graph, true, None), Ok(false));
         assert!(session.uncached.is_none());
+    }
+
+    #[test]
+    fn a_retry_keeps_its_time_until_something_changed() {
+        let mut session = Session::default();
+        let [first, edited] = ["a", "b"].map(|revision| json!({"revision": revision}));
+        assert_eq!(session.time(), None);
+        assert_eq!(session.duplicate(&first, false, Some(1)), Ok(false));
+        assert_eq!(session.time(), Some(1));
+        assert_eq!(session.duplicate(&first, false, Some(1)), Ok(true));
+        assert_eq!(session.time(), Some(1));
+        // This one ran at the old time. The next one has its own.
+        assert_eq!(session.duplicate(&edited, true, Some(1)), Ok(true));
+        assert_eq!(session.time(), None);
+        assert_eq!(session.duplicate(&edited, true, Some(2)), Ok(false));
     }
 }

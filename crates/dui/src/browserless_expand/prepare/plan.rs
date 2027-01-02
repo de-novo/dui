@@ -522,6 +522,7 @@ impl<'r> RoutedRequest<'r> {
             served: self.options.served,
             served_address: self.options.served_address,
             time_zone: self.options.time_zone.clone(),
+            fixed_now: self.options.fixed_now,
             timeout: self.timeout,
             memory_cap_bytes: self.memory_cap_bytes,
             opened_with: self.options.opened_with.clone(),

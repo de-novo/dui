@@ -1,6 +1,25 @@
 {
   "failing": [
     {
+      "reason": "The previous MathML comparisons did not establish a match with Chrome. Recheck the script sizes, shifts and italic letters.",
+      "issue": 2931,
+      "cells": [
+        "style.mathDepth=auto-add",
+        "style.mathDepth=inherit",
+        "style.mathDepth=number",
+        "style.mathDepth=token",
+        "style.mathShift=compact",
+        "style.mathShift=inherit",
+        "style.mathShift=normal",
+        "style.mathShift=token",
+        "style.mathStyle=compact",
+        "style.mathStyle=inherit",
+        "style.mathStyle=normal",
+        "style.mathStyle=token",
+        "style.textTransform=math-auto"
+      ]
+    },
+    {
       "reason": "Thick text outlines have corners of another shape and cover less of the letters than in Chrome.",
       "issue": 3041,
       "cells": [
@@ -92,21 +111,24 @@
       ]
     },
     {
-      "reason": "dui paints classic scrollbars without arrow buttons and the reserved strip almost white. Chrome on Linux paints arrows, and the strip in the color of the box.",
+      "reason": "dui paints classic scrollbars without arrow buttons. Chrome on Linux paints arrows.",
       "issue": 3041,
       "cells": [
         "style.scrollbarColor=auto",
         "style.scrollbarColor=inherit",
         "style.scrollbarColor=scrollbarColor",
         "style.scrollbarColor=token",
-        "style.scrollbarGutter=inherit",
-        "style.scrollbarGutter=stable",
-        "style.scrollbarGutter=stable both-edges",
-        "style.scrollbarGutter=token",
         "style.scrollbarWidth=auto",
         "style.scrollbarWidth=inherit",
         "style.scrollbarWidth=thin",
         "style.scrollbarWidth=token"
+      ]
+    },
+    {
+      "reason": "With automatic overflow on both axes, dui reserves only one of the two inline gutters. The reference comparison differs by 299 pixels.",
+      "issue": 3091,
+      "cells": [
+        "style.scrollbarGutter=stable both-edges"
       ]
     },
     {
@@ -205,7 +227,7 @@
       "cells": ["style.perspectiveDistance=length:rch"]
     },
     {
-      "reason": "dui's picture of this value is not proven, and the property is being removed from the model.",
+      "reason": "The drop cap has no passing picture comparison with the independent Chrome reference.",
       "issue": 2931,
       "cells": [
         "style.initialLetterSink=inherit",

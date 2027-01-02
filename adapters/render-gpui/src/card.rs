@@ -48,6 +48,8 @@ pub struct Card {
     pub background: u32,
     /// Why the screen has an address and no component. Its picture shows nothing then.
     pub no_component: Option<String>,
+    /// What the page needs that neither a build nor a server gave. Its picture shows nothing then.
+    pub needs_source: Option<String>,
     /// What it does not show, once somebody has asked.
     report: RefCell<Option<Rc<RenderReport>>>,
     /// Where it shows something, once words are to be written beside it.
@@ -81,16 +83,16 @@ pub fn card_env(model: &Value, width: f32, height: f32, asset_dir: Option<PathBu
     )
 }
 
-/// The reason of the placeholder for a route whose component nobody found. The page can have
+/// The reason of the placeholder about `subject` that stands for the whole page. The page can have
 /// layouts around it.
-fn no_component(model: &Value) -> Option<String> {
+fn missing_page(model: &Value, subject: &str) -> Option<String> {
     let mut nodes: Vec<&Value> = model["components"]
         .as_array()?
         .first()
         .into_iter()
         .collect();
     while let Some(node) = nodes.pop() {
-        if node["kind"] == "placeholder" && node["subject"] == "unresolved route" {
+        if node["kind"] == "placeholder" && node["subject"] == subject {
             return node["reason"].as_str().map(str::to_owned);
         }
         nodes.extend(node.get("root"));
@@ -156,7 +158,8 @@ impl Card {
         free_all().await;
         let env = render_env_for_model(&model, env);
         let background = own_canvas_background(&model, &env);
-        let no_component = no_component(&model);
+        let no_component = missing_page(&model, "unresolved route");
+        let needs_source = missing_page(&model, "No build and no server");
         let fonts = PageFonts::load(&model, &env);
         turn().await;
         let page = fonts.page_model_in_turns(model).await;
@@ -192,6 +195,7 @@ impl Card {
         Ok(Self {
             background,
             no_component,
+            needs_source,
             layout,
             context,
             env,
@@ -396,7 +400,7 @@ fn svg_and_last_paint_cover_are_reported_once() {
     screens.painted("page", Some(true));
     let check = |expected: &[String]| {
         assert_eq!(card.undrawn(), expected);
-        let notice = LiveNotice::over(screens.notice("page"), &card).expect("notice");
+        let notice = LiveNotice::over(screens.notice("page"), &card, true).expect("notice");
         assert_eq!(notice.reason(), expected);
         let rows = screens.report(|_| card.undrawn());
         assert_eq!(rows[0]["painted"], 1);

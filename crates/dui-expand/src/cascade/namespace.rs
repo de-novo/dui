@@ -12,10 +12,6 @@ pub(super) enum Namespace {
 }
 
 impl Namespace {
-    pub(super) fn is_html(self) -> bool {
-        self == Self::Html
-    }
-
     pub(super) fn is_svg(self) -> bool {
         self == Self::Svg
     }
