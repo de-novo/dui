@@ -125,7 +125,7 @@ pub extern "C" fn dui_layout_slot(reserve: bool, bytes: usize, attributes: f64) 
 /// asking the host to walk ancestors, even if that walk rejects the read.
 #[unsafe(no_mangle)]
 pub extern "C" fn dui_layout_start(purpose: u32) -> u32 {
-    if !dui_layout_open(purpose) {
+    if !open(purpose) {
         super::STOP
     } else if super::checks_scroll(purpose) {
         super::CHECK_SCROLL
@@ -134,8 +134,7 @@ pub extern "C" fn dui_layout_start(purpose: u32) -> u32 {
     }
 }
 
-#[unsafe(no_mangle)]
-pub extern "C" fn dui_layout_open(purpose: u32) -> bool {
+fn open(purpose: u32) -> bool {
     let allowed = dui_layout_attempt();
     if purpose == INTERSECTION {
         HISTORY.with_borrow_mut(|h| {
@@ -271,9 +270,9 @@ mod tests {
     #[test]
     fn a_shared_sweep_reports_limits_separately_from_retry_misses() {
         for _ in 0..ATTEMPTS {
-            assert!(dui_layout_open(INTERSECTION));
+            assert!(open(INTERSECTION));
         }
-        assert!(!dui_layout_open(INTERSECTION));
+        assert!(!open(INTERSECTION));
         dui_layout_limit(OBSERVE, true);
         dui_layout_limit(RETRY, false);
         assert!(dui_layout_share(true, true, false));
