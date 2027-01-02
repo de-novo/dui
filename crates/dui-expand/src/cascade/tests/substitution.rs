@@ -263,3 +263,43 @@ fn adjacent_percentage_padding_matches_spaced_values() {
         }
     }
 }
+
+#[test]
+fn slash_before_a_function_resolves_opacity_in_the_built_palette() {
+    use sm::StyleProperty as P;
+    for (rule, property, expected) in [
+        (
+            "color:rgb(251 146 60/var(--tw-text-opacity,1))",
+            P::Color,
+            "#fb923c",
+        ),
+        (
+            "--o:.5;color:rgb(251 146 60/var(--o,1))",
+            P::Color,
+            "#fb923c80",
+        ),
+        (
+            "--o:1;background-color:rgb(251 146 60/var(--o))",
+            P::Background,
+            "#fb923c",
+        ),
+        ("color:hsl(0 100% 50%/var(--o,1))", P::Color, "#ff0000"),
+        ("color:hsl(0 100% 50% / var(--o,1))", P::Color, "#ff0000"),
+        (
+            "border:1px solid rgb(251 146 60/var(--o,1))",
+            P::BorderTopColor,
+            "#fb923c",
+        ),
+    ] {
+        let node = expand_tree_with_css(class_elem("a", "warning"), &format!(".warning{{{rule}}}"));
+        let found = find_by_id(&node, "a")
+            .style
+            .iter()
+            .find(|d| d.property == property)
+            .map(|d| &d.value);
+        assert!(
+            matches!(found, Some(sm::StyleValue::Color { value, .. }) if value == expected),
+            "{rule}: {found:?}"
+        );
+    }
+}

@@ -110,6 +110,7 @@ pub(super) struct MeasurementFeedback {
     pub(super) layout: Option<PageLayout>,
 }
 
+#[derive(Clone, Copy)]
 pub(super) struct MeasurementViewport {
     pub(super) width: f64,
     pub(super) height: f64,

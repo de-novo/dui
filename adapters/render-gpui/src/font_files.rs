@@ -10,6 +10,7 @@
 
 mod character_map;
 mod container;
+mod formulas;
 mod metrics;
 mod naming;
 mod outlines;
@@ -19,6 +20,7 @@ pub(crate) mod sfnt;
 mod tracking;
 mod web_tables;
 
+pub(crate) use formulas::FormulaFace;
 pub(crate) use metrics::Metrics;
 pub(crate) use outlines::Shape;
 pub(crate) use palette::{BasePalette, Palette};

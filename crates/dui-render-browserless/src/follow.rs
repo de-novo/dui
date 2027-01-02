@@ -537,7 +537,8 @@ impl<W: Write> Layouts<'_, W> {
         from_worker.read_exact(&mut length)?;
         let request = request(from_worker, u32::from_be_bytes(length))?;
         let snapshot = decode_snapshot(&request);
-        let answer = snapshot.and_then(|snapshot| self.layout.measure(&snapshot));
+        let answer =
+            snapshot.and_then(|snapshot| self.layout.measure_frame(&snapshot, request.len()));
         reply(self.pipe, answer.as_ref())
     }
 }
@@ -724,6 +725,41 @@ mod tests {
             panic!("the lines beside the requests are facts");
         };
         assert_eq!(fact["layouts"], 2);
+    }
+
+    #[test]
+    fn an_open_page_counts_the_original_bytes_of_a_text_request() {
+        struct Reader;
+
+        impl OpenLayout for Reader {
+            fn begin(&mut self) {}
+            fn measure(&mut self, _: &Value) -> Option<Value> {
+                panic!("the frame length was discarded")
+            }
+            fn measure_frame(&mut self, snapshot: &Value, bytes: usize) -> Option<Value> {
+                Some(Value::Bool(crate::is_further_text(snapshot, bytes)))
+            }
+            fn report(&self) -> Option<Value> {
+                None
+            }
+        }
+
+        let body = r#"{"rectangle":true,"sameTextPage":"page"}"#;
+        for (size, small) in [(4096_u32, true), (4097, false)] {
+            let padded = format!("{body:width$}", width = size as usize);
+            let frame = [&size.to_be_bytes()[..], padded.as_bytes()].concat();
+            let mut pipe = Vec::new();
+            Layouts {
+                layout: &mut Reader,
+                pipe: &mut pipe,
+            }
+            .answer(&mut frame.as_slice())
+            .expect("reply");
+            assert_eq!(
+                serde_json::from_slice::<bool>(&pipe[4..]).expect("class"),
+                small
+            );
+        }
     }
 
     #[test]

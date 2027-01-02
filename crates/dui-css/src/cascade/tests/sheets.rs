@@ -667,3 +667,37 @@ fn unknown_property_names_drop_at_parse_time_while_valid_names_remain() {
         "{rule:#?}"
     );
 }
+
+#[test]
+fn slash_before_a_function_keeps_the_fallback_in_the_function() {
+    for value in [
+        "rgb(251 146 60/var(--tw-text-opacity,1))",
+        "rgb(251 146 60 /var(--o,1))",
+        "rgb(251 146 60/ var(--o,1))",
+        "rgb(251 146 60/min(1,2))",
+        "rgb(251 146 60 / var(--o,1))",
+        "rgb(251 146 60/var(--o))",
+        "rgb(var(--c)/var(--o,1))",
+        "hsl(1 2% 3%/var(--o,1))",
+    ] {
+        for property in ["color", "background-color", "border-color", "border"] {
+            let prefix = if property == "border" {
+                "1px solid "
+            } else {
+                ""
+            };
+            let css = format!(".warning{{{property}:{prefix}{value};width:1px}}");
+            let sheet = crate::StylesheetFile::parse("bundle.css", css.clone()).expect("sheet");
+            let table = parse_file(&sheet).model;
+            assert_eq!(table.rules.len(), 1, "{css}");
+            let rule = &table.rules[0];
+            assert!(
+                rule.match_limits.is_empty(),
+                "{css} {:?}",
+                rule.match_limits
+            );
+            assert_eq!(rule.declarations.len(), 2, "{css}");
+            assert_eq!(rule.declarations[0].css_property, property);
+        }
+    }
+}
