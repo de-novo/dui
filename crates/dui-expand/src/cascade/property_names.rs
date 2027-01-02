@@ -313,6 +313,7 @@ pub(crate) fn model_property_for_css_property(css_property: &str) -> Option<sm::
         "list-style-position" => P::ListStylePosition,
         "transform" | "translate" | "rotate" | "scale" => P::Transform,
         "clip-path" | "clip" => P::ClipShape,
+        "shape-outside" => P::WrapShape,
         "object-view-box" => P::ImageCrop,
         "border-shape" => P::BoxShape,
         "outline-color" => P::OutlineColor,

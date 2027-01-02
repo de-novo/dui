@@ -5,7 +5,7 @@ use crate::{
     engine::{
         anchor,
         container_units::length_evidence::value_has_container_query,
-        decoration_area, glyph_space,
+        decoration_area, float_shape, glyph_space,
         inline::{
             items::{InlineItem, InlineToken},
             line_align::{LineAlign, Overlong},
@@ -103,6 +103,7 @@ pub(in crate::engine) struct Record {
     pub(in crate::engine) display: Option<String>,
     pub(in crate::engine) break_inside: Option<String>,
     pub(in crate::engine) fragmentation: multicol::FragmentStyle,
+    pub(in crate::engine) wrap_shape: Option<float_shape::WrapInput>,
     pub(in crate::engine) column_span: Option<String>,
     pub(in crate::engine) column_count: Option<f64>,
     pub(in crate::engine) column_width: Option<f64>,
@@ -195,6 +196,7 @@ impl Record {
             display: None,
             break_inside: None,
             fragmentation: multicol::FragmentStyle::default(),
+            wrap_shape: None,
             column_span: None,
             column_count: None,
             column_width: None,

@@ -314,7 +314,7 @@ pub(crate) fn resolve_style_value(
         // A motion path is a paint-transform input that layout turns into the box
         // matrix; it is kept as JSON like a transform list.
         // So is a clip shape, which the painter measures against the laid out box, and a
-        // float shape of a map saved earlier, which `style_issues` reports as retired.
+        // float shape, a layout input: dui-layout places the lines beside it.
         "clipShape"
             if matches!(
                 property,
@@ -376,8 +376,8 @@ pub(crate) fn resolve_style_value(
         // Scroll indicator colors are a structured value; `shared::scroll_indicators` reads it.
         "scrollbarColor" => Ok(RValue::FillLayers(value.clone())),
         "position" => Ok(RValue::Position(value.clone())),
-        // A marker image is placed by `dui-layout` and drawn there, and the image of
-        // a float shape is one of a map saved earlier (`style_issues`). Other image values are
+        // A marker image is placed by `dui-layout` and drawn there, and the float area of
+        // an image is a layout input: dui-layout reads its alpha. Other image values are
         // real paint requests too, unrenderable rather than an unrecognized value kind.
         "image" if matches!(property, "listStyleImage" | "wrapShape") => {
             Ok(RValue::Image(value.clone()))
