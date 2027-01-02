@@ -178,6 +178,9 @@ impl Dom {
             node.element = None;
             node.own.value.clone_from(&own.value);
         }
+        if own.namespace.is_none() && own.name == "onformdata" {
+            self.remove_formdata_handler(id);
+        }
         self.changed(id, own.local().to_owned(), own.namespace, Some(own.value))?;
         Ok(node)
     }

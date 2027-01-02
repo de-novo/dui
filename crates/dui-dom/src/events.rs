@@ -445,6 +445,14 @@ fn remove(this: u32, a: &[Value]) -> Answer {
     Ok(Value::Undefined)
 }
 impl Dom {
+    /// Removing a content attribute deactivates its slot, even after assignment
+    /// through the property. Ordinary listeners keep their relative order.
+    pub(super) fn remove_formdata_handler(&mut self, id: u32) {
+        if let Some(all) = self.listeners.get_mut(&id) {
+            all.retain(|own| !own.handler || own.event != "formdata");
+        }
+    }
+
     fn next_listener(&mut self) -> u64 {
         self.listener += 1;
         self.listener
@@ -1083,3 +1091,40 @@ pub const MEMBERS: &[Member] = &[
     Member("PointerEvent", "getCoalescedEvents", "", Call, |_, _| Ok(Value::Objects(Vec::new()))),
     Member("PointerEvent", "getPredictedEvents", "", Call, |_, _| Ok(Value::Objects(Vec::new()))),
 ];
+
+#[cfg(test)]
+mod formdata_tests {
+    use super::*;
+
+    #[test]
+    fn removing_the_handler_preserves_other_events_targets_and_listeners() {
+        let mut dom = Dom::default();
+        let listener = |number, event: &str, handler| Listener {
+            number,
+            event: event.to_owned(),
+            function: 1,
+            capture: false,
+            once: false,
+            passive: false,
+            handler,
+            signal: None,
+        };
+        let all = vec![
+            listener(1, "formdata", false),
+            listener(2, "formdata", true),
+            listener(3, "submit", true),
+            listener(4, "formdata", false),
+        ];
+        dom.listeners.insert(1, all.clone());
+        dom.listeners.insert(2, all);
+        dom.remove_formdata_handler(1);
+        assert_eq!(
+            dom.listeners[&1]
+                .iter()
+                .map(|l| l.number)
+                .collect::<Vec<_>>(),
+            [1, 3, 4]
+        );
+        assert_eq!(dom.listeners[&2].len(), 4);
+    }
+}
