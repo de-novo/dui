@@ -153,6 +153,23 @@ pub(super) fn model_with_executed_root(
     if is_whole_static_document && every_shipped_sheet_is_disabled(execution) {
         drop_disabled_sheet_evidence(&mut converted, component);
     }
+    // Re-executing a saved page replaces the previous call evidence.
+    converted
+        .diagnostics
+        .retain(|note| note.code != sm::UNSUPPORTED_BROWSER_API);
+    let calls = execution["unsupportedCalls"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(Value::as_str)
+        .collect::<BTreeSet<_>>();
+    converted
+        .diagnostics
+        .extend(calls.into_iter().map(|name| sm::Diagnostic {
+            code: sm::UNSUPPORTED_BROWSER_API.to_owned(),
+            message: format!("Not supported here: {name}"),
+            location: None,
+        }));
     let diagnostics = [
         unresolved_shadow_diagnostic(&converted, component),
         Some(sm::Diagnostic {

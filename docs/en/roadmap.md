@@ -57,6 +57,8 @@ The web workers still use Node and the client uses jsdom. A DOM in Rust is the t
 
 ## Release only after complete platform support
 
+A card says `Not supported here: HTMLFormElement.submit`, for example, when the execution host reports that the page called an unsupported operation. A feature check alone leaves no mark. Run `cargo run -p dui-check --example browser-api-marks -- MODEL.json ...` with one freshly executed model per route. The command counts each operation once per route and fails on any mark. The ten public apps and all 411 comparison routes must have zero marks before v0.0.1. A zero count covers reported operations only.
+
 **Publication is paused. No platform has qualified yet.** Web is the first target. A milestone is a planning boundary. It cannot trigger distribution. Apply [#2046](https://github.com/de-novo/dui/issues/2046) to the exact candidate commit before any nightly, candidate or stable release.
 
 <a id="ui-scope"></a>
