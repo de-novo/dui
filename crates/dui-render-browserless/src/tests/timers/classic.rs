@@ -183,7 +183,7 @@ fn an_unsettled_page_keeps_its_final_document_without_a_selection() {
         report["html"]
             .as_str()
             .expect("document")
-            .contains("data-step=\"n29\"")
+            .contains("data-step=\"n99\"")
     );
 }
 
@@ -193,14 +193,14 @@ fn repeated_passes_do_not_extend_the_deadline_of_a_shown_picture() {
         "let n = 0; setInterval(() => document.body.dataset.tick = ++n, 101);",
         json!({"executionTime":{"selection":"shown"}}),
     );
-    assert_eq!(report["timerDrain"]["virtualNow"], 3000);
+    assert_eq!(report["timerDrain"]["virtualNow"], 10000);
     assert_eq!(report["settle"]["pendingTimers"], 1);
     assert_eq!(report["timeStates"]["beyondHorizon"], true);
     assert!(
         report["html"]
             .as_str()
             .expect("html")
-            .contains("data-tick=\"29\"")
+            .contains("data-tick=\"99\"")
     );
 }
 
