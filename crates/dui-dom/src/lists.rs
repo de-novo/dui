@@ -49,7 +49,10 @@ impl List {
             items,
             version: _,
         } = self;
-        names.objects.push(*node);
+        // A FileList can be assigned to another field. It never queries the original node.
+        if *what != What::Files {
+            names.objects.push(*node);
+        }
         // A live list finds its items again.
         if *what == What::Fixed {
             names.objects.extend(items);

@@ -937,6 +937,17 @@ pub const MEMBERS: &[Member] = &[
             Ok(Value::Null)
         }
     })),
+    Member("HTMLInputElement", "files", "o", Set, |this, a| dom(|dom| {
+        if let Some(list) = a[0].object() {
+            if dom.interface(list) != "FileList" {
+                return Err("TypeError: files must be a FileList or null.".into());
+            }
+            if dom.input_type(this) == "file" {
+                dom.lists.insert((this, What::Files), list);
+            }
+        }
+        Ok(Value::Undefined)
+    })),
     Member("HTMLInputElement", "list", "", Get, |this, _| read(this, |dom, id| {
         let wanted = dom.attribute(id, "list").ok().flatten()?;
         let own = dom.elements_below(dom.root(id)).find(|id| dom.attribute(*id, "id") == Ok(Some(wanted)));
