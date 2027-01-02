@@ -1,7 +1,7 @@
 //! The ordered text entries of a form action (HTML §4.10.22.4, XHR §4).
 use super::members::{Kind::*, Member};
 use super::value::{Answer, Value};
-use super::{Dom, Object, dom, illegal, missing};
+use super::{Dom, Object, dom, illegal};
 
 /// The value is a text or a file.
 pub(super) type Entries = Vec<(String, Value)>;
@@ -114,11 +114,6 @@ pub fn can_submit(form: u32) -> Answer<bool> {
 
 /// Listeners see one live list. They can edit it and build lists for other forms.
 pub fn dispatch_entries(form: u32, submitter: Option<u32>) -> Answer<u32> {
-    // The worker does not compile this one attribute.
-    let mut around = dom(|dom| dom.outside(form).collect::<Vec<_>>()).into_iter();
-    if around.any(super::events::has_formdata_attribute) {
-        return missing("onformdata attribute");
-    }
     let live = dom(|dom| {
         if dom.element(form)?.control.constructing_entries {
             return Err("InvalidStateError: Already constructing this form's entries.".to_owned());

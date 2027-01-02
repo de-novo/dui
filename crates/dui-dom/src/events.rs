@@ -4,12 +4,15 @@ use super::value::{Answer, THROWN, Value};
 use super::{DOCUMENT, Dom, Object, WINDOW, dom, free::Names, host, illegal, missing};
 use std::collections::BTreeMap;
 
+mod inline;
+
 #[derive(Clone)]
 pub struct Listener {
     /// Its place in the order of all listeners.
     number: u64,
     event: String,
-    function: u32,
+    /// None reserves the order of an uncompiled content attribute.
+    function: Option<u32>,
     capture: bool,
     once: bool,
     passive: bool,
@@ -56,7 +59,7 @@ impl Listener {
             passive: _,
             handler: _,
         } = self;
-        names.held.push(*function);
+        names.held.extend(*function);
     }
 }
 impl Event {
@@ -413,13 +416,16 @@ fn add(this: u32, a: &[Value]) -> Answer {
         let number = dom.next_listener();
         let listeners = dom.listeners.entry(this).or_default();
         let same = |own: &Listener| {
-            !own.handler && own.event == event && own.function == function && own.capture == capture
+            !own.handler
+                && own.event == event
+                && own.function == Some(function)
+                && own.capture == capture
         };
         if !listeners.iter().any(same) {
             listeners.push(Listener {
                 number,
                 event,
-                function,
+                function: Some(function),
                 capture,
                 once,
                 passive,
@@ -437,7 +443,7 @@ fn remove(this: u32, a: &[Value]) -> Answer {
             all.retain(|l| {
                 l.handler
                     || l.event != a[0].text()
-                    || l.function != *function
+                    || l.function != Some(*function)
                     || l.capture != capture
             });
         }
@@ -491,12 +497,12 @@ pub fn set_handler(this: u32, event: &str, value: &Value) -> Answer {
         let all = dom.listeners.entry(this).or_default();
         let at = all.iter().position(|l| l.handler && l.event == event);
         match (at, function) {
-            (Some(at), Some(function)) => all[at].function = function,
+            (Some(at), Some(function)) => all[at].function = Some(function),
             (Some(at), None) => drop(all.remove(at)),
             (None, Some(function)) => all.push(Listener {
                 number,
                 event: event.to_owned(),
-                function,
+                function: Some(function),
                 capture: false,
                 once: false,
                 passive: false,
@@ -508,25 +514,21 @@ pub fn set_handler(this: u32, event: &str, value: &Value) -> Answer {
     });
     Ok(Value::Undefined)
 }
-/// Whether the attribute has a handler that no property replaced.
-pub fn has_formdata_attribute(this: u32) -> bool {
-    dom(|dom| {
-        let mut all = dom.listeners.get(&this).into_iter().flatten();
-        dom.has(this, "onformdata") && !all.any(|own| own.handler && own.event == "formdata")
-    })
-}
 pub fn handler(this: u32, event: &str) -> Answer {
-    if event == "formdata" && has_formdata_attribute(this) {
-        return missing("onformdata attribute");
-    }
     let Some(this) = holder(this, event) else {
         return Ok(Value::Null);
     };
-    dom(|dom| {
-        let mut all = dom.listeners.get(&this).into_iter().flatten();
-        let own = all.find(|l| l.handler && l.event == event);
-        Ok(own.map_or(Value::Null, |l| Value::Held(l.function)))
-    })
+    let own = dom(|dom| {
+        dom.listeners
+            .get(&this)?
+            .iter()
+            .find(|l| l.handler && l.event == event)
+            .cloned()
+    });
+    let Some(own) = own else {
+        return Ok(Value::Null);
+    };
+    Ok(own.resolve(this)?.map_or(Value::Null, Value::Held))
 }
 /// The names of the events that an object listens to, with how many listeners each has.
 pub fn listened(this: u32) -> Answer {
@@ -569,6 +571,9 @@ fn hear(this: u32, id: u32, number: u64) -> Answer<Option<Answer<()>>> {
         Some(listener)
     });
     let Some(listener) = now else { return Ok(None) };
+    let Some(function) = listener.resolve(this)? else {
+        return Ok(None);
+    };
     let message = listener.handler && this == WINDOW && listener.event == "error";
     let message = message && dom(|dom| dom.interface(id) == "ErrorEvent");
     let arguments = if message {
@@ -580,7 +585,7 @@ fn hear(this: u32, id: u32, number: u64) -> Answer<Option<Answer<()>>> {
     } else {
         vec![Value::Object(id)]
     };
-    let answer = host()?.call(listener.function, Value::Object(this), &arguments);
+    let answer = host()?.call(function, Value::Object(this), &arguments);
     dom(|dom| {
         let event = dom.event_mut(id)?;
         if let Ok(answer) = &answer
@@ -1102,7 +1107,7 @@ mod formdata_tests {
         let listener = |number, event: &str, handler| Listener {
             number,
             event: event.to_owned(),
-            function: 1,
+            function: Some(1),
             capture: false,
             once: false,
             passive: false,

@@ -136,6 +136,9 @@ impl Dom {
         let (name, namespace) = (own.local().to_owned(), own.namespace.clone());
         let called = own.names_element().then(|| own.value.clone());
         self.called.extend(called);
+        if namespace.is_none() && name == "onformdata" {
+            self.reserve_formdata_handler(id);
+        }
         self.changed(id, name, namespace, old)
     }
     fn changed(

@@ -2,7 +2,7 @@
 // Rust selects the owner of each slot. Native slots also own removals.
 import path from "node:path";
 import { hostObserver } from "../host/observers.mts";
-import vm from "node:vm";
+import { compileHandler } from "./compile-handler.mts";
 import { recordThrown } from "../host/error-handles.mts";
 import { isElement } from "../host/node-type.mts";
 import { htmlPath } from "../host/options.mts";
@@ -37,12 +37,7 @@ function update(element: Element, attribute: string, remove: boolean) {
   if (known.get(name) === source) return;
   const filename = `${path.resolve(htmlPath!)}#${name}`;
   try {
-    // HTML handler scope includes the document and target element.
-    const handler: unknown = vm.runInContext(
-      `(function(event){with(document){with(this){\n${source}\n}}})`,
-      context,
-      { filename },
-    );
+    const handler = compileHandler(context, source, filename);
     properties[name] = handler;
   } catch (error) {
     properties[name] = null;

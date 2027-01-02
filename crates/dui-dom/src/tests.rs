@@ -42,6 +42,9 @@ fn calls() -> String {
 }
 
 impl Host for Page {
+    fn compile_handler(&self, _: &str) -> Answer {
+        missing("onformdata attribute")
+    }
     fn call(&self, function: u32, this: Value, arguments: &[Value]) -> Answer {
         let told = custom::told(function, &this, arguments);
         if let Some(told) = told.or_else(|| shadow::told(function, &this, arguments)) {

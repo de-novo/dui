@@ -28,6 +28,8 @@ pub const THROWN: &str = "thrown";
 /// What the DOM needs from the JavaScript side. No DOM state may be borrowed during a call: the
 /// page can come back in.
 pub trait Host {
+    /// Compile inline event source in the document realm.
+    fn compile_handler(&self, source: &str) -> Answer;
     /// Calls a function or an object that listens. Without `this`, the object is a node filter.
     fn call(&self, function: u32, this: Value, arguments: &[Value]) -> Answer;
     /// Makes an object with a class of the page.
