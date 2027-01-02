@@ -352,19 +352,58 @@ fn font_files(model: &SourceModel) -> impl Iterator<Item = &str> {
 }
 
 /// The paths of the scripts that a style of the page displays. The others have no box.
+/// Determine visibility before the next action from the stylesheets that were
+/// present then. Use the same conversion and container sizing as a live read.
+pub(super) fn script_hidden_on_page(
+    model: &SourceModel,
+    component: &str,
+    context: &ProbeContext,
+    page: &Value,
+    options: &dui_expand::ExpandOptions,
+    fonts: &mut FontSession<'_>,
+    path: &str,
+) -> Option<bool> {
+    validate_shadow_boundaries(page).ok()?;
+    let mut converted = model_with_executed_root(
+        model,
+        component,
+        page,
+        Some(&context.project_root),
+        &context.proof_url(),
+        context.static_document,
+    )
+    .ok()?;
+    bind_executed_styles(&mut converted, component, page, context);
+    if context.is_cancelled() {
+        return None;
+    }
+    let result = SeenContainers::default()
+        .expand(fonts, &converted, options)
+        .ok()?;
+    Some(hidden_scripts(&result.expanded.model, component)?.contains(path))
+}
+
 fn shown_scripts(model: &SourceModel, component: &str) -> Option<BTreeSet<String>> {
-    let is_shown = |element: &sm::Element| {
-        element.tag == "script"
-            && element_style_value(Some(element), sm::StyleProperty::Display).is_none_or(
-                |value| !matches!(value, sm::StyleValue::Keyword { value } if value == "none"),
-            )
-    };
+    script_paths(model, component, false)
+}
+
+/// The resolved style of the displayed page decides whether a script's text can be ignored.
+pub(super) fn hidden_scripts(model: &SourceModel, component: &str) -> Option<BTreeSet<String>> {
+    script_paths(model, component, true)
+}
+
+fn script_paths(model: &SourceModel, component: &str, hidden: bool) -> Option<BTreeSet<String>> {
     let page = model.components.iter().find(|page| page.id == component)?;
     let mut paths = BTreeSet::new();
     let mut waiting = vec![&page.root];
     while let Some(node) = waiting.pop() {
         if let sm::Node::Element(element) = node
-            && is_shown(element)
+            && element.tag == "script"
+            && hidden
+                == matches!(
+                    element_style_value(Some(element), sm::StyleProperty::Display),
+                    Some(sm::StyleValue::Keyword { value }) if value == "none"
+                )
         {
             let path = element.props.get("data-dui-execution-xpath");
             paths.insert(path.and_then(literal_string)?.to_owned());

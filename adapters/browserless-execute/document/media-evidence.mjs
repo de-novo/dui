@@ -1,4 +1,5 @@
 // The images of the document as evidence.
+import { localName } from '../host/node-type.mts';
 import { xpath } from '../host/paths.mts';
 import { window } from '../host/sandbox.mjs';
 import { serializedImageEvidence, trackedImages } from '../images/image-loading.mjs';
@@ -14,7 +15,7 @@ export function serializeMediaEvidence() {
     if (image) images.push({ xpath: connected ? xpath(element) : null, ...image });
   };
   const visit = (element) => {
-    if (element.localName === 'img') add(element);
+    if (localName(element) === 'img') add(element);
     for (const child of element.children) visit(child);
   };
   for (const child of window.document.documentElement.children) visit(child);

@@ -393,3 +393,150 @@ fn a_page_with_a_weak_reference_stays_open_for_500_saves() {
     let html = last["html"].as_str().expect("HTML");
     assert!(html.contains(r#"data-seen="own""#), "{html}");
 }
+
+#[test]
+fn changing_a_real_sheet_keeps_its_rules_without_running_page_getters() {
+    let page = follow(
+        r##"
+        if (data === "count") { show(String(window.reads)); return; }
+        window.reads ??= 0;
+        const previous = document.querySelector("link");
+        previous?.remove();
+        const link = document.createElement('link');
+        link.rel = 'stylesheet';
+        link.href = '/assets/page.css';
+        const loaded = new Promise((resolve) => { link.onload = resolve; });
+        document.head.append(link);
+        await loaded;
+        const color = getComputedStyle(document.querySelector('p')).color;
+        const sheet = link.sheet;
+        const observe = (target, key) => {
+          Object.defineProperty(target, key, { configurable: true, get() {
+            window.reads += 1;
+            throw Error('reading a page getter for ' + key);
+          }});
+        };
+        observe(sheet.media, "mediaText");
+        for (const key of ['media', 'disabled', 'cssRules']) observe(sheet, key);
+        for (const key of ['localName', 'getAttribute', 'ownerDocument', 'sheet']) observe(link, key);
+        show(color);
+        "##,
+        &[("/assets/page.css", "text/css", "p { color: rgb(1, 1, 1) }")],
+        json!({}),
+    );
+    for (step, value) in [("first", "rgb(1, 1, 1)"), ("second", "rgb(2, 2, 2)")] {
+        if step == "second" {
+            page.server
+                .set("/assets/page.css", "text/css", "p { color: rgb(2, 2, 2) }");
+        }
+        let report = show(&page, step, value);
+        let sheet = report["stylesheets"]
+            .as_array()
+            .expect("sheets")
+            .iter()
+            .find(|s| s["kind"] == "link")
+            .expect("link");
+        assert_eq!(sheet["status"], "readable", "{sheet}");
+        assert!(
+            sheet["cssText"].as_str().expect("css").contains(value),
+            "{sheet}"
+        );
+        assert_eq!(sheet["disabled"], false);
+        assert_eq!(sheet["media"], "");
+        show(&page, "count", "0");
+    }
+}
+
+#[test]
+fn reading_an_adopted_sheet_keeps_its_media_and_disabled_state() {
+    let page = follow(
+        r##"
+        if (data === "count") { show(String(window.reads)); return; }
+        window.reads = 0;
+        const sheet = new CSSStyleSheet({ media: "print", disabled: true });
+        sheet.replaceSync("p { color: green }");
+        document.adoptedStyleSheets = [sheet];
+        function observe(object, key) {
+          Object.defineProperty(object, key, { get() {
+             window.reads += 1;
+             throw Error('app read ' + key);
+          }});
+        }
+        observe(sheet.media, 'mediaText');
+        for (const key of ['media', 'disabled', 'cssRules']) observe(sheet, key);
+        show("installed");
+        "##,
+        &[],
+        json!({}),
+    );
+    let report = show(&page, "add", "installed");
+    let adopted = &report["stylesheets"][0];
+    assert_eq!(adopted["kind"], "adopted");
+    assert_eq!(adopted["status"], "readable", "{adopted}");
+    assert!(adopted["cssText"].as_str().expect("css").contains("green"));
+    assert_eq!(adopted["disabled"], true);
+    assert_eq!(adopted["media"], "print");
+    show(&page, "count", "0");
+}
+
+#[test]
+fn a_sheetless_link_does_not_borrow_rules_through_an_owner_node_getter() {
+    let page = follow(
+        r##"
+        if (data === "count") { show(String(window.reads)); return; }
+        window.reads = 0;
+        const style = document.createElement("style");
+        document.head.append(style);
+        style.sheet.insertRule("p { color: green }");
+        const link = document.createElement("link");
+        link.rel = "stylesheet";
+        document.head.append(link);
+        Object.defineProperty(style.sheet, "ownerNode", { get() {
+          window.reads += 1;
+          return link;
+        }});
+        show("installed");
+        "##,
+        &[],
+        json!({}),
+    );
+    let report = show(&page, "add", "installed");
+    let sheets = report["stylesheets"].as_array().expect("sheets");
+    assert_eq!(sheets.len(), 2, "{sheets:?}");
+    let style = &sheets[0];
+    assert_eq!(style["kind"], "style");
+    assert_eq!(style["status"], "readable", "{style}");
+    assert_eq!(style["cssText"], "p { color: green }", "{style}");
+    let link = &sheets[1];
+    assert_eq!(link["kind"], "link");
+    assert_eq!(link["status"], "unreadable", "{link}");
+    assert_eq!(link["source"], "unavailable-resource", "{link}");
+    assert!(link.get("cssText").is_none(), "{link}");
+    show(&page, "count", "0");
+}
+
+#[test]
+fn an_adopted_sheet_keeps_its_rule_without_reading_a_css_text_getter() {
+    let page = follow(
+        r##"
+        if (data === "count") { show(String(window.reads)); return; }
+        window.reads = 0;
+        const sheet = new CSSStyleSheet();
+        sheet.replaceSync("p { color: green }");
+        document.adoptedStyleSheets = [sheet];
+        Object.defineProperty(sheet.cssRules[0], "cssText", { get() {
+          window.reads += 1;
+          return "p { color: red }";
+        }});
+        show("installed");
+        "##,
+        &[],
+        json!({}),
+    );
+    let report = show(&page, "add", "installed");
+    let adopted = &report["stylesheets"][0];
+    assert_eq!(adopted["kind"], "adopted");
+    assert_eq!(adopted["status"], "readable", "{adopted}");
+    assert_eq!(adopted["cssText"], "p { color: green; }", "{adopted}");
+    show(&page, "count", "0");
+}

@@ -3,7 +3,7 @@ import { rules, putText } from '../worker-rules.mts';
 import { observeCanvasCalls } from '../canvas-frame.mjs';
 import { xpath } from '../host/paths.mts';
 import { state } from '../host/artifacts.mjs';
-import { isElement } from '../host/node-type.mts';
+import { canvasProperties, observedElements } from '../host/node-type.mts';
 import { define, window } from '../host/sandbox.mjs';
 import { scheduleVirtual } from '../time/timer-arguments.mts';
 import {
@@ -196,11 +196,12 @@ export function installCanvasElements() {
 
 function serializedCanvasEvidence(element) {
   const record = canvasRecords.get(element);
-  const w = normalizeCanvasLength(element.width, 300);
-  const h = normalizeCanvasLength(element.height, 150);
+  const { width, height, connected } = canvasProperties(element, canvasSizeGetters, offscreenSizes);
+  const w = normalizeCanvasLength(width, 300);
+  const h = normalizeCanvasLength(height, 150);
   const internal = contextInternals.get(record?.context2d);
   let evidence;
-  if (record?.kind === 'html-canvas' && element.isConnected) {
+  if (record?.kind === 'html-canvas' && connected) {
     if (internal?.frame) {
       if (internal.dimensions?.takeRecords().length) internal.frame.reject('attribute-resize');
       const recorded = internal.frame.evidence(w, h);
@@ -212,7 +213,7 @@ function serializedCanvasEvidence(element) {
   }
   return {
     kind: record?.kind ?? 'html-canvas',
-    connected: isElement(element) && Boolean(element.isConnected),
+    connected,
     status: 'unrenderable',
     ...(evidence?.frame ? {} : { reason: 'canvas drawing not rasterized' }),
     ...evidence,
@@ -238,7 +239,7 @@ function serializedCanvasEvidence(element) {
 export function collectCanvases() {
   const out = [];
   const seen = new WeakSet();
-  for (const element of window.document.querySelectorAll('canvas')) {
+  for (const element of observedElements(window.document, 'canvas')) {
     seen.add(element);
     out.push({
       xpath: xpath(element),

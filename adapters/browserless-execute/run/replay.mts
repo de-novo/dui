@@ -1,15 +1,18 @@
 // Only live handles cross this boundary. Rust validates and bounds the
 // commands, chooses the operation and joins observations to their case.
+import { collectCanvases } from "../canvas/canvas-elements.mjs";
 import { documentRouting } from "../document/address-handles.mts";
 import { pageAddress } from "../document/address-reads.mts";
 import { serializeDocumentTree } from "../document/document-tree.mjs";
 import { mountEvidence } from "../document/mount-handles.mts";
 import { state } from "../host/artifacts.mjs";
 import { memoryCheckpoint } from "../host/memory.mts";
+import { servedMode } from "../host/options.mts";
 import { window } from "../host/sandbox.mjs";
 import { network } from "../network/ledger.mts";
 import { beginReplayStep, observeReplayTime } from "../report/replay-time.mts";
 import { storedEntries } from "../storage/web-storage.mjs";
+import { collectStylesheets } from "../style/stylesheets.mjs";
 import { noteStyleInputChange } from "../time/instant-host.mts";
 import { settleAgain } from "../time/time-states.mts";
 import { dom, putUnits, replay, rules } from "../worker-rules.mts";
@@ -224,6 +227,7 @@ export function bindReplay() {
     const opened = binding.plan && presentPage();
     const facts: object[] = [];
     const moves: object[] = [];
+    const between: object[] = [];
     const pages = page && [page.read()];
     let finish: (() => void) | undefined;
     for (const [index, command] of (binding.plan?.steps ?? []).entries()) {
@@ -344,10 +348,21 @@ export function bindReplay() {
       await memoryCheckpoint("replay");
       const navigationGap = history.end(traversal);
       const addresses = history.addresses();
+      // The result has the final page. A followed replay can also change
+      // what was shown between clicks without touching the history.
+      const beforeNext = index + 1 < (binding.plan?.steps.length ?? 0);
+      const intermediatePage =
+        beforeNext && (addresses || servedMode)
+          ? {
+              ...presentPage(),
+              stylesheets: servedMode ? collectStylesheets() : undefined,
+              canvases: servedMode ? collectCanvases() : undefined,
+            }
+          : undefined;
       if (addresses) {
-        // The result has the page after the last step.
-        const page = index + 1 < (binding.plan?.steps.length ?? 0) ? presentPage() : undefined;
-        moves.push({ index, ...addresses, ...storedNames(), page });
+        moves.push({ index, ...addresses, ...storedNames(), page: intermediatePage });
+      } else if (intermediatePage) {
+        between.push({ index, page: intermediatePage });
       }
       if (navigationGap) {
         observeReplayTime();
@@ -372,6 +387,7 @@ export function bindReplay() {
         replayOpened: opened,
         replayFacts: binding.plan ? facts : undefined,
         replayMoves: binding.plan ? moves : undefined,
+        replayBetween: between.length ? between : undefined,
         replayPages: pages,
       };
     };

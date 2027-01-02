@@ -151,6 +151,8 @@ pub(super) struct KnownGeometry {
     pub(super) replies: Option<Arc<LiveReplies>>,
     /// The font files of the project that the picture is drawn in, with their digests.
     pub(super) fonts: BTreeSet<(String, String)>,
+    /// Paths for which the last expanded page resolved display to none.
+    pub(super) hidden_scripts: BTreeSet<String>,
 }
 
 impl<'a> LayoutBridge<'a> {
@@ -206,6 +208,7 @@ impl<'a> LayoutBridge<'a> {
                 refuted: None,
                 replies: None,
                 fonts: BTreeSet::new(),
+                hidden_scripts: BTreeSet::new(),
             },
             bar_search: BarSearch::Allowed,
             loaded_fonts: BTreeSet::new(),

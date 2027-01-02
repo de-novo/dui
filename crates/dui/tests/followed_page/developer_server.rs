@@ -325,7 +325,10 @@ impl Server {
                 let text = text.replace("{{number}}", &number.to_string());
                 let second = SystemTime::UNIX_EPOCH.elapsed().unwrap_or_default();
                 let text = text.replace("{{second}}", &second.as_secs().to_string());
-                let text = text.replace("{{id}}", &id_of(number));
+                let id = id_of(number);
+                let text = text.replace("{{id}}", &id);
+                let text =
+                    text.replace("{{varying_id}}", &format!("{}{id}", "a".repeat(number % 7)));
                 ("200 OK", text.replace("{{words}}", &"word ".repeat(number)))
             }
             Some(None) => {

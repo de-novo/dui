@@ -2,7 +2,7 @@
 /* oxlint-disable */
 import { insideRoot, mountedAsset, readArtifact, servedContentType, assetPrefix, remoteResources, state } from '../host/artifacts.mjs';
 import { endRun } from '../host/memory.mts';
-import { documentParsingMode } from '../host/node-type.mts';
+import { documentParsingMode, observedAttribute, observedBase, observedOwner } from '../host/node-type.mts';
 import { baseUrl, root, servedMode } from '../host/options.mts';
 import { network } from '../network/ledger.mts';
 import { publicFile } from '../network/public-files.mts';
@@ -798,6 +798,19 @@ function __wbg_get_imports() {
         },
         __wbg_next_af5ac6a08bb0a717: function() { return handleError(function (arg0) {
             const ret = arg0.next();
+            return ret;
+        }, arguments); },
+        __wbg_observedAttribute_a403b773cb2deab3: function() { return handleError(function (arg0, arg1, arg2) {
+            var v0 = getCachedStringFromWasm0(arg1, arg2);
+            const ret = observedAttribute(arg0, v0);
+            return ret;
+        }, arguments); },
+        __wbg_observedBase_bab573a46ee31bfb: function() { return handleError(function (arg0) {
+            const ret = observedBase(arg0);
+            return ret;
+        }, arguments); },
+        __wbg_observedOwner_4e93c7cafad0e473: function() { return handleError(function (arg0) {
+            const ret = observedOwner(arg0);
             return ret;
         }, arguments); },
         __wbg_of_027eb15371aac932: function(arg0) {
