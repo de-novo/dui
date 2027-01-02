@@ -19,7 +19,7 @@ pub(super) fn middle(
                 coordinates += 1;
             }
             // A polygon adds a return edge. An incomplete pair is ambiguous.
-            if coordinates % 2 != 0 {
+            if !coordinates.is_multiple_of(2) {
                 return None;
             }
             Some(coordinates >= if node["tag"] == "polygon" { 4 } else { 6 })
