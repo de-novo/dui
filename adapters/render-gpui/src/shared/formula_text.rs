@@ -14,21 +14,29 @@ use gpui::{
 };
 use std::{cell::RefCell, collections::BTreeMap, rc::Rc, sync::Arc};
 
-/// The formula tables of a font: those of a face of the page, or of an installed font, read
-/// once.
+/// Read the page, bundled or installed face selected for the formula once.
 fn face(font: &Font) -> Option<Rc<FormulaFace>> {
+    type FaceCache = BTreeMap<(bool, String), Option<Rc<FormulaFace>>>;
     thread_local! {
-        static KNOWN: RefCell<BTreeMap<String, Option<Rc<FormulaFace>>>> =
-            const { RefCell::new(BTreeMap::new()) };
+        static KNOWN: RefCell<FaceCache> = const { RefCell::new(BTreeMap::new()) };
     }
     if let Some(face) = crate::page_fonts::formula_face(&font.family) {
         return Some(face);
     }
-    let key = text_font::face_key(font);
+    let bundled =
+        crate::installed_fonts::web_fonts() && font.family == super::font_families::platform_sans();
+    let key = (bundled, text_font::face_key(font));
     if let Some(known) = KNOWN.with(|known| known.borrow().get(&key).cloned()) {
         return known;
     }
-    let face = text_font::with_face_data(font, FormulaFace::read).map(Rc::new);
+    let face = if bundled {
+        let italic = font.style != gpui::FontStyle::Normal;
+        let (index, _) = text_font::bundled_face(font.weight.0, italic);
+        FormulaFace::read(crate::web_faces()[index], 0)
+    } else {
+        text_font::with_face_data(font, FormulaFace::read)
+    }
+    .map(Rc::new);
     KNOWN.with(|known| known.borrow_mut().insert(key, face.clone()));
     face
 }
