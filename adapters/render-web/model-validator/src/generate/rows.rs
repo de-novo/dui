@@ -39,6 +39,9 @@ static FONT_CONTROLS: LazyLock<Value> = LazyLock::new(font_controls::table);
 #[path = "layout_controls.rs"]
 mod layout_controls;
 static LAYOUT_CONTROLS: LazyLock<Value> = LazyLock::new(layout_controls::table);
+#[path = "baseline_source.rs"]
+mod baseline_source;
+static BASELINE_SOURCE: LazyLock<Value> = LazyLock::new(baseline_source::table);
 #[path = "insets.rs"]
 pub(super) mod insets;
 #[path = "math.rs"]
@@ -61,6 +64,7 @@ fn table(p: &str) -> Option<&'static Value> {
         &*INSETS,
         &*EMPHASIS,
         &*FONT_CONTROLS,
+        &*BASELINE_SOURCE,
         &*LAYOUT_CONTROLS,
     ]
     .into_iter()
@@ -81,6 +85,7 @@ pub(super) fn rust_only(cell: &Value) -> bool {
             || insets::other(p).is_some()
             || EMPHASIS["rows"].get(p).is_some()
             || FONT_CONTROLS["rows"].get(p).is_some()
+            || BASELINE_SOURCE["rows"].get(p).is_some()
             || LAYOUT_CONTROLS["rows"].get(p).is_some()
     })
 }

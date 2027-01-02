@@ -1256,25 +1256,37 @@ fn inline_block_line(chip_styles: &[(P, sm::StyleValue)], content: &str) -> (Box
 }
 
 #[test]
-fn a_wrapped_inline_block_aligns_its_last_line() {
+fn a_wrapped_inline_block_aligns_its_last_line_unless_it_asks_for_the_first() {
     // Three 10px lines with an 8px ascent: the last baseline is 28px below the box top.
-    let (root, chip) = inline_block_line(&[], "aa bb cc");
-    assert_eq!(chip.text_lines.len(), 3, "{chip:#?}");
+    let outer_baseline = |styles: &[(P, sm::StyleValue)]| {
+        let (root, chip) = inline_block_line(styles, "aa bb cc");
+        assert_eq!(chip.text_lines.len(), 3, "{chip:#?}");
+        (root.text_lines[0].baseline, chip.y, root.height)
+    };
+    assert_eq!(outer_baseline(&[]), (28.0, 0.0, 30.0));
     assert_eq!(
-        (root.text_lines[0].baseline, chip.y, root.height),
+        outer_baseline(&[(P::BaselineSource, keyword("last"))]),
         (28.0, 0.0, 30.0)
+    );
+    // The first line sits on the outer baseline and the box hangs 22px below it.
+    assert_eq!(
+        outer_baseline(&[(P::BaselineSource, keyword("first"))]),
+        (8.0, 0.0, 30.0)
     );
 }
 
 #[test]
-fn an_inline_block_scroll_container_aligns_its_margin_edge() {
-    let (root, chip) = inline_block_line(&[(P::OverflowY, keyword("hidden"))], "aa bb cc");
+fn an_inline_block_scroll_container_aligns_its_margin_edge_only_by_default() {
+    let hidden = (P::OverflowY, keyword("hidden"));
+    let (root, chip) = inline_block_line(std::slice::from_ref(&hidden), "aa bb cc");
     // The bottom margin edge (30px) sits on the outer baseline.
     assert_eq!(
         (root.text_lines[0].baseline, chip.y),
         (30.0, 0.0),
         "{root:#?}"
     );
+    let (root, _) = inline_block_line(&[hidden, (P::BaselineSource, keyword("last"))], "aa bb cc");
+    assert_eq!(root.text_lines[0].baseline, 28.0);
 }
 
 fn baseline_offset_box(styles: &[(P, sm::StyleValue)]) -> BoxNode {
@@ -2327,6 +2339,53 @@ fn an_inline_box_is_trimmed_to_its_text_edges() {
             &[
                 ("root", [0.0, 0.0, 600.0, 24.0]),
                 ("s", [0.0, 6.7, 28.45, 12.3]),
+            ],
+        ),
+    ]);
+}
+
+/// CSS Inline 3 §baseline-source on boxes with items: the last item gives the last baseline.
+#[test]
+fn baseline_source_picks_the_first_or_last_item_as_in_chrome() {
+    same_as_chrome(&[
+        (
+            "<span id='x'>x</span> <span id='a' style='display:inline-flex;baseline-source:last'><div>one<br>two</div><div>one</div></span>",
+            &[
+                ("root", [0.0, 0.0, 600.0, 48.0]),
+                ("x", [0.0, 3.0, 8.0, 17.0]),
+                ("a", [12.45, 0.0, 53.41, 48.0]),
+            ],
+        ),
+        (
+            "<span id='x'>x</span> <span id='a' style='display:inline-flex;baseline-source:first'><div>one<br>two</div><div>one</div></span>",
+            &[
+                ("root", [0.0, 0.0, 600.0, 48.0]),
+                ("x", [0.0, 3.0, 8.0, 17.0]),
+                ("a", [12.45, 0.0, 53.41, 48.0]),
+            ],
+        ),
+        (
+            "<span id='x'>x</span> <span id='a' style='display:inline-flex;baseline-source:last;flex-direction:column'><div>one</div><div>one<br>two</div></span>",
+            &[
+                ("root", [0.0, 0.0, 600.0, 72.0]),
+                ("x", [0.0, 51.0, 8.0, 17.0]),
+                ("a", [12.45, 0.0, 26.7, 72.0]),
+            ],
+        ),
+        (
+            "<span id='x'>x</span> <span id='a' style='display:inline-grid;baseline-source:last'><div>one</div><div>one<br>two</div></span>",
+            &[
+                ("root", [0.0, 0.0, 600.0, 72.0]),
+                ("x", [0.0, 51.0, 8.0, 17.0]),
+                ("a", [12.45, 0.0, 26.7, 72.0]),
+            ],
+        ),
+        (
+            "<span id='x'>x</span> <span id='a' style='display:inline-flex;baseline-source:last;padding-bottom:9px'><div style='width:10px;height:10px'></div></span>",
+            &[
+                ("root", [0.0, 0.0, 600.0, 26.0]),
+                ("x", [0.0, 3.0, 8.0, 17.0]),
+                ("a", [12.45, 7.0, 10.0, 19.0]),
             ],
         ),
     ]);

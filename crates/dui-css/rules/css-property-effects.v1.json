@@ -1711,14 +1711,6 @@
       "initialValue": ["keyword", "auto"],
       "inherited": false,
       "spec": "CSS Sizing 4 §frame-sizing: which axis of an embedded document sizes its frame."
-    },
-    "baseline-source": {
-      "affectsPaint": false,
-      "affectsLayout": true,
-      "category": "retired",
-      "initialValue": ["keyword", "auto"],
-      "inherited": false,
-      "spec": "CSS Inline 3 §baseline-source: which baseline of an inline-level box is aligned."
     }
   }
 }

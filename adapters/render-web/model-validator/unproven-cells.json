@@ -155,6 +155,16 @@
         "style.marginTrim=inherit",
         "style.marginTrim=token"
       ]
+    },
+    {
+      "reason": "Restored baseline-source fixtures await direct viewer comparisons for #2931.",
+      "cells": [
+        "style.baselineSource=auto",
+        "style.baselineSource=first",
+        "style.baselineSource=last",
+        "style.baselineSource=inherit",
+        "style.baselineSource=token"
+      ]
     }
   ],
   "withoutProofProperties": [

@@ -245,6 +245,7 @@ pub(super) const PROPERTIES: &[&str] = &[
     "tabStops",
     "maxLines",
     "blockEllipsis",
+    "baselineSource",
     "textIndent",
     "truncationPosition",
     "overlongLineAlign",

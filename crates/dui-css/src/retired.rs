@@ -13,10 +13,7 @@ use crate::{
 use dui_core::source_model::{self as m, StyleProperty as P};
 
 /// The CSS property of each retired style that CSS has.
-pub const RETIRED_CSS: &[(&str, P)] = &[
-    ("frame-sizing", P::EmbeddedContentSizing),
-    ("baseline-source", P::BaselineSource),
-];
+pub const RETIRED_CSS: &[(&str, P)] = &[("frame-sizing", P::EmbeddedContentSizing)];
 
 /// What one declaration of a retired property asks for.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]

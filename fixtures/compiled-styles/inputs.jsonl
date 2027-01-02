@@ -140,6 +140,7 @@
 {"input":"background-repeat","values":["round","space"],"properties":["fillLayers"],"context":"background-image:linear-gradient(red,blue);","composite":true}
 {"input":"background-size","values":["1%","1px"],"properties":["tileHeight","tileWidth"]}
 {"input":"background-size","values":["1%","1px"],"properties":["fillLayers"],"context":"background-image:linear-gradient(red,blue);","composite":true}
+{"input":"baseline-source","values":["auto","last"],"properties":["baselineSource"]}
 {"input":"block-size","values":["1%","1px"],"properties":["height"]}
 {"input":"border","values":["1px","red"],"properties":["borderBottomColor","borderColor","borderLeftColor","borderRightColor","borderTopColor"]}
 {"input":"border-block","values":["1px","red"],"properties":["borderBottomColor","borderTopColor"]}
