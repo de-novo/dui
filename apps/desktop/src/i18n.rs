@@ -137,6 +137,7 @@ impl UiLang {
             (Self::Ko, LiveNotice::Loading) => "이전 화면: 불러오는 중",
             (Self::Ko, LiveNotice::Measuring) => "미완성: 크기 계산 중",
             (Self::Ko, LiveNotice::Partial(_)) => "미완성: 일부가 빠짐",
+            (Self::Ko, LiveNotice::Unsettled(_)) => "미완성: 크기 불일치",
             (Self::Ko, LiveNotice::Incomplete(_)) => "불완전: 일부를 그리지 못함",
             (Self::Ko, LiveNotice::Opening(_)) => "아직 여는 중",
             (Self::Ko, LiveNotice::Computing) => "계산 중, 이전 화면일 수도",
@@ -150,6 +151,7 @@ impl UiLang {
             (Self::ZhCn, LiveNotice::Loading) => "旧画面：正在加载更改",
             (Self::ZhCn, LiveNotice::Measuring) => "未完成：仍在计算尺寸",
             (Self::ZhCn, LiveNotice::Partial(_)) => "未完成：缺少一部分",
+            (Self::ZhCn, LiveNotice::Unsettled(_)) => "未完成：尺寸不一致",
             (Self::ZhCn, LiveNotice::Incomplete(_)) => "不完整：部分内容未绘制",
             (Self::ZhCn, LiveNotice::Opening(_)) => "此界面仍在打开",
             (Self::ZhCn, LiveNotice::Computing) => "仍在计算，可能是旧画面",
@@ -177,6 +179,7 @@ impl UiLang {
                     StandIn::SavedPreview => "저장된 미리보기이며 실행 중인 페이지가 아닙니다.",
                     StandIn::Old => "이전 실행의 오래된 그림입니다.",
                     StandIn::Unfinished => "미완성 그림이며 일부가 빠져 있습니다.",
+                    StandIn::Unsettled => "미완성 그림이며 크기가 서로 맞지 않습니다.",
                 }
                 .to_owned(),
                 format!("페이지가 프로세서 시간 {seconds}초를 모두 썼습니다."),
@@ -193,6 +196,7 @@ impl UiLang {
                     StandIn::SavedPreview => "已保存的预览，不是运行中的页面。",
                     StandIn::Old => "旧画面，来自之前的运行。",
                     StandIn::Unfinished => "画面未完成，缺少一部分。",
+                    StandIn::Unsettled => "画面未完成，尺寸不一致。",
                 }
                 .to_owned(),
                 format!("页面用完了 {seconds} 秒处理器时间。"),
@@ -634,6 +638,7 @@ mod tests {
             LiveNotice::Loading,
             LiveNotice::Measuring,
             LiveNotice::Partial(Vec::new()),
+            LiveNotice::Unsettled(Vec::new()),
             LiveNotice::Incomplete(Vec::new()),
             LiveNotice::Opening(Vec::new()),
             LiveNotice::Computing,
@@ -711,6 +716,14 @@ mod tests {
         assert_eq!(
             first(UiLang::ZhCn, StandIn::Unfinished),
             "画面未完成，缺少一部分。"
+        );
+        assert_eq!(
+            first(UiLang::Ko, StandIn::Unsettled),
+            "미완성 그림이며 크기가 서로 맞지 않습니다."
+        );
+        assert_eq!(
+            first(UiLang::ZhCn, StandIn::Unsettled),
+            "画面未完成，尺寸不一致。"
         );
         assert_eq!(
             first(UiLang::ZhCn, StandIn::Old),

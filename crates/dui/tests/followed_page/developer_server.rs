@@ -17,7 +17,7 @@ use std::{
         mpsc,
     },
     thread,
-    time::{Duration, Instant},
+    time::{Duration, Instant, SystemTime},
 };
 
 pub const PAGE: &str = r#"<!doctype html><html><head><title>Notes</title></head>
@@ -56,6 +56,13 @@ pub struct Server {
     /// The updates that it keeps for the open pages. It drops them when anybody asks for a
     /// document, which has all of them already, and answers for a dropped one with an empty text.
     kept: Arc<Mutex<Kept>>,
+    /// The `Date` of its answers, which it writes for `{{date}}` as well.
+    pub date: Arc<Mutex<Option<String>>>,
+    /// Whether each answer is two seconds later than the one before it, instead.
+    pub ticks: Arc<AtomicBool>,
+    /// The second at which the first of them is.
+    pub first_second: Arc<AtomicUsize>,
+    answers: Arc<AtomicUsize>,
     /// What it keeps as `next dev`, when it is one.
     next: Arc<Mutex<Option<Next>>>,
 }
@@ -289,10 +296,22 @@ impl Server {
                 self.give(&update, Some(String::new()));
             }
         }
+        let mut date = self.date.lock().expect("date").clone();
+        if self.ticks.load(Ordering::SeqCst) {
+            let first = self.first_second.load(Ordering::SeqCst);
+            let seconds = first + 2 * self.answers.fetch_add(1, Ordering::SeqCst);
+            let (minutes, seconds) = (seconds / 60, seconds % 60);
+            date = Some(format!("Thu, 31 Dec 2026 04:{minutes:02}:{seconds:02} GMT"));
+        }
+        let head = date.as_ref().map(|date| format!("date: {date}\r\n"));
+        let head = head.unwrap_or_default();
         let (status, text) = match file {
             // What a server writes anew for each request: a word, or as many as nobody can foresee.
             Some(Some(text)) => {
+                let text = text.replace("{{date}}", &date.unwrap_or_default());
                 let text = text.replace("{{number}}", &number.to_string());
+                let second = SystemTime::UNIX_EPOCH.elapsed().unwrap_or_default();
+                let text = text.replace("{{second}}", &second.as_secs().to_string());
                 ("200 OK", text.replace("{{words}}", &"word ".repeat(number)))
             }
             Some(None) => {
@@ -310,14 +329,18 @@ impl Server {
             "text/html"
         } else if text.starts_with("<svg") {
             "image/svg+xml"
-        } else if path.ends_with(".css") {
+        } else if path
+            .split('?')
+            .next()
+            .is_some_and(|path| path.ends_with(".css"))
+        {
             "text/css"
         } else {
             "text/javascript"
         };
         let length = text.len();
         let answer = format!(
-            "HTTP/1.1 {status}\r\ncontent-type: {kind}\r\ncontent-length: {length}\r\nconnection: close\r\n\r\n{text}"
+            "HTTP/1.1 {status}\r\ncontent-type: {kind}\r\n{head}content-length: {length}\r\nconnection: close\r\n\r\n{text}"
         );
         // Only a comparison pauses. Snapshot the body before the next save and
         // release the server locks before waiting for the test.

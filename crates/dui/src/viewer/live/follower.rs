@@ -9,6 +9,7 @@ use super::{
     rest::differs,
 };
 use crate::{
+    browserless_expand::Unconfirmed,
     served_changes::ServedChanges,
     served_inputs::{ServedFacts, ServedInput, ServedInputs},
     served_page::MissingPage,
@@ -46,6 +47,8 @@ pub(super) struct Found {
     pub(super) refuted: Option<String>,
     /// A later picture than the one that it opened with was shown.
     pub(super) drew_later: bool,
+    /// The picture, when its sizes are the reason.
+    pub(super) unconfirmed: Option<Unconfirmed>,
     /// The page that the server does not have, with this one in its place.
     pub(super) missing: Option<MissingPage>,
     /// It ended because the server has the real page or something new.
@@ -278,8 +281,12 @@ impl<'a> Follower<'a> {
             self.words = Some(revision.clone());
         }
         match step {
-            PageStep::Refused(reason) => {
+            PageStep::Refused {
+                reason,
+                unconfirmed,
+            } => {
                 self.found.refused = Some(reason);
+                self.found.unconfirmed = unconfirmed;
                 true
             }
             PageStep::Heard(words) => {
@@ -656,17 +663,22 @@ impl LiveState {
         listening: bool,
     ) -> Option<ServedInput> {
         // A save can arrive while dui is asking for another screen.
-        // The page has applied it, so the other first loads need not
-        // wait for the full pause reserved for echoes.
-        let check_now = listening
+        // The page has applied it, so neither older cards using a changed
+        // sheet nor first loads using a replaced script can be confirmed yet.
+        let could_be_save = listening
             && self.page == Openness::Listening
             && self.turns.waits_for_one_look()
             && !self.turns.hears_only_repeats()
             && outcome.picture.is_ok()
             && outcome.failed.is_empty()
-            && outcome.refused.is_empty()
-            && super::rest::others_load(self)
-            && self.screens.replaced_script(screen, &outcome.inputs);
+            && outcome.refused.is_empty();
+        let check_now = could_be_save
+            && ((!self.turns.waits_for_files()
+                && self
+                    .screens
+                    .wait_for_shared_sheet(screen, &outcome.inputs, self.revision))
+                || (super::rest::others_load(self)
+                    && self.screens.replaced_script(screen, &outcome.inputs)));
         let lost = self.screens.finish(screen, outcome, self.revision);
         if check_now && lost.is_none() {
             self.turns.confirm_load();

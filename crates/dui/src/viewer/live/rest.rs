@@ -24,6 +24,10 @@ const CANCELLATION_CHECK: Duration = Duration::from_millis(200);
 /// and at most. The look itself can be what it speaks of.
 const ECHO_PAUSES: [Duration; 2] = [Duration::from_millis(250), Duration::from_secs(1)];
 
+/// How long after its first answer a document is asked for again before its screen is drawn without a
+/// save: a clock with seconds gives two answers in a row the same time.
+const CLOCK_MOVES: Duration = Duration::from_millis(1100);
+
 /// The screens that load now. A change that reaches one of them ends its loading.
 pub(super) type Taken = BTreeMap<String, Cancel>;
 
@@ -234,11 +238,13 @@ fn look_at_all(
     changes: &mut ServedChanges<'_>,
     words: u64,
 ) -> Option<(Instant, bool)> {
-    let (selection, started, recorded, sheets, before, reading) = {
+    let generation = |state: &LiveState| (state.save_count, state.saves, state.turns.news());
+    let (selection, snapshot, started, recorded, sheets, before, reading) = {
         let mut state = inner.lock()?;
         let (started, recorded) = recorded(&state, words)?;
         (
             Selection(state.foreground.clone()),
+            generation(&state),
             started,
             recorded,
             state.sheets.clone(),
@@ -248,7 +254,9 @@ fn look_at_all(
     };
     // An existing picture can wait for a fresh load. Any new screen gets
     // its first picture even during a burst. Check what it read at completion.
+    let mut answered = Instant::now();
     let make_room = |now: &ServedInputs| {
+        answered = Instant::now();
         if differs(&before, now)
             && let Some(mut state) = inner.lock()
         {
@@ -256,14 +264,72 @@ fn look_at_all(
         }
     };
     let origin = &inner.common.origin;
-    let answers = changes.look(origin, &recorded, &sheets, make_room);
+    let mut answers = changes.look(origin, &recorded, &sheets, make_room);
+    let first = answers
+        .as_mut()
+        .map(|reply| std::mem::take(&mut reply.first));
+    let applies = |state: &LiveState| {
+        !state.paused
+            && selection.0.ptr_eq(&state.foreground)
+            && generation(state) == snapshot
+            && state.turns.covers_loads(words)
+    };
+    let mut unsaved = BTreeSet::new();
     let mut result = None;
     inner.change(cancel, |state| {
         // Wake a page waiting in before_stop even when we discard the reply.
         drop(reading);
         result = selection.finish(state, answers, words);
+        if first.is_some() && applies(state) {
+            unsaved = state.screens.changed_unsaved(&state.shown);
+        } else {
+            state.screens.abandon_checks(state.revision);
+        }
     });
-    result.map(|found_news| (started, found_news))
+    let found_news = result?;
+    if let Some(first) = first
+        && !unsaved.is_empty()
+        && wait_until(answered + CLOCK_MOVES, cancel)
+    {
+        // Only ask for documents still needed by a background screen.
+        {
+            let state = inner.lock()?;
+            if applies(&state) {
+                let current = state.screens.changed_unsaved(&state.shown);
+                unsaved.retain(|document| current.contains(document));
+            } else {
+                unsaved.clear();
+            }
+        }
+        let changed = (!unsaved.is_empty())
+            .then(|| changes.still_changed(origin, unsaved, &first))
+            .flatten();
+        inner.change(cancel, |state| {
+            if let Some(changed) = changed.filter(|_| applies(state)) {
+                state
+                    .screens
+                    .draw_unsaved(&state.shown, &changed, state.revision);
+            } else {
+                state.screens.abandon_checks(state.revision);
+            }
+        });
+        if !selection.0.ptr_eq(&inner.lock()?.foreground) {
+            return None;
+        }
+    }
+    Some((started, found_news))
+}
+
+/// False when the work ended before `time`.
+fn wait_until(time: Instant, cancel: &AtomicBool) -> bool {
+    while !ended(cancel) {
+        let left = time.saturating_duration_since(Instant::now());
+        if left.is_zero() {
+            return true;
+        }
+        thread::sleep(left.min(CANCELLATION_CHECK));
+    }
+    false
 }
 
 /// The same screen can be selected again while the server answers. Each opening
@@ -357,6 +423,7 @@ fn load_next(inner: &Inner, loader: usize, cancel: &AtomicBool) -> bool {
         first,
         first_picture_at,
         last_news,
+        signals,
     }) = next
     else {
         // Ends the loading that other loaders still do for it.
@@ -384,6 +451,14 @@ fn load_next(inner: &Inner, loader: usize, cancel: &AtomicBool) -> bool {
             });
         }
         Job::Load => {
+            {
+                let Some(mut state) = inner.lock() else {
+                    return false;
+                };
+                if !begin_load(&mut state, &screen, &flag, signals) {
+                    return true;
+                }
+            }
             let asking = inner.common.asking.begin();
             let mut outcome = page::load(inner, &screen, &flag);
             drop(asking);
@@ -417,6 +492,22 @@ struct Turn {
     // while it loads without any news from the server.
     first_picture_at: Option<u64>,
     last_news: Option<Instant>,
+    signals: (u64, u64),
+}
+
+/// Count only a load that passed the file check and still owns its turn.
+/// New signals during the check must remain newer than this attempt.
+fn begin_load(
+    state: &mut LiveState,
+    screen: &str,
+    flag: &AtomicBool,
+    (news, answers): (u64, u64),
+) -> bool {
+    if ended(flag) {
+        return false;
+    }
+    state.screens.tries(screen, news, answers);
+    true
 }
 
 /// Gives the most important waiting screen its turn.
@@ -445,10 +536,10 @@ fn take_turn(state: &mut LiveState) -> Option<Turn> {
     if matches!(job, Job::Load) {
         state.first_pictures = !first_picture;
     }
-    let (news, answers) = (state.turns.news(), state.turns.answers());
-    state.screens.tries(&screen, news, answers);
+    let signals = (state.turns.news(), state.turns.answers());
     state.turns.begin_load();
     Some(Turn {
+        signals,
         screen,
         job,
         flag,
@@ -508,6 +599,15 @@ mod tests {
 
     const CARDS: [&str; 4] = ["shown", "other", "broken", "unsure"];
     const BROKEN: &str = "/bad.js does not compile";
+
+    // Most tests run the selected work without a file watcher.
+    fn take_turn(state: &mut LiveState) -> Option<Turn> {
+        let turn = super::take_turn(state)?;
+        if matches!(turn.job, Job::Load) {
+            assert!(begin_load(state, &turn.screen, &turn.flag, turn.signals));
+        }
+        Some(turn)
+    }
 
     fn filling() -> LiveState {
         let names = ["home", "old", "first", "next"].map(str::to_owned);
@@ -626,6 +726,45 @@ mod tests {
         let mut checking = late_while_saving("home", 12, true);
         checking.checking_routes = true;
         assert!(take_turn(&mut checking).is_none());
+    }
+
+    #[test]
+    fn a_load_declined_by_the_quiet_check_leaves_three_redraws() {
+        let mut state = LiveState::new(vec!["home".into(), "unsure".into()], 1);
+        state.shown = "home".into();
+        state.screens.set_condition("home", Condition::Current, 1);
+        let page = Outcome {
+            picture: Ok((Arc::from(&b"{}"[..]), json!({}))),
+            inputs: unsure(1),
+            refused: Vec::new(),
+            failed: Vec::new(),
+            document: None,
+            began: Instant::now(),
+            kept: None,
+        };
+        state.screens.finish("unsure", page, 2);
+        let mut answers = ServedAnswers::default();
+        let document = unsure(1).into_keys().next().expect("document");
+        answers
+            .varied
+            .insert((document, "1".into()), Variation::Source);
+        state.screens.compare("home", &answers, 3);
+        state.screens.draw_unsaved("home", &answers.varied, 4);
+
+        // The final file check declines the reservation before page::load.
+        let declined = super::take_turn(&mut state).expect("reserved redraw");
+        assert!(matches!(declined.job, Job::Load));
+        state.taken.remove(&declined.screen);
+        assert!(ended(&declined.flag));
+        for load in 1..=3 {
+            assert!(state.screens.is_loading("unsure"), "load {load}");
+            let turn = take_turn(&mut state).expect("redraw");
+            assert!(matches!(turn.job, Job::Load));
+            keep_first_loads(&mut state);
+            assert!(ended(&turn.flag));
+            state.screens.compare("home", &answers, 4 + load);
+        }
+        assert!(!state.screens.is_loading("unsure"));
     }
 
     #[test]
