@@ -16,9 +16,9 @@ use std::{cell::RefCell, collections::BTreeMap, rc::Rc, sync::Arc};
 
 /// Read the page, bundled or installed face selected for the formula once.
 fn face(font: &Font) -> Option<Rc<FormulaFace>> {
+    type FaceCache = BTreeMap<(bool, String), Option<Rc<FormulaFace>>>;
     thread_local! {
-        static KNOWN: RefCell<BTreeMap<(bool, String), Option<Rc<FormulaFace>>>> =
-            const { RefCell::new(BTreeMap::new()) };
+        static KNOWN: RefCell<FaceCache> = const { RefCell::new(BTreeMap::new()) };
     }
     if let Some(face) = crate::page_fonts::formula_face(&font.family) {
         return Some(face);
