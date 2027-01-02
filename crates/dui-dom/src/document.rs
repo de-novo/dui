@@ -3,7 +3,7 @@ use super::attributes::qualified;
 use super::lists::What;
 use super::members::{Kind::*, Member};
 use super::value::{Answer, Value};
-use super::{DOCUMENT, Dom, Object, WINDOW, custom, dom, tree};
+use super::{DOCUMENT, Dom, Object, custom, dom, tree};
 use super::{
     missing,
     tree::{Element, HTML, Kind},
@@ -256,7 +256,7 @@ pub const MEMBERS: &[Member] = &[
     Member("Document", "body", "", Get, |this, _| see(this, Dom::body)),
     Member("Document", "body", "o", Set, set_body),
     Member("Document", "doctype", "", Get, |this, _| see(this, |dom, id| dom.children(id).find(|id| matches!(dom.node(*id).map(|n| &n.kind), Ok(Kind::Doctype(_)))))),
-    Member("Document", "defaultView", "", Get, |this, _| Ok((this == DOCUMENT).then_some(WINDOW).into())),
+    Member("Document", "defaultView", "", Get, |this, _| dom(|dom| Ok(dom.view(this).into()))),
     Member("Document", "title", "", Get, |this, _| dom(|dom| Ok(dom.title(this).map_or(String::new(), |id| collapsed(&dom.own_text(id))).into()))),
     Member("Document", "title", "s", Set, set_title),
     Member("Document", "dir", "", Get, |this, _| dom(|dom| Ok(dom.root_element(this).and_then(|id| dom.attribute(id, "dir").ok()?).unwrap_or_default().into()))),

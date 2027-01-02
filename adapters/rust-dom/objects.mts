@@ -525,6 +525,10 @@ export function createDocument(
     if (known) objects.set(handle, known);
     else {
       const target = Object.create(prototypes[kind]) as object;
+      if (names[kind] === "Window") {
+        Object.setPrototypeOf(target, namedWindow(handle));
+        Object.defineProperties(target, frameMembers);
+      }
       const named = lists.get(kind);
       known = named === undefined ? target : new Proxy(target, traps(handle, kind, named));
       objects.set(handle, known);
@@ -1094,6 +1098,8 @@ export function createDocument(
     return view;
   }
 
+  // Use the installed getters even if a page later replaces a property of its global.
+  const frameMembers: PropertyDescriptorMap = Object.create(null);
   function defineAccessor(owner: string, name: string, rest: string[]) {
     const [get, set, writable] = [Number(rest[0]), Number(rest[1]), rest[3] === "1"];
     const target = holder(owner);
@@ -1130,6 +1136,14 @@ export function createDocument(
     asPage(found.get!);
     asPage(found.set!);
     define(target, name, writable ? { get: found.get, set: found.set } : { get: found.get });
+    if (
+      owner === "Window" &&
+      ["window", "self", "frames", "parent", "top", "frameElement", "length", "document"].includes(
+        name,
+      )
+    ) {
+      frameMembers[name] = { get: found.get, configurable: true, enumerable: true };
+    }
   }
 
   /** What the platform itself gives a page, instead of the document. */
@@ -1161,17 +1175,19 @@ export function createDocument(
 
   defineAll(ask(rust.describe) as string);
   if (!exposed) defineWindow();
-  function defineWindow() {
+  function namedWindow(handle: number) {
     // A script finds an element by its `id` alone.
     const element = (key: PropertyKey) =>
-      typeof key === "string" && key ? ask(() => rust.named(0), key) : undefined;
+      typeof key === "string" && key ? ask(() => rust.named(handle), key) : undefined;
     const found = Object.create(prototypes[kinds.get("EventTarget")!]) as object;
-    const elements = new Proxy(found, {
+    return new Proxy(found, {
       get: (target, key, receiver) =>
         key in target ? Reflect.get(target, key, receiver) : element(key),
       has: (target, key) => key in target || element(key) !== undefined,
     });
-    Object.setPrototypeOf(prototypes[kinds.get("Window")!], elements);
+  }
+  function defineWindow() {
+    Object.setPrototypeOf(prototypes[kinds.get("Window")!], namedWindow(0));
     Object.setPrototypeOf(global, prototypes[kinds.get("Window")!]);
     for (const [name, run] of Object.entries(given)) {
       define(global, name, { value: asPage({ [name]: run }[name]), writable: true });

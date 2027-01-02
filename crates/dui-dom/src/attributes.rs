@@ -153,6 +153,9 @@ impl Dom {
             if name == "popovertarget" {
                 self.popovers.targets.remove(&id);
             }
+            if matches!(name.as_str(), "src" | "srcdoc" | "sandbox") && self.is(id, "iframe") {
+                self.discard_frames(id);
+            }
             self.attribute_changed(id, &name, old.as_deref())?;
         }
         self.tell_changed(id, &name, namespace.as_deref(), old.as_deref());

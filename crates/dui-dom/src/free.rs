@@ -267,6 +267,11 @@ impl Dom {
         let own = lists.take_while(|((node, _), _)| *node == id);
         names.objects.extend(own.map(|(_, list)| *list));
         names.objects.extend(self.observers.of(id));
+        if let Some(frame) = self.views.get(&id) {
+            names
+                .objects
+                .extend([frame.element, frame.document, frame.window]);
+        }
         names.objects.extend(self.implementations.get(&id));
         names.objects.extend(self.popovers.targets.get(&id));
         names
@@ -289,6 +294,7 @@ impl Dom {
             // These hang on their objects.
             listeners: _,
             lists: _,
+            views: _,
             implementations: _,
             // An iterator that nobody holds does not have to move any more.
             iterators: _,
