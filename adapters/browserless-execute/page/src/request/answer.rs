@@ -16,9 +16,9 @@ use wasm_bindgen::prelude::*;
 
 #[wasm_bindgen]
 extern "C" {
-    type Headers;
+    pub(super) type Headers;
     #[wasm_bindgen(constructor, catch)]
-    fn new(fields: &Object) -> Result<Headers, JsValue>;
+    pub(super) fn new(fields: &Object) -> Result<Headers, JsValue>;
 }
 
 pub struct Received {
@@ -32,7 +32,7 @@ pub enum Answer {
     Waiting(JsValue),
 }
 
-fn kind() -> JsValue {
+pub(super) fn kind() -> JsValue {
     fixed("XMLHttpRequest")
 }
 
@@ -76,12 +76,24 @@ fn success(content: Content) -> Output<Answer> {
 }
 
 /// Finds the answer and records it. The page has not seen anything of it yet.
-pub fn find(url: &JsString, facts: &Facts) -> Output<Answer> {
+pub fn find(
+    url: &JsString,
+    facts: &Facts,
+    #[cfg(feature = "dom")] request: &Request,
+) -> Output<Answer> {
     let waits = |reason: &'static str| {
         let entry = record::waits(&kind(), url, facts, &fixed(reason))?;
         Ok(Answer::Waiting(entry.into()))
     };
     if url.starts_with("blob:", 0) {
+        #[cfg(feature = "dom")]
+        if let Some(entry) = request.blob.borrow().clone() {
+            return super::blob::blob(url, facts, request, &entry);
+        }
+        #[cfg(feature = "dom")]
+        if let Some(error) = super::blob::missing(url, facts)? {
+            return Ok(error);
+        }
         return waits("blob URL unavailable for XMLHttpRequest");
     }
     if record::has_credentials(&kind(), url)? {

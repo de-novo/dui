@@ -274,3 +274,5 @@ export function clientStyle(_view: Window, element: Element): string {
   const page = current();
   return page.call("client_style", [page.handle(element)!]) as string;
 }
+
+export { documentBlobScripts } from "./blob-scripts.mts";

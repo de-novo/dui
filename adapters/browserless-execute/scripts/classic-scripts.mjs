@@ -12,6 +12,7 @@ import {
   baseUrl, documentScriptsMode, htmlPath, servedMode, shellClassicScriptsMode,
 } from '../host/options.mts';
 import { context, window } from '../host/sandbox.mjs';
+import { documentBlobScripts } from './blob-mode.mts';
 import { network } from '../network/ledger.mts';
 import { scriptAddresses, servedAt } from '../network/served-origin.mts';
 import { fetchLocal } from '../network/served-resources.mts';
@@ -142,6 +143,7 @@ export function installScriptObserver() {
     }
     for (const script of added) {
       if (isImportMap(script)) takeImportMap(script);
+      else if (documentBlobScripts && script.src?.startsWith('blob:')) documentBlobScripts.insert(script, executedScripts, runWithCurrentScript);
       else if (script.src?.startsWith('blob:')) {
         network.pending.push({ url: 'blob:', type: 'script', source: 'unavailable', reason: 'blob URL unavailable for document scripts' });
       }

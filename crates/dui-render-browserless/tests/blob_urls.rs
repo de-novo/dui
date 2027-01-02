@@ -635,3 +635,244 @@ fn frame_sandbox_and_cleanup_do_not_depend_on_mutable_attributes_or_close() {
         json!([[true, "TypeError", "opaque"], ["TypeError", "owner"]]),
     );
 }
+
+#[cfg(rust_dom)]
+#[test]
+fn xhr_reads_registered_blob_bytes_without_consulting_other_sources() {
+    let output = observe(
+        r#"
+const url = create("hello", "text/plain");
+const sync = new XMLHttpRequest();
+sync.open("GET", url + '#fragment', false);
+sync.send();
+record([sync.status, sync.statusText, sync.responseText, sync.responseURL === url,
+  sync.getResponseHeader("Content-Type"), sync.getResponseHeader("Content-Length")]);
+const async = new XMLHttpRequest();
+async.open("GET", url);
+async.responseType = "arraybuffer";
+async.setRequestHeader("Range", "bytes=1-3");
+async.onload = () => record([async.status, async.statusText,
+  async.getResponseHeader("Content-Range"), [...new Uint8Array(async.response)]]);
+async.send();
+URL.revokeObjectURL(url);
+record("sent");
+"#,
+        json!([
+            [200, "OK", "hello", true, "text/plain", "5"],
+            "sent",
+            [206, "Partial Content", "bytes 1-3/5", [101, 108, 108]]
+        ]),
+    );
+    let net = &output["network"];
+    assert_eq!(net["pending"], json!([]));
+    assert_eq!(net["failed"], json!([]));
+    let answers = net["answered"]
+        .as_array()
+        .expect("script and two local reads");
+    assert_eq!(answers.len(), 3);
+    for answer in &answers[1..] {
+        assert_eq!(answer["type"], "XMLHttpRequest");
+        assert_eq!(answer["source"], "blob");
+    }
+}
+
+#[cfg(rust_dom)]
+#[test]
+fn xhr_does_not_reopen_a_revoked_blob_or_reuse_a_previous_read() {
+    let output = observe(
+        r#"
+const url = create("held");
+const xhr = new XMLHttpRequest();
+xhr.open("GET", url, false);
+URL.revokeObjectURL(url);
+xhr.send();
+record(xhr.responseText);
+xhr.open("GET", url, false);
+try { xhr.send(); } catch (error) { record(error.name); }
+xhr.open("GET", url + '#fragment');
+xhr.onload = () => record("unexpected");
+xhr.onerror = () => record(["error", xhr.readyState, xhr.status, xhr.responseText]);
+xhr.onloadend = () => record(["end", xhr.readyState, xhr.status]);
+xhr.send();
+record([xhr.readyState, xhr.status, xhr.responseText]);
+"#,
+        json!([
+            "held",
+            "NetworkError",
+            [1, 0, ""],
+            ["error", 4, 0, ""],
+            ["end", 4, 0]
+        ]),
+    );
+    let net = &output["network"];
+    assert_eq!(
+        net["answered"].as_array().expect("script and read").len(),
+        2
+    );
+    assert_eq!(net["pending"], json!([]));
+    let failed = net["failed"].as_array().expect("revoked reads");
+    assert_eq!(failed.len(), 2);
+    assert!(failed.iter().all(|entry| entry["source"] == "blob"
+        && entry["type"] == "XMLHttpRequest"
+        && entry["reason"] == "revoked blob URL"));
+}
+
+#[cfg(rust_dom)]
+#[test]
+fn xhr_blob_rejects_invalid_methods_and_ranges_and_resets_headers() {
+    let output = observe(
+        r#"
+const url = create("abc");
+const xhr = new XMLHttpRequest();
+for (const [method, ranges] of [["POST", []], ["GET", ["bytes=4-"]], ["GET", ["bytes=0-0", "bytes=2-2"]]]) {
+  xhr.open(method, url, false);
+  for (const range of ranges) xhr.setRequestHeader("rAnGe", range);
+  try { xhr.send(); } catch (error) { record(error.name); }
+}
+xhr.open("GET", url, false);
+xhr.send();
+record([xhr.status, xhr.responseText]);
+"#,
+        json!(["NetworkError", "NetworkError", "NetworkError", [200, "abc"]]),
+    );
+    let failed = output["network"]["failed"]
+        .as_array()
+        .expect("rejected reads");
+    assert_eq!(failed.len(), 3);
+    assert!(failed.iter().all(|fact| fact["source"] == "blob"));
+    assert_eq!(output["network"]["pending"], json!([]));
+}
+
+#[cfg(not(rust_dom))]
+#[test]
+fn default_xhr_still_leaves_registered_blob_reads_unavailable() {
+    let output = observe(
+        r#"
+const url = create("held");
+const xhr = new XMLHttpRequest();
+xhr.open("GET", url, false);
+try { xhr.send(); } catch (error) { record(error.name); }
+xhr.open("GET", url);
+xhr.onload = () => record("unexpected");
+xhr.send();
+record([xhr.readyState, xhr.status, xhr.responseText]);
+URL.revokeObjectURL(url);
+"#,
+        json!(["NetworkError", [1, 0, ""]]),
+    );
+    let net = &output["network"];
+    assert_eq!(net["answered"].as_array().expect("script only").len(), 1);
+    assert_eq!(net["pending"].as_array().expect("unavailable").len(), 2);
+}
+
+#[cfg(rust_dom)]
+#[test]
+fn revoked_xhr_stops_recording_at_the_blob_read_limit() {
+    let output = observe(
+        r#"
+const url = create("revoked");
+URL.revokeObjectURL(url);
+const xhr = new XMLHttpRequest();
+let count = 0;
+for (let i = 0; i < 4100; i++) {
+  xhr.open("GET", url, false);
+  try { xhr.send(); } catch (error) { if (error.name === "NetworkError") count++; }
+}
+record(count);
+"#,
+        json!([4100]),
+    );
+    let net = &output["network"];
+    assert_eq!(net["answered"].as_array().expect("script").len(), 1);
+    assert_eq!(net["failed"].as_array().expect("rejections").len(), 4096);
+    assert_eq!(net["pending"].as_array().expect("limit").len(), 1);
+    assert_eq!(net["pending"][0]["reason"], "blob request count limit");
+}
+
+#[cfg(rust_dom)]
+#[test]
+fn document_blob_imports_and_inserted_scripts_only_read_the_local_registry() {
+    let output = observe(
+        r#"
+(async () => {
+  const url = (text, type = "text/javascript") => URL.createObjectURL(new Blob([text], {type}));
+  const child = url("export default 19");
+  const parent = url("import n from '" + child + "'; export default n+1; export const here=import.meta.url");
+  const mod = await import(parent);
+  URL.revokeObjectURL(parent);
+  record([mod.default, mod.here === parent, await import(parent) === mod]);
+  const dead = url("globalThis.bad = true");
+  URL.revokeObjectURL(dead);
+  for (const src of [dead, url("globalThis.bad = true", "text/plain"), url("import './other.js'")]) {
+    try { await import(src); record("unexpected"); } catch { record(!!globalThis.bad); }
+  }
+  for (const [src, type] of [[dead, ""], [url("globalThis.bad = true", "image/png"), ""],
+      [url("globalThis.answer = 31"), "module"], [url("globalThis.answer++"), ""]]) {
+    const script = document.createElement("script");
+    script.src = src;
+    script.type = type;
+    script.onload = () => record(["load", globalThis.answer]);
+    script.onerror = () => record(["error", !!globalThis.bad]);
+    document.body.append(script);
+  }
+})();
+"#,
+        json!([
+            [20, true, true],
+            false,
+            false,
+            false,
+            ["error", false],
+            ["error", false],
+            ["load", 31],
+            ["load", 32]
+        ]),
+    );
+    let net = &output["network"];
+    assert_eq!(net["pending"], json!([]));
+    let answers = net["answered"].as_array().expect("local answers");
+    assert_eq!(answers.len(), 6);
+    assert!(
+        answers[1..]
+            .iter()
+            .all(|fact| fact["source"] == "blob" && fact["sha256"].is_string())
+    );
+    let failed = net["failed"].as_array().expect("rejected names and types");
+    assert_eq!(failed.len(), 4);
+    assert!(failed.iter().all(|fact| fact["source"] == "blob"));
+}
+
+#[test]
+fn file_slices_supply_the_same_visible_bytes_to_stream_and_fetch() {
+    let output = observe(
+        r#"
+(async () => {
+  const file = new File([new Uint8Array([0,255,2,3,4,5])], "ß.bin", {type:"APPLICATION/OCTET-STREAM"});
+  const slice = file.slice(1,-1,"TEXT/PLAIN").slice(1,3,"text/csv");
+  const streamed = await new Response(slice.stream()).arrayBuffer();
+  const response = await fetch(URL.createObjectURL(slice));
+  record([file.name,file.type,file.size,slice.type,slice.size,[...new Uint8Array(streamed)],
+          response.headers.get("content-type"),[...new Uint8Array(await response.arrayBuffer())]]);
+})();
+"#,
+        json!([[
+            "ß.bin",
+            "application/octet-stream",
+            6,
+            "text/csv",
+            2,
+            [2, 3],
+            "text/csv",
+            [2, 3]
+        ]]),
+    );
+    let net = &output["network"];
+    assert_eq!(
+        net["answered"].as_array().expect("script and fetch").len(),
+        2
+    );
+    assert_eq!(net["answered"][1]["source"], "blob");
+    assert_eq!(net["answered"][1]["bytes"], 2);
+    assert_eq!(net["pending"], json!([]));
+    assert_eq!(net["failed"], json!([]));
+}

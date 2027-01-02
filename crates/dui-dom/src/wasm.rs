@@ -802,3 +802,13 @@ extern "C" fn pair(id: u32, index: usize) {
         Err(error) => answer(Err(error)),
     }
 }
+
+/// The host asks before reading bytes, consulting a module cache or resolving a dependency.
+#[unsafe(no_mangle)]
+extern "C" fn blob_script_refusal() {
+    let check = || {
+        let reason = crate::blob_script::refusal(&text(0)?, &read(1)?);
+        Ok(reason.map_or(Value::Null, Value::from))
+    };
+    answer(check());
+}

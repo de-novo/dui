@@ -18,6 +18,10 @@ pub struct Request {
     pub address: RefCell<Option<(JsString, JsString)>>,
     pub is_synchronous: Cell<bool>,
     pub author_headers: Cell<bool>,
+    #[cfg(feature = "dom")]
+    pub blob: RefCell<Option<JsValue>>,
+    #[cfg(feature = "dom")]
+    pub range: RefCell<Option<String>>,
     pub sent: Cell<bool>,
     pub waiting: RefCell<Option<JsValue>>,
     pub uploaded: Cell<Option<f64>>,
@@ -34,6 +38,8 @@ impl Request {
         self.address.replace(Some((method, url)));
         self.is_synchronous.set(synchronous);
         self.author_headers.set(false);
+        #[cfg(feature = "dom")]
+        self.range.take();
         self.sent.set(false);
         self.uploaded.set(None);
         self.received.replace(None);
