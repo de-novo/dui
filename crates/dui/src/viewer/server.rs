@@ -401,6 +401,8 @@ mod tests {
         let root = dir.path();
         let snapshot_name = format!("{}-1440.html", "c".repeat(64));
         let font = format!("asset-{}.woff2", "a".repeat(64));
+        let picture = format!("asset-{}.png", "d".repeat(64));
+        fs::write(root.join(&picture), b"image").expect("snapshot picture");
         fs::write(root.join(&font), b"font").expect("snapshot font");
         let snapshot_html = format!(
             "<!doctype html><html><head><title>Snap</title></head><body>{}</body></html>",
@@ -458,7 +460,7 @@ mod tests {
                         "renderTree": &tree_0,
                         "htmlSnapshot": {
                             "file": &snapshot_name,
-                            "assets": [font],
+                            "assets": [font, picture],
                             "fidelity": "full",
                             "omitted": []
                         }
@@ -640,13 +642,87 @@ mod tests {
     }
 
     #[test]
+    fn cross_site_links_open_only_the_viewer_document() {
+        let dir = tempfile::tempdir().expect("viewer");
+        fs::write(dir.path().join("index.html"), "viewer").expect("page");
+        let assets = ViewerAssets::Directory(dir.path().canonicalize().expect("viewer root"));
+        let state = state(vec![]);
+        for (host, method, path, mode, dest, expected) in [
+            ("{addr}", "GET", "/", "navigate", "document", 200),
+            ("other.example", "GET", "/", "navigate", "document", 403),
+            ("{addr}", "GET", "/", "navigate", "iframe", 403),
+            ("{addr}", "GET", "/", "cors", "document", 403),
+            ("{addr}", "POST", "/", "navigate", "document", 403),
+            ("{addr}", "GET", "/api/live", "navigate", "document", 403),
+            (
+                "{addr}",
+                "GET",
+                "/archive/runs.json",
+                "navigate",
+                "document",
+                403,
+            ),
+            (
+                "{addr}",
+                "GET",
+                "/archive/asset-bad.png",
+                "no-cors",
+                "image",
+                403,
+            ),
+        ] {
+            let headers = format!(
+                "Host: {host}\r\nSec-Fetch-Site: cross-site\r\nSec-Fetch-Mode: {mode}\r\nSec-Fetch-Dest: {dest}\r\n"
+            );
+            let response = request_with_headers(&state, &assets, method, path, &headers);
+            assert!(
+                response.starts_with(&format!("HTTP/1.1 {expected} ")),
+                "{path} {headers}: {response}"
+            );
+        }
+    }
+
+    #[test]
     fn snapshot_fonts_allow_opaque_origins_on_local_requests() {
         let viewer = archive_viewer();
         let font = format!("/archive/asset-{}.woff2", "a".repeat(64));
-        let response = send_test_request(&viewer.state, &font, &[("Origin", "null")]);
+        let response = send_test_request(
+            &viewer.state,
+            &font,
+            &[
+                ("Origin", "null"),
+                ("Sec-Fetch-Site", "cross-site"),
+                ("Sec-Fetch-Mode", "cors"),
+                ("Sec-Fetch-Dest", "font"),
+            ],
+        );
         assert_eq!(response.status, 200);
         assert_eq!(response.headers["access-control-allow-origin"], "*");
         assert_eq!(response.body, b"font");
+        let picture = format!("/archive/r/{}/asset-{}.png", viewer.run_key, "d".repeat(64));
+        let response = send_test_request(
+            &viewer.state,
+            &picture,
+            &[
+                ("Sec-Fetch-Site", "cross-site"),
+                ("Sec-Fetch-Mode", "no-cors"),
+                ("Sec-Fetch-Dest", "image"),
+            ],
+        );
+        assert_eq!(response.status, 200);
+        assert_eq!(response.body, b"image");
+        for (method, host) in [("POST", "{addr}"), ("GET", "other.example")] {
+            let headers =
+                format!("Host: {host}\r\nSec-Fetch-Site: cross-site\r\nSec-Fetch-Dest: image\r\n");
+            let response = request_with_headers(
+                &viewer.state,
+                &ViewerAssets::EmbeddedGpui,
+                method,
+                &picture,
+                &headers,
+            );
+            assert!(response.starts_with("HTTP/1.1 403 "), "{response}");
+        }
     }
 
     #[test]

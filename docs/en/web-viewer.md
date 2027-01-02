@@ -223,7 +223,7 @@ The desktop title bar shows only what fits the window. It gives up controls in a
 
 A viewport change can leave the previous picture visible while the next one is being drawn. The demo check waits for `selection.waiting` to be `false` before it counts the selected screen. [The memory test](../../adapters/render-gpui/tests/plain_memory.rs) compares each reopened layout with a fresh read.
 
-The local viewer checks every request before reading its body. The `Host` must match the listener address or `localhost` with the same port. A different or missing host, or `Sec-Fetch-Site: cross-site`, returns HTTP 403. Native clients can omit browser metadata. Snapshot assets keep `Access-Control-Allow-Origin: *` for fonts loaded from an opaque origin.
+The local viewer checks every request before reading its body. A missing `Host` or a value other than the listener address or `localhost` with the same port returns HTTP 403. Native clients may omit browser metadata. Requests marked `Sec-Fetch-Site: cross-site` also return HTTP 403 except for top-level document navigation to `GET /` and image or font GETs for content-addressed snapshot assets under `/archive/`. These assets keep `Access-Control-Allow-Origin: *` for sandboxed snapshots.
 
 The GPUI client reads the array at `/archive/runs.json`. Each entry has a stable run key, project, version and relative `archive` path of `<key>/graph.json`. The graph’s `expandedModel`, `sourceModel` and optional `sourceInputs` resolve under `/archive/<key>/`. The existing `?run=<key>` and `/archive/r/<key>/` archive routes remain available.
 

@@ -205,7 +205,7 @@ cargo test --locked -p dui-render-browserless
 
 뷰포트를 바꿀 때 새 그림을 그리는 동안 이전 그림이 보일 수 있다. 데모 검사는 `selection.waiting`이 `false`가 되어야 선택한 화면을 집계한다. [메모리 테스트](../../adapters/render-gpui/tests/plain_memory.rs)는 다시 연 각 화면의 레이아웃을 처음부터 읽어 그린 결과와 비교한다.
 
-로컬 뷰어는 본문을 읽기 전에 모든 요청을 검사한다. `Host`는 서버가 수신하는 주소 또는 같은 포트의 `localhost`여야 한다. 호스트가 다르거나 없을 때, 또는 `Sec-Fetch-Site: cross-site`가 있으면 HTTP 403을 반환한다. 네이티브 클라이언트는 브라우저 메타데이터를 생략할 수 있다. 스냅샷 자산은 불투명 출처에서 글꼴을 불러올 수 있도록 `Access-Control-Allow-Origin: *`를 유지한다.
+로컬 뷰어는 본문을 읽기 전에 모든 요청을 검사한다. `Host`가 없거나 서버 수신 주소 또는 같은 포트의 `localhost`와 일치하지 않으면 HTTP 403을 반환한다. 네이티브 클라이언트는 브라우저 메타데이터를 생략할 수 있다. `Sec-Fetch-Site: cross-site` 요청도 HTTP 403을 반환한다. 단, `GET /`으로 최상위 문서를 열거나 `/archive/` 아래 내용 해시로 식별하는 스냅샷 이미지나 글꼴을 GET으로 가져올 때는 허용한다. 이 자산은 샌드박스 스냅샷을 위해 `Access-Control-Allow-Origin: *`를 유지한다.
 
 GPUI 클라이언트는 `/archive/runs.json` 배열을 읽는다. 각 항목은 안정적인 실행 키, 프로젝트, 버전, 상대 `archive` 경로(`<key>/graph.json`)를 갖는다. 그래프의 `expandedModel`, `sourceModel`, 선택적 `sourceInputs`는 `/archive/<key>/` 아래에서 해석된다. 기존 `?run=<key>`와 `/archive/r/<key>/` 아카이브 경로도 계속 사용할 수 있다.
 

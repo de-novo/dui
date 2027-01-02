@@ -205,7 +205,7 @@ Web 项目的每个视口都可以声明包含 `state`、`screenId`、`expandedM
 
 切换视口时，新画面绘制完成前可能仍显示旧画面。演示检查会等到 `selection.waiting` 为 `false` 才计入所选屏幕。[内存测试](../../adapters/render-gpui/tests/plain_memory.rs)将重新打开的各个布局与从头读取归档的结果进行比较。
 
-本地查看器在读取正文前检查每个请求。`Host` 必须与监听地址匹配，或使用端口相同的 `localhost`。主机不同或缺失，或请求带有 `Sec-Fetch-Site: cross-site` 时，服务器返回 HTTP 403。原生客户端可以省略浏览器元数据。快照资源保留 `Access-Control-Allow-Origin: *`，以便从不透明源加载字体。
+本地查看器在读取正文前检查每个请求。`Host` 缺失或不匹配监听地址或同端口的 `localhost` 时，服务器返回 HTTP 403。原生客户端可以省略浏览器元数据。带有 `Sec-Fetch-Site: cross-site` 的请求也返回 HTTP 403，只有两种情况例外，即通过 `GET /` 打开顶层文档，或通过 GET 请求加载 `/archive/` 下以内容哈希命名的快照图片或字体。这些资源为沙箱快照保留 `Access-Control-Allow-Origin: *`。
 
 GPUI 客户端读取 `/archive/runs.json` 数组。每个条目包含稳定的运行键、项目名、版本以及指向 `<key>/graph.json` 的相对 `archive` 路径。图中的 `expandedModel`、`sourceModel` 和可选 `sourceInputs` 在 `/archive/<key>/` 下解析。既有的 `?run=<key>` 与 `/archive/r/<key>/` 归档路由仍然可用。
 

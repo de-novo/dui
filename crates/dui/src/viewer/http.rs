@@ -163,14 +163,30 @@ impl Request {
                 && (host == addr.to_string()
                     || host.eq_ignore_ascii_case(&format!("localhost:{}", addr.port())))
         });
-        if !local
-            || self
-                .header("sec-fetch-site")
-                .is_some_and(|site| site.eq_ignore_ascii_case("cross-site"))
-        {
+        let cross_site = self
+            .header("sec-fetch-site")
+            .is_some_and(|site| site.eq_ignore_ascii_case("cross-site"));
+        if !local || (cross_site && !self.allows_cross_site_get()) {
             return Err(Response::error(403, "forbidden-origin"));
         }
         Ok(())
+    }
+
+    fn allows_cross_site_get(&self) -> bool {
+        if self.method != "GET" {
+            return false;
+        }
+        match self.header("sec-fetch-dest") {
+            Some("document") => {
+                self.path == "/" && self.header("sec-fetch-mode") == Some("navigate")
+            }
+            // Sandboxed snapshots have an opaque origin even on this server.
+            Some("image" | "font") => self.path.strip_prefix("/archive/").is_some_and(|member| {
+                let (_, name) = super::run_list::split_run_key(member);
+                crate::snapshot_assets::is_asset_name(name)
+            }),
+            _ => false,
+        }
     }
 
     pub fn require_get(&self) -> Result<(), Response> {

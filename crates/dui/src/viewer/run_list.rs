@@ -313,6 +313,16 @@ pub(super) fn is_run_key(key: &str) -> bool {
     key.len() == 64 && key.bytes().all(|b| b.is_ascii_hexdigit())
 }
 
+/// The run a member names, if it does, and the member's name within the run.
+pub(super) fn split_run_key(member: &str) -> (Option<&str>, &str) {
+    member
+        .strip_prefix("r/")
+        .unwrap_or(member)
+        .split_once('/')
+        .filter(|(key, _)| is_run_key(key))
+        .map_or((None, member), |(key, name)| (Some(key), name))
+}
+
 // Keep the manifest parser's relative-only URL policy. Redirect only fixed
 // archive shapes containing server-generated hex keys to the read APIs.
 pub(super) fn review_api(member: &str) -> Option<String> {
