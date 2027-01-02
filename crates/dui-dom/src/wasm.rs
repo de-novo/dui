@@ -658,6 +658,12 @@ extern "C" fn tell(target: u32) {
 extern "C" fn client_style(element: u32) {
     answer(dom(|dom| dom.client_style(element)).map(Value::from));
 }
+#[unsafe(no_mangle)]
+extern "C" fn animation_style(element: u32) {
+    answer(Ok(
+        dom(|dom| dom.animation_style(element)).map_or(Value::Undefined, Value::Text)
+    ));
+}
 /// Slot 0 contains the linked sheet. Ask the same resource interceptor for its imports.
 #[unsafe(no_mangle)]
 extern "C" fn sheet_imports() {

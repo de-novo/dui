@@ -19,7 +19,7 @@
 use crate::i18n::{Strings, UiLang};
 use dui_core::{
     action_replay::ReplayEvidence,
-    source_model::{Edge, Screen, SourceModel, parts::ModelParts},
+    source_model::{Edge, RedirectEdge, Screen, SourceModel, parts::ModelParts},
 };
 use dui_render_gpui::viewer::links::ModelLinks;
 use dui_render_gpui::{
@@ -123,7 +123,11 @@ impl RunDocument {
         let replay = (components.len() == 1).then(|| &head["executedDocument"]["replay"]);
         let replay = replay.and_then(|replay| ReplayEvidence::deserialize(replay).ok());
         let links = ModelLinks::new(&edges.unwrap_or_default(), screens);
-        let links = links.with_replay(replay.as_ref(), screens);
+        let redirects =
+            Vec::<RedirectEdge>::deserialize(&head["redirectEdges"]).unwrap_or_default();
+        let links = links
+            .with_redirects(&redirects)
+            .with_replay(replay.as_ref(), screens);
         head["edges"] = Value::Array(Vec::new());
         let screens = screens.iter().map(ScreenRef::of).collect();
         Self {
@@ -370,6 +374,8 @@ pub struct PaintedCard {
     pub made_up_address: Option<String>,
     /// That the server has no page at the address and sent this one in its place.
     pub not_found: Option<String>,
+    /// The address of the card and the page that linked to it.
+    pub linked_address: Option<String>,
 }
 
 impl PaintedCard {
@@ -395,9 +401,9 @@ fn made_up_address(model: &Value) -> Option<String> {
     address["value"].as_str().map(str::to_owned)
 }
 
-fn not_found(model: &Value) -> Option<String> {
+fn diagnostic(model: &Value, code: &str) -> Option<String> {
     let notes = model["diagnostics"].as_array()?;
-    let note = notes.iter().find(|note| note["code"] == "page-not-found")?;
+    let note = notes.iter().find(|note| note["code"] == code)?;
     note["message"].as_str().map(str::to_owned)
 }
 
@@ -555,6 +561,7 @@ pub struct BegunCard {
     state: String,
     made_up_address: Option<String>,
     not_found: Option<String>,
+    linked_address: Option<String>,
     step: Step,
 }
 
@@ -581,7 +588,8 @@ impl BegunCard {
             chosen: read.chosen,
             state: read.state,
             made_up_address: made_up_address(&model),
-            not_found: not_found(&model),
+            not_found: diagnostic(&model, "page-not-found"),
+            linked_address: diagnostic(&model, "linked-route-address"),
             step: Step::LayOut(Unfinished::new(model.clone(), env, None, text), model),
         }
     }
@@ -622,6 +630,7 @@ impl BegunCard {
             unverified: self.chosen.notes.iter().cloned().chain(issues).collect(),
             made_up_address: self.made_up_address.clone(),
             not_found: self.not_found.clone(),
+            linked_address: self.linked_address.clone(),
         }
     }
 }
@@ -1120,6 +1129,18 @@ mod tests {
             reason.to_string(),
             "source model has no screen for /settings"
         );
+    }
+
+    #[test]
+    fn the_origin_of_a_linked_address_is_separate_from_an_error() {
+        let model = json!({"diagnostics": [
+            {"code":"linked-route-address","message":"/tag/z from a link on /"}
+        ]});
+        assert_eq!(
+            diagnostic(&model, "linked-route-address").as_deref(),
+            Some("/tag/z from a link on /")
+        );
+        assert!(diagnostic(&model, "page-not-found").is_none());
     }
 
     /// The card is drawn by the GPUI renderer's card, at the asked viewport, and what it

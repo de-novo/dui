@@ -1,6 +1,7 @@
 // Resolve live objects only within a known tree. The address is a sequence
 // of element ordinals with explicit shadow and frame crossings, never text.
 import { hasShadowTree } from "../document/mutation-handles.mts";
+import { observedOwner } from "../host/node-type.mts";
 import { window } from "../host/sandbox.mjs";
 import { dom, putUnits, readUnits, replay, rules } from "../worker-rules.mts";
 
@@ -18,7 +19,7 @@ export function isShort(id: string) {
 const inMainTree = (node: Element) => node.getRootNode() === window.document;
 
 export function realm(element: Element) {
-  return element.ownerDocument.defaultView ?? window;
+  return observedOwner(element)!.defaultView ?? window;
 }
 function frameDocument(node: Element) {
   const view = realm(node);
@@ -26,7 +27,7 @@ function frameDocument(node: Element) {
   if (node.hasAttribute("sandbox") || node.hasAttribute("srcdoc")) return null;
   try {
     const { origin } = view.location;
-    const url = new URL(node.src || "about:blank", node.ownerDocument.baseURI);
+    const url = new URL(node.src || "about:blank", observedOwner(node)!.baseURI);
     const blank = url.href === "about:blank";
     if (!rules.dui_target_frame(blank, url.origin === "null", url.origin === origin)) return null;
     const doc = node.contentDocument;
@@ -55,7 +56,7 @@ export function composedParent(node: Element): Element | null {
   const root = node.getRootNode();
   if (node.parentElement) return node.parentElement;
   if (root instanceof realm(node).ShadowRoot) return root.host;
-  return node.ownerDocument.defaultView?.frameElement ?? null;
+  return observedOwner(node)?.defaultView?.frameElement ?? null;
 }
 /** The rule's code for why a target takes no input, or zero. */
 export function hiddenReason(node: Element): number {

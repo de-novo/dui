@@ -904,6 +904,85 @@ impl Dom {
         let right = self.computed(own, "direction")? == "rtl";
         Ok(side_of(name, right).unwrap_or_default())
     }
+    /// The worker can decline an animation without changing the public CSSOM
+    /// refusal for a property whose computed value is not available.
+    #[cfg(any(test, target_arch = "wasm32"))]
+    pub fn animation_style(&self, element: u32) -> Option<String> {
+        let own = Styled {
+            element,
+            pseudo: None,
+        };
+        let names = self.computed(&own, "animation-name").ok()?;
+        if names == "none" || !self.has_box(&own).ok()? {
+            return None;
+        }
+        let sheet = self.rules_of(self.root(element)).ok()?;
+        let names = names
+            .split(',')
+            .map(|name| {
+                let name = name.trim();
+                if sheet.keyframes.contains_key(name) {
+                    name
+                } else {
+                    "none"
+                }
+            })
+            .collect::<Vec<_>>()
+            .join(",");
+        let matched = self.matched(&own).ok()?;
+        let mut values = vec![names];
+        for name in [
+            "animation-duration",
+            "animation-delay",
+            "animation-iteration-count",
+            "animation-play-state",
+        ] {
+            let candidates = self.candidates(&matched, name);
+            let Some(first) = candidates.first() else {
+                values.push(String::new());
+                continue;
+            };
+            if first.unknown.is_some() {
+                return None;
+            }
+            let text = if matches!(first.part, Part::Pending) {
+                self.replaced(&own, &first.text, &mut Vec::new()).ok()??
+            } else {
+                first.text.clone()
+            };
+            if first.name == name {
+                values.push(text);
+            } else if first.name == "animation" {
+                use dui_css::animation::{
+                    AnimationIterationCount, AnimationPlayState, AnimationTimings,
+                    animation_shorthand_timings,
+                };
+                let AnimationTimings::Items(items) = animation_shorthand_timings(&text) else {
+                    return None;
+                };
+                if items.iter().any(|item| !item.document_timeline) {
+                    return None;
+                }
+                let parts = items.iter().map(|item| match name {
+                    "animation-duration" => format!("{}ms", item.duration_ms),
+                    "animation-delay" => format!("{}ms", item.delay_ms),
+                    "animation-iteration-count" => match item.iteration_count {
+                        AnimationIterationCount::Finite(n) => n.to_string(),
+                        AnimationIterationCount::Infinite => "infinite".into(),
+                    },
+                    _ => match item.play_state {
+                        AnimationPlayState::Running => "running".to_owned(),
+                        AnimationPlayState::Paused => "paused".to_owned(),
+                    },
+                });
+                values.push(parts.collect::<Vec<_>>().join(","));
+            } else {
+                return None;
+            }
+        }
+        Some(values.join("\0"))
+    }
+
     /// Fields of dui_client_covers before CSSOM replaces auto with used lengths.
     #[cfg(any(test, target_arch = "wasm32"))]
     pub fn client_style(&self, element: u32) -> Answer<String> {

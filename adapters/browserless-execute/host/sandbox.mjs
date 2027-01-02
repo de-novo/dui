@@ -16,6 +16,7 @@ import { html, readArtifact, servedContentType, state } from './artifacts.mjs';
 import { baseUrl, documentScriptsMode } from './options.mts';
 import { fixEventTimes } from '../time/instant-host.mts';
 import { fixHardware } from './hardware.mts';
+import { bindObservation } from './node-type.mts';
 import { nameInterface } from './interface-name.mts';
 import { fixRealms } from './realms.mts';
 import { installRangeInput, bindRangeInput } from './range-input.mts';
@@ -111,6 +112,7 @@ export const dom = new JSDOM(html, {
   resources: { interceptors: [localResourceInterceptor] },
 });
 export const { window } = dom;
+bindObservation(window);
 // jsdom lets a repeated html or body tag replace attributes. The host has read the first values.
 for (const [name, attributes] of state._duiJoinedAttributes ?? []) {
   const element = name === 'html' ? window.document.documentElement : window.document.body;

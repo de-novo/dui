@@ -190,6 +190,11 @@ fn execution_evidence_excludes_even_exact_matches() {
             "unverifiedShadowRoot",
         ),
         (
+            "unsupported-browser-api",
+            "unsupported browser API",
+            "unverifiedBrowserApi",
+        ),
+        (
             "executed-runs-differ",
             "two runs differ",
             "unverifiedRunsDiffer",

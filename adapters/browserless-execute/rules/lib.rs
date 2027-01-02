@@ -10,6 +10,7 @@ mod canvas;
 mod cleanup;
 mod clock;
 mod controls;
+mod css_animation;
 pub mod dedicated;
 mod delivery;
 pub mod document;

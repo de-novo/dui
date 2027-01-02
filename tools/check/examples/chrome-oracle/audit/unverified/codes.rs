@@ -21,7 +21,7 @@ pub(super) const LAYOUT_READ: Unverified = unverified(
 );
 
 /// The codes of `executed_verification` in crates/dui.
-pub static UNVERIFIED: [Unverified; 8] = [
+pub static UNVERIFIED: [Unverified; 9] = [
     LAYOUT_READ,
     // The document never became quiet (#1001).
     unverified(
@@ -50,6 +50,11 @@ pub static UNVERIFIED: [Unverified; 8] = [
         "shadow-root-unresolved",
         "shadow root unresolved",
         "unverifiedShadowRoot",
+    ),
+    unverified(
+        "unsupported-browser-api",
+        "unsupported browser API",
+        "unverifiedBrowserApi",
     ),
     unverified(
         "executed-runs-differ",

@@ -231,3 +231,50 @@ fn the_first_unbounded_link_blocks_later_deadlines_across_passes() {
         instants::dui_clock_now() + 11000.
     );
 }
+
+#[test]
+fn the_picture_deadline_spans_passes_but_resets_for_a_new_step() {
+    moments::dui_time_picture(true);
+    instants::dui_clock_advance(9999.);
+    instants::dui_clock_changed();
+    let id = bindings::dui_task_add(true, 2., 2., true, false, false, false, false, false, false);
+    assert!(instants::dui_focus_schedule(1));
+    for recurring in [512, 64, 512] {
+        bindings::dui_task_pass(recurring, 8192);
+        assert_eq!(bindings::next(), bindings::Next::Blocked);
+        assert_eq!(instants::dui_clock_now(), 10000.);
+        assert_eq!(bindings::dui_task_count(), 2);
+        assert!(moments::settlement().is_none());
+        assert!(moments::dui_time_beyond());
+    }
+    moments::dui_time_reset(true);
+    assert_eq!(bindings::next(), bindings::Next::Blocked);
+    assert_eq!(instants::dui_clock_now(), 10000.);
+    moments::dui_time_reset(false);
+    assert!(!moments::dui_time_beyond());
+    assert_eq!(bindings::next(), bindings::Next::Callback(id));
+}
+
+#[test]
+fn a_quiet_gap_keeps_the_whole_window_after_settlement() {
+    moments::dui_time_picture(true);
+    let id = bindings::dui_task_add(
+        true, 10500., 2., true, false, false, false, false, false, false,
+    );
+    assert_eq!(bindings::next(), bindings::Next::Quiet);
+    moments::dui_time_settle(0.);
+    assert_eq!(bindings::next(), bindings::Next::Callback(id));
+    assert!(!moments::dui_time_beyond());
+}
+
+#[test]
+fn an_opening_message_after_settlement_can_reach_its_own_quiet_state() {
+    moments::dui_time_picture(true);
+    moments::dui_time_settle(1000.);
+    instants::dui_clock_advance(11400.);
+    moments::dui_time_reset(true);
+    instants::dui_clock_changed();
+    let id = bindings::dui_task_add(true, 300., 2., true, true, false, true, false, false, false);
+    assert_eq!(bindings::next(), bindings::Next::Callback(id));
+    assert_eq!(moments::picture_deadline(), 21400.);
+}

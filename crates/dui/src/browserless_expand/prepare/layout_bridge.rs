@@ -151,6 +151,10 @@ pub(super) struct KnownGeometry {
     pub(super) replies: Option<Arc<LiveReplies>>,
     /// The font files of the project that the picture is drawn in, with their digests.
     pub(super) fonts: BTreeSet<(String, String)>,
+    /// Paths for which the last expanded page resolved display to none.
+    pub(super) hidden_scripts: BTreeSet<String>,
+    /// The served response that produced the picture, before the repeat replaced the job file.
+    pub(super) drawn_document: Option<Arc<Vec<u8>>>,
 }
 
 impl<'a> LayoutBridge<'a> {
@@ -206,6 +210,8 @@ impl<'a> LayoutBridge<'a> {
                 refuted: None,
                 replies: None,
                 fonts: BTreeSet::new(),
+                hidden_scripts: BTreeSet::new(),
+                drawn_document: None,
             },
             bar_search: BarSearch::Allowed,
             loaded_fonts: BTreeSet::new(),
@@ -255,6 +261,27 @@ impl<'a> LayoutBridge<'a> {
     ) -> Result<Option<ExpandedModel>, BridgeStop> {
         let directory = tempfile::tempdir().map_err(internal)?;
         let feedback_path = directory.path().join("measurements.json");
+        // A document that asks for no sizes can run a second time during layout. A
+        // measured one can change across rounds. Keep only the response of the
+        // displayed run. The receiver must verify it against the reported digest.
+        let keep = !self.stays_open
+            && self.context.served
+            && self.context.known_stylesheets.is_some()
+            && run.output["replay"]["steps"]
+                .as_array()
+                .is_some_and(|steps| steps.len() == 1);
+        let context = self.context;
+        let read = || fs::read(&context.html).ok().map(Arc::new);
+        let mut document = if keep
+            && run.output["measurementReads"]["count"]
+                .as_u64()
+                .unwrap_or(0)
+                == 0
+        {
+            read()
+        } else {
+            None
+        };
         let (mut settled, second) = self.rounds_and_second_run(run, &feedback_path, early);
         // Answers that lead nowhere may not decide what the page comes to.
         if self.start.is_some() && !(settled.is_ok() && self.report.converged) {
@@ -272,6 +299,12 @@ impl<'a> LayoutBridge<'a> {
         }
         self.kept_containers.keep(&self.known.containers);
         check_result(&run.output, recovered, self.stays_open)?;
+        if keep {
+            if second.is_none() {
+                document = read();
+            }
+            self.known.drawn_document = document;
+        }
         if let Some(difference) = self.check_repetition(run, second, &feedback_path)? {
             if let Some(expanded) = &mut expanded {
                 expanded.model.diagnostics.push(difference.clone());
@@ -404,6 +437,7 @@ impl<'a> LayoutBridge<'a> {
         let live = !self.schedule.wants_read_time_sample() || self.schedule.has_rectangles();
         self.has_live_answers = live;
         self.answered.containers.note(&self.known.containers);
+        self.replies.round = Default::default();
         let mut layout = LiveLayout {
             context: self.context,
             source: self.source,

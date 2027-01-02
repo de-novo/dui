@@ -5,6 +5,7 @@ mod all_shorthand;
 mod animation_reads;
 mod blank_pages;
 mod blob_urls;
+mod browser_apis;
 mod build_evidence;
 mod canvas;
 mod cascade_winners;

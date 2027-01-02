@@ -149,7 +149,20 @@ pub(super) fn extract(root: &Path) -> Result<SourceModel, String> {
         model.screens.push(Screen {
             id: format!("route:{route}"),
             name: route.clone(),
-            route_template: has_parameter.then(|| route.clone()),
+            // A rest parameter in an Astro page can consume zero segments. Keep
+            // the screen id stable and express this in the matching pattern.
+            route_template: has_parameter.then(|| {
+                if is_unread
+                    && route
+                        .rsplit('/')
+                        .next()
+                        .is_some_and(|part| part.starts_with('*'))
+                {
+                    format!("{route}?")
+                } else {
+                    route.clone()
+                }
+            }),
             route: (!has_parameter).then_some(route),
             component,
             layout_chain: Vec::new(),

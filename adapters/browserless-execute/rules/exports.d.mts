@@ -80,6 +80,7 @@ export interface Rules {
   dui_clock_mutation(): number;
   dui_clock_now(): number;
   dui_clock_reads(): number;
+  dui_css_animation_ends(): number;
   dui_delivery_advance(): void;
   dui_delivery_claim(source: number, token: number, now: number): number;
   dui_delivery_declare(
@@ -1322,8 +1323,9 @@ export interface Rules {
   dui_time_exceeded(): void;
   dui_time_observe(time: number): void;
   dui_time_pending(earliest: number, task: number): number;
+  dui_time_picture(shown: boolean): void;
   dui_time_request(time: number): number;
-  dui_time_reset(): void;
+  dui_time_reset(opening: boolean): void;
   dui_time_selection_error(
     settle: boolean,
     time: number,

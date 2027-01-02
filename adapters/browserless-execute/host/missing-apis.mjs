@@ -1,4 +1,5 @@
 // Evidence for browser APIs and accessors the application asked for and this runtime lacks.
+import { missingGetter } from './accessor-read.mts';
 import { dom, rules } from '../worker-rules.mts';
 import browserWindowApiCatalog from '../../../rules/browser-window-apis.v1.json' with { type: 'json' };
 import webidlAccessorCatalog from '../../../rules/webidl-accessors.v1.json' with { type: 'json' };
@@ -32,8 +33,8 @@ export function installMissingBrowserApiProbes() {
 // WebIDL interface attribute facts, resolved from mixins at generation time.
 // An assignment to an accessor the standard defines but this runtime lacks
 // otherwise becomes a silent expando. Installing a recording setter makes the
-// write observable evidence instead. The setter is non-enumerable and adds no
-// getter, so reads keep their previous undefined result; the write creates an
+// write observable evidence instead. The non-enumerable getter records a
+// read and preserves the undefined result. A write creates an
 // ordinary own property on the receiver. Where the
 // runtime has a real implementation anywhere on the prototype chain, the
 // closer implementation always wins and no probe is installed.
@@ -95,6 +96,7 @@ export function installMissingAccessorProbes() {
         Object.defineProperty(prototype, name, {
           configurable: true,
           enumerable: false,
+          get: missingGetter(`${interfaceName}.${name}`),
           set(value) {
             recordAccessorWrite(this, interfaceName, name, value);
           },

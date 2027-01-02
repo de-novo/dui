@@ -1,3 +1,4 @@
+import { watchAnimation } from "../time/css-animation.mts";
 // The listener and history hooks need live objects from this Window.
 // Keep URL resolution and object identity at that boundary.
 import { state } from "../host/artifacts.mjs";
@@ -48,7 +49,9 @@ export function installRoutingEvidence() {
       if (name === "hashchange") hashListeners++;
       if (name === "popstate") pathListeners++;
     }
-    return Reflect.apply(originalAdd, this, arguments);
+    const result = Reflect.apply(originalAdd, this, arguments);
+    if (type === "animationend" && listener != null) watchAnimation(this);
+    return result;
   };
   for (const method of ["pushState", "replaceState"] as const) {
     const prototype = window.History.prototype;

@@ -350,6 +350,7 @@ fn harmless(
 pub(super) struct Screens {
     order: Vec<String>,
     known: BTreeMap<String, Screen>,
+    templates: std::collections::BTreeSet<String>,
     /// What the server refuses, and what it said about that.
     mistakes: Mistakes,
     places: Places,
@@ -370,6 +371,7 @@ impl Screens {
             mistakes: Mistakes::default(),
             places: Places::default(),
             doubts: Doubts::default(),
+            templates: Default::default(),
             sources_needed: false,
         }
     }
@@ -435,11 +437,53 @@ impl Screens {
             .map(|picture| Arc::clone(&picture.model))
     }
 
+    /// Clearing a compiler message can be the only visible effect of a stylesheet
+    /// update. Check the scripts named by that message before accepting the picture.
+    pub(super) fn repair_scripts(&self, name: &str, inputs: &ServedInputs) -> Option<ServedInputs> {
+        let screen = self.known.get(name)?;
+        let Condition::Failed(message) = &screen.condition else {
+            return None;
+        };
+        screen.picture.as_ref()?;
+        let scripts: ServedInputs = inputs
+            .iter()
+            .filter(|(file, answer)| {
+                file.destination == "script"
+                    && answer.is_some()
+                    && mistakes::names(message, &file.url)
+            })
+            .map(|(file, answer)| (file.clone(), answer.clone()))
+            .collect();
+        (!scripts.is_empty()).then_some(scripts)
+    }
+
     /// Only a previous picture can tell that this is a replacement.
     pub(super) fn replaced_script(&self, name: &str, now: &ServedInputs) -> bool {
         self.known.get(name).is_some_and(|screen| {
             screen.picture.is_some() && crate::served_inputs::took_in_script(&screen.inputs, now)
         })
+    }
+
+    pub(super) fn templates_of(&mut self, model: &dui_core::source_model::SourceModel) {
+        self.templates = model
+            .screens
+            .iter()
+            .filter(|s| s.route.is_none() && s.route_template.is_some())
+            .map(|s| s.id.clone())
+            .collect();
+    }
+
+    pub(super) fn document(&self, name: &str) -> Option<(String, String)> {
+        self.known
+            .get(name)?
+            .inputs
+            .iter()
+            .find_map(|(input, digest)| {
+                if !input.is_document() {
+                    return None;
+                }
+                Some((input.url.clone(), digest.clone()?))
+            })
     }
 
     /// What the picture of `name` was made of.

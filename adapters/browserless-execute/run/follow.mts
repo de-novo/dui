@@ -61,7 +61,7 @@ export async function hearServer(progress: Progress) {
     const isSilent = await Promise.race([serverSpoke().then(() => false), silence]);
     clearTimeout(timer);
     if (isSilent) return;
-    await takeWords();
+    await takeWords(true);
     if (!nextDocument()) await settleDocument(progress);
   }
 }

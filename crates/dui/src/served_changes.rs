@@ -112,6 +112,10 @@ impl Default for ServedChanges<'_> {
 pub(crate) struct SharedTexts(Arc<Mutex<ServedTexts>>);
 
 impl SharedTexts {
+    pub(crate) fn document(&self, digest: &str) -> Option<String> {
+        self.lock().text(digest)
+    }
+
     /// Keeps the document that a screen loaded. Its digest never comes back when the server writes
     /// it anew for each request.
     pub(crate) fn keep_loaded(&self, (digest, text): (String, PackedText)) {

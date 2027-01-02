@@ -2,7 +2,7 @@
 // by numeric identity. Only current top-layer entries need strong references.
 // @ts-expect-error jsdom does not publish wrapper utilities.
 import idlUtils from "jsdom/lib/generated/idl/utils.js";
-import { isElement } from "../host/node-type.mts";
+import { isElement, observedAttribute } from "../host/node-type.mts";
 import { rules, putUnits, popoverModes } from "../worker-rules.mts";
 export type Realm = Window & typeof globalThis;
 export interface Host {
@@ -61,7 +61,7 @@ export function documentState(document: Document): Layer {
 export function mode(element: unknown) {
   const node = asWrapper(element);
   if (!isHtmlElement(node)) return 0;
-  const attr = node.getAttribute("popover");
+  const attr = observedAttribute(node, "popover");
   if (attr === null) return 0;
   putUnits(attr);
   return rules.dui_popover_mode();

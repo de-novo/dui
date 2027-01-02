@@ -82,8 +82,14 @@ impl LiveLayout<'_, '_> {
 /// result of an identical request (including targets) is reused within one expansion, under
 /// the same model, viewport and font session.
 pub(super) struct LiveReplies {
+    /// New work is bounded per execution. Cached replies span executions.
+    pub(super) round: RectangleWork,
     rectangles: BTreeMap<[u8; 32], Option<Value>>,
     deliveries: BTreeMap<[u8; 32], Value>,
+    /// A full probe can prove that a new document name differs only in hidden scripts.
+    /// Only that probe authorizes its following small questions to use the original name.
+    text_names: BTreeMap<[u8; 32], String>,
+    current_probe: Option<(String, String)>,
     text_page: Option<(String, TextPage)>,
     texts: BTreeMap<[u8; 32], Value>,
     shown_scripts: ShownScripts,
@@ -92,11 +98,21 @@ pub(super) struct LiveReplies {
     pub(super) compact_documents: bool,
 }
 
+#[derive(Default, serde::Serialize)]
+pub(super) struct RectangleWork {
+    measured: usize,
+    refused: usize,
+    micros: u128,
+}
+
 impl LiveReplies {
     pub(super) fn new() -> Self {
         Self {
+            round: RectangleWork::default(),
             rectangles: BTreeMap::new(),
             deliveries: BTreeMap::new(),
+            text_names: BTreeMap::new(),
+            current_probe: None,
             text_page: None,
             texts: BTreeMap::new(),
             shown_scripts: BTreeMap::new(),
@@ -118,6 +134,19 @@ impl LiveReplies {
         if let Some(answer) = self.texts.get(&key) {
             return Some(answer.clone());
         }
+
+        let name = match &self.current_probe {
+            Some((current, first)) if current == name && current != first => {
+                let mut original = question.clone();
+                original["sameTextPage"] = json!(first);
+                let previous = DocumentKeys::of(&original)?.whole;
+                if let Some(answer) = self.texts.get(&previous) {
+                    return Some(answer.clone());
+                }
+                first.as_str()
+            }
+            _ => name,
+        };
         let (_, page) = self.text_page.as_ref().filter(|(held, _)| held == name)?;
         let measured = if self.texts.len() < FURTHER_TEXTS {
             page.answer(question, fonts)
@@ -140,18 +169,33 @@ impl LiveReplies {
         let keys = DocumentKeys::of(snapshot)?;
         let compact = keys.size <= 524_288;
         if snapshot["rectangle"] == true {
+            let probe = snapshot["textPage"]
+                .as_str()
+                .filter(|_| snapshot["probeTexts"].is_array());
             if let Some(entry) = keys.find(&self.shown_scripts, &self.rectangles) {
+                self.current_probe = probe.and_then(|name| {
+                    let first = keys.find(&self.shown_scripts, &self.text_names)?;
+                    Some((name.to_owned(), first.clone()))
+                });
                 return entry.clone();
             }
+            self.current_probe = None;
             let limit = rectangle_frame_limit(compact_retry, self.compact_documents, compact);
-            if self.rectangles.len() >= limit {
+            if self.round.measured >= limit {
+                self.round.refused += 1;
                 return None;
             }
             self.compact_documents &= compact;
+            self.round.measured += 1;
+            let start = std::time::Instant::now();
             let mut reply = measure();
+            self.round.micros += start.elapsed().as_micros();
             self.remember_files(reply.as_mut());
             let key = keys.of_reply(&mut self.shown_scripts, reply.as_ref());
             let reply = reply.map(|reply| reply.boxes);
+            if let Some(name) = probe.filter(|_| reply.is_some()) {
+                self.text_names.insert(key, name.to_owned());
+            }
             self.rectangles.insert(key, reply.clone());
             return reply;
         }
@@ -410,6 +454,50 @@ mod tests {
     }
 
     #[test]
+    fn only_a_matching_full_probe_can_reuse_a_further_text() {
+        let mut fonts = FontSession::executing(std::path::Path::new("unused"));
+        let mut replies = LiveReplies::new();
+        let probe = |id: &str| {
+            let mut request = page(true, "Sales", id);
+            request["textPage"] = json!(id);
+            request["probeTexts"] = json!(["Jan"]);
+            request
+        };
+        let question = |name: &str, text: &str| {
+            json!({
+                "rectangle": true, "targets": ["/span[1]"], "sameTextPage": name,
+                "probeTexts": [text], "settledUrl": "http://localhost/chart"
+            })
+        };
+        let answer = json!({"Feb": {"width": 21}});
+        let key = DocumentKeys::of(&question("first", "Feb"))
+            .expect("key")
+            .whole;
+        replies.texts.insert(key, answer.clone());
+        let next = question("next", "Feb");
+        let ask = |replies: &mut LiveReplies, fonts: &mut FontSession<'_>| {
+            replies.further_text("next", &next, fonts)
+        };
+        replies.reply(&probe("first"), false, || Some(laid_out(&["/script[2]"])));
+        assert_eq!(ask(&mut replies, &mut fonts), None);
+        replies.reply(&probe("next"), false, || panic!("already measured"));
+        assert_eq!(ask(&mut replies, &mut fonts), Some(answer));
+        for (field, value) in [
+            ("targets", json!(["/span[2]"])),
+            ("probeTexts", json!(["Mar"])),
+            ("settledUrl", json!("http://localhost/other")),
+        ] {
+            let mut changed = next.clone();
+            changed[field] = value;
+            assert_eq!(replies.further_text("next", &changed, &mut fonts), None);
+        }
+        let mut changed = probe("third");
+        changed["stylesheets"] = json!(["span { font-size: 12px }"]);
+        replies.reply(&changed, false, || None);
+        assert_eq!(ask(&mut replies, &mut fonts), None);
+    }
+
+    #[test]
     fn a_full_text_probe_can_repeat_across_hidden_script_changes_only() {
         let probe = |id: &str| {
             let mut request = page(true, "Sales", id);
@@ -448,6 +536,24 @@ mod tests {
         });
         assert_eq!(unknown.known(&first), answer);
         assert_eq!(unknown.known(&next), None);
+    }
+
+    #[test]
+    fn each_run_has_its_own_number_of_layouts() {
+        let mut replies = LiveReplies::new();
+        let ask = |replies: &mut LiveReplies, words: String| {
+            replies.reply(&page(true, &words, ""), false, || Some(laid_out(&[])))
+        };
+        for run in ["first", "second"] {
+            replies.round = Default::default();
+            for number in 0..6 {
+                assert!(ask(&mut replies, format!("{run} {number}")).is_some());
+            }
+            assert_eq!(ask(&mut replies, format!("{run} 6")), None);
+            assert_eq!(replies.round.refused, 1);
+            // What was laid out before takes nothing away.
+            assert!(ask(&mut replies, "first 0".to_owned()).is_some());
+        }
     }
 
     #[test]

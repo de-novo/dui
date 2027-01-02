@@ -48,6 +48,8 @@ impl Driver {
                 Stage::Done => return DONE,
                 Stage::Choose => match next() {
                     Next::Blocked => return self.emit(Stage::Done, DONE),
+                    Next::Quiet => return self.emit(Stage::Choose, SETTLE),
+                    Next::Rest => return self.emit(Stage::Done, REST),
                     Next::Empty => {
                         let effect = if moments::settlement().is_none() {
                             SETTLE

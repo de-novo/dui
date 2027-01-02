@@ -30,8 +30,10 @@ pub(super) fn handle_connection(mut stream: TcpStream, state: SharedState, asset
     let Some(mut request) = read_request_head(&mut reader) else {
         return;
     };
-    request.local_addr = stream.local_addr().ok();
-    let response = match read_body(&mut reader, &request.headers) {
+    let body = request
+        .require_local(stream.local_addr().ok())
+        .and_then(|()| read_body(&mut reader, &request.headers));
+    let response = match body {
         Ok(body) => {
             request.body = body;
             answer(&request, &state, &assets)
@@ -39,6 +41,9 @@ pub(super) fn handle_connection(mut stream: TcpStream, state: SharedState, asset
         Err(refusal) => refusal,
     };
     response.write(&mut stream, accepts_gzip(&request.headers));
+    // Each reply promises Connection: close. A worker started during accept
+    // can keep a copy of the socket long after this handler returns.
+    let _ = stream.shutdown(std::net::Shutdown::Write);
 }
 
 /// What `dui open` and `dui serve` were asked for.
@@ -143,7 +148,7 @@ mod tests {
         opened_archive::open_archive,
         run_list::review_api,
         state::{SharedState, ViewerState, new_state},
-        test_support::{get, state},
+        test_support::{get, get_with_headers, request_with_headers, state},
     };
     use serde_json::{Value, json};
     use std::{
@@ -155,6 +160,77 @@ mod tests {
         sync::{Arc, Mutex},
         thread,
     };
+
+    #[test]
+    fn every_viewer_route_requires_a_local_request() {
+        let empty = tempfile::tempdir().expect("empty archive");
+        let state = state(vec![empty.path().to_owned()]);
+        let assets = ViewerAssets::EmbeddedGpui;
+        for path in [
+            "/api/source-model",
+            "/api/source-model/",
+            "/api/audit",
+            "/api/audit/",
+            "/api/comments",
+            "/api/comments/",
+            "/api/diff",
+            "/api/diff/",
+            "/api/diff/overlay",
+            "/api/glyph-fonts",
+            "/api/responsive",
+            "/api/live",
+            "/api/live/model",
+            "/archive/runs.json",
+            "/archive/r/missing/file",
+            "/",
+            "/unknown.js",
+        ] {
+            let method = if path == "/api/responsive" {
+                "POST"
+            } else {
+                "GET"
+            };
+            for (host, site) in [("other.example", "same-origin"), ("{addr}", "cross-site")] {
+                let headers = format!(
+                    "Host: {host}\r\nOrigin: http://{host}\r\nSec-Fetch-Site: {site}\r\nContent-Type: application/json\r\n"
+                );
+                let response = request_with_headers(&state, &assets, method, path, &headers);
+                assert!(
+                    response.starts_with("HTTP/1.1 403 "),
+                    "{path} {headers}: {response}"
+                );
+            }
+        }
+        for headers in ["Host: {addr}\r\n", "Host: localhost:{port}\r\n"] {
+            let response = get_with_headers(&state, &assets, "/archive/runs.json", headers);
+            assert!(response.starts_with("HTTP/1.1 200 "), "{response}");
+        }
+    }
+
+    #[test]
+    fn a_live_reply_ends_even_when_a_worker_keeps_a_copy_of_the_socket() {
+        let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).expect("listen");
+        let address = listener.local_addr().expect("address");
+        let mut client = TcpStream::connect(address).expect("connect");
+        client
+            .set_read_timeout(Some(std::time::Duration::from_secs(2)))
+            .expect("timeout");
+        write!(
+            client,
+            "GET /archive/runs.json HTTP/1.1\r\nHost: {address}\r\nConnection: close\r\n\r\n"
+        )
+        .expect("request");
+        let (stream, _) = listener.accept().expect("accept");
+        let inherited = stream.try_clone().expect("worker socket");
+        let dir = tempfile::tempdir().expect("archive");
+        let viewer = state(vec![dir.path().join("missing-run")]);
+        handle_connection(stream, viewer, ViewerAssets::EmbeddedGpui);
+        let mut response = String::new();
+        client.read_to_string(&mut response).expect("end of reply");
+        assert!(response.starts_with("HTTP/1.1 200 OK"), "{response}");
+        assert_eq!(response.split_once("\r\n\r\n").expect("body").1, "[]");
+        drop(inherited);
+    }
 
     #[test]
     fn gpui_runs_manifest_resolves_graph_models_and_review_members() {
@@ -352,6 +428,10 @@ mod tests {
         let dir = tempfile::tempdir().expect("tempdir");
         let root = dir.path();
         let snapshot_name = format!("{}-1440.html", "c".repeat(64));
+        let font = format!("asset-{}.woff2", "a".repeat(64));
+        let picture = format!("asset-{}.png", "d".repeat(64));
+        fs::write(root.join(&picture), b"image").expect("snapshot picture");
+        fs::write(root.join(&font), b"font").expect("snapshot font");
         let snapshot_html = format!(
             "<!doctype html><html><head><title>Snap</title></head><body>{}</body></html>",
             "<section><p>Repeated snapshot markup for compression.</p></section>".repeat(32)
@@ -408,7 +488,7 @@ mod tests {
                         "renderTree": &tree_0,
                         "htmlSnapshot": {
                             "file": &snapshot_name,
-                            "assets": [],
+                            "assets": [font, picture],
                             "fidelity": "full",
                             "omitted": []
                         }
@@ -587,6 +667,90 @@ mod tests {
             send_test_request(&viewer.state, "/archive/render-trees/01.json", &[]).status,
             404
         );
+    }
+
+    #[test]
+    fn cross_site_links_open_only_the_viewer_document() {
+        let dir = tempfile::tempdir().expect("viewer");
+        fs::write(dir.path().join("index.html"), "viewer").expect("page");
+        let assets = ViewerAssets::Directory(dir.path().canonicalize().expect("viewer root"));
+        let state = state(vec![]);
+        for (host, method, path, mode, dest, expected) in [
+            ("{addr}", "GET", "/", "navigate", "document", 200),
+            ("other.example", "GET", "/", "navigate", "document", 403),
+            ("{addr}", "GET", "/", "navigate", "iframe", 403),
+            ("{addr}", "GET", "/", "cors", "document", 403),
+            ("{addr}", "POST", "/", "navigate", "document", 403),
+            ("{addr}", "GET", "/api/live", "navigate", "document", 403),
+            (
+                "{addr}",
+                "GET",
+                "/archive/runs.json",
+                "navigate",
+                "document",
+                403,
+            ),
+            (
+                "{addr}",
+                "GET",
+                "/archive/asset-bad.png",
+                "no-cors",
+                "image",
+                403,
+            ),
+        ] {
+            let headers = format!(
+                "Host: {host}\r\nSec-Fetch-Site: cross-site\r\nSec-Fetch-Mode: {mode}\r\nSec-Fetch-Dest: {dest}\r\n"
+            );
+            let response = request_with_headers(&state, &assets, method, path, &headers);
+            assert!(
+                response.starts_with(&format!("HTTP/1.1 {expected} ")),
+                "{path} {headers}: {response}"
+            );
+        }
+    }
+
+    #[test]
+    fn snapshot_fonts_allow_opaque_origins_on_local_requests() {
+        let viewer = archive_viewer();
+        let font = format!("/archive/asset-{}.woff2", "a".repeat(64));
+        let response = send_test_request(
+            &viewer.state,
+            &font,
+            &[
+                ("Origin", "null"),
+                ("Sec-Fetch-Site", "cross-site"),
+                ("Sec-Fetch-Mode", "cors"),
+                ("Sec-Fetch-Dest", "font"),
+            ],
+        );
+        assert_eq!(response.status, 200);
+        assert_eq!(response.headers["access-control-allow-origin"], "*");
+        assert_eq!(response.body, b"font");
+        let picture = format!("/archive/r/{}/asset-{}.png", viewer.run_key, "d".repeat(64));
+        let response = send_test_request(
+            &viewer.state,
+            &picture,
+            &[
+                ("Sec-Fetch-Site", "cross-site"),
+                ("Sec-Fetch-Mode", "no-cors"),
+                ("Sec-Fetch-Dest", "image"),
+            ],
+        );
+        assert_eq!(response.status, 200);
+        assert_eq!(response.body, b"image");
+        for (method, host) in [("POST", "{addr}"), ("GET", "other.example")] {
+            let headers =
+                format!("Host: {host}\r\nSec-Fetch-Site: cross-site\r\nSec-Fetch-Dest: image\r\n");
+            let response = request_with_headers(
+                &viewer.state,
+                &ViewerAssets::EmbeddedGpui,
+                method,
+                &picture,
+                &headers,
+            );
+            assert!(response.starts_with("HTTP/1.1 403 "), "{response}");
+        }
     }
 
     #[test]

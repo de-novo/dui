@@ -173,7 +173,11 @@ fn counts(audit: &Audit<'_>, model: &Value, options: &Options) -> Map<String, Va
     ];
     for known in &UNVERIFIED {
         let rows = excluded(false).filter(|row| row["reason"] == known.reason);
-        counts.push((known.count, rows.count()));
+        let n = rows.count();
+        // Leave historical zero-mark audit reports byte-compatible.
+        if n != 0 || known.code != dui_core::source_model::UNSUPPORTED_BROWSER_API {
+            counts.push((known.count, n));
+        }
     }
     counts
         .into_iter()
@@ -226,7 +230,7 @@ fn summary(audit: &Audit<'_>, counts: &Map<String, Value>) -> String {
     .into_iter()
     .map(|(label, name)| format!("{label} {}", count(name)))
     .collect();
-    for known in &UNVERIFIED {
+    for known in UNVERIFIED.iter().filter(|u| counts.contains_key(u.count)) {
         parts.push(format!(
             "unverified ({}) {}",
             known.reason,

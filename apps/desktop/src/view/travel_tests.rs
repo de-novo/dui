@@ -597,3 +597,37 @@ fn a_saved_run_shows_where_a_replay_left_a_screen() {
     let renamed = json!({"defaultState": "visitor", "states": {"visitor": {"slots": {}}}});
     assert_eq!(desk(Some(renamed)), 0);
 }
+
+#[test]
+fn a_redirect_names_the_route_and_opens_the_target() {
+    for size in [(1440, 920), (390, 844)] {
+        let mut desk = Desk::of(&super::viewer_links_tests::redirected(), false, size);
+        desk.press("l");
+        assert_eq!(
+            desk.change(|view| view.chosen_link().and_then(|link| link.address_note()))
+                .as_deref(),
+            Some("Redirect: /old → /orders")
+        );
+        assert_eq!(desk.press("enter"), (1, (1, 0)));
+    }
+}
+
+#[test]
+fn stepping_skips_links_before_the_page_but_reaches_links_below_the_fold() {
+    for size in [(1440, 920), (390, 844)] {
+        let mut desk = Desk::of(&super::viewer_links_tests::outside_links(), false, size);
+        for (keys, expected) in [
+            ("l", "a-home:2"),
+            ("l", "a-home:3"),
+            ("l", "a-home:2"),
+            ("shift-l", "a-home:3"),
+        ] {
+            desk.press(keys);
+            assert_eq!(
+                desk.change(|view| view.chosen_link().map(|link| link.element))
+                    .as_deref(),
+                Some(expected)
+            );
+        }
+    }
+}

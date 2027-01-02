@@ -19,13 +19,14 @@ pub(super) const NEVER_SETTLED_TIME_DEPENDENT: &str = "never-settled-time-depend
 /// explicit `beyondHorizon` limit instead.
 pub(super) const TIMER_DRAIN_INCOMPLETE: &str = "timer-drain-incomplete";
 /// The diagnostics that make an executed screen unverified.
-pub(super) const UNVERIFIED_EXECUTIONS: [&str; 8] = [
+pub(super) const UNVERIFIED_EXECUTIONS: [&str; 9] = [
     LAYOUT_READ_UNKNOWN,
     NEVER_SETTLED_TIME_DEPENDENT,
     TIMER_DRAIN_INCOMPLETE,
     SCRIPT_ANIMATION_UNVERIFIED,
     RANDOM_VALUES_UNSEEDED,
     SHADOW_ROOT_UNRESOLVED,
+    dui_core::source_model::UNSUPPORTED_BROWSER_API,
     EXECUTED_RUNS_DIFFER,
     "dialog-presentation-unverified",
 ];

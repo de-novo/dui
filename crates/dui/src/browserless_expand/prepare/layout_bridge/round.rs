@@ -221,6 +221,7 @@ impl LayoutBridge<'_> {
         self.report.rounds.push(round_evidence(
             json!({
                 "round": round,
+                "liveRectangleLayouts": self.replies.round,
                 "executorCpuMs": laid_out.executor_cpu_ms,
                 "measurementReads": laid_out.reads,
             }),
@@ -253,6 +254,7 @@ impl LayoutBridge<'_> {
         self.report.rounds.push(round_evidence(
             json!({
                 "round": round,
+                "liveRectangleLayouts": self.replies.round,
                 "measurementInputRound": self.given.round,
                 "executorCpuMs": executor_cpu_ms,
                 "layoutOfRound": taken_from,
@@ -413,6 +415,7 @@ impl LayoutBridge<'_> {
     ) {
         self.report.rounds.push(json!({
             "round": round,
+            "liveRectangleLayouts": self.replies.round,
             "measurementInputRound": self.given.round,
             "executorCpuMs": executor_cpu_ms,
             "measurementReads": reads,
