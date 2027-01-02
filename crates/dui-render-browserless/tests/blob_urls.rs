@@ -689,26 +689,32 @@ xhr.send();
 record(xhr.responseText);
 xhr.open("GET", url, false);
 try { xhr.send(); } catch (error) { record(error.name); }
-xhr.open("GET", url);
+xhr.open("GET", url + '#fragment');
 xhr.onload = () => record("unexpected");
+xhr.onerror = () => record(["error", xhr.readyState, xhr.status, xhr.responseText]);
+xhr.onloadend = () => record(["end", xhr.readyState, xhr.status]);
 xhr.send();
 record([xhr.readyState, xhr.status, xhr.responseText]);
 "#,
-        json!(["held", "NetworkError", [1, 0, ""]]),
+        json!([
+            "held",
+            "NetworkError",
+            [1, 0, ""],
+            ["error", 4, 0, ""],
+            ["end", 4, 0]
+        ]),
     );
     let net = &output["network"];
     assert_eq!(
         net["answered"].as_array().expect("script and read").len(),
         2
     );
-    assert_eq!(net["pending"].as_array().expect("unavailable").len(), 2);
-    assert!(
-        net["pending"]
-            .as_array()
-            .expect("unavailable")
-            .iter()
-            .all(|entry| entry["reason"] == "blob URL unavailable for XMLHttpRequest")
-    );
+    assert_eq!(net["pending"], json!([]));
+    let failed = net["failed"].as_array().expect("revoked reads");
+    assert_eq!(failed.len(), 2);
+    assert!(failed.iter().all(|entry| entry["source"] == "blob"
+        && entry["type"] == "XMLHttpRequest"
+        && entry["reason"] == "revoked blob URL"));
 }
 
 #[cfg(rust_dom)]
