@@ -43,7 +43,14 @@ pub struct Examples {
     pub concrete_placeholder: usize,
     pub no_official_proof: usize,
     pub other_unsupported: usize,
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub pending_comparison: usize,
 }
+
+fn is_zero(count: &usize) -> bool {
+    *count == 0
+}
+
 #[derive(Deserialize, Serialize)]
 pub struct Renderers {
     pub gpui: Counts,
@@ -287,5 +294,30 @@ impl Evidence {
             }
         }
         Ok(result)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    #[test]
+    fn inventory_preserves_pending_comparisons_and_legacy_output() -> Result {
+        let legacy = json!({
+            "unresolved":1,"chrome":0,"nativeHost":0,"concretePlaceholder":0,
+            "noOfficialProof":0,"otherUnsupported":0
+        });
+        let mut input = legacy.clone();
+        for count in [None, Some(0), Some(37)] {
+            if let Some(n) = count {
+                input["pendingComparison"] = json!(n);
+            }
+            let examples: Examples = serde_json::from_value(input.clone())?;
+            let output = serde_json::to_value(examples)?;
+            let expected = if count == Some(37) { &input } else { &legacy };
+            assert_eq!(&output, expected);
+        }
+        Ok(())
     }
 }

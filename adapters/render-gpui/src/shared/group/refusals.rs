@@ -54,6 +54,9 @@ fn text_refusal(values: &Values) -> Option<&'static str> {
     if keyword(values, "textDecorationLine").is_some_and(|line| line != "none") {
         return Some("text decorations inside an effect group are not drawn on the CPU");
     }
+    if crate::emphasis::Marks::new(values).is_some() {
+        return Some("emphasis marks inside an effect group are not drawn on the CPU");
+    }
     if crate::glyph_paint::clips_text(values) {
         return Some("background-clip: text inside an effect group is not drawn on the CPU");
     }

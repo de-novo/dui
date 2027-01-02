@@ -21,6 +21,7 @@ pub(super) fn apply(node: &mut BoxNode, around: Flow, transposed: &Facts, facts:
     if flow.mirrors_lines() {
         let boxes = Boxes {
             lines: lines(node),
+            transposed,
             facts,
         };
         boxes.mirror(&mut node.children);
@@ -43,6 +44,7 @@ fn lines(node: &BoxNode) -> Lines {
 
 struct Boxes<'a> {
     lines: Lines,
+    transposed: &'a Facts,
     facts: &'a LayoutFacts,
 }
 
@@ -83,10 +85,18 @@ impl Boxes<'_> {
 
     /// An atomic box is on the line that holds its middle.
     fn mirror_atomic(&self, node: &mut BoxNode) {
-        let (above, below) = self
-            .facts
-            .get(&node.id)
-            .map_or((0.0, 0.0), |fact| fact.turning.line_margins);
+        // Text combined into one cell is an inline box around it.
+        let combined = self.transposed.combined.contains(&node.id);
+        let (above, below) = if combined {
+            (
+                -node.border.top - node.padding.top,
+                -node.border.bottom - node.padding.bottom,
+            )
+        } else {
+            self.facts
+                .get(&node.id)
+                .map_or((0.0, 0.0), |fact| fact.turning.line_margins)
+        };
         let area = (node.y - above, node.y + node.height + below);
         let middle = f64::midpoint(area.0, area.1);
         let line = self

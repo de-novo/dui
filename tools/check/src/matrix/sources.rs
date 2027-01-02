@@ -593,6 +593,25 @@ mod tests {
     }
 
     #[test]
+    fn pending_values_count_as_data_without_proving_coverage() {
+        let mut source = Source::default();
+        let mut examples = Examples {
+            pending_comparison: 37,
+            unresolved: 1,
+            placeholder: 1,
+            ..Examples::default()
+        };
+        source.observe(&examples, false);
+        assert_eq!(source.none_supported_gpui, 1);
+        assert_eq!(source.no_gpui_data, 0);
+        examples.chrome = 1;
+        examples.pending_comparison -= 1;
+        source.observe(&examples, false);
+        assert_eq!(source.partial_gpui, 1);
+        assert_eq!(source.gpui_examples.pending_comparison, 73);
+    }
+
+    #[test]
     fn reset_only_is_still_an_effective_link_but_not_dedicated_coverage() -> Result {
         let mut m = matrix();
         m["modelProperties"][0]["effectiveChromeCssInputNames"] = json!(["all"]);

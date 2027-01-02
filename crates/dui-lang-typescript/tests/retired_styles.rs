@@ -22,12 +22,16 @@ fn samples() -> Vec<Sample> {
 
 /// The element `.a` of the page and its child, as `dui map` and an expansion give them.
 fn page(css: &str, inline: &str) -> [m::Element; 2] {
+    page_with_child(css, inline, "")
+}
+
+fn page_with_child(css: &str, inline: &str, child: &str) -> [m::Element; 2] {
     let dir = tempfile::tempdir().expect("temp");
     let write = |name: &str, text: &str| fs::write(dir.path().join(name), text).expect("write");
     write(
         "App.tsx",
         &format!(
-            "export default function App() {{ return <main><div className=\"a\" style={{{{ {inline} }}}}><p className=\"b\">x</p></div></main>; }}\n"
+            "export default function App() {{ return <main><div className=\"a\" style={{{{ {inline} }}}}><p className=\"b\" style={{{{ {child} }}}}>x</p></div></main>; }}\n"
         ),
     );
     write("app.css", &format!(".a{{width:120px;color:#112233}}{css}"));
@@ -192,6 +196,115 @@ fn shorthand_resets_do_not_report_retired_properties() {
         page(".a{font-synthesis:none}", ""),
         page("", "fontSynthesis: \"none\""),
     ] {
-        assert!(reported(&a).contains(&"font-synthesis-small-caps"));
+        assert_keyword(&a, P::FontSynthesisSmallCaps, "none");
+        assert!(!reported(&a).contains(&"font-synthesis-small-caps"));
     }
+}
+
+fn value(element: &m::Element, property: P) -> Option<&m::StyleValue> {
+    element
+        .style
+        .iter()
+        .find(|s| s.property == property)
+        .map(|s| &s.value)
+}
+
+fn assert_keyword(element: &m::Element, property: P, expected: &str) {
+    assert_eq!(
+        value(element, property),
+        Some(&m::StyleValue::Keyword {
+            value: expected.into()
+        }),
+        "{property:?}"
+    );
+}
+
+#[test]
+fn size_adjust_resets_or_inherits_both_components() {
+    for (property, normal) in [("font", "16px Arial"), ("font-size-adjust", "none")] {
+        for raw in [normal, "initial", "inherit", "unset", "revert"] {
+            let before = ".a{font-size-adjust:cap-height 0.8}.b{font-size-adjust:ch-width 0.4}";
+            let sheet = format!("{before}.b{{{property}:{raw}}}");
+            let inline = format!("{}: \"{raw}\"", camel(property));
+            for [a, b] in [page(&sheet, ""), page_with_child(before, "", &inline)] {
+                assert!(!reported(&a).contains(&"font-size-adjust"));
+                assert!(
+                    !reported(&b).contains(&"font-size-adjust"),
+                    "{property}: {raw}"
+                );
+                assert_eq!(
+                    value(&a, P::FontSizeAdjust),
+                    Some(&m::StyleValue::Number { value: 0.8 })
+                );
+                assert_keyword(&a, P::FontSizeAdjustMetric, "cap-height");
+                if matches!(raw, "inherit" | "unset" | "revert") {
+                    for p in [P::FontSizeAdjust, P::FontSizeAdjustMetric] {
+                        assert_eq!(value(&b, p), None, "{property}: {raw} {p:?}");
+                    }
+                } else {
+                    assert_keyword(&b, P::FontSizeAdjust, "none");
+                    assert_keyword(&b, P::FontSizeAdjustMetric, "ex-height");
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn synthesis_shorthand_sets_the_small_caps_switch() {
+    for (raw, expected) in [
+        ("none", "none"),
+        ("style small-caps", "auto"),
+        ("initial", "auto"),
+        ("inherit", "none"),
+        ("unset", "none"),
+    ] {
+        let before = ".a{font-synthesis-small-caps:none}.b{font-synthesis-small-caps:auto}";
+        let sheet = format!("{before}.b{{font-synthesis:{raw}}}");
+        let inline = format!("fontSynthesis: \"{raw}\"");
+        for [a, b] in [page(&sheet, ""), page_with_child(before, "", &inline)] {
+            assert_keyword(&a, P::FontSynthesisSmallCaps, "none");
+            assert!(!reported(&b).contains(&"font-synthesis-small-caps"));
+            assert_keyword(&b, P::FontSynthesisSmallCaps, expected);
+        }
+    }
+}
+
+#[test]
+fn layer_rollback_is_not_an_origin_reset() {
+    // The ordinary longhand has no proven user-agent value.
+    for [a, _] in [
+        page(".a{font-synthesis:revert}", ""),
+        page("", r#"fontSynthesis: "revert""#),
+    ] {
+        assert!(
+            matches!(value(&a,P::FontSynthesisSmallCaps), Some(m::StyleValue::Unresolved{reason,..}) if reason.contains("user-agent"))
+        );
+    }
+    for &(name, _) in dui_css::simple::SPLIT_CSS {
+        assert!(!dui_css::simple::keeps_the_parents_value(
+            name,
+            "revert-layer"
+        ));
+        assert_eq!(
+            dui_css::simple::keeps_the_parents_value(name, "revert"),
+            name == "font-size-adjust"
+        );
+    }
+    let [a, _] = page(".a{font-size-adjust:revert-layer}", "");
+    assert!(
+        a.unmodeled_style
+            .iter()
+            .any(|entry| entry.css_property == "font-size-adjust")
+    );
+    assert!(
+        a.unresolved_style
+            .iter()
+            .any(
+                |issue| issue.css_property.as_deref() == Some("font-size-adjust")
+                    && issue.reason == "unmodeled property font-size-adjust"
+            )
+    );
+    assert_eq!(value(&a, P::FontSizeAdjust), None);
+    assert_eq!(value(&a, P::FontSizeAdjustMetric), None);
 }

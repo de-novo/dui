@@ -66,6 +66,7 @@ mod line_strut;
 mod list_marker;
 mod list_marker_box;
 mod list_marker_shape;
+mod margin_trim;
 mod marker_image;
 mod marker_text;
 mod math;

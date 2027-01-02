@@ -5,12 +5,18 @@ use super::*;
 #[test]
 fn balanced_flex_lines_share_items_evenly() {
     use sm::StyleProperty as P;
-    let rows = |wrap: &str| {
-        let styles = vec![
+    let rows = |wrap: &str, lines: Option<f64>| {
+        let mut styles = vec![
             declaration(P::Display, keyword("flex")),
             declaration(P::Width, px(100.0)),
             declaration(P::Wrap, keyword(wrap)),
         ];
+        if let Some(value) = lines {
+            styles.push(declaration(
+                P::BalancedLineCount,
+                sm::StyleValue::Number { value },
+            ));
+        }
         let ids = ["a", "b", "c", "d"];
         let items = ids
             .iter()
@@ -28,9 +34,10 @@ fn balanced_flex_lines_share_items_evenly() {
         let tree = laid_out(block("root", styles, items));
         ids.map(|id| box_by_id(&tree, id).y)
     };
-    assert_eq!(rows("wrap"), [0.0, 0.0, 0.0, 10.0]);
-    assert_eq!(rows("balance"), [0.0, 0.0, 10.0, 10.0]);
-    assert_eq!(rows("balance-reverse"), [10.0, 10.0, 0.0, 0.0]);
+    assert_eq!(rows("wrap", None), [0.0, 0.0, 0.0, 10.0]);
+    assert_eq!(rows("balance", None), [0.0, 0.0, 10.0, 10.0]);
+    assert_eq!(rows("balance-reverse", None), [10.0, 10.0, 0.0, 0.0]);
+    assert_eq!(rows("balance", Some(4.0)), [0.0, 10.0, 20.0, 30.0]);
 }
 
 #[test]

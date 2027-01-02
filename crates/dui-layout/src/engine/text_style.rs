@@ -72,6 +72,10 @@ pub(super) fn text_style(style: &ComputedStyle, env: LayoutEnvironment) -> TextS
     };
     let zoom = zoom * super::text_scale::factor(style);
     let size = computed_size * zoom;
+    let glyph_size = style
+        .font_state
+        .size_adjust_scale
+        .map_or(size, |scale| size * scale);
     let line_height = match style.values.get(&sm::StyleProperty::LineHeight) {
         Some(sm::StyleValue::Number { value }) => Some(value * size),
         other => other.and_then(|value| value_length_px(value, env, specified_size, size)),
@@ -119,7 +123,7 @@ pub(super) fn text_style(style: &ComputedStyle, env: LayoutEnvironment) -> TextS
         super::optical_size::variation_axes(style, env, (specified_size, size, zoom));
     let mut font = TextFont {
         family,
-        size,
+        size: glyph_size,
         weight,
         italic,
         letter_spacing,
@@ -128,7 +132,9 @@ pub(super) fn text_style(style: &ComputedStyle, env: LayoutEnvironment) -> TextS
         variation_axes,
         variant_numeric: None,
         synthesis: font_synthesis(style, italic),
-        palette: None,
+        palette: keyword(&style.values, sm::StyleProperty::FontPalette)
+            .filter(|palette| *palette != "normal")
+            .map(str::to_owned),
         fit_scale: None,
         glyphs: text_rules::glyph_shape(style, env, size),
     };
@@ -229,7 +235,12 @@ pub(super) fn font_environment(
     let size_probe = text_style(style, parent_env);
     let mut metrics_style = size_probe.clone();
     metrics_style.line_height = None;
-    let own_metrics = measurer.font_metrics(&metrics_style);
+    let mut own_metrics = measurer.font_metrics(&metrics_style);
+    if font_size::apply_size_adjust(style, own_metrics, size_probe.font.size) {
+        metrics_style = text_style(style, parent_env);
+        metrics_style.line_height = None;
+        own_metrics = measurer.font_metrics(&metrics_style);
+    }
 
     // Resolve line-height against the element's own font, except `lh`, which in
     // `line-height` is the parent's line height (CSS Values 4 §6.1.1).

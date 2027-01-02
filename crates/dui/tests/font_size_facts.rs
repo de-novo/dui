@@ -190,16 +190,49 @@ fn spacing_percentages_count_from_the_font_size_of_the_text() {
 }
 
 #[test]
-fn retired_size_adjust_leaves_font_size_and_line_height_unchanged() {
-    for adjust in ["1", "from-font"] {
-        for height in ["1.5", "150%", "1.5em"] {
-            let style = style_of(&format!(
-                "<div style='font-family:Arial;font-size:20px;font-size-adjust:{adjust};line-height:{height}'>Ag</div>"
-            ));
-            assert_eq!(style.font.size, 20.0, "{adjust} {height}");
-            assert_eq!(style.line_height, Some(30.0), "{adjust} {height}");
-        }
+fn line_heights_count_from_the_computed_size_under_size_adjust() {
+    for (height, expected) in [("1.5", 30.0), ("150%", 30.0), ("1.5em", 30.0)] {
+        let style = style_of(&format!(
+            "<div style='font-family:Arial;font-size:20px;font-size-adjust:1;line-height:{height}'>Ag</div>"
+        ));
+        assert_eq!(style.line_height, Some(expected), "{height}");
+        assert!((style.font.size - 38.569).abs() < 0.01);
     }
+}
+
+#[test]
+fn size_adjust_is_reset_by_none_and_by_the_font_shorthand() {
+    let page = |outer: &str, inner: &str| {
+        format!("<div style='font-family:Arial;{outer}'><div style='{inner}'>Ag</div></div>")
+    };
+    size(&page("font-size-adjust:1", "font-size-adjust:none"), 16.0);
+    size(
+        &page("font-size:20px;font-size-adjust:.6", "font:20px Arial"),
+        20.0,
+    );
+    size(&page("", "font-size-adjust:.6;font:20px Arial"), 20.0);
+    size(
+        &page("font-size:20px;font-size-adjust:.6", "font:initial"),
+        16.0,
+    );
+    // An inheriting child is adjusted once, whether or not it says that it inherits.
+    for inner in ["", "font:inherit", "font:unset", "font-size-adjust:unset"] {
+        size(&page("font-size:20px;font-size-adjust:1", inner), 38.569);
+    }
+    // This measurer's 水 is 1.2 em high in vertical text.
+    size(
+        &page("font-size:20px;font-size-adjust:ic-height .6", ""),
+        10.0,
+    );
+}
+
+#[test]
+fn from_font_is_inherited_as_the_ratio_of_the_parents_font() {
+    // 20px x .518555 / .447266, the ratios of Arial and Times.
+    size(
+        "<div style='font-family:Arial;font-size:20px;font-size-adjust:from-font'><div style='font-family:Times'>Ag</div></div>",
+        23.188,
+    );
 }
 
 #[test]

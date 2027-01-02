@@ -5,9 +5,12 @@ use super::container_units::{
     length_evidence::{container_property_name, value_has_container_query},
     resolution::resolve_container_value,
 };
-use crate::style::{
-    ComputedStyle, ContainerUnitBases, LayoutEnvironment, QueryContainerAxis, QueryContainers,
-    container_query_unit, value_length_px,
+use crate::{
+    measure::FontMetrics,
+    style::{
+        ComputedStyle, ContainerUnitBases, LayoutEnvironment, QueryContainerAxis, QueryContainers,
+        container_query_unit, value_length_px,
+    },
 };
 use dui_core::{
     font_size::{self as rules, MEDIUM, RELATIVE_FACTOR, keyword_row, keyword_size, rescale},
@@ -528,10 +531,91 @@ pub(super) fn freeze_inherited_lengths(style: &mut ComputedStyle, env: LayoutEnv
     }
 }
 
+/// Apply `fontSizeAdjust` (CSS Fonts 5 §2.6): the used font size becomes the base size
+/// times the adjust value divided by the first available font's own ratio of the chosen
+/// metric to its size. `from-font` computes to that ratio. The computed size stays: `em`,
+/// percentages and children count from it. Returns whether the used size changed.
+pub(super) fn apply_size_adjust(
+    style: &mut ComputedStyle,
+    metrics: FontMetrics,
+    probe_size: f64,
+) -> bool {
+    let adjust = match style.values.get(&sm::StyleProperty::FontSizeAdjust) {
+        Some(sm::StyleValue::Number { value }) => Some(*value),
+        Some(sm::StyleValue::Keyword { value }) if value == "from-font" => None,
+        Some(_) | None => return false,
+    };
+    let metric = match style.values.get(&sm::StyleProperty::FontSizeAdjustMetric) {
+        Some(sm::StyleValue::Keyword { value }) => value.as_str(),
+        Some(_) | None => "ex-height",
+    };
+    let measure = match metric {
+        "ex-height" => metrics.x_height,
+        "cap-height" => metrics.cap_height,
+        "ch-width" => metrics.zero_advance,
+        "ic-width" => metrics.water_advance,
+        "ic-height" => metrics.water_height,
+        _ => None,
+    };
+    let Some(ratio) = measure
+        .filter(|_| probe_size > 0.0)
+        .map(|measure| measure / probe_size)
+        .filter(|ratio| ratio.is_finite() && *ratio > 0.0)
+    else {
+        push_unresolved(
+            style,
+            format!("fontSizeAdjust: the first available font gives no {metric} metric"),
+        );
+        return false;
+    };
+    let Some(adjust) = adjust else {
+        style.values.insert(
+            sm::StyleProperty::FontSizeAdjust,
+            sm::StyleValue::Number { value: ratio },
+        );
+        return false;
+    };
+    // The probe already includes zoom and text scaling. Store only the ratio
+    // so the next text style applies those factors exactly once.
+    let scale = adjust / ratio;
+    if !(probe_size * scale).is_finite() || (scale - 1.0).abs() <= 1e-9 {
+        return false;
+    }
+    style.font_state.size_adjust_scale = Some(scale);
+    true
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
     use rules::{KEYWORDS, MONOSPACE_SIZES, PROPORTIONAL_SIZES};
+
+    #[test]
+    fn size_adjust_preserves_the_probe_scale_and_resolves_from_font_once() {
+        let mut style = ComputedStyle::default();
+        let property = sm::StyleProperty::FontSizeAdjust;
+        let metrics = FontMetrics {
+            x_height: Some(20.0),
+            ..Default::default()
+        };
+        style.values.insert(
+            property,
+            sm::StyleValue::Keyword {
+                value: "from-font".into(),
+            },
+        );
+        assert!(!apply_size_adjust(&mut style, metrics, 40.0));
+        assert_eq!(
+            style.values.get(&property),
+            Some(&sm::StyleValue::Number { value: 0.5 })
+        );
+        assert_eq!(style.font_state.size_adjust_scale, None);
+        style
+            .values
+            .insert(property, sm::StyleValue::Number { value: 0.25 });
+        assert!(apply_size_adjust(&mut style, metrics, 40.0));
+        assert_eq!(style.font_state.size_adjust_scale, Some(0.5));
+    }
 
     fn parent(
         specified: f64,

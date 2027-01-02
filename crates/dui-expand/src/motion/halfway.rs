@@ -19,6 +19,7 @@ pub(super) fn changes_halfway(property: StyleProperty) -> bool {
             | P::GridRowSpan
             | P::TextStrokeWidth
             | P::MaxLines
+            | P::BalancedLineCount
             | P::HyphenationLimits
             | P::InitialLetterSize
             | P::InitialLetterSink

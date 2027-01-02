@@ -796,11 +796,83 @@ fn retired_defaults_and_shorthand_resets_keep_sizes_known() {
     }
     assert!(probe(&initial, true).is_empty());
     assert_eq!(probe(&other, false), expected);
-    for shorthand in [
-        "font:16px Arial",
-        "font-synthesis:weight style small-caps position",
+    assert!(probe("font:16px Arial", true).is_empty());
+    // The packaged face does not prove changes to synthesis of weight, style or
+    // position. Small caps alone is modeled by layout.
+    for (declaration, switch, caps, known) in [
+        ("font-synthesis:none", "none", "none", false),
+        (
+            "font-synthesis:weight style small-caps position",
+            "auto",
+            "auto",
+            true,
+        ),
+        ("font-synthesis:weight style position", "auto", "none", true),
     ] {
-        assert!(probe(shorthand, true).is_empty(), "{shorthand}");
+        let css = format!(".probe{{width:40px;height:10px;{declaration}}}");
+        let (dir, response, report) = execute_probe_fixture(&css, "");
+        let reads = &report["measurementReads"];
+        assert_eq!(reads["count"], 1, "{css}: {reads}");
+        let read = &reads["reads"][0];
+        assert_eq!(read["api"], "getBoundingClientRect", "{css}: {reads}");
+        let root = expanded_root(
+            &dir.path().join("expanded.json"),
+            "src/routes/login.tsx#LoginCard",
+        );
+        let el = find_element_by_class(&root, "probe").expect("probe");
+        if known {
+            assert_eq!(read["status"], "known", "{css}: {reads}");
+            assert_eq!(reads["nonFiniteAnswers"]["count"], 0, "{css}: {reads}");
+            assert_eq!(
+                read["answer"]["width"].as_f64(),
+                Some(40.0),
+                "{css}: {read}"
+            );
+            assert_eq!(
+                read["answer"]["height"].as_f64(),
+                Some(10.0),
+                "{css}: {read}"
+            );
+        } else {
+            assert_eq!(read["status"], "unknown", "{css}: {reads}");
+            assert_eq!(reads["nonFiniteAnswers"]["count"], 1, "{css}: {reads}");
+            assert_eq!(
+                response["execution"]["verification"]["reason"], "layout-read-unknown",
+                "{css}: {response}"
+            );
+            assert!(read["answer"].is_null(), "{css}: {read}");
+        }
+        for (name, expected) in [
+            ("fontSynthesisWeight", switch),
+            ("fontSynthesisStyle", switch),
+            ("fontSynthesisSmallCaps", caps),
+            ("fontSynthesisPosition", switch),
+        ] {
+            let values: Vec<_> = el["style"]
+                .as_array()
+                .expect("style")
+                .iter()
+                .filter(|s| s["property"] == name)
+                .map(|s| &s["value"])
+                .collect();
+            assert_eq!(
+                values,
+                [&serde_json::json!({"kind":"keyword","value":expected})],
+                "{css}: {name}"
+            );
+        }
+        for key in ["unresolvedStyle", "unmodeledStyle"] {
+            assert!(
+                !el[key]
+                    .as_array()
+                    .into_iter()
+                    .flatten()
+                    .any(|e| e["cssProperty"]
+                        .as_str()
+                        .is_some_and(|name| name.starts_with("font-synthesis"))),
+                "{css}: {}",
+                el[key]
+            );
+        }
     }
-    assert!(probe("font-synthesis:none", false).contains("font-synthesis-small-caps"));
 }

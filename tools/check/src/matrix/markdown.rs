@@ -48,11 +48,16 @@ fn viewer(layout: bool, c: &Value) -> String {
 }
 fn attribution(s: &Value) -> String {
     let e = &s["gpuiExamples"];
+    let pending = e["pendingComparison"]
+        .as_u64()
+        .map_or_else(String::new, |n| {
+            format!(" {n} cells await direct comparison and are excluded from the measured total.")
+        });
     let h = &s["hostComparisons"];
     let raw = &h["raw"];
     let distinct = &h["distinctCells"];
     format!(
-        "Of the supported GPUI style cells, {} use Chrome as the primary reference, {} use a native host and {} have no classified reference. Of {} placeholders, {} mark `=unresolved` and {} stand in for concrete values. Another {} cells have no official renderer proof and {} are otherwise unsupported. The legacy `gpuiChromeTestable` total includes native host matches.\n\nAcross {} host variants, the raw verdicts record {} direct matches, {} equivalent pictures, {} cases with no visible effect and {} with only unequal pictures. Counting each cell once across all hosts gives {} direct matches, {} equivalent pictures, {} with no visible effect and {} unequal.",
+        "Of the supported GPUI style cells, {} use Chrome as the primary reference, {} use a native host and {} have no classified reference. Of {} placeholders, {} mark `=unresolved` and {} stand in for concrete values. Another {} cells have no official renderer proof and {} are otherwise unsupported.{pending} The legacy `gpuiChromeTestable` total includes native host matches.\n\nAcross {} host variants, the raw verdicts record {} direct matches, {} equivalent pictures, {} cases with no visible effect and {} with only unequal pictures. Counting each cell once across all hosts gives {} direct matches, {} equivalent pictures, {} with no visible effect and {} unequal.",
         e["chrome"],
         e["nativeHost"],
         e["unattributed"],

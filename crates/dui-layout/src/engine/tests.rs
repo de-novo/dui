@@ -59,6 +59,7 @@ mod line_height_multiple_layout;
 mod line_strut_layout;
 mod list_items_layout;
 mod list_marker_layout;
+mod margin_trim_layout;
 mod max_items_layout;
 mod multicol_layout;
 mod native_layout;
