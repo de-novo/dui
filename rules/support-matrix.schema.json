@@ -284,6 +284,9 @@
               "type": "integer",
               "minimum": 0
             },
+            "pendingComparison": {
+              "$ref": "#/$defs/count"
+            },
             "referenceCannotDraw": {
               "type": "integer",
               "minimum": 0
@@ -523,6 +526,9 @@
           "$ref": "#/$defs/count"
         },
         "placeholder": {
+          "$ref": "#/$defs/count"
+        },
+        "pendingComparison": {
           "$ref": "#/$defs/count"
         },
         "noOfficialProof": {

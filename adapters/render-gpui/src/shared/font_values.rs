@@ -54,6 +54,18 @@ pub(crate) fn support(values: &Values, property: &str) -> Option<Result<(), &'st
         // dui-layout sizes and places a drop cap as a float; what it cannot place it
         // reports on the letter's box.
         "initialLetterSize" | "initialLetterSink" => Some(Ok(())),
+        // dui-layout draws text at the adjusted used size (CSS Fonts 5 §2.6).
+        "fontSizeAdjust" => match values.get(property) {
+            Some(RValue::Number(_)) => Some(Ok(())),
+            Some(RValue::Keyword(keyword)) if matches!(keyword.as_str(), "none" | "from-font") => {
+                Some(Ok(()))
+            }
+            Some(_) | None => None,
+        },
+        "fontSizeAdjustMetric" => match values.get(property) {
+            Some(RValue::Keyword(_)) => Some(Ok(())),
+            Some(_) | None => None,
+        },
         "letterSpacing" => match values.get(property) {
             Some(RValue::Length(_)) => Some(Ok(())),
             Some(_) | None => None,
@@ -63,12 +75,14 @@ pub(crate) fn support(values: &Values, property: &str) -> Option<Result<(), &'st
 }
 
 /// The font properties an issue of the legacy reader can name. The layout decides them.
-const LAYOUT_DECIDES: [&str; 6] = [
+const LAYOUT_DECIDES: [&str; 8] = [
     "fontSize",
     "letterSpacing",
     "wordSpacing",
     "lineHeight",
     "lineSpacing",
+    "fontSizeAdjust",
+    "fontSizeAdjustMetric",
     "fontExtentPadding",
 ];
 
@@ -221,6 +235,16 @@ mod tests {
             report(json!([]), json!([set("fontSize", length(6.0, "cqw"))])),
             Vec::<String>::new()
         );
+        // A metric the font does not give is named, once for all the text that inherits it.
+        let adjusted = json!([
+            set("fontSizeAdjust", json!({"kind": "number", "value": 0.5})),
+            set("fontSizeAdjustMetric", keyword("cap-height"))
+        ]);
+        let model = page(adjusted, json!([]));
+        let mut report = crate::analyze_model(&model, &crate::RenderEnv::default());
+        report_layout(&mut report, &lay_out(&model).0);
+        let named = |issue: &&RenderIssue| issue.property == "fontSizeAdjust";
+        assert_eq!(report.unresolved.iter().filter(named).count(), 1);
     }
 
     #[test]

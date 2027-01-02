@@ -7,6 +7,8 @@
 //! - `unparsedByChrome` holds the exact CSS declaration that Chrome does not parse for a
 //!   value. They get no fixture either. `gpui-pictures unparsed` asks Chrome again in
 //!   CI: one that parses a declaration fails, and the cell returns to a table that proves it.
+//! - `pendingComparisons` keep their fixtures for the picture check. Until a direct
+//!   comparison, the presence of a scene proves neither a match nor a failure.
 //! - `assertionFailed` have a fixture that CSS cannot draw, so its reference page shows
 //!   something else. The check confirms that they still differ.
 use crate::{Result, cells::Cell};
@@ -18,6 +20,7 @@ pub struct Unproven {
     cells: BTreeSet<String>,
     unparsed: BTreeMap<String, Value>,
     failing: BTreeSet<String>,
+    pending: BTreeSet<String>,
 }
 
 /// Cells of a length in percent where the property has no base for a percentage.
@@ -62,6 +65,7 @@ impl Unproven {
             properties: names(&lists["withoutProofProperties"], "properties")?,
             cells: names(&lists["withoutProofCells"], "cells")?,
             unparsed: unparsed.clone().into_iter().collect(),
+            pending: names(&lists["pendingComparisons"], "cells")?,
             failing: names(&lists["assertionFailed"], "cells")?,
         })
     }
@@ -91,6 +95,8 @@ impl Unproven {
             Some("placeholder-only")
         } else if self.failing.contains(&cell.id) {
             Some("assertion-failed")
+        } else if self.pending.contains(&cell.id) {
+            Some("no-official-renderer-proof")
         } else {
             None
         }
@@ -118,5 +124,84 @@ mod tests {
             Some(r#"["text-fit","per-line"]"#)
         );
         assert_eq!(declaration("style.textBoxEdge=text alphabetic"), None);
+    }
+
+    #[test]
+    fn pending_insets_keep_their_fixtures_without_claiming_a_comparison() -> crate::Result<()> {
+        let lists = Unproven::load()?;
+        for edge in ["Start", "End"] {
+            let property = format!("textDecorationInset{edge}");
+            let mut cell = Cell::named(format!("style.{property}=length:px"));
+            cell.property = Some(property);
+            cell.value = serde_json::json!({"kind":"length","unit":"px"});
+            assert!(!lists.skips_fixture(&cell, true));
+            assert_eq!(
+                lists.reason(&cell, true),
+                Some("no-official-renderer-proof")
+            );
+            cell.id = cell.id.replace("length:px", "unresolved");
+            cell.value = serde_json::json!({"kind":"unresolved"});
+            assert_eq!(lists.reason(&cell, true), Some("placeholder-only"));
+        }
+        let mut adjacent = Cell::named("style.textDecorationThickness=length:px".into());
+        adjacent.property = Some("textDecorationThickness".into());
+        adjacent.value = serde_json::json!({"kind":"length","unit":"px"});
+        assert_eq!(lists.reason(&adjacent, true), None);
+        Ok(())
+    }
+
+    #[test]
+    fn pending_cells_are_distinct_and_keep_their_fixtures() -> crate::Result<()> {
+        let lists = Unproven::load()?;
+        let data: Value = serde_json::from_str(include_str!("../unproven-cells.json"))?;
+        let mut seen = BTreeSet::new();
+        for group in data["pendingComparisons"]
+            .as_array()
+            .expect("pending groups")
+        {
+            for entry in group["cells"].as_array().expect("pending cells") {
+                let id = entry.as_str().expect("cell id");
+                assert!(seen.insert(id), "duplicate pending cell {id}");
+            }
+        }
+        for (property, count) in [
+            ("textDecorationInsetStart", 37),
+            ("textDecorationInsetEnd", 37),
+            ("textEmphasisMark", 14),
+            ("textEmphasisColor", 4),
+            ("textEmphasisPosition", 6),
+            ("verticalGlyphOrientation", 5),
+            ("combinedUprightText", 4),
+            ("fontPalette", 5),
+            ("fontSizeAdjust", 5),
+            ("fontSizeAdjustMetric", 7),
+            ("fontSynthesisSmallCaps", 4),
+            ("marginTrim", 5),
+            ("balancedLineCount", 3),
+            ("baselineSource", 5),
+            ("embeddedContentSizing", 7),
+        ] {
+            let prefix = format!("style.{property}=");
+            let mut checked = 0;
+            for id in seen.iter().copied().filter(|id| id.starts_with(&prefix)) {
+                assert!(!id.ends_with("=unresolved"), "{id}");
+                let mut cell = Cell::named(id.to_owned());
+                cell.property = Some(property.to_owned());
+                assert!(!lists.skips_fixture(&cell, true), "{id}");
+                assert_eq!(
+                    lists.reason(&cell, true),
+                    Some("no-official-renderer-proof"),
+                    "{id}"
+                );
+                checked += 1;
+            }
+            assert_eq!(checked, count, "{property}");
+            let mut placeholder = Cell::named(format!("{prefix}unresolved"));
+            placeholder.property = Some(property.to_owned());
+            placeholder.value = serde_json::json!({"kind":"unresolved"});
+            assert!(!lists.skips_fixture(&placeholder, true));
+            assert_eq!(lists.reason(&placeholder, true), Some("placeholder-only"));
+        }
+        Ok(())
     }
 }

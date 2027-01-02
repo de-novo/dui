@@ -22,6 +22,7 @@ mod edge_stretch;
 mod effect_group;
 mod effect_limits;
 mod effects;
+mod emphasis;
 mod fill_layers;
 mod font_files;
 mod font_size;

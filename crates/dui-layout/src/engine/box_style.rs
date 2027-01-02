@@ -220,6 +220,10 @@ impl Values<'_> {
             Some("balance-reverse") => FlexWrap::BalanceReverse,
             _ => FlexWrap::NoWrap,
         };
+        if let Some(lines) = self.number(P::BalancedLineCount) {
+            // The registry keeps this value a whole number of at least one.
+            out.flex_line_count = lines.min(f64::from(u16::MAX)) as u16;
+        }
         let factor = |property| self.number(property).map(|value| value as f32);
         set(&mut out.flex_grow, factor(P::Grow));
         set(&mut out.flex_shrink, factor(P::Shrink));

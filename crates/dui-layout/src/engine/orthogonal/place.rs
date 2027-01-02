@@ -7,10 +7,10 @@
 //! line is (CSS Writing Modes 4 §4.2).
 
 use super::advance::UprightAdvances;
-use super::mirror;
 use super::transpose::Facts;
 use super::turn::{Flow, Frame, Rect, Side};
 use super::upright::{self, Glyphs};
+use super::{combine, mirror};
 use crate::engine::{atomic_baseline::is_line_mark, tree_shift::translate_box_node};
 use crate::measure::{TextMeasurer, UprightForm};
 use crate::{BoxNode, InlineBoxFragment, LayoutFacts, NodeLayoutFacts, TextLineFragment};
@@ -32,6 +32,7 @@ pub(super) fn turn(
     (transposed, facts): (&Facts, &LayoutFacts),
     measurer: &mut UprightAdvances<'_>,
 ) -> BoxNode {
+    combine::fit_cells(&mut root, transposed, measurer);
     mirror::apply(&mut root, flow, transposed, facts);
     let around = Place {
         frame: Frame {
@@ -105,7 +106,12 @@ impl Turner<'_> {
             .iter()
             .map(|child| self.turn(child, inside, measurer))
             .collect();
-        out.text_lines = Lines::new(node, own, self.transposed).turn(&mut out.unresolved, measurer);
+        out.text_lines = if self.transposed.combined.contains(&node.id) {
+            combine::cell(node, (own, out.height), measurer)
+        } else {
+            Lines::new(node, own, self.transposed).turn(&mut out.unresolved, measurer)
+        };
+        self.report(&mut out);
         for fragment in &mut out.inline_fragments {
             turn_inline_fragment(fragment, own);
         }
@@ -119,7 +125,14 @@ impl Turner<'_> {
         for reason in &shell.unresolved {
             push_once(&mut out.unresolved, reason);
         }
+        self.report(&mut out);
         out
+    }
+
+    fn report(&self, out: &mut BoxNode) {
+        for reason in self.transposed.reports.get(&out.id).into_iter().flatten() {
+            push_once(&mut out.unresolved, reason);
+        }
     }
 }
 

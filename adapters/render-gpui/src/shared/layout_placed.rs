@@ -47,6 +47,8 @@ pub(super) const PROPERTIES: &[&str] = &[
     "lineBreakStrategy",
     // dui-layout sizes contained boxes and reports the containment it cannot lay out.
     "containment",
+    // dui-layout trims the margins; the painter draws the boxes where they are.
+    "marginTrim",
     // dui-layout marks the boxes their placement hides; the painted tree leaves them out.
     "placementVisibility",
     // dui-layout extends the boxes into the safe area; the painter draws them there.
@@ -139,6 +141,7 @@ pub(super) const PROPERTIES: &[&str] = &[
     "lineStrutLeading",
     "lineStrutLeadingDistribution",
     "lineStrutMode",
+    "balancedLineCount",
     "containedIntrinsicWidth",
     "containedIntrinsicHeight",
     // Layout and paint order apply the containing blocks and stacking contexts it makes.
@@ -230,6 +233,9 @@ pub(super) const PROPERTIES: &[&str] = &[
     "wrapShape",
     "wrapShapeMargin",
     "wrapShapeImageThreshold",
+    // CSS Sizing 4 frame-sizing: Chrome 161 never resizes a frame by it, so a frame keeps
+    // the size dui-layout gives it with every value.
+    "embeddedContentSizing",
     // dui-layout crops the natural size of an img and gives the view box to the image
     // painter; on other elements it reports the crop as unresolved.
     "imageCrop",
@@ -242,6 +248,7 @@ pub(super) const PROPERTIES: &[&str] = &[
     "tabStops",
     "maxLines",
     "blockEllipsis",
+    "baselineSource",
     "textIndent",
     "truncationPosition",
     "overlongLineAlign",

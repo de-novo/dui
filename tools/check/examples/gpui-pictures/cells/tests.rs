@@ -198,6 +198,7 @@ fn a_renderer_that_ignores_the_value_does_not_prove_it() {
 fn every_cell_has_a_picture_without_its_value() {
     let supported = supported(&repo()).expect("verdicts");
     let stored = stored(&repo()).expect("cells");
+    check_inset_baselines(&stored);
     let all = stored.iter().filter(|(cell, _)| supported.contains(*cell));
     let missing: Vec<_> = all
         .filter(|(cell, stored)| stage::without(cell, &stored["model"]).is_none())
@@ -322,4 +323,29 @@ fn only_the_family_serif_is_replaced() {
     }}]);
     stage::named_fonts(&mut style);
     assert_eq!(style[0]["value"]["resolved"]["value"], "Liberation Serif");
+}
+
+fn check_inset_baselines(stored: &BTreeMap<String, Value>) {
+    for (edge, opposite) in [("Start", "End"), ("End", "Start")] {
+        let property = format!("textDecorationInset{edge}");
+        let cell = format!("style.{property}=auto");
+        let plain = stage::without(&cell, &stored[&cell]["model"]).expect("inset contrast");
+        let styles = plain["components"][0]["root"]["children"][0]["style"]
+            .as_array()
+            .expect("target style");
+        for (name, pixels) in [
+            (&property, 16),
+            (&format!("textDecorationInset{opposite}"), 0),
+        ] {
+            let entry = styles
+                .iter()
+                .rev()
+                .find(|item| item["property"] == name.as_str())
+                .expect("inset edge");
+            assert_eq!(
+                entry["value"],
+                json!({"kind":"length","value":pixels,"unit":"px"})
+            );
+        }
+    }
 }

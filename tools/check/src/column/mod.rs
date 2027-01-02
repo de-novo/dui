@@ -23,6 +23,8 @@ use std::{
 const COLUMN: &str = "rules/render/gpui.json";
 const UNRESOLVED: &str = "an unresolved value is drawn as a labelled placeholder, so there is no value to compare with Chrome";
 const NO_CHROME: &str = "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it";
+pub(crate) const PENDING_COMPARISON: &str =
+    "the fixture awaits a direct picture comparison with Chrome";
 const NO_PROOF: &str = "no-official-renderer-proof";
 
 #[derive(Deserialize, Serialize, Default)]
@@ -278,6 +280,11 @@ fn derive<'a>(cell: &'a str, web: &Value, proofs: &Proofs) -> Result<Row<'a>> {
     }
     if web["status"] != "supported" {
         return Ok(match web["reason"].as_str().unwrap_or_default() {
+            // A staged comparison has a reference scene. It does not imply
+            // Chrome cannot draw the value, or that the two pictures differ.
+            NO_PROOF if web["fixture"].is_string() => {
+                unsupported(cell, NO_PROOF, PENDING_COMPARISON)
+            }
             NO_PROOF => from_host(cell, proofs),
             "assertion-failed" => unsupported(
                 cell,
@@ -453,6 +460,28 @@ pub use docs::update;
 mod tests {
     use super::*;
     use serde_json::json;
+    #[test]
+    fn a_pending_reference_is_not_a_missing_web_form() -> Result {
+        let proofs: Proofs = serde_json::from_value(json!({"hosts":{}, "cells":{}}))?;
+        let cell = "style.textDecorationInsetStart=length:px";
+        let mut web = json!({"status":"unsupported","reason":NO_PROOF});
+        assert!(
+            derive(cell, &web, &proofs)?
+                .detail
+                .as_deref()
+                .is_some_and(|note| note.starts_with(NO_CHROME))
+        );
+        web["fixture"] =
+            json!("fixtures/cell-sets/style.text.json#style.textDecorationInsetStart=length:px");
+        let row = derive(cell, &web, &proofs)?;
+        assert_eq!(row.reason, Some(NO_PROOF));
+        assert_eq!(
+            row.detail.as_deref(),
+            Some("the fixture awaits a direct picture comparison with Chrome")
+        );
+        Ok(())
+    }
+
     #[test]
     fn android_length_commands_replay_the_whole_sdk_set() -> Result {
         let proofs: Proofs = serde_json::from_str(
