@@ -441,6 +441,12 @@ impl SharedPainter<'_> {
                     fragment_width: fragment.width as f32,
                     scale: self.scale,
                     device,
+                    reach: place.reach.unwrap_or(crate::decoration::Reach {
+                        left: 0.0,
+                        right: width,
+                        first: true,
+                        last: true,
+                    }),
                 };
                 crate::decoration::Lines::new(&decorating.values, frame)
             })
@@ -468,7 +474,7 @@ impl SharedPainter<'_> {
     }
 
     /// Where the line of a decorating box is beside a fragment: the font and the baseline of
-    /// the box itself.
+    /// the box itself, and where its text starts and ends on this line.
     fn decorating_line(
         &self,
         node: &BoxNode,
@@ -496,6 +502,13 @@ impl SharedPainter<'_> {
             style.font.size *= f64::from(self.scale);
             style
         };
+        let decorated = |other: &dui_layout::TextLineFragment| {
+            other
+                .node_id
+                .as_ref()
+                .and_then(|id| context.decorations.get(id))
+                .is_some_and(|boxes| boxes.iter().any(|each| Rc::ptr_eq(each, decorating)))
+        };
         DecoratingLine {
             style,
             // A box without text of its own on this line keeps to the text it decorates.
@@ -504,6 +517,10 @@ impl SharedPainter<'_> {
             } else {
                 direct(Some(fragment.line)).map_or(fragment.baseline, |other| other.baseline)
             },
+            reach: ((decorating.values.contains_key("textDecorationInsetStart")
+                || decorating.values.contains_key("textDecorationInsetEnd"))
+                && decorated(fragment))
+            .then(|| box_reach(&node.text_lines, fragment, decorated)),
         }
     }
 
@@ -533,11 +550,85 @@ impl SharedPainter<'_> {
 struct DecoratingLine {
     style: TextStyle,
     baseline: f64,
+    /// `None` for text that is not in the tree, which the box decorates alone.
+    reach: Option<crate::decoration::Reach>,
+}
+
+/// Where the fragments a decorating box crosses start and end on the line of `fragment`, and
+/// whether that line is the first or the last one of the box.
+fn box_reach(
+    fragments: &[dui_layout::TextLineFragment],
+    fragment: &dui_layout::TextLineFragment,
+    decorated: impl Fn(&dui_layout::TextLineFragment) -> bool,
+) -> crate::decoration::Reach {
+    let mut reach = crate::decoration::Reach {
+        left: 0.0,
+        right: fragment.width as f32,
+        first: true,
+        last: true,
+    };
+    for other in fragments.iter().filter(|other| decorated(other)) {
+        match other.line.cmp(&fragment.line) {
+            std::cmp::Ordering::Less => reach.first = false,
+            std::cmp::Ordering::Greater => reach.last = false,
+            std::cmp::Ordering::Equal => {
+                let start = other.x - fragment.x;
+                reach.left = reach.left.min(start as f32);
+                reach.right = reach.right.max((start + other.width) as f32);
+            }
+        }
+    }
+    reach
 }
 
 #[cfg(test)]
 mod tests {
-    use super::shown_text;
+    use super::{box_reach, shown_text};
+
+    #[test]
+    fn insets_apply_at_the_edges_of_the_decorating_box_not_of_each_text_node() {
+        // `<u>foo <b>bar</b> baz</u>`: three text nodes, one decorating box.
+        let part = |id: &str, line: usize, x: f64| -> dui_layout::TextLineFragment {
+            serde_json::from_value(serde_json::json!({
+                "line": line, "text": id, "nodeId": id, "x": x, "y": 0.0, "width": 10.0,
+                "height": 10.0, "baseline": 8.0,
+                "style": {"font": {"family": "sans-serif", "size": 10.0, "weight": 400.0,
+                    "italic": false, "letterSpacing": 0.0}, "whiteSpace": "normal",
+                    "overflowWrap": "normal"}
+            }))
+            .unwrap()
+        };
+        let parts = [
+            part("foo", 0, 0.0),
+            part("bar", 0, 20.0),
+            part("baz", 1, 0.0),
+        ];
+        let all = |_: &dui_layout::TextLineFragment| true;
+        let reach = |left, right, first, last| crate::decoration::Reach {
+            left,
+            right,
+            first,
+            last,
+        };
+        assert_eq!(
+            box_reach(&parts, &parts[0], all),
+            reach(0.0, 30.0, true, false)
+        );
+        assert_eq!(
+            box_reach(&parts, &parts[1], all),
+            reach(-20.0, 10.0, true, false)
+        );
+        assert_eq!(
+            box_reach(&parts, &parts[2], all),
+            reach(0.0, 10.0, false, true)
+        );
+        // The bold box alone decorates only its own text.
+        let bold = |other: &dui_layout::TextLineFragment| other.text == "bar";
+        assert_eq!(
+            box_reach(&parts, &parts[1], bold),
+            reach(0.0, 10.0, true, true)
+        );
+    }
 
     #[test]
     fn a_right_to_left_bracket_on_its_own_is_mirrored() {

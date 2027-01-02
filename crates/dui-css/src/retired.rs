@@ -18,8 +18,6 @@ pub const RETIRED_CSS: &[(&str, P)] = &[
     ("frame-sizing", P::EmbeddedContentSizing),
     ("margin-trim", P::MarginTrim),
     ("baseline-source", P::BaselineSource),
-    ("text-decoration-inset", P::TextDecorationInsetStart),
-    ("text-decoration-inset", P::TextDecorationInsetEnd),
     ("text-emphasis-style", P::TextEmphasisMark),
     ("text-emphasis-position", P::TextEmphasisPosition),
     ("text-emphasis-color", P::TextEmphasisColor),

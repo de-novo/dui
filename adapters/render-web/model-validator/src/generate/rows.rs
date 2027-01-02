@@ -30,15 +30,18 @@ static VECTOR: LazyLock<Value> =
 mod edges;
 static EDGES: LazyLock<Value> =
     LazyLock::new(|| serde_json::from_str(include_str!("edges.json")).expect("edge row inputs"));
+#[path = "insets.rs"]
+pub(super) mod insets;
 #[path = "math.rs"]
 mod math;
 #[path = "wrap.rs"]
 mod wrap;
+static INSETS: LazyLock<Value> = LazyLock::new(insets::table);
 static WRAP: LazyLock<Value> = LazyLock::new(wrap::table);
 static MATH: LazyLock<Value> = LazyLock::new(math::table);
 fn table(p: &str) -> Option<&'static Value> {
     [
-        &*BOXES, &*MOTION, &*DEPTH, &*VECTOR, &*EDGES, &*ANCHOR, &*MATH, &*WRAP,
+        &*BOXES, &*MOTION, &*DEPTH, &*VECTOR, &*EDGES, &*ANCHOR, &*MATH, &*WRAP, &*INSETS,
     ]
     .into_iter()
     .find(|table| table["rows"].get(p).is_some())
@@ -55,6 +58,7 @@ pub(super) fn rust_only(cell: &Value) -> bool {
             || DEPTH["rows"].get(p).is_some()
             || MATH["rows"].get(p).is_some()
             || WRAP["rows"].get(p).is_some()
+            || insets::other(p).is_some()
     })
 }
 
@@ -63,6 +67,9 @@ fn word(v: &Value) -> &str {
 }
 
 fn amount(p: &str, row: &Value, u: &str) -> f64 {
+    if insets::other(p).is_some() && (u.starts_with("cq") || u.contains('v')) {
+        return 1.5;
+    }
     if p == "wrapShapeMargin" && u == "percent" {
         return 4.;
     }
@@ -198,6 +205,11 @@ fn build(node: &Value, id: &str, scene: Option<&Scene<'_>>) -> Value {
     if let Some(row) = scene
         && node["target"] == true
     {
+        if row.test["value"] == "auto"
+            && let Some(other) = insets::other(row.p)
+        {
+            append(other, &row.test);
+        }
         append(row.p, &row.contrast);
         append(row.p, &row.test)
     }
@@ -227,6 +239,13 @@ impl Scene<'_> {
                     .last()
                     .is_some_and(|(_, v): &(&str, &Value)| *v == &self.contrast)
             {
+                // The automatic pair falls back to the contrast and a zero opposite edge.
+                if value["value"] == "auto"
+                    && let Some(other) = insets::other(p)
+                {
+                    values[other] = json!(px(0.));
+                    pairs.push((p, &self.contrast));
+                }
                 continue;
             }
             let v = if value["value"] == "inherit"
@@ -253,7 +272,9 @@ impl Scene<'_> {
         }
         let mut declarations = vec![];
         for (p, v) in pairs {
-            if let Some(row) = ANCHOR["rows"].get(p) {
+            if insets::other(p).is_some() {
+                declarations.push(insets::declaration(&values)?);
+            } else if let Some(row) = ANCHOR["rows"].get(p) {
                 declarations.push(format!("{}: {}", word(&row["css"]), css(v)?));
             } else if let Some(name) = WRAP["rows"][p]["css"].as_str() {
                 declarations.push(format!("{name}: {}", wrap::value(v)?));

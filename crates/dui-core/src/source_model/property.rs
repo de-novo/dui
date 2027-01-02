@@ -1409,8 +1409,6 @@ pub const RETIRED_STYLES: &[StyleProperty] = &[
     StyleProperty::EmbeddedContentSizing,
     StyleProperty::MarginTrim,
     StyleProperty::BaselineSource,
-    StyleProperty::TextDecorationInsetStart,
-    StyleProperty::TextDecorationInsetEnd,
     StyleProperty::TextEmphasisMark,
     StyleProperty::TextEmphasisPosition,
     StyleProperty::TextEmphasisColor,

@@ -550,6 +550,7 @@
 {"input":"text-box-trim","values":["none","trim-end"],"properties":["textBoxTrim"]}
 {"input":"text-decoration","values":["1%","red"],"properties":["textDecorationColor","textDecorationThickness"]}
 {"input":"text-decoration-color","values":["red","tan"],"properties":["textDecorationColor"]}
+{"input":"text-decoration-inset","values":["1%","1px"],"properties":["textDecorationInsetEnd","textDecorationInsetStart"]}
 {"input":"text-decoration-line","values":["none","overline"],"properties":["textDecorationLine"]}
 {"input":"text-decoration-skip-ink","values":["all","auto"],"properties":["textDecorationSkipInk"]}
 {"input":"text-decoration-style","values":["wavy","solid"],"properties":["textDecorationStyle"]}

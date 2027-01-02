@@ -8,6 +8,7 @@ mod rows;
 pub fn scene_pictures() -> crate::Result<serde_json::Value> {
     let mut pictures = rows::formula_pictures()?;
     rows::add_wrap_pictures(&mut pictures["files"])?;
+    rows::insets::pictures(&mut pictures["files"])?;
     Ok(pictures)
 }
 mod scroll;

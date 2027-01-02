@@ -20,6 +20,7 @@ fn split_owners_follow_the_winning_compiled_longhand() {
         ("overflow-clip-margin", "content-box 4px"),
         ("perspective-origin", "12px 28px"),
         ("-webkit-perspective-origin", "21px 35px"),
+        ("text-decoration-inset", "3px 12%"),
         ("initial-letter", "3.5 2"),
         ("offset-path", "path('M0 0 L20 20')"),
         ("offset-rotate", "reverse 20deg"),
