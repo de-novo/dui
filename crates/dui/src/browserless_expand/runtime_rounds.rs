@@ -429,6 +429,10 @@ fn execute_context_with_session_recovery(
                         if entry_script_missing(&probe_failure)
                             && let Some(hash_context) = context_with_hash_route(context)
                             && let Ok(proven) = run_there(&hash_context)
+                            // A server can return its start page for every address.
+                            && (!context.served
+                                || observed_routing_mode_from_output(&proven.1) == Some("hash")
+                                || reads_only_the_fragment(&proven.1))
                         {
                             return Ok(proven);
                         }

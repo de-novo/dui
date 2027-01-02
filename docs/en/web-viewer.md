@@ -273,6 +273,8 @@ When implied HTML elements share a byte offset, repeated node identifiers receiv
 
 Built client modules see a web URL in `import.meta.url`. Inline modules use the document base. A dynamic import of a same-origin chunk can use a local build file within the artifact root. This starts no network request. CSS image URLs preserve case-sensitive names. Unsupported image references, including `file:` URLs, remain unresolved within the declaration and do not invalidate the screen.
 
+With `--server`, the server address sets the origin. If a nested route cannot load a document entry module, dui can retry the route behind the hash and check the resulting screen. A missing dependency alone does not trigger this retry.
+
 A resource retry starts from the original requested route when the previous round automatically selected hash routing. New inputs can change the result. Each resource round records `automaticHashRoute` and `observedRoutingMode` separately. Earlier observations do not verify the final destination. An explicit base URL or declared routing mode keeps precedence.
 
 A SvelteKit serving manifest can omit pages emitted as static HTML. For paths in `prerendered_routes`, the confined worker also reads the adjacent `manifest-full.js`. Both manifests must name the same client `start` and `app` entries. Only a unique static page with a leaf index can supplement the inventory. Existing server pages take precedence. Endpoints and ambiguous or parameterized matches remain unresolved. `screenDiscovery.prerendered` records the evidence, additions and gaps. Discovery alone does not verify rendering.

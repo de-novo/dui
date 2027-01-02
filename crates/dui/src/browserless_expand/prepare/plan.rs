@@ -109,11 +109,11 @@ pub(super) fn plan_screen(
     let input = routed.worker_input(&mut opened)?;
     let shell_report = opened.document.shell_report.take();
     let context = routed.probe_context(&selected_state, opened, input.state, input.remote)?;
-    // An explicit base URL or a declared routing mode is the caller's choice; only an
+    // The server supplies an origin, not a routing mode. Only an
     // undeclared route may switch to hash routing after the executor observes it.
     let detect_hash_routing = !context.static_document
         && !routed.options.site_prefix
-        && routed.options.base_url.is_none()
+        && (context.served || routed.options.base_url.is_none())
         && routed.execution.get("routingMode").is_none()
         && !context.base_url.contains("#/");
     let shows_sample_session = request.state.is_none()
