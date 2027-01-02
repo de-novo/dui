@@ -556,3 +556,57 @@ fn a_positioned_link_over_two_lines_leaves_the_words_around_it_alone() {
     assert_eq!(leads(right - 4., bottom - 4.), Some(screen(1)));
     assert_eq!(leads(right + 4., bottom - 4.), None);
 }
+
+#[test]
+fn a_relative_link_follows_declared_redirects_and_names_the_chain() {
+    let screens = Screens {
+        all: vec![(0, "a", "/unauthorized"), (1, "b", "/dashboard/default")],
+        here: 0,
+        state: "default",
+    };
+    let redirect = |from: &str, to: Value| {
+        serde_json::from_value(json!({
+            "id":format!("redirect:{from}"), "from":from,"to":to,"origin":"compiler",
+            "location":place(1),"evidence":"manifest"
+        }))
+        .expect("redirect")
+    };
+    let links = ModelLinks::default().with_redirects(&[
+        redirect(
+            "/dashboard",
+            json!({"kind":"route","route":"/dashboard/default"}),
+        ),
+        redirect("/old", json!({"kind":"route","route":"/dashboard"})),
+        redirect("/loop", json!({"kind":"route","route":"/loop"})),
+        redirect(
+            "/away",
+            json!({"kind":"unresolved","reason":"external destination https://example.org/"}),
+        ),
+    ]);
+    let follow = |address| {
+        links.follow(
+            &Element {
+                id: "a",
+                place: None,
+                address: Some(address),
+                dom_id: None,
+                outermost: false,
+            },
+            &screens,
+        )
+    };
+    assert_eq!(follow("dashboard").to, screen(1));
+    assert_eq!(follow("dashboard/default").to, screen(1));
+    assert_eq!(
+        follow("old?x=1#top").address_note().as_deref(),
+        Some("Redirect: /old → /dashboard → /dashboard/default")
+    );
+    assert!(matches!(follow("loop").to, Destination::Unresolved(_)));
+    assert!(matches!(follow("away").to, Destination::Unresolved(_)));
+    assert!(
+        follow("away")
+            .address_note()
+            .expect("label")
+            .contains("https://example.org/")
+    );
+}
