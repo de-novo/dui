@@ -49,6 +49,22 @@ flowchart LR
 
 旧属性名以标准属性的身份参与 cascade。`crates/dui-css/src/legacy.rs` 中的表只包含 Chromium 161 会解析或计算为该标准属性的名称。旧语法含义不同的值会改写为标准值：`-webkit-border-radius: 1px 2px` 设置水平和垂直半径，因此变为 `1px / 2px`。没有标准对应值或依赖 `var()` 的旧值保持未解析。源文本保留作者的写法。
 
+## 来自其他地址的文件
+
+页面可以使用其他公开地址的样式表、字体和图片。`dui map`、`dui expand` 和使用 `--server` 的地图用 `GET` 请求读取它们，并保存在 `~/.dui/cache/remote-resources/v1` 或 `$DUI_REMOTE_CACHE` 中。使用 `--offline` 或 `DUI_OFFLINE=1` 时，dui 不向任何地址发出请求，只使用已保存的文件。
+
+| 文件 | dui 作为 `User-Agent` 发送的名称 | 原因 |
+|---|---|---|
+| 图片：`<img>`、图标、SVG 中的 `<image>` 和 `<use>`、独立运行的渲染器读取的 CSS 图片 | `dui/<version> (+https://github.com/de-novo/dui)` | 服务器可以知道是谁在请求（[#3378](https://github.com/de-novo/dui/issues/3378)） |
+| 样式表和字体 | 桌面版 Chrome 的名称 | 字体服务根据这个名称选择样式表和字体格式 |
+| 页面脚本用 `fetch` 或 `XMLHttpRequest` 请求的内容 | 桌面版 Chrome 的名称 | 没有变化 |
+
+任何请求都不包含用户、电脑或项目的信息。dui 不发送 `Referer`，也不发送 cookie。字体请求带有 `Origin: https://dui.local`，这个值对所有人都相同。
+
+如果服务器拒绝向 dui 提供图片，该图片就会缺失，并给出原因，例如 `HTTP 403`。dui 不会再用浏览器的名称请求一次。
+
+以上只涉及 dui 自己读取的文件。使用 `--capture` 和 `dui run` 时，由真正的 Chrome 以它自己的名称加载页面。
+
 ## 开发流程
 
 1. 使用应用自己的 toolchain build 或 compile 应用。

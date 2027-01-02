@@ -47,6 +47,11 @@ impl Request {
             url: &self.url,
             max_bytes,
             mode,
+            name: if self.kinds.iter().any(|kind| kind.is_picture()) {
+                remote::AskAs::Dui
+            } else {
+                remote::AskAs::Browser
+            },
         }
     }
 }

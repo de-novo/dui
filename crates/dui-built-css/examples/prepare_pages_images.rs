@@ -1,5 +1,5 @@
 //! Populate a private, disposable cache before offline Pages expansion.
-use dui_built_css::remote::{self, RequestMode};
+use dui_built_css::remote;
 use serde_json::Value;
 
 // Signed query parameters expire. Only a reviewed destination and exact bytes may replay.
@@ -52,7 +52,7 @@ fn main() -> Result<(), String> {
             .as_u64()
             .filter(|n| (1..=8 * 1024 * 1024).contains(n))
             .ok_or("invalid image size")?;
-        let response = remote::fetch(url, bytes, RequestMode::NoCors)?;
+        let response = remote::fetch_picture(url, bytes)?;
         verify(&pin, &response)?;
         println!(
             "Verified private Pages image {} bytes {}",

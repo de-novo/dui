@@ -130,7 +130,7 @@ pub use environment::{
 };
 pub use execution::{
     ExecutedDocument, ExecutionDeterminismEvidence, ExecutionTimeEvidence, ExecutionTimeState,
-    MockValue, RemoteResource, RemoteResourceKind,
+    MockValue, PICTURE_USER_AGENT, RemoteResource, RemoteResourceKind,
 };
 pub use fill::{
     FillAxisPosition, FillBlendMode, FillBox, FillColorSpace, FillColorStop, FillCorner,
