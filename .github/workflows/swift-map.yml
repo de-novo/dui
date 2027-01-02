@@ -7,7 +7,6 @@ on:
       - "crates/dui/src/native_map.rs"
       - "crates/dui/src/native_map/**"
       - "tools/check/examples/cli-cases/**"
-      - "tools/check/src/swift_map.rs"
       - "tools/check/examples/showcase/overview.rs"
       - "tools/check/examples/showcase/overview/**"
       - "scripts/capture-home-assistant-ios.py"
@@ -46,6 +45,30 @@ jobs:
     runs-on: macos-26
     timeout-minutes: 100
     steps:
+      # Preserve the existing outputs only for recognized, unrelated events.
+      # Missing or inconsistent context keeps all diagnostics on the runner.
+      - name: Identify runs with the existing artifact policy
+        id: legacy
+        if: >-
+          github.repository == 'de-novo/dui' &&
+          github.event.repository.full_name == github.repository &&
+          github.ref_name != 'refactor/swift-map-summary' &&
+          github.head_ref != 'refactor/swift-map-summary' &&
+          github.event.pull_request.head.ref != 'refactor/swift-map-summary' &&
+          ((github.event_name == 'pull_request' &&
+            (github.event.action == 'opened' || github.event.action == 'synchronize' || github.event.action == 'reopened') &&
+            github.event.number > 0 && github.event.pull_request.number == github.event.number &&
+            github.ref == format('refs/pull/{0}/merge', github.event.number) &&
+            github.ref_name == format('{0}/merge', github.event.number) &&
+            github.head_ref != '' && github.head_ref == github.event.pull_request.head.ref &&
+            github.event.pull_request.head.repo.full_name != '' &&
+            github.event.pull_request.base.repo.full_name == github.repository) ||
+           (github.event_name == 'workflow_dispatch' &&
+            github.ref_name != '' && github.head_ref == '' &&
+            !github.event.pull_request &&
+            (github.ref == format('refs/heads/{0}', github.ref_name) || github.ref == format('refs/tags/{0}', github.ref_name)) &&
+            (github.event.ref == github.ref || github.event.ref == github.ref_name)))
+        run: echo "legacy=true" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
@@ -59,17 +82,46 @@ jobs:
         with:
           node-version: 26
       - run: npm ci && cargo build --locked --bin dui
-      - name: Map home-assistant/iOS and attach simulator captures
+      - name: Map home-assistant/iOS
+        env:
+          LEGACY_OUTPUTS: ${{ steps.legacy.outputs.legacy }}
         run: |
           set -euo pipefail
-          umask 077
-          private=$(mktemp -d "$RUNNER_TEMP/swift.XXXXXXXX")
-          exec >"$private/map.log" 2>&1
-          export GITHUB_STEP_SUMMARY="$private/summary"
-          mkdir "$private/home"
+          dir="$RUNNER_TEMP"
+          if [[ "$LEGACY_OUTPUTS" != true ]]; then
+            umask 077
+            dir="$RUNNER_TEMP/ha-private"
+            mkdir "$dir"
+            exec >"$dir/map.log" 2>&1
+            export GITHUB_STEP_SUMMARY="$dir/summary"
+          fi
+          mkdir -p "$dir/home"
           echo '{"scheme":"App-Debug"}' > .ha-ios/dui.json
-          HOME="$private/home" target/debug/dui map .ha-ios > "$private/map.json"
-          cargo run --quiet --locked -p dui-check -- swift-map-summary "$private/map.json" "$private/graph.json"
-          exec >"$private/capture.log" 2>&1
-          HOME="$private/home" python3 scripts/capture-home-assistant-ios.py .ha-ios "$private/map.json" "$private/attached"
-      # Graphs, recordings, provenance and diagnostic summaries stay on the runner.
+          HOME="$dir/home" target/debug/dui map .ha-ios > "$dir/ha-map.json"
+          cargo run --quiet --locked -p dui-check -- swift-map-summary "$dir/ha-map.json" "$dir/ha-graph.json"
+      - name: Capture screens on an iPhone simulator and attach them
+        env:
+          LEGACY_OUTPUTS: ${{ steps.legacy.outputs.legacy }}
+        run: |
+          set -euo pipefail
+          dir="$RUNNER_TEMP"
+          if [[ "$LEGACY_OUTPUTS" != true ]]; then
+            dir="$RUNNER_TEMP/ha-private"
+            exec >"$dir/capture.log" 2>&1
+            export GITHUB_STEP_SUMMARY="$dir/summary"
+          fi
+          HOME="$dir/home" python3 scripts/capture-home-assistant-ios.py .ha-ios "$dir/ha-map.json" "$dir/ha-attached"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: success() && steps.legacy.outputs.legacy == 'true'
+        with:
+          name: home-assistant-ios-attached
+          path: ${{ runner.temp }}/ha-attached
+          retention-days: 7
+          if-no-files-found: error
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always() && steps.legacy.outputs.legacy == 'true'
+        with:
+          name: home-assistant-ios-map
+          path: ${{ runner.temp }}/ha-graph.json
+          retention-days: 7
+          if-no-files-found: ignore
