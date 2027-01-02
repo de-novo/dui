@@ -9,7 +9,11 @@ use super::{
     box_tree::absolute_root_box,
     facts::layout_facts,
     float_lines::float_line_constraints,
-    inline::{block_layout::InlineBlockLayout, line_box::InlineLine, lines::line_slot},
+    inline::{
+        block_layout::InlineBlockLayout,
+        line_box::InlineLine,
+        lines::{FIT_EPSILON, line_slot},
+    },
     leaf_context::FloatRect,
     output::LayoutError,
     reasons::push_unresolved_once,
@@ -20,7 +24,7 @@ use taffy::{NodeId, prelude::LengthPercentageAuto};
 
 const UNPROVEN: &str = "float: the place beside earlier floats and lines is not proven";
 
-/// Rounding in the widths of a line, in CSS pixels.
+/// Tolerance for comparing solved float positions, in CSS pixels.
 const TOLERANCE: f64 = 0.02;
 
 /// The floats met in one run of inline content, in the order of the document.
@@ -126,7 +130,7 @@ fn wanted_tops(builder: &Builder<'_>, run: &FloatsInLines) -> Result<Vec<f64>, L
             let width = f64::from(layout.size.width + layout.margin.left + layout.margin.right);
             let before = (space.floats.iter()).filter(|rect| !ids[index..].contains(&&*rect.id));
             let (_, room) = line_slot(before, space.width, line.y, line.line_height);
-            let fits = line.indent + used + width <= room + TOLERANCE;
+            let fits = line.indent + used + width <= room + FIT_EPSILON;
             let top = line.y + if fits { 0.0 } else { line.line_height };
             // A float is never above one before it.
             lowest = lowest.max(top);

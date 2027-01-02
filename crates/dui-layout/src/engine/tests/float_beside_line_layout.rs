@@ -211,3 +211,113 @@ fn a_float_in_a_link_with_a_block_stands_beside_the_text_after_the_block() {
         assert_eq!(box_by_id(&tree, "block").height, 44.0);
     }
 }
+
+#[test]
+fn a_float_one_sixty_fourth_over_the_available_width_moves_down() {
+    for (extra, y) in [(0.0, 0.0), (1.0 / 64.0, 24.0)] {
+        let tree = page(vec![
+            item("a", 240.0 + extra),
+            float("f", "right", 60.0, 24.0),
+        ]);
+        assert_eq!(place(&tree, "f"), (240.0, y));
+        assert!(place(&tree, "a").1 < 24.0);
+    }
+}
+
+#[test]
+fn a_float_counts_only_content_since_the_forced_break() {
+    let tree = page(vec![
+        item("a", 200.0),
+        sm::Node::Element(element("break", "br", vec![])),
+        item("b", 200.0),
+        float("f", "right", 60.0, 24.0),
+    ]);
+    assert_eq!(place(&tree, "f"), (240.0, 24.0));
+    assert_eq!(box_by_id(&tree, "block").height, 48.0);
+}
+
+fn beside_floats(
+    viewport: (f64, f64),
+    floats: Vec<sm::Node>,
+    indent: f64,
+    content: &str,
+) -> BoxTree {
+    let paragraph = styled(
+        "p",
+        "div",
+        vec![
+            (P::TextIndent, px(indent)),
+            (P::FontSize, px(20.0)),
+            (P::LineHeight, px(24.0)),
+        ],
+        vec![text("body", content)],
+    );
+    let mut children = floats;
+    children.push(sm::Node::Element(paragraph));
+    let root = element("root", "div", children);
+    let input = LayoutInput {
+        component: "component".to_owned(),
+        width: viewport.0,
+        height: viewport.1,
+        root_font_size: Some(16.0),
+        font_scale: None,
+        zoom: None,
+        color_scheme: None,
+    };
+    let mut measurer = DeterministicTextMeasurer {
+        glyph_width_ratio: 0.5,
+        ..Default::default()
+    };
+    layout_model(&test_model(root), &input, &mut measurer).expect("float layout")
+}
+
+#[test]
+fn the_first_word_and_its_indent_must_fit_between_both_floats() {
+    for viewport in [(390.0, 844.0), (1440.0, 920.0)] {
+        for (indent, x, y) in [(10.0, 130.0, 0.0), (11.0, 11.0, 24.0)] {
+            let tree = beside_floats(
+                viewport,
+                vec![
+                    float("left", "left", 120.0, 24.0),
+                    float("right", "right", viewport.0 - 320.0, 24.0),
+                ],
+                indent,
+                "abcdefghijklmnopqrs end",
+            );
+            let p = box_by_id(&tree, "p");
+            // Below both floats the entire phrase fits, including the space.
+            if y > 0.0 {
+                let [line] = p.text_lines.as_slice() else {
+                    panic!("{p:?}")
+                };
+                assert_eq!(line.text, "abcdefghijklmnopqrs end");
+                assert_eq!((line.line, line.x, line.y), (0, x, y));
+                assert_eq!(p.height, y + 24.0);
+                continue;
+            }
+            let [first, tail] = p.text_lines.as_slice() else {
+                panic!("{p:?}")
+            };
+            assert_eq!((first.x, first.y, first.width), (x, y, 190.0));
+            assert_eq!((tail.x, tail.y), (0.0, y + 24.0));
+            assert_eq!(p.height, y + 48.0);
+        }
+    }
+}
+
+#[test]
+fn a_wrapped_word_clears_the_full_margin_box_of_a_float() {
+    for viewport in [(390.0, 844.0), (1440.0, 920.0)] {
+        let mut right = float("right", "right", viewport.0 - 180.0, 24.0);
+        if let sm::Node::Element(element) = &mut right {
+            element.style.push(declaration(P::MarginBottom, px(12.0)));
+        }
+        let tree = beside_floats(viewport, vec![right], 0.0, "start abcdefghijklmnopqrs");
+        let p = box_by_id(&tree, "p");
+        let [first, second] = p.text_lines.as_slice() else {
+            panic!("{p:?}")
+        };
+        assert_eq!((first.x, first.y), (0.0, 0.0));
+        assert_eq!((second.line, second.x, second.y), (1, 0.0, 36.0));
+    }
+}
