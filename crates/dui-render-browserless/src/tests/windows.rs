@@ -222,6 +222,24 @@ fn unmeasured_frame_reads() {
         output["measurementReads"]["nonFiniteAnswers"]["apis"],
         json!({"frame innerText":1,"frame offsetWidth":1,"frame getBoundingClientRect":1})
     );
+    // The receiver can shadow both public properties. Use its actual document and connection.
+    let lifecycle = r##"<!doctype html><body><iframe></iframe><script>
+    const inner = frames[0].document, node = inner.createElement("div");
+    const read = e => [String(e.offsetHeight), String(e.getBoundingClientRect().width), e.getClientRects().length];
+    const before = [read(node), read(document.createElement("div"))];
+    inner.body.append(node);
+    const live = read(node);
+    node.remove();
+    const after = read(node);
+    Object.defineProperty(node, "ownerDocument", {get() {throw Error("owner")}});
+    Object.defineProperty(node, "isConnected", {get() {throw Error("connected")}});
+    document.body.dataset.result = JSON.stringify([before, live, after, read(node)]);
+    </script></body>"##;
+    let empty = json!(["0", "0", 0]);
+    assert_eq!(
+        read(&run(lifecycle, &[], json!({}), None)),
+        json!([[empty, empty], ["NaN", "NaN", 1], empty, empty])
+    );
 }
 
 #[test]
