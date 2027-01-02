@@ -764,3 +764,27 @@ URL.revokeObjectURL(url);
     assert_eq!(net["answered"].as_array().expect("script only").len(), 1);
     assert_eq!(net["pending"].as_array().expect("unavailable").len(), 2);
 }
+
+#[cfg(rust_dom)]
+#[test]
+fn revoked_xhr_stops_recording_at_the_blob_read_limit() {
+    let output = observe(
+        r#"
+const url = create("revoked");
+URL.revokeObjectURL(url);
+const xhr = new XMLHttpRequest();
+let count = 0;
+for (let i = 0; i < 4100; i++) {
+  xhr.open("GET", url, false);
+  try { xhr.send(); } catch (error) { if (error.name === "NetworkError") count++; }
+}
+record(count);
+"#,
+        json!([4100]),
+    );
+    let net = &output["network"];
+    assert_eq!(net["answered"].as_array().expect("script").len(), 1);
+    assert_eq!(net["failed"].as_array().expect("rejections").len(), 4096);
+    assert_eq!(net["pending"].as_array().expect("limit").len(), 1);
+    assert_eq!(net["pending"][0]["reason"], "blob request count limit");
+}
