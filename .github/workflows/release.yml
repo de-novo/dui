@@ -1,4 +1,4 @@
-name: Verify prebuilt binaries (dry run only)
+name: Verify and optionally publish prebuilt binaries
 
 on:
   workflow_dispatch:
@@ -8,6 +8,19 @@ on:
         required: false
         default: ""
         type: string
+
+      publish:
+        description: "Publish after #2046 approval. Requires an existing vX.Y.Z tag and exact commit SHA."
+        type: boolean
+        default: false
+      expected_sha:
+        description: "Full 40-character commit SHA required for publication"
+        type: string
+        default: ""
+      prerelease:
+        description: "Mark the published release as a prerelease"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -25,12 +38,30 @@ jobs:
     outputs:
       sha: ${{ steps.source.outputs.sha }}
     steps:
+      - name: Validate publication inputs
+        if: inputs.publish
+        env:
+          TAG: ${{ inputs.tag }}
+          SHA: ${{ inputs.expected_sha }}
+        run: |
+          set -euo pipefail
+          [[ "$TAG" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]] || { echo "Expected an exact vX.Y.Z tag" >&2; exit 1; }
+          [[ "$SHA" =~ ^[0-9a-f]{40}$ ]] || { echo "Expected a full commit SHA" >&2; exit 1; }
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
-          ref: ${{ inputs.tag || github.sha }}
+          ref: ${{ inputs.publish && format('refs/tags/{0}', inputs.tag) || inputs.tag || github.sha }}
           persist-credentials: false
       - id: source
-        run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+        env:
+          PUBLISH: ${{ inputs.publish }}
+          EXPECTED_SHA: ${{ inputs.expected_sha }}
+        run: |
+          set -euo pipefail
+          sha=$(git rev-parse HEAD)
+          if [[ "$PUBLISH" == true ]]; then
+            test "$sha" = "$EXPECTED_SHA"
+          fi
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
       - name: Use the latest stable Rust toolchain
         run: |
           rustup update stable --no-self-update
@@ -174,6 +205,9 @@ jobs:
 
   release:
     name: Verify packages and assemble the formula
+    outputs:
+      publish: ${{ steps.assets.outputs.publish }}
+      artifact: ${{ steps.bundle.outputs.artifact-id }}
     needs: [build-gpui-viewer, package]
     runs-on: ubuntu-24.04
     timeout-minutes: 15
@@ -199,8 +233,7 @@ jobs:
           REF_TYPE: ${{ github.ref_type }}
           REF_NAME: ${{ github.ref_name }}
           INPUT_TAG: ${{ inputs.tag }}
-          # Publication requires the platform evidence in #2046 and a reviewed workflow change.
-          DRY_RUN: "true"
+          DRY_RUN: ${{ !inputs.publish }}
         run: |
           set -euo pipefail
           shopt -s nullglob
@@ -265,3 +298,49 @@ jobs:
           path: dist/Formula/dui.rb
           retention-days: 30
           if-no-files-found: error
+
+      - name: Stage verified release files
+        if: inputs.publish && steps.assets.outputs.publish == 'true'
+        id: bundle
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: verified-release
+          path: dist/assets/
+          if-no-files-found: error
+          retention-days: 1
+
+  publish:
+    needs: [build-gpui-viewer, release]
+    if: github.event_name == 'workflow_dispatch' && inputs.publish && needs.release.outputs.publish == 'true' && needs.build-gpui-viewer.outputs.sha == inputs.expected_sha
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          artifact-ids: ${{ needs.release.outputs.artifact }}
+          merge-multiple: true
+          path: assets
+      - name: Recheck the tag and publish the verified files
+        working-directory: assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ inputs.tag }}
+          SHA: ${{ inputs.expected_sha }}
+          PRERELEASE: ${{ inputs.prerelease }}
+        run: |
+          set -euo pipefail
+          files=(install.sh)
+          for target in aarch64-apple-darwin x86_64-apple-darwin x86_64-unknown-linux-gnu; do
+            archive="dui-${TAG#v}-$target.tar.gz"
+            test "$(sha256sum "$archive")" = "$(cat "$archive.sha256")"
+            files+=("$archive" "$archive.sha256")
+          done
+          test -s install.sh
+          actual=$(gh api "repos/$GH_REPO/git/ref/tags/$TAG" --jq '.object | [.type, .sha] | join(" ")')
+          if [[ "$actual" == tag\ * ]]; then
+            actual=$(gh api "repos/$GH_REPO/git/tags/${actual#tag }" --jq '.object | [.type, .sha] | join(" ")')
+          fi
+          test "$actual" = "commit $SHA"
+          gh release create "$TAG" --verify-tag --target "$SHA" --prerelease="$PRERELEASE" --generate-notes "${files[@]}"

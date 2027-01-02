@@ -8,13 +8,13 @@ dui maps UI states from a build or a running local server. The web path executes
 
 ## Install
 
-On macOS or Linux, install Git, curl and a C toolchain. The [source installer](scripts/install) builds the latest stable tag, falling back to `main` when no stable tag exists. It can download temporary Rust and Node.js 26 toolchains. Set `DUI_INSTALL_DIR` to override `~/.local/bin`.
+The [installer](scripts/install) uses curl to fetch the latest published stable release on macOS (Apple silicon or Intel) and Linux (x86_64 with glibc). It verifies the archive’s SHA-256 checksum before installing. If no release installer is available or the target is unsupported, it builds from the latest stable tag or `main` using Git and a C toolchain. The source build can download temporary Rust and Node.js 26 tools. Set `DUI_INSTALL_DIR` to override `~/.local/bin`.
 
 ```sh
 curl -fsSL https://dui.sh/install | sh
 ```
 
-The browser viewer requires a GPUI WebAssembly bundle. Install Trunk and the Rust `wasm32-unknown-unknown` target before installation to embed it, or point `DUI_GPUI_WEB_DIR` at a [local build](docs/en/render-gpui.md#serve-a-saved-run). For a viewer without source editing, run `DUI_VIEWER_ONLY=1 sh scripts/install` from a checkout.
+Prebuilt releases include the GPUI WebAssembly bundle for the browser viewer. For source builds, install Trunk and the Rust `wasm32-unknown-unknown` target before installation to embed it, or point `DUI_GPUI_WEB_DIR` at a [local build](docs/en/render-gpui.md#serve-a-saved-run). For a viewer without source editing, run `DUI_VIEWER_ONLY=1 sh scripts/install` from a checkout.
 
 <a id="first-run"></a>
 
