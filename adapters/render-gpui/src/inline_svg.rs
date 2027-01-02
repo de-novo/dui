@@ -295,14 +295,49 @@ pub(crate) fn inert_node(node: &Value, tag: &str, env: &crate::RenderEnv) -> boo
 
 /// Whether an element without content may still show something of its own box.
 fn paints_a_box(node: &Value) -> bool {
-    let styles = node["style"].as_array().into_iter().flatten();
-    styles
-        .filter_map(|style| style["property"].as_str())
-        .any(|name| {
-            ["background", "border", "outline", "boxShadow", "shadow"]
-                .iter()
-                .any(|part| name.starts_with(part))
-        })
+    let mut zero_sides = [false; 4];
+    let mut zero_width = false;
+    let mut border = false;
+    let sides = [
+        "borderTopWidth",
+        "borderRightWidth",
+        "borderBottomWidth",
+        "borderLeftWidth",
+    ];
+    for style in node["style"].as_array().into_iter().flatten() {
+        let Some(name) = style["property"].as_str() else {
+            continue;
+        };
+        let value = &style["value"];
+        if name == "borderSpacing"
+            || name == "borderImage" && value["kind"] == "keyword" && value["value"] == "none"
+        {
+            continue;
+        }
+        if name.starts_with("border") {
+            // A reset can specify a solid border and a colour on every side without
+            // giving any side a width. Keep uncertain widths and images visible.
+            border = true;
+            if name == "borderWidth" || sides.contains(&name) {
+                if value["kind"] != "length" || value["value"].as_f64() != Some(0.) {
+                    return true;
+                }
+                if let Some(side) = sides.iter().position(|side| *side == name) {
+                    zero_sides[side] = true;
+                } else {
+                    zero_width = true;
+                }
+            } else if !name.ends_with("Color") && !name.ends_with("Style") {
+                return true;
+            }
+        } else if ["background", "outline", "boxShadow", "shadow"]
+            .iter()
+            .any(|part| name.starts_with(part))
+        {
+            return true;
+        }
+    }
+    border && !zero_width && !zero_sides.iter().all(|zero| *zero)
 }
 
 /// Adds the ids of `node` and of what is in it, by which another element could name them.
@@ -1564,6 +1599,34 @@ mod tests {
             assert_eq!(super::missing(&node, &page(true)), None);
             // Without a run nobody knows whether the cascade has read it.
             assert!(super::missing(&node, &page(false)).is_some());
+        }
+    }
+
+    #[test]
+    fn a_zero_width_border_around_a_sheet_paints_nothing() {
+        let sheet = el(
+            "style",
+            json!({}),
+            json!({}),
+            vec![json!({"kind":"text","parts":[{"kind":"literal","value":".a{fill:red}"}]})],
+        );
+        let missing = |style: Value| {
+            let wrapper = el("foreignObject", json!({}), style, vec![sheet.clone()]);
+            super::missing(&drawing(vec![wrapper, rect(8., 8.)]), &page(true))
+        };
+        let reset = json!({"borderTopWidth":px(0.),"borderBottomWidth":px(0.),"borderRightWidth":px(0.),"borderLeftWidth":px(0.),"borderColor":{"kind":"color","value":"#e2e8f0"},"borderStyle":{"kind":"keyword","value":"solid"},"borderImage":{"kind":"keyword","value":"none"}});
+        assert_eq!(missing(reset.clone()), None);
+        let mut partial = reset.clone();
+        partial
+            .as_object_mut()
+            .expect("style")
+            .remove("borderLeftWidth");
+        assert!(missing(partial).is_some());
+        for width in [px(1.), json!({"kind":"token","token":"unknown"})] {
+            let mut visible = reset.clone();
+            visible["borderWidth"] = px(0.);
+            visible["borderTopWidth"] = width;
+            assert!(missing(visible).is_some());
         }
     }
 
