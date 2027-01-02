@@ -246,7 +246,7 @@ function textAnswer(
   if (result & code.KEEP_OPEN) keepTextOpen(found.key);
   const row = boxLookups[found.lookupIndex];
   if (result & code.CHECK_FRESH) return;
-  if (row && (result & code.RECORD_TEXT)) {
+  if (row && result & code.RECORD_TEXT) {
     row.textRun = [
       result & code.HASH_TEXT ? sha256Hex(text!) : ordinal,
       box ? numeric(box.x) - viewportScroll.x : null,
