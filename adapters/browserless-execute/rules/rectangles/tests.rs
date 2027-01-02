@@ -135,3 +135,26 @@ fn samples_follow_the_pair_and_never_admit_an_unproven_rectangle() {
         NONE
     );
 }
+
+#[test]
+fn only_flow_and_intersection_check_ancestors_after_a_miss() {
+    for (name, purpose) in purposes() {
+        let check = matches!(name, "flow" | "intersection");
+        assert_eq!(
+            history::dui_layout_start(purpose),
+            if check { CHECK_SCROLL } else { MEASURE },
+            "{name}"
+        );
+        assert_eq!(dui_layout_allowed(purpose, true, false, true, false), check);
+    }
+}
+
+#[test]
+fn an_exhausted_attempt_never_asks_the_host_to_walk_ancestors() {
+    for _ in 1..ATTEMPTS {
+        assert!(dui_layout_attempt());
+    }
+    assert_eq!(history::dui_layout_start(FLOW), CHECK_SCROLL);
+    assert_eq!(history::dui_layout_start(INTERSECTION), STOP);
+    assert_eq!(history::dui_layout_start(RECTANGLE), STOP);
+}

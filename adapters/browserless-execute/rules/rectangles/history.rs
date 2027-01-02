@@ -121,6 +121,19 @@ pub extern "C" fn dui_layout_slot(reserve: bool, bytes: usize, attributes: f64) 
     })
 }
 
+/// A shared answer has already been ruled out. Spend the attempt before
+/// asking the host to walk ancestors, even if that walk rejects the read.
+#[unsafe(no_mangle)]
+pub extern "C" fn dui_layout_start(purpose: u32) -> u32 {
+    if !dui_layout_open(purpose) {
+        super::STOP
+    } else if super::checks_scroll(purpose) {
+        super::CHECK_SCROLL
+    } else {
+        super::MEASURE
+    }
+}
+
 #[unsafe(no_mangle)]
 pub extern "C" fn dui_layout_open(purpose: u32) -> bool {
     let allowed = dui_layout_attempt();
