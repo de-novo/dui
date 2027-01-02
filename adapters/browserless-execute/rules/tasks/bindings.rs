@@ -184,6 +184,8 @@ pub(super) fn dui_task_recurring() -> u32 {
 #[derive(Debug, PartialEq, Eq)]
 pub(super) enum Next {
     Blocked,
+    Quiet,
+    Rest,
     Empty,
     Focus(u32),
     Callback(u32),
@@ -204,10 +206,25 @@ pub(super) fn next() -> Next {
         // A due check can cancel even a depth-limited timer. Never let
         // that timer block earlier work or let a later check overtake it.
         let through = candidate.map_or(f64::INFINITY, |job| job.due);
-        let document = instants::take_focus(through);
+        let deadline = moments::picture_deadline();
+        let document = instants::take_focus(through.min(deadline));
         if document != 0 {
             q.pass.count(true);
             return Next::Focus(document);
+        }
+        // Leave the first late job queued. A quiet gap before the cutoff
+        // still earns the usual settlement and its post-settle choices.
+        if through > deadline {
+            if moments::settlement().is_none() {
+                if instants::dui_clock_mutation() + f64::from(moments::QUIET_MS) <= deadline {
+                    return Next::Quiet;
+                }
+                instants::dui_clock_advance(deadline);
+                moments::dui_time_exceeded();
+                return Next::Blocked;
+            }
+            moments::dui_time_exceeded();
+            return Next::Rest;
         }
         if candidate.is_some_and(|job| job.depth >= MAX_DISTANT_DEPTH) {
             moments::dui_time_exceeded();

@@ -183,6 +183,35 @@ fn an_unsettled_page_keeps_its_final_document_without_a_selection() {
         report["html"]
             .as_str()
             .expect("document")
-            .contains("data-step=\"n")
+            .contains("data-step=\"n99\"")
     );
+}
+
+#[test]
+fn repeated_passes_do_not_extend_the_deadline_of_a_shown_picture() {
+    let report = run(
+        "let n = 0; setInterval(() => document.body.dataset.tick = ++n, 101);",
+        json!({"executionTime":{"selection":"shown"}}),
+    );
+    assert_eq!(report["timerDrain"]["virtualNow"], 10000);
+    assert_eq!(report["settle"]["pendingTimers"], 1);
+    assert_eq!(report["timeStates"]["beyondHorizon"], true);
+    assert!(
+        report["html"]
+            .as_str()
+            .expect("html")
+            .contains("data-tick=\"99\"")
+    );
+}
+
+#[test]
+fn a_shown_picture_keeps_the_quiet_gap_before_a_distant_chain() {
+    let report = run(
+        "function poll(){ document.body.dataset.late = 'yes'; setTimeout(poll, 30000); } setTimeout(poll, 30000);",
+        json!({"executionTime":{"selection":"shown"}}),
+    );
+    assert_eq!(report["settle"]["virtualTime"], 500);
+    assert_eq!(report["timeStates"]["beyondHorizon"], true);
+    assert_eq!(report["timerDrain"]["fired"], 0);
+    assert!(!report["html"].as_str().expect("html").contains("data-late"));
 }

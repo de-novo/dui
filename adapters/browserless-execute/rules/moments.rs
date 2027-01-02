@@ -11,6 +11,8 @@ const LIMIT: usize = MAX_STATES - 1; // Settle occupies the first choice.
 
 #[derive(Default)]
 struct Moments {
+    /// Starting instant of this picture, shared by every drain and scroll pass.
+    shown_from: Option<f64>,
     settled: Option<f64>,
     first: Vec<f64>,
     last: f64,
@@ -158,9 +160,34 @@ pub(crate) fn settlement() -> Option<f64> {
     TIMES.with_borrow(|s| s.settled)
 }
 
+/// Explicit combined execution still drains late callbacks. A shown picture
+/// needs only work that can contribute to its selected state.
 #[unsafe(no_mangle)]
-pub extern "C" fn dui_time_reset() {
-    TIMES.set(Moments::default());
+pub extern "C" fn dui_time_picture(shown: bool) {
+    TIMES.with_borrow_mut(|s| s.shown_from = shown.then(|| super::instants::dui_clock_now()));
+}
+
+pub(super) fn picture_deadline() -> f64 {
+    TIMES.with_borrow(|s| {
+        s.shown_from.map_or(f64::INFINITY, |start| {
+            s.settled.unwrap_or(start) + f64::from(HORIZON_MS)
+        })
+    })
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn dui_time_reset(opening: bool) {
+    TIMES.with_borrow_mut(|s| {
+        *s = Moments {
+            // Only an unfinished picture shares its deadline with an opening message.
+            shown_from: if opening && s.settled.is_none() {
+                s.shown_from
+            } else {
+                s.shown_from.map(|_| super::instants::dui_clock_now())
+            },
+            ..Moments::default()
+        };
+    });
     // The bounds hold for what one message of the server sets off.
     if super::readback::retention::is_open() {
         super::rectangles::history::renew();
